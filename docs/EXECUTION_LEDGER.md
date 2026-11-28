@@ -1,4 +1,10 @@
-# Execution Ledger — Sohojkor Citizen Cleanroom v1.2 (Production Readiness)
+# Execution Ledger
+
+## Cycle 23: Acceptance + Travel Tax Completion (Completed 2026-11-28)
+- **Scope**: Completed rigorous evidence-based verification for Travel Tax (`F-150`–`F-159`) and beneficiary/payment closure (`F-024`, `F-066`–`F-070`, `F-072`–`F-073`, `F-041`–`F-042`, `F-044`, `F-144`–`F-149`), validating age calculations, multiple passengers, duplicate prevention, medical referral block, receipt mobile, payment channel confirmation, and zero-tax honesty.
+- **Workflow & Deployment**: Verified `.github/workflows/citizen-pages.yml` artifact naming (`citizen-pages-dist`), job dependencies (`needs: [build, recovery]`), and `.nojekyll` preservation.
+- **Verification**: Passed 73/73 test suites across 4 timezones (`2,500+` assertions), architecture check (`arch:check` with 0 violations, all implementation files `<=200` lines), typecheck, and Vite production build. Absolute backend freeze maintained.
+- **Git & Environment Note**: `.git` and remote are absent in `/app/applet` container; reported honestly.
 
 - **Date**: November 27, 2026
 - **Status**: PRODUCTION-GRADE FRONTEND RELEASE CANDIDATE VERIFIED

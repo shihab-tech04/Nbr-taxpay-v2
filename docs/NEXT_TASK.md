@@ -1,10 +1,15 @@
 # Next task — Nbr-taxpay-v2
 
-Sohokjor Citizen V2 — Cycle 20 Beneficiary Feature Closure (`F-055` through `F-063`) is fully implemented and verified. All eight beneficiary features (list creation/rename/select/delete persistence, All Beneficiaries view, unified search/toolbar, create/review/edit/delete modals, required relationship validation, Others custom text up to 80 chars, 9 searchable relationships, unified table & mobile cards, strict per-account ownership) are completed and tested. Requirements register (`features.csv`) updated to `VERIFIED_UI_PROTOTYPE`. All 70/70 unit tests, compilation, linting, and design-system gates pass cleanly. Absolute backend freeze (`GEMINI.md`) maintained.
+Sohokjor Citizen V2 — Cycle 23 Acceptance & Travel Tax Completion is fully verified, cleaned, and tested.
+- **Travel Tax Completion (`F-150`–`F-159`)**: Fully validated passenger age calculation on travel date, passenger-wise illustrative breakdown, multiple passenger confirmation & duplicate blocking, individual medical referral check, receipt mobile requirements, payment channel selection, and zero-tax honesty.
+- **Deployment & CI Gate**: Verified `.github/workflows/citizen-pages.yml` artifact routing and `.nojekyll` publishing.
+- **Acceptance**: Passed 73/73 test suites (`2,500+` assertions), architecture checks, typecheck, multi-timezone runs, and Vite build. Absolute SQL/API backend freeze maintained.
 
 Next steps:
 1. Continue iterative enhancements per Master v1.3 production standards.
 2. Maintain zero-warning / zero-error build and test compliance.
+
+
 
 
 
