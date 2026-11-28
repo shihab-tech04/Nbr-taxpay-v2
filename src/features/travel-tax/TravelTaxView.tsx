@@ -7,6 +7,7 @@ import { PaymentCertificateDialog } from '../../components/certificates/PaymentC
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
+import { useApp } from '../../shared/AppContext';
 import { TravelDetailsStep } from './components/TravelDetailsStep';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
@@ -14,6 +15,11 @@ import { TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from './travelTaxTypes';
 import { useTravelTaxFlow } from './useTravelTaxFlow';
 
 export const TravelTaxView: React.FC = () => {
+  const { activeScope } = useApp();
+  return <TravelTaxFlowContent key={activeScope} />;
+};
+
+const TravelTaxFlowContent: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
@@ -75,7 +81,8 @@ export const TravelTaxView: React.FC = () => {
           <TravelPassengerStep
             confirmedPassengers={flow.confirmedPassengers} draft={flow.draft} entryOpen={flow.entryOpen}
             editingId={flow.editingId} errors={flow.passengerErrors} routeSeedError={flow.routeSeedError}
-            isAuthenticated={flow.isAuthenticated} onChangeDraft={(next) => { flow.setDraft(next); flow.setPassengerErrors({}); }}
+            isAuthenticated={flow.isAuthenticated} taxpayerName={flow.user.name} taxpayerTin={flow.user.tin}
+            onChangeDraft={(next) => { flow.setDraft(next); flow.setPassengerErrors({}); }}
             onCheckBdPassport={flow.handleCheckBdPassport} onConfirmPassenger={flow.handleConfirmPassenger}
             onOpenAddAnother={flow.handleOpenAddAnother} onCancelEntry={flow.handleCancelEntry}
             onEditConfirmed={flow.handleEditConfirmed} onRemoveConfirmed={flow.handleRemoveConfirmed}
@@ -93,6 +100,7 @@ export const TravelTaxView: React.FC = () => {
           <TravelTaxPreviewStep
             passengers={flow.breakdown.items} details={flow.details} totalAmount={flow.breakdown.totalAmount}
             receiptMobile={flow.receiptMobile} mobileError={flow.mobileError} submitError={flow.submitError}
+            passengersConfirmed={flow.passengersConfirmed} onChangePassengersConfirmed={flow.setPassengersConfirmed}
             isAuthenticated={flow.isAuthenticated}
             onChangeReceiptMobile={(val) => { flow.setReceiptMobile(val); if (flow.mobileError) flow.setMobileError(''); }}
             onEditPassengers={() => flow.setStage(1)} onEditDetails={() => flow.setStage(2)}

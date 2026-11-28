@@ -1,28 +1,13 @@
-export type TravelMode = 'Land' | 'Water';
+import { LAND_PORTS, WATER_PORTS, type TravelMode } from './travelTaxPorts';
+
+export type { TravelMode };
 export type PassportType = 'BD' | 'Foreign';
 export type TravelStage = 1 | 2 | 3;
 
 export const TRAVEL_TAX_YEAR = '2026–27';
 export const TRAVEL_TAX_ECONOMIC_CODE = '1144102';
 
-export const LAND_PORTS: readonly string[] = [
-  'Benapole',
-  'Burimari',
-  'Nakugaon',
-  'Banglabandha',
-  'Sheola',
-  'Bhomra',
-  'Sonamasjid',
-  'Hili',
-  'Akhaura',
-  'Tamabil',
-  'Bibirbazar',
-  'Bholaganj',
-  'Sonahat',
-  'Dhanua Kamalpur',
-  'Gobrakura-Koroitoli',
-  'Teknaf',
-] as const;
+export { LAND_PORTS, WATER_PORTS };
 
 export interface SamplePassportEntry {
   passportNumber: string;
@@ -45,16 +30,27 @@ export const BD_SAMPLE_PASSPORTS: readonly SamplePassportEntry[] = [
 
 export const FOREIGN_NATIONALITIES: readonly string[] = [
   'Australia',
+  'Bhutan',
   'Canada',
   'China',
   'France',
   'Germany',
   'India',
+  'Indonesia',
+  'Italy',
   'Japan',
   'Malaysia',
+  'Maldives',
   'Nepal',
+  'Netherlands',
+  'Pakistan',
+  'Qatar',
   'Saudi Arabia',
   'Singapore',
+  'South Korea',
+  'Sri Lanka',
+  'Thailand',
+  'Turkey',
   'United Arab Emirates',
   'United Kingdom',
   'United States',

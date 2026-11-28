@@ -11,8 +11,9 @@ import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
 import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
 import { INITIAL_BENEFICIARIES, INITIAL_BENEFICIARY_LISTS, INITIAL_TRANSACTIONS } from '../../shared/mockData';
-import { collectReceivedPaymentEntries } from '../../shared/receivedPaymentsLogic';
+import { collectReceivedPaymentEntries, getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { getSeedForScope } from '../../shared/scopedDomainSeeds';
+import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
 import { HistoryView } from './HistoryView';
@@ -42,16 +43,43 @@ test('F-024 extractEligibleTxPayees excludes payer, marks duplicates, and detect
   assert.equal(dupMarked[0].alreadySaved, true);
 });
 
-test('F-066 collectReceivedPaymentEntries enforces Completed-only recipient redaction and cross-payer isolation', () => {
+test('F-066 collectReceivedPaymentEntries enforces Completed-only recipient redaction, metadata allowlist, and cross-payer isolation', () => {
   const user1Seed = getSeedForScope('acct_882349102384');
   const user2Seed = getSeedForScope('acct_112233445566');
   const user3Seed = getSeedForScope('acct_445566778899');
+
+  const combinedWithMetadata = {
+    ...user3Seed.transactions[0],
+    circle: 'Circle-999',
+    walkInSessionId: 'wk-secret-session',
+    claimedByTin: '445566778899',
+    claimedAt: '2026-07-18T11:00:00Z',
+    travelDetails: { destination: 'SecretRoute' },
+  };
+  const unsafeWholeBatchTx = {
+    ...user3Seed.transactions[0],
+    id: 'tx-unsafe-fallback',
+    transactionRef: 'SOHO-UNSAFE-FB',
+    beneficiaryTin: '882349102384',
+    items: [
+      { ...user3Seed.transactions[0].items[0], taxpayerTin: '445566778899', amount: 6000 },
+      { ...user3Seed.transactions[0].items[1], taxpayerTin: '112233445566', amount: 4000 },
+    ],
+    totalAmount: 10000,
+  };
+  const unreconciledTx = {
+    ...user3Seed.transactions[0],
+    id: 'tx-unrec-recv',
+    transactionRef: 'SOHO-UNREC-RECV',
+    items: [{ ...user3Seed.transactions[0].items[0], taxpayerTin: '882349102384', amount: 2500 }],
+    totalAmount: 9999,
+  };
 
   const entries = collectReceivedPaymentEntries(
     [
       { scope: 'acct_882349102384', transactions: user1Seed.transactions },
       { scope: 'acct_112233445566', transactions: user2Seed.transactions },
-      { scope: 'acct_445566778899', transactions: user3Seed.transactions },
+      { scope: 'acct_445566778899', transactions: [combinedWithMetadata, user3Seed.transactions[1], unsafeWholeBatchTx, unreconciledTx] },
     ],
     '882349102384',
     'Md. Rafiqul Islam'
@@ -63,7 +91,15 @@ test('F-066 collectReceivedPaymentEntries enforces Completed-only recipient reda
   assert.equal(entries[0].redactedTransaction.totalAmount, 8500);
   assert.equal(entries[0].redactedTransaction.items.length, 1);
   assert.equal(entries[0].redactedTransaction.items[0].taxpayerTin, '882349102384');
-  assert.doesNotMatch(JSON.stringify(entries), /Tasnim|Farhana|SOHO-2026-66202/);
+  assert.equal(entries[0].redactedTransaction.walkInSessionId, undefined);
+  assert.equal(entries[0].redactedTransaction.claimedByTin, undefined);
+  assert.equal(entries[0].redactedTransaction.travelDetails, undefined);
+  assert.equal(entries[0].redactedTransaction.circle, undefined);
+  assert.doesNotMatch(JSON.stringify(entries), /Tasnim|Farhana|SOHO-2026-66202|SOHO-UNSAFE-FB|SOHO-UNREC-RECV|wk-secret-session|SecretRoute|Circle-999/);
+
+  // Fail closed when PUBLIC_PREVIEW is true: mock cross-account fixtures remain isolated
+  assert.deepEqual(getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam', true), []);
+  assert.equal(readScopedDomainData('acct_445566778899', { isPreview: true }).transactions.length, 0);
 });
 
 test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and SaveBeneficiaryFromTxModal render cleanly', () => {

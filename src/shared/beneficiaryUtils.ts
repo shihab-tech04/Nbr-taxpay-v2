@@ -1,5 +1,5 @@
 import { validateBangladeshPhone, validateTin } from '../design-system/forms';
-import type { Beneficiary, PaymentTransaction } from '../types/tax';
+import type { Beneficiary, PaymentLineItem, PaymentTransaction } from '../types/tax';
 
 export const APPROVED_RELATIONSHIPS: readonly Beneficiary['relationship'][] = [
   'Father', 'Mother', 'Siblings', 'Son', 'Daughter', 'Spouse', 'Friends', 'Clients', 'Others',
@@ -116,28 +116,56 @@ export function extractEligibleTxPayees(
   const cleanPayerTin = payerTin.trim();
   const savedTins = new Set(beneficiaries.map((b) => b.tin.trim()));
   const byTin = new Map<string, string>();
-
   const register = (rawTin?: string, rawName?: string) => {
     const clean = (rawTin ?? '').trim();
-    if (!/^\d{12,13}$/.test(clean) || clean === cleanPayerTin) return;
-    if (!byTin.has(clean)) {
-      byTin.set(clean, (rawName ?? '').trim());
-    }
+    if (!/^\d{12,13}$/.test(clean) || clean === cleanPayerTin || byTin.has(clean)) return;
+    byTin.set(clean, (rawName ?? '').trim());
   };
+  if (tx.category === 'gift_tax' && tx.giftDetails?.doneeTin) register(tx.giftDetails.doneeTin, tx.giftDetails.doneeName);
+  for (const item of tx.items) register(item.taxpayerTin, item.taxpayerName);
+  if (tx.beneficiaryTin && /^\d{12,13}$/.test(tx.beneficiaryTin.trim())) register(tx.beneficiaryTin, tx.beneficiaryName);
+  return [...byTin.entries()].map(([tin, name]) => ({ tin, name, alreadySaved: savedTins.has(tin) }));
+}
 
-  if (tx.category === 'gift_tax' && tx.giftDetails?.doneeTin) {
-    register(tx.giftDetails.doneeTin, tx.giftDetails.doneeName);
-  }
-  for (const item of tx.items) {
-    register(item.taxpayerTin, item.taxpayerName);
-  }
-  if (tx.beneficiaryTin && /^\d{12,13}$/.test(tx.beneficiaryTin.trim())) {
-    register(tx.beneficiaryTin, tx.beneficiaryName);
+export interface RecipientAllocationResolution {
+  items: PaymentLineItem[];
+  allocatedAmount: number;
+  isCombinedBatch: boolean;
+}
+
+export function resolveRecipientAllocation(
+  tx: PaymentTransaction,
+  recipientTin: string
+): RecipientAllocationResolution | null {
+  const cleanTin = recipientTin.trim();
+  if (!/^\d{12,13}$/.test(cleanTin) || !tx.items.length || !Number.isFinite(tx.totalAmount)) return null;
+  const itemsSum = tx.items.reduce((sum, item) => sum + item.amount, 0);
+  if (Math.round(itemsSum * 100) !== Math.round(tx.totalAmount * 100)) return null;
+
+  const matchingItems = tx.items.filter((item) => item.taxpayerTin?.trim() === cleanTin);
+  if (matchingItems.length > 0) {
+    return {
+      items: matchingItems,
+      allocatedAmount: matchingItems.reduce((sum, item) => sum + item.amount, 0),
+      isCombinedBatch: tx.items.length > matchingItems.length,
+    };
   }
 
-  return [...byTin.entries()].map(([tin, name]) => ({
-    tin,
-    name,
-    alreadySaved: savedTins.has(tin),
-  }));
+  const payerTin = tx.taxpayerTin.trim();
+  if (tx.category === 'gift_tax') {
+    const isSingleDonee = tx.giftDetails?.doneeTin?.trim() === cleanTin || (!tx.giftDetails && tx.beneficiaryTin?.trim() === cleanTin);
+    const onlyItemTin = tx.items[0].taxpayerTin?.trim();
+    if (isSingleDonee && payerTin !== cleanTin && tx.items.length === 1 && (!onlyItemTin || onlyItemTin === cleanTin || (payerTin !== '' && onlyItemTin === payerTin))) {
+      return { items: [tx.items[0]], allocatedAmount: tx.items[0].amount, isCombinedBatch: false };
+    }
+    return null;
+  }
+
+  if (
+    tx.category !== 'travel_tax' && !tx.giftDetails && tx.beneficiaryTin?.trim() === cleanTin &&
+    payerTin !== cleanTin && tx.items.every((item) => { const tTin = item.taxpayerTin?.trim(); return !tTin || tTin === cleanTin; })
+  ) {
+    return { items: [...tx.items], allocatedAmount: tx.items.reduce((sum, item) => sum + item.amount, 0), isCombinedBatch: false };
+  }
+  return null;
 }

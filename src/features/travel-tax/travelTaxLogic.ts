@@ -2,9 +2,10 @@ import { getDhakaTodayYmd, isValidYmd, validateYmdDate } from '../../design-syst
 import { sanitizePassport, validatePassport } from '../../design-system/forms';
 import { normalizeBdMobile } from '../../shared/accountSession';
 import { getTravelTaxMsg, type TravelLang } from './travelTaxMessages';
+import { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch } from './travelTaxPorts';
 import {
   BD_SAMPLE_PASSPORTS,
-  LAND_PORTS,
+  FOREIGN_NATIONALITIES,
   type ConfirmedPassenger,
   type DraftPassengerInput,
   type SamplePassportEntry,
@@ -14,9 +15,22 @@ import {
 } from './travelTaxTypes';
 
 export const ILLUSTRATIVE_ADULT_RATE = 1000;
+export { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch };
 
 export function isMaskedPassportValue(rawPassport: string): boolean {
   return /[•*]/.test(rawPassport);
+}
+
+export function validateBdPassportFormat(rawPassport: string): boolean {
+  if (isMaskedPassportValue(rawPassport)) return false;
+  const clean = sanitizePassport(rawPassport, 12);
+  return /^[A-Z]{1,2}\d{7}$/.test(clean) || /^TEST\d{6}$/.test(clean);
+}
+
+export function validateForeignPassportFormat(rawPassport: string): boolean {
+  if (isMaskedPassportValue(rawPassport)) return false;
+  const clean = sanitizePassport(rawPassport, 12);
+  return validatePassport(clean) && /\d/.test(clean);
 }
 
 export function lookupBdPassport(rawPassport: string): SamplePassportEntry | null {
@@ -30,9 +44,7 @@ export function getBdPassportSuggestions(query: string): readonly SamplePassport
   const clean = sanitizePassport(query, 12);
   if (!clean) return BD_SAMPLE_PASSPORTS;
   return BD_SAMPLE_PASSPORTS.filter(
-    (entry) =>
-      entry.passportNumber.includes(clean) ||
-      entry.passengerName.toUpperCase().includes(clean)
+    (entry) => entry.passportNumber.includes(clean) || entry.passengerName.toUpperCase().includes(clean)
   );
 }
 
@@ -68,7 +80,8 @@ export function calculateTravelBreakdown(
   for (const p of passengers) {
     const cleanNum = sanitizePassport(p.passportNumber, 12);
     const age = calcAgeOnDate(p.dob, travelDate);
-    if (age === null || p.needsRevalidation || isMaskedPassportValue(p.passportNumber) || !validatePassport(cleanNum)) {
+    const validFmt = p.passportType === 'BD' ? validateBdPassportFormat(cleanNum) : validateForeignPassportFormat(cleanNum);
+    if (age === null || p.needsRevalidation || !validFmt) {
       return { items: [], totalAmount: 0, valid: false };
     }
     items.push({ ...p, ageOnTravelDate: age, amount: calculatePassengerTaxForAge(age) });
@@ -85,23 +98,20 @@ export function validatePassengerDraft(
 ): TravelPassengerErrors {
   const msg = getTravelTaxMsg(lang);
   const errors: TravelPassengerErrors = {};
-  if (draft.medicalAssessment) {
-    errors.medical = msg.medicalBlock;
-    return errors;
-  }
-  if (isMaskedPassportValue(draft.passportNumber)) {
-    errors.passport = msg.maskedPassportRejected;
-    return errors;
-  }
+  if (draft.medicalAssessment) { errors.medical = msg.medicalBlock; return errors; }
+  if (isMaskedPassportValue(draft.passportNumber)) { errors.passport = msg.maskedPassportRejected; return errors; }
+
   const cleanPassport = sanitizePassport(draft.passportNumber, 12);
-  if (!validatePassport(cleanPassport)) {
-    errors.passport = msg.invalidPassport;
+  const validFormat = draft.passportType === 'BD' ? validateBdPassportFormat(cleanPassport) : validateForeignPassportFormat(cleanPassport);
+  if (!validFormat) {
+    errors.passport = draft.passportType === 'BD' ? msg.invalidBdPassport : msg.invalidForeignPassport;
   } else if (confirmedPassengers.some((p) => p.id !== editingId && sanitizePassport(p.passportNumber, 12) === cleanPassport)) {
     errors.passport = msg.duplicatePassport;
   }
+
   if (draft.passportType === 'BD') {
     const sample = lookupBdPassport(cleanPassport);
-    if (!draft.bdChecked || !sample) {
+    if (validFormat && (!draft.bdChecked || !sample)) {
       errors.lookupUnavailable = Boolean(cleanPassport) && !sample;
       if (!errors.passport) errors.passport = sample ? msg.checkPassportRequired : msg.lookupUnavailable;
     }
@@ -109,7 +119,8 @@ export function validatePassengerDraft(
     if (!draft.passengerName.trim()) errors.passengerName = msg.foreignNameRequired;
     const dobCheck = validateYmdDate(draft.dob, { required: true, maxDate: todayYmd });
     if (!dobCheck.valid) errors.dob = dobCheck.reason === 'required' ? msg.dobRequired : msg.dobInvalid;
-    if (!draft.nationality.trim()) errors.nationality = msg.nationalityRequired;
+    const cleanNat = draft.nationality.trim();
+    if (!cleanNat || !FOREIGN_NATIONALITIES.includes(cleanNat)) errors.nationality = msg.nationalityRequired;
   }
   return errors;
 }
@@ -122,10 +133,8 @@ export function validateTravelDetails(
 ): TravelDetailsErrors {
   const msg = getTravelTaxMsg(lang);
   const errors: TravelDetailsErrors = {};
-  if (details.travelMode === 'Land') {
-    if (!LAND_PORTS.includes(details.departurePort.trim())) errors.departurePort = msg.landPortRequired;
-  } else if (!details.departurePort.trim()) {
-    errors.departurePort = msg.waterPortRequired;
+  if (!isPortValidForMode(details.departurePort, details.travelMode)) {
+    errors.departurePort = details.travelMode === 'Land' ? msg.landPortRequired : msg.waterPortRequired;
   }
   if (!details.destination.trim()) errors.destination = msg.destinationRequired;
   const dateCheck = validateYmdDate(details.travelDate, { required: true, minDate: todayYmd });
@@ -167,7 +176,8 @@ export function validateTravelSubmission(params: {
   const seen = new Set<string>();
   for (const p of params.passengers) {
     const clean = sanitizePassport(p.passportNumber, 12);
-    if (p.needsRevalidation || isMaskedPassportValue(p.passportNumber) || !validatePassport(clean) || seen.has(clean)) {
+    const validFmt = p.passportType === 'BD' ? validateBdPassportFormat(clean) : validateForeignPassportFormat(clean);
+    if (p.needsRevalidation || !validFmt || seen.has(clean) || (p.passportType === 'Foreign' && (!p.nationality || !FOREIGN_NATIONALITIES.includes(p.nationality)))) {
       return { ok: false, error: msg.revalidateBeforeContinue, normalizedMobile: '', breakdown: { items: [], totalAmount: 0, valid: false } };
     }
     seen.add(clean);

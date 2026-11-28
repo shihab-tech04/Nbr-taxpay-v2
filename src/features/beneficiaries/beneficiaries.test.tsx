@@ -175,6 +175,58 @@ test('getBeneficiaryTimelineEntries enforces ownerScope isolation, metadata, and
   );
   assert.equal(giftLocalized[0].tagKey, 'rel:Mother');
   assert.equal(giftLocalized[0].tagLabel, 'মাতা');
+
+  // Cycle 22 Part A: prohibit whole-batch fallback on mixed/ambiguous or unreconciled batches
+  const mixedForeignBatch: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-mixed-no-fallback',
+    transactionRef: 'SOHO-MIX-NF',
+    ownerScope: 'acct_882349102384',
+    beneficiaryTin: '992384102938',
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', amount: 10000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '112233445566', amount: 6000 },
+    ],
+    totalAmount: 16000,
+  };
+  const unreconciledTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-unreconciled',
+    transactionRef: 'SOHO-UNREC-1',
+    ownerScope: 'acct_882349102384',
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 4000 }],
+    totalAmount: 10000,
+  };
+  const commaJoinedNoItemTin: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-comma-ambig',
+    transactionRef: 'SOHO-COMMA-1',
+    ownerScope: 'acct_882349102384',
+    beneficiaryTin: '992384102938, 773492019283',
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: undefined, amount: 3000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: undefined, amount: 7000 },
+    ],
+    totalAmount: 10000,
+  };
+  const legacySingleRecipient: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-legacy-single',
+    transactionRef: 'SOHO-LEG-1',
+    ownerScope: 'acct_882349102384',
+    beneficiaryTin: '992384102938',
+    beneficiaryName: 'Mrs. Fatema Begum',
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: undefined, taxpayerName: undefined, amount: 5500 }],
+    totalAmount: 5500,
+  };
+  const partAEntries = getBeneficiaryTimelineEntries(
+    [mixedForeignBatch, unreconciledTx, commaJoinedNoItemTin, legacySingleRecipient],
+    'acct_882349102384',
+    INITIAL_BENEFICIARIES[0]
+  );
+  assert.equal(partAEntries.length, 1);
+  assert.equal(partAEntries[0].transaction.transactionRef, 'SOHO-LEG-1');
+  assert.equal(partAEntries[0].allocatedAmount, 5500);
 });
 
 test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBulkBar, BeneficiariesTable, and Timeline components render cleanly', async () => {

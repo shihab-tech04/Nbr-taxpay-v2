@@ -22,12 +22,13 @@ import { calculateGiftTaxAmount, validateGiftPartiesStep, validateGiftValuationS
 import { GiftTaxPreviewStep } from '../gift-tax/components/GiftTaxPreviewStep';
 import { GiftTaxValuationStep } from '../gift-tax/components/GiftTaxValuationStep';
 import {
-  calcAgeOnDate, calculatePassengerTaxForAge, calculateTravelBreakdown, isMaskedPassportValue,
-  lookupBdPassport, maskPassport, validatePassengerDraft, validateReceiptMobile,
+  calcAgeOnDate, calculatePassengerTaxForAge, calculateTravelBreakdown, getPortsForMode, isMaskedPassportValue,
+  isPortValidForMode, lookupBdPassport, maskPassport, resolvePortForModeSwitch, validateBdPassportFormat,
+  validateForeignPassportFormat, validatePassengerDraft, validateReceiptMobile,
   validateTravelDetails, validateTravelSubmission,
 } from '../travel-tax/travelTaxLogic';
 import { buildTravelTransactionPayload, resolveTravelRouteSeed } from '../travel-tax/travelTaxFlowUtils';
-import { BD_SAMPLE_PASSPORTS, LAND_PORTS, TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from '../travel-tax/travelTaxTypes';
+import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, LAND_PORTS, TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR, WATER_PORTS } from '../travel-tax/travelTaxTypes';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { TravelPassengerStep } from '../travel-tax/components/TravelPassengerStep';
 import { TravelDetailsStep } from '../travel-tax/components/TravelDetailsStep';
@@ -257,6 +258,41 @@ test('giftTaxLogic and approved Travel Tax (Land/Water, 16 ports, BD samples, ag
     details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-11-28' },
     receiptMobile: '01712345678', todayYmd: '2026-11-28', lang: 'bn',
   }).ok, false);
+
+  // Cycle 22 (F-145..F-149): passport formats, uncatalogued lookup, foreign nationalities, and compatible Land/Water ports
+  assert.equal(validateBdPassportFormat('EF1234567'), true);
+  assert.equal(validateBdPassportFormat('TEST123456'), true);
+  assert.equal(validateBdPassportFormat('••••3456'), false);
+  assert.equal(validateBdPassportFormat('ABC'), false);
+  assert.equal(validateBdPassportFormat('ABC-123'), false);
+  assert.equal(validateForeignPassportFormat('US991122'), true);
+  assert.equal(validateForeignPassportFormat('ABCDEFG'), false);
+  assert.equal(validateForeignPassportFormat('••••1122'), false);
+  assert.equal(lookupBdPassport('EF1234567'), null);
+
+  const validFmtUncatalogued = validatePassengerDraft({
+    id: 'u1', passportType: 'BD', passportNumber: 'EF1234567', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-11-28', 'en');
+  assert.equal(validFmtUncatalogued.lookupUnavailable, true);
+  assert.match(validFmtUncatalogued.passport ?? '', /Passport lookup unavailable/i);
+
+  const badFmtErrs = validatePassengerDraft({
+    id: 'bf1', passportType: 'BD', passportNumber: 'AB12', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-11-28', 'en');
+  assert.equal(badFmtErrs.lookupUnavailable, undefined);
+  assert.match(badFmtErrs.passport ?? '', /Valid Bangladeshi passport/i);
+
+  assert.equal(FOREIGN_NATIONALITIES.includes('Bangladesh'), false);
+  assert.equal(WATER_PORTS.length, 5);
+  assert.equal(getPortsForMode('Land').length, 16);
+  assert.equal(getPortsForMode('Water').length, 5);
+  assert.equal(isPortValidForMode('Benapole', 'Land'), true);
+  assert.equal(isPortValidForMode('Benapole', 'Water'), false);
+  assert.equal(isPortValidForMode('Chattogram Port', 'Water'), true);
+  assert.equal(resolvePortForModeSwitch('Benapole', 'Water'), '');
+  assert.equal(resolvePortForModeSwitch('Chattogram Port', 'Land'), '');
+  assert.equal(resolvePortForModeSwitch('Benapole', 'Land'), 'Benapole');
+  assert.ok(validateTravelDetails({ travelMode: 'Land', departurePort: 'Chattogram Port', destination: 'Kolkata', travelDate: '2026-11-28' }, [], '2026-11-28').departurePort);
 });
 
 test('Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity', () => {
@@ -346,17 +382,28 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   );
   assert.match(stage1Html, /Check Passport/);
   assert.match(stage1Html, /Stage 1: Passenger Information/);
+  assert.match(stage1Html, /travel-taxpayer-context/);
+  assert.match(stage1Html, /Guest \/ Walk-In Entry/);
+
+  const stage1SignedInHtml = renderPaymentsWithProviders(
+    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+  );
+  assert.match(stage1SignedInHtml, /Signed-In Taxpayer: Md\. Rafiqul Islam/);
+  assert.match(stage1SignedInHtml, /TIN: 882349102384/);
 
   const stage2Html = renderPaymentsWithProviders(
     <TravelDetailsStep passengers={[{ id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage2Html, /By Land/);
   assert.match(stage2Html, /Combined Illustrative Total/);
+  assert.match(stage2Html, /travel-port-zone-notice/);
 
   const stage3Html = renderPaymentsWithProviders(
-    <TravelTaxPreviewStep passengers={[{ id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', ageOnTravelDate: 38, amount: 1000 }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} totalAmount={1000} receiptMobile="01712345678" isAuthenticated={false} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+    <TravelTaxPreviewStep passengers={[{ id: 'p1', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'John Doe', dob: '1988-05-14', nationality: 'United States', ageOnTravelDate: 38, amount: 1000 }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} totalAmount={1000} receiptMobile="01712345678" passengersConfirmed={false} isAuthenticated={false} onChangePassengersConfirmed={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
-  assert.match(stage3Html, /••••3456/);
+  assert.match(stage3Html, /••••1122/);
+  assert.match(stage3Html, /United States/);
+  assert.match(stage3Html, /type="checkbox"/);
   assert.match(stage3Html, /1144102/);
   assert.match(stage3Html, /2026–27/);
   assert.match(stage3Html, /Proceed to Payment Channel/);

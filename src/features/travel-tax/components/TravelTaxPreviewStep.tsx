@@ -4,6 +4,7 @@ import Alert from '@mui/material/Alert';
 import { ArrowRight, CheckCircle, Edit3 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField } from '../../../design-system/forms';
+import { AppCheckbox } from '../../../design-system/selection';
 import {
   TRAVEL_TAX_ECONOMIC_CODE,
   TRAVEL_TAX_YEAR,
@@ -18,7 +19,9 @@ interface TravelTaxPreviewStepProps {
   receiptMobile: string;
   mobileError?: string;
   submitError?: string;
+  passengersConfirmed?: boolean;
   isAuthenticated: boolean;
+  onChangePassengersConfirmed?: (checked: boolean) => void;
   onChangeReceiptMobile: (val: string) => void;
   onEditPassengers: () => void;
   onEditDetails: () => void;
@@ -27,7 +30,8 @@ interface TravelTaxPreviewStepProps {
 }
 
 export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
-  passengers, details, totalAmount, receiptMobile, mobileError, submitError, isAuthenticated,
+  passengers, details, totalAmount, receiptMobile, mobileError, submitError,
+  passengersConfirmed = true, isAuthenticated, onChangePassengersConfirmed,
   onChangeReceiptMobile, onEditPassengers, onEditDetails, onSaveDraft, onProceed,
 }) => {
   const { t, i18n } = useTranslation();
@@ -67,7 +71,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
             <div>
               <strong className="text-slate-900 dark:text-white">#{idx + 1} {p.passengerName}</strong>
               <div className="text-[11px] text-slate-500">
-                {p.passportType} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
+                {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
               </div>
             </div>
             <strong className="text-teal-700 dark:text-teal-300">৳ {p.amount.toLocaleString()}</strong>
@@ -91,6 +95,17 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         helperText={mobileError || (totalAmount > 0 ? (isBn ? 'পরিশোধযোগ্য চালানের জন্য ১১ ডিজিটের মোবাইল নম্বর বাধ্যতামূলক (ইমেইল বাধ্যতামূলক নয়)।' : 'Required 11-digit BD mobile (01XXXXXXXXX) for payable challan. Email not required.') : (isBn ? 'শূন্য-কর মূল্যায়নের জন্য ঐচ্ছিক।' : 'Optional for zero-tax assessments.'))}
         slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 15 } }}
       />
+
+      {onChangePassengersConfirmed && (
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <AppCheckbox
+            checked={passengersConfirmed}
+            previewRestricted
+            onChange={(e) => onChangePassengersConfirmed(e.target.checked)}
+            label={isBn ? 'আমি নিশ্চিত করছি যে তালিকাভুক্ত সকল যাত্রীর নাম, পাসপোর্ট, বন্দর এবং ভ্রমণের তারিখ সঠিক।' : 'I confirm that all listed passenger details, departure port, and travel date are accurate.'}
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}

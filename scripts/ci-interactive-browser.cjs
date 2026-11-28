@@ -133,8 +133,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('harness-dates').getByRole('button', { name: 'Clear' }).first().click();
     assert.equal(await page.getByTestId('bound-date-value').innerText(), '__EMPTY__');
 
-    // 2. Real routes: Language switching EN <-> BN & zero overflow at 320px and 390px across All Taxes, History, Gift Tax, and Home
-    for (const route of ['/all-taxes', '/history', '/gift-tax']) {
+    // 2. Real routes: Language switching EN <-> BN & zero overflow at 320px and 390px across All Taxes, History, Gift Tax, Travel Tax, and Home
+    for (const route of ['/all-taxes', '/history', '/gift-tax', '/travel-tax']) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
       await assertMobileNavbar(page, `${route}-en`);
       const dialog = page.locator('[role="dialog"]');
@@ -145,11 +145,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
           await page.setViewportSize(vp);
           const langBtn = page.getByTestId('progressive-lang-switch');
           await langBtn.click();
-          const expectedBn = route === '/gift-tax' ? /দানকর/ : /সকল কর প্রদান/;
+          const expectedBn = route === '/gift-tax' ? /দানকর/ : route === '/travel-tax' ? /ভ্রমণ কর/ : /সকল কর প্রদান/;
           await dialog.getByText(expectedBn).first().waitFor({ state: 'visible' });
           await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
           await langBtn.click();
-          const expectedEn = route === '/gift-tax' ? /Gift Tax/ : /All Tax Payments/;
+          const expectedEn = route === '/gift-tax' ? /Gift Tax/ : route === '/travel-tax' ? /Travel Tax/ : /All Tax Payments/;
           await dialog.getByText(expectedEn).first().waitFor({ state: 'visible' });
         }
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
@@ -163,12 +163,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
       for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(vp);
         await assertMobileNavbar(page, `${route}-landing-en-${vp.width}`);
-        await page.getByTestId('navbar-lang-switch').click();
-        const bnNeedle = route === '/history' ? /পেমেন্ট ও কার্যকলাপ|আমার পেমেন্ট/ : /আয়কর|পেমেন্ট/;
+        const postDismissLangBtn =
+          expectedPostDismissPath === '/history'
+            ? page.getByTestId('navbar-lang-switch')
+            : page.getByTestId('home-mobile-lang-switch');
+        await postDismissLangBtn.click();
+        const bnNeedle = route === '/history' ? /পেমেন্ট ও কার্যকলাপ|আমার পেমেন্ট/ : /আয়কর|পেমেন্ট|টিন|কর প্রদান/;
         await page.locator('main :visible').filter({ hasText: bnNeedle }).first().waitFor({ state: 'visible' });
         await assertMobileNavbar(page, `${route}-landing-bn-${vp.width}`);
-        await page.getByTestId('navbar-lang-switch').click();
-        const enNeedle = route === '/history' ? /Payments & Activity|My Payments/ : /Income Tax|Payment/i;
+        await postDismissLangBtn.click();
+        const enNeedle = route === '/history' ? /Payments & Activity|My Payments/ : /Income Tax|Payment|Pay Tax|TIN/i;
         await page.locator('main :visible').filter({ hasText: enNeedle }).first().waitFor({ state: 'visible' });
       }
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -235,6 +239,119 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.keyboard.press('Escape');
     await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });
+
+    // 4B. Travel Tax route (walk-in, F-041-F-044, F-144-F-149): guest entry, BD lookup/uncatalogued/medical block, Foreign nationality/format, Land 16 ports <-> Water reset, Dhaka date, Stage 3 confirm & Back preservation, Certificate + Zero-Tax
+    await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
+
+    const bdPassportInput = page.getByRole('combobox', { name: /Passport Number/i });
+    await bdPassportInput.fill('AB12');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByText(/Valid Bangladeshi passport/i).waitFor({ state: 'visible' });
+
+    await bdPassportInput.fill('EF1234567');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByText(/Passport lookup unavailable/i).waitFor({ state: 'visible' });
+
+    await bdPassportInput.fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    assert.equal(await page.getByLabel(/Passenger Name/i).inputValue(), 'Md. Rafiqul Islam');
+
+    const medCheckbox = page.getByRole('checkbox', { name: /medical exemption assessment/i });
+    await medCheckbox.click();
+    await page.getByTestId('medical-assessment-block').waitFor({ state: 'visible' });
+    assert.equal(await page.getByRole('button', { name: /Confirm Passenger/i }).isDisabled(), true);
+    await medCheckbox.click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
+
+    await page.getByRole('button', { name: /Add Another Passenger/i }).click();
+    await page.getByRole('tab', { name: /Foreign/i }).click();
+    await page.getByLabel(/Passport Number/i).fill('ABCDEFG');
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByText(/including at least one digit/i).waitFor({ state: 'visible' });
+    await page.getByLabel(/Passport Number/i).fill('US991122');
+    await page.getByLabel(/Passport Name/i).fill('Elena Vance');
+    const foreignDobGroup = page.locator('[data-testid="travel-stage-1"] [role="group"]').first();
+    await foreignDobGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('10031992');
+    const natCombo = page.getByRole('combobox', { name: /Nationality/i });
+    await natCombo.click();
+    assert.equal(await page.getByRole('option', { name: 'Bangladesh', exact: true }).count(), 0);
+    await page.getByRole('option', { name: 'United States', exact: true }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    await page.getByTestId('travel-port-zone-notice').waitFor({ state: 'visible' });
+
+    const landPortCombo = page.getByRole('combobox', { name: /Land Port/i });
+    await landPortCombo.click();
+    assert.equal(await page.getByRole('option').count(), 16);
+    await page.getByRole('option', { name: /Benapole/i }).click();
+
+    await page.getByRole('radio', { name: /By Water/i }).click();
+    const waterPortCombo = page.getByRole('combobox', { name: /Water Port/i });
+    assert.equal(await waterPortCombo.inputValue(), '');
+    await waterPortCombo.click();
+    await page.getByRole('option', { name: /Chattogram Port/i }).click();
+
+    await page.getByRole('radio', { name: /By Land/i }).click();
+    assert.equal(await page.getByRole('combobox', { name: /Land Port/i }).inputValue(), '');
+    await page.getByRole('combobox', { name: /Land Port/i }).click();
+    await page.getByRole('option', { name: /Benapole/i }).click();
+    await page.getByLabel(/Travel Destination/i).fill('Kolkata, India');
+    const travelDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+    await travelDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('15012027');
+    await page.getByTestId('travel-calculated-breakdown').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/);
+
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
+    assert.match(await page.getByTestId('travel-stage-3').innerText(), /United States/);
+    await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('travel-presubmit-error').waitFor({ state: 'visible' });
+
+    const stage3Confirm = page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]');
+    await stage3Confirm.click();
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByTestId('travel-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
+    await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').isChecked(), true);
+
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Rocket/i }).click();
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    const walkinTravelResult = page.getByTestId('walkin-payment-result');
+    await walkinTravelResult.waitFor({ state: 'visible' });
+    await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
+    await page.getByRole('dialog', { name: /Payment Certificate/i }).waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+
+    // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years)
+    await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230003');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByRole('combobox', { name: /Land Port/i }).click();
+    await page.getByRole('option', { name: /Benapole/i }).click();
+    await page.getByLabel(/Travel Destination/i).fill('Kolkata');
+    const zeroTravelGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+    await zeroTravelGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('28112026');
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').click();
+    await page.getByRole('button', { name: /Complete Zero-Tax Assessment/i }).click();
+    await page.getByTestId('walkin-payment-result').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('walkin-payment-result').innerText(), /Zero-Tax/);
 
     // 5. All Tax Payments (F-21 walk-in): 7 categories, verified 12-digit TIN lookup, default AY 2026-2027, Return single-AY guard, sort/remove by originalIndex
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -455,9 +572,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('all-tax-category-advance_tax').click();
     await page.getByRole('radio', { name: /Facilitation/i }).click();
-    await page.getByTestId('alltax-tin-input').fill('882349102384');
-    await page.getByRole('button', { name: /Search TIN/i }).click();
-    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('selected-taxpayers-list').getByText('882349102384').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-tin-input').fill('556677889900');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
@@ -563,7 +678,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('header button[title="Toggle Theme"]').click();
 
     await page.locator('thead th', { hasText: /Name & TIN/i }).locator('[role="button"]').click();
-    assert.match(await page.locator('tbody tr').first().innerText(), /Tanvir Islam/);
+    assert.match(await page.locator('tbody tr').first().innerText(), /Tax Advisor/);
 
     const benSearch = page.getByLabel(/Search Beneficiaries/i);
     await benSearch.fill('Fatema');
@@ -580,14 +695,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await benDialog.getByLabel(/12-Digit TIN/i).fill('554433221100');
     await benDialog.getByRole('button', { name: /^Save$/i }).click();
     await benDialog.getByText(/Relationship selection is required/i).waitFor({ state: 'visible' });
-    await benDialog.getByLabel(/Relationship/i).click();
+    await benDialog.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Others$/i }).click();
     await benDialog.getByLabel(/Custom Relationship/i).fill('x'.repeat(81));
     await benDialog.getByRole('button', { name: /^Save$/i }).click();
     await benDialog.getByText(/1 and 80 characters/i).waitFor({ state: 'visible' });
-    await benDialog.getByLabel(/Relationship/i).click();
+    await benDialog.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Siblings$/i }).click();
-    await benDialog.getByLabel(/Relationship/i).click();
+    await benDialog.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Others$/i }).click();
     assert.equal(await benDialog.getByLabel(/Custom Relationship/i).inputValue(), '');
 
@@ -617,7 +732,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Apply for Correction/i }).click();
     const corrDialog = page.locator('[role="dialog"]');
     await corrDialog.waitFor({ state: 'visible' });
-    await corrDialog.getByLabel(/Challan Number/i).fill('NBR-TEST-999');
+    const allocSelect = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
+    if (await allocSelect.count()) {
+      await allocSelect.click();
+      await page.getByRole('option', { name: /#1:/i }).click();
+    }
+    await corrDialog.getByLabel(/Reason for Correction/i).fill('Need assessment circle update');
     await corrDialog.getByRole('button', { name: /Close dialog/i }).click();
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Discard/i }).click();
@@ -637,6 +757,44 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('tbody tr').first().getByRole('button', { name: /Resume/i }).click();
     await page.waitForURL('**/all-taxes');
     assert.match(await page.locator('tbody').innerText(), /Advance Income Tax/);
+
+    // 8B. Signed-in User1 Travel Tax: authenticated TIN context, Draft Save/Resume & Pay Again passport revalidation
+    await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Md\. Rafiqul Islam/);
+    assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /882349102384/);
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Save as Draft/i }).click();
+    await page.waitForURL('**/drafts');
+    await page.locator('tbody tr').filter({ hasText: /Travel Tax/i }).first().getByRole('button', { name: /Resume/i }).click();
+    await page.waitForURL('**/travel-tax');
+    await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Edit passenger Md\. Rafiqul Islam/i }).click();
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Update & Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByRole('combobox', { name: /Land Port/i }).click();
+    await page.getByRole('option', { name: /Benapole/i }).click();
+    await page.getByLabel(/Travel Destination/i).fill('Kolkata');
+    const signedTravelDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+    await signedTravelDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('01122026');
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').click();
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    await page.locator('tbody tr').filter({ hasText: /Travel Tax/i }).first().getByRole('button', { name: /Pay Again/i }).click();
+    await page.waitForURL('**/travel-tax');
+    await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
+
 
     // 9. Signed-in 24-Field Profile parity & Certificates Unicode PDF export
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });

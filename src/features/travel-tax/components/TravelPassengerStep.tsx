@@ -17,6 +17,8 @@ interface TravelPassengerStepProps {
   errors: TravelPassengerErrors;
   routeSeedError?: string;
   isAuthenticated: boolean;
+  taxpayerName?: string;
+  taxpayerTin?: string;
   onChangeDraft: (next: DraftPassengerInput) => void;
   onCheckBdPassport: () => void;
   onConfirmPassenger: () => void;
@@ -29,7 +31,7 @@ interface TravelPassengerStepProps {
 }
 
 export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
-  confirmedPassengers, draft, entryOpen, editingId, errors, routeSeedError, isAuthenticated,
+  confirmedPassengers, draft, entryOpen, editingId, errors, routeSeedError, isAuthenticated, taxpayerName, taxpayerTin,
   onChangeDraft, onCheckBdPassport, onConfirmPassenger, onOpenAddAnother,
   onCancelEntry, onEditConfirmed, onRemoveConfirmed, onSaveDraft, onProceed,
 }) => {
@@ -47,6 +49,17 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         <AppButton actionType="secondary" size="small" previewRestricted startIcon={<Plus size={14} />} disabled={entryOpen} onClick={onOpenAddAnother}>
           {isBn ? 'আরেকজন যাত্রী যোগ করুন' : 'Add Another Passenger'}
         </AppButton>
+      </div>
+
+      <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-slate-700 dark:text-slate-200">
+          {isAuthenticated
+            ? (isBn ? `সাইন-ইন করদাতা: ${taxpayerName || 'Taxpayer'}` : `Signed-In Taxpayer: ${taxpayerName || 'Taxpayer'}`)
+            : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / Walk-In Entry (sign-in optional)')}
+        </span>
+        <span className="font-mono text-teal-700 dark:text-teal-300">
+          {isAuthenticated && taxpayerTin ? `TIN: ${taxpayerTin}` : (isBn ? 'ক্যানোনিকাল ভ্রমণ কর ফর্ম' : 'Canonical Travel Tax Flow')}
+        </span>
       </div>
 
       {routeSeedError && (

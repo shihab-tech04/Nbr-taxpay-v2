@@ -141,7 +141,19 @@ const THIRD_PARTY_PAYER_SEED: ScopedDomainData = {
   ],
 };
 
-export function getSeedForScope(scope: string): ScopedDomainData {
+export const MOCK_SAMPLE_SCOPES = [
+  'acct_882349102384',
+  'acct_112233445566',
+  'acct_445566778899',
+  'walkin',
+] as const;
+
+export function listMockSampleSourceScopes(excludeScope?: string): string[] {
+  return MOCK_SAMPLE_SCOPES.filter((scope) => scope !== excludeScope);
+}
+
+export function getSeedForScope(scope: string, isPreview = false): ScopedDomainData {
+  if (isPreview) return { ...EMPTY_WALKIN_DATA };
   if (scope === 'acct_882349102384') {
     return {
       beneficiaryLists: [...INITIAL_BENEFICIARY_LISTS],

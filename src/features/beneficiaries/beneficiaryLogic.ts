@@ -1,5 +1,5 @@
-import { formatBeneficiaryDisplayTag } from '../../shared/beneficiaryUtils';
-import type { Beneficiary, PaymentLineItem, PaymentTransaction } from '../../types/tax';
+import { formatBeneficiaryDisplayTag, resolveRecipientAllocation } from '../../shared/beneficiaryUtils';
+import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 
 export {
   APPROVED_RELATIONSHIPS,
@@ -56,21 +56,10 @@ export function getBeneficiaryTimelineEntries(
 
   for (const tx of transactions) {
     if (tx.ownerScope && tx.ownerScope !== ownerScope) continue;
-    const matchingItems: PaymentLineItem[] = tx.items.filter(
-      (item) => item.taxpayerTin?.trim() === cleanTin
-    );
-    const isGiftDonee = tx.category === 'gift_tax' && tx.giftDetails?.doneeTin?.trim() === cleanTin;
-    const isDirectBeneficiary = tx.beneficiaryTin?.trim() === cleanTin;
-    if (matchingItems.length === 0 && !isGiftDonee && !isDirectBeneficiary) continue;
+    const allocation = resolveRecipientAllocation(tx, cleanTin);
+    if (!allocation) continue;
 
-    const relevantItems = matchingItems.length > 0 ? matchingItems : tx.items;
-    const allocatedAmount =
-      matchingItems.length > 0
-        ? matchingItems.reduce((sum, item) => sum + item.amount, 0)
-        : tx.totalAmount;
-    const isCombinedBatch =
-      matchingItems.length > 0 && tx.items.length > matchingItems.length;
-
+    const { items: relevantItems, allocatedAmount, isCombinedBatch } = allocation;
     const headMap = new Map<string, TimelineHeadOption>();
     for (const item of relevantItems) {
       if (!headMap.has(item.headCode)) {

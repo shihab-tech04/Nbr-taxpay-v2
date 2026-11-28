@@ -1,4 +1,9 @@
 import type { PaymentTransaction } from '../types/tax';
+import { resolveRecipientAllocation } from './beneficiaryUtils';
+import { isTransactionReconciled } from './certificateUtils';
+import { PUBLIC_PREVIEW } from './previewMode';
+import { isRestrictedOperationAllowed } from './previewPolicy';
+import { listMockSampleSourceScopes } from './scopedDomainSeeds';
 import { readScopedDomainData } from './scopedDomainStorage';
 
 export interface ReceivedPaymentEntry {
@@ -17,15 +22,8 @@ export interface ReceivedPaymentEntry {
   redactedTransaction: PaymentTransaction;
 }
 
-const KNOWN_SCOPES = [
-  'acct_882349102384',
-  'acct_112233445566',
-  'acct_445566778899',
-  'walkin',
-] as const;
-
-function collectAllSourceScopes(recipientScope: string): string[] {
-  const scopes = new Set<string>(KNOWN_SCOPES);
+function collectAllSourceScopes(recipientScope: string, includeMockSeeds: boolean): string[] {
+  const scopes = new Set<string>(includeMockSeeds ? listMockSampleSourceScopes(recipientScope) : []);
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const storage = window.localStorage;
@@ -39,7 +37,7 @@ function collectAllSourceScopes(recipientScope: string): string[] {
       }
     }
   } catch {
-    // Ignore restricted storage iteration; KNOWN_SCOPES remain available.
+    // Ignore restricted storage iteration; seeded scopes already included when enabled.
   }
   scopes.delete(recipientScope);
   return [...scopes];
@@ -63,33 +61,51 @@ export function collectReceivedPaymentEntries(
       if (tx.ownerScope === recipientScope) continue;
       if (tx.taxpayerTin.trim() === cleanTin) continue;
       if (seenRefs.has(tx.transactionRef)) continue;
+      if (!isTransactionReconciled(tx)) continue;
 
-      const matchingItems = tx.items.filter((item) => item.taxpayerTin?.trim() === cleanTin);
-      const isDirectRecipient =
-        matchingItems.length === 0 &&
-        (tx.giftDetails?.doneeTin?.trim() === cleanTin || tx.beneficiaryTin?.trim() === cleanTin);
-
-      if (matchingItems.length === 0 && !isDirectRecipient) continue;
-
-      const allocatedItems = matchingItems.length > 0 ? matchingItems : tx.items;
-      const allocatedAmount =
-        matchingItems.length > 0
-          ? matchingItems.reduce((sum, item) => sum + item.amount, 0)
-          : tx.totalAmount;
+      const allocation = resolveRecipientAllocation(tx, cleanTin);
+      if (!allocation) continue;
 
       const resolvedRecipientName =
-        matchingItems[0]?.taxpayerName?.trim() ||
-        (tx.giftDetails?.doneeTin === cleanTin ? tx.giftDetails.doneeName : undefined) ||
+        allocation.items.find((item) => item.taxpayerTin?.trim() === cleanTin)?.taxpayerName?.trim() ||
+        (tx.giftDetails?.doneeTin?.trim() === cleanTin ? tx.giftDetails.doneeName?.trim() : undefined) ||
         recipientName?.trim() ||
         cleanTin;
 
+      const includeGiftContext =
+        tx.category === 'gift_tax' &&
+        Boolean(tx.giftDetails) &&
+        tx.giftDetails?.doneeTin?.trim() === cleanTin;
+
       const redactedTransaction: PaymentTransaction = {
-        ...tx,
-        ownerScope: bucket.scope,
+        id: tx.id,
+        transactionRef: tx.transactionRef,
+        taxpayerTin: tx.taxpayerTin,
+        taxpayerName: tx.taxpayerName,
         beneficiaryTin: cleanTin,
         beneficiaryName: resolvedRecipientName,
-        items: allocatedItems.map((item) => ({ ...item })),
-        totalAmount: allocatedAmount,
+        ownerScope: bucket.scope,
+        originMode: tx.originMode,
+        category: tx.category,
+        ...(includeGiftContext ? { giftDate: tx.giftDate, giftDetails: tx.giftDetails } : {}),
+        items: allocation.items.map((item) => ({
+          headId: item.headId,
+          headCode: item.headCode,
+          headNameEn: item.headNameEn,
+          headNameBn: item.headNameBn,
+          assessmentYear: item.assessmentYear,
+          amount: item.amount,
+          taxpayerTin: cleanTin,
+          taxpayerName: resolvedRecipientName,
+          category: item.category,
+          remarks: item.remarks,
+        })),
+        totalAmount: allocation.allocatedAmount,
+        paymentChannel: tx.paymentChannel,
+        status: tx.status,
+        createdAt: tx.createdAt,
+        challanNumber: tx.challanNumber,
+        bankRef: tx.bankRef,
       };
 
       seenRefs.add(tx.transactionRef);
@@ -99,10 +115,10 @@ export function collectReceivedPaymentEntries(
         payerTin: tx.taxpayerTin,
         payerName: tx.taxpayerName,
         recipientTin: cleanTin,
-        allocatedAmount,
-        headSummaryEn: allocatedItems.map((i) => `[${i.headCode}] ${i.headNameEn}`).join(', '),
-        headSummaryBn: allocatedItems.map((i) => `[${i.headCode}] ${i.headNameBn}`).join(', '),
-        assessmentYears: [...new Set(allocatedItems.map((i) => i.assessmentYear).filter(Boolean))],
+        allocatedAmount: allocation.allocatedAmount,
+        headSummaryEn: allocation.items.map((i) => `[${i.headCode}] ${i.headNameEn}`).join(', '),
+        headSummaryBn: allocation.items.map((i) => `[${i.headCode}] ${i.headNameBn}`).join(', '),
+        assessmentYears: [...new Set(allocation.items.map((i) => i.assessmentYear).filter(Boolean))],
         createdAt: tx.createdAt,
         challanNumber: tx.challanNumber,
         paymentChannel: tx.paymentChannel,
@@ -116,14 +132,16 @@ export function collectReceivedPaymentEntries(
 
 export function getReceivedPaymentsForTin(
   recipientTin: string,
-  recipientName?: string
+  recipientName?: string,
+  isPreview = PUBLIC_PREVIEW
 ): ReceivedPaymentEntry[] {
+  if (!isRestrictedOperationAllowed('sign_in', isPreview)) return [];
   const cleanTin = recipientTin.trim();
   if (!/^\d{12,13}$/.test(cleanTin)) return [];
   const recipientScope = `acct_${cleanTin}`;
-  const buckets = collectAllSourceScopes(recipientScope).map((scope) => ({
+  const buckets = collectAllSourceScopes(recipientScope, !isPreview).map((scope) => ({
     scope,
-    transactions: readScopedDomainData(scope, { includeAllSessions: true }).transactions,
+    transactions: readScopedDomainData(scope, { includeAllSessions: true, isPreview }).transactions,
   }));
   return collectReceivedPaymentEntries(buckets, cleanTin, recipientName);
 }

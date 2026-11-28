@@ -1,5 +1,6 @@
 import { readAppStorage, readJsonStorage, writeAppStorage } from './storageAdapter';
 import { getActiveWalkInSessionId } from './accountSession';
+import { PUBLIC_PREVIEW } from './previewMode';
 import {
   EMPTY_WALKIN_DATA,
   getSeedForScope,
@@ -25,9 +26,13 @@ export function hasCorruptScopedDomainStorage(scope: string): boolean {
 
 export function readScopedDomainData(
   scope: string,
-  options: { includeAllSessions?: boolean } = {}
+  options: { includeAllSessions?: boolean; isPreview?: boolean } = {}
 ): ScopedDomainData {
-  const seed = getSeedForScope(scope);
+  const isPreview = options.isPreview ?? PUBLIC_PREVIEW;
+  if (isPreview && scope !== 'walkin') {
+    return { ...EMPTY_WALKIN_DATA };
+  }
+  const seed = getSeedForScope(scope, isPreview);
   const raw = readJsonStorage<ScopedDomainData>(getScopedDomainStorageKey(scope), seed);
   const lists = Array.isArray(raw.beneficiaryLists) ? raw.beneficiaryLists : seed.beneficiaryLists;
   const notifications = Array.isArray(raw.notifications) ? raw.notifications : seed.notifications;

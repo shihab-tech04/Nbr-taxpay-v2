@@ -83,7 +83,16 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
   if (draft.passportType === 'Foreign') {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <AppTextField label={t('passportNumber')} value={draft.passportNumber} previewRestricted onChange={(e) => onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 12) })} error={Boolean(errors.passport)} helperText={errors.passport} required />
+        <AppTextField
+          label={t('passportNumber')}
+          value={draft.passportNumber}
+          previewRestricted
+          onChange={(e) => onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 12) })}
+          placeholder="e.g., US991122"
+          error={Boolean(errors.passport)}
+          helperText={errors.passport || (isBn ? 'অন্তত ১টি সংখ্যাসহ ৬–১২ অক্ষরের বিদেশি পাসপোর্ট নম্বর' : '6–12 alphanumeric characters with at least one digit')}
+          required
+        />
         <AppTextField label={isBn ? 'পাসপোর্টে উল্লেখিত নাম' : 'Passport Name'} value={draft.passengerName} previewRestricted onChange={(e) => onChangeDraft({ ...draft, passengerName: e.target.value })} error={Boolean(errors.passengerName)} helperText={errors.passengerName} required />
         <AppDatePicker label={isBn ? 'জন্ম তারিখ' : 'Date of Birth'} value={draft.dob} maxDate={todayDhaka} previewRestricted onChange={(dob) => onChangeDraft({ ...draft, dob })} error={Boolean(errors.dob)} helperText={errors.dob} required />
         <AppAutocomplete label={isBn ? 'জাতীয়তা' : 'Nationality'} value={draft.nationality || null} previewRestricted onChange={(val) => onChangeDraft({ ...draft, nationality: val })} options={FOREIGN_NATIONALITIES.map((c) => ({ value: c, label: c }))} error={Boolean(errors.nationality)} helperText={errors.nationality} required />
