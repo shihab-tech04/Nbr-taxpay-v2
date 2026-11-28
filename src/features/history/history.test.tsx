@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
+import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter } from 'react-router-dom';
+import { getTheme } from '../../design-system/theme';
+import { AppDateLocalizationProvider } from '../../design-system/dates';
+import i18n from '../../i18n/i18n';
+import { AppProvider } from '../../shared/AppContext';
+import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
+import { INITIAL_BENEFICIARIES, INITIAL_BENEFICIARY_LISTS, INITIAL_TRANSACTIONS } from '../../shared/mockData';
+import { collectReceivedPaymentEntries } from '../../shared/receivedPaymentsLogic';
+import { getSeedForScope } from '../../shared/scopedDomainSeeds';
+import { ReceiptModal } from '../../components/ReceiptModal';
+import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
+import { HistoryView } from './HistoryView';
+import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
+
+function renderHistory(node: React.ReactElement): string {
+  void i18n.changeLanguage('en');
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <AppDateLocalizationProvider>{node}</AppDateLocalizationProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+}
+
+test('F-024 extractEligibleTxPayees excludes payer, marks duplicates, and detects Gift/Batch recipients', () => {
+  const payerSeed = getSeedForScope('acct_445566778899');
+  const combinedTx = payerSeed.transactions[0];
+  const savedPlusNew = extractEligibleTxPayees(combinedTx, '445566778899', INITIAL_BENEFICIARIES);
+  assert.equal(savedPlusNew.length, 3);
+  assert.equal(savedPlusNew.find((c) => c.tin === '882349102384')?.alreadySaved, false);
+
+  const dupMarked = extractEligibleTxPayees(INITIAL_TRANSACTIONS[1], '882349102384', INITIAL_BENEFICIARIES);
+  assert.equal(dupMarked.length, 1);
+  assert.equal(dupMarked[0].tin, '992384102938');
+  assert.equal(dupMarked[0].alreadySaved, true);
+});
+
+test('F-066 collectReceivedPaymentEntries enforces Completed-only recipient redaction and cross-payer isolation', () => {
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const user3Seed = getSeedForScope('acct_445566778899');
+
+  const entries = collectReceivedPaymentEntries(
+    [
+      { scope: 'acct_882349102384', transactions: user1Seed.transactions },
+      { scope: 'acct_112233445566', transactions: user2Seed.transactions },
+      { scope: 'acct_445566778899', transactions: user3Seed.transactions },
+    ],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].originalTransactionRef, 'SOHO-2026-66201');
+  assert.equal(entries[0].allocatedAmount, 8500);
+  assert.equal(entries[0].redactedTransaction.totalAmount, 8500);
+  assert.equal(entries[0].redactedTransaction.items.length, 1);
+  assert.equal(entries[0].redactedTransaction.items[0].taxpayerTin, '882349102384');
+  assert.doesNotMatch(JSON.stringify(entries), /Tasnim|Farhana|SOHO-2026-66202/);
+});
+
+test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and SaveBeneficiaryFromTxModal render cleanly', () => {
+  const historyHtml = renderHistory(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/history']}>
+        <HistoryView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(historyHtml, /history-tab-mine/);
+  assert.match(historyHtml, /history-tab-received/);
+
+  const unauthReceived = renderHistory(
+    <ReceivedPaymentsSection
+      isAuthenticated={false}
+      userTin=""
+      userName=""
+      searchQuery=""
+      dateRange={{ from: '', to: '' }}
+      onViewReceipt={() => {}}
+      onViewCertificate={() => {}}
+    />
+  );
+  assert.match(unauthReceived, /Sign In to View Received Payments/);
+
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const receivedEntries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: user3Seed.transactions }],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+  const redactedReceiptHtml = renderHistory(
+    <ReceiptModal
+      open
+      disablePortal
+      recipientViewMode
+      isAuthenticated
+      onClose={() => {}}
+      transaction={receivedEntries[0].redactedTransaction}
+    />
+  );
+  assert.match(redactedReceiptHtml, /receipt-recipient-scope-banner/);
+  assert.match(redactedReceiptHtml, /8,500/);
+  assert.doesNotMatch(redactedReceiptHtml, /Save Payee|Apply for Correction|Tasnim|Farhana/);
+
+  const dupSaveModalHtml = renderHistory(
+    <SaveBeneficiaryFromTxModal
+      open
+      disablePortal
+      onClose={() => {}}
+      transaction={INITIAL_TRANSACTIONS[1]}
+      payerTin="882349102384"
+      beneficiaries={INITIAL_BENEFICIARIES}
+      lists={INITIAL_BENEFICIARY_LISTS}
+      onSaveBeneficiary={() => {}}
+    />
+  );
+  assert.match(dupSaveModalHtml, /already saved in your Beneficiaries list/);
+  assert.match(dupSaveModalHtml, /-- Select Relationship --/);
+});

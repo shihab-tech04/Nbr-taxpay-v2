@@ -61,6 +61,8 @@ export const Navbar: React.FC = () => {
             size="small"
             onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
             title="Switch Language (EN/BN)"
+            aria-label={language === 'en' ? 'Switch Language (EN/BN) — Bangla' : 'Switch Language (EN/BN) — English'}
+            data-testid="navbar-lang-switch"
             sx={{ minHeight: 30, minWidth: 0, px: { xs: 1, sm: 1.5 }, py: 0.5, borderRadius: '6px', fontSize: '0.75rem' }}
           >
             {language === 'en' ? 'বাংলা' : 'EN'}

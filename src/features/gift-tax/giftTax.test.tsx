@@ -26,6 +26,7 @@ import {
   buildGiftTransactionPayload,
   calculateGiftTaxAmount,
   canUndoGiftPartyRemoval,
+  CURRENT_GIFT_ASSESSMENT_YEAR,
   isGiftRelationshipValid,
   lookupGiftTaxpayer,
   resolveGiftTaxRouteSeed,
@@ -77,10 +78,12 @@ test('Gift Tax progressive brackets, 20k exempt allowance, distinct TINs, relati
   assert.deepEqual(canUndoGiftPartyRemoval({ role: 'donee', party: donee }, donor, null), { ok: true });
 
   // Zero-tax value <= 20,000 is valid; <= 0 or future date is rejected
+  assert.equal(CURRENT_GIFT_ASSESSMENT_YEAR, '2026-2027');
   assert.ok(validateGiftValuationStep({ giftAmountInput: '0', description: 'Gift', giftDate: '2026-11-28' }, 'en', '2026-11-28').giftAmount);
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '20000', description: 'Eid Gift', giftDate: '2026-11-28' }, 'en', '2026-11-28'), {});
   assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: 'Gift', giftDate: '2099-01-01' }, 'en', '2026-11-28').giftDate);
-  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '520000', description: 'Residential plot gift', giftDate: '2026-11-20', remarks: 'Deed #441' }, 'en', '2026-11-28'), {});
+  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: 'Gift', giftDate: '2026-11-20', assessmentYear: '2025-2026', ayConfirmed: false }, 'en', '2026-11-28').ayConfirm);
+  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '520000', description: 'Residential plot gift', giftDate: '2026-11-20', remarks: 'Deed #441', assessmentYear: '2025-2026', ayConfirmed: true }, 'en', '2026-11-28'), {});
 });
 
 test('Gift Tax Donor credit attribution, Zero-Tax channel/certificate, and secure draft/reuse seeding', () => {
@@ -143,8 +146,13 @@ test('Gift Tax Donor credit attribution, Zero-Tax channel/certificate, and secur
   assert.equal(resumed.assessmentYear, '2024-2025');
   assert.equal(resumed.stage, 2);
 
-  // Foreign reuse rejected
+  // Foreign reuse and Pending reuse rejected; Completed non-current AY clone flags needsAyConfirmation
   assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, drafts: [], transactions: [tx], activeScope: 'acct_112233445566', isAuthenticated: true }).rejected, true);
+  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, drafts: [], transactions: [{ ...tx, status: 'Pending' }], activeScope: 'acct_882349102384', isAuthenticated: true }).rejected, true);
+  const priorAyTx = { ...tx, items: [{ ...tx.items[0], assessmentYear: '2025-2026' }] };
+  const validClone = resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: priorAyTx.transactionRef }, drafts: [], transactions: [priorAyTx], activeScope: 'acct_882349102384', isAuthenticated: true });
+  assert.equal(validClone.rejected, false);
+  assert.equal(validClone.needsAyConfirmation, true);
 });
 
 test('Gift Tax payment submission helper prevents concurrent submits and recovers on failure', () => {
@@ -219,11 +227,12 @@ test('Gift Tax progressive modal (3 stages + separated Payment Channel), conditi
 
   const calc = calculateGiftTaxAmount('520000');
   const stage2Html = await renderGift(
-    <GiftTaxValuationStep giftAmountInput="520000" description="Land gift" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} isAuthenticated={false} onChangeAmount={() => {}} onChangeDescription={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onSaveDraft={() => {}} onBack={() => {}} onNext={() => {}} />,
+    <GiftTaxValuationStep giftAmountInput="520000" description="Land gift" giftDate="2026-11-20" remarks="Deed #1" assessmentYear="2025-2026" ayConfirmed={false} calculation={calc} errors={{}} isAuthenticated={false} onChangeAmount={() => {}} onChangeDescription={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onChangeAssessmentYear={() => {}} onChangeAyConfirmed={() => {}} onSaveDraft={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
   assert.match(stage2Html, /Illustrative estimate only/);
   assert.match(stage2Html, /25,000/);
+  assert.match(stage2Html, /gift-ay-confirm-checkbox/);
 
   // Paid Stage 3 Final Preview proceeds to Payment Channel rather than rendering payment radios inline
   const stage3PaidHtml = await renderGift(

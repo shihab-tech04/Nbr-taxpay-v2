@@ -9,7 +9,7 @@ interface BeneficiaryFormProps {
   formId?: string;
   name: string;
   tin: string;
-  relationship: Beneficiary['relationship'];
+  relationship: Beneficiary['relationship'] | '';
   relationshipNote: string;
   listId: string;
   lists: readonly BeneficiaryList[];
@@ -17,7 +17,7 @@ interface BeneficiaryFormProps {
   errors: BeneficiaryFormErrors;
   onChangeName: (val: string) => void;
   onChangeTin: (val: string) => void;
-  onChangeRelationship: (val: Beneficiary['relationship']) => void;
+  onChangeRelationship: (val: Beneficiary['relationship'] | '') => void;
   onChangeRelationshipNote: (val: string) => void;
   onChangeListId: (val: string) => void;
   onChangePhone: (val: string) => void;
@@ -60,8 +60,11 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
           required
           error={Boolean(errors.relationship)}
           helperText={errors.relationship || t('relationshipHelper')}
-          onChange={(e) => onChangeRelationship(e.target.value as Beneficiary['relationship'])}
-          options={APPROVED_RELATIONSHIPS.map((rel) => ({ value: rel, label: t(RELATIONSHIP_I18N[rel]) }))}
+          onChange={(e) => onChangeRelationship(e.target.value as Beneficiary['relationship'] | '')}
+          options={[
+            { value: '', label: isBn ? '-- সম্পর্ক নির্বাচন করুন --' : '-- Select Relationship --' },
+            ...APPROVED_RELATIONSHIPS.map((rel) => ({ value: rel, label: t(RELATIONSHIP_I18N[rel]) })),
+          ]}
         />
         {relationship === 'Others' && (
           <AppTextField

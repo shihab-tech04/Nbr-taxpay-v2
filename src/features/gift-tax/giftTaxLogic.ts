@@ -6,7 +6,8 @@ import type {
 } from './giftTaxTypes';
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
-export { buildGiftTransactionPayload, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
+import { CURRENT_GIFT_ASSESSMENT_YEAR } from './giftTaxFlowUtils';
+export { buildGiftTransactionPayload, CURRENT_GIFT_ASSESSMENT_YEAR, GIFT_ASSESSMENT_YEAR_OPTIONS, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
 
 export const GIFT_EXEMPT_ALLOWANCE = 20000;
 export const GIFT_SUGGESTED_TINS: readonly string[] = DIRECTORY_SUGGESTED_TINS;
@@ -99,7 +100,7 @@ export function validateGiftPartiesStep(
 }
 
 export function validateGiftValuationStep(
-  input: { giftAmountInput: string; description: string; giftDate: string; remarks?: string },
+  input: { giftAmountInput: string; description: string; giftDate: string; remarks?: string; assessmentYear?: string; ayConfirmed?: boolean },
   lang: Language = 'en',
   todayYmd?: string
 ): GiftFormErrors {
@@ -116,7 +117,7 @@ export function validateGiftValuationStep(
         ? (isBn ? 'ভবিষ্যতের তারিখ গ্রহণযোগ্য নয়।' : 'Gift date cannot be in the future.')
         : dateCheck.reason === 'required'
           ? (isBn ? 'দানের তারিখ নির্বাচন করুন।' : 'Select the date of gift.')
-          : (isBn ? 'বৈধ দানের তারিখ দিন।' : 'Enter a valid gift date.');
+          : (isBn ? 'বৈধ দানের তারিখ দিন।' : 'Enter a valid date (DD/MM/YYYY).');
   }
   const desc = input.description.trim();
   if (!desc || desc.length > 300) {
@@ -124,6 +125,11 @@ export function validateGiftValuationStep(
   }
   if ((input.remarks ?? '').trim().length > 300) {
     errors.remarks = isBn ? 'মন্তব্য সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।' : 'Remarks cannot exceed 300 characters.';
+  }
+  if (input.assessmentYear && input.assessmentYear !== CURRENT_GIFT_ASSESSMENT_YEAR && input.ayConfirmed === false) {
+    errors.ayConfirm = isBn
+      ? `বর্তমান কর বর্ষ (${CURRENT_GIFT_ASSESSMENT_YEAR}) ব্যতীত অন্য বর্ষ ${input.assessmentYear} চালিয়ে যেতে অনুগ্রহ করে নিশ্চিতকরণ টিক দিন।`
+      : `Confirm non-current Assessment Year ${input.assessmentYear} (configured current AY is ${CURRENT_GIFT_ASSESSMENT_YEAR}).`;
   }
   return errors;
 }

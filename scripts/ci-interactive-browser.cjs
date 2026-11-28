@@ -124,24 +124,39 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('harness-dates').getByRole('button', { name: 'Clear' }).first().click();
     assert.equal(await page.getByTestId('bound-date-value').innerText(), '__EMPTY__');
 
-    // 2. Real routes in dev mode: Mobile Navbar at 320px/390px EN & BN
+    // 2. Real routes: Language switching EN <-> BN & zero overflow at 320px and 390px across All Taxes, History, Gift Tax, and Home
     for (const route of ['/all-taxes', '/history', '/gift-tax']) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
       await assertMobileNavbar(page, `${route}-en`);
-      await page.setViewportSize({ width: 320, height: 568 });
-
       const dialog = page.locator('[role="dialog"]');
-      if (await dialog.count() > 0 && await dialog.isVisible()) {
-        const dismissBtn = dialog.getByRole('button', { name: /Cancel|Close|বাতিল|Go to Dashboard/i }).first();
-        if (await dismissBtn.count() > 0) {
-          await dismissBtn.click();
-          await dialog.waitFor({ state: 'hidden', timeout: 3000 });
+      const hasDialog = (await dialog.count()) > 0 && (await dialog.isVisible());
+
+      if (hasDialog) {
+        for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+          await page.setViewportSize(vp);
+          const langBtn = page.getByTestId('progressive-lang-switch');
+          await langBtn.click();
+          const expectedBn = route === '/gift-tax' ? /দানকর/ : /সকল কর প্রদান/;
+          await dialog.getByText(expectedBn).first().waitFor({ state: 'visible' });
+          await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
+          await langBtn.click();
+          const expectedEn = route === '/gift-tax' ? /Gift Tax/ : /All Tax Payments/;
+          await dialog.getByText(expectedEn).first().waitFor({ state: 'visible' });
         }
+        const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
+        await dismissBtn.click();
+        await dialog.waitFor({ state: 'hidden', timeout: 3000 });
       }
 
-      await page.locator('header button[title*="Language"]').click();
-      await assertMobileNavbar(page, `${route}-bn`);
-      await page.locator('header button[title*="Language"]').click();
+      for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(vp);
+        await assertMobileNavbar(page, `${route}-landing-en-${vp.width}`);
+        await page.locator('header button[title*="Language"]').click();
+        const bnNeedle = route === '/history' ? /পেমেন্ট ও কার্যকলাপ|আমার পেমেন্ট/ : /আয়কর|পেমেন্ট/;
+        await page.locator('main').getByText(bnNeedle).first().waitFor({ state: 'visible' });
+        await assertMobileNavbar(page, `${route}-landing-bn-${vp.width}`);
+        await page.locator('header button[title*="Language"]').click();
+      }
       await page.setViewportSize({ width: 1280, height: 900 });
     }
 
@@ -158,19 +173,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('[data-testid="payment-certificates-section"] tbody tr').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
-    // 4. Gift Tax route (walk-in): empty initial parties, Donor/Donee distinct TIN lookup, Stage 2 invalid/future date rejection, Stage 3/4 Attribution
+    // 4. Gift Tax route (walk-in): empty initial parties, Donor/Donee distinct TIN lookup, relationship requirement, F-073 AY confirmation, Stage 2 validation
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
     assert.equal(await page.getByTestId('gift-donor-confirmed').count(), 0);
     assert.equal(await page.getByTestId('gift-donee-confirmed').count(), 0);
     await page.getByTestId('gift-donor-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     await page.getByTestId('gift-add-donor-btn').click();
+    await page.getByRole('combobox', { name: /Relationship/i }).click();
+    await page.getByRole('option', { name: /^Mother$/i }).click();
     await page.getByTestId('gift-donee-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search Donee TIN/i }).click();
     await page.getByTestId('gift-add-donee-btn').click();
-    await page.getByRole('combobox', { name: /Relationship/i }).click();
-    await page.getByRole('option', { name: /^Mother$/i }).click();
-    await page.getByLabel(/Donee Tag/i).fill('Mother - Homestead Gift');
     await page.getByRole('button', { name: /Next: Gift & Tax Information/i }).click();
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
@@ -185,10 +199,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('10042026');
+    // F-073: switching to non-current AY 2025-2026 blocks continuation unless explicitly confirmed
+    await page.getByLabel(/Assessment Year/i).click();
+    await page.getByRole('option', { name: '2025-2026' }).click();
+    await page.getByRole('button', { name: /Next: Final Preview/i }).click();
+    await page.getByRole('alert').filter({ hasText: /Confirm non-current Assessment Year 2025-2026/i }).waitFor({ state: 'visible' });
+    await page.getByTestId('gift-ay-confirm-checkbox').click();
     await page.getByRole('button', { name: /Next: Final Preview/i }).click();
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
     await page.getByText(/Illustrative Gift Tax Estimate \(Not Official\):/i).waitFor({ state: 'visible' });
     assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
+    await page.getByTestId('gift-proceed-channel-btn').click();
+    await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinGiftResult = page.getByTestId('walkin-payment-result');
     await walkinGiftResult.waitFor({ state: 'visible' });
@@ -199,7 +222,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });
 
-    // 5. All Tax Payments (F-21 walk-in): 7 categories, taxpayer step, Return single-AY guard, sort/remove by originalIndex, remarks & Walk-in Claim option
+    // 5. All Tax Payments (F-21 walk-in): 7 categories, verified 12-digit TIN lookup, default AY 2026-2027, Return single-AY guard, sort/remove by originalIndex
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('all-tax-category-grid').waitFor({ state: 'visible' });
     assert.equal(
@@ -210,13 +233,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.getByTestId('all-tax-category-other_tax').click();
     await page.getByRole('radio', { name: /Facilitation/i }).click();
-    await page.getByRole('textbox', { name: /Taxpayer TIN/i }).fill('882349102384');
-    await page.getByPlaceholder(/Taxpayer Name/i).fill('Taxpayer A');
-    await page.getByRole('button', { name: /Use \/ Add TIN/i }).click();
-    await page.getByRole('textbox', { name: /Taxpayer TIN/i }).fill('992384102938');
-    await page.getByPlaceholder(/Taxpayer Name/i).fill('Taxpayer B');
-    await page.getByRole('button', { name: /Use \/ Add TIN/i }).click();
+    await page.getByTestId('alltax-tin-input').fill('882349102384');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('alltax-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
     await page.getByRole('button', { name: /Continue to Payment Head/i }).click();
+    assert.match(await page.getByLabel(/Assessment Year/i).innerText(), /2026-2027/);
 
     assert.equal(await page.getByRole('button', { name: /Save as Draft/i }).count(), 0);
     assert.equal(await page.locator('tbody tr').count(), 0);
@@ -369,15 +393,55 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await receiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
     assert.equal(await firstReceiptBtn.evaluate((el) => document.activeElement === el), true);
 
-    await page.locator('tbody tr').first().getByRole('button', { name: /Pay Again/i }).click();
+    await page.getByTestId('history-tab-received').click();
+    await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
+    assert.match(await page.locator('tbody').innerText(), /SOHO-2026-66201/);
+    assert.match(await page.locator('tbody').innerText(), /8,500/);
+    assert.equal(await page.getByText('SOHO-2026-66202').count(), 0);
+    assert.equal(await page.getByText('Farhana Rahman').count(), 0);
+    await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await page.getByTestId('receipt-recipient-scope-banner').waitFor({ state: 'visible' });
+    assert.equal(await page.getByText('Farhana Rahman').count(), 0);
+    await page.keyboard.press('Escape');
+    await page.locator('[role="dialog"]').waitFor({ state: 'hidden', timeout: 3000 });
+    await page.getByTestId('history-tab-mine').click();
+
+    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-88342' }).getByRole('button', { name: /Save Payee/i }).click();
+    const savePayeeDialog = page.locator('[role="dialog"]');
+    await savePayeeDialog.waitFor({ state: 'visible' });
+    assert.match(await savePayeeDialog.innerText(), /already saved in your Beneficiaries list/i);
+    await savePayeeDialog.getByRole('button', { name: /Cancel/i }).click();
+    await savePayeeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
+    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /Pay Again/i }).click();
     await page.waitForURL('**/all-taxes');
     assert.ok((await page.locator('tbody tr').count()) >= 1);
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByText(/Please explicitly confirm cloned non-current Assessment Year/i).waitFor({ state: 'visible' });
+    assert.ok((await page.locator('tbody tr').count()) >= 1);
+    await page.getByTestId('confirm-cloned-ay-0').click();
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
 
-    // 8. Signed-in Beneficiaries, Corrections, & Drafts Resume
+    // 8. Signed-in Beneficiaries (F-055-F-063, F-134, F-067-F-070), Corrections, & Drafts Resume
     await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
     await page.locator('table').waitFor({ state: 'visible' });
     assert.equal(await page.locator('tbody tr').count(), 3);
     assert.match(await page.locator('tbody tr').first().innerText(), /GreenCorp Ltd\./);
+    assert.doesNotMatch(await page.locator('tbody').innerText(), /TIN:/);
+
+    await page.locator('tbody tr').filter({ hasText: 'Mrs. Fatema Begum' }).getByRole('button', { name: /Timeline/i }).click();
+    await page.getByTestId('beneficiary-profile-summary').waitFor({ state: 'visible' });
+    await page.getByTestId('beneficiary-timeline-filters').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('beneficiary-profile-summary').innerText(), /Mrs\. Fatema Begum · Mother/);
+    assert.match(await page.getByTestId('beneficiary-profile-summary').innerText(), /12,500/);
+    const timelineDialog = page.getByRole('dialog', { name: /Mrs\. Fatema Begum/i });
+    await timelineDialog.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await page.getByTestId('receipt-beneficiary-allocation-banner').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('receipt-beneficiary-allocation-banner').waitFor({ state: 'hidden', timeout: 3000 });
+    await timelineDialog.getByRole('button', { name: /Close dialog/i }).click();
+    await page.getByTestId('beneficiary-profile-summary').waitFor({ state: 'hidden', timeout: 3000 });
 
     await page.locator('thead th', { hasText: /Name & TIN/i }).locator('[role="button"]').click();
     assert.match(await page.locator('tbody tr').first().innerText(), /Tanvir Islam/);
@@ -393,6 +457,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await addBenBtn.click();
     const benDialog = page.locator('[role="dialog"]');
     await benDialog.waitFor({ state: 'visible' });
+    // F-055/F-056: relationship starts unselected (empty), no default 'Father'; validation requires explicit selection & rejects 81 chars without truncation
+    await benDialog.getByLabel(/12-Digit TIN/i).fill('554433221100');
+    await benDialog.getByRole('button', { name: /^Save$/i }).click();
+    await benDialog.getByText(/Relationship selection is required/i).waitFor({ state: 'visible' });
+    await benDialog.getByLabel(/Relationship/i).click();
+    await page.getByRole('option', { name: /^Others$/i }).click();
+    await benDialog.getByLabel(/Custom Relationship/i).fill('x'.repeat(81));
+    await benDialog.getByRole('button', { name: /^Save$/i }).click();
+    await benDialog.getByText(/1 and 80 characters/i).waitFor({ state: 'visible' });
+    await benDialog.getByLabel(/Relationship/i).click();
+    await page.getByRole('option', { name: /^Siblings$/i }).click();
+    await benDialog.getByLabel(/Relationship/i).click();
+    await page.getByRole('option', { name: /^Others$/i }).click();
+    assert.equal(await benDialog.getByLabel(/Custom Relationship/i).inputValue(), '');
+
     await benDialog.getByLabel(/Name/i).fill('Unsaved Person');
     await page.keyboard.press('Escape');
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });

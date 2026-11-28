@@ -115,6 +115,32 @@ export const EMPTY_WALKIN_DATA: ScopedDomainData = {
   notifications: [],
 };
 
+const THIRD_PARTY_PAYER_SEED: ScopedDomainData = {
+  ...EMPTY_WALKIN_DATA,
+  transactions: [
+    {
+      id: 'tx-third-301', transactionRef: 'SOHO-2026-66201', taxpayerTin: '445566778899', taxpayerName: 'Karim Chowdhury',
+      ownerScope: 'acct_445566778899', originMode: 'signed_in', category: 'advance_tax',
+      items: [
+        { headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)', assessmentYear: '2026-2027', amount: 8500, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: 'Consulting AIT allocation' },
+        { headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)', assessmentYear: '2026-2027', amount: 6000, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury', category: 'advance_tax', remarks: 'Joint advisory AIT share' },
+        { headId: 'h4', headCode: '0114', headNameEn: 'Tax Penalty & Late Surcharge', headNameBn: 'কর জরিমানা ও বিলম্ব সারচার্জ', assessmentYear: '2025-2026', amount: 4000, taxpayerTin: '556677889900', taxpayerName: 'Farhana Rahman', category: 'penalty', remarks: 'Separate third-party allocation' },
+      ],
+      totalAmount: 18500, paymentChannel: 'CityBank', status: 'Completed', createdAt: '2026-07-18T10:30:00Z',
+      challanNumber: 'NBR-CHL-2026-662010', bankRef: 'CB-TRX-662011',
+    },
+    {
+      id: 'tx-third-302', transactionRef: 'SOHO-2026-66202', taxpayerTin: '445566778899', taxpayerName: 'Karim Chowdhury',
+      ownerScope: 'acct_445566778899', originMode: 'signed_in', category: 'advance_tax',
+      items: [
+        { headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)', assessmentYear: '2026-2027', amount: 3200, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: 'Pending installment' },
+      ],
+      totalAmount: 3200, paymentChannel: 'bKash', status: 'Pending', createdAt: '2026-07-19T10:30:00Z',
+      challanNumber: 'NBR-CHL-2026-662011', bankRef: 'BK-TRX-662012',
+    },
+  ],
+};
+
 export function getSeedForScope(scope: string): ScopedDomainData {
   if (scope === 'acct_882349102384') {
     return {
@@ -138,6 +164,12 @@ export function getSeedForScope(scope: string): ScopedDomainData {
       unverifiedInquiries: [],
       supportTickets: [...SECONDARY_SEED.supportTickets],
       notifications: [...SECONDARY_SEED.notifications],
+    };
+  }
+  if (scope === 'acct_445566778899') {
+    return {
+      ...EMPTY_WALKIN_DATA,
+      transactions: [...THIRD_PARTY_PAYER_SEED.transactions],
     };
   }
   return { ...EMPTY_WALKIN_DATA };

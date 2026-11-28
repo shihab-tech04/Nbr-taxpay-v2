@@ -80,7 +80,7 @@ export const AllTaxPaymentsView: React.FC = () => {
         )}
         {flow.step === 'form' && (
           <AllTaxFormStep
-            selectedCategory={flow.selectedCategory} assessmentYear={flow.assessmentYear} selectedHeadId={flow.selectedHeadId}
+            selectedCategory={flow.selectedCategory} assessmentYear={flow.assessmentYear} ayConfirmed={flow.ayConfirmed} ayError={flow.ayError} selectedHeadId={flow.selectedHeadId}
             amountInput={flow.amountInput} amountError={flow.amountError} beneficiaryError={flow.beneficiaryError}
             formBannerError={flow.formBannerError} remarks={flow.remarks} isAuthenticated={flow.isAuthenticated}
             isForBeneficiary={flow.isForBeneficiary} beneficiaryTin={flow.beneficiaryTin} beneficiaries={flow.beneficiaries}
@@ -89,10 +89,10 @@ export const AllTaxPaymentsView: React.FC = () => {
             onBackToTaxpayers={() => flow.setStep('taxpayer')}
             onToggleBeneficiary={(checked) => { flow.setIsForBeneficiary(checked); if (!checked) flow.setBeneficiaryError(''); }}
             onChangeBeneficiaryTin={(tin) => { flow.setBeneficiaryTin(tin); if (flow.beneficiaryError) flow.setBeneficiaryError(''); }}
-            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeAssessmentYear={flow.setAssessmentYear}
+            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeAssessmentYear={flow.setAssessmentYear} onChangeAyConfirmed={flow.setAyConfirmed}
             onChangeSelectedHeadId={flow.setSelectedHeadId}
             onChangeAmountInput={(val) => { flow.setAmountInput(val); if (flow.amountError) flow.setAmountError(''); }}
-            onChangeRemarks={flow.setRemarks} onAddItem={flow.handleAddItem} onEditItem={flow.handleEditItem}
+            onChangeRemarks={flow.setRemarks} onAddItem={flow.handleAddItem} onEditItem={flow.handleEditItem} onConfirmItemAy={flow.handleConfirmItemAy}
             onCancelEdit={flow.handleCancelEdit} onRemoveItem={flow.handleRemoveItem}
             onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
           />

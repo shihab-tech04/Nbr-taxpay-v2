@@ -113,11 +113,13 @@ export const GiftTaxView: React.FC = () => {
         {flow.step === 'stages' && flow.stage === 2 && (
           <GiftTaxValuationStep
             giftAmountInput={flow.giftAmountInput} description={flow.description} giftDate={flow.giftDate} remarks={flow.remarks}
+            assessmentYear={flow.assessmentYear} ayConfirmed={flow.ayConfirmed}
             calculation={flow.calculation} errors={flow.errors} isAuthenticated={flow.isAuthenticated}
             onChangeAmount={(v) => { flow.setGiftAmountInput(v); if (flow.errors.giftAmount) flow.setErrors((p) => ({ ...p, giftAmount: undefined })); }}
             onChangeDescription={(v) => { flow.setDescription(v); if (flow.errors.description) flow.setErrors((p) => ({ ...p, description: undefined })); }}
             onChangeGiftDate={(v) => { flow.setGiftDate(v); if (flow.errors.giftDate) flow.setErrors((p) => ({ ...p, giftDate: undefined })); }}
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
+            onChangeAssessmentYear={flow.setAssessmentYear} onChangeAyConfirmed={flow.setAyConfirmed}
             onSaveDraft={flow.handleSaveDraft} onBack={() => flow.setStage(1)} onNext={flow.handleProceedStage2}
           />
         )}

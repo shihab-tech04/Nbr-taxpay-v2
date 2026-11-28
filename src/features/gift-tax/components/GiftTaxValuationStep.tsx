@@ -2,8 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Info, Save } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppCurrencyField, AppDatePicker, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { GIFT_EXEMPT_ALLOWANCE } from '../giftTaxLogic';
+import { AppCurrencyField, AppDatePicker, AppSelectField, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
+import { AppCheckbox } from '../../../design-system/selection';
+import { CURRENT_GIFT_ASSESSMENT_YEAR, GIFT_ASSESSMENT_YEAR_OPTIONS, GIFT_EXEMPT_ALLOWANCE } from '../giftTaxLogic';
 import type { GiftFormErrors, GiftTaxCalculation } from '../giftTaxTypes';
 
 interface GiftTaxValuationStepProps {
@@ -11,6 +12,8 @@ interface GiftTaxValuationStepProps {
   description: string;
   giftDate: string;
   remarks: string;
+  assessmentYear?: string;
+  ayConfirmed?: boolean;
   calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
   isAuthenticated: boolean;
@@ -18,29 +21,21 @@ interface GiftTaxValuationStepProps {
   onChangeDescription: (val: string) => void;
   onChangeGiftDate: (val: string) => void;
   onChangeRemarks: (val: string) => void;
+  onChangeAssessmentYear?: (val: string) => void;
+  onChangeAyConfirmed?: (checked: boolean) => void;
   onSaveDraft: () => void;
   onBack: () => void;
   onNext: () => void;
 }
 
 export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
-  giftAmountInput,
-  description,
-  giftDate,
-  remarks,
-  calculation,
-  errors,
-  isAuthenticated,
-  onChangeAmount,
-  onChangeDescription,
-  onChangeGiftDate,
-  onChangeRemarks,
-  onSaveDraft,
-  onBack,
-  onNext,
+  giftAmountInput, description, giftDate, remarks, assessmentYear = CURRENT_GIFT_ASSESSMENT_YEAR, ayConfirmed = true,
+  calculation, errors, isAuthenticated, onChangeAmount, onChangeDescription, onChangeGiftDate, onChangeRemarks,
+  onChangeAssessmentYear, onChangeAyConfirmed, onSaveDraft, onBack, onNext,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const isNonCurrentAy = assessmentYear !== CURRENT_GIFT_ASSESSMENT_YEAR;
 
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
@@ -94,6 +89,34 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           helperText={errors.remarks || `${remarks.trim().length}/300`}
           slotProps={{ htmlInput: { maxLength: 300 } }}
         />
+
+        {onChangeAssessmentYear && (
+          <div className="sm:col-span-2 space-y-2">
+            <AppSelectField
+              label={t('assessmentYear')}
+              value={assessmentYear}
+              onChange={(e) => onChangeAssessmentYear(e.target.value)}
+              helperText={t('assessmentYearHelper')}
+              options={GIFT_ASSESSMENT_YEAR_OPTIONS.map((ay) => ({
+                value: ay,
+                label: ay === CURRENT_GIFT_ASSESSMENT_YEAR ? (isBn ? `${ay} (বর্তমান কর বর্ষ)` : `${ay} (Current AY)`) : ay,
+              }))}
+            />
+            {isNonCurrentAy && onChangeAyConfirmed && (
+              <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
+                <AppCheckbox
+                  data-testid="gift-ay-confirm-checkbox"
+                  checked={ayConfirmed}
+                  onChange={(_, checked) => onChangeAyConfirmed(checked)}
+                  label={isBn
+                    ? `আমি নিশ্চিত করছি যে পূর্ববর্তী কর বর্ষ ${assessmentYear} (বর্তমান ${CURRENT_GIFT_ASSESSMENT_YEAR} নয়) নির্বাচন ইচ্ছাকৃত।`
+                    : `Confirm non-current Assessment Year ${assessmentYear} (current configured AY is ${CURRENT_GIFT_ASSESSMENT_YEAR}).`}
+                />
+                {errors.ayConfirm && <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400">{errors.ayConfirm}</p>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 space-y-2.5 text-xs" data-testid="gift-illustrative-estimate">

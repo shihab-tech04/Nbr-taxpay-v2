@@ -1,21 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
-import { AppIconButton } from '../../../design-system/buttons';
+import { CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
-import type { PaymentLineItem } from '../../../types/tax';
+import type { AllTaxDraftItem } from '../allTaxLogic';
 
 interface IndexedLineItem {
-  item: PaymentLineItem;
+  item: AllTaxDraftItem;
   originalIndex: number;
 }
 
 interface AllTaxItemsTableProps {
-  items: readonly PaymentLineItem[];
+  items: readonly AllTaxDraftItem[];
   totalAmount: number;
   editingIndex?: number | null;
   onEditItem?: (index: number) => void;
   onRemoveItem: (index: number) => void;
+  onConfirmItemAy?: (index: number) => void;
 }
 
 export const AllTaxItemsTable: React.FC<AllTaxItemsTableProps> = ({
@@ -24,6 +25,7 @@ export const AllTaxItemsTable: React.FC<AllTaxItemsTableProps> = ({
   editingIndex = null,
   onEditItem,
   onRemoveItem,
+  onConfirmItemAy,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -66,7 +68,25 @@ export const AllTaxItemsTable: React.FC<AllTaxItemsTableProps> = ({
       header: isBn ? 'কর বর্ষ' : 'AY',
       sortable: true,
       accessor: (row) => row.item.assessmentYear,
-      cell: ({ item }) => <span className="font-mono">{item.assessmentYear}</span>,
+      cell: ({ item, originalIndex }) => (
+        <div className="space-y-1">
+          <span className="font-mono block">{item.assessmentYear}</span>
+          {item.requiresAyConfirmation && onConfirmItemAy && (
+            <AppButton
+              type="button"
+              actionType="secondary"
+              surface="soft"
+              size="small"
+              data-testid={`confirm-cloned-ay-${originalIndex}`}
+              startIcon={<CheckCircle2 size={12} />}
+              onClick={() => onConfirmItemAy(originalIndex)}
+              sx={{ minHeight: 24, py: 0.25, px: 1, fontSize: '0.68rem', borderRadius: '6px' }}
+            >
+              {isBn ? 'কর বর্ষ নিশ্চিত করুন' : 'Confirm AY'}
+            </AppButton>
+          )}
+        </div>
+      ),
     },
     {
       key: 'amount',

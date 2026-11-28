@@ -3,12 +3,16 @@ import { TAX_HEADS } from '../../shared/mockData';
 import type { PaymentDraft, PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
 import { ALL_TAX_CATEGORIES } from './allTaxCatalogue';
 
-export const ALLOWED_ASSESSMENT_YEARS = new Set(['2024-2025', '2025-2026', '2026-2027']);
+export const CURRENT_ASSESSMENT_YEAR = '2026-2027';
+export const ASSESSMENT_YEAR_OPTIONS = ['2026-2027', '2025-2026', '2024-2025'] as const;
+export const ALLOWED_ASSESSMENT_YEARS = new Set<string>(ASSESSMENT_YEAR_OPTIONS);
+
+export type AllTaxDraftItem = PaymentLineItem & { requiresAyConfirmation?: boolean };
 
 export const INITIAL_ALL_TAX_ITEMS: PaymentLineItem[] = [
   {
     headId: TAX_HEADS[0].id, headCode: TAX_HEADS[0].code, headNameEn: TAX_HEADS[0].nameEn, headNameBn: TAX_HEADS[0].nameBn,
-    assessmentYear: '2025-2026', amount: 15000, category: TAX_HEADS[0].category, remarks: 'Annual return submission',
+    assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 15000, category: TAX_HEADS[0].category, remarks: 'Annual return submission',
   },
 ];
 
@@ -76,16 +80,16 @@ export function validateCombinedLineAddition(
   return { ok: true };
 }
 
-export function reconcileItemsWithTaxpayers(
-  items: readonly PaymentLineItem[],
+export function reconcileItemsWithTaxpayers<T extends PaymentLineItem>(
+  items: readonly T[],
   activeTaxpayers: readonly { tin: string; name: string }[],
   liabilityMode: 'own' | 'facilitation'
-): { validItems: PaymentLineItem[]; removedCount: number } {
+): { validItems: T[]; removedCount: number } {
   const allowedTins = new Set(
     (liabilityMode === 'own' ? activeTaxpayers.slice(0, 1) : activeTaxpayers).map((tp) => tp.tin.trim()).filter(Boolean)
   );
   if (allowedTins.size === 0) return { validItems: [], removedCount: items.length };
-  const validItems: PaymentLineItem[] = [];
+  const validItems: T[] = [];
   let removedCount = 0;
   for (const item of items) {
     const itemTin = (item.taxpayerTin ?? '').trim();
@@ -95,22 +99,36 @@ export function reconcileItemsWithTaxpayers(
   return { validItems, removedCount };
 }
 
+export function stripDraftItemFlags(items: readonly AllTaxDraftItem[]): PaymentLineItem[] {
+  return items.map(({ requiresAyConfirmation: _ignored, ...line }) => line);
+}
+
 export function validateResumedOrReusedSeed(input: {
   draft?: PaymentDraft; reuseTx?: PaymentTransaction; activeScope: string; isAuthenticated: boolean; userTin: string;
-}): { items: PaymentLineItem[]; warning?: 'owner_mismatch' | 'pruned_invalid' } {
+}): { items: AllTaxDraftItem[]; warning?: 'owner_mismatch' | 'non_completed' | 'pruned_invalid' } {
   const { draft, reuseTx, activeScope, isAuthenticated, userTin } = input;
   if (reuseTx?.ownerScope && isAuthenticated && reuseTx.ownerScope !== activeScope && reuseTx.claimedByTin !== userTin) {
     return { items: [], warning: 'owner_mismatch' };
   }
+  if (reuseTx && reuseTx.status !== 'Completed') {
+    return { items: [], warning: 'non_completed' };
+  }
   const rawItems = draft?.items ?? reuseTx?.items ?? [];
-  const validItems: PaymentLineItem[] = [];
+  const isClonedTx = Boolean(!draft && reuseTx);
+  const validItems: AllTaxDraftItem[] = [];
   let pruned = false;
   for (const raw of rawItems) {
     const head = TAX_HEADS.find((h) => h.id === raw.headId && ALL_CATEGORY_SET.has(h.category));
     if (!head || !ALLOWED_ASSESSMENT_YEARS.has(raw.assessmentYear) || !Number.isFinite(raw.amount) || raw.amount < 100) { pruned = true; continue; }
     const tpTin = (raw.taxpayerTin ?? (isAuthenticated ? userTin : '')).trim();
     if (!/^\d{12,13}$/.test(tpTin)) { pruned = true; continue; }
-    const candidate: PaymentLineItem = { ...raw, taxpayerTin: tpTin, category: head.category, remarks: normalizeChallanRemarks(raw.remarks ?? '') };
+    const candidate: AllTaxDraftItem = {
+      ...raw,
+      taxpayerTin: tpTin,
+      category: head.category,
+      remarks: normalizeChallanRemarks(raw.remarks ?? ''),
+      requiresAyConfirmation: isClonedTx && raw.assessmentYear !== CURRENT_ASSESSMENT_YEAR ? true : undefined,
+    };
     if (!validateCombinedLineAddition(validItems, candidate, tpTin).ok) { pruned = true; continue; }
     validItems.push(candidate);
   }
@@ -119,14 +137,17 @@ export function validateResumedOrReusedSeed(input: {
 
 export type AddItemResult =
   | { ok: true; item: PaymentLineItem }
-  | { ok: false; reason: 'min' | 'invalid' | 'missing_head' | 'missing_taxpayer' | 'invalid_ay' };
+  | { ok: false; reason: 'min' | 'invalid' | 'missing_head' | 'missing_taxpayer' | 'invalid_ay' | 'unconfirmed_ay' };
 
 export function validateAndBuildTaxItem(input: {
-  selectedHeadId: string; amountInput: string; assessmentYear: string; remarks: string; taxpayerTin?: string; taxpayerName?: string;
+  selectedHeadId: string; amountInput: string; assessmentYear: string; remarks: string; taxpayerTin?: string; taxpayerName?: string; ayConfirmed?: boolean;
 }): AddItemResult {
   const cleanTin = (input.taxpayerTin ?? '').trim();
   if (!/^\d{12,13}$/.test(cleanTin)) return { ok: false, reason: 'missing_taxpayer' };
   if (!ALLOWED_ASSESSMENT_YEARS.has(input.assessmentYear)) return { ok: false, reason: 'invalid_ay' };
+  if (input.assessmentYear !== CURRENT_ASSESSMENT_YEAR && input.ayConfirmed === false) {
+    return { ok: false, reason: 'unconfirmed_ay' };
+  }
   const head = TAX_HEADS.find((h) => h.id === input.selectedHeadId && ALL_CATEGORY_SET.has(h.category));
   const amountCheck = validateCurrencyAmount(input.amountInput, { minAmount: 100, decimalScale: 2, required: true });
   if (!amountCheck.valid || amountCheck.numericValue === null) {

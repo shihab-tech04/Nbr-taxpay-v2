@@ -71,7 +71,9 @@ export function HomeHeader({
             surface="ghost"
             size="small"
             onClick={onToggleLang}
-            aria-label={c.langSwitchLabel}
+            title="Switch Language (EN/BN)"
+            aria-label={`Switch Language (EN/BN) · ${c.langSwitchLabel}`}
+            data-testid="home-mobile-lang-switch"
             startIcon={<Globe className="size-[15px] text-[#5d697e]" aria-hidden="true" />}
             sx={{
               minHeight: 36,
@@ -141,7 +143,9 @@ export function HomeHeader({
             surface="ghost"
             size="medium"
             onClick={onToggleLang}
-            aria-label={c.langSwitchLabel}
+            title="Switch Language (EN/BN)"
+            aria-label={`Switch Language (EN/BN) · ${c.langSwitchLabel}`}
+            data-testid="home-desktop-lang-switch"
             startIcon={<Globe className="size-4 text-[#5d697e]" aria-hidden="true" />}
             sx={{
               minHeight: 40,

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Trash2, Users } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppSelectField, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay, validateTin } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioCard, AppRadioGroup } from '../../../design-system/selection';
+import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, validateBeneficiaryInput } from '../../../shared/beneficiaryUtils';
 import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
 
@@ -37,7 +38,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   const [lookupResult, setLookupResult] = useState<GiftPartyRecord | null>(null);
   const [lookupError, setLookupError] = useState('');
   const [saveAsBeneficiary, setSaveAsBeneficiary] = useState(false);
-  const [relationship, setRelationship] = useState<Beneficiary['relationship']>('Clients');
+  const [relationship, setRelationship] = useState<Beneficiary['relationship'] | ''>('');
   const [relationshipNote, setRelationshipNote] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -91,18 +92,16 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
 
   const handleConfirmLookupTaxpayer = () => {
     if (!lookupResult) return;
-    const cleanNote = relationship === 'Others' ? relationshipNote.trim() : '';
     const shouldSave = isAuthenticated && liabilityMode === 'facilitation' && saveAsBeneficiary && Boolean(onSaveNewBeneficiary);
-    if (shouldSave && relationship === 'Others' && (cleanNote.length < 1 || cleanNote.length > 80)) {
-      setErrorMsg(isBn ? 'অন্যান্য সম্পর্কের বিবরণ (১–৮০ অক্ষর) লিখুন।' : 'Custom relationship description must be 1–80 characters.');
-      return;
-    }
-    if (shouldSave && !beneficiaries.some((b) => b.tin === lookupResult.tin)) {
-      onSaveNewBeneficiary?.({ name: lookupResult.name, tin: lookupResult.tin, relationship, relationshipNote: cleanNote || undefined });
+    if (shouldSave) {
+      const valErrs = validateBeneficiaryInput({ name: lookupResult.name, tin: lookupResult.tin, relationship, relationshipNote }, beneficiaries, undefined, isBn ? 'bn' : 'en');
+      const saveErr = valErrs.relationship || valErrs.relationshipNote || valErrs.tin;
+      if (saveErr) { setErrorMsg(saveErr); return; }
+      onSaveNewBeneficiary?.({ name: lookupResult.name, tin: lookupResult.tin, relationship: relationship as Beneficiary['relationship'], relationshipNote: relationship === 'Others' ? relationshipNote.trim() : undefined });
     }
     const entry: SelectedTaxpayerEntry = { tin: lookupResult.tin, name: lookupResult.name, source: shouldSave ? 'beneficiary' : lookupResult.tin === userTin ? 'self' : 'one_time' };
     onChangeSelectedTaxpayers(liabilityMode === 'own' ? [entry] : selectedTaxpayers.some((tp) => tp.tin === entry.tin) ? [...selectedTaxpayers] : [...selectedTaxpayers, entry]);
-    setManualTin(''); setLookupResult(null); setLookupError(''); setSaveAsBeneficiary(false); setRelationshipNote(''); setErrorMsg('');
+    setManualTin(''); setLookupResult(null); setLookupError(''); setSaveAsBeneficiary(false); setRelationship(''); setRelationshipNote(''); setErrorMsg('');
   };
 
   const handleContinue = () => {
@@ -155,12 +154,12 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           )}
           {isAuthenticated && liabilityMode === 'facilitation' && onSaveNewBeneficiary && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-1">
-              <AppCheckbox checked={saveAsBeneficiary} onChange={(_, c) => setSaveAsBeneficiary(c)} label={isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save new taxpayer to Beneficiaries'} />
+              <AppCheckbox checked={saveAsBeneficiary} onChange={(_, c) => { setSaveAsBeneficiary(c); setRelationship(''); setRelationshipNote(''); setErrorMsg(''); }} label={isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save new taxpayer to Beneficiaries'} />
               {saveAsBeneficiary && (
-                <AppSelectField label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relation / Tag'} value={relationship} onChange={(e) => setRelationship(e.target.value as Beneficiary['relationship'])} options={[{ value: 'Clients', label: t('clients') }, { value: 'Father', label: t('father') }, { value: 'Mother', label: t('mother') }, { value: 'Spouse', label: t('spouse') }, { value: 'Son', label: t('son') }, { value: 'Daughter', label: t('daughter') }, { value: 'Siblings', label: t('siblings') }, { value: 'Friends', label: t('friends') }, { value: 'Others', label: t('others') }]} />
+                <AppSelectField label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relation / Tag'} value={relationship} onChange={(e) => { setRelationship(e.target.value as Beneficiary['relationship'] | ''); setRelationshipNote(''); setErrorMsg(''); }} options={[{ value: '', label: isBn ? '-- সম্পর্ক নির্বাচন করুন --' : '-- Select Relationship --' }, ...APPROVED_RELATIONSHIPS.map((r) => ({ value: r, label: t(RELATIONSHIP_I18N[r]) }))]} />
               )}
               {saveAsBeneficiary && relationship === 'Others' && (
-                <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} onChange={(e) => setRelationshipNote(e.target.value)} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} slotProps={{ htmlInput: { maxLength: 80 } }} />
+                <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} onChange={(e) => { setRelationshipNote(e.target.value); setErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} />
               )}
             </div>
           )}

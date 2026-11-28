@@ -34,9 +34,9 @@ import { TravelDetailsStep } from '../travel-tax/components/TravelDetailsStep';
 import { TravelTaxPreviewStep } from '../travel-tax/components/TravelTaxPreviewStep';
 import { ALL_TAX_CATEGORIES } from './allTaxCatalogue';
 import {
-  calculateItemsTotal, INITIAL_ALL_TAX_ITEMS, normalizeChallanRemarks,
+  calculateItemsTotal, CURRENT_ASSESSMENT_YEAR, INITIAL_ALL_TAX_ITEMS, normalizeChallanRemarks,
   rankFrequentPaymentCategories, reconcileItemsWithTaxpayers,
-  resolveAllTaxPayerAndRecipients, validateAndBuildTaxItem,
+  resolveAllTaxPayerAndRecipients, stripDraftItemFlags, validateAndBuildTaxItem,
   validateCombinedLineAddition, validateResumedOrReusedSeed,
 } from './allTaxLogic';
 import { lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
@@ -90,7 +90,9 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   assert.equal(rec.validItems.length, 1);
   assert.equal(rec.validItems[0].taxpayerTin, '882349102384');
 
-  // Owner mismatch guard for Pay Again without mutating original transaction
+  // Owner mismatch and non-Completed guard for Pay Again without mutating original transaction
+  assert.equal(CURRENT_ASSESSMENT_YEAR, '2026-2027');
+  assert.equal(INITIAL_ALL_TAX_ITEMS[0].assessmentYear, '2026-2027');
   const mismatch = validateResumedOrReusedSeed({
     reuseTx: { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_112233445566' },
     activeScope: 'acct_882349102384',
@@ -100,8 +102,26 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   assert.equal(mismatch.warning, 'owner_mismatch');
   assert.equal(mismatch.items.length, 0);
 
+  const pendingReuse = validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], status: 'Pending' },
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(pendingReuse.warning, 'non_completed');
+
+  const clonedPriorAy = validateResumedOrReusedSeed({
+    reuseTx: INITIAL_TRANSACTIONS[0],
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(clonedPriorAy.items[0].requiresAyConfirmation, true);
+  assert.equal('requiresAyConfirmation' in stripDraftItemFlags(clonedPriorAy.items)[0], false);
+
   assert.equal(normalizeChallanRemarks('Line 1\r\nবাংলা মন্তব্য'), 'Line 1\nবাংলা মন্তব্য');
-  assert.equal(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500.50', assessmentYear: '2025-2026', remarks: 'Q1\nLine 2', taxpayerTin: '882349102384' }).ok, true);
+  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '', taxpayerTin: '882349102384', ayConfirmed: false }), { ok: false, reason: 'unconfirmed_ay' });
+  assert.equal(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500.50', assessmentYear: '2025-2026', remarks: 'Q1\nLine 2', taxpayerTin: '882349102384', ayConfirmed: true }).ok, true);
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '' }), { ok: false, reason: 'missing_taxpayer' });
   assert.equal(lookupTaxpayerDirectoryRecord('999988887777', INITIAL_BENEFICIARIES), null);
   assert.equal(lookupTaxpayerDirectoryRecord('992384102938', INITIAL_BENEFICIARIES)?.name, 'Mrs. Fatema Begum');
@@ -346,8 +366,11 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(progressiveModalHtml, /progressive-modal-mobile-footer/);
 
   const giftTx = INITIAL_TRANSACTIONS.find((tx) => tx.category === 'gift_tax')!;
-  const receiptHtml = renderPaymentsWithProviders(<ReceiptModal open disablePortal onClose={() => {}} transaction={{ ...giftTx, giftDate: '2026-04-10' }} />);
+  const receiptHtml = renderPaymentsWithProviders(<ReceiptModal open disablePortal onClose={() => {}} transaction={{ ...giftTx, giftDate: '2026-04-10', totalAmount: 14500 }} focusedRecipient={{ tin: '992384102938', name: 'Mrs. Fatema Begum', allocatedAmount: 4500 }} />);
   assert.match(receiptHtml, /2026-04-10/);
+  assert.match(receiptHtml, /receipt-beneficiary-allocation-banner/);
+  assert.match(receiptHtml, /4,500/);
+  assert.match(receiptHtml, /14,500/);
   assert.throws(() => createExperimentalTransaction({ ...giftTx, giftDate: '2026-02-30' }), /Invalid giftDate/);
   const calc = calculateGiftTaxAmount('500000');
   const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" description="Land gift" remarks="" calculation={calc} errors={{}} isAuthenticated={false} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeDescription={() => {}} onChangeRemarks={() => {}} onSaveDraft={() => {}} onBack={() => {}} onNext={() => {}} />);

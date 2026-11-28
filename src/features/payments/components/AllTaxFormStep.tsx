@@ -10,8 +10,10 @@ import {
   type AppAutocompleteOption,
 } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
-import type { Beneficiary, PaymentLineItem, TaxHeadCategory } from '../../../types/tax';
+import type { Beneficiary, TaxHeadCategory } from '../../../types/tax';
 import { getAllTaxCategorySpec, getHeadsForCategory } from '../allTaxCatalogue';
+import type { AllTaxDraftItem } from '../allTaxLogic';
+import { AllTaxAssessmentYearField } from './AllTaxAssessmentYearField';
 import { AllTaxItemsTable } from './AllTaxItemsTable';
 import type { SelectedTaxpayerEntry } from './AllTaxTaxpayerStep';
 
@@ -30,7 +32,9 @@ interface AllTaxFormStepProps {
   beneficiaries: readonly Beneficiary[];
   activeTaxpayers?: readonly SelectedTaxpayerEntry[];
   selectedTaxpayerTin?: string;
-  items: readonly PaymentLineItem[];
+  ayConfirmed?: boolean;
+  ayError?: string;
+  items: readonly AllTaxDraftItem[];
   totalAmount: number;
   editingIndex?: number | null;
   onChangeCategory: () => void;
@@ -39,11 +43,13 @@ interface AllTaxFormStepProps {
   onChangeBeneficiaryTin: (tin: string) => void;
   onChangeSelectedTaxpayerTin?: (tin: string) => void;
   onChangeAssessmentYear: (ay: string) => void;
+  onChangeAyConfirmed?: (checked: boolean) => void;
   onChangeSelectedHeadId: (headId: string) => void;
   onChangeAmountInput: (amount: string) => void;
   onChangeRemarks: (remarks: string) => void;
   onAddItem: () => void;
   onEditItem?: (index: number) => void;
+  onConfirmItemAy?: (index: number) => void;
   onCancelEdit?: () => void;
   onRemoveItem: (index: number) => void;
   onSaveDraft: () => void;
@@ -119,12 +125,12 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <AppSelectField
-          label={t('assessmentYear')}
-          value={props.assessmentYear}
-          onChange={(e) => props.onChangeAssessmentYear(e.target.value)}
-          helperText={t('assessmentYearHelper')}
-          options={[{ value: '2025-2026', label: '2025-2026' }, { value: '2026-2027', label: '2026-2027' }, { value: '2024-2025', label: '2024-2025' }]}
+        <AllTaxAssessmentYearField
+          assessmentYear={props.assessmentYear}
+          ayConfirmed={props.ayConfirmed ?? true}
+          ayError={props.ayError}
+          onChangeAssessmentYear={props.onChangeAssessmentYear}
+          onChangeAyConfirmed={props.onChangeAyConfirmed ?? (() => {})}
         />
         <AppCurrencyField
           label={t('amountBdt')}
@@ -176,7 +182,7 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
         )}
       </div>
 
-      <AllTaxItemsTable items={props.items} totalAmount={props.totalAmount} editingIndex={props.editingIndex} onEditItem={props.onEditItem} onRemoveItem={props.onRemoveItem} />
+      <AllTaxItemsTable items={props.items} totalAmount={props.totalAmount} editingIndex={props.editingIndex} onEditItem={props.onEditItem} onConfirmItemAy={props.onConfirmItemAy} onRemoveItem={props.onRemoveItem} />
 
       <div className="flex flex-wrap gap-3 pt-4">
         {isAuth && (

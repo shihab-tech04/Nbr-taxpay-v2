@@ -12,7 +12,8 @@ import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import {
-  formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, validateBeneficiaryInput, type BeneficiaryFormErrors,
+  formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, validateBeneficiaryInput,
+  type BeneficiaryFormErrors, type BeneficiaryTimelineEntry,
 } from './beneficiaryLogic';
 import { BeneficiariesTable } from './components/BeneficiariesTable';
 import { BeneficiaryBulkBar } from './components/BeneficiaryBulkBar';
@@ -38,14 +39,14 @@ export const BeneficiariesView: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [tin, setTin] = useState('');
-  const [relationship, setRelationship] = useState<Beneficiary['relationship']>('Father');
+  const [relationship, setRelationship] = useState<Beneficiary['relationship'] | ''>('');
   const [relationshipNote, setRelationshipNote] = useState('');
   const [listId, setListId] = useState('');
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState<BeneficiaryFormErrors>({});
   const [deleteTarget, setDeleteTarget] = useState<Beneficiary | null>(null);
   const [timelineTarget, setTimelineTarget] = useState<Beneficiary | null>(null);
-  const [receiptTx, setReceiptTx] = useState<PaymentTransaction | null>(null);
+  const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } } | null>(null);
   const [certTx, setCertTx] = useState<PaymentTransaction | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -66,10 +67,10 @@ export const BeneficiariesView: React.FC = () => {
 
   const isDirty = editingTarget
     ? name !== editingTarget.name || tin !== editingTarget.tin || relationship !== editingTarget.relationship || relationshipNote !== (editingTarget.relationshipNote ?? '') || listId !== (editingTarget.listId ?? '') || phone !== (editingTarget.phone ?? '')
-    : Boolean(name.trim() || tin.trim() || phone.trim() || relationshipNote.trim());
+    : Boolean(name.trim() || tin.trim() || relationship || phone.trim() || relationshipNote.trim());
 
   const openCreateModal = () => {
-    setEditingTarget(null); setName(''); setTin(''); setRelationship('Father'); setRelationshipNote('');
+    setEditingTarget(null); setName(''); setTin(''); setRelationship(''); setRelationshipNote('');
     setListId(selectedListId !== 'all' ? selectedListId : beneficiaryLists[0]?.id ?? '');
     setPhone(''); setErrors({}); setModalOpen(true);
   };
@@ -79,13 +80,13 @@ export const BeneficiariesView: React.FC = () => {
     setRelationshipNote(b.relationshipNote ?? ''); setListId(b.listId ?? ''); setPhone(b.phone ?? ''); setErrors({}); setModalOpen(true);
   };
 
-  const resetAndCloseModal = () => { setModalOpen(false); setEditingTarget(null); setName(''); setTin(''); setPhone(''); setRelationshipNote(''); setErrors({}); };
+  const resetAndCloseModal = () => { setModalOpen(false); setEditingTarget(null); setName(''); setTin(''); setRelationship(''); setPhone(''); setRelationshipNote(''); setErrors({}); };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isRestrictedOperationAllowed('beneficiary_write')) return;
     const nextErrors = validateBeneficiaryInput({ name, tin, relationship, relationshipNote, listId, phone }, beneficiaries, editingTarget?.id, lang);
-    if (Object.keys(nextErrors).length > 0) { setErrors(nextErrors); return; }
+    if (Object.keys(nextErrors).length > 0 || !relationship) { setErrors(nextErrors); return; }
     const payload = {
       name: name.trim(), tin: tin.trim(), relationship,
       relationshipNote: relationship === 'Others' ? relationshipNote.trim() : undefined,
@@ -149,7 +150,11 @@ export const BeneficiariesView: React.FC = () => {
             listId={listId} lists={beneficiaryLists} phone={phone} errors={errors}
             onChangeName={(v) => { setName(v); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }}
             onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
-            onChangeRelationship={setRelationship}
+            onChangeRelationship={(nextRel) => {
+              setRelationship(nextRel);
+              if (nextRel !== 'Others') setRelationshipNote('');
+              setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined }));
+            }}
             onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
             onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onSubmit={handleSubmit}
           />
@@ -166,8 +171,13 @@ export const BeneficiariesView: React.FC = () => {
         />
       </div>
 
-      <BeneficiaryTimelineDialog beneficiary={timelineTarget} transactions={transactions} ownerScope={activeScope} onClose={() => setTimelineTarget(null)} onViewReceipt={(tx) => setReceiptTx(tx)} onViewCertificate={(tx) => setCertTx(tx)} />
-      <ReceiptModal open={Boolean(receiptTx)} onClose={() => setReceiptTx(null)} transaction={receiptTx} isAuthenticated={isAuthenticated} />
+      <BeneficiaryTimelineDialog
+        beneficiary={timelineTarget} lists={beneficiaryLists} transactions={transactions} ownerScope={activeScope}
+        onClose={() => setTimelineTarget(null)}
+        onViewReceipt={(tx, entry: BeneficiaryTimelineEntry) => setReceiptState({ tx, focusedRecipient: timelineTarget ? { tin: timelineTarget.tin, name: timelineTarget.name, allocatedAmount: entry.allocatedAmount } : undefined })}
+        onViewCertificate={(tx) => setCertTx(tx)}
+      />
+      <ReceiptModal open={Boolean(receiptState)} onClose={() => setReceiptState(null)} transaction={receiptState?.tx ?? null} focusedRecipient={receiptState?.focusedRecipient ?? null} isAuthenticated={isAuthenticated} />
       <PaymentCertificateDialog open={Boolean(certTx)} onClose={() => setCertTx(null)} transaction={certTx} isAuthenticated={isAuthenticated} />
 
       <AppConfirmDialog

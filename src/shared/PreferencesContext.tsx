@@ -58,3 +58,8 @@ export function usePreferences(): PreferencesContextValue {
   }
   return context;
 }
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalPreferences(): PreferencesContextValue | undefined {
+  return useContext(PreferencesContext);
+}

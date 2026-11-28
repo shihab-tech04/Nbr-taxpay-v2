@@ -41,6 +41,7 @@ export interface GiftFormErrors {
   giftDate?: string;
   description?: string;
   remarks?: string;
+  ayConfirm?: string;
 }
 
 export interface RemovedPartyUndoState {

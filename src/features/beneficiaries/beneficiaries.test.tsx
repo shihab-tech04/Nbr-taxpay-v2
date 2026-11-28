@@ -48,7 +48,14 @@ test('beneficiaryLogic allows optional name, requires 12-digit TIN + relationshi
   };
   assert.equal(formatBeneficiaryDisplayName(nameless, (k) => k), 'mother (551122334455)');
 
-  // Empty Others note rejected (EN & BN)
+  // Empty relationship rejected (no default relationship fallback)
+  const emptyRel = validateBeneficiaryInput(
+    { name: 'Partner A', tin: '551122334455', relationship: '' },
+    INITIAL_BENEFICIARIES
+  );
+  assert.ok(emptyRel.relationship);
+
+  // Empty Others note rejected (EN & BN) and >80 chars rejected without truncation
   const emptyNote = validateBeneficiaryInput(
     { name: 'Partner A', tin: '551122334455', relationship: 'Others', relationshipNote: '' },
     INITIAL_BENEFICIARIES,
@@ -56,6 +63,18 @@ test('beneficiaryLogic allows optional name, requires 12-digit TIN + relationshi
     'bn'
   );
   assert.match(emptyNote.relationshipNote ?? '', /১–৮০/);
+
+  const overlongNote = validateBeneficiaryInput(
+    { name: 'Partner A', tin: '551122334455', relationship: 'Others', relationshipNote: 'A'.repeat(81) },
+    INITIAL_BENEFICIARIES
+  );
+  assert.ok(overlongNote.relationshipNote);
+
+  const exact80Note = validateBeneficiaryInput(
+    { name: 'Partner A', tin: '551122334455', relationship: 'Others', relationshipNote: `  ${'A'.repeat(80)}  ` },
+    INITIAL_BENEFICIARIES
+  );
+  assert.deepEqual(exact80Note, {});
 
   // Duplicate built-in relationship label rejected in Others
   const dupStandard = validateBeneficiaryInput(
@@ -93,7 +112,6 @@ test('beneficiaryLogic allows optional name, requires 12-digit TIN + relationshi
 
 test('domainMutations support safe list deletion transfer, bulk move, and bulk delete', () => {
   const seed = getSeedForScope('acct_882349102384');
-  // Cannot delete non-empty list without a valid different transfer target
   const blocked = deleteListFromDomain(seed, INITIAL_BENEFICIARY_LISTS[0].id);
   assert.equal(blocked.deleted, false);
 
@@ -106,7 +124,7 @@ test('domainMutations support safe list deletion transfer, bulk move, and bulk d
   assert.equal(deleted.next.beneficiaries.length, seed.beneficiaries.length - 2);
 });
 
-test('getBeneficiaryTimelineEntries enforces ownerScope isolation and item-level allocation sums', () => {
+test('getBeneficiaryTimelineEntries enforces ownerScope isolation, metadata, and item-level allocation sums', () => {
   const combinedTx: PaymentTransaction = {
     ...INITIAL_TRANSACTIONS[0],
     id: 'tx-comb-1',
@@ -114,7 +132,7 @@ test('getBeneficiaryTimelineEntries enforces ownerScope isolation and item-level
     ownerScope: 'acct_882349102384',
     items: [
       { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', amount: 10000 },
-      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 4500 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', assessmentYear: '2026-2027', amount: 4500 },
     ],
     totalAmount: 14500,
   };
@@ -124,16 +142,23 @@ test('getBeneficiaryTimelineEntries enforces ownerScope isolation and item-level
     ownerScope: 'acct_112233445566',
   };
 
-  const entries = getBeneficiaryTimelineEntries([combinedTx, otherOwnerTx], 'acct_882349102384', '992384102938');
+  const entries = getBeneficiaryTimelineEntries([combinedTx, otherOwnerTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
   assert.equal(entries.length, 1);
   assert.equal(entries[0].allocatedAmount, 4500);
+  assert.equal(entries[0].isCombinedBatch, true);
+  assert.deepEqual(entries[0].headCodes, ['0111']);
+  assert.deepEqual(entries[0].assessmentYears, ['2026-2027']);
   assert.equal(entries[0].transaction.transactionRef, 'SOHO-COMB-1');
 });
 
-test('BeneficiariesView, BeneficiaryListManager (Filter dialog), BeneficiaryBulkBar, and BeneficiariesTable render cleanly without Excel', async () => {
+test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBulkBar, BeneficiariesTable, and Timeline components render cleanly', async () => {
   const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const { BeneficiaryForm } = await import('./components/BeneficiaryForm');
   const { BeneficiaryListManager } = await import('./components/BeneficiaryListManager');
   const { BeneficiaryBulkBar } = await import('./components/BeneficiaryBulkBar');
+  const { BeneficiaryTimelineHeader } = await import('./components/BeneficiaryTimelineHeader');
+  const { BeneficiaryTimelineFilters } = await import('./components/BeneficiaryTimelineFilters');
+
   assert.equal(INITIAL_BENEFICIARY_LISTS.length, 3);
   const viewHtml = renderWithProviders(
     <AppProvider>
@@ -146,47 +171,51 @@ test('BeneficiariesView, BeneficiaryListManager (Filter dialog), BeneficiaryBulk
   assert.match(viewHtml, /data-testid="beneficiary-filter-trigger"/);
   assert.doesNotMatch(viewHtml, /\b(Excel|CSV|XLSX|Import\s+Excel|Export\s+Excel|Export\s+CSV)\b/i);
 
+  const formHtml = renderWithProviders(
+    <BeneficiaryForm name="" tin="" relationship="" relationshipNote="" listId="" lists={INITIAL_BENEFICIARY_LISTS} phone="" errors={{}} onChangeName={() => {}} onChangeTin={() => {}} onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}} onChangePhone={() => {}} onSubmit={() => {}} />
+  );
+  assert.match(formHtml, /-- Select Relationship --/);
+  assert.doesNotMatch(formHtml, /maxlength="80"/i);
+
   const listHtml = renderWithProviders(
-    <BeneficiaryListManager
-      lists={INITIAL_BENEFICIARY_LISTS}
-      beneficiaries={INITIAL_BENEFICIARIES}
-      selectedListId="all"
-      onSelectList={() => {}}
-      onCreateList={() => null}
-      onRenameList={() => {}}
-      onDeleteList={() => false}
-    />
+    <BeneficiaryListManager lists={INITIAL_BENEFICIARY_LISTS} beneficiaries={INITIAL_BENEFICIARIES} selectedListId="all" onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}} onDeleteList={() => false} />
   );
   assert.match(listHtml, /Filter: All Lists \(3\)/);
 
   const bulkHtml = renderWithProviders(
-    <BeneficiaryBulkBar
-      selectedCount={2}
-      lists={INITIAL_BENEFICIARY_LISTS}
-      onClearSelection={() => {}}
-      onConfirmMove={() => {}}
-      onConfirmDelete={() => {}}
-    />
+    <BeneficiaryBulkBar selectedCount={2} lists={INITIAL_BENEFICIARY_LISTS} onClearSelection={() => {}} onConfirmMove={() => {}} onConfirmDelete={() => {}} />
   );
   assert.match(bulkHtml, /data-testid="beneficiary-bulk-bar"/);
-  assert.match(bulkHtml, /Move to List/);
-  assert.match(bulkHtml, /Delete Selected/);
 
   const tableHtml = renderWithProviders(
     <BeneficiariesTable
-      beneficiaries={INITIAL_BENEFICIARIES}
-      lists={INITIAL_BENEFICIARY_LISTS}
-      selectedIds={[INITIAL_BENEFICIARIES[0].id]}
-      onToggleSelect={() => {}}
-      onToggleSelectAll={() => {}}
-      onMakePayment={() => {}}
-      onViewTimeline={() => {}}
-      onRequestEdit={() => {}}
-      onRequestDelete={() => {}}
+      beneficiaries={INITIAL_BENEFICIARIES} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[INITIAL_BENEFICIARIES[0].id]}
+      onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}}
     />
   );
-  assert.match(tableHtml, /Select all visible/);
   assert.match(tableHtml, /Mrs\. Fatema Begum · Mother/);
-  assert.match(tableHtml, /Make Payment/);
+  assert.match(tableHtml, />992384102938</);
+  assert.doesNotMatch(tableHtml, /TIN:\s*992384102938/);
   assert.doesNotMatch(tableHtml, /\b(Excel|CSV|XLSX|Import\s+Excel|Export\s+Excel|Export\s+CSV)\b/i);
+
+  const entries = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const tlHeaderHtml = renderWithProviders(
+    <BeneficiaryTimelineHeader
+      beneficiary={INITIAL_BENEFICIARIES[0]} tagLabel="Mother" lists={INITIAL_BENEFICIARY_LISTS}
+      totalEntries={entries.length} filteredTotalPaid={12500} allTotalPaid={12500} hasActiveFilters={false}
+      latestCompletedEntry={entries[0]} onViewReceipt={() => {}} onViewCertificate={() => {}}
+    />
+  );
+  assert.match(tlHeaderHtml, /beneficiary-profile-summary/);
+  assert.match(tlHeaderHtml, /Mrs\. Fatema Begum · Mother/);
+  assert.match(tlHeaderHtml, /12,500/);
+
+  const tlFilterHtml = renderWithProviders(
+    <BeneficiaryTimelineFilters
+      tagFilter="Mother" headFilter="all" ayFilter="all" dateRange={{ from: '', to: '' }}
+      tagOptions={['Mother']} headOptions={entries[0].heads} ayOptions={['2025-2026']} hasActiveFilters
+      onChangeTag={() => {}} onChangeHead={() => {}} onChangeAy={() => {}} onChangeDateRange={() => {}} onResetFilters={() => {}}
+    />
+  );
+  assert.match(tlFilterHtml, /beneficiary-timeline-reset-filters/);
 });

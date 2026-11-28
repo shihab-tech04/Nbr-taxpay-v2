@@ -118,7 +118,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
             }))}
           />
           {p.relationship === 'Others' && (
-            <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'অন্যান্য সম্পর্কের বিবরণ (১–৮০ অক্ষর)' : 'Custom Relationship / Tag (1–80 chars)'} value={p.relationshipTag} required error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || (isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)')} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />
+            <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'অন্যান্য সম্পর্কের বিবরণ (১–৮০ অক্ষর)' : 'Custom Relationship / Tag (1–80 chars)'} value={p.relationshipTag} required error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || (isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)')} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} />
           )}
         </div>
         <AppTinLookupField id="gift-donee-tin-lookup" label={t('giftDoneeTin')} searchLabel={isBn ? 'গ্রহীতার টিআইএন খুঁজুন' : 'Search Donee TIN'} value={p.doneeTinInput} onChange={p.onChangeDoneeTin} onSearch={p.onSearchDonee} canSearch={p.doneeTinInput.length === 12} suggestedTins={[...GIFT_SUGGESTED_TINS]} submitOnEnter error={Boolean(p.doneeLookupError || p.errors.donee)} helperText={p.doneeLookupError || p.errors.donee || t('tinHelperText')} inputTestId="gift-donee-tin-input" />

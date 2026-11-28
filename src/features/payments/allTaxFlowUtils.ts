@@ -97,6 +97,8 @@ export function resolveInitialAllTaxState(params: {
   let initialBanner = '';
   if (rejectedMissingOrForeign || seedValidation.warning === 'owner_mismatch') {
     initialBanner = isBn ? 'অনুরোধকৃত রেকর্ডটি বর্তমান অ্যাকাউন্টে উপলব্ধ বা অনুমোদিত নয়।' : 'Requested draft or transaction is unavailable or does not belong to the active account.';
+  } else if (seedValidation.warning === 'non_completed') {
+    initialBanner = isBn ? 'শুধুমাত্র সম্পন্ন হওয়া পেমেন্টগুলোই পুনরায় পরিশোধের জন্য ক্লোন করা যাবে।' : 'Only Completed transactions can be cloned with Pay Again.';
   } else if (seedValidation.warning === 'pruned_invalid' || initialReconciled.removedCount > 0) {
     initialBanner = isBn ? 'অকার্যকর বা অসঙ্গত খাতসমূহ সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible or invalid line items were pruned under current rules.';
   }

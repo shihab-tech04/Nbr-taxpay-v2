@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye, FileEdit, RotateCcw } from 'lucide-react';
+import { Award, Eye, FileEdit, RotateCcw, UserPlus } from 'lucide-react';
+import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
 import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
-import type { PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { AppButton } from '../../design-system/buttons';
 import { AppTable, type AppColumn, type TablePaginationState, type TableSortState } from '../../design-system/tables';
 import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary } from './historyLogic';
@@ -18,15 +19,18 @@ interface HistoryActivityTableProps {
   totalRows: number;
   activeScope: string;
   isAuthenticated: boolean;
+  payerTin?: string;
+  beneficiaries?: readonly Beneficiary[];
   onViewReceipt: (tx: PaymentTransaction) => void;
   onViewCertificate: (tx: PaymentTransaction) => void;
   onPayAgain: (tx: PaymentTransaction) => void;
+  onSavePayee?: (tx: PaymentTransaction) => void;
   onApplyCorrection: (tx: PaymentTransaction) => void;
 }
 
 export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
   columns, pagedData, sortState, onSort, pagination, onPageChange, onRowsPerPageChange, totalRows,
-  activeScope, isAuthenticated, onViewReceipt, onViewCertificate, onPayAgain, onApplyCorrection,
+  activeScope, isAuthenticated, payerTin = '', beneficiaries = [], onViewReceipt, onViewCertificate, onPayAgain, onSavePayee, onApplyCorrection,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -72,7 +76,10 @@ export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
               <div className="flex flex-wrap gap-1.5 pt-1">
                 <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(tx)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
                 {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(tx)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
-                <AppButton actionType="secondary" surface="soft" size="small" startIcon={<RotateCcw size={13} />} onClick={() => onPayAgain(tx)}>{t('payAgain')}</AppButton>
+                {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<RotateCcw size={13} />} onClick={() => onPayAgain(tx)}>{t('payAgain')}</AppButton>}
+                {onSavePayee && isAuthenticated && (!tx.ownerScope || tx.ownerScope === activeScope) && extractEligibleTxPayees(tx, payerTin || tx.taxpayerTin, beneficiaries).length > 0 && (
+                  <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<UserPlus size={13} />} onClick={() => onSavePayee(tx)}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>
+                )}
                 {isTransactionCorrectionEligible(tx, activeScope, isAuthenticated) && (
                   <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<FileEdit size={13} />} onClick={() => onApplyCorrection(tx)}>{t('applyForCorrection')}</AppButton>
                 )}

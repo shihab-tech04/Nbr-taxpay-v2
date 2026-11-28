@@ -35,6 +35,7 @@ export interface AppDialogProps {
   closeLabel?: string;
   dividers?: boolean;
   responsiveBottomSheet?: boolean;
+  headerActions?: React.ReactNode;
   id?: string;
 }
 
@@ -61,6 +62,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   closeLabel = 'Close dialog',
   dividers = false,
   responsiveBottomSheet = false,
+  headerActions,
   id,
 }) => {
   const generatedId = useId();
@@ -120,9 +122,9 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       {title && (
         <DialogTitle
           id={titleId}
-          className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800"
+          className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800"
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {onBack && (
               <AppIconButton size="small" aria-label={backLabel} onClick={onBack}>
                 <ArrowLeft size={18} />
@@ -137,14 +139,19 @@ export const AppDialog: React.FC<AppDialogProps> = ({
               )}
             </div>
           </div>
-          {showClose && (
-            <AppIconButton
-              size="small"
-              aria-label={closeLabel}
-              onClick={() => requestClose()}
-            >
-              <X size={18} />
-            </AppIconButton>
+          {(headerActions || showClose) && (
+            <div className="flex items-center gap-1 shrink-0">
+              {headerActions}
+              {showClose && (
+                <AppIconButton
+                  size="small"
+                  aria-label={closeLabel}
+                  onClick={() => requestClose()}
+                >
+                  <X size={18} />
+                </AppIconButton>
+              )}
+            </div>
           )}
         </DialogTitle>
       )}

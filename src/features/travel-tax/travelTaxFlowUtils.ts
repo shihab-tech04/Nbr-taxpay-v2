@@ -90,7 +90,7 @@ export function resolveTravelRouteSeed(params: {
       item.category === 'travel_tax' &&
       (!item.ownerScope || item.ownerScope === activeScope)
   );
-  if (!storedTx || !storedTx.travelDetails?.passengers?.length) {
+  if (!storedTx || storedTx.status !== 'Completed' || !storedTx.travelDetails?.passengers?.length) {
     return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, rejected: true, error: msg.routeStateRejected };
   }
   return {
