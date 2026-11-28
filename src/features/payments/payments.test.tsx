@@ -28,7 +28,7 @@ import {
   validateTravelDetails, validateTravelSubmission,
 } from '../travel-tax/travelTaxLogic';
 import { buildTravelTransactionPayload, resolveTravelRouteSeed } from '../travel-tax/travelTaxFlowUtils';
-import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, LAND_PORTS, TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR, WATER_PORTS } from '../travel-tax/travelTaxTypes';
+import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, LAND_PORTS, TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from '../travel-tax/travelTaxTypes';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { TravelPassengerStep } from '../travel-tax/components/TravelPassengerStep';
 import { TravelDetailsStep } from '../travel-tax/components/TravelDetailsStep';
@@ -283,16 +283,18 @@ test('giftTaxLogic and approved Travel Tax (Land/Water, 16 ports, BD samples, ag
   assert.match(badFmtErrs.passport ?? '', /Valid Bangladeshi passport/i);
 
   assert.equal(FOREIGN_NATIONALITIES.includes('Bangladesh'), false);
-  assert.equal(WATER_PORTS.length, 5);
   assert.equal(getPortsForMode('Land').length, 16);
-  assert.equal(getPortsForMode('Water').length, 5);
+  assert.equal(getPortsForMode('Water').length, 0);
   assert.equal(isPortValidForMode('Benapole', 'Land'), true);
   assert.equal(isPortValidForMode('Benapole', 'Water'), false);
-  assert.equal(isPortValidForMode('Chattogram Port', 'Water'), true);
+  assert.equal(isPortValidForMode('Sadarghat River Terminal', 'Water'), true);
+  assert.equal(isPortValidForMode('চট্টগ্রাম বন্দর', 'Water'), true);
+  assert.equal(isPortValidForMode('   ', 'Water'), false);
   assert.equal(resolvePortForModeSwitch('Benapole', 'Water'), '');
-  assert.equal(resolvePortForModeSwitch('Chattogram Port', 'Land'), '');
+  assert.equal(resolvePortForModeSwitch('Sadarghat River Terminal', 'Land'), '');
   assert.equal(resolvePortForModeSwitch('Benapole', 'Land'), 'Benapole');
   assert.ok(validateTravelDetails({ travelMode: 'Land', departurePort: 'Chattogram Port', destination: 'Kolkata', travelDate: '2026-11-28' }, [], '2026-11-28').departurePort);
+  assert.equal(calcAgeOnDate('1896-11-28', '2026-11-28'), null);
 });
 
 test('Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity', () => {

@@ -30,7 +30,9 @@ const TravelTaxFlowContent: React.FC = () => {
       ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
       : flow.step === 'success'
       ? (isBn ? 'সম্পন্ন' : 'Complete')
-      : `${isBn ? 'ধাপ' : 'Stage'} ${flow.stage} of 3`;
+      : isBn
+      ? `ধাপ ${flow.stage} / ৩`
+      : `Stage ${flow.stage} of 3`;
 
   const handleModalBack = () => {
     if (flow.step === 'channel') { flow.setStep('stages'); return; }

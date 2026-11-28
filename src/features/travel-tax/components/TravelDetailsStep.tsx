@@ -12,6 +12,8 @@ import {
   isPortValidForMode,
   resolvePortForModeSwitch,
 } from '../travelTaxLogic';
+import { getTravelRateBandLabel } from '../travelTaxMessages';
+import { WATER_PORT_MAX_LENGTH } from '../travelTaxPorts';
 import type {
   ConfirmedPassenger,
   TravelDetailsErrors,
@@ -36,6 +38,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const lang = isBn ? 'bn' : 'en';
   const todayDhaka = getDhakaTodayYmd();
 
   const handleModeChange = (mode: TravelMode) => {
@@ -46,7 +49,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
     });
   };
 
-  const portOptions = getPortsForMode(details.travelMode).map((port) => ({
+  const landPortOptions = getPortsForMode('Land').map((port) => ({
     value: port.nameEn,
     label: isBn ? `${port.nameBn} (${port.districtBn})` : `${port.nameEn} — ${port.districtEn}`,
     keywords: [port.nameEn, port.nameBn, port.districtEn, port.districtBn],
@@ -75,22 +78,38 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
         </AppButton>
       </div>
 
-      <AppRadioGroup label={isBn ? 'ভ্রমণের মাধ্যম' : 'Travel Mode'} value={details.travelMode} onChange={(_, val) => handleModeChange(val as TravelMode)} columns={2}>
-        <AppRadioCard value="Land" title={isBn ? 'স্থলপথ (By Land)' : 'By Land'} description={isBn ? 'অনুমোদিত ১৬টি স্থলবন্দর (নমুনা প্রাপ্তবয়স্ক হার ৳ ১,০০০)' : '16 approved land ports (Illustrative adult rate ৳ 1,000)'} />
-        <AppRadioCard value="Water" title={isBn ? 'জলপথ (By Water)' : 'By Water'} description={isBn ? 'সামঞ্জস্যপূর্ণ নৌ ও সমুদ্র বন্দর (নমুনা প্রাপ্তবয়স্ক হার ৳ ১,০০০)' : 'Compatible water departure ports (Illustrative adult rate ৳ 1,000)'} />
-      </AppRadioGroup>
+      <div>
+        <AppRadioGroup label={isBn ? 'ভ্রমণের মাধ্যম' : 'Travel Mode'} value={details.travelMode} onChange={(_, val) => handleModeChange(val as TravelMode)} columns={2}>
+          <AppRadioCard value="Land" title={isBn ? 'স্থলপথ (By Land)' : 'By Land'} description={isBn ? 'অনুমোদিত ১৬টি স্থলবন্দর (নমুনা প্রাপ্তবয়স্ক হার ৳ ১,০০০)' : '16 approved land ports (Illustrative adult rate ৳ 1,000)'} />
+          <AppRadioCard value="Water" title={isBn ? 'জলপথ (By Water)' : 'By Water'} description={isBn ? 'যেকোনো জলপথ বন্দরের নাম লিখুন (নমুনা হার ৳ ১,০০০)' : 'Type any waterway terminal or port name (Illustrative rate ৳ 1,000)'} />
+        </AppRadioGroup>
+      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <AppAutocomplete
-          label={details.travelMode === 'Land' ? (isBn ? 'স্থল বন্দর' : 'Land Port') : (isBn ? 'জল বন্দর' : 'Water Port')}
-          value={isPortValidForMode(details.departurePort, details.travelMode) ? details.departurePort : null}
-          previewRestricted
-          onChange={(val) => onChangeDetails({ ...details, departurePort: val })}
-          options={portOptions}
-          error={Boolean(errors.departurePort)}
-          helperText={errors.departurePort}
-          required
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        {details.travelMode === 'Land' ? (
+          <AppAutocomplete
+            label={isBn ? 'স্থল বন্দর' : 'Land Port'}
+            value={isPortValidForMode(details.departurePort, 'Land') ? details.departurePort : null}
+            previewRestricted
+            onChange={(val) => onChangeDetails({ ...details, departurePort: val })}
+            options={landPortOptions}
+            error={Boolean(errors.departurePort)}
+            helperText={errors.departurePort || (isBn ? 'অনুমোদিত ১৬টি স্থলবন্দর থেকে খুঁজুন ও নির্বাচন করুন।' : 'Search and select from 16 approved land ports.')}
+            required
+          />
+        ) : (
+          <AppTextField
+            label={isBn ? 'জলপথ বহির্গমন বন্দর' : 'Water Departure Port'}
+            value={details.departurePort}
+            previewRestricted
+            onChange={(e) => onChangeDetails({ ...details, departurePort: e.target.value })}
+            placeholder={isBn ? 'যেমন: চট্টগ্রাম বন্দর বা সদরঘাট' : 'e.g., Chattogram Port or Sadarghat'}
+            error={Boolean(errors.departurePort)}
+            helperText={errors.departurePort || (isBn ? 'জলপথ বহির্গমন বন্দরের নাম লিখুন (কোনো কর অঞ্চল অনুমান করা হয় না)।' : 'Enter water departure port name (no predefined list or tax zone guessed).')}
+            slotProps={{ htmlInput: { maxLength: WATER_PORT_MAX_LENGTH } }}
+            required
+          />
+        )}
 
         <AppTextField
           label={t('travelDestination')}
@@ -111,7 +130,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
             previewRestricted
             onChange={(travelDate) => onChangeDetails({ ...details, travelDate })}
             error={Boolean(errors.travelDate)}
-            helperText={errors.travelDate || (isBn ? 'আজ বা ভবিষ্যতের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Select today or a future date (Asia/Dhaka). Ages 0–5: ৳0, 6–12: ৳500, 13+: ৳1,000.')}
+            helperText={errors.travelDate || (isBn ? 'আজ বা ভবিষ্যতের তারিখ নির্বাচন করুন (ঢাকা সময়)। ০–৫ বছর: ৳০, ৬–১২: ৳৫০০, ১৩+: ৳১,০০০।' : 'Select today or a future date (Asia/Dhaka). Ages 0–5: ৳0, 6–12: ৳500, 13+: ৳1,000.')}
             required
           />
         </div>
@@ -133,8 +152,10 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
           </div>
           <div className="space-y-1 text-xs font-mono">
             {breakdown.items.map((item) => (
-              <div key={item.id} className="flex justify-between">
-                <span>{item.passengerName} ({isBn ? `বয়স ${item.ageOnTravelDate}` : `Age ${item.ageOnTravelDate}`})</span>
+              <div key={item.id} className="flex flex-wrap justify-between gap-2">
+                <span>
+                  {item.passengerName} ({isBn ? `বয়স ${item.ageOnTravelDate}` : `Age ${item.ageOnTravelDate}`}) · {getTravelRateBandLabel(item.ageOnTravelDate, lang)}
+                </span>
                 <strong>৳ {item.amount.toLocaleString()}</strong>
               </div>
             ))}

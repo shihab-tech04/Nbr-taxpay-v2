@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { ArrowRight, CheckCircle2, Edit3, Plus, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
+import { AppConfirmDialog } from '../../../design-system/modals';
 import { AppCheckbox } from '../../../design-system/selection';
 import { TravelPassportFields } from './TravelPassportFields';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelPassengerErrors } from '../travelTaxTypes';
@@ -38,13 +39,16 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const needsRevalCount = confirmedPassengers.filter((p) => p.needsRevalidation).length;
+  const [pendingRemove, setPendingRemove] = useState<ConfirmedPassenger | null>(null);
 
   return (
     <div data-testid="travel-stage-1" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-lg font-bold">{isBn ? 'ধাপ ১: যাত্রীর তথ্য' : 'Stage 1: Passenger Information'}</h2>
-          <p className="text-xs text-slate-500">{isBn ? 'পরবর্তী ধাপে যেতে প্রতিটি যাত্রী নিশ্চিত করুন। চূড়ান্ত কর পরবর্তী ধাপে দেখানো হবে।' : 'Confirm each passenger before adding another or continuing.'}</p>
+          <p className="text-xs text-slate-500">
+            {isBn ? 'পরবর্তী ধাপে যেতে প্রতিটি যাত্রী নিশ্চিত করুন। চূড়ান্ত কর পরবর্তী ধাপে ভ্রমণের তারিখের ভিত্তিতে হিসাব করা হবে।' : 'Confirm each passenger before adding another or continuing. Illustrative tax is calculated on the travel date in the next stage.'}
+          </p>
         </div>
         <AppButton actionType="secondary" size="small" previewRestricted startIcon={<Plus size={14} />} disabled={entryOpen} onClick={onOpenAddAnother}>
           {isBn ? 'আরেকজন যাত্রী যোগ করুন' : 'Add Another Passenger'}
@@ -62,9 +66,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         </span>
       </div>
 
-      {routeSeedError && (
-        <Alert severity="error" data-testid="travel-route-state-error">{routeSeedError}</Alert>
-      )}
+      {routeSeedError && <Alert severity="error" data-testid="travel-route-state-error">{routeSeedError}</Alert>}
       {needsRevalCount > 0 && (
         <Alert severity="warning" data-testid="travel-revalidation-notice">
           {isBn ? 'খসড়া বা পূর্বের চালান থেকে লোড করা যাত্রীদের মাস্ক করা পাসপোর্ট নম্বর পুনরায় লিখে নিশ্চিত করুন।' : 'Passengers loaded from a saved draft or previous challan require full passport re-entry and confirmation.'}
@@ -87,7 +89,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
                 </div>
                 <div className="flex items-center gap-1">
                   <AppIconButton size="small" aria-label={`Edit passenger ${p.passengerName}`} onClick={() => onEditConfirmed(p.id)}><Edit3 size={14} /></AppIconButton>
-                  <AppIconButton size="small" intent="destructive" aria-label={`Remove passenger ${p.passengerName}`} onClick={() => onRemoveConfirmed(p.id)}><Trash2 size={14} /></AppIconButton>
+                  <AppIconButton size="small" intent="destructive" aria-label={`Remove passenger ${p.passengerName}`} onClick={() => setPendingRemove(p)}><Trash2 size={14} /></AppIconButton>
                 </div>
               </div>
             ))}
@@ -139,6 +141,21 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
           {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to Travel Details'}
         </AppButton>
       </div>
+
+      <AppConfirmDialog
+        open={Boolean(pendingRemove)}
+        onClose={() => setPendingRemove(null)}
+        intent="destructive"
+        title={isBn ? 'যাত্রী তালিকা থেকে সরাবেন?' : 'Remove Passenger?'}
+        message={
+          pendingRemove
+            ? (isBn ? `"${pendingRemove.passengerName}" (${pendingRemove.passportMasked}) যাত্রীকে তালিকা থেকে সরাতে চান?` : `Remove "${pendingRemove.passengerName}" (${pendingRemove.passportMasked}) from this Travel Tax list?`)
+            : ''
+        }
+        confirmLabel={isBn ? 'সরান' : 'Remove'}
+        cancelLabel={t('cancel')}
+        onConfirm={() => { if (pendingRemove) onRemoveConfirmed(pendingRemove.id); }}
+      />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { LAND_PORTS, WATER_PORTS, type TravelMode } from './travelTaxPorts';
+import { LAND_PORTS, type TravelMode } from './travelTaxPorts';
 
 export type { TravelMode };
 export type PassportType = 'BD' | 'Foreign';
@@ -7,7 +7,7 @@ export type TravelStage = 1 | 2 | 3;
 export const TRAVEL_TAX_YEAR = '2026–27';
 export const TRAVEL_TAX_ECONOMIC_CODE = '1144102';
 
-export { LAND_PORTS, WATER_PORTS };
+export { LAND_PORTS };
 
 export interface SamplePassportEntry {
   passportNumber: string;

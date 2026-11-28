@@ -5,7 +5,7 @@ const EN_MESSAGES = {
     'Medical exemptions are not granted automatically online. Report to the departure port tax desk for individual assessment.',
   invalidPassport: 'Enter a valid passport number (6–12 alphanumeric characters).',
   invalidBdPassport:
-    'Enter a valid Bangladeshi passport format (e.g., A01234567 / EF1234567) or labeled sample ID (TEST123456).',
+    'Enter a valid Bangladeshi passport format (e.g., A0123456 / EF1234567) or labeled sample ID (TEST123456).',
   invalidForeignPassport:
     'Enter a valid foreign passport number (6–12 alphanumeric characters including at least one digit).',
   maskedPassportRejected:
@@ -16,13 +16,15 @@ const EN_MESSAGES = {
   foreignNameRequired: 'Passport holder full name is required.',
   dobRequired: 'Date of birth is required.',
   dobInvalid: 'Enter a valid date of birth on or before today.',
+  dobAgeLimit: 'Enter a valid date of birth (passenger age must be under 130 years).',
   nationalityRequired: 'Select a valid foreign nationality country.',
   landPortRequired: 'Select an approved land departure port compatible with Land travel.',
-  waterPortRequired: 'Select an approved water departure port compatible with Water travel.',
+  waterPortRequired: 'Enter a valid water departure port name (2–80 characters, not a land-only port).',
   destinationRequired: 'Destination country or city is required.',
   travelDateRequired: 'Planned travel date is required.',
   travelDatePast: 'Travel date cannot be in the past (Asia/Dhaka).',
   travelDateBeforeDob: 'Travel date cannot be earlier than a passenger date of birth.',
+  travelDateAgeLimit: 'Passenger age on the selected travel date cannot be 130 years or older.',
   mobileInvalid: 'Enter a valid 11-digit receipt mobile number (01XXXXXXXXX).',
   reviewConfirmRequired: 'Confirm that all passenger and route details are accurate before continuing.',
   revalidateBeforeContinue: 'Re-enter and confirm masked passport numbers for all passengers before continuing.',
@@ -38,7 +40,7 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
     'চিকিৎসাজনিত অব্যাহতি অনলাইনে স্বয়ংক্রিয়ভাবে দেওয়া হয় না। বহির্গমন বন্দরের কর ডেস্কে ব্যক্তিগত মূল্যায়নের জন্য যোগাযোগ করুন।',
   invalidPassport: '৬–১২ অক্ষর ও সংখ্যার সঠিক পাসপোর্ট নম্বর লিখুন।',
   invalidBdPassport:
-    'সঠিক বাংলাদেশি পাসপোর্ট ফরম্যাট (যেমন: A01234567 / EF1234567) অথবা নমুনা আইডি (TEST123456) লিখুন।',
+    'সঠিক বাংলাদেশি পাসপোর্ট ফরম্যাট (যেমন: A0123456 / EF1234567) অথবা নমুনা আইডি (TEST123456) লিখুন।',
   invalidForeignPassport:
     'অন্তত একটি সংখ্যাসহ ৬–১২ অক্ষরের বৈধ বিদেশি পাসপোর্ট নম্বর লিখুন।',
   maskedPassportRejected:
@@ -49,13 +51,15 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
   foreignNameRequired: 'পাসপোর্টে উল্লেখিত পূর্ণ নাম আবশ্যক।',
   dobRequired: 'জন্ম তারিখ আবশ্যক।',
   dobInvalid: 'আজ বা তার পূর্বের সঠিক জন্ম তারিখ লিখুন।',
+  dobAgeLimit: 'সঠিক জন্ম তারিখ দিন (যাত্রীর বয়স ১৩০ বছরের কম হতে হবে)।',
   nationalityRequired: 'বিদেশি পাসপোর্টধারীর জন্য বৈধ জাতীয়তার দেশ নির্বাচন করুন।',
   landPortRequired: 'স্থল ভ্রমণের সাথে সামঞ্জস্যপূর্ণ অনুমোদিত স্থল বন্দর নির্বাচন করুন।',
-  waterPortRequired: 'জলপথ ভ্রমণের সাথে সামঞ্জস্যপূর্ণ অনুমোদিত জল বন্দর নির্বাচন করুন।',
+  waterPortRequired: 'জলপথ ভ্রমণের জন্য বৈধ বহির্গমন বন্দরের নাম লিখুন (২–৮০ অক্ষর, কেবল স্থলবন্দর নয়)।',
   destinationRequired: 'গন্তব্য দেশ বা শহরের নাম আবশ্যক।',
   travelDateRequired: 'ভ্রমণের সম্ভাব্য তারিখ আবশ্যক।',
   travelDatePast: 'ভ্রমণের তারিখ অতীতের হতে পারবে না (ঢাকা সময়)।',
   travelDateBeforeDob: 'ভ্রমণের তারিখ কোনো যাত্রীর জন্ম তারিখের আগে হতে পারবে না।',
+  travelDateAgeLimit: 'ভ্রমণের তারিখে কোনো যাত্রীর বয়স ১৩০ বছর বা তার বেশি হতে পারবে না।',
   mobileInvalid: 'রসিদের জন্য ১১ ডিজিটের সঠিক বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।',
   reviewConfirmRequired: 'এগিয়ে যাওয়ার আগে সকল যাত্রী ও ভ্রমণের তথ্য সঠিক বলে নিশ্চিত করুন।',
   revalidateBeforeContinue: 'পরবর্তী ধাপে যাওয়ার আগে সকল যাত্রীর মাস্ক করা পাসপোর্ট পুনরায় লিখে নিশ্চিত করুন।',
@@ -68,4 +72,15 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
 
 export function getTravelTaxMsg(lang: string | TravelLang) {
   return lang === 'bn' ? BN_MESSAGES : EN_MESSAGES;
+}
+
+export function getTravelRateBandLabel(age: number, lang: string | TravelLang): string {
+  const isBn = lang === 'bn';
+  if (age <= 5) {
+    return isBn ? '০–৫ বছর · অব্যাহতি (০% নমুনা)' : '0–5 yrs · Exempt (0% illustrative)';
+  }
+  if (age <= 12) {
+    return isBn ? '৬–১২ বছর · ৫০% হার (নমুনা)' : '6–12 yrs · 50% rate (illustrative)';
+  }
+  return isBn ? '১৩+ বছর · পূর্ণ নমুনা হার' : '13+ yrs · Full illustrative rate';
 }

@@ -4,17 +4,12 @@ import { normalizeBdMobile } from '../../shared/accountSession';
 import { getTravelTaxMsg, type TravelLang } from './travelTaxMessages';
 import { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch } from './travelTaxPorts';
 import {
-  BD_SAMPLE_PASSPORTS,
-  FOREIGN_NATIONALITIES,
-  type ConfirmedPassenger,
-  type DraftPassengerInput,
-  type SamplePassportEntry,
-  type TravelDetailsErrors,
-  type TravelDetailsInput,
-  type TravelPassengerErrors,
+  BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, type ConfirmedPassenger, type DraftPassengerInput,
+  type SamplePassportEntry, type TravelDetailsErrors, type TravelDetailsInput, type TravelPassengerErrors,
 } from './travelTaxTypes';
 
 export const ILLUSTRATIVE_ADULT_RATE = 1000;
+export const MAX_TRAVEL_PASSENGER_AGE = 129;
 export { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch };
 
 export function isMaskedPassportValue(rawPassport: string): boolean {
@@ -60,7 +55,7 @@ export function calcAgeOnDate(dobYmd: string, travelYmd: string): number | null 
   const [ty, tm, td] = travelYmd.split('-').map(Number);
   let age = ty - by;
   if (tm < bm || (tm === bm && td < bd)) age -= 1;
-  return age >= 0 ? age : null;
+  return age >= 0 && age <= MAX_TRAVEL_PASSENGER_AGE ? age : null;
 }
 
 export function calculatePassengerTaxForAge(age: number): number {
@@ -114,11 +109,14 @@ export function validatePassengerDraft(
     if (validFormat && (!draft.bdChecked || !sample)) {
       errors.lookupUnavailable = Boolean(cleanPassport) && !sample;
       if (!errors.passport) errors.passport = sample ? msg.checkPassportRequired : msg.lookupUnavailable;
+    } else if (sample && calcAgeOnDate(sample.dob, todayYmd) === null) {
+      errors.dob = msg.dobAgeLimit;
     }
   } else {
     if (!draft.passengerName.trim()) errors.passengerName = msg.foreignNameRequired;
     const dobCheck = validateYmdDate(draft.dob, { required: true, maxDate: todayYmd });
     if (!dobCheck.valid) errors.dob = dobCheck.reason === 'required' ? msg.dobRequired : msg.dobInvalid;
+    else if (calcAgeOnDate(draft.dob, todayYmd) === null) errors.dob = msg.dobAgeLimit;
     const cleanNat = draft.nationality.trim();
     if (!cleanNat || !FOREIGN_NATIONALITIES.includes(cleanNat)) errors.nationality = msg.nationalityRequired;
   }
@@ -140,8 +138,10 @@ export function validateTravelDetails(
   const dateCheck = validateYmdDate(details.travelDate, { required: true, minDate: todayYmd });
   if (!dateCheck.valid) {
     errors.travelDate = dateCheck.reason === 'required' ? msg.travelDateRequired : msg.travelDatePast;
-  } else if (passengers.some((p) => calcAgeOnDate(p.dob, details.travelDate) === null)) {
+  } else if (passengers.some((p) => !isValidYmd(p.dob) || p.dob > details.travelDate)) {
     errors.travelDate = msg.travelDateBeforeDob;
+  } else if (passengers.some((p) => calcAgeOnDate(p.dob, details.travelDate) === null)) {
+    errors.travelDate = msg.travelDateAgeLimit;
   }
   return errors;
 }
@@ -160,6 +160,8 @@ export function validateReceiptMobile(
   return { valid: true, normalized };
 }
 
+const EMPTY_BREAKDOWN = { items: [], totalAmount: 0, valid: false };
+
 export function validateTravelSubmission(params: {
   passengers: readonly ConfirmedPassenger[];
   details: TravelDetailsInput;
@@ -170,9 +172,7 @@ export function validateTravelSubmission(params: {
   const today = params.todayYmd ?? getDhakaTodayYmd();
   const lang = params.lang ?? 'en';
   const msg = getTravelTaxMsg(lang);
-  if (params.passengers.length === 0) {
-    return { ok: false, error: msg.noConfirmedPassengers, normalizedMobile: '', breakdown: { items: [], totalAmount: 0, valid: false } };
-  }
+  if (params.passengers.length === 0) return { ok: false, error: msg.noConfirmedPassengers, normalizedMobile: '', breakdown: EMPTY_BREAKDOWN };
   const seen = new Set<string>();
   for (const p of params.passengers) {
     const clean = sanitizePassport(p.passportNumber, 12);

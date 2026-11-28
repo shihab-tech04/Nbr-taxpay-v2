@@ -10,8 +10,8 @@ import { executePaymentAttempt } from '../../components/payments/paymentSubmissi
 import type { ActivePaymentChannel } from '../../components/payments/paymentChannels';
 import type { PaymentTransaction } from '../../types/tax';
 import {
-  calculateTravelBreakdown, lookupBdPassport, maskPassport, validateBdPassportFormat,
-  validatePassengerDraft, validateReceiptMobile, validateTravelDetails, validateTravelSubmission,
+  calcAgeOnDate, calculatePassengerTaxForAge, calculateTravelBreakdown, lookupBdPassport, maskPassport,
+  validateBdPassportFormat, validatePassengerDraft, validateReceiptMobile, validateTravelDetails, validateTravelSubmission,
 } from './travelTaxLogic';
 import { getTravelTaxMsg } from './travelTaxMessages';
 import { buildTravelTransactionPayload, emptyDraftPassenger, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
@@ -144,16 +144,22 @@ export function useTravelTaxFlow() {
 
   const handleSaveDraft = () => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
+    const cleanPort = details.departurePort.trim();
+    const cleanDest = details.destination.trim();
     saveDraft({
-      title: `Travel Tax (${details.travelMode} - ${details.destination || 'Draft'})`,
+      title: `Travel Tax (${details.travelMode} - ${cleanDest || 'Draft'})`,
       category: 'travel_tax',
       items: [],
       travelDraft: {
-        passengers: confirmedPassengers.map((p) => ({
-          id: p.id, passengerName: p.passengerName, passportType: p.passportType, passportMasked: p.passportMasked,
-          dob: p.dob, nationality: p.nationality, ageOnTravelDate: 0, amount: 0, confirmed: true,
-        })),
-        travelMode: details.travelMode, departurePort: details.departurePort, destination: details.destination,
+        passengers: confirmedPassengers.map((p) => {
+          const age = calcAgeOnDate(p.dob, details.travelDate);
+          return {
+            id: p.id, passengerName: p.passengerName, passportType: p.passportType, passportMasked: p.passportMasked,
+            dob: p.dob, nationality: p.nationality, ageOnTravelDate: age ?? 0,
+            amount: age !== null ? calculatePassengerTaxForAge(age) : 0, confirmed: true,
+          };
+        }),
+        travelMode: details.travelMode, departurePort: cleanPort, destination: cleanDest,
         travelDate: details.travelDate, contactMobile: receiptMobile || undefined, stage: 1,
       },
     });

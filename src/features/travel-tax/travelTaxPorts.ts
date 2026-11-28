@@ -3,10 +3,13 @@ export type TravelMode = 'Land' | 'Water';
 export interface TravelPortOption {
   nameEn: string;
   nameBn: string;
-  mode: TravelMode;
+  mode: 'Land';
   districtEn: string;
   districtBn: string;
 }
+
+export const WATER_PORT_MIN_LENGTH = 2;
+export const WATER_PORT_MAX_LENGTH = 80;
 
 export const LAND_PORT_OPTIONS: readonly TravelPortOption[] = [
   { nameEn: 'Benapole', nameBn: 'বেনাপোল', mode: 'Land', districtEn: 'Jashore', districtBn: 'যশোর' },
@@ -27,26 +30,33 @@ export const LAND_PORT_OPTIONS: readonly TravelPortOption[] = [
   { nameEn: 'Teknaf', nameBn: 'টেকনাফ স্থলবন্দর', mode: 'Land', districtEn: "Cox's Bazar", districtBn: 'কক্সবাজার' },
 ] as const;
 
-export const WATER_PORT_OPTIONS: readonly TravelPortOption[] = [
-  { nameEn: 'Chattogram Port', nameBn: 'চট্টগ্রাম বন্দর', mode: 'Water', districtEn: 'Chattogram', districtBn: 'চট্টগ্রাম' },
-  { nameEn: 'Mongla Port', nameBn: 'মোংলা বন্দর', mode: 'Water', districtEn: 'Bagerhat', districtBn: 'বাগেরহাট' },
-  { nameEn: 'Payra Port', nameBn: 'পায়রা বন্দর', mode: 'Water', districtEn: 'Patuakhali', districtBn: 'পটুয়াখালী' },
-  { nameEn: 'Teknaf Jetty', nameBn: 'টেকনাফ জেটি', mode: 'Water', districtEn: "Cox's Bazar", districtBn: 'কক্সবাজার' },
-  { nameEn: 'Narayanganj River Port', nameBn: 'নারায়ণগঞ্জ নদীবন্দর', mode: 'Water', districtEn: 'Narayanganj', districtBn: 'নারায়ণগঞ্জ' },
-] as const;
-
 export const LAND_PORTS: readonly string[] = LAND_PORT_OPTIONS.map((p) => p.nameEn);
-export const WATER_PORTS: readonly string[] = WATER_PORT_OPTIONS.map((p) => p.nameEn);
-export const TRAVEL_PORTS: readonly TravelPortOption[] = [...LAND_PORT_OPTIONS, ...WATER_PORT_OPTIONS];
 
 export function getPortsForMode(mode: TravelMode): readonly TravelPortOption[] {
-  return mode === 'Land' ? LAND_PORT_OPTIONS : WATER_PORT_OPTIONS;
+  return mode === 'Land' ? LAND_PORT_OPTIONS : [];
+}
+
+export function isLandOnlyPortName(port: string): boolean {
+  const clean = port.trim().toLowerCase();
+  if (!clean) return false;
+  return LAND_PORT_OPTIONS.some(
+    (entry) => entry.nameEn.toLowerCase() === clean || entry.nameBn === port.trim()
+  );
 }
 
 export function isPortValidForMode(port: string, mode: TravelMode): boolean {
   const clean = port.trim();
   if (!clean) return false;
-  return getPortsForMode(mode).some((entry) => entry.nameEn === clean);
+  if (mode === 'Land') {
+    return LAND_PORT_OPTIONS.some((entry) => entry.nameEn === clean);
+  }
+  if (clean.length < WATER_PORT_MIN_LENGTH || clean.length > WATER_PORT_MAX_LENGTH) {
+    return false;
+  }
+  if (/[•*<>]/.test(clean) || !/\p{L}/u.test(clean)) {
+    return false;
+  }
+  return !isLandOnlyPortName(clean);
 }
 
 export function resolvePortForModeSwitch(currentPort: string, nextMode: TravelMode): string {

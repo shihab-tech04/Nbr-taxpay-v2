@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle, Edit3 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
+import { getTravelRateBandLabel } from '../travelTaxMessages';
 import {
   TRAVEL_TAX_ECONOMIC_CODE,
   TRAVEL_TAX_YEAR,
@@ -36,6 +37,10 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const lang = isBn ? 'bn' : 'en';
+  const modeDisplay = details.travelMode === 'Water'
+    ? (isBn ? 'জলপথ (Water)' : 'Water')
+    : (isBn ? 'স্থলপথ (Land)' : 'Land');
 
   return (
     <div data-testid="travel-stage-3" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
@@ -53,35 +58,38 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
           <strong className="text-slate-900 dark:text-white">{isBn ? 'ভ্রমণের পথ ও তারিখ' : 'Route & Travel Date'}</strong>
           <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditDetails}>{t('edit')}</AppButton>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-slate-600 dark:text-slate-300">
-          <div>Mode: <strong>{details.travelMode}</strong></div>
-          <div>Port: <strong>{details.departurePort}</strong></div>
-          <div>Destination: <strong>{details.destination}</strong></div>
-          <div>Date: <strong>{details.travelDate}</strong></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 font-mono text-slate-600 dark:text-slate-300">
+          <div>{isBn ? 'মাধ্যম:' : 'Mode:'} <strong>{modeDisplay}</strong></div>
+          <div>{isBn ? 'বন্দর:' : 'Port:'} <strong>{details.departurePort}</strong></div>
+          <div>{isBn ? 'গন্তব্য:' : 'Destination:'} <strong>{details.destination}</strong></div>
+          <div>{isBn ? 'তারিখ:' : 'Date:'} <strong>{details.travelDate}</strong></div>
         </div>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <strong className="text-xs text-slate-700 dark:text-slate-200">{isBn ? 'যাত্রীভিত্তিক বিবরণ' : 'Passenger-Wise Tax Breakdown'}</strong>
+          <strong className="text-xs text-slate-700 dark:text-slate-200">{isBn ? 'যাত্রীভিত্তিক নমুনা বিবরণ' : 'Passenger-Wise Illustrative Breakdown'}</strong>
           <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditPassengers}>{t('edit')}</AppButton>
         </div>
         {passengers.map((p, idx) => (
-          <div key={p.id} className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs font-mono">
-            <div>
-              <strong className="text-slate-900 dark:text-white">#{idx + 1} {p.passengerName}</strong>
-              <div className="text-[11px] text-slate-500">
+          <div key={p.id} className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-start justify-between gap-3 text-xs font-mono">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <strong className="text-slate-900 dark:text-white block">#{idx + 1} {p.passengerName}</strong>
+              <div className="text-[11px] text-slate-500 break-words">
                 {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
               </div>
+              <div className="text-[11px] text-teal-700 dark:text-teal-300">
+                {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
+              </div>
             </div>
-            <strong className="text-teal-700 dark:text-teal-300">৳ {p.amount.toLocaleString()}</strong>
+            <strong className="shrink-0 text-teal-700 dark:text-teal-300 whitespace-nowrap">৳ {p.amount.toLocaleString()}</strong>
           </div>
         ))}
       </div>
 
-      <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 flex justify-between items-center">
-        <span className="text-sm font-bold">{isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}</span>
-        <strong className="text-xl font-mono text-teal-700 dark:text-teal-300">৳ {totalAmount.toLocaleString()}</strong>
+      <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 flex justify-between items-center gap-3">
+        <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}</span>
+        <strong className="shrink-0 text-xl font-mono text-teal-700 dark:text-teal-300">৳ {totalAmount.toLocaleString()}</strong>
       </div>
 
       <AppTextField
