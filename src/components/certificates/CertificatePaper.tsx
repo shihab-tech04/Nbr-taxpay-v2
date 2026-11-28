@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Check, Copy, ShieldAlert } from 'lucide-react';
 import { AppIconButton } from '../../design-system/buttons';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
+import {
+  formatBankRefDisplay,
+  formatChallanDisplay,
+  formatChannelSummary,
+  isZeroTaxRecord,
+} from '../payments/transactionDisplayUtils';
 
 interface CertificatePaperProps {
   cert: PaymentCertificateRecord;
@@ -18,6 +24,10 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
   const [copyStatus, setCopyStatus] = useState<'idle' | 'done' | 'failed'>('idle');
+  const zeroTax = isZeroTaxRecord({
+    totalAmount: cert.totalAmount,
+    paymentChannel: cert.paymentChannel,
+  });
 
   const handleCopyRef = async () => {
     let ok = false;
@@ -64,16 +74,22 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2">
           <ShieldAlert size={16} className="shrink-0 mt-0.5 text-amber-600" />
           <span>
-            {isBn
-              ? 'এটি কেবল সম্মিলিত পেমেন্ট সনদের ইউআই প্রিভিউ — কোনো সরকারি কর রেয়াত সনদ বা চূড়ান্ত নিষ্পত্তি প্রমাণ নয়।'
-              : 'Illustrative Combined Payment Certificate UI preview — separate from Tax Credit Certificates and not official NBR settlement.'}
+            {zeroTax
+              ? (isBn
+                  ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।'
+                  : 'Zero-Tax assessment summary — no financial settlement, official challan, or Tax Credit issued.')
+              : (isBn
+                  ? 'এটি কেবল সম্মিলিত পেমেন্ট সনদের ইউআই প্রিভিউ — কোনো সরকারি কর রেয়াত সনদ বা চূড়ান্ত নিষ্পত্তি প্রমাণ নয়।'
+                  : 'Illustrative Combined Payment Certificate UI preview — separate from Tax Credit Certificates and not official NBR settlement.')}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="text-sm font-bold text-slate-900">
-              {isBn ? 'সহজকর · সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Sohojkor · Combined Payment Certificate (Sample)'}
+              {zeroTax
+                ? (isBn ? 'সহজকর · শূন্য-কর মূল্যায়ন বিবরণী (নমুনা)' : 'Sohojkor · Zero-Tax Assessment Summary (Sample)')
+                : (isBn ? 'সহজকর · সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Sohojkor · Combined Payment Certificate (Sample)')}
             </div>
             <div className="font-mono text-[11px] text-slate-600">{cert.certificateId}</div>
           </div>
@@ -96,9 +112,9 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       </header>
 
       <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-        <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{cert.challanNumber}</strong></div>
-        <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{cert.bankRef || (isBn ? 'প্রযোজ্য নয় (শূন্য-কর)' : 'Not Applicable (Zero-Tax)')}</strong></div>
-        <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও মাধ্যম' : 'Date & Channel'}</span><strong>{new Date(cert.createdAt).toLocaleDateString()} · {cert.paymentChannel === 'Zero-Tax' ? (isBn ? 'শূন্য-কর' : 'Zero-Tax Assessment') : cert.paymentChannel}</strong></div>
+        <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
+        <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
+        <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও মাধ্যম' : 'Date & Channel'}</span><strong>{new Date(cert.createdAt).toLocaleDateString()} · {formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
         <div><span className="text-slate-500 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-In Taxpayer')}</strong></div>
         <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin || 'Walk-In'}</strong></div>
         <div><span className="text-slate-500 block">{t('assessmentYear')}</span><strong className="font-mono">{cert.assessmentYears}</strong></div>
@@ -127,6 +143,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
             <span className="text-slate-500 block">{isBn ? 'ভ্রমণ তথ্য' : 'Travel Details'}</span>
             <strong>
               {cert.travelDetails.passengerName || '—'} · {cert.travelDetails.passportMasked || cert.travelDetails.passportNumber || '—'} · {[cert.travelDetails.travelMode, cert.travelDetails.departurePort, cert.travelDetails.destination, cert.travelDetails.travelDate].filter(Boolean).join(' · ')}
+              {cert.travelDetails.contactMobile ? ` · ${isBn ? 'মোবাইল' : 'Mobile'}: ${cert.travelDetails.contactMobile}` : ''}
             </strong>
           </div>
         )}

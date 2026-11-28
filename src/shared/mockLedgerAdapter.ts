@@ -53,11 +53,12 @@ export function createExperimentalTransaction(
   return {
     ...txData,
     paymentChannel: resolvedChannel,
+    paymentChannelMode: isZeroTax ? undefined : txData.paymentChannelMode,
     travelDetails: safeTravelDetails,
     walkInSessionId: isWalkIn ? txData.walkInSessionId ?? getActiveWalkInSessionId() : txData.walkInSessionId,
     id: `tx-${Date.now()}`,
     transactionRef: `SOHO-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-    challanNumber: `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+    challanNumber: isZeroTax ? '' : `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     bankRef: isZeroTax
       ? ''
       : `${resolvedChannel.substring(0, 2).toUpperCase()}-TRX-${Math.floor(1000000 + Math.random() * 9000000)}`,

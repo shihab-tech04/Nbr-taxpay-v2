@@ -139,16 +139,20 @@ export const GiftTaxView: React.FC = () => {
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
             testId="gift-tax-channel-step"
+            channelMode={flow.channelMode}
             paymentChannel={flow.paymentChannel}
             totalAmount={flow.calculation.calculatedTax}
             itemCount={1}
-            itemCountLabel={isBn ? `দাতা ${flow.donor?.name ?? ''} (পক্ষে) এবং গ্রহীতা ${flow.donee?.name ?? ''} (মাধ্যমে) — পেমেন্ট মাধ্যম নির্বাচন করুন।` : `Select an illustrative payment channel for Donor ${flow.donor?.name ?? ''} (On Behalf Of) via ${flow.donee?.name ?? ''} (Through).`}
+            itemCountLabel={isBn ? `দাতা ${flow.donor?.name ?? ''} (পক্ষে) এবং গ্রহীতা ${flow.donee?.name ?? ''} (মাধ্যমে) — Pay Now বা OTC ও মাধ্যম নির্বাচন করুন।` : `Select Pay Now or OTC and an explicit method for Donor ${flow.donor?.name ?? ''} (On Behalf Of) via ${flow.donee?.name ?? ''} (Through).`}
+            channelError={flow.channelError}
             requireAcknowledgement
             acknowledged={flow.acknowledged}
             acknowledgementLabel={isBn ? 'আমি নিশ্চিত করছি যে দাতার নামে কর ক্রেডিট (On Behalf Of) এবং গ্রহীতার (Through) বিবরণ ও উদাহরণমূলক প্রাক্কলন সঠিক।' : 'I confirm Donor credit attribution (On Behalf Of: Donor), Donee details (Through: Donee), and understand this is an illustrative prototype payment.'}
             acknowledgementError={flow.ackError}
             submitError={flow.submitError}
+            isSubmitting={flow.isSubmitting}
             onChangeAcknowledged={(c) => { flow.setAcknowledged(c); if (c) flow.setAckError(''); }}
+            onChangeChannelMode={flow.setChannelMode}
             onChangeChannel={flow.setPaymentChannel}
             onBack={() => flow.setStep('stages')}
             onConfirmPayment={flow.handleConfirmChannelPayment}

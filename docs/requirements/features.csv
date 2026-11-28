@@ -142,16 +142,16 @@ F-146,Choose departure port without guessing tax zone,Taxpayer website · Sohojk
 F-147,Enter destination and planned travel date,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter destination and planned travel date
 F-148,Enter a Bangladeshi passenger passport,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter a Bangladeshi passenger passport
 F-149,Enter a foreign passenger passport and nationality country,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter a foreign passenger passport and nationality country
-F-150,Calculate a passenger’s age on the travel date,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Calculate a passenger’s age on the travel date
-F-151,Show sample Travel Tax amounts for each passenger,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Show sample Travel Tax amounts for each passenger
-F-152,Add several passengers to one Travel Tax payment,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Add several passengers to one Travel Tax payment
-F-153,Edit or remove a passenger before confirming,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Edit or remove a passenger before confirming
-F-154,Prevent duplicate passports and incomplete passengers,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Prevent duplicate passports and incomplete passengers
-F-155,Explicitly confirm each traveller,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Explicitly confirm each traveller
-F-156,Handle medical exemption/referral without falsely granting relief,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Handle medical exemption/referral without falsely granting relief
-F-157,Collect required contact mobile without forcing email,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Collect required contact mobile without forcing email
-F-158,Choose available payment channel and method,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Choose available payment channel and method
-F-159,Show a full Travel Tax review before payment,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Show a full Travel Tax review before payment
+F-150,Calculate a passenger’s age on the travel date,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Calculate a passenger’s age on the travel date
+F-151,Show sample Travel Tax amounts for each passenger,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Show sample Travel Tax amounts for each passenger
+F-152,Add several passengers to one Travel Tax payment,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Add several passengers to one Travel Tax payment
+F-153,Edit or remove a passenger before confirming,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Edit or remove a passenger before confirming
+F-154,Prevent duplicate passports and incomplete passengers,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Prevent duplicate passports and incomplete passengers
+F-155,Explicitly confirm each traveller,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Explicitly confirm each traveller
+F-156,Handle medical exemption/referral without falsely granting relief,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Handle medical exemption/referral without falsely granting relief
+F-157,Collect required contact mobile without forcing email,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Collect required contact mobile without forcing email
+F-158,Choose available payment channel and method,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Choose available payment channel and method
+F-159,Show a full Travel Tax review before payment,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Show a full Travel Tax review before payment
 F-160,Save Travel Tax payment once and show one complete receipt,Taxpayer website · Sohojkor SQL · Office SQL · Office/Admin,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Save Travel Tax payment once and show one complete receipt
 F-161,Save and resume a signed-in traveller’s unfinished Travel Tax form.,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Save and resume a signed-in traveller’s unfinished Travel Tax form.
 F-162,Guest and signed-in Travel Tax payment history retains the original receipt and generated,Taxpayer website · Sohojkor SQL · Office SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Guest and signed-in Travel Tax payment history retains the original receipt and generated Payment Certificate under the same transaction reference.

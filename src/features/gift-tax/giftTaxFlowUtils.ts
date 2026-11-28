@@ -1,4 +1,4 @@
-import type { ActivePaymentChannel } from '../../components/payments/paymentChannels';
+import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { isValidYmd } from '../../design-system/forms';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { GiftDetails, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
@@ -17,6 +17,7 @@ export function buildGiftTransactionPayload(params: {
   remarks?: string;
   calculatedTax: number;
   assessmentYear?: string;
+  channelMode?: PaymentChannelMode;
   channel: ActivePaymentChannel | 'Zero-Tax';
   isAuthenticated: boolean;
   activeScope: string;
@@ -67,6 +68,7 @@ export function buildGiftTransactionPayload(params: {
       category: 'gift_tax', remarks: cleanRemarks ? `${cleanDesc} · ${cleanRemarks}` : cleanDesc,
     }],
     totalAmount: params.calculatedTax,
+    paymentChannelMode: params.calculatedTax === 0 ? undefined : params.channelMode,
     paymentChannel: resolvedChannel,
     status: 'Completed',
   };

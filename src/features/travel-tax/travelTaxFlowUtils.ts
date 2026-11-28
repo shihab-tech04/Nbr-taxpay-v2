@@ -1,5 +1,6 @@
-import type { ActivePaymentChannel } from '../../components/payments/paymentChannels';
+import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
+import { calcAgeOnDate, calculatePassengerTaxForAge } from './travelTaxLogic';
 import { getTravelTaxMsg, type TravelLang } from './travelTaxMessages';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
 import {
@@ -33,18 +34,10 @@ function normalizeMaskedDisplay(masked?: string): string {
 }
 
 function normalizeRecoveredDetails(
-  rawMode: string | undefined,
-  rawPort: string | undefined,
-  destination: string | undefined,
-  travelDate: string | undefined
+  rawMode: string | undefined, rawPort: string | undefined, destination: string | undefined, travelDate: string | undefined
 ): TravelDetailsInput {
   const travelMode = rawMode === 'Water' ? 'Water' : 'Land';
-  return {
-    travelMode,
-    departurePort: resolvePortForModeSwitch(rawPort ?? '', travelMode),
-    destination: (destination ?? '').trim(),
-    travelDate: travelDate ?? '',
-  };
+  return { travelMode, departurePort: resolvePortForModeSwitch(rawPort ?? '', travelMode), destination: (destination ?? '').trim(), travelDate: travelDate ?? '' };
 }
 
 export function emptyDraftPassenger(id = `tp-${Date.now()}`): DraftPassengerInput {
@@ -52,14 +45,8 @@ export function emptyDraftPassenger(id = `tp-${Date.now()}`): DraftPassengerInpu
 }
 
 export function resolveTravelRouteSeed(params: {
-  routeState: TravelRouteState | null;
-  draftIdParam?: string | null;
-  reuseRefParam?: string | null;
-  activeScope: string;
-  isAuthenticated: boolean;
-  drafts: readonly PaymentDraft[];
-  transactions: readonly PaymentTransaction[];
-  lang?: TravelLang;
+  routeState: TravelRouteState | null; draftIdParam?: string | null; reuseRefParam?: string | null;
+  activeScope: string; isAuthenticated: boolean; drafts: readonly PaymentDraft[]; transactions: readonly PaymentTransaction[]; lang?: TravelLang;
 }): TravelSeedResolution {
   const { routeState, draftIdParam, reuseRefParam, activeScope, isAuthenticated, drafts, transactions, lang = 'en' } = params;
   const emptyDetails: TravelDetailsInput = { travelMode: 'Land', departurePort: '', destination: '', travelDate: '' };
@@ -72,14 +59,10 @@ export function resolveTravelRouteSeed(params: {
 
   const targetDraftId = routeState?.draftId || draftIdParam || '';
   const targetReuseRef = routeState?.reuseTxRef || reuseRefParam || '';
-  if (!targetDraftId && !targetReuseRef) {
-    return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, rejected: false };
-  }
+  if (!targetDraftId && !targetReuseRef) return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, rejected: false };
 
   if (targetDraftId) {
-    const storedDraft = isAuthenticated
-      ? drafts.find((item) => item.id === targetDraftId && item.category === 'travel_tax')
-      : undefined;
+    const storedDraft = isAuthenticated ? drafts.find((item) => item.id === targetDraftId && item.category === 'travel_tax') : undefined;
     if (!storedDraft || !storedDraft.travelDraft?.passengers?.length) {
       return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, rejected: true, error: msg.routeStateRejected };
     }
@@ -88,12 +71,7 @@ export function resolveTravelRouteSeed(params: {
         id: p.id, passportType: p.passportType, passportNumber: '', passportMasked: normalizeMaskedDisplay(p.passportMasked),
         passengerName: p.passengerName, dob: p.dob, nationality: p.nationality, needsRevalidation: true,
       })),
-      details: normalizeRecoveredDetails(
-        storedDraft.travelDraft.travelMode,
-        storedDraft.travelDraft.departurePort,
-        storedDraft.travelDraft.destination,
-        storedDraft.travelDraft.travelDate
-      ),
+      details: normalizeRecoveredDetails(storedDraft.travelDraft.travelMode, storedDraft.travelDraft.departurePort, storedDraft.travelDraft.destination, storedDraft.travelDraft.travelDate),
       receiptMobile: storedDraft.travelDraft.contactMobile ?? '',
       initialStage: 1,
       rejected: false,
@@ -101,10 +79,7 @@ export function resolveTravelRouteSeed(params: {
   }
 
   const storedTx = transactions.find(
-    (item) =>
-      (item.transactionRef === targetReuseRef || item.id === targetReuseRef) &&
-      item.category === 'travel_tax' &&
-      (!item.ownerScope || item.ownerScope === activeScope)
+    (item) => (item.transactionRef === targetReuseRef || item.id === targetReuseRef) && item.category === 'travel_tax' && (!item.ownerScope || item.ownerScope === activeScope)
   );
   if (!storedTx || storedTx.status !== 'Completed' || !storedTx.travelDetails?.passengers?.length) {
     return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, rejected: true, error: msg.routeStateRejected };
@@ -114,15 +89,36 @@ export function resolveTravelRouteSeed(params: {
       id: p.id, passportType: p.passportType, passportNumber: '', passportMasked: normalizeMaskedDisplay(p.passportMasked),
       passengerName: p.passengerName, dob: p.dob, nationality: p.nationality, needsRevalidation: true,
     })),
-    details: normalizeRecoveredDetails(
-      storedTx.travelDetails.travelMode,
-      storedTx.travelDetails.departurePort,
-      storedTx.travelDetails.destination,
-      ''
-    ),
+    details: normalizeRecoveredDetails(storedTx.travelDetails.travelMode, storedTx.travelDetails.departurePort, storedTx.travelDetails.destination, ''),
     receiptMobile: storedTx.travelDetails.contactMobile ?? '',
     initialStage: 1,
     rejected: false,
+  };
+}
+
+export function buildTravelDraftPayload(params: {
+  passengers: readonly ConfirmedPassenger[];
+  details: TravelDetailsInput;
+  receiptMobile: string;
+}) {
+  const cleanPort = params.details.departurePort.trim();
+  const cleanDest = params.details.destination.trim();
+  return {
+    title: `Travel Tax (${params.details.travelMode} - ${cleanDest || 'Draft'})`,
+    category: 'travel_tax' as const,
+    items: [],
+    travelDraft: {
+      passengers: params.passengers.map((p) => {
+        const age = calcAgeOnDate(p.dob, params.details.travelDate);
+        return {
+          id: p.id, passengerName: p.passengerName, passportType: p.passportType, passportMasked: p.passportMasked,
+          dob: p.dob, nationality: p.nationality, ageOnTravelDate: age ?? 0,
+          amount: age !== null ? calculatePassengerTaxForAge(age) : 0, confirmed: true,
+        };
+      }),
+      travelMode: params.details.travelMode, departurePort: cleanPort, destination: cleanDest,
+      travelDate: params.details.travelDate, contactMobile: params.receiptMobile || undefined, stage: 1 as const,
+    },
   };
 }
 
@@ -130,6 +126,7 @@ export function buildTravelTransactionPayload(params: {
   breakdownItems: ReadonlyArray<ConfirmedPassenger & { ageOnTravelDate: number; amount: number }>;
   totalAmount: number;
   details: TravelDetailsInput;
+  channelMode?: PaymentChannelMode;
   channel: ActivePaymentChannel | 'Zero-Tax';
   mobileNormalized: string;
   isAuthenticated: boolean;
@@ -137,7 +134,7 @@ export function buildTravelTransactionPayload(params: {
   userName: string;
   activeScope: string;
 }): Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'> {
-  const { breakdownItems, totalAmount, details, channel, mobileNormalized, isAuthenticated, userTin, userName, activeScope } = params;
+  const { breakdownItems, totalAmount, details, channelMode, channel, mobileNormalized, isAuthenticated, userTin, userName, activeScope } = params;
   const cleanPort = details.departurePort.trim();
   const cleanDestination = details.destination.trim();
   return {
@@ -168,6 +165,7 @@ export function buildTravelTransactionPayload(params: {
       remarks: `${cleanPort} -> ${cleanDestination} on ${details.travelDate} (Age ${p.ageOnTravelDate})`,
     })),
     totalAmount,
+    paymentChannelMode: totalAmount === 0 ? undefined : channelMode,
     paymentChannel: totalAmount === 0 ? 'Zero-Tax' : channel,
     status: 'Completed',
   };

@@ -8,6 +8,7 @@ import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPa
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { useApp } from '../../shared/AppContext';
+import { TravelChannelReviewSummary } from './components/TravelChannelReviewSummary';
 import { TravelDetailsStep } from './components/TravelDetailsStep';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
@@ -102,7 +103,7 @@ const TravelTaxFlowContent: React.FC = () => {
           <TravelTaxPreviewStep
             passengers={flow.breakdown.items} details={flow.details} totalAmount={flow.breakdown.totalAmount}
             receiptMobile={flow.receiptMobile} mobileError={flow.mobileError} submitError={flow.submitError}
-            passengersConfirmed={flow.passengersConfirmed} onChangePassengersConfirmed={flow.setPassengersConfirmed}
+            passengerConfirmations={flow.passengerConfirmations} onTogglePassengerConfirmation={flow.togglePassengerConfirmation}
             isAuthenticated={flow.isAuthenticated}
             onChangeReceiptMobile={(val) => { flow.setReceiptMobile(val); if (flow.mobileError) flow.setMobileError(''); }}
             onEditPassengers={() => flow.setStage(1)} onEditDetails={() => flow.setStage(2)}
@@ -111,11 +112,31 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
-            testId="travel-tax-channel-step" paymentChannel={flow.paymentChannel} totalAmount={flow.breakdown.totalAmount}
+            testId="travel-tax-channel-step"
+            channelMode={flow.channelMode}
+            paymentChannel={flow.paymentChannel}
+            totalAmount={flow.breakdown.totalAmount}
             itemCount={flow.breakdown.items.length}
+            reviewSummary={
+              <TravelChannelReviewSummary
+                passengers={flow.breakdown.items}
+                details={flow.details}
+                receiptMobile={flow.receiptMobile}
+                totalAmount={flow.breakdown.totalAmount}
+              />
+            }
+            channelError={flow.channelError}
+            requireAcknowledgement
+            acknowledged={flow.acknowledged}
+            acknowledgementError={flow.ackError}
             submitError={flow.submitError}
-            itemCountLabel={isBn ? `${flow.breakdown.items.length} জন যাত্রীর ভ্রমণ কর পরিশোধের মাধ্যম বেছে নিন।` : `Select an illustrative payment channel for ${flow.breakdown.items.length} confirmed passenger(s).`}
-            onChangeChannel={flow.setPaymentChannel} onBack={() => flow.setStep('stages')} onConfirmPayment={flow.handleConfirmChannelPayment}
+            isSubmitting={flow.isSubmitting}
+            itemCountLabel={isBn ? `${flow.breakdown.items.length} জন যাত্রীর ভ্রমণ কর পরিশোধের চ্যানেল (Pay Now / OTC) ও মাধ্যম বেছে নিন।` : `Select Pay Now or OTC and an explicit method for ${flow.breakdown.items.length} confirmed passenger(s).`}
+            onChangeAcknowledged={flow.setAcknowledged}
+            onChangeChannelMode={flow.setChannelMode}
+            onChangeChannel={flow.setPaymentChannel}
+            onBack={() => flow.setStep('stages')}
+            onConfirmPayment={flow.handleConfirmChannelPayment}
           />
         )}
         {flow.step === 'success' && flow.completedTx && (

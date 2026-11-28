@@ -9,6 +9,7 @@ export interface PaymentCertificateRecord {
   challanNumber: string;
   bankRef: string;
   createdAt: string;
+  paymentChannelMode?: 'NOW' | 'OTC';
   paymentChannel: PaymentTransaction['paymentChannel'];
   ownerScope: string;
   taxpayerTin: string;
@@ -41,7 +42,7 @@ export function buildPaymentCertificateRecord(
 ): PaymentCertificateRecord | null {
   if (tx.status !== 'Completed') return null;
   const isZeroTax = (tx.category === 'travel_tax' || tx.category === 'gift_tax') && tx.totalAmount === 0;
-  if (!tx.transactionRef.trim() || !tx.challanNumber.trim() || (!isZeroTax && !tx.bankRef.trim())) return null;
+  if (!tx.transactionRef.trim() || (!isZeroTax && (!tx.challanNumber.trim() || !tx.bankRef.trim()))) return null;
   if (!isTransactionReconciled(tx)) return null;
 
   const years = Array.from(new Set(tx.items.map((item) => item.assessmentYear))).filter(Boolean);
@@ -53,9 +54,10 @@ export function buildPaymentCertificateRecord(
   return {
     certificateId: `CERT-${tx.transactionRef}`,
     transactionRef: tx.transactionRef,
-    challanNumber: tx.challanNumber,
-    bankRef: tx.bankRef,
+    challanNumber: isZeroTax ? '' : tx.challanNumber,
+    bankRef: isZeroTax ? '' : tx.bankRef,
     createdAt: tx.createdAt,
+    paymentChannelMode: isZeroTax ? undefined : tx.paymentChannelMode,
     paymentChannel: isZeroTax ? 'Zero-Tax' : tx.paymentChannel,
     ownerScope,
     taxpayerTin: tx.taxpayerTin,
@@ -71,23 +73,38 @@ export function buildPaymentCertificateRecord(
     lifecycleMode: mode,
     lifecycleNoteEn:
       mode === 'signed_in'
-        ? 'Signed-in browser preview: combined payment certificate linked to current account session ledger (official settlement requires live backend).'
-        : 'Walk-in browser preview: combined payment certificate created without account login and available for immediate print/download only.',
+        ? isZeroTax
+          ? 'Signed-in browser preview: Zero-Tax assessment summary linked to current account session (no payment, official challan, or tax credit created).'
+          : 'Signed-in browser preview: combined payment certificate linked to current account session ledger (official settlement requires live backend).'
+        : isZeroTax
+          ? 'Walk-in browser preview: Zero-Tax assessment summary created without financial settlement, official challan, or tax credit.'
+          : 'Walk-in browser preview: combined payment certificate created without account login and available for immediate print/download only.',
     lifecycleNoteBn:
       mode === 'signed_in'
-        ? 'সাইন-ইন ব্রাউজার প্রিভিউ: এই অ্যাকাউন্ট সেশনের সম্মিলিত পেমেন্ট সনদ (সরকারি নিষ্পত্তির জন্য লাইভ ব্যাকএন্ড প্রয়োজন)।'
-        : 'ওয়াক-ইন ব্রাউজার প্রিভিউ: অ্যাকাউন্ট লগইন ছাড়া তৈরি হয়েছে; তাৎক্ষণিক প্রিন্ট ও ডাউনলোডের জন্য উপলব্ধ।',
+        ? isZeroTax
+          ? 'সাইন-ইন ব্রাউজার প্রিভিউ: শূন্য-কর মূল্যায়ন বিবরণী (কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট তৈরি হয়নি)।'
+          : 'সাইন-ইন ব্রাউজার প্রিভিউ: এই অ্যাকাউন্ট সেশনের সম্মিলিত পেমেন্ট সনদ (সরকারি নিষ্পত্তির জন্য লাইভ ব্যাকএন্ড প্রয়োজন)।'
+        : isZeroTax
+          ? 'ওয়াক-ইন ব্রাউজার প্রিভিউ: শূন্য-কর মূল্যায়ন বিবরণী — কোনো পেমেন্ট, চালান বা কর ক্রেডিট ইস্যু হয়নি।'
+          : 'ওয়াক-ইন ব্রাউজার প্রিভিউ: অ্যাকাউন্ট লগইন ছাড়া তৈরি হয়েছে; তাৎক্ষণিক প্রিন্ট ও ডাউনলোডের জন্য উপলব্ধ।',
   };
 }
 
 export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string[] {
-  const bankShow = cert.bankRef.trim() || 'Not Applicable (Zero-Tax)';
-  const channelShow = cert.paymentChannel === 'Zero-Tax' ? 'Zero-Tax Assessment' : cert.paymentChannel;
+  const isZero = cert.paymentChannel === 'Zero-Tax' || cert.totalAmount === 0;
+  const challanShow = cert.challanNumber.trim() || 'Not Issued (Zero-Tax Assessment)';
+  const bankShow = cert.bankRef.trim() || 'Not Applicable (No Settlement)';
+  const modeTag = cert.paymentChannelMode ? `${cert.paymentChannelMode} · ` : '';
+  const channelShow = isZero ? 'Zero-Tax Assessment (No Payment)' : `${modeTag}${cert.paymentChannel}`;
   const lines = [
-    'SOHOJKOR CITIZEN PORTAL · সহজকর নাগরিক পোর্টাল — SAMPLE PAYMENT CERTIFICATE',
-    'Illustrative UI preview only. Never official NBR settlement or Tax Credit verification.',
+    isZero
+      ? 'SOHOJKOR CITIZEN PORTAL · সহজকর নাগরিক পোর্টাল — ZERO-TAX ASSESSMENT SUMMARY'
+      : 'SOHOJKOR CITIZEN PORTAL · সহজকর নাগরিক পোর্টাল — SAMPLE PAYMENT CERTIFICATE',
+    isZero
+      ? 'Zero-Tax assessment only: No financial settlement, no official challan, and no Tax Credit issued.'
+      : 'Illustrative UI preview only. Never official NBR settlement or Tax Credit verification.',
     `Certificate ID: ${cert.certificateId}`,
-    `Transaction Ref: ${cert.transactionRef} | Challan: ${cert.challanNumber}`,
+    `Transaction Ref: ${cert.transactionRef} | Challan: ${challanShow}`,
     `Bank Ref: ${bankShow} | Channel: ${channelShow}`,
     `Date: ${cert.createdAt} | Origin: ${cert.lifecycleMode === 'signed_in' ? 'Signed-In' : 'Walk-In'}`,
     `Payer: ${cert.taxpayerName || 'Walk-In Taxpayer'} (TIN: ${cert.taxpayerTin || 'Walk-In'})`,
@@ -109,6 +126,9 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
     const passportShow = td.passportMasked ?? td.passportNumber ?? '—';
     const routeMeta = [td.travelMode, td.departurePort, td.destination, td.travelDate].filter(Boolean).join(' · ');
     lines.push(`Travel: ${td.passengerName ?? ''} | Passport: ${passportShow} | ${routeMeta}`);
+    if (td.contactMobile) {
+      lines.push(`Receipt Contact Mobile: ${td.contactMobile}`);
+    }
   }
   lines.push(`Assessment Year(s): ${cert.assessmentYears}`);
   cert.items.forEach((item, idx) => {

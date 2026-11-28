@@ -13,6 +13,7 @@ export function isTransactionCorrectionEligible(
 ): boolean {
   if (!isAuthenticated || !activeScope || activeScope === 'walkin' || !tx) return false;
   if (tx.status !== 'Completed' || !Array.isArray(tx.items) || tx.items.length === 0) return false;
+  if (!tx.challanNumber?.trim() || tx.totalAmount <= 0) return false;
   if (tx.ownerScope === 'walkin' || (tx.originMode === 'walk_in' && !tx.claimedByTin)) return false;
   if (tx.ownerScope && tx.ownerScope !== activeScope) return false;
   return true;
@@ -98,7 +99,7 @@ export function validateVerifiedCorrection(input: VerifiedCorrectionInput): Veri
   const duplicate = input.existingCorrections.some(
     (c) =>
       ACTIVE_CORRECTION_STATUSES.has(c.status) &&
-      (c.challanNumber === tx.challanNumber || c.transactionId === tx.id) &&
+      ((Boolean(tx.challanNumber) && c.challanNumber === tx.challanNumber) || c.transactionId === tx.id) &&
       (c.allocationIndex ?? 0) === resolvedIndex &&
       (!c.ownerScope || c.ownerScope === input.activeScope)
   );

@@ -6,7 +6,7 @@ import Tabs from '@mui/material/Tabs';
 import { ArrowRight, CheckCircle2, Edit3, Plus, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppConfirmDialog } from '../../../design-system/modals';
-import { AppCheckbox } from '../../../design-system/selection';
+import { TravelMedicalGuidanceSection } from './TravelMedicalGuidanceSection';
 import { TravelPassportFields } from './TravelPassportFields';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelPassengerErrors } from '../travelTaxTypes';
 
@@ -110,21 +110,10 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
 
           <TravelPassportFields draft={draft} errors={errors} onChangeDraft={onChangeDraft} onCheckBdPassport={onCheckBdPassport} />
 
-          <div className="pt-1 space-y-2">
-            <AppCheckbox
-              checked={draft.medicalAssessment}
-              previewRestricted
-              onChange={(event) => onChangeDraft({ ...draft, medicalAssessment: event.target.checked })}
-              label={isBn ? 'চিকিৎসাজনিত অব্যাহতি মূল্যায়নের আবেদন (বহির্গমন বন্দরে ব্যক্তিগত যাচাই)' : 'Request individual medical exemption assessment at departure port'}
-            />
-            {draft.medicalAssessment && (
-              <Alert severity="warning" data-testid="medical-assessment-block">
-                {isBn
-                  ? 'চিকিৎসাজনিত অব্যাহতি অনলাইনে দেওয়া হয় না। ব্যক্তিগত মূল্যায়নের জন্য অনুগ্রহ করে বহির্গমন বন্দরের কর ডেস্কে নথিপত্রসহ যোগাযোগ করুন — এই ধাপ থেকে অনলাইনে এগিয়ে যাওয়া যাবে না।'
-                  : 'Medical exemptions are not granted automatically online. Report to the departure port tax desk for individual manual assessment — online continuation is blocked while checked.'}
-              </Alert>
-            )}
-          </div>
+          <TravelMedicalGuidanceSection
+            checked={draft.medicalAssessment}
+            onChange={(medicalAssessment) => onChangeDraft({ ...draft, medicalAssessment })}
+          />
 
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             {confirmedPassengers.length > 0 && <AppButton type="button" actionType="secondary" size="small" onClick={onCancelEntry}>{t('cancel')}</AppButton>}

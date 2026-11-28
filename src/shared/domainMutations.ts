@@ -73,7 +73,7 @@ export function appendVerifiedCorrectionSafely(
   prepared?: CorrectionRequest
 ): { next: ScopedDomainData; created: CorrectionRequest | null } {
   const tx = curr.transactions.find(
-    (item) => item.id === cData.transactionId || item.challanNumber === cData.challanNumber
+    (item) => item.id === cData.transactionId || (Boolean(cData.challanNumber) && item.challanNumber === cData.challanNumber)
   );
   if (!isTransactionCorrectionEligible(tx, activeScope, isAuthenticated) || !tx) {
     return { next: curr, created: null };
@@ -85,7 +85,7 @@ export function appendVerifiedCorrectionSafely(
   const hasActiveDuplicate = curr.corrections.some(
     (c) =>
       (c.status === 'Submitted' || c.status === 'Under Review') &&
-      (c.challanNumber === tx.challanNumber || c.transactionId === tx.id) &&
+      ((Boolean(tx.challanNumber) && c.challanNumber === tx.challanNumber) || c.transactionId === tx.id) &&
       (c.allocationIndex ?? 0) === idx &&
       (!c.ownerScope || c.ownerScope === activeScope)
   );

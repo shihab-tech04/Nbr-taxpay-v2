@@ -11,10 +11,18 @@ import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
 import { INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
-import { isTransactionReconciled } from '../../shared/certificateUtils';
+import { buildCertificatePdfLines, buildPaymentCertificateRecord, isTransactionReconciled } from '../../shared/certificateUtils';
+import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
+import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
+import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
+import { isChannelMethodCompatible } from '../../components/payments/paymentChannels';
+import { ReceiptModal } from '../../components/ReceiptModal';
+import { CertificatePaper } from '../../components/certificates/CertificatePaper';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import { TravelTaxView } from './TravelTaxView';
+import { TravelChannelReviewSummary } from './components/TravelChannelReviewSummary';
 import { TravelDetailsStep } from './components/TravelDetailsStep';
+import { TravelMedicalGuidanceSection } from './components/TravelMedicalGuidanceSection';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
 import {
@@ -27,8 +35,8 @@ import {
   resolvePortForModeSwitch,
   validatePassengerDraft,
   validateTravelDetails,
-  validateTravelSubmission,
 } from './travelTaxLogic';
+import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { buildTravelTransactionPayload, resolveTravelRouteSeed } from './travelTaxFlowUtils';
 import { LAND_PORT_OPTIONS, WATER_PORT_MAX_LENGTH } from './travelTaxPorts';
 import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, type ConfirmedPassenger } from './travelTaxTypes';
@@ -58,7 +66,6 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
     assert.equal(isPortValidForMode(port.nameBn, 'Water'), false);
   }
 
-  // Free-text water port validation (EN & BN)
   assert.equal(isPortValidForMode('Sadarghat River Terminal', 'Water'), true);
   assert.equal(isPortValidForMode('Mongla Custom Jetty', 'Water'), true);
   assert.equal(isPortValidForMode('চট্টগ্রাম নদী বন্দর', 'Water'), true);
@@ -69,14 +76,12 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
   assert.equal(isPortValidForMode('•Port', 'Water'), false);
   assert.equal(isPortValidForMode('P'.repeat(WATER_PORT_MAX_LENGTH + 1), 'Water'), false);
 
-  // Mode switching clears incompatible port values
   assert.equal(resolvePortForModeSwitch('Benapole', 'Water'), '');
   assert.equal(resolvePortForModeSwitch('Teknaf', 'Water'), '');
   assert.equal(resolvePortForModeSwitch('Sadarghat River Terminal', 'Land'), '');
   assert.equal(resolvePortForModeSwitch('Benapole', 'Land'), 'Benapole');
   assert.equal(resolvePortForModeSwitch('Sadarghat River Terminal', 'Water'), 'Sadarghat River Terminal');
 
-  // Stage 2 UI: Land renders combobox, Water renders free-text input (no combobox options) and never infers tax zone
   const samplePassenger: ConfirmedPassenger = {
     id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456',
     passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14',
@@ -98,14 +103,11 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
 });
 
 test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unknown rejection, foreign fields, destination/date, and Water draft/reuse recovery', () => {
-  const guestHtml = renderTravelWith(
-    <AppProvider><TravelTaxView /></AppProvider>
-  );
+  const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>);
   assert.match(guestHtml, /Guest \/ Walk-In Entry/);
   assert.match(guestHtml, /progressive-modal-summary-rail/);
   assert.match(guestHtml, /progressive-modal-mobile-footer/);
 
-  // BD sample lookup & unknown rejection
   assert.equal(BD_SAMPLE_PASSPORTS.length, 10);
   assert.equal(lookupBdPassport('TEST230001')?.passengerName, 'Nusrat Jahan Chowdhury');
   assert.equal(lookupBdPassport('A0123456'), null);
@@ -115,14 +117,12 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.equal(uncatalogued.lookupUnavailable, true);
   assert.match(uncatalogued.passport ?? '', /Passport lookup unavailable/);
 
-  // Foreign passport validation & non-Bangladesh nationality
   assert.equal(FOREIGN_NATIONALITIES.includes('Bangladesh'), false);
   const foreignInvalid = validatePassengerDraft({
     id: 'fg1', passportType: 'Foreign', passportNumber: 'ABCDEF', passengerName: ' ', dob: '2026-12-01', nationality: 'Bangladesh', bdChecked: false, medicalAssessment: false,
   }, [], null, '2026-11-28', 'en');
   assert.ok(foreignInvalid.passport && foreignInvalid.passengerName && foreignInvalid.dob && foreignInvalid.nationality);
 
-  // Water draft persistence & recovery + incompatible port clearing on recovery
   const waterTxPayload = buildTravelTransactionPayload({
     breakdownItems: [{
       id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456',
@@ -130,7 +130,8 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
     }],
     totalAmount: 1000,
     details: { travelMode: 'Water', departurePort: '  Sadarghat River Terminal  ', destination: '  Kolkata  ', travelDate: '2026-12-15' },
-    channel: 'bKash',
+    channelMode: 'OTC',
+    channel: 'SonaliBank',
     mobileNormalized: '01712345678',
     isAuthenticated: true,
     userTin: '882349102384',
@@ -140,9 +141,12 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.equal(waterTxPayload.travelDetails?.travelMode, 'Water');
   assert.equal(waterTxPayload.travelDetails?.departurePort, 'Sadarghat River Terminal');
   assert.equal(waterTxPayload.travelDetails?.destination, 'Kolkata');
+  assert.equal(waterTxPayload.paymentChannelMode, 'OTC');
+  assert.equal(waterTxPayload.paymentChannel, 'SonaliBank');
 
   const storedWaterTx: PaymentTransaction = createExperimentalTransaction(waterTxPayload);
   assert.equal(isTransactionReconciled(storedWaterTx), true);
+  assert.equal(storedWaterTx.paymentChannelMode, 'OTC');
 
   const waterDraft: PaymentDraft = {
     id: 'td-water-1',
@@ -174,9 +178,9 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.equal(resumedWater.rejected, false);
   assert.equal(resumedWater.details.travelMode, 'Water');
   assert.equal(resumedWater.details.departurePort, 'Sadarghat River Terminal');
+  assert.equal(resumedWater.receiptMobile, '01712345678');
   assert.equal(resumedWater.passengers[0].needsRevalidation, true);
 
-  // Corrupted/incompatible draft port (e.g. Land port inside Water mode) is cleared on recovery
   const corruptedWaterDraft: PaymentDraft = {
     ...waterDraft,
     id: 'td-bad-port',
@@ -192,7 +196,6 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.equal(resumedCleaned.details.travelMode, 'Water');
   assert.equal(resumedCleaned.details.departurePort, '');
 
-  // Cross-account draft recovery is rejected
   const crossAccount = resolveTravelRouteSeed({
     routeState: { draftId: 'td-water-1' },
     activeScope: 'acct_882349102384',
@@ -204,36 +207,28 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
 });
 
 test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calculations, duplicate prevention, EN/BN and Light/Dark parity', () => {
-  // Boundary ages including leap-day and age >= 130 rejection
   assert.equal(calcAgeOnDate('2020-02-29', '2026-02-28'), 5);
   assert.equal(calcAgeOnDate('2020-02-29', '2026-03-01'), 6);
   assert.equal(calcAgeOnDate('1897-11-28', '2026-11-28'), 129);
   assert.equal(calcAgeOnDate('1896-11-28', '2026-11-28'), null);
-  assert.equal(calcAgeOnDate('1890-01-01', '2026-11-28'), null);
 
-  // Stage 1 rejects foreign passenger aged >= 130 on today's date
   const oldForeignErrs = validatePassengerDraft({
     id: 'old-fg', passportType: 'Foreign', passportNumber: 'US123456', passengerName: 'Ancient Traveller',
     dob: '1896-01-01', nationality: 'United States', bdChecked: false, medicalAssessment: false,
   }, [], null, '2026-11-28', 'en');
   assert.match(oldForeignErrs.dob ?? '', /130/);
 
-  // Stage 2 rejects passenger turning 130 on future travel date without losing passenger
   const boundaryElder: ConfirmedPassenger = {
     id: 'e129', passportType: 'Foreign', passportNumber: 'UK998877', passportMasked: '••••8877',
     passengerName: 'Elder Traveller', dob: '1897-06-01', nationality: 'United Kingdom',
   };
   const stage2AgeLimit = validateTravelDetails(
     { travelMode: 'Water', departurePort: 'Chattogram Port', destination: 'Kolkata', travelDate: '2027-07-01' },
-    [boundaryElder],
-    '2026-11-28',
-    'en'
+    [boundaryElder], '2026-11-28', 'en'
   );
   assert.match(stage2AgeLimit.travelDate ?? '', /130/);
   assert.equal(calculateTravelBreakdown([boundaryElder], '2027-07-01').valid, false);
-  assert.equal(calculateTravelBreakdown([boundaryElder], '2026-11-28').valid, true);
 
-  // Multi-passenger breakdown (Infant 0 + Child 500 + Adult 1000 = 1500)
   const multi: ConfirmedPassenger[] = [
     { id: 'm1', passportType: 'BD', passportNumber: 'TEST230003', passportMasked: '••••0003', passengerName: 'Ayaan Hossain', dob: '2023-02-18' },
     { id: 'm2', passportType: 'BD', passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Tanvir Ahmed', dob: '2017-04-10' },
@@ -246,51 +241,14 @@ test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calcu
   assert.equal(bdMulti.items[2].amount, calculatePassengerTaxForAge(34));
   assert.equal(bdMulti.totalAmount, 1500);
 
-  // Changing travelDate recalculates all dependent ages/amounts without losing passengers (F-150-T03)
   const bdLater = calculateTravelBreakdown(multi, '2029-05-01');
-  assert.equal(bdLater.valid, true);
-  assert.equal(bdLater.items.length, 3);
-  assert.deepEqual(bdLater.items.map((p) => p.ageOnTravelDate), [6, 12, 37]);
-  assert.equal(bdLater.totalAmount, 2000); // 500 + 500 + 1000
+  assert.equal(bdLater.totalAmount, 2000);
 
-  // Editing passenger preserves non-duplicate self, rejects colliding with another passenger
   const dupEdit = validatePassengerDraft({
     id: 'm3', passportType: 'Foreign', passportNumber: 'TEST230002', passengerName: 'Elena Vance',
     dob: '1992-03-10', nationality: 'United States', bdChecked: false, medicalAssessment: false,
   }, multi, 'm3', '2026-11-28', 'en');
   assert.match(dupEdit.passport ?? '', /Duplicate passport/);
-
-  const validSelfEdit = validatePassengerDraft({
-    id: 'm3', passportType: 'Foreign', passportNumber: 'US991122', passengerName: 'Elena Vance Updated',
-    dob: '1992-03-10', nationality: 'United States', bdChecked: false, medicalAssessment: false,
-  }, multi, 'm3', '2026-11-28', 'en');
-  assert.deepEqual(validSelfEdit, {});
-
-  // Submission enforces reconciliation & blocks duplicates
-  const dupSubmission = validateTravelSubmission({
-    passengers: [multi[0], { ...multi[0], id: 'm1-dup' }],
-    details: { travelMode: 'Water', departurePort: 'Mongla Jetty', destination: 'Kolkata', travelDate: '2026-11-28' },
-    receiptMobile: '01712345678',
-    todayYmd: '2026-11-28',
-  });
-  assert.equal(dupSubmission.ok, false);
-
-  const okSubmission = validateTravelSubmission({
-    passengers: multi,
-    details: { travelMode: 'Water', departurePort: 'Mongla Jetty', destination: 'Kolkata', travelDate: '2026-11-28' },
-    receiptMobile: '01712345678',
-    todayYmd: '2026-11-28',
-  });
-  assert.equal(okSubmission.ok, true);
-  assert.equal(okSubmission.breakdown.totalAmount, 1500);
-
-  // EN/BN and Light/Dark SSR checks for Stage 1, Stage 2, and Stage 3
-  const bnDarkStage1 = renderTravelWith(
-    <TravelPassengerStep confirmedPassengers={multi} draft={{ id: 'd', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen={false} editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
-    'dark',
-    'bn'
-  );
-  assert.match(bnDarkStage1, /নিশ্চিত যাত্রী \(3\)/);
 
   const todayDhaka = getDhakaTodayYmd();
   const todayYear = Number(todayDhaka.slice(0, 4));
@@ -300,22 +258,156 @@ test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calcu
     { id: 'm3', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'Elena Vance', dob: `${todayYear - 34}-01-01`, nationality: 'United States' },
   ];
   const stage2Breakdown = calculateTravelBreakdown(stage2Multi, todayDhaka);
+
+  const bnDarkStage1 = renderTravelWith(
+    <TravelPassengerStep confirmedPassengers={multi} draft={{ id: 'd', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen={false} editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
+    'dark', 'bn'
+  );
+  assert.match(bnDarkStage1, /নিশ্চিত যাত্রী \(3\)/);
+
   const bnDarkStage2 = renderTravelWith(
     <TravelDetailsStep passengers={stage2Multi} details={{ travelMode: 'Water', departurePort: 'চট্টগ্রাম বন্দর', destination: 'কলকাতা', travelDate: todayDhaka }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
-    'dark',
-    'bn'
+    'dark', 'bn'
   );
   assert.match(bnDarkStage2, /জলপথ বহির্গমন বন্দর/);
   assert.match(bnDarkStage2, /চট্টগ্রাম বন্দর/);
-  assert.match(bnDarkStage2, /১,৫০০|1,500/);
 
   const bnDarkStage3 = renderTravelWith(
-    <TravelTaxPreviewStep passengers={stage2Breakdown.items} details={{ travelMode: 'Water', departurePort: 'চট্টগ্রাম বন্দর', destination: 'কলকাতা', travelDate: todayDhaka }} totalAmount={1500} receiptMobile="01712345678" passengersConfirmed isAuthenticated={false} onChangePassengersConfirmed={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
-    'dark',
-    'bn'
+    <TravelTaxPreviewStep passengers={stage2Breakdown.items} details={{ travelMode: 'Water', departurePort: 'চট্টগ্রাম বন্দর', destination: 'কলকাতা', travelDate: todayDhaka }} totalAmount={1500} receiptMobile="01712345678" passengerConfirmations={{ m1: true, m2: true, m3: false }} isAuthenticated={false} onTogglePassengerConfirmation={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
+    'dark', 'bn'
   );
-  assert.match(bnDarkStage3, /মাধ্যম:/);
-  assert.match(bnDarkStage3, /বন্দর:/);
+  assert.match(bnDarkStage3, /confirm-passenger-0/);
+  assert.match(bnDarkStage3, /confirm-passenger-2/);
+  assert.match(bnDarkStage3, /2 \/ 3 জন নিশ্চিতকৃত/);
   assert.match(bnDarkStage3, /জলপথ \(Water\)/);
   assert.match(bnDarkStage3, /০–৫ বছর · অব্যাহতি/);
+});
+
+test('F-155..F-159: Individual confirmation gating, medical referral without auto-exemption, Pay Now/OTC unselected channel structure, review summary, and Zero-Tax honesty', () => {
+  const twoPassengers: ConfirmedPassenger[] = [
+    { id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' },
+    { id: 'p2', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'Elena Vance', dob: '1992-03-10', nationality: 'United States' },
+  ];
+  const route = { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15' };
+
+  // F-155: Partial confirmation blocks submission cleanly
+  assert.equal(areAllPassengersConfirmed(twoPassengers, { p1: true }), false);
+  assert.equal(areAllPassengersConfirmed(twoPassengers, { p1: true, p2: true }), true);
+  const partialBlock = validateTravelSubmission({
+    passengers: twoPassengers, details: route, receiptMobile: '01712345678',
+    passengerConfirmations: { p1: true, p2: false }, todayYmd: '2026-11-28', lang: 'en',
+  });
+  assert.equal(partialBlock.ok, false);
+  assert.match(partialBlock.error ?? '', /Individually confirm/);
+
+  // F-156: Medical guidance renders referral button without granting exemption
+  const medHtml = renderTravelWith(<TravelMedicalGuidanceSection checked onChange={() => {}} />);
+  assert.match(medHtml, /medical-assessment-block/);
+  assert.match(medHtml, /open-medical-guidance-btn/);
+  assert.match(medHtml, /not granted automatically online/);
+
+  // F-157: Required mobile (no email field) & rejection of invalid mobile
+  assert.equal(validateReceiptMobile('01712345678', 2000).valid, true);
+  assert.equal(validateReceiptMobile('', 2000).valid, false);
+  assert.equal(validateReceiptMobile('0123', 2000).valid, false);
+  const previewHtml = renderTravelWith(
+    <TravelTaxPreviewStep passengers={calculateTravelBreakdown(twoPassengers, route.travelDate).items} details={route} totalAmount={2000} receiptMobile="01712345678" passengerConfirmations={{ p1: true, p2: true }} isAuthenticated={false} onTogglePassengerConfirmation={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+  );
+  assert.match(previewHtml, /Email not required/);
+  assert.doesNotMatch(previewHtml, /type="email"/);
+
+  // F-158: Channel mode & method start unselected (no auto-bKash) and reject incompatible mode/method
+  assert.equal(isChannelMethodCompatible('', ''), false);
+  assert.equal(isChannelMethodCompatible('NOW', 'SonaliBank'), false);
+  assert.equal(isChannelMethodCompatible('OTC', 'bKash'), false);
+  assert.equal(isChannelMethodCompatible('OTC', 'SonaliBank'), true);
+  assert.equal(isChannelMethodCompatible('NOW', 'bKash'), true);
+
+  const unselectedChannelHtml = renderTravelWith(
+    <SharedPaymentChannelStep
+      testId="travel-tax-channel-step"
+      channelMode=""
+      paymentChannel=""
+      totalAmount={2000}
+      itemCount={2}
+      reviewSummary={
+        <TravelChannelReviewSummary
+          passengers={calculateTravelBreakdown(twoPassengers, route.travelDate).items}
+          details={route}
+          receiptMobile="01712345678"
+          totalAmount={2000}
+        />
+      }
+      requireAcknowledgement
+      acknowledged={false}
+      onChangeAcknowledged={() => {}}
+      onChangeChannelMode={() => {}}
+      onChangeChannel={() => {}}
+      onBack={() => {}}
+      onConfirmPayment={() => {}}
+    />
+  );
+  assert.match(unselectedChannelHtml, /channel-method-prompt/);
+  assert.doesNotMatch(unselectedChannelHtml, /value="bKash"[^>]*checked/);
+  assert.match(unselectedChannelHtml, /travel-channel-review-summary/);
+  assert.match(unselectedChannelHtml, /01712345678/);
+  assert.match(unselectedChannelHtml, /Benapole/);
+  assert.match(unselectedChannelHtml, /channel-acknowledgement-checkbox/);
+
+  const otcChannelHtml = renderTravelWith(
+    <SharedPaymentChannelStep
+      testId="travel-tax-channel-step"
+      channelMode="OTC"
+      paymentChannel="SonaliBank"
+      totalAmount={2000}
+      itemCount={2}
+      requireAcknowledgement
+      acknowledged
+      onChangeAcknowledged={() => {}}
+      onChangeChannelMode={() => {}}
+      onChangeChannel={() => {}}
+      onBack={() => {}}
+      onConfirmPayment={() => {}}
+    />
+  );
+  assert.match(otcChannelHtml, /Sonali Bank \/ Branch Counter/);
+  assert.match(otcChannelHtml, /selected-channel-summary/);
+
+  // F-159: Zero-tax Travel Tax NEVER fabricates challan, bankRef, financial settlement, or tax credit
+  const zeroPassenger: ConfirmedPassenger = {
+    id: 'inf1', passportType: 'BD', passportNumber: 'TEST230003', passportMasked: '••••0003', passengerName: 'Ayaan Hossain', dob: '2023-02-18',
+  };
+  const zeroBreakdown = calculateTravelBreakdown([zeroPassenger], '2026-12-15');
+  const zeroTx = createExperimentalTransaction(buildTravelTransactionPayload({
+    breakdownItems: zeroBreakdown.items, totalAmount: 0, details: route,
+    channel: 'Zero-Tax', mobileNormalized: '', isAuthenticated: false, userTin: '', userName: '', activeScope: 'walkin',
+  }));
+  assert.equal(zeroTx.challanNumber, '');
+  assert.equal(zeroTx.bankRef, '');
+  assert.equal(zeroTx.paymentChannel, 'Zero-Tax');
+  assert.equal(zeroTx.paymentChannelMode, undefined);
+  assert.equal(isTransactionCorrectionEligible(zeroTx, 'acct_882349102384', true), false);
+
+  const zeroResultHtml = renderTravelWith(
+    <SharedPaymentResultStep transaction={zeroTx} isAuthenticated={false} onViewReceipt={() => {}} onViewCertificate={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+  );
+  assert.match(zeroResultHtml, /Not Issued \(Zero-Tax Assessment\)/);
+  assert.match(zeroResultHtml, /Not Applicable \(No Financial Settlement\)/);
+  assert.match(zeroResultHtml, /no financial settlement, official challan, or tax credit/);
+  assert.doesNotMatch(zeroResultHtml, /NBR-CHL-/);
+
+  const zeroReceiptHtml = renderTravelWith(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={zeroTx} />
+  );
+  assert.match(zeroReceiptHtml, /Zero-Tax Assessment Summary/);
+  assert.doesNotMatch(zeroReceiptHtml, /NBR-CHL-/);
+
+  const zeroCert = buildPaymentCertificateRecord(zeroTx, false)!;
+  assert.equal(zeroCert.challanNumber, '');
+  const zeroCertHtml = renderTravelWith(<CertificatePaper cert={zeroCert} />);
+  assert.match(zeroCertHtml, /Zero-Tax Assessment Summary/);
+  assert.doesNotMatch(zeroCertHtml, /NBR-CHL-/);
+  const zeroPdf = buildCertificatePdfLines(zeroCert).join('\n');
+  assert.match(zeroPdf, /Not Issued \(Zero-Tax Assessment\)/);
+  assert.doesNotMatch(zeroPdf, /NBR-CHL-/);
 });

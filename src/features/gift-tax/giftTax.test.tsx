@@ -269,7 +269,7 @@ test('Gift Tax progressive modal (3 stages + separated Payment Channel), conditi
 
   // Separated Gift Tax Payment Channel step renders acknowledgement checkbox & submit error recovery
   const channelHtml = await renderGift(
-    <SharedPaymentChannelStep testId="gift-tax-channel-step" paymentChannel="bKash" totalAmount={25000} itemCount={1} requireAcknowledgement acknowledged={false} submitError="Channel failed" onChangeAcknowledged={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />,
+    <SharedPaymentChannelStep testId="gift-tax-channel-step" channelMode="NOW" paymentChannel="bKash" totalAmount={25000} itemCount={1} requireAcknowledgement acknowledged={false} submitError="Channel failed" onChangeAcknowledged={() => {}} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />,
     'en'
   );
   assert.match(channelHtml, /gift-tax-channel-step/);

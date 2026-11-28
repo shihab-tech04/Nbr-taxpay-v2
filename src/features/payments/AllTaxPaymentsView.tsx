@@ -102,13 +102,15 @@ export const AllTaxPaymentsView: React.FC = () => {
             userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
             isForBeneficiary={flow.isForBeneficiary} beneficiaryTin={flow.payerAndRecipients.beneficiaryTin ?? ''}
             recipients={flow.payerAndRecipients.recipients} selectedCategory={flow.selectedCategory}
-            items={flow.items} totalAmount={flow.totalAmount} onBack={() => flow.setStep('form')} onProceedToChannel={() => flow.setStep('channel')}
+            items={flow.items} totalAmount={flow.totalAmount} onBack={() => flow.setStep('form')} onProceedToChannel={flow.handleProceedToChannel}
           />
         )}
         {flow.step === 'channel' && (
           <AllTaxChannelStep
-            paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.items.length}
-            submitError={flow.submitError} onChangeChannel={flow.setPaymentChannel}
+            channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.items.length}
+            channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged} acknowledgementError={flow.ackError}
+            submitError={flow.submitError} isSubmitting={flow.isSubmitting}
+            onChangeChannelMode={flow.setChannelMode} onChangeChannel={flow.setPaymentChannel} onChangeAcknowledged={flow.setAcknowledged}
             onBack={() => flow.setStep('preview')} onConfirmPayment={flow.handleConfirmPayment}
           />
         )}

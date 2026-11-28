@@ -1,9 +1,10 @@
 # Next task — Nbr-taxpay-v2
 
-Sohokjor Citizen V2 — Travel Tax Entry Closure is fully verified, cleaned, and tested.
-- **Travel Tax Entry Closure (`F-041`, `F-042`, `F-044`, `F-144`–`F-149`)**: Fully validated taxpayer/passenger selection, passport/route/passenger validation, responsive progressive form using shared modal, guest and signed-in entry journeys, land/water selection (default land, no air), 16 land ports & free-text water ports, destination and valid travel date, BD synthetic passport lookup with safe fallback, and foreign passport validation.
-- **Acceptance**: Passed 73/73 test suites (`2,500+` assertions), architecture checks (`0` violations), TypeScript typecheck (`0` errors), linting (`0` errors), multi-timezone test runs, and Vite production build. Absolute SQL/API backend freeze maintained.
+Sohojkor Citizen V2 — Travel Tax Completion (`F-041`, `F-042`, `F-044`, `F-144`–`F-159`) is verified, cleaned, and passing all CI and browser gates.
+- **Completed (`F-041`, `F-042`, `F-044`, `F-144`–`F-159`)**: 16 land ports & free-text water ports, age-on-travel-date & `<130` guard, multi-passenger edits/duplicate prevention, explicit individual passenger confirmations with invalidation on dependent changes, individual medical referral guidance without auto-exemption, required BD receipt mobile without email, unselected Pay Now/OTC + method channel selection with mandatory acknowledgement & submission lock, complete Final Preview, and honest Zero-Tax flow.
+- **Verification**: Passed `77/77` unit & SSR tests across 4 timezones, `npm run arch:check` (`0` violations across `268` files), `tsc --noEmit`, `lint_applet`, `compile_applet`, Vite production build, `pages-smoke.cjs`, `ci-interactive-browser.cjs`, and desktop/mobile EN/BN light/dark Chromium visual checks. Absolute SQL/API backend freeze maintained.
 
 Next steps:
-1. Continue iterative enhancements per Master v1.3 production standards.
-2. Maintain zero-warning / zero-error build and test compliance.
+1. Complete `F-22` remaining post-payment audit (`F-043`, `F-160`–`F-165`: receipt/certificate/history/drafts/Pay-Again/recipient/mobile closure matrix).
+2. Complete `F-23` (Beneficiaries UX polish, safe draft close `F-076`, guest draft guard `F-078`, history export `F-074`, unsolicited report `F-094`) and `F-24` (Notifications & static EN/BN user guides/FAQ/legal pages `F-081`–`F-087`, `F-139`–`F-143`).
+3. Keep `F-18` SQL/RPC/Office sync deferred until separate backend milestone.

@@ -24,9 +24,10 @@ import { GiftTaxValuationStep } from '../gift-tax/components/GiftTaxValuationSte
 import {
   calcAgeOnDate, calculatePassengerTaxForAge, calculateTravelBreakdown, getPortsForMode, isMaskedPassportValue,
   isPortValidForMode, lookupBdPassport, maskPassport, resolvePortForModeSwitch, validateBdPassportFormat,
-  validateForeignPassportFormat, validatePassengerDraft, validateReceiptMobile,
-  validateTravelDetails, validateTravelSubmission,
+  validateForeignPassportFormat, validatePassengerDraft,
+  validateTravelDetails,
 } from '../travel-tax/travelTaxLogic';
+import { validateReceiptMobile, validateTravelSubmission } from '../travel-tax/travelTaxValidation';
 import { buildTravelTransactionPayload, resolveTravelRouteSeed } from '../travel-tax/travelTaxFlowUtils';
 import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, LAND_PORTS, TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from '../travel-tax/travelTaxTypes';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
@@ -49,7 +50,7 @@ import { AllTaxFormStep } from './components/AllTaxFormStep';
 import { AllTaxPreviewStep } from './components/AllTaxPreviewStep';
 import { AllTaxResultStep } from './components/AllTaxResultStep';
 import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
-import { ACTIVE_PAYMENT_CHANNEL_OPTIONS } from '../../components/payments/paymentChannels';
+import { getMethodsForChannelMode } from '../../components/payments/paymentChannels';
 
 function renderPaymentsWithProviders(node: React.ReactElement): string {
   void i18n.changeLanguage('en');
@@ -368,8 +369,8 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(previewHtml, /Proceed to Payment Channel/);
   assert.match(previewHtml, /Mrs\. Fatema Begum \(992384102938\)/);
 
-  const channelHtml = renderPaymentsWithProviders(<AllTaxChannelStep paymentChannel="bKash" totalAmount={15000} itemCount={1} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />);
-  assert.equal((channelHtml.match(/type="radio"/g) ?? []).length, ACTIVE_PAYMENT_CHANNEL_OPTIONS.length);
+  const channelHtml = renderPaymentsWithProviders(<AllTaxChannelStep channelMode="NOW" paymentChannel="" totalAmount={15000} itemCount={1} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />);
+  assert.equal((channelHtml.match(/type="radio"/g) ?? []).length, 2 + getMethodsForChannelMode('NOW').length);
 
   const walkInResultHtml = renderPaymentsWithProviders(<AllTaxResultStep transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated={false} onViewReceipt={() => {}} onViewCertificate={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />);
   assert.match(walkInResultHtml, /Sign in to Claim Payment/);
@@ -401,11 +402,11 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(stage2Html, /travel-port-zone-notice/);
 
   const stage3Html = renderPaymentsWithProviders(
-    <TravelTaxPreviewStep passengers={[{ id: 'p1', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'John Doe', dob: '1988-05-14', nationality: 'United States', ageOnTravelDate: 38, amount: 1000 }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} totalAmount={1000} receiptMobile="01712345678" passengersConfirmed={false} isAuthenticated={false} onChangePassengersConfirmed={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+    <TravelTaxPreviewStep passengers={[{ id: 'p1', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'John Doe', dob: '1988-05-14', nationality: 'United States', ageOnTravelDate: 38, amount: 1000 }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} totalAmount={1000} receiptMobile="01712345678" passengerConfirmations={{}} isAuthenticated={false} onTogglePassengerConfirmation={() => {}} onChangeReceiptMobile={() => {}} onEditPassengers={() => {}} onEditDetails={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage3Html, /••••1122/);
   assert.match(stage3Html, /United States/);
-  assert.match(stage3Html, /type="checkbox"/);
+  assert.match(stage3Html, /confirm-passenger-0/);
   assert.match(stage3Html, /1144102/);
   assert.match(stage3Html, /2026–27/);
   assert.match(stage3Html, /Proceed to Payment Channel/);

@@ -14,23 +14,27 @@ export function buildPaymentNotification(
   tx: PaymentTransaction
 ): AppNotification {
   const firstItem = tx.items[0];
-  const isZero = tx.category === 'travel_tax' && tx.totalAmount === 0;
+  const isZero =
+    (tx.category === 'travel_tax' || tx.category === 'gift_tax') && tx.totalAmount === 0;
+  const channelText = tx.paymentChannelMode
+    ? `${tx.paymentChannelMode} · ${tx.paymentChannel}`
+    : tx.paymentChannel;
   return {
     id: `notif-${tx.id}`,
     ownerScope: scope,
     kind: 'payment',
     titleEn: isZero
-      ? `Zero-Tax Travel Assessment (${tx.transactionRef})`
+      ? `Zero-Tax ${tx.category === 'travel_tax' ? 'Travel ' : tx.category === 'gift_tax' ? 'Gift ' : ''}Assessment (${tx.transactionRef})`
       : `Sample Payment Recorded (${tx.transactionRef})`,
     titleBn: isZero
-      ? `শূন্য-কর ভ্রমণ মূল্যায়ন সম্পন্ন (${tx.transactionRef})`
+      ? `শূন্য-কর ${tx.category === 'travel_tax' ? 'ভ্রমণ ' : tx.category === 'gift_tax' ? 'দান ' : ''}মূল্যায়ন সম্পন্ন (${tx.transactionRef})`
       : `নমুনা পেমেন্ট সংরক্ষিত হয়েছে (${tx.transactionRef})`,
     bodyEn: isZero
-      ? `${firstItem?.headNameEn ?? 'Travel Tax'} completed without online payment.`
-      : `${firstItem?.headNameEn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} via ${tx.paymentChannel}.`,
+      ? `${firstItem?.headNameEn ?? tx.category} completed without online payment or official challan.`
+      : `${firstItem?.headNameEn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} via ${channelText}.`,
     bodyBn: isZero
-      ? `${firstItem?.headNameBn ?? 'ভ্রমণ কর'} অনলাইন পেমেন্ট ছাড়াই সম্পন্ন হয়েছে।`
-      : `${firstItem?.headNameBn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} (${tx.paymentChannel})।`,
+      ? `${firstItem?.headNameBn ?? tx.category} অনলাইন পেমেন্ট বা সরকারি চালান ছাড়াই সম্পন্ন হয়েছে।`
+      : `${firstItem?.headNameBn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} (${channelText})।`,
     createdAt: tx.createdAt,
     targetRoute: `/history?ref=${encodeURIComponent(tx.transactionRef)}`,
     targetRef: tx.transactionRef,

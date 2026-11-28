@@ -229,6 +229,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinGiftResult = page.getByTestId('walkin-payment-result');
@@ -262,6 +264,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await medCheckbox.click();
     await page.getByTestId('medical-assessment-block').waitFor({ state: 'visible' });
     assert.equal(await page.getByRole('button', { name: /Confirm Passenger/i }).isDisabled(), true);
+    await page.getByTestId('open-medical-guidance-btn').click();
+    await page.getByTestId('medical-referral-guidance').waitFor({ state: 'visible' });
+    await page.getByTestId('return-from-medical-guidance-btn').click();
+    await page.getByTestId('medical-referral-guidance').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await page.getByLabel(/Passenger Name/i).inputValue(), 'Md. Rafiqul Islam');
     await medCheckbox.click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
@@ -338,28 +345,41 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /United States/);
     await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    // F-155: Only checking 1 of 2 passengers blocks proceeding without losing mobile
+    await page.getByTestId('confirm-passenger-0').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-presubmit-error').waitFor({ state: 'visible' });
+    assert.equal(await page.getByLabel(/Receipt Mobile Number/i).inputValue(), '01712345678');
 
-    const stage3Confirm = page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]');
-    await stage3Confirm.click();
+    await page.getByTestId('confirm-passenger-1').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
+    // F-158: Initially unselected channel/method + review summary + Back preserves individual confirmations
+    await page.getByTestId('channel-method-prompt').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-channel-review-summary').innerText(), /01712345678/);
+    assert.match(await page.getByTestId('travel-channel-review-summary').innerText(), /Benapole/);
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    await page.getByTestId('channel-selection-error').waitFor({ state: 'visible' });
     await page.getByTestId('travel-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').isChecked(), true);
+    assert.equal(await page.getByTestId('confirm-passenger-0').isChecked(), true);
+    assert.equal(await page.getByTestId('confirm-passenger-1').isChecked(), true);
 
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /Rocket/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByTestId('confirm-channel-payment-btn').click();
     const walkinTravelResult = page.getByTestId('walkin-payment-result');
     await walkinTravelResult.waitFor({ state: 'visible' });
+    assert.match(await walkinTravelResult.innerText(), /Pay Now · Rocket/);
+    assert.match(await walkinTravelResult.innerText(), /01712345678/);
     await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
     await page.getByRole('dialog', { name: /Payment Certificate/i }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
-    // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years)
+    // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years): must not fabricate challan/settlement/tax credit
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
     await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230003');
     await page.getByRole('button', { name: /Check Passport/i }).click();
@@ -374,10 +394,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     const zeroDdmmyyyy = `${String(zeroFuture.getUTCDate()).padStart(2, '0')}${String(zeroFuture.getUTCMonth() + 1).padStart(2, '0')}${zeroFuture.getUTCFullYear()}`;
     await page.keyboard.type(zeroDdmmyyyy);
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
-    await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').click();
+    await page.getByTestId('travel-zero-tax-preview-notice').waitFor({ state: 'visible' });
+    await page.getByTestId('confirm-passenger-0').click();
     await page.getByRole('button', { name: /Complete Zero-Tax Assessment/i }).click();
     await page.getByTestId('walkin-payment-result').waitFor({ state: 'visible' });
-    assert.match(await page.getByTestId('walkin-payment-result').innerText(), /Zero-Tax/);
+    const zeroWalkinText = await page.getByTestId('walkin-payment-result').innerText();
+    assert.match(zeroWalkinText, /Not Issued \(Zero-Tax Assessment\)/);
+    assert.doesNotMatch(zeroWalkinText, /NBR-CHL-/);
 
     // 5. All Tax Payments (F-21 walk-in): 7 categories, verified 12-digit TIN lookup, default AY 2026-2027, Return single-AY guard, sort/remove by originalIndex
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -439,7 +462,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('main').innerText(), /বাংলা চালান মন্তব্য/);
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /Nagad/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinResult = page.getByTestId('walkin-payment-result');
     await walkinResult.waitFor({ state: 'visible' });
@@ -585,6 +610,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
@@ -616,6 +644,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
@@ -814,10 +845,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Mongla River Jetty/);
     await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
-    await page.locator('[data-testid="travel-stage-3"] input[type="checkbox"]').click();
+    await page.getByTestId('confirm-passenger-0').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByRole('radio', { name: /Over the Counter \(OTC/i }).click();
+    await page.getByRole('radio', { name: /Sonali Bank/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByTestId('confirm-channel-payment-btn').click();
-    await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const travelReceiptDialog = page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]');
+    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    assert.match(await travelReceiptDialog.innerText(), /OTC · Sonali Bank/);
+    assert.match(await travelReceiptDialog.getByTestId('receipt-travel-mobile').innerText(), /01712345678/);
     await page.keyboard.press('Escape');
     await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });

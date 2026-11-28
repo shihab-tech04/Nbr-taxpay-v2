@@ -35,6 +35,8 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
   const suggestions = draft.passportType === 'BD' ? getBdPassportSuggestions(draft.passportNumber) : [];
   const todayDhaka = getDhakaTodayYmd();
   const cleanPassport = sanitizePassport(draft.passportNumber, 12);
+  const isExactSuggestionMatch = suggestions.length === 1 && suggestions[0].passportNumber === cleanPassport;
+  const showSuggestions = suggestOpen && suggestions.length > 0 && !draft.bdChecked && !isExactSuggestionMatch;
 
   const selectSuggestion = (s: SamplePassportEntry) => {
     setSuggestOpen(false);
@@ -43,7 +45,7 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
   };
 
   const handlePassportKeyDown = (e: React.KeyboardEvent) => {
-    if (!suggestOpen || suggestions.length === 0) {
+    if (!showSuggestions) {
       if (e.key === 'ArrowDown' && suggestions.length > 0) {
         e.preventDefault();
         e.stopPropagation();
@@ -130,14 +132,14 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
             slotProps={{
               htmlInput: {
                 role: 'combobox',
-                'aria-expanded': suggestOpen && suggestions.length > 0,
+                'aria-expanded': showSuggestions,
                 'aria-controls': 'bd-passport-suggestions',
                 'aria-activedescendant': activeIndex >= 0 && suggestions[activeIndex] ? `bd-suggest-${suggestions[activeIndex].passportNumber}` : undefined,
               },
             }}
             required
           />
-          {suggestOpen && suggestions.length > 0 && (
+          {showSuggestions && (
             <Paper id="bd-passport-suggestions" role="listbox" elevation={6} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto border border-slate-200 dark:border-slate-700 p-1">
               {suggestions.map((s, idx) => (
                 <AppButton
@@ -168,7 +170,10 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
           previewRestricted
           disabled={!cleanPassport || draft.medicalAssessment}
           startIcon={<SearchCheck size={16} />}
-          onClick={onCheckBdPassport}
+          onClick={() => {
+            setSuggestOpen(false);
+            onCheckBdPassport();
+          }}
           sx={{ mt: { sm: 0.25 }, height: 40 }}
         >
           {isBn ? 'পাসপোর্ট যাচাই' : 'Check Passport'}

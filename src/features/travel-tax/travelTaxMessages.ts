@@ -27,6 +27,9 @@ const EN_MESSAGES = {
   travelDateAgeLimit: 'Passenger age on the selected travel date cannot be 130 years or older.',
   mobileInvalid: 'Enter a valid 11-digit receipt mobile number (01XXXXXXXXX).',
   reviewConfirmRequired: 'Confirm that all passenger and route details are accurate before continuing.',
+  individualConfirmRequired: 'Individually confirm every listed passenger before proceeding.',
+  channelRequired: 'Select both Pay Now or Over the Counter (OTC) and a compatible payment method.',
+  ackRequired: 'Check the mandatory acknowledgement box before submitting payment.',
   revalidateBeforeContinue: 'Re-enter and confirm masked passport numbers for all passengers before continuing.',
   noConfirmedPassengers: 'Confirm at least one passenger before continuing.',
   routeStateRejected:
@@ -62,6 +65,9 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
   travelDateAgeLimit: 'ভ্রমণের তারিখে কোনো যাত্রীর বয়স ১৩০ বছর বা তার বেশি হতে পারবে না।',
   mobileInvalid: 'রসিদের জন্য ১১ ডিজিটের সঠিক বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।',
   reviewConfirmRequired: 'এগিয়ে যাওয়ার আগে সকল যাত্রী ও ভ্রমণের তথ্য সঠিক বলে নিশ্চিত করুন।',
+  individualConfirmRequired: 'এগিয়ে যাওয়ার আগে তালিকাভুক্ত প্রতিটি যাত্রীকে আলাদাভাবে নিশ্চিত করুন।',
+  channelRequired: 'অনুগ্রহ করে Pay Now বা OTC চ্যানেল এবং প্রযোজ্য পেমেন্ট মাধ্যম নির্বাচন করুন।',
+  ackRequired: 'জমা দেওয়ার আগে বাধ্যতামূলক ঘোষণাটি নিশ্চিত করুন।',
   revalidateBeforeContinue: 'পরবর্তী ধাপে যাওয়ার আগে সকল যাত্রীর মাস্ক করা পাসপোর্ট পুনরায় লিখে নিশ্চিত করুন।',
   noConfirmedPassengers: 'এগিয়ে যাওয়ার আগে অন্তত একজন যাত্রী নিশ্চিত করুন।',
   routeStateRejected:

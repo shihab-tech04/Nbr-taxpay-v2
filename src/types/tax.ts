@@ -106,6 +106,7 @@ export interface PaymentTransaction {
   travelDetails?: TravelDetails;
   items: PaymentLineItem[];
   totalAmount: number;
+  paymentChannelMode?: 'NOW' | 'OTC';
   paymentChannel: 'bKash' | 'Nagad' | 'Rocket' | 'Visa/Mastercard' | 'CityBank' | 'SonaliBank' | 'Zero-Tax';
   status: 'Completed' | 'Pending' | 'Failed';
   createdAt: string;

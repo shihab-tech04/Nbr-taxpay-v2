@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
@@ -13,7 +14,6 @@ import {
   type AllTaxDraftItem,
 } from './allTaxLogic';
 import type { SelectedTaxpayerEntry } from './components/AllTaxTaxpayerStep';
-import type { ActivePaymentChannel } from '../../components/payments/paymentChannels';
 
 export function useAllTaxPaymentFlow() {
   const { t, i18n } = useTranslation();
@@ -49,7 +49,12 @@ export function useAllTaxPaymentFlow() {
   const [remarks, setRemarks] = useState(init.resolvedDraft?.remarks ?? '');
   const [isForBeneficiary, setIsForBeneficiary] = useState(Boolean(init.resolvedBeneficiary || init.resolvedDraft?.beneficiaryTin || init.resolvedTx?.beneficiaryTin));
   const [beneficiaryTin, setBeneficiaryTin] = useState(init.resolvedBeneficiary?.tin ?? init.resolvedDraft?.beneficiaryTin ?? init.resolvedTx?.beneficiaryTin ?? '');
-  const [paymentChannel, setPaymentChannel] = useState<ActivePaymentChannel>('bKash');
+  const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>('');
+  const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>('');
+  const [channelError, setChannelError] = useState('');
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [ackError, setAckError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [items, setItems] = useState<AllTaxDraftItem[]>(init.initialReconciled.validItems);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(null);
@@ -65,19 +70,15 @@ export function useAllTaxPaymentFlow() {
     legacyBeneficiaryName: isForBeneficiary ? beneficiaries.find((b) => b.tin === beneficiaryTin)?.name : undefined,
   }), [beneficiaries, beneficiaryTin, isAuthenticated, isForBeneficiary, items, selectedTaxpayers, user.name, user.tin]);
 
-  const setAssessmentYear = (ay: string) => {
-    setAssessmentYearState(ay);
-    setAyConfirmed(ay === CURRENT_ASSESSMENT_YEAR);
-    setAyError('');
-  };
-
+  const setAssessmentYear = (ay: string) => { setAssessmentYearState(ay); setAyConfirmed(ay === CURRENT_ASSESSMENT_YEAR); setAyError(''); };
+  const setChannelMode = (mode: PaymentChannelMode) => { setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setChannelError(''); setSubmitError(''); };
+  const setPaymentChannel = (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setChannelError(''); setSubmitError(''); };
   const handleCancelEdit = () => { setEditingIndex(null); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setAmountError(''); setFormBannerError(''); };
 
   const applyTaxpayerReconciliation = (nextTaxpayers: SelectedTaxpayerEntry[], nextMode: 'own' | 'facilitation') => {
     const rec = reconcileItemsWithTaxpayers(items, nextTaxpayers, nextMode);
     if (rec.removedCount > 0) {
-      setItems(rec.validItems);
-      handleCancelEdit();
+      setItems(rec.validItems); handleCancelEdit();
       setFormBannerError(isBn ? `করদাতা পরিবর্তনের ফলে ${rec.removedCount}টি অসঙ্গত খাত বাদ দেওয়া হয়েছে।` : `Removed ${rec.removedCount} allocation(s) belonging to deselected taxpayers.`);
     }
   };
@@ -149,22 +150,26 @@ export function useAllTaxPaymentFlow() {
     setBeneficiaryError(''); setFormBannerError(''); setSubmitError(''); setStep('preview');
   };
 
+  const handleProceedToChannel = () => { setChannelError(''); setAckError(''); setSubmitError(''); setStep('channel'); };
+
   const handleConfirmPayment = () => {
-    if (!isRestrictedOperationAllowed('payment_submit')) return;
+    if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current) return;
     const rec = reconcileItemsWithTaxpayers(items, selectedTaxpayers, liabilityMode);
     if (rec.removedCount > 0 || rec.validItems.length === 0 || rec.validItems.some((it) => it.requiresAyConfirmation)) { setItems(rec.validItems); setStep('form'); setFormBannerError(isBn ? 'জমা দেওয়ার আগে সকল কর খাত ও কর বর্ষ নিশ্চিত করুন।' : 'Confirm all allocations and Assessment Years before submitting.'); return; }
+    if (!isChannelMethodCompatible(channelMode, paymentChannel)) { setChannelError(isBn ? 'অনুগ্রহ করে Pay Now বা OTC চ্যানেল এবং প্রযোজ্য পেমেন্ট মাধ্যম নির্বাচন করুন।' : 'Select both a payment channel (Pay Now or OTC) and a compatible payment method.'); return; }
+    if (!acknowledged) { setAckError(isBn ? 'নিশ্চিত করার আগে ঘোষণাটি অনুমোদন করুন।' : 'Please check the explicit acknowledgement box before confirming.'); return; }
     const cleanItems = stripDraftItemFlags(rec.validItems);
-    setSubmitError('');
+    setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
-      lockRef: submitLockRef,
-      fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
+      lockRef: submitLockRef, fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
       run: () => addTransaction({
         taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
         originMode: isAuthenticated ? 'signed_in' : 'walk_in', beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
-        category: selectedCategory, items: cleanItems, totalAmount: calculateItemsTotal(cleanItems), paymentChannel, status: 'Completed',
+        category: selectedCategory, items: cleanItems, totalAmount: calculateItemsTotal(cleanItems),
+        paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel, status: 'Completed',
       }),
-      onSuccess: (tx) => { setCompletedTx(tx); setShowReceipt(isAuthenticated); setStep('success'); },
-      onError: setSubmitError,
+      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated); setStep('success'); },
+      onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };
 
@@ -183,9 +188,11 @@ export function useAllTaxPaymentFlow() {
     setAyConfirmed: (c: boolean) => { setAyConfirmed(c); if (c) setAyError(''); },
     ayError, selectedHeadId, setSelectedHeadId, amountInput, setAmountInput, amountError, setAmountError, beneficiaryError, setBeneficiaryError,
     formBannerError, submitError, remarks, setRemarks, isForBeneficiary, setIsForBeneficiary, beneficiaryTin, setBeneficiaryTin,
-    paymentChannel, setPaymentChannel, items, editingIndex, totalAmount, hasValidatedTotal, payerAndRecipients, completedTx, showReceipt, setShowReceipt,
+    channelMode, setChannelMode, paymentChannel, setPaymentChannel, channelError, acknowledged,
+    setAcknowledged: (c: boolean) => { setAcknowledged(c); if (c) setAckError(''); }, ackError, isSubmitting,
+    items, editingIndex, totalAmount, hasValidatedTotal, payerAndRecipients, completedTx, showReceipt, setShowReceipt,
     handleAddItem: handleAddOrUpdateItem, handleEditItem, handleConfirmItemAy, handleCancelEdit, handleRemoveItem,
-    handleProceedToPreview, handleConfirmPayment, handleSaveDraft, goDashboard: () => navigate(isAuthenticated ? '/dashboard' : '/'),
-    resetWalkIn: () => { submitLockRef.current = false; setCompletedTx(null); setShowReceipt(false); setSubmitError(''); setItems([]); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setEditingIndex(null); setStep('chooser'); },
+    handleProceedToPreview, handleProceedToChannel, handleConfirmPayment, handleSaveDraft, goDashboard: () => navigate(isAuthenticated ? '/dashboard' : '/'),
+    resetWalkIn: () => { submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError(''); setItems([]); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setEditingIndex(null); setStep('chooser'); },
   };
 }

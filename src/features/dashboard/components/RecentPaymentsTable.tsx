@@ -4,6 +4,7 @@ import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
 import type { PaymentTransaction } from '../../../types/tax';
+import { formatChallanDisplay, formatChannelSummary, isZeroTaxRecord } from '../../../components/payments/transactionDisplayUtils';
 
 interface RecentPaymentsTableProps {
   transactions: readonly PaymentTransaction[];
@@ -26,7 +27,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       cell: (tx) => (
         <div>
           <div className="font-semibold text-slate-900 dark:text-white font-mono">{tx.transactionRef}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{tx.challanNumber}</div>
+          <div className="text-[11px] text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn)}</div>
         </div>
       ),
     },
@@ -47,7 +48,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       header: isBn ? 'মাধ্যম' : 'Channel',
       sortable: true,
       accessor: (tx) => tx.paymentChannel,
-      cell: (tx) => <span className="font-semibold text-slate-700 dark:text-slate-300">{tx.paymentChannel}</span>,
+      cell: (tx) => <span className="font-semibold text-slate-700 dark:text-slate-300">{formatChannelSummary({ paymentChannel: tx.paymentChannel, paymentChannelMode: tx.paymentChannelMode, isZeroTax: isZeroTaxRecord(tx), isBn })}</span>,
     },
     {
       key: 'totalAmount',

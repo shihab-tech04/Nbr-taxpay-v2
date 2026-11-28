@@ -16,6 +16,7 @@ import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromT
 import { CertificatePaper } from './certificates/CertificatePaper';
 import { PaymentCertificateDialog } from './certificates/PaymentCertificateDialog';
 import { CorrectionRequestModal } from './corrections/CorrectionRequestModal';
+import { formatBankRefDisplay, formatChallanDisplay, formatChannelSummary, isZeroTaxRecord } from './payments/transactionDisplayUtils';
 
 interface ReceiptModalProps {
   open: boolean;
@@ -48,9 +49,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         return (
           <div className={isFocused ? 'border-l-2 border-teal-600 pl-2' : undefined}>
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
-            <div className="text-[11px] text-slate-500 font-mono">
-              {isBn ? 'কোড' : 'Code'}: {item.headCode}{item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}{item.remarks ? ` · ${item.remarks}` : ''}
-            </div>
+            <div className="text-[11px] text-slate-500 font-mono">{isBn ? 'কোড' : 'Code'}: {item.headCode}{item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}{item.remarks ? ` · ${item.remarks}` : ''}</div>
           </div>
         );
       },
@@ -63,6 +62,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   if (!transaction) return null;
 
   const cert = buildPaymentCertificateRecord(transaction, isAuthenticated);
+  const zeroTax = isZeroTaxRecord(transaction);
   const scope = domainState?.activeScope ?? (isAuthenticated && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
   const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, isAuthenticated);
   const payeeCandidates = !recipientViewMode && !focusedRecipient && isAuthenticated && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
@@ -75,8 +75,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       return;
     }
     setExportError(null);
+    const filePrefix = transaction.challanNumber || transaction.transactionRef;
     if (await exportCertificateElementToPdf(cert, paperRef.current, 'receipt')) {
-      setToastMsg(isBn ? `${transaction.challanNumber}.pdf ডাউনলোড হয়েছে` : `Downloaded ${transaction.challanNumber}.pdf`);
+      setToastMsg(isBn ? `${filePrefix}.pdf ডাউনলোড হয়েছে` : `Downloaded ${filePrefix}.pdf`);
     } else {
       setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export receipt PDF. Please retry.');
     }
@@ -91,7 +92,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 flex items-center justify-center shrink-0"><CheckCircle size={24} /></div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment'}</h3>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                {zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি' : 'Zero-Tax Assessment Summary — No Challan Issued') : (isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment')}
+              </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p>
             </div>
           </div>
@@ -100,15 +103,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 w-full">
             <AppButton actionType="secondary" size="small" onClick={onClose}>{t('back')}</AppButton>
             <div className="flex flex-wrap gap-2">
-              {payeeCandidates.length > 0 && (
-                <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setSavePayeeOpen(true)} startIcon={<UserPlus size={16} />}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>
-              )}
-              {correctionEligible && (
-                <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setCorrOpen(true)} startIcon={<FileEdit size={16} />}>{t('applyForCorrection')}</AppButton>
-              )}
-              {cert && (
-                <AppButton actionType="secondary" surface="soft" size="small" onClick={() => setCertOpen(true)} startIcon={<Award size={16} />}>{isBn ? 'পেমেন্ট সনদ' : 'Certificate'}</AppButton>
-              )}
+              {payeeCandidates.length > 0 && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setSavePayeeOpen(true)} startIcon={<UserPlus size={16} />}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>}
+              {correctionEligible && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setCorrOpen(true)} startIcon={<FileEdit size={16} />}>{t('applyForCorrection')}</AppButton>}
+              {cert && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => setCertOpen(true)} startIcon={<Award size={16} />}>{zeroTax ? (isBn ? 'মূল্যায়ন সনদ' : 'Summary Sheet') : (isBn ? 'পেমেন্ট সনদ' : 'Certificate')}</AppButton>}
               <AppButton actionType="secondary" size="small" onClick={() => window.print()} startIcon={<Printer size={16} />}>{t('printChallan')}</AppButton>
               <AppButton actionType="primary" size="small" disabled={!cert} onClick={() => void handleDownloadPdf()} startIcon={<Download size={16} />}>{t('downloadChallan')}</AppButton>
             </div>
@@ -117,35 +114,34 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       >
         <div className="space-y-6">
           {exportError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{exportError}</div>}
-          {recipientViewMode && (
-            <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">
-              {isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient Allocation Receipt — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}
-            </div>
-          )}
+          {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient Allocation Receipt — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
           {focusedRecipient && (
             <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${focusedRecipient.tin})` : focusedRecipient.tin}</span>
-              </div>
-              <div className="text-right font-mono">
-                <div className="font-bold text-sm text-teal-700 dark:text-teal-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div>
-                <div className="text-[11px] text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div>
-              </div>
+              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${focusedRecipient.tin})` : focusedRecipient.tin}</span></div>
+              <div className="text-right font-mono"><div className="font-bold text-sm text-teal-700 dark:text-teal-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-[11px] text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
             </div>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs">
-            <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.challanNumber}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.bankRef || (isBn ? 'প্রযোজ্য নয় (শূন্য-কর)' : 'Not Applicable (Zero-Tax)')}</strong></div>
+            <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn)}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn)}</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'পরিশোধের তারিখ' : 'Payment Date'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{new Date(transaction.createdAt).toLocaleString()}</strong></div>
             <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.taxpayerTin || 'Walk-In'}</strong></div>
             <div><span className="text-slate-500 block">{t('name')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{transaction.taxpayerName}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel'}</span><strong className="text-sm font-semibold text-teal-700 dark:text-teal-400">{transaction.totalAmount === 0 && (transaction.category === 'travel_tax' || transaction.category === 'gift_tax') ? (isBn ? 'শূন্য-কর (মাধ্যম অপ্রয়োজনীয়)' : 'Zero-Tax (No Payment)') : transaction.paymentChannel}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel'}</span><strong className="text-sm font-semibold text-teal-700 dark:text-teal-400">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
             {transaction.giftDate && isValidYmd(transaction.giftDate) && <div data-testid="receipt-gift-date"><span className="text-slate-500 block">{t('giftDate')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.giftDate}</strong></div>}
             {transaction.category === 'travel_tax' && transaction.travelDetails && (
-              <div data-testid="receipt-travel-summary" className="col-span-2 sm:col-span-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 block">{isBn ? 'ভ্রমণের বিবরণ' : 'Travel Details'}</span>
-                <strong className="text-slate-900 dark:text-slate-100 font-mono">{transaction.travelDetails.travelMode ?? 'Land'} · {transaction.travelDetails.departurePort ?? '—'} → {transaction.travelDetails.destination}{transaction.travelDetails.travelDate ? ` (${transaction.travelDetails.travelDate})` : ''}{transaction.travelDetails.passportMasked ? ` · ${transaction.travelDetails.passportMasked}` : ''}</strong>
+              <div data-testid="receipt-travel-summary" className="col-span-2 sm:col-span-3 pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1">
+                <span className="text-slate-500 block">{isBn ? 'ভ্রমণ ও রসিদ যোগাযোগের বিবরণ' : 'Travel & Receipt Contact Details'}</span>
+                <strong className="text-slate-900 dark:text-slate-100 font-mono block">
+                  {transaction.travelDetails.travelMode ?? 'Land'} · {transaction.travelDetails.departurePort ?? '—'} → {transaction.travelDetails.destination}
+                  {transaction.travelDetails.travelDate ? ` (${transaction.travelDetails.travelDate})` : ''}
+                  {transaction.travelDetails.passportMasked ? ` · ${transaction.travelDetails.passportMasked}` : ''}
+                </strong>
+                {transaction.travelDetails.contactMobile && (
+                  <span data-testid="receipt-travel-mobile" className="text-teal-700 dark:text-teal-300 font-mono block">
+                    {isBn ? 'রসিদ মোবাইল:' : 'Receipt Mobile:'} {transaction.travelDetails.contactMobile}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -172,7 +168,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
           <div className="flex items-center gap-3 p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-lg border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
             <ShieldCheck size={20} className="shrink-0 text-emerald-600" />
-            <span>{isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.'}</span>
+            <span>
+              {zeroTax
+                ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী: কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।' : 'Zero-tax assessment summary only. No financial settlement, official challan, or tax credit has been issued.')
+                : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}
+            </span>
           </div>
           {cert && <div className="fixed -left-[9999px] top-0 w-[760px]" aria-hidden="true"><CertificatePaper cert={cert} paperRef={paperRef} /></div>}
         </div>
@@ -181,10 +181,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       {correctionEligible && <CorrectionRequestModal open={corrOpen} onClose={() => setCorrOpen(false)} initialTransaction={transaction} disablePortal={disablePortal} />}
       {domainState && payeeCandidates.length > 0 && (
         <SaveBeneficiaryFromTxModal
-          open={savePayeeOpen} onClose={() => setSavePayeeOpen(false)} transaction={transaction}
-          payerTin={transaction.taxpayerTin} beneficiaries={domainState.beneficiaries} lists={domainState.beneficiaryLists}
-          onSaveBeneficiary={domainState.addBeneficiary} disablePortal={disablePortal}
-          onSaved={(savedLabel) => setToastMsg(isBn ? `${savedLabel} প্রাপক হিসেবে সংরক্ষিত হয়েছে` : `Saved ${savedLabel} to Beneficiaries`)}
+          open={savePayeeOpen} onClose={() => setSavePayeeOpen(false)} transaction={transaction} payerTin={transaction.taxpayerTin}
+          beneficiaries={domainState.beneficiaries} lists={domainState.beneficiaryLists} onSaveBeneficiary={domainState.addBeneficiary}
+          disablePortal={disablePortal} onSaved={(savedLabel) => setToastMsg(isBn ? `${savedLabel} প্রাপক হিসেবে সংরক্ষিত হয়েছে` : `Saved ${savedLabel} to Beneficiaries`)}
         />
       )}
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
