@@ -291,3 +291,8 @@ All citizen features, design tokens, bilingual translations, and production-grad
   - Verified zero compilation errors (`compile_applet`), zero linter errors (`lint_applet`), and all `70/70` unit & SSR tests passing.
 
 
+
+## Cycle 25 — Travel Tax Entry Closure (Completed 2026-11-28)
+- **Scope**: Completed rigorous implementation and verification for Travel Tax Entry Closure requirements (`F-041`, `F-042`, `F-044`, `F-144`, `F-145`, `F-146`, `F-147`, `F-148`, `F-149`), validating taxpayer/passenger selection, passport/route/passenger validation, responsive progressive form using approved shared modal, visitor and signed-in entry journeys, land/water selection (land default, no air), 16 approved land ports and free-text water ports, destination and valid travel date, Bangladeshi synthetic passport lookup with safe fallback, and foreign passport validation.
+- **Traceability**: Updated `docs/requirements/features.csv`, `stories.csv`, and `acceptance.csv` individually with actual test evidence from 73/73 passing unit & SSR tests and multi-timezone runs.
+- **Verification**: All architecture checks (`arch:check`), TypeScript typechecks (`tsc --noEmit`), linting (`eslint .`), compilation (`compile_applet`), and Vite production builds passed successfully with zero errors. Absolute backend freeze maintained.

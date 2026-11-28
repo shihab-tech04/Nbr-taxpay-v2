@@ -37,10 +37,10 @@ F-036,Edit payment lines in a combined payment,Taxpayer website · Sohojkor SQL,
 F-037,Sum-of-payment lines and duplicate-line validation,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-21,VERIFIED_UI_PROTOTYPE,Sum-of-payment lines and duplicate-line validation
 F-038,One combined receipt with individual line details,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-21,VERIFIED_UI_PROTOTYPE,One combined receipt with individual line details
 F-039,Existing beneficiary + one-time payee in one batch,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-21,VERIFIED_UI_PROTOTYPE,Existing beneficiary + one-time payee in one batch
-F-041,Travel Tax taxpayer/passenger selection,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Travel Tax taxpayer/passenger selection
-F-042,"Passport, route and passenger detail validation",Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,"Passport, route and passenger detail validation"
+F-041,Travel Tax taxpayer/passenger selection,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Travel Tax taxpayer/passenger selection
+F-042,"Passport, route and passenger detail validation",Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,"Passport, route and passenger detail validation"
 F-043,"After a completed Travel Tax payment, show the saved receipt and generated Travel Tax Paym",Taxpayer website · Sohojkor SQL · Office SQL · Office/Admin,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,"After a completed Travel Tax payment, show the saved receipt and generated Travel Tax Payment Certificate. Allow View, Print and Download PDF; keep recorded passenger lines and totals together under the original payment."
-F-044,Responsive Travel Tax progressive form,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Responsive Travel Tax progressive form
+F-044,Responsive Travel Tax progressive form,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Responsive Travel Tax progressive form
 F-045,Advance/source/other allowed payment journeys,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-21,VERIFIED_UI_PROTOTYPE,Advance/source/other allowed payment journeys
 F-047,"After each completed payment, show confirmation, its stable payment reference, receipt and",Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-20,VERIFIED_UI_PROTOTYPE,"After each completed payment, show confirmation, its stable payment reference, receipt and Payment Certificate. Display normal payment wording in the interface; keep technical status values internal."
 F-048,"Store one original payment ID, one receipt and one Payment Certificate for each completed",Sohojkor SQL · Office SQL,SHARED_CONTRACT,P1,F-20,VERIFIED_UI_PROTOTYPE,"Store one original payment ID, one receipt and one Payment Certificate for each completed parent transaction. Retries, refreshes and repeated actions never create duplicates."
@@ -136,12 +136,12 @@ F-140,Bilingual FAQ and plain-language payment terminology glossary,Taxpayer web
 F-141,Static contact/help information and checked official resource links,Taxpayer website,CITIZEN,P3,F-24,PARTIAL_UI_ONLY,Static contact/help information and checked official resource links
 F-142,"Privacy, terms, current demonstration system boundaries and legal information pages",Taxpayer website,CITIZEN,P3,F-24,PARTIAL_UI_ONLY,"Privacy, terms, current demonstration system boundaries and legal information pages"
 F-143,Keep existing public guides up to date and show their last-updated date.,Taxpayer website · Office SQL · Office/Admin,CITIZEN,P3,F-24,PARTIAL_UI_ONLY,Keep existing public guides up to date and show their last-updated date.
-F-144,Travel Tax access for visitors and signed-in taxpayers,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Travel Tax access for visitors and signed-in taxpayers
-F-145,Choose land or water travel,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Choose land or water travel
-F-146,Choose departure port without guessing tax zone,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Choose departure port without guessing tax zone
-F-147,Enter destination and planned travel date,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Enter destination and planned travel date
-F-148,Enter a Bangladeshi passenger passport,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Enter a Bangladeshi passenger passport
-F-149,Enter a foreign passenger passport and nationality country,Taxpayer website,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Enter a foreign passenger passport and nationality country
+F-144,Travel Tax access for visitors and signed-in taxpayers,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Travel Tax access for visitors and signed-in taxpayers
+F-145,Choose land or water travel,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Choose land or water travel
+F-146,Choose departure port without guessing tax zone,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Choose departure port without guessing tax zone
+F-147,Enter destination and planned travel date,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter destination and planned travel date
+F-148,Enter a Bangladeshi passenger passport,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter a Bangladeshi passenger passport
+F-149,Enter a foreign passenger passport and nationality country,Taxpayer website,CITIZEN,P1,F-22,VERIFIED_UI_PROTOTYPE,Enter a foreign passenger passport and nationality country
 F-150,Calculate a passenger’s age on the travel date,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Calculate a passenger’s age on the travel date
 F-151,Show sample Travel Tax amounts for each passenger,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Show sample Travel Tax amounts for each passenger
 F-152,Add several passengers to one Travel Tax payment,Taxpayer website · Sohojkor SQL,CITIZEN,P1,F-22,PARTIAL_UI_ONLY,Add several passengers to one Travel Tax payment
