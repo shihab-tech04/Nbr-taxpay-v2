@@ -160,22 +160,3 @@ export function buildSamplePdfBytes(lines: readonly string[]): Uint8Array {
 
   return new TextEncoder().encode(body);
 }
-
-export function downloadSamplePdf(filename: string, lines: readonly string[]): boolean {
-  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) {
-    return false;
-  }
-  const bytes = buildSamplePdfBytes(lines);
-  const copy = new Uint8Array(bytes.length);
-  copy.set(bytes);
-  const blob = new Blob([copy.buffer], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
-}

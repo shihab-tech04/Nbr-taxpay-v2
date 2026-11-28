@@ -41,7 +41,8 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
     })),
   ];
 
-  const closeDialog = () => { setDialogOpen(false); setSubMode('select'); setErrorMsg(''); };
+  const clearPanelInputs = () => { setListNameInput(''); setTransferToListId(''); setErrorMsg(''); };
+  const closeDialog = () => { setDialogOpen(false); setSubMode('select'); clearPanelInputs(); };
 
   const handleSaveListName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +58,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
     } else if (subMode === 'rename' && activeList) {
       onRenameList(activeList.id, clean);
     }
-    setSubMode('select'); setListNameInput(''); setErrorMsg('');
+    setSubMode('select'); clearPanelInputs();
   };
 
   const triggerText = `${t('filterButtonLabel')}: ${activeList ? activeList.name : t('allListsOption')} (${currentCount})`;
@@ -65,7 +66,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="beneficiary-list-filters">
       <div className="flex flex-wrap items-center gap-2">
-        <AppButton actionType="secondary" surface={selectedListId === 'all' ? 'outlined' : 'soft'} size="small" data-testid="beneficiary-filter-trigger" startIcon={<Filter size={14} />} onClick={() => { setSubMode('select'); setErrorMsg(''); setDialogOpen(true); }}>
+        <AppButton actionType="secondary" surface={selectedListId === 'all' ? 'outlined' : 'soft'} size="small" data-testid="beneficiary-filter-trigger" startIcon={<Filter size={14} />} onClick={() => { setSubMode('select'); clearPanelInputs(); setDialogOpen(true); }}>
           {triggerText}
         </AppButton>
         {selectedListId !== 'all' && (
@@ -82,19 +83,19 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
             value={selectedListId}
             disableClearable
             options={listOptions}
-            onChange={(val) => { onSelectList(val || 'all'); setSubMode('select'); setErrorMsg(''); }}
+            onChange={(val) => { onSelectList(val || 'all'); setSubMode('select'); clearPanelInputs(); }}
           />
 
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-            <AppButton actionType="secondary" surface="soft" size="small" previewRestricted startIcon={<FolderPlus size={14} />} onClick={() => { setListNameInput(''); setErrorMsg(''); setSubMode('create'); }}>
+            <AppButton actionType="secondary" surface="soft" size="small" previewRestricted startIcon={<FolderPlus size={14} />} onClick={() => { clearPanelInputs(); setSubMode('create'); }}>
               {t('createListAction')}
             </AppButton>
             {activeList && (
               <>
-                <AppButton actionType="secondary" size="small" previewRestricted startIcon={<Pencil size={14} />} onClick={() => { setListNameInput(activeList.name); setErrorMsg(''); setSubMode('rename'); }}>
+                <AppButton actionType="secondary" size="small" previewRestricted startIcon={<Pencil size={14} />} onClick={() => { setListNameInput(activeList.name); setTransferToListId(''); setErrorMsg(''); setSubMode('rename'); }}>
                   {t('editListAction')}
                 </AppButton>
-                <AppButton actionType="secondary" intent="destructive" size="small" previewRestricted startIcon={<Trash2 size={14} />} onClick={() => { setTransferToListId(''); setErrorMsg(''); setSubMode('delete'); }}>
+                <AppButton actionType="secondary" intent="destructive" size="small" previewRestricted startIcon={<Trash2 size={14} />} onClick={() => { setListNameInput(''); setTransferToListId(''); setErrorMsg(''); setSubMode('delete'); }}>
                   {t('deleteListAction')}
                 </AppButton>
               </>
@@ -106,10 +107,10 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
             listNameInput={listNameInput} transferToListId={transferToListId} errorMsg={errorMsg}
             onChangeListNameInput={(val) => { setListNameInput(val); setErrorMsg(''); }}
             onChangeTransferToListId={setTransferToListId} onSaveListName={handleSaveListName}
-            onCancelSubMode={() => setSubMode('select')}
+            onCancelSubMode={() => { setSubMode('select'); clearPanelInputs(); }}
             onConfirmDeleteList={() => {
               if (activeList && onDeleteList(activeList.id, membersInActive > 0 ? transferToListId : undefined)) {
-                onSelectList('all'); setSubMode('select');
+                onSelectList('all'); setSubMode('select'); clearPanelInputs();
               }
             }}
           />

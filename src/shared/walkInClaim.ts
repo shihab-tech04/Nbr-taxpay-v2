@@ -3,7 +3,7 @@ import { getActiveWalkInSessionId, lookupTinIdentity, normalizeBdMobile } from '
 import { readScopedDomainData, writeScopedDomainData } from './scopedDomainStorage';
 import { readJsonStorage, writeAppStorage } from './storageAdapter';
 
-export type WalkInClaimFailureReason =
+type WalkInClaimFailureReason =
   | 'invalid_account'
   | 'not_found_or_forged'
   | 'stale_session'
@@ -27,7 +27,7 @@ function recordClaimedRef(ref: string): void {
   }
 }
 
-export function isWalkInTransactionEligibleForOwner(
+function isWalkInTransactionEligibleForOwner(
   tx: PaymentTransaction,
   verifiedTin: string,
   verifiedPhone: string

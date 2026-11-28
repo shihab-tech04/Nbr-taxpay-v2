@@ -29,14 +29,38 @@ interface SaveBeneficiaryFromTxModalProps {
 export const SaveBeneficiaryFromTxModal: React.FC<SaveBeneficiaryFromTxModalProps> = ({
   open, onClose, transaction, payerTin, beneficiaries, lists, onSaveBeneficiary, onSaved, disablePortal = false,
 }) => {
+  if (!transaction || !open) return null;
+  return (
+    <SaveBeneficiaryFromTxModalInner
+      key={`${transaction.id}-${transaction.transactionRef}`}
+      open={open}
+      onClose={onClose}
+      transaction={transaction}
+      payerTin={payerTin}
+      beneficiaries={beneficiaries}
+      lists={lists}
+      onSaveBeneficiary={onSaveBeneficiary}
+      onSaved={onSaved}
+      disablePortal={disablePortal}
+    />
+  );
+};
+
+interface InnerProps extends Omit<SaveBeneficiaryFromTxModalProps, 'transaction'> {
+  transaction: PaymentTransaction;
+}
+
+const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
+  open, onClose, transaction, payerTin, beneficiaries, lists, onSaveBeneficiary, onSaved, disablePortal = false,
+}) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const lang = isBn ? 'bn' : 'en';
-  const candidates = useMemo(() => (transaction ? extractEligibleTxPayees(transaction, payerTin, beneficiaries) : []), [transaction, payerTin, beneficiaries]);
+  const candidates = useMemo(() => extractEligibleTxPayees(transaction, payerTin, beneficiaries), [transaction, payerTin, beneficiaries]);
   const defaultCandidate = candidates.find((c) => !c.alreadySaved) ?? candidates[0] ?? null;
 
-  const [selectedTin, setSelectedTin] = useState('');
-  const [name, setName] = useState('');
+  const [selectedTin, setSelectedTin] = useState(() => defaultCandidate?.tin ?? '');
+  const [name, setName] = useState(() => defaultCandidate?.name ?? '');
   const [relationship, setRelationship] = useState<Beneficiary['relationship'] | ''>('');
   const [relationshipNote, setRelationshipNote] = useState('');
   const [listId, setListId] = useState('');
@@ -45,37 +69,30 @@ export const SaveBeneficiaryFromTxModal: React.FC<SaveBeneficiaryFromTxModalProp
 
   const activeCandidate = candidates.find((c) => c.tin === selectedTin) ?? defaultCandidate;
   const activeTin = activeCandidate?.tin ?? '';
-  const resolvedName = name || activeCandidate?.name || '';
-
-  const resetForm = () => { setSelectedTin(''); setName(''); setRelationship(''); setRelationshipNote(''); setListId(''); setPhone(''); setErrors({}); };
-  const handleClose = () => { resetForm(); onClose(); };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isRestrictedOperationAllowed('beneficiary_write')) return;
-    const nextErrors = validateBeneficiaryInput({ name: resolvedName, tin: activeTin, relationship, relationshipNote, listId, phone }, beneficiaries, undefined, lang);
+    const nextErrors = validateBeneficiaryInput({ name, tin: activeTin, relationship, relationshipNote, listId, phone }, beneficiaries, undefined, lang);
     if (Object.keys(nextErrors).length > 0 || !relationship) { setErrors(nextErrors); return; }
     onSaveBeneficiary({
-      name: resolvedName.trim(), tin: activeTin.trim(), relationship,
+      name: name.trim(), tin: activeTin.trim(), relationship,
       relationshipNote: relationship === 'Others' ? relationshipNote.trim() : undefined,
       listId: listId || undefined, phone: phone.trim() || undefined,
     });
-    const savedLabel = resolvedName.trim() || activeTin.trim();
-    resetForm();
+    const savedLabel = name.trim() || activeTin.trim();
     onClose();
     onSaved?.(savedLabel);
   };
 
-  if (!transaction || !open) return null;
-
   return (
     <AppDialog
-      open={open} onClose={handleClose} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
+      open={open} onClose={onClose} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
       title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-teal-700 dark:text-teal-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
       subtitle={isBn ? `রেফারেন্স: ${transaction.transactionRef}` : `Source Ref: ${transaction.transactionRef}`}
       actions={
         <div className="flex justify-end gap-2 w-full">
-          <AppButton type="button" actionType="secondary" size="small" onClick={handleClose}>{t('cancel')}</AppButton>
+          <AppButton type="button" actionType="secondary" size="small" onClick={onClose}>{t('cancel')}</AppButton>
           <AppButton type="submit" form="save-payee-history-form" actionType="primary" size="small" previewRestricted disabled={candidates.length === 0 || Boolean(activeCandidate?.alreadySaved)}>
             {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Beneficiary'}
           </AppButton>
@@ -102,7 +119,7 @@ export const SaveBeneficiaryFromTxModal: React.FC<SaveBeneficiaryFromTxModalProp
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <AppTextField label={t('beneficiaryNameOptional')} value={resolvedName} onChange={(e) => { setName(e.target.value); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }} placeholder={t('beneficiaryNamePlaceholder')} error={Boolean(errors.name)} helperText={errors.name} />
+          <AppTextField label={t('beneficiaryNameOptional')} value={name} onChange={(e) => { setName(e.target.value); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }} placeholder={t('beneficiaryNamePlaceholder')} error={Boolean(errors.name)} helperText={errors.name || t('beneficiaryNameOptionalHelper')} />
           <AppSelectField
             label={t('relationship')}
             value={relationship}

@@ -48,7 +48,7 @@ import { AllTaxFormStep } from './components/AllTaxFormStep';
 import { AllTaxPreviewStep } from './components/AllTaxPreviewStep';
 import { AllTaxResultStep } from './components/AllTaxResultStep';
 import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
-import { ACTIVE_PAYMENT_CHANNEL_OPTIONS } from './paymentChannels';
+import { ACTIVE_PAYMENT_CHANNEL_OPTIONS } from '../../components/payments/paymentChannels';
 
 function renderPaymentsWithProviders(node: React.ReactElement): string {
   void i18n.changeLanguage('en');
@@ -110,6 +110,7 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   });
   assert.equal(pendingReuse.warning, 'non_completed');
 
+  const originalSnapshot = JSON.stringify(INITIAL_TRANSACTIONS[0]);
   const clonedPriorAy = validateResumedOrReusedSeed({
     reuseTx: INITIAL_TRANSACTIONS[0],
     activeScope: 'acct_882349102384',
@@ -118,6 +119,9 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   });
   assert.equal(clonedPriorAy.items[0].requiresAyConfirmation, true);
   assert.equal('requiresAyConfirmation' in stripDraftItemFlags(clonedPriorAy.items)[0], false);
+  const editedClone = [...clonedPriorAy.items.slice(1), { ...clonedPriorAy.items[0], amount: 99999 }];
+  assert.equal(editedClone.length, clonedPriorAy.items.length);
+  assert.equal(JSON.stringify(INITIAL_TRANSACTIONS[0]), originalSnapshot);
 
   assert.equal(normalizeChallanRemarks('Line 1\r\nবাংলা মন্তব্য'), 'Line 1\nবাংলা মন্তব্য');
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '', taxpayerTin: '882349102384', ayConfirmed: false }), { ok: false, reason: 'unconfirmed_ay' });

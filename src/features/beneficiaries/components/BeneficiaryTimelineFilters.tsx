@@ -5,12 +5,14 @@ import { AppButton } from '../../../design-system/buttons';
 import { AppDateRangeFilter, AppSelectField, type DateRangeFilterValue } from '../../../design-system/forms';
 import type { TimelineHeadOption } from '../beneficiaryLogic';
 
+export type TimelineTagOption = string | { value: string; label: string };
+
 interface BeneficiaryTimelineFiltersProps {
   tagFilter: string;
   headFilter: string;
   ayFilter: string;
   dateRange: DateRangeFilterValue;
-  tagOptions: readonly string[];
+  tagOptions: readonly TimelineTagOption[];
   headOptions: readonly TimelineHeadOption[];
   ayOptions: readonly string[];
   hasActiveFilters: boolean;
@@ -48,7 +50,7 @@ export const BeneficiaryTimelineFilters: React.FC<BeneficiaryTimelineFiltersProp
           onChange={(e) => onChangeTag(e.target.value)}
           options={[
             { value: 'all', label: isBn ? 'সব ট্যাগ' : 'All Tags' },
-            ...tagOptions.map((tag) => ({ value: tag, label: tag })),
+            ...tagOptions.map((tag) => (typeof tag === 'string' ? { value: tag, label: tag } : tag)),
           ]}
         />
         <AppSelectField

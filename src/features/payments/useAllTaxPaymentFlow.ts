@@ -13,7 +13,7 @@ import {
   type AllTaxDraftItem,
 } from './allTaxLogic';
 import type { SelectedTaxpayerEntry } from './components/AllTaxTaxpayerStep';
-import type { ActivePaymentChannel } from './paymentChannels';
+import type { ActivePaymentChannel } from '../../components/payments/paymentChannels';
 
 export function useAllTaxPaymentFlow() {
   const { t, i18n } = useTranslation();

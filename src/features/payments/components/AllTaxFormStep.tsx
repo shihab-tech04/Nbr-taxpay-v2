@@ -2,14 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import {
-  AppAutocomplete,
-  AppCurrencyField,
-  AppSelectField,
-  AppTextArea,
-  type AppAutocompleteOption,
-} from '../../../design-system/forms';
+import { AppAutocomplete, AppCurrencyField, AppSelectField, AppTextArea, type AppAutocompleteOption } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
+import { formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
 import type { Beneficiary, TaxHeadCategory } from '../../../types/tax';
 import { getAllTaxCategorySpec, getHeadsForCategory } from '../allTaxCatalogue';
 import type { AllTaxDraftItem } from '../allTaxLogic';
@@ -107,7 +102,7 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
         />
       ) : (
         <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-3">
-          <AppCheckbox checked={props.isForBeneficiary} onChange={(_, checked) => props.onToggleBeneficiary(checked)} label="Facilitate payment on behalf of a beneficiary (Family member / Client)" />
+          <AppCheckbox checked={props.isForBeneficiary} onChange={(_, checked) => props.onToggleBeneficiary(checked)} label={isBn ? 'বেনিফিশিয়ারির পক্ষে কর পরিশোধ করুন (পরিবার / ক্লায়েন্ট)' : 'Facilitate payment on behalf of a beneficiary (Family member / Client)'} />
           {props.isForBeneficiary && (
             <AppSelectField
               label={t('selectBeneficiary')}
@@ -117,7 +112,10 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
               helperText={props.beneficiaryError || t('selectBeneficiaryHelper')}
               options={[
                 { value: '', label: t('selectBeneficiaryOption') },
-                ...props.beneficiaries.map((b) => ({ value: b.tin, label: `${b.name.trim() || b.relationship} (TIN: ${b.tin} - ${b.relationship})` })),
+                ...props.beneficiaries.map((b) => {
+                  const tag = formatBeneficiaryDisplayTag(b, t);
+                  return { value: b.tin, label: `${b.name.trim() || tag} (TIN: ${b.tin} - ${tag})` };
+                }),
               ]}
             />
           )}

@@ -1,6 +1,5 @@
-import type { PaymentTransaction } from '../types/tax';
 import { readAppStorage, readJsonStorage, writeAppStorage } from './storageAdapter';
-import { getActiveWalkInSessionId, lookupTinIdentity } from './accountSession';
+import { getActiveWalkInSessionId } from './accountSession';
 import {
   EMPTY_WALKIN_DATA,
   getSeedForScope,
@@ -9,7 +8,7 @@ import {
 
 export type { ScopedDomainData };
 
-export function getScopedDomainStorageKey(scope: string): string {
+function getScopedDomainStorageKey(scope: string): string {
   return `sohojkor_domain_${scope}`;
 }
 
@@ -61,32 +60,4 @@ export function readScopedDomainData(
 
 export function writeScopedDomainData(scope: string, data: ScopedDomainData): void {
   writeAppStorage(getScopedDomainStorageKey(scope), JSON.stringify(data));
-}
-
-export function claimWalkInTransactionInStorage(
-  tx: PaymentTransaction,
-  targetTin: string,
-  _targetName: string
-): PaymentTransaction | null {
-  if (!/^\d{12,13}$/.test(targetTin) || !lookupTinIdentity(targetTin)) return null;
-  if (tx.originMode !== 'walk_in' && tx.ownerScope !== 'walkin') return null;
-  if (tx.taxpayerTin.trim() && tx.taxpayerTin.trim() !== targetTin) return null;
-  const targetScope = `acct_${targetTin}`;
-  const targetData = readScopedDomainData(targetScope);
-  if (targetData.transactions.some((item) => item.transactionRef === tx.transactionRef)) return null;
-  const walkinData = readScopedDomainData('walkin');
-  const stored = walkinData.transactions.find((item) => item.transactionRef === tx.transactionRef);
-  if (!stored) return null;
-  const claimed: PaymentTransaction = {
-    ...stored,
-    ownerScope: targetScope,
-    claimedByTin: targetTin,
-    claimedAt: new Date().toISOString(),
-  };
-  writeScopedDomainData(targetScope, { ...targetData, transactions: [claimed, ...targetData.transactions] });
-  writeScopedDomainData('walkin', {
-    ...walkinData,
-    transactions: walkinData.transactions.filter((item) => item.transactionRef !== tx.transactionRef),
-  });
-  return claimed;
 }

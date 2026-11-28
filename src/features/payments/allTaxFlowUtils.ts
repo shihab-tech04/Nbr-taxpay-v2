@@ -11,7 +11,7 @@ export interface AllTaxRouteState {
   selectedBeneficiary?: unknown;
 }
 
-export function buildInitialTaxpayers(
+function buildInitialTaxpayers(
   isAuthenticated: boolean,
   userTin: string,
   userName: string,
@@ -23,8 +23,10 @@ export function buildInitialTaxpayers(
   }
 ): SelectedTaxpayerEntry[] {
   if (seed?.resolvedBeneficiary) {
-    const label = seed.resolvedBeneficiary.name.trim() || seed.resolvedBeneficiary.relationship;
-    return [{ tin: seed.resolvedBeneficiary.tin, name: label, source: 'beneficiary' }];
+    const rb = seed.resolvedBeneficiary;
+    const tag = rb.relationship === 'Others' && rb.relationshipNote?.trim() ? rb.relationshipNote.trim() : rb.relationship;
+    const label = rb.name.trim() || tag;
+    return [{ tin: rb.tin, name: label, source: 'beneficiary' }];
   }
   const benTins = new Set((seed?.beneficiaries ?? []).map((b) => b.tin));
   const fromItems = (seed?.resolvedDraft?.items ?? seed?.resolvedTx?.items ?? [])

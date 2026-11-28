@@ -110,6 +110,22 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   assert.match(redactedReceiptHtml, /8,500/);
   assert.doesNotMatch(redactedReceiptHtml, /Save Payee|Apply for Correction|Tasnim|Farhana/);
 
+  const entriesWithPending = collectReceivedPaymentEntries(
+    [
+      {
+        scope: 'acct_445566778899',
+        transactions: [
+          ...user3Seed.transactions,
+          { ...user3Seed.transactions[0], id: 'tx-pending-rec', transactionRef: 'SOHO-PEND-1', status: 'Pending' },
+        ],
+      },
+    ],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+  assert.equal(entriesWithPending.length, 1);
+  assert.doesNotMatch(JSON.stringify(entriesWithPending), /SOHO-PEND-1/);
+
   const dupSaveModalHtml = renderHistory(
     <SaveBeneficiaryFromTxModal
       open
@@ -124,4 +140,20 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   );
   assert.match(dupSaveModalHtml, /already saved in your Beneficiaries list/);
   assert.match(dupSaveModalHtml, /-- Select Relationship --/);
+
+  const unsavedSaveModalHtml = renderHistory(
+    <SaveBeneficiaryFromTxModal
+      open
+      disablePortal
+      onClose={() => {}}
+      transaction={{ ...user3Seed.transactions[0], taxpayerTin: '445566778899' }}
+      payerTin="445566778899"
+      beneficiaries={[]}
+      lists={INITIAL_BENEFICIARY_LISTS}
+      onSaveBeneficiary={() => {}}
+    />
+  );
+  assert.match(unsavedSaveModalHtml, /Name \(Optional\)/);
+  assert.match(unsavedSaveModalHtml, /-- Select Relationship --/);
+  assert.doesNotMatch(unsavedSaveModalHtml, /already saved in your Beneficiaries list/);
 });

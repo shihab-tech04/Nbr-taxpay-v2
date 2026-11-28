@@ -26,7 +26,17 @@ export interface BeneficiaryTimelineEntry {
   headCodes: string[];
   heads: TimelineHeadOption[];
   assessmentYears: string[];
+  tagKey: string;
   tagLabel: string;
+}
+
+export function resolveBeneficiaryTagKey(
+  b: Pick<Beneficiary, 'relationship' | 'relationshipNote'>
+): string {
+  if (b.relationship === 'Others' && b.relationshipNote?.trim()) {
+    return `custom:${b.relationshipNote.trim()}`;
+  }
+  return `rel:${b.relationship}`;
 }
 
 export function getBeneficiaryTimelineEntries(
@@ -36,13 +46,12 @@ export function getBeneficiaryTimelineEntries(
   t: (key: string) => string = (k) => k
 ): BeneficiaryTimelineEntry[] {
   const cleanTin = (typeof beneficiary === 'string' ? beneficiary : beneficiary.tin).trim();
-  const profileTag =
+  const profileRef =
     typeof beneficiary === 'string'
-      ? t('others')
-      : formatBeneficiaryDisplayTag(
-          { relationship: beneficiary.relationship ?? 'Others', relationshipNote: beneficiary.relationshipNote },
-          t
-        );
+      ? { relationship: 'Others' as const, relationshipNote: undefined }
+      : { relationship: beneficiary.relationship ?? ('Others' as const), relationshipNote: beneficiary.relationshipNote };
+  const profileTagKey = resolveBeneficiaryTagKey(profileRef);
+  const profileTag = formatBeneficiaryDisplayTag(profileRef, t);
   const entries: BeneficiaryTimelineEntry[] = [];
 
   for (const tx of transactions) {
@@ -77,8 +86,15 @@ export function getBeneficiaryTimelineEntries(
     const headSummaryEn = relevantItems.map((i) => `[${i.headCode}] ${i.headNameEn}`).join(', ');
     const headSummaryBn = relevantItems.map((i) => `[${i.headCode}] ${i.headNameBn}`).join(', ');
     const assessmentYears = [...new Set(relevantItems.map((i) => i.assessmentYear).filter(Boolean))];
-    const tagLabel =
-      (tx.category === 'gift_tax' && tx.giftDetails?.relationshipTag?.trim()) || profileTag;
+    const giftRel = tx.category === 'gift_tax' ? tx.giftDetails?.relationship : undefined;
+    const giftTagNote = tx.category === 'gift_tax' ? tx.giftDetails?.relationshipTag?.trim() : undefined;
+    const entryRef = giftRel
+      ? { relationship: giftRel as Beneficiary['relationship'], relationshipNote: giftTagNote }
+      : giftTagNote
+        ? { relationship: 'Others' as const, relationshipNote: giftTagNote }
+        : null;
+    const tagKey = entryRef ? resolveBeneficiaryTagKey(entryRef) : profileTagKey;
+    const tagLabel = entryRef ? formatBeneficiaryDisplayTag(entryRef, t) : profileTag;
 
     entries.push({
       transaction: tx,
@@ -89,6 +105,7 @@ export function getBeneficiaryTimelineEntries(
       headCodes: heads.map((h) => h.code),
       heads,
       assessmentYears,
+      tagKey,
       tagLabel,
     });
   }

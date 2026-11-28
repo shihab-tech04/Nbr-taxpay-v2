@@ -18,6 +18,7 @@ import {
   formatBeneficiaryDisplayName,
   formatBeneficiaryDisplayTag,
   getBeneficiaryTimelineEntries,
+  resolveBeneficiaryTagKey,
   validateBeneficiaryInput,
 } from './beneficiaryLogic';
 import { BeneficiariesView } from './BeneficiariesView';
@@ -145,10 +146,35 @@ test('getBeneficiaryTimelineEntries enforces ownerScope isolation, metadata, and
   const entries = getBeneficiaryTimelineEntries([combinedTx, otherOwnerTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
   assert.equal(entries.length, 1);
   assert.equal(entries[0].allocatedAmount, 4500);
+  assert.equal(entries[0].transaction.totalAmount, 14500);
   assert.equal(entries[0].isCombinedBatch, true);
+  assert.equal(entries[0].tagKey, 'rel:Mother');
   assert.deepEqual(entries[0].headCodes, ['0111']);
   assert.deepEqual(entries[0].assessmentYears, ['2026-2027']);
   assert.equal(entries[0].transaction.transactionRef, 'SOHO-COMB-1');
+
+  const customTagBen: Beneficiary = {
+    id: 'b-cust', name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Business Partner', createdAt: '2026-01-01',
+  };
+  assert.equal(resolveBeneficiaryTagKey(customTagBen), 'custom:Business Partner');
+  const giftLocalized = getBeneficiaryTimelineEntries(
+    [{
+      ...INITIAL_TRANSACTIONS[1],
+      ownerScope: 'acct_882349102384',
+      beneficiaryTin: '992384102938',
+      giftDetails: {
+        donorTin: '882349102384', donorName: 'Md. Rafiqul Islam', doneeTin: '992384102938', doneeName: 'Mrs. Fatema Begum',
+        relationship: 'Mother', relationshipTag: 'Mother', giftValue: 50000, giftDate: '2026-04-10', description: 'Gift',
+        estimatedTax: 1500, creditAttributionRole: 'donor', throughName: 'Mrs. Fatema Begum', throughTin: '992384102938',
+        onBehalfOfName: 'Md. Rafiqul Islam', onBehalfOfTin: '882349102384',
+      },
+    }],
+    'acct_882349102384',
+    INITIAL_BENEFICIARIES[0],
+    (k) => (k === 'mother' ? 'মাতা' : k)
+  );
+  assert.equal(giftLocalized[0].tagKey, 'rel:Mother');
+  assert.equal(giftLocalized[0].tagLabel, 'মাতা');
 });
 
 test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBulkBar, BeneficiariesTable, and Timeline components render cleanly', async () => {
@@ -212,10 +238,22 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
 
   const tlFilterHtml = renderWithProviders(
     <BeneficiaryTimelineFilters
-      tagFilter="Mother" headFilter="all" ayFilter="all" dateRange={{ from: '', to: '' }}
-      tagOptions={['Mother']} headOptions={entries[0].heads} ayOptions={['2025-2026']} hasActiveFilters
+      tagFilter="rel:Mother" headFilter="all" ayFilter="all" dateRange={{ from: '', to: '' }}
+      tagOptions={[{ value: 'rel:Mother', label: 'Mother' }]} headOptions={entries[0].heads} ayOptions={['2025-2026']} hasActiveFilters
       onChangeTag={() => {}} onChangeHead={() => {}} onChangeAy={() => {}} onChangeDateRange={() => {}} onResetFilters={() => {}}
     />
   );
   assert.match(tlFilterHtml, /beneficiary-timeline-reset-filters/);
+
+  const unnamedHeaderHtml = renderWithProviders(
+    <BeneficiaryTimelineHeader
+      beneficiary={{ id: 'b-un', name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor', createdAt: '2026-01-01' }}
+      tagLabel="Auditor" lists={INITIAL_BENEFICIARY_LISTS}
+      totalEntries={0} filteredTotalPaid={0} allTotalPaid={0} hasActiveFilters={false}
+      latestCompletedEntry={null} onViewReceipt={() => {}} onViewCertificate={() => {}}
+    />
+  );
+  assert.match(unnamedHeaderHtml, />Auditor</);
+  assert.match(unnamedHeaderHtml, />551122334455</);
+  assert.doesNotMatch(unnamedHeaderHtml, /TIN:\s*551122334455/);
 });

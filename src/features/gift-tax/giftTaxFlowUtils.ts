@@ -108,14 +108,21 @@ export function resolveGiftTaxRouteSeed(params: {
   const tx = transactions.find((t) => (t.transactionRef === ref || t.id === ref) && t.category === 'gift_tax' && (!t.ownerScope || t.ownerScope === activeScope)) ?? null;
   if (!tx || tx.status !== 'Completed') return emptySeed(true);
   const gd = tx.giftDetails;
-  const rel = gd?.relationship ?? 'Others';
+  const rel = (gd?.relationship ?? '') as GiftRelationship | '';
+  const relTag = gd?.relationshipTag ?? (rel && rel !== 'Others' ? rel : '');
   const txAy = tx.items[0]?.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR;
   return {
     rejected: false,
     donor: { tin: gd?.donorTin ?? tx.taxpayerTin, name: gd?.donorName ?? tx.taxpayerName },
-    donee: tx.beneficiaryTin ? { tin: gd?.doneeTin ?? tx.beneficiaryTin, name: gd?.doneeName ?? (tx.beneficiaryName || 'Donee'), relationship: rel, relationshipTag: gd?.relationshipTag ?? rel } : null,
-    relationship: rel as GiftRelationship,
-    relationshipTag: gd?.relationshipTag ?? rel,
+    donee: tx.beneficiaryTin
+      ? {
+          tin: gd?.doneeTin ?? tx.beneficiaryTin,
+          name: gd?.doneeName ?? (tx.beneficiaryName || 'Donee'),
+          ...(rel ? { relationship: rel, relationshipTag: relTag } : {}),
+        }
+      : null,
+    relationship: rel,
+    relationshipTag: relTag,
     giftAmountInput: gd ? String(gd.giftValue) : '',
     giftDate: gd?.giftDate ?? tx.giftDate ?? '',
     description: gd?.description ?? tx.items[0]?.remarks ?? '',

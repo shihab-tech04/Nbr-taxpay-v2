@@ -80,7 +80,7 @@ export const BeneficiariesView: React.FC = () => {
     setRelationshipNote(b.relationshipNote ?? ''); setListId(b.listId ?? ''); setPhone(b.phone ?? ''); setErrors({}); setModalOpen(true);
   };
 
-  const resetAndCloseModal = () => { setModalOpen(false); setEditingTarget(null); setName(''); setTin(''); setRelationship(''); setPhone(''); setRelationshipNote(''); setErrors({}); };
+  const resetAndCloseModal = () => { setModalOpen(false); setEditingTarget(null); setName(''); setTin(''); setRelationship(''); setListId(''); setPhone(''); setRelationshipNote(''); setErrors({}); };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

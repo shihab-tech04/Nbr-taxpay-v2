@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Trash2, Users } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppSelectField, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay, validateTin } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioCard, AppRadioGroup } from '../../../design-system/selection';
-import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, validateBeneficiaryInput } from '../../../shared/beneficiaryUtils';
+import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, formatBeneficiaryDisplayTag, validateBeneficiaryInput, type BeneficiaryFormErrors } from '../../../shared/beneficiaryUtils';
 import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
 
@@ -40,10 +40,13 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   const [saveAsBeneficiary, setSaveAsBeneficiary] = useState(false);
   const [relationship, setRelationship] = useState<Beneficiary['relationship'] | ''>('');
   const [relationshipNote, setRelationshipNote] = useState('');
+  const [saveErrors, setSaveErrors] = useState<BeneficiaryFormErrors>({});
   const [errorMsg, setErrorMsg] = useState('');
 
   const allBeneficiariesSelected = beneficiaries.length > 0 && beneficiaries.every((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
   const someBeneficiariesSelected = beneficiaries.some((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
+  const clearInlineState = () => { setManualTin(''); setLookupResult(null); setLookupError(''); setSaveAsBeneficiary(false); setRelationship(''); setRelationshipNote(''); setSaveErrors({}); setErrorMsg(''); };
+  const handleModeChange = (mode: 'own' | 'facilitation') => { clearInlineState(); onChangeLiabilityMode(mode); };
 
   const handleToggleSelectAll = (checked: boolean) => {
     setErrorMsg('');
@@ -51,7 +54,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
       const merged = [...selectedTaxpayers];
       beneficiaries.forEach((b) => {
         if (!merged.some((tp) => tp.tin === b.tin)) {
-          merged.push({ tin: b.tin, name: b.name.trim() || b.relationship, source: 'beneficiary' });
+          merged.push({ tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary' });
         }
       });
       onChangeSelectedTaxpayers(merged);
@@ -65,7 +68,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
     setErrorMsg('');
     if (checked) {
       if (!selectedTaxpayers.some((tp) => tp.tin === b.tin)) {
-        onChangeSelectedTaxpayers([...selectedTaxpayers, { tin: b.tin, name: b.name.trim() || b.relationship, source: 'beneficiary' }]);
+        onChangeSelectedTaxpayers([...selectedTaxpayers, { tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary' }]);
       }
     } else {
       onChangeSelectedTaxpayers(selectedTaxpayers.filter((tp) => tp.tin !== b.tin));
@@ -75,11 +78,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   const handleSearchTin = () => {
     setErrorMsg('');
     const cleanTin = manualTin.trim();
-    if (!validateTin(cleanTin).valid) {
-      setLookupResult(null);
-      setLookupError(t('invalidTinError'));
-      return;
-    }
+    if (!validateTin(cleanTin).valid) { setLookupResult(null); setLookupError(t('invalidTinError')); return; }
     const found = lookupTaxpayerDirectoryRecord(cleanTin, beneficiaries);
     if (!found) {
       setLookupResult(null);
@@ -96,12 +95,12 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
     if (shouldSave) {
       const valErrs = validateBeneficiaryInput({ name: lookupResult.name, tin: lookupResult.tin, relationship, relationshipNote }, beneficiaries, undefined, isBn ? 'bn' : 'en');
       const saveErr = valErrs.relationship || valErrs.relationshipNote || valErrs.tin;
-      if (saveErr) { setErrorMsg(saveErr); return; }
+      if (saveErr) { setSaveErrors(valErrs); setErrorMsg(saveErr); return; }
       onSaveNewBeneficiary?.({ name: lookupResult.name, tin: lookupResult.tin, relationship: relationship as Beneficiary['relationship'], relationshipNote: relationship === 'Others' ? relationshipNote.trim() : undefined });
     }
     const entry: SelectedTaxpayerEntry = { tin: lookupResult.tin, name: lookupResult.name, source: shouldSave ? 'beneficiary' : lookupResult.tin === userTin ? 'self' : 'one_time' };
     onChangeSelectedTaxpayers(liabilityMode === 'own' ? [entry] : selectedTaxpayers.some((tp) => tp.tin === entry.tin) ? [...selectedTaxpayers] : [...selectedTaxpayers, entry]);
-    setManualTin(''); setLookupResult(null); setLookupError(''); setSaveAsBeneficiary(false); setRelationship(''); setRelationshipNote(''); setErrorMsg('');
+    clearInlineState();
   };
 
   const handleContinue = () => {
@@ -124,7 +123,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
 
       {errorMsg && <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-xs text-rose-700">{errorMsg}</div>}
 
-      <AppRadioGroup label={isBn ? 'পরিশোধের ধরণ' : 'Payment Liability Scope'} value={liabilityMode} onChange={(_, val) => onChangeLiabilityMode(val as 'own' | 'facilitation')} columns={2}>
+      <AppRadioGroup label={isBn ? 'পরিশোধের ধরণ' : 'Payment Liability Scope'} value={liabilityMode} onChange={(_, val) => handleModeChange(val as 'own' | 'facilitation')} columns={2}>
         <AppRadioCard value="own" title={isBn ? 'নিজস্ব কর দায় (১ জন)' : 'Own Liability (1 Taxpayer)'} description={isAuthenticated ? `${userName} (${userTin})` : isBn ? 'ওয়াক-ইন একক টিআইএন' : 'Single walk-in taxpayer TIN'} />
         <AppRadioCard value="facilitation" title={isBn ? 'সহায়তা ও সম্মিলিত (একাধিক করদাতা)' : 'Facilitation / Multi-Taxpayer'} description={isBn ? 'সংরক্ষিত বেনিফিশিয়ারি ও ১২-অঙ্কের টিআইএন অনুসন্ধান' : 'Combine saved beneficiaries or multiple verified 12-digit TINs'} />
       </AppRadioGroup>
@@ -137,7 +136,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {beneficiaries.map((b) => (
-              <AppCheckbox key={b.id} checked={selectedTaxpayers.some((tp) => tp.tin === b.tin)} onChange={(_, checked) => handleToggleBeneficiary(b, checked)} label={`${b.name.trim() || b.relationship} (${b.tin})`} />
+              <AppCheckbox key={b.id} checked={selectedTaxpayers.some((tp) => tp.tin === b.tin)} onChange={(_, checked) => handleToggleBeneficiary(b, checked)} label={`${b.name.trim() || formatBeneficiaryDisplayTag(b, t)} (${b.tin})`} />
             ))}
           </div>
         </div>
@@ -148,18 +147,18 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             {liabilityMode === 'own' ? (isBn ? 'একক করদাতার ১২-অঙ্কের টিআইএন যাচাই করুন' : 'Verify Single Taxpayer 12-Digit TIN') : (isBn ? '১২-অঙ্কের টিআইএন অনুসন্ধান করে করদাতা যোগ করুন' : 'Search & Add 12-Digit Taxpayer TIN')}
           </p>
-          <AppTinLookupField id="alltax-tin-lookup" label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'} value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); }} onSearch={handleSearchTin} canSearch={manualTin.length === 12} suggestedTins={[...DIRECTORY_SUGGESTED_TINS]} submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input" />
+          <AppTinLookupField id="alltax-tin-lookup" label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'} value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setSaveErrors({}); }} onSearch={handleSearchTin} canSearch={manualTin.length === 12} suggestedTins={[...DIRECTORY_SUGGESTED_TINS]} submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input" />
           {resultDisplay && (
             <AppTinResultCard testId="alltax-tin-result-card" addButtonTestId="alltax-add-taxpayer-btn" name={resultDisplay.name} maskedTin={resultDisplay.maskedTin} classification={resultDisplay.classification} duplicateMessage={dupLookupMsg} canAdd={!dupLookupMsg} onAdd={handleConfirmLookupTaxpayer} addLabel={liabilityMode === 'own' ? (isBn ? 'করদাতা নির্ধারণ করুন' : 'Set Taxpayer') : (isBn ? 'করদাতা যোগ করুন' : 'Add Taxpayer')} />
           )}
           {isAuthenticated && liabilityMode === 'facilitation' && onSaveNewBeneficiary && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-1">
-              <AppCheckbox checked={saveAsBeneficiary} onChange={(_, c) => { setSaveAsBeneficiary(c); setRelationship(''); setRelationshipNote(''); setErrorMsg(''); }} label={isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save new taxpayer to Beneficiaries'} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start pt-1">
+              <AppCheckbox checked={saveAsBeneficiary} onChange={(_, c) => { setSaveAsBeneficiary(c); setRelationship(''); setRelationshipNote(''); setSaveErrors({}); setErrorMsg(''); }} label={isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save new taxpayer to Beneficiaries'} />
               {saveAsBeneficiary && (
-                <AppSelectField label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relation / Tag'} value={relationship} onChange={(e) => { setRelationship(e.target.value as Beneficiary['relationship'] | ''); setRelationshipNote(''); setErrorMsg(''); }} options={[{ value: '', label: isBn ? '-- সম্পর্ক নির্বাচন করুন --' : '-- Select Relationship --' }, ...APPROVED_RELATIONSHIPS.map((r) => ({ value: r, label: t(RELATIONSHIP_I18N[r]) }))]} />
+                <AppSelectField label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relation / Tag'} value={relationship} required error={Boolean(saveErrors.relationship)} helperText={saveErrors.relationship || t('relationshipHelper')} onChange={(e) => { setRelationship(e.target.value as Beneficiary['relationship'] | ''); setRelationshipNote(''); setSaveErrors({}); setErrorMsg(''); }} options={[{ value: '', label: isBn ? '-- সম্পর্ক নির্বাচন করুন --' : '-- Select Relationship --' }, ...APPROVED_RELATIONSHIPS.map((r) => ({ value: r, label: t(RELATIONSHIP_I18N[r]) }))]} />
               )}
               {saveAsBeneficiary && relationship === 'Others' && (
-                <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} onChange={(e) => { setRelationshipNote(e.target.value); setErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} />
+                <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} required error={Boolean(saveErrors.relationshipNote)} helperText={saveErrors.relationshipNote || (isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).')} onChange={(e) => { setRelationshipNote(e.target.value); setSaveErrors((p) => ({ ...p, relationshipNote: undefined })); setErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} />
               )}
             </div>
           )}

@@ -153,6 +153,19 @@ test('Gift Tax Donor credit attribution, Zero-Tax channel/certificate, and secur
   const validClone = resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: priorAyTx.transactionRef }, drafts: [], transactions: [priorAyTx], activeScope: 'acct_882349102384', isAuthenticated: true });
   assert.equal(validClone.rejected, false);
   assert.equal(validClone.needsAyConfirmation, true);
+
+  // Legacy Gift transaction without giftDetails must never silently default relationship to 'Others'
+  const legacyGiftClone = resolveGiftTaxRouteSeed({
+    routeState: { reuseTxRef: INITIAL_TRANSACTIONS[1].transactionRef },
+    drafts: [],
+    transactions: [INITIAL_TRANSACTIONS[1]],
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+  });
+  assert.equal(legacyGiftClone.rejected, false);
+  assert.equal(legacyGiftClone.relationship, '');
+  assert.equal(legacyGiftClone.relationshipTag, '');
+  assert.equal(legacyGiftClone.needsAyConfirmation, true);
 });
 
 test('Gift Tax payment submission helper prevents concurrent submits and recovers on failure', () => {
