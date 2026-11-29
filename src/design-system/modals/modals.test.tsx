@@ -113,11 +113,12 @@ test('DirtyCloseBanner renders Save Draft / Discard / Cancel for signed-in flows
   assert.match(guestHtml, /Discard/);
   assert.match(guestHtml, /Cancel/);
 
-  const legacyHtml = renderToStaticMarkup(
+  const guestDefaultHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <DirtyCloseBanner onConfirmDiscard={() => {}} onCancelDiscard={() => {}} />
     </I18nextProvider>
   );
-  assert.doesNotMatch(legacyHtml, /Save Draft/);
-  assert.match(legacyHtml, /Keep editing/);
+  assert.doesNotMatch(guestDefaultHtml, /Save Draft/);
+  assert.match(guestDefaultHtml, /Discard/);
+  assert.match(guestDefaultHtml, /Cancel/);
 });

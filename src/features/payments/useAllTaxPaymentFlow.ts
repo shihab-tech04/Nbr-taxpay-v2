@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
+import { rotateWalkInSessionId } from '../../shared/accountSession';
 import { useApp } from '../../shared/AppContext';
+import { clearGuestAllTaxRecovery, writeGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction, TaxHeadCategory } from '../../types/tax';
 import { getHeadsForCategory } from './allTaxCatalogue';
@@ -34,24 +36,24 @@ export function useAllTaxPaymentFlow() {
   );
 
   const [step, setStep] = useState<'chooser' | 'taxpayer' | 'form' | 'preview' | 'channel' | 'success'>(init.initialStep);
-  const [selectedCategory, setSelectedCategory] = useState<TaxHeadCategory>(init.initialSeed?.category ?? 'tax_with_return');
+  const [selectedCategory, setSelectedCategory] = useState<TaxHeadCategory>(init.initialCategory);
   const [liabilityMode, setLiabilityModeState] = useState<'own' | 'facilitation'>(init.initialMode);
   const [selectedTaxpayers, setSelectedTaxpayersState] = useState<SelectedTaxpayerEntry[]>(init.initialTaxpayers);
-  const [selectedTaxpayerTin, setSelectedTaxpayerTin] = useState<string>(() => init.initialTaxpayers[0]?.tin ?? '');
-  const [assessmentYear, setAssessmentYearState] = useState(CURRENT_ASSESSMENT_YEAR);
-  const [ayConfirmed, setAyConfirmed] = useState(true);
+  const [selectedTaxpayerTin, setSelectedTaxpayerTin] = useState<string>(init.initialSelectedTaxpayerTin);
+  const [assessmentYear, setAssessmentYearState] = useState(init.initialAssessmentYear);
+  const [ayConfirmed, setAyConfirmed] = useState(init.initialAssessmentYear === CURRENT_ASSESSMENT_YEAR);
   const [ayError, setAyError] = useState('');
-  const [selectedHeadId, setSelectedHeadId] = useState(() => getHeadsForCategory(init.initialSeed?.category ?? 'tax_with_return')[0].id);
-  const [amountInput, setAmountInput] = useState('');
+  const [selectedHeadId, setSelectedHeadId] = useState(init.initialHeadId);
+  const [amountInput, setAmountInput] = useState(init.initialAmountInput);
   const [amountError, setAmountError] = useState('');
   const [beneficiaryError, setBeneficiaryError] = useState('');
   const [formBannerError, setFormBannerError] = useState(init.initialBanner);
   const [submitError, setSubmitError] = useState('');
-  const [remarks, setRemarks] = useState(init.resolvedDraft?.remarks ?? '');
-  const [isForBeneficiary, setIsForBeneficiary] = useState(Boolean(init.resolvedBeneficiary || init.resolvedDraft?.beneficiaryTin || init.resolvedTx?.beneficiaryTin));
-  const [beneficiaryTin, setBeneficiaryTin] = useState(init.resolvedBeneficiary?.tin ?? init.resolvedDraft?.beneficiaryTin ?? init.resolvedTx?.beneficiaryTin ?? '');
-  const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>('');
-  const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>('');
+  const [remarks, setRemarks] = useState(init.initialRemarks);
+  const [isForBeneficiary, setIsForBeneficiary] = useState(init.initialIsForBeneficiary);
+  const [beneficiaryTin, setBeneficiaryTin] = useState(init.initialBeneficiaryTin);
+  const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>(init.initialChannelMode);
+  const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>(init.initialPaymentChannel);
   const [channelError, setChannelError] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
   const [ackError, setAckError] = useState('');
@@ -61,6 +63,13 @@ export function useAllTaxPaymentFlow() {
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    if (isAuthenticated || activeScope !== 'walkin') return;
+    if (step === 'success') { clearGuestAllTaxRecovery(); return; }
+    if (items.length === 0 && !amountInput && !remarks && selectedTaxpayers.length === 0 && step === 'chooser') return;
+    writeGuestAllTaxRecovery(activeScope, { step, selectedCategory, liabilityMode, selectedTaxpayers, selectedTaxpayerTin, assessmentYear, selectedHeadId, amountInput, remarks, isForBeneficiary, beneficiaryTin, items, channelMode, paymentChannel });
+  }, [activeScope, amountInput, assessmentYear, beneficiaryTin, channelMode, isAuthenticated, isForBeneficiary, items, liabilityMode, paymentChannel, remarks, selectedCategory, selectedHeadId, selectedTaxpayerTin, selectedTaxpayers, step]);
 
   const frequentCategories = useMemo(() => rankFrequentPaymentCategories(transactions, isAuthenticated, 5), [transactions, isAuthenticated]);
   const totalAmount = calculateItemsTotal(items);
@@ -116,11 +125,7 @@ export function useAllTaxPaymentFlow() {
     const baseItems = editingIndex !== null ? items.filter((_, idx) => idx !== editingIndex) : items;
     const ruleCheck = validateCombinedLineAddition(baseItems, result.item, activeTp?.tin || user.tin || 'WALKIN');
     if (!ruleCheck.ok) {
-      setFormBannerError(
-        ruleCheck.reason === 'duplicate_line' ? (isBn ? 'একই করদাতা, কর খাত ও কর বর্ষ ইতিমধ্যে যুক্ত আছে।' : 'This taxpayer, tax head, and assessment year is already in your challan.')
-          : ruleCheck.reason === 'return_single_ay_per_taxpayer' ? (isBn ? 'একই করদাতার রিটার্নসহ করের জন্য কেবল ১টি কর বর্ষ অনুমোদিত।' : 'Tax with Return permits only one Assessment Year per taxpayer.')
-          : (isBn ? 'একই করদাতার জন্য রিটার্নসহ কর ও অন্যান্য খাত একসাথে যোগ করা যাবে না।' : 'Cannot mix Tax with Return and non-Return heads for the same taxpayer (allowed across different taxpayers).')
-      );
+      setFormBannerError(ruleCheck.reason === 'duplicate_line' ? (isBn ? 'একই করদাতা, কর খাত ও কর বর্ষ ইতিমধ্যে যুক্ত আছে।' : 'This taxpayer, tax head, and assessment year is already in your challan.') : ruleCheck.reason === 'return_single_ay_per_taxpayer' ? (isBn ? 'একই করদাতার রিটার্নসহ করের জন্য কেবল ১টি কর বর্ষ অনুমোদিত।' : 'Tax with Return permits only one Assessment Year per taxpayer.') : (isBn ? 'একই করদাতার জন্য রিটার্নসহ কর ও অন্যান্য খাত একসাথে যোগ করা যাবে না।' : 'Cannot mix Tax with Return and non-Return heads for the same taxpayer (allowed across different taxpayers).'));
       return;
     }
     setAmountError(''); setAyError(''); setFormBannerError('');
@@ -164,35 +169,30 @@ export function useAllTaxPaymentFlow() {
       run: () => addTransaction({
         taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
         originMode: isAuthenticated ? 'signed_in' : 'walk_in', beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
-        category: selectedCategory, items: cleanItems, totalAmount: nextTotal,
-        paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
+        category: selectedCategory, items: cleanItems, totalAmount: nextTotal, paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
       }),
-      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onSuccess: (tx) => { clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };
-
   const handleSaveDraft = () => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
     const cleanItems = stripDraftItemFlags(items);
     saveDraft({ title: `${selectedCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? assessmentYear}`, category: selectedCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, remarks: remarks || undefined, items: cleanItems });
     navigate('/drafts');
   };
-
   const stepNumber = step === 'chooser' || step === 'taxpayer' ? 1 : step === 'form' ? 2 : step === 'preview' ? 3 : step === 'channel' ? 4 : 5;
   return {
-    user, isAuthenticated, beneficiaries, addBeneficiary, frequentCategories, step, stepNumber, setStep,
-    selectedCategory, handleSelectCategory, liabilityMode, setLiabilityMode, selectedTaxpayers, setSelectedTaxpayers,
-    selectedTaxpayerTin, setSelectedTaxpayerTin, assessmentYear, setAssessmentYear, ayConfirmed,
-    setAyConfirmed: (c: boolean) => { setAyConfirmed(c); if (c) setAyError(''); },
-    ayError, selectedHeadId, setSelectedHeadId, amountInput, setAmountInput, amountError, setAmountError, beneficiaryError, setBeneficiaryError,
-    formBannerError, submitError, remarks, setRemarks, isForBeneficiary, setIsForBeneficiary, beneficiaryTin, setBeneficiaryTin,
-    channelMode, setChannelMode, paymentChannel, setPaymentChannel, channelError, acknowledged,
-    setAcknowledged: (c: boolean) => { setAcknowledged(c); if (c) setAckError(''); }, ackError, isSubmitting,
-    items, editingIndex, totalAmount, hasValidatedTotal, payerAndRecipients, completedTx, showReceipt, setShowReceipt,
-    handleAddItem: handleAddOrUpdateItem, handleEditItem, handleConfirmItemAy, handleCancelEdit, handleRemoveItem,
-    handleProceedToPreview, handleProceedToChannel, handleConfirmPayment, handleSaveDraft, goDashboard: () => navigate(isAuthenticated ? '/dashboard' : '/'),
-    resetWalkIn: () => { submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError(''); setItems([]); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setEditingIndex(null); setStep('chooser'); },
+    user, isAuthenticated, beneficiaries, addBeneficiary, frequentCategories, step, stepNumber, setStep, selectedCategory, handleSelectCategory,
+    liabilityMode, setLiabilityMode, selectedTaxpayers, setSelectedTaxpayers, selectedTaxpayerTin, setSelectedTaxpayerTin, assessmentYear, setAssessmentYear,
+    ayConfirmed, setAyConfirmed: (c: boolean) => { setAyConfirmed(c); if (c) setAyError(''); }, ayError, selectedHeadId, setSelectedHeadId,
+    amountInput, setAmountInput, amountError, setAmountError, beneficiaryError, setBeneficiaryError, formBannerError, submitError, remarks, setRemarks,
+    isForBeneficiary, setIsForBeneficiary, beneficiaryTin, setBeneficiaryTin, channelMode, setChannelMode, paymentChannel, setPaymentChannel, channelError,
+    acknowledged, setAcknowledged: (c: boolean) => { setAcknowledged(c); if (c) setAckError(''); }, ackError, isSubmitting, items, editingIndex, totalAmount, hasValidatedTotal,
+    payerAndRecipients, completedTx, showReceipt, setShowReceipt, handleAddItem: handleAddOrUpdateItem, handleEditItem, handleConfirmItemAy,
+    handleCancelEdit, handleRemoveItem, handleProceedToPreview, handleProceedToChannel, handleConfirmPayment, handleSaveDraft,
+    goDashboard: () => { if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
+    resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError(''); setItems([]); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setEditingIndex(null); setStep('chooser'); },
   };
 }

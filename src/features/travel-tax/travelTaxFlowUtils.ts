@@ -152,7 +152,7 @@ export function buildTravelTransactionPayload(params: {
     items: breakdownItems.map((p) => {
       const natTag = p.passportType === 'BD' ? 'Bangladeshi' : (p.nationality || 'Foreign');
       return {
-        headId: 'h5', headCode: TRAVEL_TAX_ECONOMIC_CODE,
+        headId: 'h5', headCode: TRAVEL_TAX_ECONOMIC_CODE, passengerId: p.id,
         headNameEn: `Travel Tax - ${details.travelMode} (${p.passengerName} · ${p.passportMasked})`,
         headNameBn: `ভ্রমণ কর - ${details.travelMode} (${p.passengerName} · ${p.passportMasked})`,
         assessmentYear: TRAVEL_TAX_YEAR, amount: p.amount,

@@ -3,6 +3,7 @@ import type {
   CorrectionRequest,
   PaymentDraft,
   PaymentTransaction,
+  UnsolicitedPaymentReport,
 } from '../types/tax';
 
 export function sortNotificationsNewest(items: AppNotification[]): AppNotification[] {
@@ -90,6 +91,25 @@ export function buildCorrectionNotification(
     createdAt: new Date().toISOString(),
     targetRoute: `/corrections?ticketId=${encodeURIComponent(correction.id)}`,
     targetRef: correction.ticketNumber ?? correction.challanNumber,
+  };
+}
+
+export function buildUnsolicitedReportNotification(
+  scope: string,
+  report: UnsolicitedPaymentReport
+): AppNotification {
+  return {
+    id: `notif-${report.id}`,
+    ownerScope: scope,
+    kind: 'unsolicited',
+    titleEn: `Unsolicited Payment Reported (${report.ticketNumber})`,
+    titleBn: `অযাচিত পেমেন্ট প্রতিবেদন দাখিল (${report.ticketNumber})`,
+    bodyEn: `Ref ${report.originalTransactionRef} (${report.payerName}) — ৳ ${report.allocatedAmount.toLocaleString()} logged with status ${report.status}.`,
+    bodyBn: `রেফ ${report.originalTransactionRef} (${report.payerName}) — ৳ ${report.allocatedAmount.toLocaleString()} প্রতিবেদন নথিভুক্ত হয়েছে (${report.status})।`,
+    createdAt: report.createdAt,
+    targetRoute: `/history?tab=received&ref=${encodeURIComponent(report.originalTransactionRef)}`,
+    targetRef: report.originalTransactionRef,
+    amount: report.allocatedAmount,
   };
 }
 

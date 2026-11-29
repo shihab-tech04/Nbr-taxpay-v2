@@ -28,8 +28,7 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
     ? 'আপনার অসংরক্ষিত পরিবর্তন রয়েছে। আপনি কি নিশ্চিতভাবে বন্ধ করতে চান?'
     : 'You have unsaved changes. Discard unfinished work and close?';
 
-  const resolvedCancel =
-    cancelLabel ?? (onSaveDraft ? (isBn ? 'বাতিল' : 'Cancel') : (isBn ? 'সম্পাদনা চালিয়ে যান' : 'Keep editing'));
+  const resolvedCancel = cancelLabel ?? (isBn ? 'বাতিল' : 'Cancel');
 
   return (
     <div

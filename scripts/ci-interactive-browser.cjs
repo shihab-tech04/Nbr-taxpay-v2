@@ -474,6 +474,26 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinResult.getByRole('button', { name: /Sign in to Claim Payment/i }).click();
     await page.waitForURL('**/login?returnTo=*');
 
+    // F-078 & F-076 (Guest): Reload recovers All Tax guest session without drafts; Dirty Close shows Discard + Cancel only (no Save Draft)
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('all-tax-category-advance_tax').click();
+    await page.getByTestId('alltax-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByRole('button', { name: /Continue to Payment Head/i }).click();
+    await page.getByLabel(/Amount \(BDT\)/i).fill('3300');
+    await page.getByRole('button', { name: /Add Tax Head/i }).click();
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.match(await page.locator('tbody').innerText(), /3,300/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('dirty-guard-save-draft').count(), 0);
+    await page.getByTestId('dirty-guard-cancel').click();
+    assert.match(await page.locator('tbody').innerText(), /3,300/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('dirty-guard-discard').click();
+    await page.waitForURL('**/');
+
     // Forged/unknown TIN in localStorage session must fail closed on reload
     await page.evaluate(() => {
       window.localStorage.setItem('sohojkor_user', JSON.stringify({ tin: '998877665544', name: 'Forged User' }));
@@ -766,7 +786,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await benDialog.getByLabel(/Name/i).fill('Unsaved Person');
     await page.keyboard.press('Escape');
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Keep editing/i }).click();
+    await page.getByTestId('dirty-guard-cancel').click();
     assert.equal(await benDialog.isVisible(), true);
     await benDialog.getByRole('button', { name: /Close dialog/i }).click();
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
@@ -923,6 +943,52 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL('**/travel-tax');
     await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+
+    // F-076 (Signed-In): Travel Tax dirty close shows Save Draft, Discard & Cancel; Cancel preserves batch, Discard exits cleanly
+    await page.keyboard.press('Escape');
+    await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
+    await page.getByTestId('dirty-guard-save-draft').waitFor({ state: 'visible' });
+    await page.getByTestId('dirty-guard-cancel').click();
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('dirty-guard-discard').click();
+    await page.waitForURL('**/dashboard');
+
+    // F-136: Signed-in Gift Tax lookup prioritizes saved beneficiaries cleanly
+    await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('gift-donor-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search Donor TIN/i }).click();
+    assert.match(await page.locator('main').innerText(), /Saved Beneficiary/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('dirty-guard-discard').click();
+
+    // F-074 & F-094: History facet filters + CSV export + Unsolicited Payment Report & Notification deep-link
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    await page.getByTestId('history-filters-bar').waitFor({ state: 'visible' });
+    await page.getByTestId('history-export-btn').click();
+    await page.getByText(/Exported \d+ filtered record\(s\) to CSV/).waitFor({ state: 'visible' });
+    await page.getByTestId('history-tab-received').click();
+    await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await page.getByTestId('receipt-report-unsolicited-btn').click();
+    const unsolicitedDialog = page.locator('[role="dialog"]', { hasText: /Report Unsolicited Payment/i });
+    await unsolicitedDialog.waitFor({ state: 'visible' });
+    await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
+    await unsolicitedDialog.getByText(/Please select a reason/i).waitFor({ state: 'visible' });
+    await unsolicitedDialog.getByLabel(/Reason for Report/i).click();
+    await page.getByRole('option', { name: /Unauthorized use of my TIN/i }).click();
+    await unsolicitedDialog.getByLabel(/Report Details/i).fill('Unauthorized advance tax deposit submitted under my TIN.');
+    await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
+    await unsolicitedDialog.getByTestId('unsolicited-report-status-card').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await unsolicitedDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
+    await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+    await page.getByText(/Unsolicited Payment Reported/i).first().waitFor({ state: 'visible' });
+    await page.getByTestId('notifications-list').getByRole('button', { name: /View Details/i }).first().click();
+    await page.waitForURL('**/history?tab=received&ref=SOHO-2026-66201');
+    await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
 
 
 

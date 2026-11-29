@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt } from 'lucide-react';
+import { ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import type { AppNotification } from '../../types/tax';
 
@@ -26,6 +26,8 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
       ? FileEdit
       : item.kind === 'correction'
       ? FileWarning
+      : item.kind === 'unsolicited'
+      ? ShieldAlert
       : Bell;
 
   return (

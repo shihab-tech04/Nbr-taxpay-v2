@@ -81,15 +81,18 @@ export function collectReceivedPaymentEntries(
         tx.category === 'travel_tax' && tx.travelDetails
           ? (() => {
               const td = tx.travelDetails;
+              const allocatedPassengerIds = new Set(
+                allocation.items.map((it) => it.passengerId).filter((id): id is string => Boolean(id))
+              );
               const matchedPassengers = (td.passengers ?? []).filter(
-                (p) => p.passengerName === resolvedRecipientName || allocation.items.some((it) => it.headNameEn.includes(p.passportMasked) || it.headNameBn.includes(p.passengerName))
+                (p) => p.taxpayerTin?.trim() === cleanTin || allocatedPassengerIds.has(p.id)
               );
               return {
                 travelMode: td.travelMode,
                 departurePort: td.departurePort,
                 destination: td.destination,
                 travelDate: td.travelDate,
-                ...(matchedPassengers.length > 0 ? { passengers: matchedPassengers.slice(0, 1) } : {}),
+                ...(matchedPassengers.length > 0 ? { passengers: matchedPassengers } : {}),
               };
             })()
           : undefined;

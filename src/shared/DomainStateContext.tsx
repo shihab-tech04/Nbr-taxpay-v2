@@ -1,47 +1,18 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import type { AppNotification, Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnverifiedCorrectionInquiry } from '../types/tax';
-import { createExperimentalBeneficiary, createExperimentalBeneficiaryList, createExperimentalSupportTicket, createExperimentalTransaction, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
+import type { Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnsolicitedPaymentReport, UnverifiedCorrectionInquiry } from '../types/tax';
+import type { DomainStateContextValue } from './domainContextTypes';
+import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalTransaction, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { buildPaymentNotification, prependScopedNotification, sortNotificationsNewest } from './domainNotifications';
-import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
+import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
+import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
+import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
 import { useSession } from './SessionContext';
 
-export interface DomainStateContextValue {
-  activeScope: string;
-  beneficiaryLists: BeneficiaryList[];
-  createBeneficiaryList: (name: string) => BeneficiaryList | null;
-  renameBeneficiaryList: (listId: string, name: string) => void;
-  deleteBeneficiaryList: (listId: string, transferToListId?: string) => boolean;
-  beneficiaries: Beneficiary[];
-  addBeneficiary: (b: Omit<Beneficiary, 'id' | 'createdAt'>) => void;
-  updateBeneficiary: (id: string, patch: Partial<Omit<Beneficiary, 'id' | 'createdAt'>>) => void;
-  deleteBeneficiary: (id: string) => void;
-  bulkMoveBeneficiaries: (ids: string[], targetListId?: string) => number;
-  bulkDeleteBeneficiaries: (ids: string[]) => number;
-  transactions: PaymentTransaction[];
-  addTransaction: (tx: Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'>) => PaymentTransaction;
-  claimWalkInTransaction: (tx: PaymentTransaction, targetTin: string, targetName: string) => PaymentTransaction | null;
-  claimWalkInTransactionDetailed: (txOrRef: PaymentTransaction | string, targetTin: string) => WalkInClaimResult;
-  drafts: PaymentDraft[];
-  saveDraft: (draft: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => void;
-  deleteDraft: (id: string) => void;
-  corrections: CorrectionRequest[];
-  addCorrection: (c: Omit<CorrectionRequest, 'id' | 'createdAt' | 'status'>) => CorrectionRequest | null;
-  unverifiedInquiries: UnverifiedCorrectionInquiry[];
-  addUnverifiedInquiry: (inq: Omit<UnverifiedCorrectionInquiry, 'id' | 'ticketNumber' | 'createdAt' | 'status' | 'ownerScope'>) => UnverifiedCorrectionInquiry | null;
-  supportTickets: SupportTicket[];
-  addSupportTicket: (s: Omit<SupportTicket, 'id' | 'createdAt' | 'status'>) => void;
-  notifications: AppNotification[];
-  unreadNotificationCount: number;
-  notificationsError: boolean;
-  retryLoadNotifications: () => void;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
-}
-
+export type { DomainStateContextValue };
 const DomainStateContext = createContext<DomainStateContextValue | undefined>(undefined);
 interface ScopedStateSlice { scope: string; data: ScopedDomainData; corruptStorage: boolean }
 
@@ -68,12 +39,17 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [activeScope]);
 
   const createBeneficiaryList = useCallback((name: string): BeneficiaryList | null => {
-    const clean = name.trim();
-    if (!isAuthenticated || !clean || !isRestrictedOperationAllowed('beneficiary_write')) return null;
-    const created = createExperimentalBeneficiaryList(clean);
-    updateScoped((curr) => ({ ...curr, beneficiaryLists: [...curr.beneficiaryLists, created] }));
-    return created;
-  }, [isAuthenticated, updateScoped]);
+    if (!isAuthenticated || !isRestrictedOperationAllowed('beneficiary_write')) return null;
+    const precheck = createListInDomain(currentData, name);
+    if (!precheck.created) return null;
+    let saved: BeneficiaryList | null = precheck.created;
+    updateScoped((curr) => {
+      const res = createListInDomain(curr, name, precheck.created!);
+      saved = res.created;
+      return res.next;
+    });
+    return saved;
+  }, [currentData, isAuthenticated, updateScoped]);
 
   const renameBeneficiaryList = useCallback((listId: string, name: string) => {
     const clean = name.trim();
@@ -161,6 +137,15 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (isRestrictedOperationAllowed('support_ticket_write')) updateScoped((curr) => ({ ...curr, supportTickets: [createExperimentalSupportTicket(sData), ...curr.supportTickets] }));
   }, [updateScoped]);
 
+  const reportUnsolicitedPayment = useCallback((input: { originalTransactionRef: string; reason: UnsolicitedPaymentReport['reason']; details: string }): UnsolicitedPaymentReport | null => {
+    if (!isAuthenticated || !user.tin || !isRestrictedOperationAllowed('correction_write')) return null;
+    const entries = getReceivedPaymentsForTin(user.tin, user.name);
+    const check = appendUnsolicitedReportSafely(currentData, entries, input, activeScope, isAuthenticated, user.tin);
+    if (!check.created) return null;
+    updateScoped((curr) => appendUnsolicitedReportSafely(curr, entries, input, activeScope, isAuthenticated, user.tin, check.created!).next);
+    return check.created;
+  }, [activeScope, currentData, isAuthenticated, updateScoped, user.name, user.tin]);
+
   const markNotificationRead = useCallback((id: string) => {
     if (!isAuthenticated) return;
     const now = new Date().toISOString();
@@ -175,6 +160,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const notifications = useMemo(() => (isAuthenticated ? sortNotificationsNewest(currentData.notifications.filter((n) => n.ownerScope === activeScope)) : []), [activeScope, currentData.notifications, isAuthenticated]);
   const unreadNotificationCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
+  const unsolicitedReports = useMemo(() => (isAuthenticated ? (currentData.unsolicitedReports ?? []).filter((r) => r.recipientScope === activeScope) : []), [activeScope, currentData.unsolicitedReports, isAuthenticated]);
 
   const value = useMemo<DomainStateContextValue>(() => ({
     activeScope, beneficiaryLists: currentData.beneficiaryLists, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList,
@@ -182,12 +168,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     transactions: currentData.transactions, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed,
     drafts: currentData.drafts, saveDraft, deleteDraft, corrections: currentData.corrections, addCorrection,
     unverifiedInquiries: currentData.unverifiedInquiries ?? [], addUnverifiedInquiry, supportTickets: currentData.supportTickets,
-    addSupportTicket, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead,
-  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead]);
+    addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead,
+  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead]);
 
   return <DomainStateContext.Provider value={value}>{children}</DomainStateContext.Provider>;
 };
-
 // eslint-disable-next-line react-refresh/only-export-components
 export const useDomainState = (): DomainStateContextValue => {
   const ctx = useContext(DomainStateContext);

@@ -207,12 +207,12 @@ test('F-164: Travel Tax Received Payments exposes only explicit permitted alloca
     beneficiaryTin: undefined,
     items: [
       {
-        headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (Md. Rafiqul Islam · ••••3456)',
+        headId: 'h5', headCode: '1144102', passengerId: 'tp1', headNameEn: 'Travel Tax - Land (Md. Rafiqul Islam · ••••3456)',
         headNameBn: 'ভ্রমণ কর', assessmentYear: '2026–27', amount: 1000,
         taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'travel_tax' as const,
       },
       {
-        headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (Elena Vance · ••••1122)',
+        headId: 'h5', headCode: '1144102', passengerId: 'tp2', headNameEn: 'Travel Tax - Land (Elena Vance · ••••1122)',
         headNameBn: 'ভ্রমণ কর', assessmentYear: '2026–27', amount: 1000,
         taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury', category: 'travel_tax' as const,
       },
@@ -245,19 +245,143 @@ test('F-164: Travel Tax Received Payments exposes only explicit permitted alloca
     },
   };
 
+  // Name & masked passport text match on item WITHOUT passengerId/taxpayerTin must NOT leak passenger record
+  const nameOnlyInferenceTx = {
+    ...travelBatchTx,
+    id: 'tx-travel-name-only',
+    transactionRef: 'SOHO-TRV-NAMEONLY',
+    items: [
+      {
+        headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (••••3456)',
+        headNameBn: 'ভ্রমণ কর (Md. Rafiqul Islam)', assessmentYear: '2026–27', amount: 1000,
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'travel_tax' as const,
+      },
+    ],
+    totalAmount: 1000,
+  };
+
   const entries = collectReceivedPaymentEntries(
-    [{ scope: 'acct_445566778899', transactions: [travelBatchTx, unpermittedTravelTx] }],
+    [{ scope: 'acct_445566778899', transactions: [travelBatchTx, unpermittedTravelTx, nameOnlyInferenceTx] }],
     '882349102384',
     'Md. Rafiqul Islam'
   );
-  assert.equal(entries.length, 1);
-  assert.equal(entries[0].originalTransactionRef, 'SOHO-TRV-RECV-1');
-  assert.equal(entries[0].allocatedAmount, 1000);
-  assert.equal(entries[0].redactedTransaction.travelDetails?.passengers?.length, 1);
-  assert.equal(entries[0].redactedTransaction.travelDetails?.passengers?.[0]?.passengerName, 'Md. Rafiqul Islam');
+  assert.equal(entries.length, 2);
+  const explicitEntry = entries.find((e) => e.originalTransactionRef === 'SOHO-TRV-RECV-1')!;
+  assert.equal(explicitEntry.allocatedAmount, 1000);
+  assert.equal(explicitEntry.redactedTransaction.travelDetails?.passengers?.length, 1);
+  assert.equal(explicitEntry.redactedTransaction.travelDetails?.passengers?.[0]?.passengerName, 'Md. Rafiqul Islam');
+  const nameOnlyEntry = entries.find((e) => e.originalTransactionRef === 'SOHO-TRV-NAMEONLY')!;
+  assert.equal(nameOnlyEntry.redactedTransaction.travelDetails?.passengers, undefined);
   assert.doesNotMatch(JSON.stringify(entries), /Elena Vance|••••1122|Tasnim|SOHO-TRV-NOPERM/);
 
   assert.equal(matchesHistorySearch(travelBatchTx, 'Benapole', false), true);
   assert.equal(matchesHistorySearch(travelBatchTx, '••••1122', false), true);
   assert.equal(matchesHistorySearch(travelBatchTx, 'NonexistentPort', false), false);
+});
+
+test('F-074: Full filtered history export exports all matching rows beyond page limit with CSV formula sanitization', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildHistoryCsv, buildHistoryFilterOptions, buildReceivedHistoryCsv, filterHistoryTransactions, filterReceivedEntries } = await import('./historyExport');
+  const fifteenTxs = Array.from({ length: 15 }, (_, idx) => ({
+    ...INITIAL_TRANSACTIONS[0],
+    id: `tx-exp-${idx}`,
+    transactionRef: `SOHO-EXP-${idx + 1}`,
+    challanNumber: idx === 0 ? '=CMD("calc")' : `NBR-CHL-${1000 + idx}`,
+    totalAmount: 5000 + idx * 100,
+    createdAt: `2026-06-${String((idx % 28) + 1).padStart(2, '0')}T10:00:00Z`,
+    status: idx === 14 ? ('Pending' as const) : ('Completed' as const),
+    beneficiaryTin: idx % 2 === 0 ? '992384102938' : undefined,
+    beneficiaryName: idx % 2 === 0 ? 'Mrs. Fatema Begum' : undefined,
+  }));
+
+  const opts = buildHistoryFilterOptions(fifteenTxs, [], false);
+  assert.ok(opts.taxHeads.some((o) => o.value === '0111'));
+  assert.ok(opts.assessmentYears.some((o) => o.value === '2025-2026'));
+
+  // Filter Completed records -> 14 rows (> page size 10), verify ALL 14 rows included in CSV
+  const filteredCompleted = filterHistoryTransactions(fifteenTxs, { ...INITIAL_HISTORY_FILTERS, status: 'Completed' }, false);
+  assert.equal(filteredCompleted.length, 14);
+  const csv = buildHistoryCsv(filteredCompleted, false);
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, 15); // 1 header + 14 data rows
+  assert.match(lines[1], /'=CMD/); // formula injection neutralized with leading apostrophe
+  assert.doesNotMatch(csv, /SOHO-EXP-15/);
+
+  // Filter Self Only vs Specific Beneficiary
+  const selfOnly = filterHistoryTransactions(fifteenTxs, { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '__self__' }, false);
+  assert.equal(selfOnly.length, 7);
+  const fatemaOnly = filterHistoryTransactions(fifteenTxs, { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '992384102938' }, false);
+  assert.equal(fatemaOnly.length, 8);
+
+  // Redacted received history CSV export excludes sibling recipients
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const filteredRec = filterReceivedEntries(recEntries, { ...INITIAL_HISTORY_FILTERS, taxHead: '0112' }, false);
+  assert.equal(filteredRec.length, 1);
+  const recCsv = buildReceivedHistoryCsv(filteredRec, false);
+  assert.match(recCsv, /SOHO-2026-66201/);
+  assert.match(recCsv, /8500/);
+  assert.doesNotMatch(recCsv, /Tasnim|Farhana/);
+});
+
+test('F-094: Unsolicited payment reporting validates, prevents active duplicates, emits notification, and renders UI follow-up', async () => {
+  const { appendUnsolicitedReportSafely, validateUnsolicitedReportForm } = await import('../../shared/unsolicitedReportsLogic');
+  const { UnsolicitedReportDialog } = await import('../../components/history/UnsolicitedReportDialog');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const originalPayerTxSnapshot = JSON.stringify(user3Seed.transactions);
+
+  // Validation enforces reason and >= 10 chars details
+  const badForm = validateUnsolicitedReportForm({ originalTransactionRef: 'SOHO-2026-66201', reason: '', details: 'short' }, [], 'acct_882349102384', false);
+  assert.ok(badForm.reason);
+  assert.ok(badForm.details);
+
+  // Unauthorized / walkin and unknown ref fail closed
+  const walkInRejected = appendUnsolicitedReportSafely(user1Seed, recEntries, { originalTransactionRef: 'SOHO-2026-66201', reason: 'unknown_payer', details: 'Unrecognized taxpayer allocation.' }, 'walkin', false, '');
+  assert.equal(walkInRejected.errorCode, 'unauthorized');
+  const unownedRejected = appendUnsolicitedReportSafely(user1Seed, recEntries, { originalTransactionRef: 'SOHO-UNKNOWN-99', reason: 'unknown_payer', details: 'Unrecognized taxpayer allocation.' }, 'acct_882349102384', true, '882349102384');
+  assert.equal(unownedRejected.errorCode, 'not_found');
+
+  // Valid creation persists report, generates notification, preserves payer tx
+  const createdRes = appendUnsolicitedReportSafely(
+    user1Seed, recEntries,
+    { originalTransactionRef: 'SOHO-2026-66201', reason: 'unauthorized_tin_use', details: 'I did not authorize this advance tax deposit under my TIN.' },
+    'acct_882349102384', true, '882349102384'
+  );
+  assert.ok(createdRes.created);
+  assert.equal(createdRes.created.status, 'Reported');
+  assert.equal(createdRes.next.unsolicitedReports.length, 1);
+  assert.equal(createdRes.next.notifications[0].kind, 'unsolicited');
+  assert.equal(JSON.stringify(user3Seed.transactions), originalPayerTxSnapshot);
+
+  // Duplicate active report on same reference is blocked
+  const dupRes = appendUnsolicitedReportSafely(
+    createdRes.next, recEntries,
+    { originalTransactionRef: 'SOHO-2026-66201', reason: 'unknown_payer', details: 'Trying duplicate submission on active ticket.' },
+    'acct_882349102384', true, '882349102384'
+  );
+  assert.equal(dupRes.created, null);
+  assert.equal(dupRes.errorCode, 'duplicate');
+
+  // Recipient ReceiptModal renders Report Unsolicited button, Dialog renders form/status, and ReceivedPaymentsSection renders Follow-Up card
+  const recReceiptWithBtn = renderHistory(
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={recEntries[0].redactedTransaction} onReportUnsolicited={() => {}} />
+  );
+  assert.match(recReceiptWithBtn, /receipt-report-unsolicited-btn/);
+
+  const reportDialogHtml = renderHistory(
+    <UnsolicitedReportDialog open disablePortal onClose={() => {}} entry={recEntries[0]} recipientScope="acct_882349102384" existingReports={[createdRes.created]} onSubmitReport={() => null} />
+  );
+  assert.match(reportDialogHtml, /unsolicited-report-status-card/);
+  assert.match(reportDialogHtml, /SOHO-2026-66201/);
+
+  const followUpHtml = renderHistory(
+    <ReceivedPaymentsSection
+      isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" searchQuery="" dateRange={{ from: '', to: '' }}
+      filteredEntries={recEntries} unsolicitedReports={[createdRes.created]}
+      onViewReceipt={() => {}} onViewCertificate={() => {}} onReportUnsolicited={() => {}}
+    />
+  );
+  assert.match(followUpHtml, /unsolicited-reports-followup/);
+  assert.match(followUpHtml, new RegExp(createdRes.created.ticketNumber));
 });

@@ -10,7 +10,7 @@ import { AppDateLocalizationProvider } from '../design-system/dates';
 import i18n from '../i18n/i18n';
 import { AppProvider } from './AppContext';
 import { getNoticesForTin } from './accountSession';
-import { buildPaymentNotification, prependScopedNotification } from './domainNotifications';
+import { buildPaymentNotification, buildUnsolicitedReportNotification, prependScopedNotification } from './domainNotifications';
 import { getSeedForScope } from './scopedDomainSeeds';
 import { createExperimentalTransaction } from '../shared/mockLedgerAdapter';
 import { NotificationsView } from '../features/notifications/NotificationsView';
@@ -105,4 +105,28 @@ test('NotificationsView enforces signed-out auth gate and NotificationItemCard r
   );
   assert.match(cardHtml, /Mark as read/);
   assert.match(cardHtml, /View Details/);
+
+  const unsolicitedNotif = buildUnsolicitedReportNotification('acct_882349102384', {
+    id: 'ur-1',
+    ticketNumber: 'URPT-2026-9001',
+    recipientScope: 'acct_882349102384',
+    recipientTin: '882349102384',
+    originalTransactionRef: 'SOHO-2026-66201',
+    challanNumber: 'NBR-CHL-66201',
+    payerTin: '445566778899',
+    payerName: 'Karim Chowdhury',
+    allocatedAmount: 8500,
+    reason: 'unauthorized_tin_use',
+    details: 'Unauthorized payment reported.',
+    status: 'Reported',
+    createdAt: '2026-11-28T10:00:00Z',
+  });
+  assert.equal(unsolicitedNotif.kind, 'unsolicited');
+  assert.equal(unsolicitedNotif.targetRoute, '/history?tab=received&ref=SOHO-2026-66201');
+  assert.match(unsolicitedNotif.titleEn, /URPT-2026-9001/);
+  const unsolicitedCardHtml = renderWithProviders(
+    <NotificationItemCard item={unsolicitedNotif} onMarkRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(unsolicitedCardHtml, /URPT-2026-9001/);
+  assert.match(unsolicitedCardHtml, /SOHO-2026-66201/);
 });

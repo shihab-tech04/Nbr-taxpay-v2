@@ -289,3 +289,49 @@ test('Gift Tax progressive modal (3 stages + separated Payment Channel), conditi
   assert.match(await renderGift(<CertificatePaper cert={cert} />), /certificate-gift-details/);
   assert.equal(INITIAL_TRANSACTIONS[1].category, 'gift_tax');
 });
+
+test('F-078: Gift Tax guest recovery restores within active walkInSessionId and isolates across accounts/rotations', async () => {
+  const { rotateWalkInSessionId } = await import('../../shared/accountSession');
+  const { writeGuestGiftRecovery } = await import('../../shared/guestSessionRecovery');
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const sessionMap = new Map<string, string>();
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+  };
+  try {
+    rotateWalkInSessionId();
+    writeGuestGiftRecovery('walkin', {
+      stage: 2, step: 'stages',
+      donor: { tin: '882349102384', name: 'Md. Rafiqul Islam', classification: 'Individual' },
+      donee: { tin: '992384102938', name: 'Mrs. Fatema Begum', classification: 'Individual', relationship: 'Mother', relationshipTag: 'Mother' },
+      donorTinInput: '', doneeTinInput: '', relationship: 'Mother', relationshipTag: 'Mother',
+      giftAmountInput: '350000', giftDate: '2026-10-15', description: 'Guest gift', remarks: '',
+      assessmentYear: '2026-2027', ayConfirmed: true, channelMode: '', paymentChannel: '',
+    });
+    const restored = resolveGiftTaxRouteSeed({
+      routeState: null, drafts: [], transactions: [], activeScope: 'walkin', isAuthenticated: false,
+    });
+    assert.equal(restored.stage, 2);
+    assert.equal(restored.giftAmountInput, '350000');
+    assert.equal(restored.donor?.tin, '882349102384');
+    const signedIn = resolveGiftTaxRouteSeed({
+      routeState: null, drafts: [], transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true,
+    });
+    assert.equal(signedIn.stage, 1);
+    assert.equal(signedIn.donor, null);
+    rotateWalkInSessionId();
+    const afterRotate = resolveGiftTaxRouteSeed({
+      routeState: null, drafts: [], transactions: [], activeScope: 'walkin', isAuthenticated: false,
+    });
+    assert.equal(afterRotate.stage, 1);
+    assert.equal(afterRotate.giftAmountInput, '');
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
+});

@@ -37,12 +37,14 @@ export function readScopedDomainData(
   const lists = Array.isArray(raw.beneficiaryLists) ? raw.beneficiaryLists : seed.beneficiaryLists;
   const notifications = Array.isArray(raw.notifications) ? raw.notifications : seed.notifications;
   const inquiries = Array.isArray(raw.unverifiedInquiries) ? raw.unverifiedInquiries : seed.unverifiedInquiries;
+  const unsolicitedReports = Array.isArray(raw.unsolicitedReports) ? raw.unsolicitedReports : seed.unsolicitedReports;
   if (scope !== 'walkin' || options.includeAllSessions) {
     return {
       ...seed,
       ...raw,
       beneficiaryLists: lists,
       unverifiedInquiries: inquiries,
+      unsolicitedReports: scope === 'walkin' ? [] : unsolicitedReports,
       notifications: scope === 'walkin' ? [] : notifications,
     };
   }
@@ -54,6 +56,7 @@ export function readScopedDomainData(
     drafts: [],
     beneficiaries: [],
     notifications: [],
+    unsolicitedReports: [],
     unverifiedInquiries: inquiries.filter(
       (inq) => !inq.walkInSessionId || inq.walkInSessionId === activeGuestSession
     ),

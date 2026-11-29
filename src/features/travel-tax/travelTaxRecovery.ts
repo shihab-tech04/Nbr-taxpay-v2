@@ -1,3 +1,4 @@
+import { getActiveWalkInSessionId } from '../../shared/accountSession';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
 import type { ConfirmedPassenger, TravelDetailsInput, TravelStage } from './travelTaxTypes';
 import type { PaymentTransaction } from '../../types/tax';
@@ -26,6 +27,7 @@ interface StoredTravelSnapshot {
   details: TravelDetailsInput;
   receiptMobile: string;
   completedTxRef?: string;
+  walkInSessionId?: string;
 }
 
 function getStorageKey(activeScope: string): string {
@@ -87,6 +89,7 @@ export function writeTravelRecovery(
     details: payload.details,
     receiptMobile: payload.receiptMobile,
     completedTxRef: payload.completedTxRef,
+    walkInSessionId: activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined,
   };
   try {
     store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot));
@@ -106,10 +109,14 @@ export function readTravelRecovery(
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredTravelSnapshot>;
     if (!parsed || typeof parsed !== 'object') return null;
+    if (activeScope === 'walkin' && parsed.walkInSessionId !== getActiveWalkInSessionId()) return null;
 
     if (typeof parsed.completedTxRef === 'string' && parsed.completedTxRef) {
       const matched = transactions.find(
-        (tx) => tx.transactionRef === parsed.completedTxRef && tx.category === 'travel_tax'
+        (tx) =>
+          tx.transactionRef === parsed.completedTxRef &&
+          tx.category === 'travel_tax' &&
+          (!tx.ownerScope || tx.ownerScope === activeScope)
       );
       if (matched) {
         return {

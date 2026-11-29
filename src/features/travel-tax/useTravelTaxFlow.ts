@@ -68,8 +68,6 @@ export function useTravelTaxFlow() {
     });
   }, [activeDraftId, activeScope, completedTx?.transactionRef, confirmedPassengers, details, receiptMobile, stage, step]);
 
-  useEffect(() => () => clearTravelRecovery(activeScope), [activeScope]);
-
   const breakdown = calculateTravelBreakdown(confirmedPassengers, details.travelDate);
   const detailsErrorsCurrent = validateTravelDetails(details, confirmedPassengers, getDhakaTodayYmd(), lang);
   const hasValidatedTotal = Boolean(completedTx || (breakdown.valid && (stage >= 2 || step !== 'stages') && Object.keys(detailsErrorsCurrent).length === 0));

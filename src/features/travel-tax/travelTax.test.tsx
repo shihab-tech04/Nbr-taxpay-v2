@@ -9,6 +9,7 @@ import { getTheme } from '../../design-system/theme';
 import { AppDateLocalizationProvider, getDhakaTodayYmd } from '../../design-system/dates';
 import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
+import { rotateWalkInSessionId } from '../../shared/accountSession';
 import { INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
 import { buildCertificatePdfLines, buildPaymentCertificateRecord, isTransactionReconciled } from '../../shared/certificateUtils';
@@ -434,6 +435,7 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   }));
   assert.equal(completedTx.status, 'Completed');
   assert.match(completedTx.challanNumber, /^NBR-CHL-/);
+  assert.equal(completedTx.items[0].passengerId, 'bp1');
   assert.equal(isTransactionReconciled(completedTx), true);
 
   for (const lang of ['en', 'bn'] as const) {
@@ -554,6 +556,13 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
     assert.equal(recoveredSuccess?.completedTx?.transactionRef, completedTx.transactionRef);
     clearTravelRecovery('acct_882349102384');
     assert.equal(readTravelRecovery('acct_882349102384', [completedTx]), null);
+
+    // Guest walkin recovery stays isolated per active walkInSessionId
+    rotateWalkInSessionId();
+    writeTravelRecovery('walkin', { stage: 2, passengers: batchPassengers, details: route, receiptMobile: '01712345678' });
+    assert.ok(readTravelRecovery('walkin', []));
+    rotateWalkInSessionId();
+    assert.equal(readTravelRecovery('walkin', []), null);
   } finally {
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;

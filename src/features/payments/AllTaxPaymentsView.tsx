@@ -5,6 +5,7 @@ import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
+import { useApp } from '../../shared/AppContext';
 import { getAllTaxCategorySpec } from './allTaxCatalogue';
 import { AllTaxCategoryStep } from './components/AllTaxCategoryStep';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
@@ -15,6 +16,11 @@ import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
 import { useAllTaxPaymentFlow } from './useAllTaxPaymentFlow';
 
 export const AllTaxPaymentsView: React.FC = () => {
+  const { activeScope } = useApp();
+  return <AllTaxFlowContent key={activeScope} />;
+};
+
+const AllTaxFlowContent: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
@@ -38,7 +44,7 @@ export const AllTaxPaymentsView: React.FC = () => {
   }));
 
   const stepLabel = flow.step === 'chooser' ? (isBn ? 'বিভাগ নির্বাচন' : 'Category Chooser') : `${isBn ? 'ধাপ' : 'Step'} ${flow.stepNumber} of 5`;
-  const isDirty = flow.step !== 'success' && (flow.items.length > 0 || Boolean(flow.amountInput || flow.remarks || (flow.liabilityMode === 'facilitation' && flow.selectedTaxpayers.length > 0)));
+  const isDirty = flow.step !== 'success' && (flow.items.length > 0 || Boolean(flow.amountInput || flow.remarks || flow.isForBeneficiary || flow.beneficiaryTin || (flow.liabilityMode === 'facilitation' && flow.selectedTaxpayers.length > 0)));
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">

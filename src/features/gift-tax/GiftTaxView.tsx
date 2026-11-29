@@ -7,6 +7,8 @@ import { PaymentCertificateDialog } from '../../components/certificates/PaymentC
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
+import { useApp } from '../../shared/AppContext';
+import { buildSuggestedTinList } from '../../shared/taxpayerDirectory';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
 import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
@@ -14,6 +16,11 @@ import { GiftTaxValuationStep } from './components/GiftTaxValuationStep';
 import { useGiftTaxFlow } from './useGiftTaxFlow';
 
 export const GiftTaxView: React.FC = () => {
+  const { activeScope } = useApp();
+  return <GiftTaxFlowContent key={activeScope} />;
+};
+
+const GiftTaxFlowContent: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
@@ -99,7 +106,7 @@ export const GiftTaxView: React.FC = () => {
             donorLookupResult={flow.donorLookupResult} doneeLookupResult={flow.doneeLookupResult}
             donorLookupError={flow.donorLookupError} doneeLookupError={flow.doneeLookupError}
             relationship={flow.relationship} relationshipTag={flow.relationshipTag} undoParty={flow.undoParty}
-            errors={flow.errors} isAuthenticated={flow.isAuthenticated}
+            errors={flow.errors} isAuthenticated={flow.isAuthenticated} suggestedTins={buildSuggestedTinList(flow.beneficiaries)}
             onChangeDonorTin={(v) => { flow.setDonorTinInput(v); flow.setDonorLookupResult(null); flow.setDonorLookupError(''); }}
             onChangeDoneeTin={(v) => { flow.setDoneeTinInput(v); flow.setDoneeLookupResult(null); flow.setDoneeLookupError(''); }}
             onSearchDonor={flow.handleSearchDonor} onSearchDonee={flow.handleSearchDonee}

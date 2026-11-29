@@ -4,6 +4,7 @@ import { Filter, FolderPlus, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
+import { MAX_BENEFICIARY_LISTS } from '../../../shared/domainMutations';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import { BeneficiaryListActionPanels } from './BeneficiaryListActionPanels';
 
@@ -41,6 +42,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
     })),
   ];
 
+  const listLimitReached = lists.length >= MAX_BENEFICIARY_LISTS;
   const clearPanelInputs = () => { setListNameInput(''); setTransferToListId(''); setErrorMsg(''); };
   const closeDialog = () => { setDialogOpen(false); setSubMode('select'); clearPanelInputs(); };
 
@@ -48,13 +50,21 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
     e.preventDefault();
     const clean = listNameInput.trim();
     if (!clean) { setErrorMsg(isBn ? 'তালিকার নাম লিখুন।' : 'List name is required.'); return; }
+    if (subMode === 'create' && listLimitReached) {
+      setErrorMsg(isBn ? `সর্বোচ্চ ${MAX_BENEFICIARY_LISTS}টি বেনিফিশিয়ারি তালিকা তৈরি করা যাবে।` : `Maximum of ${MAX_BENEFICIARY_LISTS} beneficiary lists allowed.`);
+      return;
+    }
     if (lists.some((l) => l.name.toLowerCase() === clean.toLowerCase() && (subMode === 'create' || l.id !== selectedListId))) {
       setErrorMsg(isBn ? 'এই নামে একটি তালিকা ইতিমধ্যে আছে।' : 'A list with this name already exists.');
       return;
     }
     if (subMode === 'create') {
       const created = onCreateList(clean);
-      if (created) onSelectList(created.id);
+      if (!created) {
+        setErrorMsg(isBn ? `সর্বোচ্চ ${MAX_BENEFICIARY_LISTS}টি তালিকা সীমা অতিক্রম করা যাবে না।` : `Unable to create list: maximum of ${MAX_BENEFICIARY_LISTS} lists allowed.`);
+        return;
+      }
+      onSelectList(created.id);
     } else if (subMode === 'rename' && activeList) {
       onRenameList(activeList.id, clean);
     }
@@ -76,7 +86,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
         )}
       </div>
 
-      <AppDialog open={dialogOpen} onClose={closeDialog} title={t('chooseBeneficiaryListTitle')} maxWidth="xs" id="choose-beneficiary-list-dialog">
+      <AppDialog open={dialogOpen} onClose={closeDialog} isDirty={subMode !== 'select' && Boolean(listNameInput.trim() || transferToListId)} title={t('chooseBeneficiaryListTitle')} maxWidth="xs" id="choose-beneficiary-list-dialog">
         <div className="space-y-4">
           <AppAutocomplete
             label={t('selectedListLabel')}
@@ -85,9 +95,13 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
             options={listOptions}
             onChange={(val) => { onSelectList(val || 'all'); setSubMode('select'); clearPanelInputs(); }}
           />
+          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400" data-testid="beneficiary-list-count-status">
+            <span>{isBn ? `তালিকা ব্যবহার: ${lists.length} / ${MAX_BENEFICIARY_LISTS}` : `Lists used: ${lists.length} / ${MAX_BENEFICIARY_LISTS}`}</span>
+            {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">{isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-            <AppButton actionType="secondary" surface="soft" size="small" previewRestricted startIcon={<FolderPlus size={14} />} onClick={() => { clearPanelInputs(); setSubMode('create'); }}>
+            <AppButton actionType="secondary" surface="soft" size="small" previewRestricted disabled={listLimitReached} startIcon={<FolderPlus size={14} />} onClick={() => { clearPanelInputs(); setSubMode('create'); }}>
               {t('createListAction')}
             </AppButton>
             {activeList && (

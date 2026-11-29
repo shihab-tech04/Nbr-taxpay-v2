@@ -1,6 +1,7 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { isValidYmd } from '../../design-system/forms';
+import { readGuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { GiftDetails, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
@@ -85,8 +86,9 @@ export function resolveGiftTaxRouteSeed(params: {
   isAuthenticated: boolean;
 }) {
   const emptySeed = (rejected: boolean) => ({
-    rejected, donor: null, donee: null, relationship: '' as const, relationshipTag: '',
-    giftAmountInput: '', giftDate: '', description: '', remarks: '', assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, needsAyConfirmation: false, stage: 1 as const,
+    rejected, donor: null, donee: null, donorTinInput: '', doneeTinInput: '', relationship: '' as const, relationshipTag: '',
+    giftAmountInput: '', giftDate: '', description: '', remarks: '', assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, needsAyConfirmation: false,
+    stage: 1 as const, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
   });
   const { routeState, draftIdParam, reuseRefParam, drafts, transactions, activeScope, isAuthenticated } = params;
   if (routeState?.reuseTx !== undefined) return emptySeed(true);
@@ -100,14 +102,32 @@ export function resolveGiftTaxRouteSeed(params: {
     const relTag = gd.relationshipTag ?? gd.donee?.relationshipTag ?? (rel && rel !== 'Others' ? rel : '');
     const draftAy = foundDraft.items[0]?.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR;
     return {
-      rejected: false, donor: gd.donor, donee: gd.donee, relationship: rel,
-      relationshipTag: relTag, giftAmountInput: gd.giftAmountInput, giftDate: gd.giftDate,
-      description: gd.description, remarks: gd.remarks ?? '', assessmentYear: draftAy, needsAyConfirmation: false, stage: (gd.stage ?? 1) as 1 | 2 | 3,
+      rejected: false, donor: gd.donor, donee: gd.donee, donorTinInput: gd.donor?.tin ?? '', doneeTinInput: gd.donee?.tin ?? '',
+      relationship: rel, relationshipTag: relTag, giftAmountInput: gd.giftAmountInput, giftDate: gd.giftDate,
+      description: gd.description, remarks: gd.remarks ?? '', assessmentYear: draftAy, needsAyConfirmation: false,
+      stage: (gd.stage ?? 1) as 1 | 2 | 3, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
     };
   }
 
   const ref = (routeState?.reuseTxRef || reuseRefParam || '').trim();
-  if (!ref) return emptySeed(false);
+  if (!ref) {
+    const guestRecovered = !isAuthenticated && activeScope === 'walkin' ? readGuestGiftRecovery(activeScope) : null;
+    if (guestRecovered) {
+      return {
+        rejected: false, donor: guestRecovered.donor, donee: guestRecovered.donee,
+        donorTinInput: guestRecovered.donorTinInput, doneeTinInput: guestRecovered.doneeTinInput,
+        relationship: (guestRecovered.relationship || '') as GiftRelationship | '',
+        relationshipTag: guestRecovered.relationshipTag, giftAmountInput: guestRecovered.giftAmountInput,
+        giftDate: guestRecovered.giftDate, description: guestRecovered.description, remarks: guestRecovered.remarks,
+        assessmentYear: guestRecovered.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
+        needsAyConfirmation: !guestRecovered.ayConfirmed && (guestRecovered.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR) !== CURRENT_GIFT_ASSESSMENT_YEAR,
+        stage: guestRecovered.stage, step: guestRecovered.step,
+        channelMode: (guestRecovered.channelMode || '') as '' | PaymentChannelMode,
+        paymentChannel: (guestRecovered.paymentChannel || '') as '' | ActivePaymentChannel,
+      };
+    }
+    return emptySeed(false);
+  }
   const tx = transactions.find((t) => (t.transactionRef === ref || t.id === ref) && t.category === 'gift_tax' && (!t.ownerScope || t.ownerScope === activeScope)) ?? null;
   if (!tx || tx.status !== 'Completed') return emptySeed(true);
   const gd = tx.giftDetails;
@@ -124,6 +144,7 @@ export function resolveGiftTaxRouteSeed(params: {
           ...(rel ? { relationship: rel, relationshipTag: relTag } : {}),
         }
       : null,
+    donorTinInput: gd?.donorTin ?? tx.taxpayerTin, doneeTinInput: gd?.doneeTin ?? tx.beneficiaryTin ?? '',
     relationship: rel,
     relationshipTag: relTag,
     giftAmountInput: gd ? String(gd.giftValue) : '',
@@ -132,6 +153,6 @@ export function resolveGiftTaxRouteSeed(params: {
     remarks: gd?.remarks ?? '',
     assessmentYear: txAy,
     needsAyConfirmation: txAy !== CURRENT_GIFT_ASSESSMENT_YEAR,
-    stage: 1 as const,
+    stage: 1 as const, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
   };
 }

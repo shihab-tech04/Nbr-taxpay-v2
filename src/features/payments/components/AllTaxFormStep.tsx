@@ -98,7 +98,7 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
           label={isBn ? 'খাতের জন্য করদাতা' : 'Taxpayer for this Line Item'}
           value={props.selectedTaxpayerTin ?? props.activeTaxpayers[0].tin}
           onChange={(e) => props.onChangeSelectedTaxpayerTin!(e.target.value)}
-          options={props.activeTaxpayers.map((tp) => ({ value: tp.tin, label: `${tp.name} (TIN: ${tp.tin})` }))}
+          options={props.activeTaxpayers.map((tp) => ({ value: tp.tin, label: `${tp.name} (${tp.tin})` }))}
         />
       ) : (
         <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-3">
@@ -114,7 +114,8 @@ export const AllTaxFormStep: React.FC<AllTaxFormStepProps> = (props) => {
                 { value: '', label: t('selectBeneficiaryOption') },
                 ...props.beneficiaries.map((b) => {
                   const tag = formatBeneficiaryDisplayTag(b, t);
-                  return { value: b.tin, label: `${b.name.trim() || tag} (TIN: ${b.tin} - ${tag})` };
+                  const display = b.name.trim() ? `${b.name.trim()} · ${tag}` : tag;
+                  return { value: b.tin, label: `${display} (${b.tin})` };
                 }),
               ]}
             />

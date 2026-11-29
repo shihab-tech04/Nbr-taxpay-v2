@@ -20,6 +20,7 @@ interface GiftTaxPartiesStepProps {
   undoParty: RemovedPartyUndoState | null;
   errors: GiftFormErrors;
   isAuthenticated: boolean;
+  suggestedTins?: readonly string[];
   onChangeDonorTin: (val: string) => void;
   onChangeDoneeTin: (val: string) => void;
   onSearchDonor: () => void;
@@ -84,7 +85,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
             </div>
           </div>
         )}
-        <AppTinLookupField id="gift-donor-tin-lookup" label={t('giftDonorTin')} searchLabel={isBn ? 'দাতার টিআইএন খুঁজুন' : 'Search Donor TIN'} value={p.donorTinInput} onChange={p.onChangeDonorTin} onSearch={p.onSearchDonor} canSearch={p.donorTinInput.length === 12} suggestedTins={[...GIFT_SUGGESTED_TINS]} submitOnEnter error={Boolean(p.donorLookupError || p.errors.donor)} helperText={p.donorLookupError || p.errors.donor || t('tinHelperText')} inputTestId="gift-donor-tin-input" />
+        <AppTinLookupField id="gift-donor-tin-lookup" label={t('giftDonorTin')} searchLabel={isBn ? 'দাতার টিআইএন খুঁজুন' : 'Search Donor TIN'} value={p.donorTinInput} onChange={p.onChangeDonorTin} onSearch={p.onSearchDonor} canSearch={p.donorTinInput.length === 12} suggestedTins={[...(p.suggestedTins ?? GIFT_SUGGESTED_TINS)]} submitOnEnter error={Boolean(p.donorLookupError || p.errors.donor)} helperText={p.donorLookupError || p.errors.donor || t('tinHelperText')} inputTestId="gift-donor-tin-input" />
         {donorResultDisplay && (
           <AppTinResultCard testId="gift-donor-result-card" addButtonTestId="gift-add-donor-btn" name={donorResultDisplay.name} maskedTin={donorResultDisplay.maskedTin} classification={donorResultDisplay.classification} duplicateMessage={donorDupMsg} canAdd={!donorDupMsg} onAdd={p.onAddDonor} addLabel={isBn ? 'দাতা যোগ করুন' : 'Add Donor'} />
         )}
@@ -121,7 +122,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
             <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'অন্যান্য সম্পর্কের বিবরণ (১–৮০ অক্ষর)' : 'Custom Relationship / Tag (1–80 chars)'} value={p.relationshipTag} required error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || (isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)')} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} />
           )}
         </div>
-        <AppTinLookupField id="gift-donee-tin-lookup" label={t('giftDoneeTin')} searchLabel={isBn ? 'গ্রহীতার টিআইএন খুঁজুন' : 'Search Donee TIN'} value={p.doneeTinInput} onChange={p.onChangeDoneeTin} onSearch={p.onSearchDonee} canSearch={p.doneeTinInput.length === 12} suggestedTins={[...GIFT_SUGGESTED_TINS]} submitOnEnter error={Boolean(p.doneeLookupError || p.errors.donee)} helperText={p.doneeLookupError || p.errors.donee || t('tinHelperText')} inputTestId="gift-donee-tin-input" />
+        <AppTinLookupField id="gift-donee-tin-lookup" label={t('giftDoneeTin')} searchLabel={isBn ? 'গ্রহীতার টিআইএন খুঁজুন' : 'Search Donee TIN'} value={p.doneeTinInput} onChange={p.onChangeDoneeTin} onSearch={p.onSearchDonee} canSearch={p.doneeTinInput.length === 12} suggestedTins={[...(p.suggestedTins ?? GIFT_SUGGESTED_TINS)]} submitOnEnter error={Boolean(p.doneeLookupError || p.errors.donee)} helperText={p.doneeLookupError || p.errors.donee || t('tinHelperText')} inputTestId="gift-donee-tin-input" />
         {doneeResultDisplay && (
           <AppTinResultCard testId="gift-donee-result-card" addButtonTestId="gift-add-donee-btn" name={doneeResultDisplay.name} maskedTin={doneeResultDisplay.maskedTin} classification={doneeResultDisplay.classification} duplicateMessage={doneeDupMsg} canAdd={!doneeDupMsg && relationshipValid} onAdd={p.onAddDonee} addLabel={isBn ? 'গ্রহীতা যোগ করুন' : 'Add Donee'} />
         )}

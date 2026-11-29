@@ -6,6 +6,7 @@ import type {
   PaymentDraft,
   PaymentTransaction,
   SupportTicket,
+  UnsolicitedPaymentReport,
   UnverifiedCorrectionInquiry,
 } from '../types/tax';
 import {
@@ -26,6 +27,7 @@ export interface ScopedDomainData {
   unverifiedInquiries: UnverifiedCorrectionInquiry[];
   supportTickets: SupportTicket[];
   notifications: AppNotification[];
+  unsolicitedReports: UnsolicitedPaymentReport[];
 }
 
 const USER1_NOTIFICATIONS: AppNotification[] = [
@@ -84,6 +86,7 @@ const SECONDARY_SEED: ScopedDomainData = {
   corrections: [],
   unverifiedInquiries: [],
   supportTickets: [],
+  unsolicitedReports: [],
   notifications: [
     {
       id: 'notif-user2-tx201', ownerScope: 'acct_112233445566', kind: 'payment',
@@ -113,6 +116,7 @@ export const EMPTY_WALKIN_DATA: ScopedDomainData = {
   unverifiedInquiries: [],
   supportTickets: [],
   notifications: [],
+  unsolicitedReports: [],
 };
 
 const THIRD_PARTY_PAYER_SEED: ScopedDomainData = {
@@ -164,6 +168,7 @@ export function getSeedForScope(scope: string, isPreview = false): ScopedDomainD
       unverifiedInquiries: [],
       supportTickets: [...INITIAL_SUPPORT],
       notifications: [...USER1_NOTIFICATIONS],
+      unsolicitedReports: [],
     };
   }
   if (scope === 'acct_112233445566') {
@@ -176,6 +181,7 @@ export function getSeedForScope(scope: string, isPreview = false): ScopedDomainD
       unverifiedInquiries: [],
       supportTickets: [...SECONDARY_SEED.supportTickets],
       notifications: [...SECONDARY_SEED.notifications],
+      unsolicitedReports: [],
     };
   }
   if (scope === 'acct_445566778899') {

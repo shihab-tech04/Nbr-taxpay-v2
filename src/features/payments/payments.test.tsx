@@ -43,7 +43,9 @@ import {
   resolveAllTaxPayerAndRecipients, stripDraftItemFlags, validateAndBuildTaxItem,
   validateCombinedLineAddition, validateResumedOrReusedSeed,
 } from './allTaxLogic';
-import { lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
+import { buildSuggestedTinList, DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
+import { writeGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
+import { resolveInitialAllTaxState } from './allTaxFlowUtils';
 import { AppProvider } from '../../shared/AppContext';
 import { AllTaxPaymentsView } from './AllTaxPaymentsView';
 import { AllTaxCategoryStep } from './components/AllTaxCategoryStep';
@@ -132,7 +134,19 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   assert.equal(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500.50', assessmentYear: '2025-2026', remarks: 'Q1\nLine 2', taxpayerTin: '882349102384', ayConfirmed: true }).ok, true);
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '' }), { ok: false, reason: 'missing_taxpayer' });
   assert.equal(lookupTaxpayerDirectoryRecord('999988887777', INITIAL_BENEFICIARIES), null);
-  assert.equal(lookupTaxpayerDirectoryRecord('992384102938', INITIAL_BENEFICIARIES)?.name, 'Mrs. Fatema Begum');
+  const fatemaMatch = lookupTaxpayerDirectoryRecord('992384102938', INITIAL_BENEFICIARIES);
+  assert.equal(fatemaMatch?.name, 'Mrs. Fatema Begum');
+  assert.equal(fatemaMatch?.classification, 'Saved Beneficiary');
+  // F-136: 30 unique 12-digit directory profiles + saved beneficiaries ordered first without fabrication
+  assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
+  assert.equal(new Set(DIRECTORY_SUGGESTED_TINS).size, 30);
+  const orderedTins = buildSuggestedTinList([
+    { id: 'b-custom', name: 'Saved First', tin: '551122334455', relationship: 'Mother', createdAt: '2026-01-01' },
+    ...INITIAL_BENEFICIARIES,
+  ]);
+  assert.equal(orderedTins[0], '551122334455');
+  assert.equal(lookupTaxpayerDirectoryRecord('551122334455', [{ id: 'b-custom', name: 'Saved First', tin: '551122334455', relationship: 'Mother', createdAt: '2026-01-01' }])?.name, 'Saved First');
+  assert.equal(lookupTaxpayerDirectoryRecord('123456789012', INITIAL_BENEFICIARIES), null);
 
   // Payer and recipients stay cleanly separated for facilitation payments
   const separated = resolveAllTaxPayerAndRecipients({
@@ -334,6 +348,37 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
       assert.equal(okRes.transaction.claimedByTin, '882349102384');
     }
     assert.deepEqual(claimWalkInTransactionWithResult('SOHO-WK-TEST-1', '882349102384'), { ok: false, reason: 'duplicate_claim' });
+
+    // F-078: Guest All Tax session recovery restores active walk-in progress, isolates on session rotation & signed-in account switch
+    const walkInSess = rotateWalkInSessionId();
+    assert.ok(walkInSess);
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'form', selectedCategory: 'advance_tax', liabilityMode: 'facilitation',
+      selectedTaxpayers: [{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'one_time' }],
+      selectedTaxpayerTin: '992384102938', assessmentYear: '2026-2027', selectedHeadId: TAX_HEADS[1].id,
+      amountInput: '7500', remarks: 'Guest note', isForBeneficiary: false, beneficiaryTin: '',
+      items: [{ ...taxpayerBAdvanceForRecovery(), taxpayerTin: '992384102938', amount: 4200 }],
+      channelMode: '', paymentChannel: '',
+    });
+    const guestRestored = resolveInitialAllTaxState({
+      routeState: null, drafts: [], transactions: [], beneficiaries: [], activeScope: 'walkin',
+      isAuthenticated: false, userTin: '', userName: '', isBn: false,
+    });
+    assert.equal(guestRestored.initialStep, 'form');
+    assert.equal(guestRestored.initialAmountInput, '7500');
+    assert.equal(guestRestored.initialReconciled.validItems[0].amount, 4200);
+    const leakedToSignedIn = resolveInitialAllTaxState({
+      routeState: null, drafts: [], transactions: [], beneficiaries: INITIAL_BENEFICIARIES, activeScope: 'acct_882349102384',
+      isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', isBn: false,
+    });
+    assert.equal(leakedToSignedIn.initialStep, 'chooser');
+    assert.equal(leakedToSignedIn.initialAmountInput, '');
+    rotateWalkInSessionId();
+    const expiredSession = resolveInitialAllTaxState({
+      routeState: null, drafts: [], transactions: [], beneficiaries: [], activeScope: 'walkin',
+      isAuthenticated: false, userTin: '', userName: '', isBn: false,
+    });
+    assert.equal(expiredSession.initialStep, 'chooser');
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as unknown as { window?: unknown }).window;
@@ -342,6 +387,13 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
     }
   }
 });
+
+function taxpayerBAdvanceForRecovery(): PaymentLineItem {
+  return {
+    headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax', headNameBn: 'অগ্রিম আয়কর',
+    assessmentYear: '2026-2027', amount: 4200, taxpayerTin: '992384102938', category: 'advance_tax',
+  };
+}
 
 test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared channel/result/receipt components', () => {
   const initialPageHtml = renderPaymentsWithProviders(<AppProvider><MemoryRouter initialEntries={['/all-taxes']}><AllTaxPaymentsView /></MemoryRouter></AppProvider>);

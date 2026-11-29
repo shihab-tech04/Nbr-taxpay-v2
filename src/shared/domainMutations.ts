@@ -1,8 +1,31 @@
-import type { CorrectionRequest, PaymentDraft } from '../types/tax';
+import type { BeneficiaryList, CorrectionRequest, PaymentDraft } from '../types/tax';
 import { isTransactionCorrectionEligible } from './correctionLogic';
 import { buildCorrectionNotification, buildDraftNotification, prependScopedNotification } from './domainNotifications';
-import { createExperimentalCorrection, createExperimentalDraft } from './mockLedgerAdapter';
+import { createExperimentalBeneficiaryList, createExperimentalCorrection, createExperimentalDraft } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
+
+export const MAX_BENEFICIARY_LISTS = 5;
+
+export function createListInDomain(
+  curr: ScopedDomainData,
+  rawName: string
+): { next: ScopedDomainData; created: BeneficiaryList | null } {
+  const clean = rawName.trim();
+  if (!clean || curr.beneficiaryLists.length >= MAX_BENEFICIARY_LISTS) {
+    return { next: curr, created: null };
+  }
+  if (curr.beneficiaryLists.some((l) => l.name.trim().toLowerCase() === clean.toLowerCase())) {
+    return { next: curr, created: null };
+  }
+  const created = createExperimentalBeneficiaryList(clean);
+  return {
+    created,
+    next: {
+      ...curr,
+      beneficiaryLists: [...curr.beneficiaryLists, created],
+    },
+  };
+}
 
 export function deleteListFromDomain(
   curr: ScopedDomainData,

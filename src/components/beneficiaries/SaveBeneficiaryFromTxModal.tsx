@@ -69,6 +69,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
 
   const activeCandidate = candidates.find((c) => c.tin === selectedTin) ?? defaultCandidate;
   const activeTin = activeCandidate?.tin ?? '';
+  const isDirty = Boolean(relationship || relationshipNote.trim() || listId || phone.trim() || name.trim() !== (defaultCandidate?.name ?? '').trim());
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +88,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
 
   return (
     <AppDialog
-      open={open} onClose={onClose} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
+      open={open} onClose={onClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
       title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-teal-700 dark:text-teal-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
       subtitle={isBn ? `রেফারেন্স: ${transaction.transactionRef}` : `Source Ref: ${transaction.transactionRef}`}
       actions={

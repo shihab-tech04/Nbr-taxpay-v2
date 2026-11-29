@@ -1,5 +1,6 @@
 import type { BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot, GiftPartyRecord, YmdDateString, YmdDay, YmdMonth } from './giftTax';
-export type { BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot, GiftPartyRecord, YmdDateString, YmdDay, YmdMonth };
+import type { UnsolicitedPaymentReport, UnsolicitedReportReason, UnsolicitedReportStatus } from './unsolicitedReport';
+export type { BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot, GiftPartyRecord, UnsolicitedPaymentReport, UnsolicitedReportReason, UnsolicitedReportStatus, YmdDateString, YmdDay, YmdMonth };
 
 export type Language = 'en' | 'bn';
 
@@ -19,7 +20,6 @@ export interface BeneficiaryList {
   name: string;
   createdAt: string;
 }
-
 export interface Beneficiary {
   id: string;
   name: string;
@@ -35,7 +35,6 @@ export interface Beneficiary {
 export type TaxHeadCategory =
   | 'tax_with_return' | 'advance_tax' | 'assessed_demand' | 'penalty'
   | 'source_tax' | 'appellate_tribunal' | 'other_tax' | 'travel_tax' | 'gift_tax';
-
 export interface TaxHeadItem {
   id: string;
   code: string;
@@ -57,6 +56,7 @@ export interface PaymentLineItem {
   amount: number;
   taxpayerTin?: string;
   taxpayerName?: string;
+  passengerId?: string;
   circle?: string;
   category?: TaxHeadCategory;
   remarks?: string;
@@ -69,6 +69,7 @@ export interface TravelPassengerRecord {
   passportMasked: string;
   dob: string;
   nationality?: string;
+  taxpayerTin?: string;
   ageOnTravelDate: number;
   amount: number;
   confirmed: boolean;
@@ -123,7 +124,6 @@ export interface TravelDraftSnapshot {
   contactMobile?: string;
   stage?: 1 | 2 | 3;
 }
-
 export interface PaymentDraft {
   id: string;
   title: string;
@@ -180,11 +180,10 @@ export interface SupportTicket {
   status: 'Open' | 'Resolved';
   createdAt: string;
 }
-
 export interface AppNotification {
   id: string;
   ownerScope: string;
-  kind: 'payment' | 'recipient' | 'correction' | 'draft' | 'system';
+  kind: 'payment' | 'recipient' | 'correction' | 'unsolicited' | 'draft' | 'system';
   titleEn: string;
   titleBn: string;
   bodyEn: string;

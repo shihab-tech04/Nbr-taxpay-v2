@@ -5,7 +5,7 @@ import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppSelectField, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay, validateTin } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioCard, AppRadioGroup } from '../../../design-system/selection';
 import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, formatBeneficiaryDisplayTag, validateBeneficiaryInput, type BeneficiaryFormErrors } from '../../../shared/beneficiaryUtils';
-import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
+import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
 
 export interface SelectedTaxpayerEntry {
@@ -135,9 +135,11 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
             <AppCheckbox data-testid="facilitation-select-all-beneficiaries" checked={allBeneficiariesSelected} indeterminate={!allBeneficiariesSelected && someBeneficiariesSelected} onChange={(_, c) => handleToggleSelectAll(c)} label={isBn ? 'সব নির্বাচন করুন' : 'Select All'} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {beneficiaries.map((b) => (
-              <AppCheckbox key={b.id} checked={selectedTaxpayers.some((tp) => tp.tin === b.tin)} onChange={(_, checked) => handleToggleBeneficiary(b, checked)} label={`${b.name.trim() || formatBeneficiaryDisplayTag(b, t)} (${b.tin})`} />
-            ))}
+            {beneficiaries.map((b) => {
+              const tag = formatBeneficiaryDisplayTag(b, t);
+              const label = b.name.trim() ? `${b.name.trim()} · ${tag} (${b.tin})` : `${tag} (${b.tin})`;
+              return <AppCheckbox key={b.id} checked={selectedTaxpayers.some((tp) => tp.tin === b.tin)} onChange={(_, checked) => handleToggleBeneficiary(b, checked)} label={label} />;
+            })}
           </div>
         </div>
       )}
@@ -147,7 +149,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             {liabilityMode === 'own' ? (isBn ? 'একক করদাতার ১২-অঙ্কের টিআইএন যাচাই করুন' : 'Verify Single Taxpayer 12-Digit TIN') : (isBn ? '১২-অঙ্কের টিআইএন অনুসন্ধান করে করদাতা যোগ করুন' : 'Search & Add 12-Digit Taxpayer TIN')}
           </p>
-          <AppTinLookupField id="alltax-tin-lookup" label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'} value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setSaveErrors({}); }} onSearch={handleSearchTin} canSearch={manualTin.length === 12} suggestedTins={[...DIRECTORY_SUGGESTED_TINS]} submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input" />
+          <AppTinLookupField id="alltax-tin-lookup" label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'} value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setSaveErrors({}); }} onSearch={handleSearchTin} canSearch={manualTin.length === 12} suggestedTins={buildSuggestedTinList(beneficiaries)} submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input" />
           {resultDisplay && (
             <AppTinResultCard testId="alltax-tin-result-card" addButtonTestId="alltax-add-taxpayer-btn" name={resultDisplay.name} maskedTin={resultDisplay.maskedTin} classification={resultDisplay.classification} duplicateMessage={dupLookupMsg} canAdd={!dupLookupMsg} onAdd={handleConfirmLookupTaxpayer} addLabel={liabilityMode === 'own' ? (isBn ? 'করদাতা নির্ধারণ করুন' : 'Set Taxpayer') : (isBn ? 'করদাতা যোগ করুন' : 'Add Taxpayer')} />
           )}
@@ -171,7 +173,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
             {selectedTaxpayers.map((tp) => (
               <div key={tp.tin} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                <div><strong className="text-slate-900 dark:text-white">{tp.name}</strong><span className="ml-2 font-mono text-slate-500">TIN: {tp.tin}</span></div>
+                <div><strong className="text-slate-900 dark:text-white">{tp.name}</strong><span className="ml-2 font-mono text-slate-500">{tp.tin}</span></div>
                 {!(liabilityMode === 'own' && isAuthenticated && tp.tin === userTin) && (
                   <AppIconButton size="small" intent="destructive" aria-label={`Remove taxpayer ${tp.tin}`} onClick={() => onChangeSelectedTaxpayers(selectedTaxpayers.filter((x) => x.tin !== tp.tin))}><Trash2 size={14} /></AppIconButton>
                 )}

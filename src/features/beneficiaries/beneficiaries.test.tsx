@@ -10,7 +10,7 @@ import { AppDateLocalizationProvider } from '../../design-system/dates';
 import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
 import { INITIAL_BENEFICIARIES, INITIAL_BENEFICIARY_LISTS, INITIAL_TRANSACTIONS } from '../../shared/mockData';
-import { bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, deleteListFromDomain } from '../../shared/domainMutations';
+import { bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, MAX_BENEFICIARY_LISTS } from '../../shared/domainMutations';
 import { getSeedForScope } from '../../shared/scopedDomainSeeds';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import {
@@ -123,6 +123,19 @@ test('domainMutations support safe list deletion transfer, bulk move, and bulk d
   const deleted = bulkDeleteBeneficiariesInDomain(moved.next, [INITIAL_BENEFICIARIES[0].id, INITIAL_BENEFICIARIES[1].id]);
   assert.equal(deleted.removedCount, 2);
   assert.equal(deleted.next.beneficiaries.length, seed.beneficiaries.length - 2);
+
+  // F-134: enforce maximum of 5 beneficiary lists and duplicate name guard
+  assert.equal(MAX_BENEFICIARY_LISTS, 5);
+  const dupListRes = createListInDomain(seed, `  ${seed.beneficiaryLists[0].name.toUpperCase()} `);
+  assert.equal(dupListRes.created, null);
+  const l4 = createListInDomain(seed, 'Tax Advisors');
+  assert.ok(l4.created);
+  const l5 = createListInDomain(l4.next, 'Corporate Payees');
+  assert.ok(l5.created);
+  assert.equal(l5.next.beneficiaryLists.length, 5);
+  const l6Blocked = createListInDomain(l5.next, 'Sixth List Blocked');
+  assert.equal(l6Blocked.created, null);
+  assert.equal(l6Blocked.next.beneficiaryLists.length, 5);
 });
 
 test('getBeneficiaryTimelineEntries enforces ownerScope isolation, metadata, and item-level allocation sums', () => {
@@ -259,6 +272,12 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
     <BeneficiaryListManager lists={INITIAL_BENEFICIARY_LISTS} beneficiaries={INITIAL_BENEFICIARIES} selectedListId="all" onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}} onDeleteList={() => false} />
   );
   assert.match(listHtml, /Filter: All Lists \(3\)/);
+  const fullLists = Array.from({ length: MAX_BENEFICIARY_LISTS }, (_, idx) => ({ id: `bl-${idx}`, name: `List ${idx + 1}`, createdAt: '2026-01-01' }));
+  const cappedListHtml = renderWithProviders(
+    <BeneficiaryListManager lists={fullLists} beneficiaries={INITIAL_BENEFICIARIES} selectedListId="all" onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}} onDeleteList={() => false} />
+  );
+  assert.match(cappedListHtml, /Lists used: 5 \/ 5/);
+  assert.match(cappedListHtml, /Limit reached/);
 
   const bulkHtml = renderWithProviders(
     <BeneficiaryBulkBar selectedCount={2} lists={INITIAL_BENEFICIARY_LISTS} onClearSelection={() => {}} onConfirmMove={() => {}} onConfirmDelete={() => {}} />

@@ -5,6 +5,7 @@ import {
   PaymentDraft,
   PaymentTransaction,
   SupportTicket,
+  UnsolicitedPaymentReport,
   UnverifiedCorrectionInquiry,
 } from '../types/tax';
 import { isValidYmd } from '../design-system/dates/dateUtils';
@@ -111,5 +112,17 @@ export function createExperimentalSupportTicket(
     id: `sup-${Date.now()}`,
     status: 'Open',
     createdAt: new Date().toISOString().split('T')[0],
+  };
+}
+
+export function createExperimentalUnsolicitedReport(
+  data: Omit<UnsolicitedPaymentReport, 'id' | 'ticketNumber' | 'createdAt' | 'status'>
+): UnsolicitedPaymentReport {
+  return {
+    ...data,
+    id: `uns-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    ticketNumber: `UNS-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+    status: 'Reported',
+    createdAt: new Date().toISOString(),
   };
 }
