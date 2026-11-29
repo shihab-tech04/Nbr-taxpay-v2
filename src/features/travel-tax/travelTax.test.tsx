@@ -542,21 +542,21 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
     const rawStored = sessionMap.get('sohojkor_travel_recovery_acct_882349102384') ?? '';
     assert.doesNotMatch(rawStored, /TEST123456|US991122/);
     assert.match(rawStored, /••••3456/);
-    const recoveredStage = readTravelRecovery('acct_882349102384', [completedTx]);
+    const recoveredStage = readTravelRecovery('acct_882349102384');
     assert.ok(recoveredStage);
     assert.equal(recoveredStage?.passengers.length, 3);
     assert.equal(recoveredStage?.passengers.every((p) => p.needsRevalidation), true);
-    assert.equal(readTravelRecovery('acct_112233445566', [completedTx]), null);
+    assert.equal(readTravelRecovery('acct_112233445566'), null);
 
     clearTravelRecovery('acct_882349102384');
-    assert.equal(readTravelRecovery('acct_882349102384', [completedTx]), null);
+    assert.equal(readTravelRecovery('acct_882349102384'), null);
 
     // Guest walkin recovery stays isolated per active walkInSessionId
     rotateWalkInSessionId();
     writeTravelRecovery('walkin', { stage: 2, passengers: batchPassengers, details: route, receiptMobile: '01712345678' });
-    assert.ok(readTravelRecovery('walkin', []));
+    assert.ok(readTravelRecovery('walkin'));
     rotateWalkInSessionId();
-    assert.equal(readTravelRecovery('walkin', []), null);
+    assert.equal(readTravelRecovery('walkin'), null);
   } finally {
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;

@@ -36,12 +36,9 @@ export interface DomainStateContextValue {
   unsolicitedReports: UnsolicitedPaymentReport[];
   reportUnsolicitedPayment: (input: {
     originalTransactionRef: string;
-    payerTin: string;
-    payerName: string;
-    allocatedAmount: number;
     reason: UnsolicitedReportReason;
     details: string;
-  }) => { ok: true; report: UnsolicitedPaymentReport } | { ok: false; error: string };
+  }) => UnsolicitedPaymentReport | null;
   unverifiedInquiries: UnverifiedCorrectionInquiry[];
   addUnverifiedInquiry: (inq: Omit<UnverifiedCorrectionInquiry, 'id' | 'ticketNumber' | 'createdAt' | 'status' | 'ownerScope'>) => UnverifiedCorrectionInquiry | null;
   supportTickets: SupportTicket[];

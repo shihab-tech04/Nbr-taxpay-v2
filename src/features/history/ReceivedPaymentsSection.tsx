@@ -9,7 +9,7 @@ import { UnsolicitedReportDialog } from '../../components/history/UnsolicitedRep
 import { useOptionalDomainState } from '../../shared/DomainStateContext';
 import { getReceivedPaymentsForTin, type ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { findActiveReportForRef, getUnsolicitedReasonLabel, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
-import type { PaymentTransaction } from '../../types/tax';
+import type { PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
 
 interface ReceivedPaymentsSectionProps {
   isAuthenticated: boolean;
@@ -18,12 +18,14 @@ interface ReceivedPaymentsSectionProps {
   searchQuery: string;
   dateRange: DateRangeFilterValue;
   filteredEntries?: readonly ReceivedPaymentEntry[];
+  unsolicitedReports?: readonly UnsolicitedPaymentReport[];
   onViewReceipt: (tx: PaymentTransaction) => void;
   onViewCertificate: (tx: PaymentTransaction) => void;
+  onReportUnsolicited?: (entry: ReceivedPaymentEntry) => void;
 }
 
 export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = ({
-  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, onViewReceipt, onViewCertificate,
+  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, unsolicitedReports, onViewReceipt, onViewCertificate, onReportUnsolicited,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -31,7 +33,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
   const [reportTarget, setReportTarget] = useState<ReceivedPaymentEntry | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const scope = domainState?.activeScope ?? (isAuthenticated && userTin ? `acct_${userTin}` : 'walkin');
-  const reports = domainState?.unsolicitedReports ?? [];
+  const reports = domainState?.unsolicitedReports ?? unsolicitedReports ?? [];
 
   const fallbackFiltered = useMemo(() => {
     if (filteredEntries) return [...filteredEntries];
@@ -73,8 +75,8 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
           <div className="inline-flex flex-wrap gap-1.5 justify-end">
             <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
             <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
-            {domainState && (
-              <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid={`report-unsolicited-${e.originalTransactionRef}`} startIcon={<ShieldAlert size={13} />} onClick={() => setReportTarget(e)}>
+            {(domainState || onReportUnsolicited) && (
+              <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid={`report-unsolicited-${e.originalTransactionRef}`} startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>
                 {activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
               </AppButton>
             )}
@@ -122,7 +124,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
                   <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
-                  {domainState && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<ShieldAlert size={13} />} onClick={() => setReportTarget(e)}>{activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}</AppButton>}
+                  {(domainState || onReportUnsolicited) && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>{activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}</AppButton>}
                 </div>
               </div>
             );

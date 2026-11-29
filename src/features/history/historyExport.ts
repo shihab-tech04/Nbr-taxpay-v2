@@ -1,8 +1,9 @@
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
+import { formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey } from '../../shared/beneficiaryUtils';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
-import type { PaymentTransaction } from '../../types/tax';
-import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary, matchesHistorySearch } from './historyLogic';
+import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import { collectReceivedTagEntries, collectTxBeneficiaryTins, collectTxTagEntries, collectTxTaxHeadCodes, formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary, matchesHistorySearch } from './historyLogic';
 
 export interface HistoryFilterState {
   search: string;
@@ -10,62 +11,42 @@ export interface HistoryFilterState {
   taxHead: string;
   assessmentYear: string;
   beneficiaryTin: string;
+  relationshipTag: string;
   status: string;
 }
 
 export const INITIAL_HISTORY_FILTERS: HistoryFilterState = {
-  search: '',
-  dateRange: { from: '', to: '' },
-  taxHead: 'all',
-  assessmentYear: 'all',
-  beneficiaryTin: 'all',
-  status: 'all',
+  search: '', dateRange: { from: '', to: '' }, taxHead: 'all', assessmentYear: 'all', beneficiaryTin: 'all', relationshipTag: 'all', status: 'all',
 };
 
 export function hasActiveHistoryFilters(filters: HistoryFilterState): boolean {
   return Boolean(
-    filters.search.trim() ||
-    filters.dateRange.from ||
-    filters.dateRange.to ||
-    filters.taxHead !== 'all' ||
-    filters.assessmentYear !== 'all' ||
-    filters.beneficiaryTin !== 'all' ||
-    filters.status !== 'all'
+    filters.search.trim() || filters.dateRange.from || filters.dateRange.to || filters.taxHead !== 'all' ||
+    filters.assessmentYear !== 'all' || filters.beneficiaryTin !== 'all' || filters.relationshipTag !== 'all' || filters.status !== 'all'
   );
-}
-
-export function collectTxTaxHeadCodes(tx: PaymentTransaction): string[] {
-  return Array.from(new Set(tx.items.map((i) => i.headCode).filter(Boolean)));
-}
-
-export function collectTxBeneficiaryTins(tx: PaymentTransaction): string[] {
-  const tins = new Set<string>();
-  if (tx.beneficiaryTin?.trim()) tins.add(tx.beneficiaryTin.trim());
-  if (tx.giftDetails?.throughTin?.trim()) tins.add(tx.giftDetails.throughTin.trim());
-  for (const item of tx.items) {
-    const tin = item.taxpayerTin?.trim();
-    if (tin && tin !== tx.taxpayerTin.trim()) tins.add(tin);
-  }
-  return [...tins];
 }
 
 export function buildHistoryFilterOptions(
   transactions: readonly PaymentTransaction[],
   receivedEntries: readonly ReceivedPaymentEntry[],
-  isBn: boolean
+  isBn: boolean,
+  beneficiaries: readonly Beneficiary[] = [],
+  t: (key: string) => string = (k) => k
 ) {
   const headMap = new Map<string, string>();
   const aySet = new Set<string>();
   const benMap = new Map<string, string>();
+  const tagMap = new Map<string, string>();
 
+  for (const b of beneficiaries) {
+    tagMap.set(resolveBeneficiaryTagKey(b), formatBeneficiaryDisplayTag(b, t));
+  }
   for (const tx of transactions) {
     for (const item of tx.items) {
       if (item.headCode) headMap.set(item.headCode, `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`);
       if (item.assessmentYear) aySet.add(item.assessmentYear);
       const itemTin = item.taxpayerTin?.trim();
-      if (itemTin && itemTin !== tx.taxpayerTin.trim()) {
-        benMap.set(itemTin, `${item.taxpayerName?.trim() || itemTin} (${itemTin})`);
-      }
+      if (itemTin && itemTin !== tx.taxpayerTin.trim()) benMap.set(itemTin, `${item.taxpayerName?.trim() || itemTin} (${itemTin})`);
     }
     if (tx.beneficiaryTin?.trim()) {
       const bt = tx.beneficiaryTin.trim();
@@ -75,26 +56,28 @@ export function buildHistoryFilterOptions(
       const gt = tx.giftDetails.throughTin.trim();
       benMap.set(gt, `${tx.giftDetails.throughName || gt} (${gt})`);
     }
+    collectTxTagEntries(tx, beneficiaries, t).forEach((tag) => { if (!tagMap.has(tag.key)) tagMap.set(tag.key, tag.label); });
   }
   for (const entry of receivedEntries) {
     entry.assessmentYears.forEach((ay) => aySet.add(ay));
-    entry.redactedTransaction.items.forEach((it) => {
-      if (it.headCode) headMap.set(it.headCode, `[${it.headCode}] ${isBn ? it.headNameBn : it.headNameEn}`);
-    });
+    entry.redactedTransaction.items.forEach((it) => { if (it.headCode) headMap.set(it.headCode, `[${it.headCode}] ${isBn ? it.headNameBn : it.headNameEn}`); });
     if (entry.payerTin) benMap.set(entry.payerTin, `${entry.payerName} (${entry.payerTin})`);
+    collectReceivedTagEntries(entry, beneficiaries, t).forEach((tag) => { if (!tagMap.has(tag.key)) tagMap.set(tag.key, tag.label); });
   }
 
   return {
     taxHeads: Array.from(headMap.entries()).map(([value, label]) => ({ value, label })),
     assessmentYears: Array.from(aySet).sort((a, b) => b.localeCompare(a)).map((ay) => ({ value: ay, label: ay })),
     beneficiaries: Array.from(benMap.entries()).map(([value, label]) => ({ value, label })),
+    relationshipTags: Array.from(tagMap.entries()).map(([value, label]) => ({ value, label })),
   };
 }
 
 export function filterHistoryTransactions(
   transactions: readonly PaymentTransaction[],
   filters: HistoryFilterState,
-  isBn: boolean
+  isBn: boolean,
+  beneficiaries: readonly Beneficiary[] = []
 ): PaymentTransaction[] {
   return transactions.filter((tx) => {
     if (!matchesHistorySearch(tx, filters.search, isBn)) return false;
@@ -110,6 +93,7 @@ export function filterHistoryTransactions(
         return false;
       }
     }
+    if (filters.relationshipTag !== 'all' && !collectTxTagEntries(tx, beneficiaries).some((tag) => tag.key === filters.relationshipTag)) return false;
     return true;
   });
 }
@@ -117,7 +101,8 @@ export function filterHistoryTransactions(
 export function filterReceivedEntries(
   entries: readonly ReceivedPaymentEntry[],
   filters: HistoryFilterState,
-  isBn: boolean
+  isBn: boolean,
+  beneficiaries: readonly Beneficiary[] = []
 ): ReceivedPaymentEntry[] {
   const q = filters.search.trim().toLowerCase();
   return entries.filter((entry) => {
@@ -126,14 +111,11 @@ export function filterReceivedEntries(
     if (filters.taxHead !== 'all' && !entry.redactedTransaction.items.some((i) => i.headCode === filters.taxHead)) return false;
     if (filters.assessmentYear !== 'all' && !entry.assessmentYears.includes(filters.assessmentYear)) return false;
     if (filters.beneficiaryTin !== 'all' && filters.beneficiaryTin !== '__self__' && entry.payerTin !== filters.beneficiaryTin) return false;
+    if (filters.relationshipTag !== 'all' && !collectReceivedTagEntries(entry, beneficiaries).some((tag) => tag.key === filters.relationshipTag)) return false;
     if (!q) return true;
     return [
-      entry.originalTransactionRef,
-      entry.challanNumber,
-      entry.payerName,
-      entry.payerTin,
-      isBn ? entry.headSummaryBn : entry.headSummaryEn,
-      entry.assessmentYears.join(', '),
+      entry.originalTransactionRef, entry.challanNumber, entry.payerName, entry.payerTin,
+      isBn ? entry.headSummaryBn : entry.headSummaryEn, entry.assessmentYears.join(', '),
     ].some((s) => s.toLowerCase().includes(q));
   });
 }

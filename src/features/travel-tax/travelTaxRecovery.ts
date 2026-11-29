@@ -1,16 +1,14 @@
 import { getActiveWalkInSessionId } from '../../shared/accountSession';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
 import type { ConfirmedPassenger, TravelDetailsInput, TravelStage } from './travelTaxTypes';
-import type { PaymentTransaction } from '../../types/tax';
 
 export interface TravelRecoveryState {
   activeDraftId?: string;
   stage: TravelStage;
-  step: 'stages' | 'success';
+  step: 'stages';
   passengers: ConfirmedPassenger[];
   details: TravelDetailsInput;
   receiptMobile: string;
-  completedTx: PaymentTransaction | null;
 }
 
 interface StoredTravelSnapshot {
@@ -26,7 +24,6 @@ interface StoredTravelSnapshot {
   }>;
   details: TravelDetailsInput;
   receiptMobile: string;
-  completedTxRef?: string;
   walkInSessionId?: string;
 }
 
@@ -61,13 +58,11 @@ export function writeTravelRecovery(
     passengers: readonly ConfirmedPassenger[];
     details: TravelDetailsInput;
     receiptMobile: string;
-    completedTxRef?: string;
   }
 ): void {
   const store = getSessionStorageSafe();
   if (!store) return;
   const hasAnyData =
-    Boolean(payload.completedTxRef) ||
     Boolean(payload.activeDraftId) ||
     payload.passengers.length > 0 ||
     Boolean(payload.details.departurePort || payload.details.destination || payload.details.travelDate || payload.receiptMobile.trim());
@@ -88,7 +83,6 @@ export function writeTravelRecovery(
     })),
     details: payload.details,
     receiptMobile: payload.receiptMobile,
-    completedTxRef: payload.completedTxRef,
     walkInSessionId: activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined,
   };
   try {
@@ -98,10 +92,7 @@ export function writeTravelRecovery(
   }
 }
 
-export function readTravelRecovery(
-  activeScope: string,
-  _transactions: readonly PaymentTransaction[]
-): TravelRecoveryState | null {
+export function readTravelRecovery(activeScope: string): TravelRecoveryState | null {
   const store = getSessionStorageSafe();
   if (!store) return null;
   try {
@@ -139,7 +130,6 @@ export function readTravelRecovery(
         travelDate: parsed.details?.travelDate ?? '',
       },
       receiptMobile: typeof parsed.receiptMobile === 'string' ? parsed.receiptMobile : '',
-      completedTx: null,
     };
   } catch {
     return null;

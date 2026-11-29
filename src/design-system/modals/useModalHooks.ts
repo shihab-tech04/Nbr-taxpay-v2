@@ -26,10 +26,13 @@ export function useDirtyCloseGuard(
   options: { disableBackdropClick?: boolean; disableEscapeKeyDown?: boolean } = {}
 ) {
   const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const previousInsideFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) {
       setShowDiscardPrompt(false);
+      previousInsideFocusRef.current = null;
     }
   }, [open]);
 
@@ -37,6 +40,9 @@ export function useDirtyCloseGuard(
     if (reason === 'backdropClick' && options.disableBackdropClick) return;
     if (reason === 'escapeKeyDown' && options.disableEscapeKeyDown) return;
     if (isDirty) {
+      const active = document.activeElement;
+      previousInsideFocusRef.current =
+        active instanceof HTMLElement && containerRef.current?.contains(active) ? active : null;
       setShowDiscardPrompt(true);
       return;
     }
@@ -46,15 +52,27 @@ export function useDirtyCloseGuard(
 
   const confirmDiscard = () => {
     setShowDiscardPrompt(false);
+    previousInsideFocusRef.current = null;
     onClose();
   };
 
-  const cancelDiscard = () => {
+  const cancelDiscard = (restoreFocus = true) => {
     setShowDiscardPrompt(false);
+    const target = previousInsideFocusRef.current;
+    previousInsideFocusRef.current = null;
+    if (!restoreFocus) return;
+    window.requestAnimationFrame(() => {
+      if (target && target.isConnected && containerRef.current?.contains(target)) {
+        target.focus({ preventScroll: true });
+      } else {
+        containerRef.current?.focus({ preventScroll: true });
+      }
+    });
   };
 
   return {
     showDiscardPrompt: open && showDiscardPrompt,
+    containerRef,
     requestClose,
     confirmDiscard,
     cancelDiscard,

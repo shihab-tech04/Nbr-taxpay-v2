@@ -54,9 +54,9 @@ export const HistoryView: React.FC = () => {
 
   const effectiveTab: 'mine' | 'received' = tabParam === 'received' ? 'received' : historyTab;
   const activeFilters = useMemo<HistoryFilterState>(() => ({ ...filters, search: filters.search.trim() || linkedRef }), [filters, linkedRef]);
-  const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn), [isBn, receivedEntries, transactions]);
-  const filtered = useMemo(() => filterHistoryTransactions(transactions, activeFilters, isBn), [activeFilters, isBn, transactions]);
-  const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn), [activeFilters, isBn, receivedEntries]);
+  const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t), [beneficiaries, isBn, receivedEntries, t, transactions]);
+  const filtered = useMemo(() => filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, transactions]);
+  const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, receivedEntries]);
 
   const handleExplicitClaim = () => {
     if (!pendingWalkInTx || !user.tin) return;
@@ -125,7 +125,7 @@ export const HistoryView: React.FC = () => {
             {effectiveTab === 'received' ? <AppButton actionType="primary" size="small" data-testid="history-tab-received" onClick={() => switchTab('received')}>{isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`}</AppButton> : <AppButton actionType="secondary" surface="outlined" size="small" data-testid="history-tab-received" onClick={() => switchTab('received')}>{isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`}</AppButton>}
           </div>
         </div>
-        <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} filteredCount={effectiveTab === 'received' ? filteredReceived.length : filtered.length} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => setFilters(INITIAL_HISTORY_FILTERS)} onExportCsv={handleExportCsv} />
+        <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={effectiveTab === 'received' ? filteredReceived.length : filtered.length} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => setFilters(INITIAL_HISTORY_FILTERS)} onExportCsv={handleExportCsv} />
         {effectiveTab === 'mine' ? (
           <HistoryActivityTable columns={columns} pagedData={pagedData} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} activeScope={activeScope} isAuthenticated={isAuthenticated} payerTin={user.tin} beneficiaries={beneficiaries} onViewReceipt={(tx) => setReceiptState({ tx })} onViewCertificate={setCertTx} onPayAgain={handlePayAgain} onSavePayee={setSavePayeeTx} onApplyCorrection={setCorrectionTx} />
         ) : (

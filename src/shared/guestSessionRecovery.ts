@@ -46,7 +46,7 @@ export interface GuestAllTaxRecovery {
 export interface GuestGiftPartyRecord {
   tin: string;
   name: string;
-  classification: string;
+  classification?: string;
   relationship?: Beneficiary['relationship'];
   relationshipTag?: string;
 }

@@ -323,6 +323,59 @@ test('F-074: Full filtered history export exports all matching rows beyond page 
   assert.doesNotMatch(recCsv, /Tasnim|Farhana/);
 });
 
+test('F-065: History filters support tax head, AY, beneficiary, relationship/tag (standard & custom), status, date range, and search', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildHistoryFilterOptions, filterHistoryTransactions, filterReceivedEntries } = await import('./historyExport');
+  const customBen = { id: 'b-advisor', name: '', tin: '556677889900', relationship: 'Others' as const, relationshipNote: 'Tax Advisor', createdAt: '2026-01-01' };
+  const allBens = [...INITIAL_BENEFICIARIES, customBen];
+  const advisorGiftTx = {
+    ...INITIAL_TRANSACTIONS[1],
+    id: 'tx-f065-adv',
+    transactionRef: 'SOHO-F065-ADV',
+    createdAt: '2026-08-15T10:00:00Z',
+    beneficiaryTin: '556677889900',
+    beneficiaryName: 'Farhana Rahman',
+    giftDetails: {
+      ...INITIAL_TRANSACTIONS[1].giftDetails!,
+      doneeTin: '556677889900',
+      doneeName: 'Farhana Rahman',
+      throughTin: '556677889900',
+      throughName: 'Farhana Rahman',
+      relationship: 'Others' as const,
+      relationshipTag: 'Tax Advisor',
+    },
+    items: [{ ...INITIAL_TRANSACTIONS[1].items[0], taxpayerTin: '556677889900', taxpayerName: 'Farhana Rahman', assessmentYear: '2026-2027' }],
+  };
+  const dataset = [...INITIAL_TRANSACTIONS, advisorGiftTx];
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+
+  const opts = buildHistoryFilterOptions(dataset, recEntries, false, allBens);
+  assert.ok(opts.taxHeads.some((o) => o.value === '0111'));
+  assert.ok(opts.assessmentYears.some((o) => o.value === '2026-2027'));
+  assert.ok(opts.beneficiaries.some((o) => o.value === '992384102938'));
+  assert.ok(opts.relationshipTags.some((o) => o.value === 'rel:Mother'));
+  assert.ok(opts.relationshipTags.some((o) => o.value === 'custom:Tax Advisor'));
+
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, taxHead: '0130' }, false, allBens).length, 2);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, assessmentYear: '2026-2027' }, false, allBens).length, 1);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '992384102938' }, false, allBens).length, 1);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, relationshipTag: 'rel:Mother' }, false, allBens).length, 1);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, relationshipTag: 'custom:Tax Advisor' }, false, allBens).length, 1);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, dateRange: { from: '2026-08-01', to: '2026-08-31' } }, false, allBens).length, 1);
+  assert.equal(filterHistoryTransactions(dataset, { ...INITIAL_HISTORY_FILTERS, search: 'Tax Advisor' }, false, allBens).length, 1);
+  assert.equal(filterReceivedEntries(recEntries, { ...INITIAL_HISTORY_FILTERS, relationshipTag: 'rel:Friends' }, false, allBens).length, 0);
+
+  const barHtml = renderHistory(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/history']}>
+        <HistoryView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(barHtml, /history-filters-bar/);
+  assert.match(barHtml, /history-filter-tag/);
+});
+
 test('F-094: Unsolicited payment reporting validates, prevents active duplicates, emits notification, and renders UI follow-up', async () => {
   const { appendUnsolicitedReportSafely, validateUnsolicitedReportForm } = await import('../../shared/unsolicitedReportsLogic');
   const { UnsolicitedReportDialog } = await import('../../components/history/UnsolicitedReportDialog');

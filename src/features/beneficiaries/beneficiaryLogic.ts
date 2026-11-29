@@ -1,4 +1,4 @@
-import { formatBeneficiaryDisplayTag, resolveRecipientAllocation } from '../../shared/beneficiaryUtils';
+import { formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey, resolveRecipientAllocation } from '../../shared/beneficiaryUtils';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 
 export {
@@ -6,6 +6,7 @@ export {
   RELATIONSHIP_I18N,
   formatBeneficiaryDisplayName,
   formatBeneficiaryDisplayTag,
+  resolveBeneficiaryTagKey,
   validateBeneficiaryInput,
   type BeneficiaryFormErrors,
   type BeneficiaryInputPayload,
@@ -28,15 +29,6 @@ export interface BeneficiaryTimelineEntry {
   assessmentYears: string[];
   tagKey: string;
   tagLabel: string;
-}
-
-export function resolveBeneficiaryTagKey(
-  b: Pick<Beneficiary, 'relationship' | 'relationshipNote'>
-): string {
-  if (b.relationship === 'Others' && b.relationshipNote?.trim()) {
-    return `custom:${b.relationshipNote.trim()}`;
-  }
-  return `rel:${b.relationship}`;
 }
 
 export function getBeneficiaryTimelineEntries(

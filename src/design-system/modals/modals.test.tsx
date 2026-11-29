@@ -121,4 +121,14 @@ test('DirtyCloseBanner renders Save Draft / Discard / Cancel for signed-in flows
   assert.doesNotMatch(guestDefaultHtml, /Save Draft/);
   assert.match(guestDefaultHtml, /Discard/);
   assert.match(guestDefaultHtml, /Cancel/);
+
+  await i18n.changeLanguage('bn');
+  const bnSignedInHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <DirtyCloseBanner onSaveDraft={() => {}} onConfirmDiscard={() => {}} onCancelDiscard={() => {}} />
+    </I18nextProvider>
+  );
+  assert.match(bnSignedInHtml, /খসড়া সংরক্ষণ/);
+  assert.match(bnSignedInHtml, /বাতিল করে বন্ধ করুন/);
+  assert.match(bnSignedInHtml, /বাতিল/);
 });

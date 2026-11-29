@@ -28,9 +28,9 @@ export function useTravelTaxFlow() {
 
   const [initState] = useState(() => {
     const seed = resolveTravelRouteSeed({ routeState, draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), activeScope, isAuthenticated, drafts, transactions, lang });
-    const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope, transactions) : null;
+    const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope) : null;
     if (recovered) {
-      return { seed: { ...seed, activeDraftId: recovered.activeDraftId, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage }, step: recovered.step, completedTx: recovered.completedTx };
+      return { seed: { ...seed, activeDraftId: recovered.activeDraftId, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage }, step: recovered.step, completedTx: null as PaymentTransaction | null };
     }
     return { seed, step: 'stages' as const, completedTx: null as PaymentTransaction | null };
   });
@@ -40,7 +40,7 @@ export function useTravelTaxFlow() {
   const [stage, setStage] = useState<TravelStage>(initState.seed.initialStage);
   const [step, setStep] = useState<'stages' | 'channel' | 'success'>(initState.step);
   const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers);
-  const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0 && initState.step !== 'success');
+  const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftPassengerInput>(() => emptyDraftPassenger());
   const [passengerErrors, setPassengerErrors] = useState<TravelPassengerErrors>({});
@@ -62,11 +62,14 @@ export function useTravelTaxFlow() {
   const submitLockRef = useRef(false);
 
   useEffect(() => {
+    if (step === 'success') {
+      clearTravelRecovery(activeScope);
+      return;
+    }
     writeTravelRecovery(activeScope, {
       activeDraftId, stage, passengers: confirmedPassengers, details, receiptMobile,
-      completedTxRef: step === 'success' ? completedTx?.transactionRef : undefined,
     });
-  }, [activeDraftId, activeScope, completedTx?.transactionRef, confirmedPassengers, details, receiptMobile, stage, step]);
+  }, [activeDraftId, activeScope, confirmedPassengers, details, receiptMobile, stage, step]);
 
   const breakdown = calculateTravelBreakdown(confirmedPassengers, details.travelDate);
   const detailsErrorsCurrent = validateTravelDetails(details, confirmedPassengers, getDhakaTodayYmd(), lang);

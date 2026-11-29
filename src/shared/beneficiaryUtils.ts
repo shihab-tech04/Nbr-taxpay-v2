@@ -27,6 +27,15 @@ export function formatBeneficiaryDisplayTag(
   return t(RELATIONSHIP_I18N[b.relationship] ?? 'others');
 }
 
+export function resolveBeneficiaryTagKey(
+  b: Pick<Beneficiary, 'relationship' | 'relationshipNote'>
+): string {
+  if (b.relationship === 'Others' && b.relationshipNote?.trim()) {
+    return `custom:${b.relationshipNote.trim()}`;
+  }
+  return `rel:${b.relationship}`;
+}
+
 export function formatBeneficiaryDisplayName(
   b: Pick<Beneficiary, 'name' | 'tin' | 'relationship' | 'relationshipNote'>,
   t: (key: string) => string

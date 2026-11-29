@@ -9,8 +9,10 @@ export type UnsolicitedReportStatus = 'Reported' | 'Under Review' | 'Resolved';
 export interface UnsolicitedPaymentReport {
   id: string;
   ticketNumber: string;
-  ownerScope: string;
+  recipientScope: string;
+  recipientTin: string;
   originalTransactionRef: string;
+  challanNumber: string;
   payerTin: string;
   payerName: string;
   allocatedAmount: number;

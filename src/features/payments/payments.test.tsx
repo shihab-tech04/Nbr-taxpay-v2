@@ -140,6 +140,7 @@ test('allTaxCatalogue and allTaxLogic enforce 7 categories, max 5 frequent, Retu
   // F-136: 30 unique 12-digit directory profiles + saved beneficiaries ordered first without fabrication
   assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
   assert.equal(new Set(DIRECTORY_SUGGESTED_TINS).size, 30);
+  assert.equal(DIRECTORY_SUGGESTED_TINS.every((tin) => Boolean(lookupTaxpayerDirectoryRecord(tin))), true);
   const orderedTins = buildSuggestedTinList([
     { id: 'b-custom', name: 'Saved First', tin: '551122334455', relationship: 'Mother', createdAt: '2026-01-01' },
     ...INITIAL_BENEFICIARIES,
@@ -333,7 +334,7 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
   try {
     const s1 = rotateWalkInSessionId();
     writeScopedDomainData('walkin', {
-      beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [],
+      beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
       transactions: [{ ...INITIAL_TRANSACTIONS[0], id: 'wk-1', transactionRef: 'SOHO-WK-TEST-1', ownerScope: 'walkin', originMode: 'walk_in', walkInSessionId: s1 }],
     });
     assert.deepEqual(claimWalkInTransactionWithResult('FORGED-REF', '882349102384'), { ok: false, reason: 'not_found_or_forged' });

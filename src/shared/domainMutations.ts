@@ -8,7 +8,8 @@ export const MAX_BENEFICIARY_LISTS = 5;
 
 export function createListInDomain(
   curr: ScopedDomainData,
-  rawName: string
+  rawName: string,
+  prepared?: BeneficiaryList
 ): { next: ScopedDomainData; created: BeneficiaryList | null } {
   const clean = rawName.trim();
   if (!clean || curr.beneficiaryLists.length >= MAX_BENEFICIARY_LISTS) {
@@ -17,7 +18,7 @@ export function createListInDomain(
   if (curr.beneficiaryLists.some((l) => l.name.trim().toLowerCase() === clean.toLowerCase())) {
     return { next: curr, created: null };
   }
-  const created = createExperimentalBeneficiaryList(clean);
+  const created = prepared ?? createExperimentalBeneficiaryList(clean);
   return {
     created,
     next: {

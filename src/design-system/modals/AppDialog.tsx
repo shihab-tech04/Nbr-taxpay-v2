@@ -72,7 +72,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
 
   useModalFocusRestore(open && !useSheet);
 
-  const { showDiscardPrompt, requestClose, confirmDiscard, cancelDiscard } =
+  const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, {
       disableBackdropClick,
       disableEscapeKeyDown,
@@ -155,14 +155,14 @@ export const AppDialog: React.FC<AppDialogProps> = ({
           )}
         </DialogTitle>
       )}
-      <DialogContent dividers={dividers} className="p-6 overflow-y-auto">
+      <DialogContent ref={containerRef} tabIndex={-1} dividers={dividers} className="p-6 overflow-y-auto focus:outline-none">
         {showDiscardPrompt && (
           <DirtyCloseBanner
             message={confirmCloseMessage}
-            onSaveDraft={onSaveDraft ? () => { cancelDiscard(); onSaveDraft(); } : undefined}
+            onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined}
             cancelLabel={dirtyCancelLabel}
             onConfirmDiscard={confirmDiscard}
-            onCancelDiscard={cancelDiscard}
+            onCancelDiscard={() => cancelDiscard(true)}
           />
         )}
         {children}

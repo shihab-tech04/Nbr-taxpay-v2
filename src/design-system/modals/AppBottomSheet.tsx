@@ -53,7 +53,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
 
   useModalFocusRestore(open);
 
-  const { showDiscardPrompt, requestClose, confirmDiscard, cancelDiscard } =
+  const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, {
       disableBackdropClick,
       disableEscapeKeyDown,
@@ -96,14 +96,14 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
           )}
         </div>
       )}
-      <div className="p-6 overflow-y-auto flex-1">
+      <div ref={containerRef} tabIndex={-1} className="p-6 overflow-y-auto flex-1 focus:outline-none">
         {showDiscardPrompt && (
           <DirtyCloseBanner
             message={confirmCloseMessage}
-            onSaveDraft={onSaveDraft ? () => { cancelDiscard(); onSaveDraft(); } : undefined}
+            onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined}
             cancelLabel={dirtyCancelLabel}
             onConfirmDiscard={confirmDiscard}
-            onCancelDiscard={cancelDiscard}
+            onCancelDiscard={() => cancelDiscard(true)}
           />
         )}
         {children}

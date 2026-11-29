@@ -15,6 +15,7 @@ interface HistoryFiltersBarProps {
   taxHeadOptions: readonly FilterOption[];
   ayOptions: readonly FilterOption[];
   beneficiaryOptions: readonly FilterOption[];
+  relationshipTagOptions: readonly FilterOption[];
   filteredCount: number;
   isReceivedTab: boolean;
   onChange: (patch: Partial<HistoryFilterState>) => void;
@@ -27,6 +28,7 @@ export const HistoryFiltersBar: React.FC<HistoryFiltersBarProps> = ({
   taxHeadOptions,
   ayOptions,
   beneficiaryOptions,
+  relationshipTagOptions,
   filteredCount,
   isReceivedTab,
   onChange,
@@ -38,8 +40,8 @@ export const HistoryFiltersBar: React.FC<HistoryFiltersBarProps> = ({
   const active = hasActiveHistoryFilters(filters);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div data-testid="history-filters-bar" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <AppSelectField
           label={isBn ? 'কর খাত' : 'Tax Head'}
           value={filters.taxHead}
@@ -69,6 +71,16 @@ export const HistoryFiltersBar: React.FC<HistoryFiltersBarProps> = ({
             { value: 'all', label: isReceivedTab ? (isBn ? 'সকল প্রদানকারী' : 'All Payers') : (isBn ? 'সকল পক্ষ' : 'All Parties') },
             ...(!isReceivedTab ? [{ value: '__self__', label: isBn ? 'শুধু নিজস্ব (কোনো প্রাপক নয়)' : 'Self Only (No Beneficiary)' }] : []),
             ...beneficiaryOptions,
+          ]}
+        />
+        <AppSelectField
+          label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relationship / Tag'}
+          value={filters.relationshipTag}
+          data-testid="history-filter-tag"
+          onChange={(e) => onChange({ relationshipTag: String(e.target.value) })}
+          options={[
+            { value: 'all', label: isBn ? 'সকল সম্পর্ক / ট্যাগ' : 'All Relationships / Tags' },
+            ...relationshipTagOptions,
           ]}
         />
         <AppSelectField

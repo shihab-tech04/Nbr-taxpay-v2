@@ -140,6 +140,7 @@ test('Verified challan correction safeguards: trusted records, derived circle, e
       unverifiedInquiries: [],
       supportTickets: [],
       notifications: [],
+      unsolicitedReports: [],
     };
     const snapshotBefore = JSON.stringify(seedDomain.transactions);
     const firstWrite = appendVerifiedCorrectionSafely(seedDomain, validRes.payload, 'acct_882349102384', true);

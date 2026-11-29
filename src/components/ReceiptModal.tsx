@@ -30,10 +30,11 @@ interface ReceiptModalProps {
   disablePortal?: boolean;
   focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } | null;
   recipientViewMode?: boolean;
+  onReportUnsolicited?: () => void;
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
-  open, onClose, transaction, isAuthenticated = false, disablePortal = false, focusedRecipient = null, recipientViewMode = false,
+  open, onClose, transaction, isAuthenticated = false, disablePortal = false, focusedRecipient = null, recipientViewMode = false, onReportUnsolicited,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -77,7 +78,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const activeUnsolicitedReport = recipientViewMode && domainState ? findActiveReportForRef(domainState.unsolicitedReports, scope, transaction.transactionRef) : undefined;
   const recipientReportEntry: ReceivedPaymentEntry | null = recipientViewMode && isAuthenticated ? {
     id: `rec-${transaction.id}`, originalTransactionRef: transaction.transactionRef, challanNumber: transaction.challanNumber, createdAt: transaction.createdAt,
-    payerTin: transaction.taxpayerTin, payerName: transaction.taxpayerName, paymentChannel: transaction.paymentChannel, allocatedAmount: transaction.totalAmount,
+    payerTin: transaction.taxpayerTin, payerName: transaction.taxpayerName, recipientTin: focusedRecipient?.tin ?? (scope.startsWith('acct_') ? scope.slice(5) : ''),
+    paymentChannel: transaction.paymentChannel, allocatedAmount: focusedRecipient?.allocatedAmount ?? transaction.totalAmount,
     headSummaryEn: transaction.items[0]?.headNameEn ?? '', headSummaryBn: transaction.items[0]?.headNameBn ?? '', assessmentYears: Array.from(new Set(transaction.items.map((i) => i.assessmentYear))), redactedTransaction: transaction,
   } : null;
 
@@ -109,8 +111,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <div className="flex flex-wrap gap-2">
               {payeeCandidates.length > 0 && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setSavePayeeOpen(true)} startIcon={<UserPlus size={16} />}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>}
               {correctionEligible && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setCorrOpen(true)} startIcon={<FileEdit size={16} />}>{t('applyForCorrection')}</AppButton>}
-              {recipientViewMode && isAuthenticated && domainState && (
-                <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid="receipt-report-unsolicited-btn" onClick={() => setUnsolicitedOpen(true)} startIcon={<ShieldAlert size={16} />}>
+              {recipientViewMode && isAuthenticated && (domainState || onReportUnsolicited) && (
+                <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid="receipt-report-unsolicited-btn" onClick={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }} startIcon={<ShieldAlert size={16} />}>
                   {activeUnsolicitedReport ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
                 </AppButton>
               )}
