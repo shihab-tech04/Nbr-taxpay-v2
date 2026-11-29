@@ -74,4 +74,5 @@ export interface PaymentTransaction {
   receiptEmail?: string;
   nbrNoticeReference?: string;
   remarks?: string;
+  idempotencyKey?: string;
 }

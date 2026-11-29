@@ -1,12 +1,13 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnsolicitedPaymentReport, UnverifiedCorrectionInquiry } from '../types/tax';
 import type { DomainStateContextValue } from './domainContextTypes';
-import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalTransaction, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
+import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
-import { buildPaymentNotification, prependScopedNotification, reconcileScopedNotifications } from './domainNotifications';
+import { reconcileScopedNotifications } from './domainNotifications';
+import { prepareIdempotentTransaction, recordTransactionIdempotently } from './domainIdempotency';
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
@@ -20,6 +21,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const { user, isAuthenticated } = useSession();
   const activeScope = resolveAccountStorageScope(isAuthenticated, user.tin);
   const [slice, setSlice] = useState<ScopedStateSlice>(() => ({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: hasCorruptScopedDomainStorage(activeScope) }));
+  const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
 
@@ -92,10 +94,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const addTransaction = useCallback((txData: Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'>): PaymentTransaction => {
     if (!isRestrictedOperationAllowed('payment_submit')) throw new Error('Payment submission is disabled in public preview.');
-    const newTx = createExperimentalTransaction({ ...txData, ownerScope: txData.ownerScope ?? activeScope, originMode: txData.originMode ?? (isAuthenticated ? 'signed_in' : 'walk_in') });
-    updateScoped((curr) => ({ ...curr, transactions: [newTx, ...curr.transactions], notifications: isAuthenticated && activeScope !== 'walkin' ? prependScopedNotification(curr.notifications, buildPaymentNotification(activeScope, newTx)) : curr.notifications }));
-    return newTx;
-  }, [activeScope, isAuthenticated, updateScoped]);
+    const prepared = prepareIdempotentTransaction({ txData, activeScope, isAuthenticated, currentTransactions: currentData.transactions, persistedTransactions: readScopedDomainData(activeScope).transactions, inFlightMap: inFlightTxRef.current });
+    if (prepared.alreadyPersisted) return prepared.tx;
+    updateScoped((curr) => recordTransactionIdempotently(curr, prepared.tx, activeScope, isAuthenticated).next);
+    return prepared.tx;
+  }, [activeScope, currentData.transactions, isAuthenticated, updateScoped]);
 
   const claimWalkInTransactionDetailed = useCallback((txOrRef: PaymentTransaction | string, targetTin: string): WalkInClaimResult => {
     if (!isRestrictedOperationAllowed('payment_submit')) return { ok: false, reason: 'invalid_account' };

@@ -33,6 +33,23 @@ async function assertMobileNavbar(page, routeLabel) {
   }
 }
 
+async function readScopedLedgerStats(page, scope) {
+  return page.evaluate((s) => {
+    const raw = window.localStorage.getItem(`sohojkor_domain_${s}`);
+    if (!raw) return { exists: false, txCount: 0, completedCount: 0, notifCount: 0, refs: [] };
+    const parsed = JSON.parse(raw);
+    const txs = Array.isArray(parsed?.transactions) ? parsed.transactions : [];
+    const notifs = Array.isArray(parsed?.notifications) ? parsed.notifications : [];
+    return {
+      exists: true,
+      txCount: txs.length,
+      completedCount: txs.filter((t) => t.status === 'Completed').length,
+      notifCount: notifs.length,
+      refs: txs.map((t) => t.transactionRef),
+    };
+  }, scope);
+}
+
 async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
   const errors = [];
   const onPageError = (err) => errors.push(err.message);
@@ -227,11 +244,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('gift-actual-payer-section').count(), 0);
     assert.equal(await page.getByTestId('gift-preview-ack-checkbox').count(), 0);
+    const walkInBeforeZeroGift = await readScopedLedgerStats(page, 'walkin');
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    assert.deepEqual(await readScopedLedgerStats(page, 'walkin'), walkInBeforeZeroGift);
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
-    assert.equal(await page.evaluate(() => window.localStorage.getItem('sohojkor_transactions')), null);
+    assert.deepEqual(await readScopedLedgerStats(page, 'walkin'), walkInBeforeZeroGift);
+    await page.getByTestId('gift-no-tax-back-btn').click();
+    await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-proceed-channel-btn').click();
+    await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    assert.deepEqual(await readScopedLedgerStats(page, 'walkin'), walkInBeforeZeroGift);
     await page.getByTestId('gift-no-tax-back-btn').click();
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
     await page.getByTestId('gift-edit-valuation-btn').click();
@@ -262,7 +286,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinGiftResult = page.getByTestId('walkin-payment-result');
     await walkinGiftResult.waitFor({ state: 'visible' });
+    const walkinGiftRef = (await walkinGiftResult.innerText()).match(/SOHO-2026-\d+/)?.[0];
+    assert.ok(walkinGiftRef, 'Completed walk-in Gift Tax should show transactionRef');
+    const walkInAfterGift = await readScopedLedgerStats(page, 'walkin');
+    assert.equal(walkInAfterGift.txCount, walkInBeforeZeroGift.txCount + 1);
     assert.equal(await walkinGiftResult.getByRole('button', { name: /Certificate/i }).count(), 0);
+    // G6A: Reload on completed Gift result resolves to the exact same immutable tx without creating a duplicate
+    await page.reload({ waitUntil: 'networkidle' });
+    await walkinGiftResult.waitFor({ state: 'visible' });
+    assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
+    assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInAfterGift.txCount);
     await walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i }).click();
     await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[role="dialog"]').getByRole('button', { name: /^Certificate$/i }).count(), 0);
@@ -651,15 +684,32 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinResult.getByRole('button', { name: /Sign in to Claim Payment/i }).click();
     await page.waitForURL('**/login?returnTo=*');
 
-    // F-078 (Guest Gift Tax): Reload recovers walk-in Gift Tax session and Discard clears it cleanly
+    // F-078 & G6C (Guest Gift Tax): Reload recovers valid walk-in Gift session, tampered SIMULATED_NO_TAX recovery fails closed, and Discard clears cleanly
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
     await page.getByTestId('gift-donor-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     await page.getByTestId('gift-add-donor-btn').click();
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+    await page.evaluate(() => {
+      const raw = window.sessionStorage.getItem('sohojkor_guest_gift_recovery_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        parsed.stage = 3;
+        parsed.step = 'SIMULATED_NO_TAX';
+        parsed.donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+        parsed.relationship = 'Mother';
+        parsed.relationshipTag = 'Mother';
+        parsed.giftAmountInput = '520001';
+        parsed.giftDate = '2026-04-10';
+        window.sessionStorage.setItem('sohojkor_guest_gift_recovery_v1', JSON.stringify(parsed));
+      }
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.getByTestId('gift-simulated-no-tax-view').count(), 0);
+    await page.getByRole('alert').filter({ hasText: /unavailable for this account/i }).waitFor({ state: 'visible' });
+    await page.getByTestId('gift-donor-tin-input').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    await page.getByTestId('dirty-guard-discard').click();
     await page.waitForURL('**/');
 
     // Forged/unknown TIN in localStorage session must fail closed on reload
@@ -1211,13 +1261,48 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Return to Dashboard/i }).click();
     await page.waitForURL('**/dashboard');
 
-    // F-136: Signed-in Gift Tax lookup prioritizes saved beneficiaries cleanly
+    // F-136, G6A, G6B, G6C: Signed-in Gift Tax prioritizes saved beneficiaries, allows 0-tax review without ledger writes, accepts third-party 12-digit payer TIN, and enforces reload idempotency
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    const user1BeforeGift = await readScopedLedgerStats(page, 'acct_882349102384');
     await page.getByTestId('gift-donor-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     assert.match(await page.locator('main').innerText(), /Saved Beneficiary/);
+    await page.getByTestId('gift-add-donor-btn').click();
+    await page.getByRole('combobox', { name: /Relationship/i }).click();
+    await page.getByRole('option', { name: /^Mother$/i }).click();
+    await page.getByTestId('gift-donee-tin-input').fill('882349102384');
+    await page.getByRole('button', { name: /Search Donee TIN/i }).click();
+    await page.getByTestId('gift-add-donee-btn').click();
+    await page.getByTestId('gift-stage1-next-btn').click();
+    await page.getByTestId('gift-amount-input').fill('18000');
+    const signedGiftDate = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
+    await signedGiftDate.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('10042026');
+    await page.getByTestId('gift-stage2-next-btn').click();
+    await page.getByTestId('gift-proceed-channel-btn').click();
+    await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    assert.deepEqual(await readScopedLedgerStats(page, 'acct_882349102384'), user1BeforeGift);
+    await page.getByTestId('gift-no-tax-back-btn').click();
+    await page.getByTestId('gift-edit-valuation-btn').click();
+    await page.getByTestId('gift-amount-input').fill('520001');
+    await page.getByTestId('gift-stage2-next-btn').click();
+    // G6B: Signed-in Actual Payer accepts valid third-party 12-digit TIN
+    await page.getByTestId('gift-payer-tin-input').fill('992384102938');
+    await page.getByTestId('gift-proceed-channel-btn').click();
+    await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    await page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    await page.getByTestId('dirty-guard-discard').click();
+    const signedGiftStats = await readScopedLedgerStats(page, 'acct_882349102384');
+    assert.equal(signedGiftStats.txCount, user1BeforeGift.txCount + 1);
+    assert.equal(signedGiftStats.notifCount, user1BeforeGift.notifCount + 1);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal((await readScopedLedgerStats(page, 'acct_882349102384')).txCount, signedGiftStats.txCount);
+    await page.getByRole('button', { name: /Return to Dashboard/i }).click();
+    await page.waitForURL('**/dashboard');
 
     // F-065, F-074 & F-094: Live UI History filtering across Search, Date, Tax Head, AY, Beneficiary, Relationship/Tag, Status + CSV export + Unsolicited Report & Notification
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });

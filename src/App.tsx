@@ -20,6 +20,7 @@ import { DashboardView } from './features/dashboard/DashboardView';
 import { AllTaxPaymentsView } from './features/payments/AllTaxPaymentsView';
 import { TravelTaxView } from './features/travel-tax/TravelTaxView';
 import { GiftTaxView } from './features/gift-tax/GiftTaxView';
+import { clearAcknowledgedGiftSubmission } from './features/gift-tax/giftTaxSubmissionStorage';
 import { BeneficiariesView } from './features/beneficiaries/BeneficiariesView';
 import { HistoryView } from './features/history/HistoryView';
 import { DraftsView } from './features/drafts/DraftsView';
@@ -43,8 +44,14 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
 
 const AppRoutes: React.FC = () => {
   const location = useLocation();
-  const { user, isAuthenticated, unseenNotices, acknowledgedNoticeIds, notifications, acknowledgeNotice, markNotificationRead } = useApp();
+  const { user, isAuthenticated, activeScope, unseenNotices, acknowledgedNoticeIds, notifications, acknowledgeNotice, markNotificationRead } = useApp();
   const isHomeRoute = location.pathname === '/';
+
+  React.useEffect(() => {
+    if (location.pathname !== '/gift-tax') {
+      clearAcknowledgedGiftSubmission(activeScope);
+    }
+  }, [activeScope, location.pathname]);
 
   const queuedNotices = React.useMemo(
     () =>

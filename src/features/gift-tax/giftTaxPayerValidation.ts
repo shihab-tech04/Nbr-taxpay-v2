@@ -40,7 +40,7 @@ export function createInitialGiftPayer(params: {
 
 export function validateGiftPayerDetails(
   input: GiftActualPayerInput,
-  params: { isAuthenticated: boolean; activeUserTin: string; lang: 'en' | 'bn' }
+  params: { isAuthenticated?: boolean; activeUserTin?: string; lang: 'en' | 'bn' }
 ): Pick<GiftFormErrors, 'payerName' | 'payerMobile' | 'payerEmail' | 'payerReference' | 'payerTin'> {
   const isBn = params.lang === 'bn';
   const errors: Pick<GiftFormErrors, 'payerName' | 'payerMobile' | 'payerEmail' | 'payerReference' | 'payerTin'> = {};
@@ -48,7 +48,6 @@ export function validateGiftPayerDetails(
   const cleanMobile = input.payerMobile.trim();
   const cleanEmail = input.payerEmail.trim();
   const cleanTin = input.payerTin.trim();
-  const activeTin = params.activeUserTin.trim();
 
   if (cleanName.length < 2) {
     errors.payerName = isBn
@@ -70,16 +69,10 @@ export function validateGiftPayerDetails(
       ? 'রেফারেন্স সর্বোচ্চ ১৬০ অক্ষরের হতে পারবে।'
       : 'Reference must be 160 characters or fewer.';
   }
-  if (cleanTin) {
-    if (!GIFT_PAYER_TIN_REGEX.test(cleanTin)) {
-      errors.payerTin = isBn
-        ? 'প্রদানকারীর টিআইএন ১২ বা ১৩ অঙ্কের সংখ্যা হতে হবে অথবা খালি রাখুন।'
-        : 'Optional payer TIN must be 12 or 13 digits, or leave blank.';
-    } else if (params.isAuthenticated && activeTin && cleanTin !== activeTin) {
-      errors.payerTin = isBn
-        ? 'সাইন-ইন অবস্থায় কেবল আপনার নিজের যাচাইকৃত টিআইএন অথবা খালি রাখা অনুমোদিত।'
-        : 'Signed-in payers may only enter their own verified TIN or leave payer TIN blank.';
-    }
+  if (cleanTin && !GIFT_PAYER_TIN_REGEX.test(cleanTin)) {
+    errors.payerTin = isBn
+      ? 'প্রদানকারীর টিআইএন ১২ বা ১৩ অঙ্কের সংখ্যা হতে হবে অথবা খালি রাখুন।'
+      : 'Use 12 or 13 digits, or leave blank.';
   }
   return errors;
 }

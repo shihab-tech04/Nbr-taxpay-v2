@@ -6,8 +6,6 @@ import type {
 } from './giftTaxTypes';
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
-export { buildGiftTransactionPayload, CURRENT_GIFT_ASSESSMENT_YEAR, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
-
 export const GIFT_EXEMPT_ALLOWANCE = 20000;
 export const GIFT_MAX_DESCRIPTION_CHARS = 500;
 export const GIFT_MAX_REMARKS_UNITS = 4000;

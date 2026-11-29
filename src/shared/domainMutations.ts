@@ -4,6 +4,7 @@ import { buildCorrectionNotification, buildDraftNotification, prependScopedNotif
 import { createExperimentalBeneficiaryList, createExperimentalCorrection, createExperimentalDraft } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 
+export { findTransactionByIdempotencyKey, recordTransactionIdempotently } from './domainIdempotency';
 export const MAX_BENEFICIARY_LISTS = 5;
 
 export function createListInDomain(

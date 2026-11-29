@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Drawer } from '@mui/material';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { ModalHeaderBar } from './ModalHeaderBar';
@@ -28,6 +28,7 @@ export interface AppBottomSheetProps {
   headerActions?: React.ReactNode;
   fullHeightMobile?: boolean;
   progressBar?: { percent: number; barColorClass?: string; label?: string };
+  focusStepKey?: string;
   id?: string;
 }
 
@@ -35,7 +36,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   open, onClose, title, subtitle, children, actions, className = '', contentClassName = 'p-4 sm:p-6',
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
   isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back',
-  showClose = true, closeLabel = 'Close sheet', headerActions, fullHeightMobile = false, progressBar, id,
+  showClose = true, closeLabel = 'Close sheet', headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
 }) => {
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
@@ -43,6 +44,14 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   useModalFocusRestore(open);
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
+
+  const prevStepKeyRef = useRef<string | undefined>(focusStepKey);
+  useEffect(() => {
+    if (!open || !focusStepKey || prevStepKeyRef.current === focusStepKey) { prevStepKeyRef.current = focusStepKey; return; }
+    prevStepKeyRef.current = focusStepKey;
+    const raf = window.requestAnimationFrame(() => containerRef.current?.scrollTo({ top: 0, left: 0 }));
+    return () => window.cancelAnimationFrame(raf);
+  }, [open, focusStepKey, containerRef]);
 
   return (
     <Drawer

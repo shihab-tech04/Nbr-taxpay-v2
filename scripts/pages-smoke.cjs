@@ -115,7 +115,8 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     await page.goto(base + '#/nonexistent-route-xyz', { waitUntil: 'networkidle' });
     await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
 
-    assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_transactions')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_domain_walkin')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_domain_acct_882349102384')), null);
     assert.deepEqual(errors, []);
     console.log('Compiled Pages homepage, navigation, preview-policy, public guidance/legal, profile auth gate, isolated certificates, mobile Navbar 320/390px, and route smoke PASS');
   } finally {

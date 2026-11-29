@@ -76,6 +76,7 @@ export interface GuestGiftRecovery {
   ayConfirmed: boolean;
   channelMode: 'NOW' | 'OTC' | '';
   paymentChannel: string;
+  submissionKey?: string;
   updatedAt: string;
 }
 

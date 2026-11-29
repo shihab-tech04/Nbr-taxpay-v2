@@ -7,14 +7,12 @@ import type { GiftFormErrors } from '../giftTaxTypes';
 interface GiftTaxPayerFieldsSectionProps {
   payer: GiftActualPayerInput;
   errors: GiftFormErrors;
-  isAuthenticated: boolean;
   onChange: (field: keyof GiftActualPayerInput, val: string) => void;
 }
 
 export const GiftTaxPayerFieldsSection: React.FC<GiftTaxPayerFieldsSectionProps> = ({
   payer,
   errors,
-  isAuthenticated,
   onChange,
 }) => {
   const { i18n } = useTranslation();
@@ -86,9 +84,7 @@ export const GiftTaxPayerFieldsSection: React.FC<GiftTaxPayerFieldsSectionProps>
           error={Boolean(errors.payerTin)}
           helperText={
             errors.payerTin ||
-            (isAuthenticated
-              ? (isBn ? 'ঐচ্ছিক · কেবল আপনার নিজস্ব যাচাইকৃত টিআইএন' : 'Optional · own verified TIN only')
-              : (isBn ? 'ঐচ্ছিক · ১২ বা ১৩ সংখ্যার টিআইএন' : 'Optional · 12 or 13 digits'))
+            (isBn ? 'ঐচ্ছিক · ১২ বা ১৩ সংখ্যার টিআইএন' : 'Optional · 12 or 13 digits')
           }
           slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 13, 'data-testid': 'gift-payer-tin-input' } }}
         />

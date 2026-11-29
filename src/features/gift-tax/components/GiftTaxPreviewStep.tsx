@@ -22,7 +22,6 @@ interface GiftTaxPreviewStepProps {
   errors: GiftFormErrors;
   calculation: GiftTaxCalculation;
   submitError?: string;
-  isAuthenticated: boolean;
   hideInlineFooter?: boolean;
   onChangeRemarks?: (val: string) => void;
   onChangePayerField: (field: keyof GiftActualPayerInput, val: string) => void;
@@ -119,7 +118,6 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
         <GiftTaxPayerFieldsSection
           payer={p.payer}
           errors={p.errors}
-          isAuthenticated={p.isAuthenticated}
           onChange={p.onChangePayerField}
         />
       )}

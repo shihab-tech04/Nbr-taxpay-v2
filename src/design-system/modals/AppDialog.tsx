@@ -63,6 +63,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     if (!open || !focusStepKey || prevStepKeyRef.current === focusStepKey) { prevStepKeyRef.current = focusStepKey; return; }
     prevStepKeyRef.current = focusStepKey;
     const raf = window.requestAnimationFrame(() => {
+      containerRef.current?.scrollTo({ top: 0, left: 0 });
       const active = document.activeElement;
       if (!active || active === document.body) containerRef.current?.focus({ preventScroll: true });
     });
@@ -77,7 +78,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         disablePortal={disablePortal} disableEscapeKeyDown={disableEscapeKeyDown} disableBackdropClick={disableBackdropClick}
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
         onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
-        headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} id={id}
+        headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
       >
         {children}
       </AppBottomSheet>

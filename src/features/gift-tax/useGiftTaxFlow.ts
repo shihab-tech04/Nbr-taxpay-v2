@@ -12,9 +12,8 @@ import type { PaymentTransaction } from '../../types/tax';
 import { buildGiftTransactionPayload, CURRENT_GIFT_ASSESSMENT_YEAR, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
 import { calculateGiftTaxAmount, canUndoGiftPartyRemoval, isGiftRelationshipValid, lookupGiftTaxpayer, validateGiftPartiesStep, validateGiftValuationStep } from './giftTaxLogic';
 import { createInitialGiftPayer, getGiftLookupError, getGiftStage1EditErrors, validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPayerValidation';
+import { clearGiftSubmissionRecord, createGiftIdempotencyKey, writeGiftSubmissionRecord } from './giftTaxSubmissionStorage';
 import type { GiftFlowStep, GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftRouteState, RemovedPartyUndoState } from './giftTaxTypes';
-
-const nextSubKey = () => `gift-sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export function useGiftTaxFlow() {
   const { i18n } = useTranslation();
@@ -53,10 +52,10 @@ export function useGiftTaxFlow() {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<GiftFormErrors>({});
-  const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(null);
+  const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(seed.completedTx);
   const [showReceipt, setShowReceipt] = useState(false);
   const submitLockRef = useRef(false);
-  const submissionKeyRef = useRef<string>(nextSubKey());
+  const submissionKeyRef = useRef<string>(seed.idempotencyKey);
   const recordedKeysRef = useRef<Set<string>>(new Set());
 
   const calculation = calculateGiftTaxAmount(giftAmountInput);
@@ -68,10 +67,10 @@ export function useGiftTaxFlow() {
     if (isAuthenticated || activeScope !== 'walkin') return;
     const hasProgress = Boolean(donor || donee || donorTinInput || doneeTinInput || relationship || giftAmountInput || description || giftDate || remarks || payer.payerName || payer.payerMobile || payer.payerEmail || payer.payerReference || payer.payerTin);
     if (step === 'success' || !hasProgress) { clearGuestGiftRecovery(); return; }
-    writeGuestGiftRecovery(activeScope, { stage, step, donor, donee, donorTinInput, doneeTinInput, relationship, relationshipTag, giftAmountInput, giftDate, description, remarks, ...payer, assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, ayConfirmed: true, channelMode, paymentChannel });
+    writeGuestGiftRecovery(activeScope, { stage, step, donor, donee, donorTinInput, doneeTinInput, relationship, relationshipTag, giftAmountInput, giftDate, description, remarks, ...payer, assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, ayConfirmed: true, channelMode, paymentChannel, submissionKey: submissionKeyRef.current });
   }, [activeScope, channelMode, description, donee, doneeTinInput, donor, donorTinInput, giftAmountInput, giftDate, isAuthenticated, payer, paymentChannel, relationship, relationshipTag, remarks, stage, step]);
 
-  const rotateKey = () => { submissionKeyRef.current = nextSubKey(); };
+  const rotateKey = () => { submissionKeyRef.current = createGiftIdempotencyKey(); clearGiftSubmissionRecord(activeScope); };
   const updatePayerField = (field: keyof GiftActualPayerInput, val: string) => {
     rotateKey(); setPayer((p) => ({ ...p, [field]: val }));
     if (errors[field]) setErrors((p) => ({ ...p, [field]: undefined }));
@@ -151,16 +150,18 @@ export function useGiftTaxFlow() {
     if (Object.keys(payerErrs).length > 0) { setErrors(payerErrs); setStep('stages'); setStage(3); return; }
     const activeKey = submissionKeyRef.current;
     if (recordedKeysRef.current.has(activeKey)) return;
+    const subSnap = { stage: 3 as const, step: 'channel' as const, donor, donee, relationship, relationshipTag, giftAmountInput, giftDate, description, remarks, payer, assessmentYear: seed.assessmentYear, channelMode, paymentChannel: channel };
+    writeGiftSubmissionRecord(activeScope, { ...subSnap, idempotencyKey: activeKey, status: 'in_flight' });
     setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
       lockRef: submitLockRef, fallbackError: isBn ? 'দানকর জমা ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।' : 'Gift tax submission failed. Please review and retry.',
-      run: () => addTransaction(buildGiftTransactionPayload({ donor, donee: { ...donee, relationship, relationshipTag: relationship === 'Others' ? relationshipTag.trim() : relationship }, relationship, relationshipTag, giftValue: calculation.giftAmount, giftDate, description, remarks, calculatedTax: calculation.calculatedTax, payer, assessmentYear: seed.assessmentYear, channelMode: channelMode as PaymentChannelMode, channel, isAuthenticated, activeScope })),
-      onSuccess: (tx) => { recordedKeysRef.current.add(activeKey); rotateKey(); clearGuestGiftRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
-      onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
+      run: () => addTransaction(buildGiftTransactionPayload({ donor, donee: { ...donee, relationship, relationshipTag: relationship === 'Others' ? relationshipTag.trim() : relationship }, relationship, relationshipTag, giftValue: calculation.giftAmount, giftDate, description, remarks, calculatedTax: calculation.calculatedTax, payer, assessmentYear: seed.assessmentYear, channelMode: channelMode as PaymentChannelMode, channel, isAuthenticated, activeScope, idempotencyKey: activeKey })),
+      onSuccess: (tx) => { recordedKeysRef.current.add(activeKey); writeGiftSubmissionRecord(activeScope, { ...subSnap, step: 'success', idempotencyKey: activeKey, status: 'acknowledged', txRef: tx.transactionRef }); clearGuestGiftRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onError: (msg) => { writeGiftSubmissionRecord(activeScope, { ...subSnap, idempotencyKey: activeKey, status: 'retryable' }); setIsSubmitting(false); setSubmitError(msg); },
     });
   };
   const resetWalkIn = () => {
-    clearGuestGiftRecovery(); rotateWalkInSessionId(); rotateKey(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
+    clearGuestGiftRecovery(); clearGiftSubmissionRecord(activeScope); rotateWalkInSessionId(); rotateKey(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
     setDonor(null); setDonee(null); setEditingParty({ donor: false, donee: false }); setDonorTinInput(''); setDoneeTinInput(''); setDonorLookupResult(null); setDoneeLookupResult(null);
     setDonorLookupError(''); setDoneeLookupError(''); setRelationship(''); setRelationshipTag(''); setUndoParty(null); setGiftAmountInput(''); setGiftDate(''); setDescription(''); setRemarks('');
     setPayer(createInitialGiftPayer({ isAuthenticated, user })); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError(''); setErrors({}); setStage(1); setStep('stages');
@@ -190,7 +191,7 @@ export function useGiftTaxFlow() {
     handleSearchDonor: () => runPartyLookup('donor'), handleSearchDonee: () => runPartyLookup('donee'),
     handleAddDonor, handleAddDonee, handleSelectRelationship, handleChangeRelationshipTag, handleEditParty, handleCancelEditParty, handleRemoveParty, handleUndoRemove,
     handleProceedStage1, handleProceedStage2, handleProceedFromPreview, handleConfirmChannelPayment: () => runSubmission(paymentChannel), resetWalkIn,
-    goDashboard: () => { if (!isAuthenticated) clearGuestGiftRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
+    goDashboard: () => { if (!isAuthenticated) clearGuestGiftRecovery(); clearGiftSubmissionRecord(activeScope); navigate(isAuthenticated ? '/dashboard' : '/'); },
   };
 }
 
