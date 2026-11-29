@@ -16,6 +16,7 @@ export function buildPaymentNotification(
   const firstItem = tx.items[0];
   const isZero =
     (tx.category === 'travel_tax' || tx.category === 'gift_tax') && tx.totalAmount === 0;
+  const isPending = !isZero && tx.status === 'Pending';
   const channelText = tx.paymentChannelMode
     ? `${tx.paymentChannelMode} · ${tx.paymentChannel}`
     : tx.paymentChannel;
@@ -25,16 +26,24 @@ export function buildPaymentNotification(
     kind: 'payment',
     titleEn: isZero
       ? `Zero-Tax ${tx.category === 'travel_tax' ? 'Travel ' : tx.category === 'gift_tax' ? 'Gift ' : ''}Assessment (${tx.transactionRef})`
-      : `Sample Payment Recorded (${tx.transactionRef})`,
+      : isPending
+        ? `OTC Deposit Pending Confirmation (${tx.transactionRef})`
+        : `Sample Payment Recorded (${tx.transactionRef})`,
     titleBn: isZero
       ? `শূন্য-কর ${tx.category === 'travel_tax' ? 'ভ্রমণ ' : tx.category === 'gift_tax' ? 'দান ' : ''}মূল্যায়ন সম্পন্ন (${tx.transactionRef})`
-      : `নমুনা পেমেন্ট সংরক্ষিত হয়েছে (${tx.transactionRef})`,
+      : isPending
+        ? `ওটিসি জমা নিশ্চিতকরণের অপেক্ষায় (${tx.transactionRef})`
+        : `নমুনা পেমেন্ট সংরক্ষিত হয়েছে (${tx.transactionRef})`,
     bodyEn: isZero
       ? `${firstItem?.headNameEn ?? tx.category} completed without online payment or official challan.`
-      : `${firstItem?.headNameEn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} via ${channelText}.`,
+      : isPending
+        ? `${firstItem?.headNameEn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} via ${channelText}. Payment remains Pending until bank counter confirmation.`
+        : `${firstItem?.headNameEn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} via ${channelText}.`,
     bodyBn: isZero
       ? `${firstItem?.headNameBn ?? tx.category} অনলাইন পেমেন্ট বা সরকারি চালান ছাড়াই সম্পন্ন হয়েছে।`
-      : `${firstItem?.headNameBn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} (${channelText})।`,
+      : isPending
+        ? `${firstItem?.headNameBn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} (${channelText})। ব্যাংক কাউন্টার থেকে নিশ্চিত না হওয়া পর্যন্ত পেমেন্ট অপেক্ষমাণ থাকবে।`
+        : `${firstItem?.headNameBn ?? tx.category} — ৳ ${tx.totalAmount.toLocaleString()} (${channelText})।`,
     createdAt: tx.createdAt,
     targetRoute: `/history?ref=${encodeURIComponent(tx.transactionRef)}`,
     targetRef: tx.transactionRef,

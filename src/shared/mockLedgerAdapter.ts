@@ -49,6 +49,7 @@ export function createExperimentalTransaction(
     : undefined;
   const isZeroTax =
     (txData.category === 'travel_tax' || txData.category === 'gift_tax') && txData.totalAmount === 0;
+  const isPending = !isZeroTax && txData.status === 'Pending';
   const resolvedChannel = isZeroTax ? 'Zero-Tax' : txData.paymentChannel;
   return {
     ...txData,
@@ -58,8 +59,8 @@ export function createExperimentalTransaction(
     walkInSessionId: isWalkIn ? txData.walkInSessionId ?? getActiveWalkInSessionId() : txData.walkInSessionId,
     id: `tx-${Date.now()}`,
     transactionRef: `SOHO-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-    challanNumber: isZeroTax ? '' : `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
-    bankRef: isZeroTax
+    challanNumber: isZeroTax || isPending ? '' : `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+    bankRef: isZeroTax || isPending
       ? ''
       : `${resolvedChannel.substring(0, 2).toUpperCase()}-TRX-${Math.floor(1000000 + Math.random() * 9000000)}`,
     createdAt: new Date().toISOString(),

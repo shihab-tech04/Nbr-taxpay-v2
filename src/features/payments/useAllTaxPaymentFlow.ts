@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
+import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction, TaxHeadCategory } from '../../types/tax';
@@ -71,16 +72,13 @@ export function useAllTaxPaymentFlow() {
   }), [beneficiaries, beneficiaryTin, isAuthenticated, isForBeneficiary, items, selectedTaxpayers, user.name, user.tin]);
 
   const setAssessmentYear = (ay: string) => { setAssessmentYearState(ay); setAyConfirmed(ay === CURRENT_ASSESSMENT_YEAR); setAyError(''); };
-  const setChannelMode = (mode: PaymentChannelMode) => { setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setChannelError(''); setSubmitError(''); };
-  const setPaymentChannel = (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setChannelError(''); setSubmitError(''); };
+  const setChannelMode = (mode: PaymentChannelMode) => { setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
+  const setPaymentChannel = (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
   const handleCancelEdit = () => { setEditingIndex(null); setAssessmentYear(CURRENT_ASSESSMENT_YEAR); setAmountInput(''); setRemarks(''); setAmountError(''); setFormBannerError(''); };
 
   const applyTaxpayerReconciliation = (nextTaxpayers: SelectedTaxpayerEntry[], nextMode: 'own' | 'facilitation') => {
     const rec = reconcileItemsWithTaxpayers(items, nextTaxpayers, nextMode);
-    if (rec.removedCount > 0) {
-      setItems(rec.validItems); handleCancelEdit();
-      setFormBannerError(isBn ? `করদাতা পরিবর্তনের ফলে ${rec.removedCount}টি অসঙ্গত খাত বাদ দেওয়া হয়েছে।` : `Removed ${rec.removedCount} allocation(s) belonging to deselected taxpayers.`);
-    }
+    if (rec.removedCount > 0) { setItems(rec.validItems); handleCancelEdit(); setFormBannerError(isBn ? `করদাতা পরিবর্তনের ফলে ${rec.removedCount}টি অসঙ্গত খাত বাদ দেওয়া হয়েছে।` : `Removed ${rec.removedCount} allocation(s) belonging to deselected taxpayers.`); }
   };
 
   const setLiabilityMode = (mode: 'own' | 'facilitation') => {
@@ -150,7 +148,7 @@ export function useAllTaxPaymentFlow() {
     setBeneficiaryError(''); setFormBannerError(''); setSubmitError(''); setStep('preview');
   };
 
-  const handleProceedToChannel = () => { setChannelError(''); setAckError(''); setSubmitError(''); setStep('channel'); };
+  const handleProceedToChannel = () => { setAcknowledged(false); setChannelError(''); setAckError(''); setSubmitError(''); setStep('channel'); };
 
   const handleConfirmPayment = () => {
     if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current) return;
@@ -159,16 +157,18 @@ export function useAllTaxPaymentFlow() {
     if (!isChannelMethodCompatible(channelMode, paymentChannel)) { setChannelError(isBn ? 'অনুগ্রহ করে Pay Now বা OTC চ্যানেল এবং প্রযোজ্য পেমেন্ট মাধ্যম নির্বাচন করুন।' : 'Select both a payment channel (Pay Now or OTC) and a compatible payment method.'); return; }
     if (!acknowledged) { setAckError(isBn ? 'নিশ্চিত করার আগে ঘোষণাটি অনুমোদন করুন।' : 'Please check the explicit acknowledgement box before confirming.'); return; }
     const cleanItems = stripDraftItemFlags(rec.validItems);
+    const nextTotal = calculateItemsTotal(cleanItems);
     setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
       lockRef: submitLockRef, fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
       run: () => addTransaction({
         taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
         originMode: isAuthenticated ? 'signed_in' : 'walk_in', beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
-        category: selectedCategory, items: cleanItems, totalAmount: calculateItemsTotal(cleanItems),
-        paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel, status: 'Completed',
+        category: selectedCategory, items: cleanItems, totalAmount: nextTotal,
+        paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
+        status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
       }),
-      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated); setStep('success'); },
+      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };

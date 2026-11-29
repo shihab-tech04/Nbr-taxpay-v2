@@ -123,11 +123,18 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
   }
   if (cert.travelDetails) {
     const td = cert.travelDetails;
-    const passportShow = td.passportMasked ?? td.passportNumber ?? '—';
-    const routeMeta = [td.travelMode, td.departurePort, td.destination, td.travelDate].filter(Boolean).join(' · ');
-    lines.push(`Travel: ${td.passengerName ?? ''} | Passport: ${passportShow} | ${routeMeta}`);
-    if (td.contactMobile) {
-      lines.push(`Receipt Contact Mobile: ${td.contactMobile}`);
+    const routeMeta = [td.travelMode ?? 'Land', td.departurePort, td.destination, td.travelDate].filter(Boolean).join(' · ');
+    lines.push(`Travel Route: ${routeMeta}${td.contactMobile ? ` | Receipt Contact Mobile: ${td.contactMobile}` : ''}`);
+    if (td.passengers && td.passengers.length > 0) {
+      td.passengers.forEach((p, idx) => {
+        const nat = p.passportType === 'BD' ? 'Bangladeshi' : (p.nationality || 'Foreign');
+        lines.push(
+          `Passenger ${idx + 1}: ${p.passengerName} | Passport: ${p.passportMasked} | Nationality: ${nat} | Mode: ${td.travelMode ?? 'Land'} | Port: ${td.departurePort ?? '-'} | Destination: ${td.destination} | Travel Date: ${td.travelDate ?? '-'} | Age: ${p.ageOnTravelDate} | Amount: BDT ${p.amount.toLocaleString('en-US')}`
+        );
+      });
+    } else {
+      const passportShow = td.passportMasked ?? td.passportNumber ?? '—';
+      lines.push(`Travel: ${td.passengerName ?? ''} | Passport: ${passportShow} | ${routeMeta}`);
     }
   }
   lines.push(`Assessment Year(s): ${cert.assessmentYears}`);

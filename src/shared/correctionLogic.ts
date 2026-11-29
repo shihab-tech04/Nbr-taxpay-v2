@@ -3,7 +3,7 @@ import { lookupTinIdentity } from './accountSession';
 import { TAX_HEADS } from './mockData';
 
 export const CORRECTION_ASSESSMENT_YEARS = ['2024-2025', '2025-2026', '2026-2027'] as const;
-export const INQUIRY_REFERENCE_REGEX = /^[A-Za-z0-9][A-Za-z0-9._/-]{5,79}$/;
+const INQUIRY_REFERENCE_REGEX = /^[A-Za-z0-9][A-Za-z0-9._/-]{5,79}$/;
 const ACTIVE_CORRECTION_STATUSES = new Set<CorrectionRequest['status']>(['Submitted', 'Under Review']);
 
 export function isTransactionCorrectionEligible(

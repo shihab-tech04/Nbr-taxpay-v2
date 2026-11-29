@@ -12,6 +12,7 @@ import { useAppNavigation } from '../../design-system/navigation';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { CertificatePaper } from '../../components/certificates/CertificatePaper';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
+import { formatChallanDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 
 export const TaxCreditCertificatesView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -58,7 +59,9 @@ export const TaxCreditCertificatesView: React.FC = () => {
       cell: (c) => (
         <div>
           <div className="font-mono font-bold text-slate-900 dark:text-white">{c.certificateId}</div>
-          <div className="text-[11px] font-mono text-slate-500">{c.challanNumber}</div>
+          <div className="text-[11px] font-mono text-slate-500">
+            {formatChallanDisplay(c.challanNumber, isZeroTaxRecord({ totalAmount: c.totalAmount, paymentChannel: c.paymentChannel }), isBn)}
+          </div>
         </div>
       ),
     },

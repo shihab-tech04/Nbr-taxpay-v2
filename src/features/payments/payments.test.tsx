@@ -17,6 +17,8 @@ import { claimWalkInTransactionWithResult } from '../../shared/walkInClaim';
 import { isTransactionReconciled } from '../../shared/certificateUtils';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { PaymentSuccessCard } from '../../components/payments/PaymentSuccessCard';
+import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
+import { formatBankRefDisplay, formatChallanDisplay, resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { calculateGiftTaxAmount, validateGiftPartiesStep, validateGiftValuationStep } from '../gift-tax/giftTaxLogic';
 import { GiftTaxPreviewStep } from '../gift-tax/components/GiftTaxPreviewStep';
@@ -433,4 +435,26 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(gpHtml, /Illustrative Gift Tax Estimate/);
   assert.match(renderPaymentsWithProviders(<PaymentSuccessCard title="Sample" subtitle="Illustrative" onViewReceipt={() => {}} onReturnDashboard={() => {}} />), /View Sample Receipt/);
   assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
+
+  // Shared payment regression: OTC resolves to Pending without challan/bankRef; Pay Now resolves to Completed
+  assert.equal(resolveSubmittedTxStatus(15000, 'NOW', 'bKash'), 'Completed');
+  assert.equal(resolveSubmittedTxStatus(15000, 'OTC', 'SonaliBank'), 'Pending');
+  assert.equal(resolveSubmittedTxStatus(0, undefined, 'Zero-Tax'), 'Completed');
+  assert.match(formatChallanDisplay('', false, false, 'Pending'), /Pending OTC Counter Deposit/);
+  assert.match(formatBankRefDisplay('', false, false, 'Pending'), /Pending Bank Confirmation/);
+
+  const otcAllTaxTx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: 'acct_882349102384',
+    originMode: 'signed_in', category: 'advance_tax', items: INITIAL_ALL_TAX_ITEMS, totalAmount: 15000,
+    paymentChannelMode: 'OTC', paymentChannel: 'SonaliBank', status: resolveSubmittedTxStatus(15000, 'OTC', 'SonaliBank'),
+  });
+  assert.equal(otcAllTaxTx.status, 'Pending');
+  assert.equal(otcAllTaxTx.challanNumber, '');
+  assert.equal(otcAllTaxTx.bankRef, '');
+
+  const ackChannelHtml = renderPaymentsWithProviders(
+    <SharedPaymentChannelStep channelMode="NOW" paymentChannel="bKash" totalAmount={15000} itemCount={1} requireAcknowledgement acknowledged={false} acknowledgementError="Confirm declaration first" onChangeAcknowledged={() => {}} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />
+  );
+  assert.match(ackChannelHtml, /Confirm declaration first/);
+  assert.match(ackChannelHtml, /channel-acknowledgement-checkbox/);
 });

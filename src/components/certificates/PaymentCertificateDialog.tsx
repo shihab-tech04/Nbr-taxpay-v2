@@ -7,6 +7,7 @@ import { AppStateView, AppToast } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
 import { exportCertificateElementToPdf } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
+import { isZeroTaxRecord } from '../payments/transactionDisplayUtils';
 import { CertificatePaper } from './CertificatePaper';
 
 interface PaymentCertificateDialogProps {
@@ -33,6 +34,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   if (!transaction) return null;
 
   const cert = buildPaymentCertificateRecord(transaction, isAuthenticated);
+  const zeroTax = isZeroTaxRecord(transaction);
 
   const handleDownload = async () => {
     if (!cert) return;
@@ -59,7 +61,9 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
             <Award className="text-teal-700 dark:text-teal-400 shrink-0" size={22} />
             <div className="min-w-0">
               <div className="text-base font-bold text-slate-900 dark:text-white truncate">
-                {isBn ? 'সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Combined Payment Certificate (Sample)'}
+                {zeroTax
+                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী (নমুনা)' : 'Zero-Tax Assessment Summary (Sample)')
+                  : (isBn ? 'সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Combined Payment Certificate (Sample)')}
               </div>
               <div className="text-xs font-mono text-slate-500 font-normal">
                 {cert ? `${cert.certificateId} · ${cert.transactionRef}` : transaction.transactionRef}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Copy, ShieldAlert } from 'lucide-react';
 import { AppIconButton } from '../../design-system/buttons';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
+import { TravelManifestBlock } from '../payments/TravelManifestBlock';
 import {
   formatBankRefDisplay,
   formatChallanDisplay,
@@ -139,13 +140,11 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
           </>
         )}
         {cert.travelDetails && (
-          <div className="col-span-2 sm:col-span-3">
-            <span className="text-slate-500 block">{isBn ? 'ভ্রমণ তথ্য' : 'Travel Details'}</span>
-            <strong>
-              {cert.travelDetails.passengerName || '—'} · {cert.travelDetails.passportMasked || cert.travelDetails.passportNumber || '—'} · {[cert.travelDetails.travelMode, cert.travelDetails.departurePort, cert.travelDetails.destination, cert.travelDetails.travelDate].filter(Boolean).join(' · ')}
-              {cert.travelDetails.contactMobile ? ` · ${isBn ? 'মোবাইল' : 'Mobile'}: ${cert.travelDetails.contactMobile}` : ''}
-            </strong>
-          </div>
+          <TravelManifestBlock
+            travelDetails={cert.travelDetails}
+            totalAmount={cert.totalAmount}
+            testId="certificate-travel-manifest"
+          />
         )}
       </section>
 

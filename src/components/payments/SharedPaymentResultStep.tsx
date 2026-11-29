@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Award, CheckCircle, FileText, LogIn } from 'lucide-react';
+import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import type { PaymentTransaction } from '../../types/tax';
 import { PaymentSuccessCard } from './PaymentSuccessCard';
@@ -33,8 +33,9 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const zeroTax = isZeroTaxRecord(transaction);
-  const challanLabel = formatChallanDisplay(transaction.challanNumber, zeroTax, isBn);
-  const bankRefLabel = formatBankRefDisplay(transaction.bankRef, zeroTax, isBn);
+  const isPending = !zeroTax && transaction.status === 'Pending';
+  const challanLabel = formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status);
+  const bankRefLabel = formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status);
   const channelLabel = formatChannelSummary({
     paymentChannel: transaction.paymentChannel,
     paymentChannelMode: transaction.paymentChannelMode,
@@ -80,29 +81,41 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
             : 'Zero-tax assessment completed — no financial settlement, official challan, or tax credit was issued.'}
         </div>
       )}
+      {isPending && (
+        <div
+          data-testid="pending-otc-result-notice"
+          className="pt-2 border-t border-slate-200 dark:border-slate-700 text-amber-800 dark:text-amber-300 font-semibold font-sans"
+        >
+          {isBn
+            ? 'কাউন্টারে জমা (OTC) নিশ্চিত না হওয়া পর্যন্ত পেমেন্ট "অপেক্ষমাণ (Pending)" থাকবে এবং কোনো সরকারি চালান বা পেমেন্ট সনদ ইস্যু হবে না।'
+            : 'Payment remains Pending until confirmed at the bank counter (OTC). No official challan or Payment Certificate is issued yet.'}
+        </div>
+      )}
     </div>
   );
 
   const headingTitle = zeroTax
     ? (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন' : 'Zero-Tax Assessment Completed')
-    : t('paymentSuccess');
+    : isPending
+      ? (isBn ? 'ওটিসি জমা নিশ্চিতকরণের অপেক্ষায়' : 'OTC Deposit Pending Confirmation')
+      : t('paymentSuccess');
 
   if (isAuthenticated) {
     return (
       <PaymentSuccessCard
+        tone={isPending ? 'pending' : 'success'}
         title={headingTitle}
         subtitle={
           zeroTax
-            ? (isBn
-                ? 'শূন্য-কর মূল্যায়নের প্রোটোটাইপ রেকর্ড — কোনো অর্থ পরিশোধ বা সরকারি চালান ইস্যু হয়নি।'
-                : 'Illustrative zero-tax assessment record — no payment settlement, official challan, or tax credit occurred.')
-            : (isBn
-                ? 'কেবল প্রোটোটাইপ প্রদর্শনী রেকর্ড — কোনো আসল টাকা বা সরকারি এনবিআর লেনদেন সম্পন্ন হয়নি।'
-                : 'Illustrative prototype record only — no real payment or official NBR gateway verification occurred.')
+            ? (isBn ? 'শূন্য-কর মূল্যায়নের প্রোটোটাইপ রেকর্ড — কোনো অর্থ পরিশোধ বা সরকারি চালান ইস্যু হয়নি।' : 'Illustrative zero-tax assessment record — no payment settlement, official challan, or tax credit occurred.')
+            : isPending
+              ? (isBn ? 'কাউন্টারে জমা দেওয়ার স্লিপ সংরক্ষিত হয়েছে — ব্যাংক নিশ্চিতকরণের আগে এটি সম্পন্ন পেমেন্ট নয়।' : 'Over-the-Counter (OTC) deposit slip recorded as Pending — NOT a completed payment until bank confirmation.')
+              : (isBn ? 'কেবল প্রোটোটাইপ প্রদর্শনী রেকর্ড — কোনো আসল টাকা বা সরকারি এনবিআর লেনদেন সম্পন্ন হয়নি।' : 'Illustrative prototype record only — no real payment or official NBR gateway verification occurred.')
         }
+        receiptButtonLabel={isPending ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip') : undefined}
         details={detailsBox}
         onViewReceipt={onViewReceipt}
-        onViewCertificate={onViewCertificate}
+        onViewCertificate={isPending ? undefined : onViewCertificate}
         onReturnDashboard={onReturnDashboard}
       />
     );
@@ -110,22 +123,20 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
 
   return (
     <div
-      data-testid="walkin-payment-result"
+      data-testid={isPending ? 'walkin-otc-pending-result' : 'walkin-payment-result'}
       className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-6"
     >
-      <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-        <CheckCircle size={36} />
+      <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700'}`}>
+        {isPending ? <Clock size={36} /> : <CheckCircle size={36} />}
       </div>
       <div className="space-y-2">
         <h2 className="text-2xl font-bold">{headingTitle}</h2>
         <p className="text-xs text-slate-500 max-w-lg mx-auto">
           {zeroTax
-            ? (isBn
-                ? 'ওয়াক-ইন শূন্য-কর মূল্যায়ন সম্পন্ন হয়েছে। কোনো আর্থিক লেনদেন বা সরকারি চালান তৈরি হয়নি।'
-                : 'Walk-in zero-tax assessment recorded without account login, financial settlement, official challan, or tax credit.')
-            : (isBn
-                ? 'ওয়াক-ইন প্রিভিউ সম্পন্ন হয়েছে। স্বয়ংক্রিয়ভাবে কোনো অ্যাকাউন্টে যুক্ত হয়নি — আপনি চালান প্রিন্ট/ডাউনলোড করতে পারেন অথবা সাইন ইন করে দাবি (Claim) করতে পারেন।'
-                : 'Walk-in preview recorded without automatic account claim. Download/print your challan or sign in explicitly to claim this record.')}
+            ? (isBn ? 'ওয়াক-ইন শূন্য-কর মূল্যায়ন সম্পন্ন হয়েছে। কোনো আর্থিক লেনদেন বা সরকারি চালান তৈরি হয়নি।' : 'Walk-in zero-tax assessment recorded without account login, financial settlement, official challan, or tax credit.')
+            : isPending
+              ? (isBn ? 'ওয়াক-ইন ওটিসি জমা স্লিপ তৈরি হয়েছে। ব্যাংক কাউন্টারে জমা নিশ্চিত না হওয়া পর্যন্ত পেমেন্ট সম্পন্ন হবে না।' : 'Walk-in OTC deposit slip created. Payment stays Pending until confirmed at the bank counter and cannot issue a Payment Certificate yet.')
+              : (isBn ? 'ওয়াক-ইন প্রিভিউ সম্পন্ন হয়েছে। স্বয়ংক্রিয়ভাবে কোনো অ্যাকাউন্টে যুক্ত হয়নি — আপনি চালান প্রিন্ট/ডাউনলোড করতে পারেন অথবা সাইন ইন করে দাবি (Claim) করতে পারেন।' : 'Walk-in preview recorded without automatic account claim. Download/print your challan or sign in explicitly to claim this record.')}
         </p>
       </div>
 
@@ -135,13 +146,17 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
         <AppButton actionType="primary" startIcon={<FileText size={15} />} onClick={onViewReceipt}>
           {zeroTax
             ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
-            : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')}
+            : isPending
+              ? (isBn ? 'ওটিসি স্লিপ ও প্রিন্ট' : 'OTC Deposit Slip & Print')
+              : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')}
         </AppButton>
-        <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate}>
-          {zeroTax
-            ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary')
-            : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
-        </AppButton>
+        {!isPending && (
+          <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate}>
+            {zeroTax
+              ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary')
+              : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
+          </AppButton>
+        )}
         <AppButton actionType="secondary" surface="outlined" startIcon={<LogIn size={15} />} onClick={onSignInToClaim}>
           {isBn ? 'অ্যাকাউন্টে যুক্ত করতে সাইন ইন করুন' : 'Sign in to Claim Payment'}
         </AppButton>

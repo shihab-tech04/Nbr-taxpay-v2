@@ -141,7 +141,7 @@ const THIRD_PARTY_PAYER_SEED: ScopedDomainData = {
   ],
 };
 
-export const MOCK_SAMPLE_SCOPES = [
+const MOCK_SAMPLE_SCOPES = [
   'acct_882349102384',
   'acct_112233445566',
   'acct_445566778899',

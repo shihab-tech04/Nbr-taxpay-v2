@@ -4,7 +4,7 @@ import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
 import type { PaymentTransaction } from '../../../types/tax';
-import { formatChallanDisplay, formatChannelSummary, isZeroTaxRecord } from '../../../components/payments/transactionDisplayUtils';
+import { formatChallanDisplay, formatChannelSummary, getTxStatusDisplay, isZeroTaxRecord } from '../../../components/payments/transactionDisplayUtils';
 
 interface RecentPaymentsTableProps {
   transactions: readonly PaymentTransaction[];
@@ -27,7 +27,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       cell: (tx) => (
         <div>
           <div className="font-semibold text-slate-900 dark:text-white font-mono">{tx.transactionRef}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn)}</div>
+          <div className="text-[11px] text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
         </div>
       ),
     },
@@ -63,11 +63,14 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       header: t('status'),
       sortable: true,
       accessor: (tx) => tx.status,
-      cell: (tx) => (
-        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-medium">
-          {tx.status}
-        </span>
-      ),
+      cell: (tx) => {
+        const st = getTxStatusDisplay(tx.status, isBn);
+        return (
+          <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${st.isPending ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
+            {st.label}
+          </span>
+        );
+      },
     },
     {
       key: 'action',

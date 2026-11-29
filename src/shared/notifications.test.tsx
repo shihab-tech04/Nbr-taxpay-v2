@@ -61,6 +61,27 @@ test('notifications are isolated per account scope, ordered newest-first, and Ze
   const deduped = prependScopedNotification(merged, zeroNotif);
   assert.equal(deduped.filter((n) => n.id === zeroNotif.id).length, 1);
 
+  // OTC Pending notification omits settled challan copy in EN & BN
+  const otcTx = createExperimentalTransaction({
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in',
+    category: 'travel_tax',
+    items: [{
+      headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (••••3456)',
+      headNameBn: 'ভ্রমণ কর', assessmentYear: '2026–27', amount: 1000,
+    }],
+    totalAmount: 1000,
+    paymentChannelMode: 'OTC',
+    paymentChannel: 'SonaliBank',
+    status: 'Pending',
+  });
+  const otcNotif = buildPaymentNotification('acct_882349102384', otcTx);
+  assert.match(otcNotif.titleEn, /OTC Deposit Pending Confirmation/);
+  assert.match(otcNotif.titleBn, /অপেক্ষায়/);
+  assert.match(otcNotif.bodyEn, /remains Pending/i);
+
   // First-login notice pools are isolated per TIN
   const u1Notices = getNoticesForTin('882349102384');
   const u2Notices = getNoticesForTin('112233445566');

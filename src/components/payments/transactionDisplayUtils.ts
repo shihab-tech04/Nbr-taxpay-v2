@@ -1,4 +1,15 @@
 import type { PaymentTransaction } from '../../types/tax';
+import type { ActivePaymentChannel, PaymentChannelMode } from './paymentChannels';
+
+export function resolveSubmittedTxStatus(
+  totalAmount: number,
+  channelMode?: PaymentChannelMode,
+  channel?: ActivePaymentChannel | 'Zero-Tax'
+): PaymentTransaction['status'] {
+  if (totalAmount === 0 || channel === 'Zero-Tax') return 'Completed';
+  if (channelMode === 'OTC' || channel === 'SonaliBank') return 'Pending';
+  return 'Completed';
+}
 
 export function isZeroTaxRecord(params: {
   category?: PaymentTransaction['category'];
@@ -12,16 +23,45 @@ export function isZeroTaxRecord(params: {
   );
 }
 
-export function formatChallanDisplay(challanNumber: string, isZeroTax: boolean, isBn: boolean): string {
+export function formatChallanDisplay(
+  challanNumber: string,
+  isZeroTax: boolean,
+  isBn: boolean,
+  status?: PaymentTransaction['status']
+): string {
+  if (!isZeroTax && status === 'Pending') {
+    return isBn ? 'কাউন্টার নিশ্চিতকরণের অপেক্ষায় (OTC)' : 'Pending OTC Counter Deposit';
+  }
   const clean = challanNumber.trim();
   if (clean && !isZeroTax) return clean;
   return isBn ? 'ইস্যু হয়নি (শূন্য-কর মূল্যায়ন)' : 'Not Issued (Zero-Tax Assessment)';
 }
 
-export function formatBankRefDisplay(bankRef: string, isZeroTax: boolean, isBn: boolean): string {
+export function formatBankRefDisplay(
+  bankRef: string,
+  isZeroTax: boolean,
+  isBn: boolean,
+  status?: PaymentTransaction['status']
+): string {
+  if (!isZeroTax && status === 'Pending') {
+    return isBn ? 'ব্যাংক জমা নিশ্চিতকরণের পর জারি হবে' : 'Pending Bank Confirmation';
+  }
   const clean = bankRef.trim();
   if (clean && !isZeroTax) return clean;
   return isBn ? 'প্রযোজ্য নয় (আর্থিক নিষ্পত্তি নেই)' : 'Not Applicable (No Financial Settlement)';
+}
+
+export function getTxStatusDisplay(status: PaymentTransaction['status'], isBn: boolean): {
+  label: string;
+  isPending: boolean;
+} {
+  if (status === 'Pending') {
+    return { label: isBn ? 'অপেক্ষমাণ (Pending OTC)' : 'Pending', isPending: true };
+  }
+  if (status === 'Failed') {
+    return { label: isBn ? 'ব্যর্থ (Failed)' : 'Failed', isPending: false };
+  }
+  return { label: isBn ? 'সম্পন্ন (Completed)' : 'Completed', isPending: false };
 }
 
 export function formatChannelSummary(params: {

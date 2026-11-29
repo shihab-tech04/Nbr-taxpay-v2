@@ -13,6 +13,8 @@ import { INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
 import { buildCertificatePdfLines, buildPaymentCertificateRecord, isTransactionReconciled } from '../../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
+import { saveDraftInDomain } from '../../shared/domainMutations';
+import { getSeedForScope } from '../../shared/scopedDomainSeeds';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { isChannelMethodCompatible } from '../../components/payments/paymentChannels';
@@ -37,7 +39,8 @@ import {
   validateTravelDetails,
 } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
-import { buildTravelTransactionPayload, resolveTravelRouteSeed } from './travelTaxFlowUtils';
+import { buildTravelDraftPayload, buildTravelTransactionPayload, resolveTravelRouteSeed } from './travelTaxFlowUtils';
+import { clearTravelRecovery, readTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
 import { LAND_PORT_OPTIONS, WATER_PORT_MAX_LENGTH } from './travelTaxPorts';
 import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, type ConfirmedPassenger } from './travelTaxTypes';
 
@@ -410,4 +413,149 @@ test('F-155..F-159: Individual confirmation gating, medical referral without aut
   const zeroPdf = buildCertificatePdfLines(zeroCert).join('\n');
   assert.match(zeroPdf, /Not Issued \(Zero-Tax Assessment\)/);
   assert.doesNotMatch(zeroPdf, /NBR-CHL-/);
+});
+
+test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC Pending honesty, recovery without raw passports, draft overwrite, and Pay Again', () => {
+  const batchPassengers: ConfirmedPassenger[] = [
+    { id: 'bp1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' },
+    { id: 'bp2', passportType: 'BD', passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Tanvir Ahmed', dob: '2017-04-10' },
+    { id: 'bp3', passportType: 'Foreign', passportNumber: 'US991122', passportMasked: '••••1122', passengerName: 'Elena Vance', dob: '1992-03-10', nationality: 'United States' },
+  ];
+  const route = { travelMode: 'Water' as const, departurePort: 'Mongla River Jetty', destination: 'Kolkata', travelDate: '2026-12-15' };
+  const bd = calculateTravelBreakdown(batchPassengers, route.travelDate);
+  assert.equal(bd.valid, true);
+  assert.equal(bd.totalAmount, 2500);
+
+  // Completed Pay Now transaction keeps immutable ref, official challan, and renders ALL passengers across Receipt, Certificate, and PDF (EN & BN)
+  const completedTx = createExperimentalTransaction(buildTravelTransactionPayload({
+    breakdownItems: bd.items, totalAmount: bd.totalAmount, details: route,
+    channelMode: 'NOW', channel: 'bKash', mobileNormalized: '01712345678',
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', activeScope: 'acct_882349102384',
+  }));
+  assert.equal(completedTx.status, 'Completed');
+  assert.match(completedTx.challanNumber, /^NBR-CHL-/);
+  assert.equal(isTransactionReconciled(completedTx), true);
+
+  for (const lang of ['en', 'bn'] as const) {
+    const receiptHtml = renderTravelWith(
+      <ReceiptModal open disablePortal onClose={() => {}} transaction={completedTx} isAuthenticated />, 'light', lang
+    );
+    assert.match(receiptHtml, /Md\. Rafiqul Islam/);
+    assert.match(receiptHtml, /Tanvir Ahmed/);
+    assert.match(receiptHtml, /Elena Vance/);
+    assert.match(receiptHtml, /United States/);
+    assert.match(receiptHtml, /Mongla River Jetty/);
+    assert.match(receiptHtml, /Kolkata/);
+    assert.match(receiptHtml, /2026-12-15/);
+    assert.match(receiptHtml, /••••3456/);
+    assert.match(receiptHtml, /••••0002/);
+    assert.match(receiptHtml, /••••1122/);
+
+    const cert = buildPaymentCertificateRecord(completedTx, true)!;
+    assert.ok(cert);
+    const certHtml = renderTravelWith(<CertificatePaper cert={cert} />, 'light', lang);
+    assert.match(certHtml, /Elena Vance/);
+    assert.match(certHtml, /United States/);
+    assert.match(certHtml, /Mongla River Jetty/);
+    const pdfLines = buildCertificatePdfLines(cert).join('\n');
+    assert.match(pdfLines, /Md\. Rafiqul Islam/);
+    assert.match(pdfLines, /Tanvir Ahmed/);
+    assert.match(pdfLines, /Elena Vance/);
+    assert.match(pdfLines, /Mongla River Jetty/);
+  }
+
+  // OTC remains Pending until confirmed and NEVER issues Completed Certificate or fake Challan/Bank Ref
+  const otcTx = createExperimentalTransaction(buildTravelTransactionPayload({
+    breakdownItems: bd.items, totalAmount: bd.totalAmount, details: route,
+    channelMode: 'OTC', channel: 'SonaliBank', mobileNormalized: '01712345678',
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', activeScope: 'acct_882349102384',
+  }));
+  assert.equal(otcTx.status, 'Pending');
+  assert.equal(otcTx.challanNumber, '');
+  assert.equal(otcTx.bankRef, '');
+  assert.equal(buildPaymentCertificateRecord(otcTx, true), null);
+
+  const otcResultHtml = renderTravelWith(
+    <SharedPaymentResultStep transaction={otcTx} isAuthenticated onViewReceipt={() => {}} onViewCertificate={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+  );
+  assert.match(otcResultHtml, /OTC Deposit Pending Confirmation/);
+  assert.match(otcResultHtml, /View OTC Deposit Slip/);
+  assert.match(otcResultHtml, /pending-otc-result-notice/);
+  assert.doesNotMatch(otcResultHtml, /View Payment Certificate/);
+  assert.doesNotMatch(otcResultHtml, /NBR-CHL-/);
+
+  const otcReceiptHtml = renderTravelWith(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={otcTx} isAuthenticated />
+  );
+  assert.match(otcReceiptHtml, /OTC Deposit Slip — Pending Confirmation/);
+  assert.match(otcReceiptHtml, /Pending Bank Confirmation/);
+  assert.doesNotMatch(otcReceiptHtml, /NBR-CHL-/);
+
+  // Pay Again reconstructs ENTIRE batch cleanly requiring fresh passport revalidation without mutating original transaction
+  const otcPayAgainBlocked = resolveTravelRouteSeed({
+    routeState: { reuseTxRef: otcTx.transactionRef },
+    activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [], transactions: [otcTx], lang: 'en',
+  });
+  assert.equal(otcPayAgainBlocked.rejected, true);
+
+  const origSnapshot = JSON.stringify(completedTx);
+  const completedPayAgain = resolveTravelRouteSeed({
+    routeState: { reuseTxRef: completedTx.transactionRef },
+    activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [], transactions: [completedTx], lang: 'en',
+  });
+  assert.equal(completedPayAgain.rejected, false);
+  assert.equal(completedPayAgain.passengers.length, 3);
+  assert.equal(completedPayAgain.details.departurePort, 'Mongla River Jetty');
+  assert.equal(completedPayAgain.details.travelDate, '');
+  assert.equal(completedPayAgain.passengers.every((p) => p.needsRevalidation && p.passportNumber === ''), true);
+  assert.equal(JSON.stringify(completedTx), origSnapshot);
+
+  // F-161: Save draft updates existing draft in place without duplicating
+  const domain = getSeedForScope('acct_882349102384');
+  const firstSave = saveDraftInDomain(domain, buildTravelDraftPayload({ passengers: batchPassengers, details: route, receiptMobile: '01712345678', stage: 2 }), 'acct_882349102384');
+  const secondSave = saveDraftInDomain(
+    firstSave.next,
+    buildTravelDraftPayload({ passengers: batchPassengers.slice(0, 2), details: { ...route, destination: 'Agartala' }, receiptMobile: '01712345678', stage: 3 }),
+    'acct_882349102384',
+    firstSave.saved.id
+  );
+  assert.equal(secondSave.saved.id, firstSave.saved.id);
+  assert.equal(secondSave.next.drafts.filter((d) => d.id === firstSave.saved.id).length, 1);
+  assert.equal(secondSave.saved.travelDraft?.destination, 'Agartala');
+
+  // F-161: Scoped recovery storage NEVER stores raw passport numbers and restores success screen cleanly
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const sessionMap = new Map<string, string>();
+  (globalThis as unknown as { window: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+  };
+  try {
+    writeTravelRecovery('acct_882349102384', {
+      stage: 2, passengers: batchPassengers, details: route, receiptMobile: '01712345678',
+    });
+    const rawStored = sessionMap.get('sohojkor_travel_recovery_acct_882349102384') ?? '';
+    assert.doesNotMatch(rawStored, /TEST123456|US991122/);
+    assert.match(rawStored, /••••3456/);
+    const recoveredStage = readTravelRecovery('acct_882349102384', [completedTx]);
+    assert.ok(recoveredStage);
+    assert.equal(recoveredStage?.passengers.length, 3);
+    assert.equal(recoveredStage?.passengers.every((p) => p.needsRevalidation), true);
+    assert.equal(readTravelRecovery('acct_112233445566', [completedTx]), null);
+
+    writeTravelRecovery('acct_882349102384', {
+      stage: 3, passengers: batchPassengers, details: route, receiptMobile: '01712345678', completedTxRef: completedTx.transactionRef,
+    });
+    const recoveredSuccess = readTravelRecovery('acct_882349102384', [completedTx]);
+    assert.equal(recoveredSuccess?.step, 'success');
+    assert.equal(recoveredSuccess?.completedTx?.transactionRef, completedTx.transactionRef);
+    clearTravelRecovery('acct_882349102384');
+    assert.equal(readTravelRecovery('acct_882349102384', [completedTx]), null);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
 });

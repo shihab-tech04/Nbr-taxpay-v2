@@ -1,12 +1,12 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { AppNotification, Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnverifiedCorrectionInquiry } from '../types/tax';
-import { createExperimentalBeneficiary, createExperimentalBeneficiaryList, createExperimentalDraft, createExperimentalSupportTicket, createExperimentalTransaction, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
+import { createExperimentalBeneficiary, createExperimentalBeneficiaryList, createExperimentalSupportTicket, createExperimentalTransaction, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
-import { buildDraftNotification, buildPaymentNotification, prependScopedNotification, sortNotificationsNewest } from './domainNotifications';
-import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, deleteListFromDomain } from './domainMutations';
+import { buildPaymentNotification, prependScopedNotification, sortNotificationsNewest } from './domainNotifications';
+import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
 import { useSession } from './SessionContext';
 
 export interface DomainStateContextValue {
@@ -26,7 +26,7 @@ export interface DomainStateContextValue {
   claimWalkInTransaction: (tx: PaymentTransaction, targetTin: string, targetName: string) => PaymentTransaction | null;
   claimWalkInTransactionDetailed: (txOrRef: PaymentTransaction | string, targetTin: string) => WalkInClaimResult;
   drafts: PaymentDraft[];
-  saveDraft: (draft: Omit<PaymentDraft, 'id' | 'updatedAt'>) => void;
+  saveDraft: (draft: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => void;
   deleteDraft: (id: string) => void;
   corrections: CorrectionRequest[];
   addCorrection: (c: Omit<CorrectionRequest, 'id' | 'createdAt' | 'status'>) => CorrectionRequest | null;
@@ -133,10 +133,9 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return res.ok ? res.transaction : null;
   }, [claimWalkInTransactionDetailed]);
 
-  const saveDraft = useCallback((draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>) => {
+  const saveDraft = useCallback((draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
-    const created = createExperimentalDraft(draftData);
-    updateScoped((curr) => ({ ...curr, drafts: [created, ...curr.drafts], notifications: activeScope !== 'walkin' ? prependScopedNotification(curr.notifications, buildDraftNotification(activeScope, created)) : curr.notifications }));
+    updateScoped((curr) => saveDraftInDomain(curr, draftData, activeScope, existingDraftId).next);
   }, [activeScope, isAuthenticated, updateScoped]);
 
   const deleteDraft = useCallback((id: string) => {

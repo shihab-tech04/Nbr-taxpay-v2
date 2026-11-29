@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { PaymentTransaction, PaymentLineItem } from '../types/tax';
 import { useTranslation } from 'react-i18next';
-import { Award, CheckCircle, Download, FileEdit, Printer, ShieldCheck, UserPlus } from 'lucide-react';
+import { Award, CheckCircle, Clock, Download, FileEdit, Printer, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
 import { AppButton } from '../design-system/buttons';
 import { isValidYmd } from '../design-system/dates/dateUtils';
 import { AppToast } from '../design-system/feedback';
@@ -16,6 +16,7 @@ import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromT
 import { CertificatePaper } from './certificates/CertificatePaper';
 import { PaymentCertificateDialog } from './certificates/PaymentCertificateDialog';
 import { CorrectionRequestModal } from './corrections/CorrectionRequestModal';
+import { TravelManifestBlock } from './payments/TravelManifestBlock';
 import { formatBankRefDisplay, formatChallanDisplay, formatChannelSummary, isZeroTaxRecord } from './payments/transactionDisplayUtils';
 
 interface ReceiptModalProps {
@@ -63,15 +64,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const cert = buildPaymentCertificateRecord(transaction, isAuthenticated);
   const zeroTax = isZeroTaxRecord(transaction);
+  const isPending = !zeroTax && transaction.status === 'Pending';
   const scope = domainState?.activeScope ?? (isAuthenticated && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
   const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, isAuthenticated);
-  const payeeCandidates = !recipientViewMode && !focusedRecipient && isAuthenticated && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
+  const payeeCandidates = !recipientViewMode && !focusedRecipient && !isPending && isAuthenticated && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
     ? extractEligibleTxPayees(transaction, transaction.taxpayerTin, domainState.beneficiaries)
     : [];
 
   const handleDownloadPdf = async () => {
     if (!cert) {
-      setExportError(isBn ? 'অসমন্বিত লেনদেনের পিডিএফ তৈরি সম্ভব নয়।' : 'Receipt PDF unavailable for unreconciled or pending records.');
+      setExportError(isBn ? 'অসমন্বিত বা অপেক্ষমাণ লেনদেনের পিডিএফ তৈরি সম্ভব নয়।' : 'Receipt PDF unavailable for unreconciled or pending records.');
       return;
     }
     setExportError(null);
@@ -90,10 +92,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         closeLabel={isBn ? 'রসিদ বন্ধ করুন' : 'Close receipt'}
         title={
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 flex items-center justify-center shrink-0"><CheckCircle size={24} /></div>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}`}>
+              {isPending ? <Clock size={24} /> : <CheckCircle size={24} />}
+            </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                {zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি' : 'Zero-Tax Assessment Summary — No Challan Issued') : (isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment')}
+                {zeroTax
+                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি' : 'Zero-Tax Assessment Summary — No Challan Issued')
+                  : isPending
+                    ? (isBn ? 'ওটিসি জমা স্লিপ — নিশ্চিতকরণের অপেক্ষায় (সম্পন্ন নয়)' : 'OTC Deposit Slip — Pending Confirmation (Not Completed)')
+                    : (isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p>
             </div>
@@ -122,28 +130,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs">
-            <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn)}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn)}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'পরিশোধের তারিখ' : 'Payment Date'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{new Date(transaction.createdAt).toLocaleString()}</strong></div>
+            <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{new Date(transaction.createdAt).toLocaleString()} · {transaction.status}</strong></div>
             <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.taxpayerTin || 'Walk-In'}</strong></div>
             <div><span className="text-slate-500 block">{t('name')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{transaction.taxpayerName}</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel'}</span><strong className="text-sm font-semibold text-teal-700 dark:text-teal-400">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
             {transaction.giftDate && isValidYmd(transaction.giftDate) && <div data-testid="receipt-gift-date"><span className="text-slate-500 block">{t('giftDate')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.giftDate}</strong></div>}
-            {transaction.category === 'travel_tax' && transaction.travelDetails && (
-              <div data-testid="receipt-travel-summary" className="col-span-2 sm:col-span-3 pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-slate-500 block">{isBn ? 'ভ্রমণ ও রসিদ যোগাযোগের বিবরণ' : 'Travel & Receipt Contact Details'}</span>
-                <strong className="text-slate-900 dark:text-slate-100 font-mono block">
-                  {transaction.travelDetails.travelMode ?? 'Land'} · {transaction.travelDetails.departurePort ?? '—'} → {transaction.travelDetails.destination}
-                  {transaction.travelDetails.travelDate ? ` (${transaction.travelDetails.travelDate})` : ''}
-                  {transaction.travelDetails.passportMasked ? ` · ${transaction.travelDetails.passportMasked}` : ''}
-                </strong>
-                {transaction.travelDetails.contactMobile && (
-                  <span data-testid="receipt-travel-mobile" className="text-teal-700 dark:text-teal-300 font-mono block">
-                    {isBn ? 'রসিদ মোবাইল:' : 'Receipt Mobile:'} {transaction.travelDetails.contactMobile}
-                  </span>
-                )}
-              </div>
-            )}
+            {transaction.category === 'travel_tax' && <TravelManifestBlock travelDetails={transaction.travelDetails} totalAmount={transaction.totalAmount} testId="receipt-travel-summary" />}
           </div>
           {transaction.giftDetails ? (
             <div data-testid="receipt-gift-attribution" className="p-3 bg-teal-50 dark:bg-teal-950/30 rounded-lg border border-teal-200 dark:border-teal-800 text-xs grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -166,12 +160,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
             <AppTable<PaymentLineItem> columns={columns} data={sortedData} keyExtractor={(_, i) => String(i)} sortState={sortState} onSort={handleSort} />
           </div>
-          <div className="flex items-center gap-3 p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-lg border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
-            <ShieldCheck size={20} className="shrink-0 text-emerald-600" />
+          <div className={`flex items-center gap-3 p-3 rounded-lg border text-xs ${isPending ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'}`}>
+            {isPending ? <ShieldAlert size={20} className="shrink-0 text-amber-600" /> : <ShieldCheck size={20} className="shrink-0 text-emerald-600" />}
             <span>
               {zeroTax
                 ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী: কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।' : 'Zero-tax assessment summary only. No financial settlement, official challan, or tax credit has been issued.')
-                : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}
+                : isPending
+                  ? (isBn ? 'কাউন্টারে জমা (OTC) এখনও অপেক্ষমাণ। ব্যাংক কাউন্টার থেকে নিশ্চিত না হওয়া পর্যন্ত এটি সম্পন্ন পেমেন্ট বা সরকারি চালান নয়।' : 'Over-the-Counter (OTC) deposit is Pending confirmation. This deposit slip is NOT a completed payment receipt or official challan.')
+                  : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}
             </span>
           </div>
           {cert && <div className="fixed -left-[9999px] top-0 w-[760px]" aria-hidden="true"><CertificatePaper cert={cert} paperRef={paperRef} /></div>}

@@ -45,7 +45,7 @@ export interface AppDateControlProps {
   previewRestricted?: boolean;
 }
 
-export function resolveEffectiveMinYmd(minDate?: string, disablePast?: boolean): string | undefined {
+function resolveEffectiveMinYmd(minDate?: string, disablePast?: boolean): string | undefined {
   const validMin = minDate && isValidYmd(minDate) ? minDate : undefined;
   if (!disablePast) return validMin;
   const localToday = getLocalTodayYmd();
@@ -53,7 +53,7 @@ export function resolveEffectiveMinYmd(minDate?: string, disablePast?: boolean):
   return validMin > localToday ? validMin : localToday;
 }
 
-export function resolveEffectiveMaxYmd(maxDate?: string, disableFuture?: boolean): string | undefined {
+function resolveEffectiveMaxYmd(maxDate?: string, disableFuture?: boolean): string | undefined {
   const validMax = maxDate && isValidYmd(maxDate) ? maxDate : undefined;
   if (!disableFuture) return validMax;
   const localToday = getLocalTodayYmd();

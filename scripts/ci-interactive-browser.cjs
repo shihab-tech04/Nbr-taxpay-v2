@@ -847,20 +847,83 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
     await page.getByTestId('confirm-passenger-0').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    // Changing method or channel mode resets explicit acknowledgement
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    assert.equal(await page.getByTestId('channel-acknowledgement-checkbox').isChecked(), true);
+    await page.getByRole('radio', { name: /Nagad/i }).click();
+    assert.equal(await page.getByTestId('channel-acknowledgement-checkbox').isChecked(), false);
     await page.getByRole('radio', { name: /Over the Counter \(OTC/i }).click();
     await page.getByRole('radio', { name: /Sonali Bank/i }).click();
+    assert.equal(await page.getByTestId('channel-acknowledgement-checkbox').isChecked(), false);
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByTestId('confirm-channel-payment-btn').click();
+    // OTC stays Pending (no Completed Payment Certificate, no fabricated challan, explicit deposit slip)
+    await page.getByText(/OTC Deposit Pending Confirmation/i).waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]').count(), 0);
+    assert.equal(await page.getByRole('button', { name: /View Payment Certificate/i }).count(), 0);
+    await page.getByRole('button', { name: /View OTC Deposit Slip/i }).click();
     const travelReceiptDialog = page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]');
-    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await travelReceiptDialog.getByText(/OTC Deposit Slip — Pending Confirmation/i).waitFor({ state: 'visible' });
     assert.match(await travelReceiptDialog.innerText(), /OTC · Sonali Bank/);
+    assert.match(await travelReceiptDialog.innerText(), /Pending Bank Confirmation/);
     assert.match(await travelReceiptDialog.getByTestId('receipt-travel-mobile').innerText(), /01712345678/);
+    assert.doesNotMatch(await travelReceiptDialog.innerText(), /NBR-CHL-/);
     await page.keyboard.press('Escape');
-    await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
+    await travelReceiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
+    // Multi-passenger Completed Pay Now flow -> Receipt & Certificate list all passengers + History Pay Again reconstructs batch
+    await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Add Another Passenger/i }).click();
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230002');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByRole('combobox', { name: /Land Port/i }).click();
+    await page.getByRole('option', { name: /Benapole/i }).click();
+    await page.getByLabel(/Travel Destination/i).fill('Kolkata');
+    const multiTravelDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+    await multiTravelDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type(zeroDdmmyyyy);
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    await page.getByTestId('confirm-passenger-0').click();
+    await page.getByTestId('confirm-passenger-1').click();
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const multiReceiptText = await travelReceiptDialog.innerText();
+    assert.match(multiReceiptText, /Md\. Rafiqul Islam/);
+    assert.match(multiReceiptText, /Tanvir Ahmed/);
+    await page.keyboard.press('Escape');
+    await travelReceiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.getByRole('button', { name: /View Payment Certificate/i }).click();
+    const multiCertDialog = page.getByRole('dialog', { name: /Payment Certificate/i });
+    await multiCertDialog.waitFor({ state: 'visible' });
+    const multiCertText = await multiCertDialog.innerText();
+    assert.match(multiCertText, /Md\. Rafiqul Islam/);
+    assert.match(multiCertText, /Tanvir Ahmed/);
+    await page.keyboard.press('Escape');
+    await multiCertDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
-    await page.locator('tbody tr').filter({ hasText: /Travel Tax/i }).first().getByRole('button', { name: /Pay Again/i }).click();
+    const pendingTravelRow = page.locator('tbody tr').filter({ hasText: /Mongla River Jetty/i }).first();
+    assert.match(await pendingTravelRow.innerText(), /Pending/i);
+    assert.equal(await pendingTravelRow.getByRole('button', { name: /Pay Again/i }).count(), 0);
+    const completedTravelRow = page.locator('tbody tr').filter({ hasText: /Benapole/i }).first();
+    assert.match(await completedTravelRow.innerText(), /Completed/i);
+    await completedTravelRow.getByRole('button', { name: /Pay Again/i }).click();
     await page.waitForURL('**/travel-tax');
     await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+
 
 
     // 9. Signed-in 24-Field Profile parity & Certificates Unicode PDF export

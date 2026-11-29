@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AppButton } from '../../../../design-system/buttons';
+import { formatChallanDisplay, isZeroTaxRecord } from '../../../../components/payments/transactionDisplayUtils';
 import type { PaymentTransaction } from '../../../../types/tax';
 import type { LookupOutcome } from '../../hooks/useHomeNavigation';
 import type { HomeCopy } from '../../model/home.types';
@@ -21,6 +23,8 @@ export function RecordLookupDialog({
   onSelectReceipt: (tx: PaymentTransaction) => void;
   disablePortal?: boolean;
 }) {
+  const { i18n } = useTranslation();
+  const isBn = i18n?.language === 'bn';
   return (
     <HomeDialogShell
       open={lookupOutcome !== null}
@@ -89,13 +93,18 @@ export function RecordLookupDialog({
             <div>
               <span className="text-[#5d697e]">Challan:</span>{' '}
               <strong className="font-mono text-[#0f1d34]">
-                {lookupOutcome.transaction.challanNumber}
+                {formatChallanDisplay(
+                  lookupOutcome.transaction.challanNumber,
+                  isZeroTaxRecord(lookupOutcome.transaction),
+                  isBn,
+                  lookupOutcome.transaction.status
+                )}
               </strong>
             </div>
             <div>
-              <span className="text-[#5d697e]">Amount:</span>{' '}
+              <span className="text-[#5d697e]">Status / Amount:</span>{' '}
               <strong className="text-[#0f1d34]">
-                ৳ {lookupOutcome.transaction.totalAmount.toLocaleString()}
+                {lookupOutcome.transaction.status} · ৳ {lookupOutcome.transaction.totalAmount.toLocaleString()}
               </strong>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
+import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { isValidYmd } from '../../design-system/forms';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { GiftDetails, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
@@ -70,7 +71,7 @@ export function buildGiftTransactionPayload(params: {
     totalAmount: params.calculatedTax,
     paymentChannelMode: params.calculatedTax === 0 ? undefined : params.channelMode,
     paymentChannel: resolvedChannel,
-    status: 'Completed',
+    status: resolveSubmittedTxStatus(params.calculatedTax, params.channelMode, params.channel),
   };
 }
 

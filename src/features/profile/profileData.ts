@@ -38,5 +38,3 @@ export const SAMPLE_TAXPAYER_PROFILE_24: TaxpayerProfile24 = {
   taxOfficePhone: '+880-2-9355555',
   previousTin: '6543210987',
 };
-
-export const DEFAULT_TAXPAYER_PROFILE_24 = SAMPLE_TAXPAYER_PROFILE_24;

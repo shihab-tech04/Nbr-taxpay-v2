@@ -77,6 +77,23 @@ export function collectReceivedPaymentEntries(
         Boolean(tx.giftDetails) &&
         tx.giftDetails?.doneeTin?.trim() === cleanTin;
 
+      const scopedTravelDetails =
+        tx.category === 'travel_tax' && tx.travelDetails
+          ? (() => {
+              const td = tx.travelDetails;
+              const matchedPassengers = (td.passengers ?? []).filter(
+                (p) => p.passengerName === resolvedRecipientName || allocation.items.some((it) => it.headNameEn.includes(p.passportMasked) || it.headNameBn.includes(p.passengerName))
+              );
+              return {
+                travelMode: td.travelMode,
+                departurePort: td.departurePort,
+                destination: td.destination,
+                travelDate: td.travelDate,
+                ...(matchedPassengers.length > 0 ? { passengers: matchedPassengers.slice(0, 1) } : {}),
+              };
+            })()
+          : undefined;
+
       const redactedTransaction: PaymentTransaction = {
         id: tx.id,
         transactionRef: tx.transactionRef,
@@ -88,6 +105,7 @@ export function collectReceivedPaymentEntries(
         originMode: tx.originMode,
         category: tx.category,
         ...(includeGiftContext ? { giftDate: tx.giftDate, giftDetails: tx.giftDetails } : {}),
+        ...(scopedTravelDetails ? { travelDetails: scopedTravelDetails } : {}),
         items: allocation.items.map((item) => ({
           headId: item.headId,
           headCode: item.headCode,

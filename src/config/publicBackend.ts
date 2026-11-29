@@ -106,5 +106,3 @@ export function readPublicBackendConfig(
     databasePurpose: 'Private payment planning drafts; not ACS/eLedger/payment settlement',
   });
 }
-
-export const TAXPAY_PUBLIC_ENDPOINT = readPublicBackendConfig();

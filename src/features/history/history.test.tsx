@@ -17,6 +17,7 @@ import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
 import { HistoryView } from './HistoryView';
+import { matchesHistorySearch } from './historyLogic';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 
 function renderHistory(node: React.ReactElement): string {
@@ -192,4 +193,71 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   assert.match(unsavedSaveModalHtml, /Name \(Optional\)/);
   assert.match(unsavedSaveModalHtml, /-- Select Relationship --/);
   assert.doesNotMatch(unsavedSaveModalHtml, /already saved in your Beneficiaries list/);
+});
+
+test('F-164: Travel Tax Received Payments exposes only explicit permitted allocations without co-passenger leakage, and history search matches travel manifest fields', () => {
+  const travelBatchTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-travel-recv-1',
+    transactionRef: 'SOHO-TRV-RECV-1',
+    taxpayerTin: '445566778899',
+    taxpayerName: 'Karim Chowdhury',
+    ownerScope: 'acct_445566778899',
+    category: 'travel_tax' as const,
+    beneficiaryTin: undefined,
+    items: [
+      {
+        headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (Md. Rafiqul Islam · ••••3456)',
+        headNameBn: 'ভ্রমণ কর', assessmentYear: '2026–27', amount: 1000,
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'travel_tax' as const,
+      },
+      {
+        headId: 'h5', headCode: '1144102', headNameEn: 'Travel Tax - Land (Elena Vance · ••••1122)',
+        headNameBn: 'ভ্রমণ কর', assessmentYear: '2026–27', amount: 1000,
+        taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury', category: 'travel_tax' as const,
+      },
+    ],
+    totalAmount: 2000,
+    travelDetails: {
+      travelMode: 'Land' as const,
+      departurePort: 'Benapole',
+      destination: 'Kolkata',
+      travelDate: '2026-12-15',
+      passengers: [
+        { id: 'tp1', passengerName: 'Md. Rafiqul Islam', passportType: 'BD' as const, passportMasked: '••••3456', dob: '1988-05-14', ageOnTravelDate: 38, amount: 1000, confirmed: true },
+        { id: 'tp2', passengerName: 'Elena Vance', passportType: 'Foreign' as const, passportMasked: '••••1122', dob: '1992-03-10', nationality: 'United States', ageOnTravelDate: 34, amount: 1000, confirmed: true },
+      ],
+    },
+  };
+
+  // Passport/travelDetails alone without explicit TIN allocation does NOT expose another person's travel payment
+  const unpermittedTravelTx = {
+    ...travelBatchTx,
+    id: 'tx-travel-no-perm',
+    transactionRef: 'SOHO-TRV-NOPERM',
+    items: [
+      { ...travelBatchTx.items[1], taxpayerTin: '999988887777', taxpayerName: 'Other User', amount: 1000 },
+    ],
+    totalAmount: 1000,
+    travelDetails: {
+      ...travelBatchTx.travelDetails,
+      passengers: [travelBatchTx.travelDetails.passengers[0]],
+    },
+  };
+
+  const entries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: [travelBatchTx, unpermittedTravelTx] }],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].originalTransactionRef, 'SOHO-TRV-RECV-1');
+  assert.equal(entries[0].allocatedAmount, 1000);
+  assert.equal(entries[0].redactedTransaction.travelDetails?.passengers?.length, 1);
+  assert.equal(entries[0].redactedTransaction.travelDetails?.passengers?.[0]?.passengerName, 'Md. Rafiqul Islam');
+  assert.doesNotMatch(JSON.stringify(entries), /Elena Vance|••••1122|Tasnim|SOHO-TRV-NOPERM/);
+
+  assert.equal(matchesHistorySearch(travelBatchTx, 'Benapole', false), true);
+  assert.equal(matchesHistorySearch(travelBatchTx, '••••1122', false), true);
+  assert.equal(matchesHistorySearch(travelBatchTx, 'NonexistentPort', false), false);
 });

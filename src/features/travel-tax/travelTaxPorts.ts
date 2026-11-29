@@ -8,7 +8,7 @@ export interface TravelPortOption {
   districtBn: string;
 }
 
-export const WATER_PORT_MIN_LENGTH = 2;
+const WATER_PORT_MIN_LENGTH = 2;
 export const WATER_PORT_MAX_LENGTH = 80;
 
 export const LAND_PORT_OPTIONS: readonly TravelPortOption[] = [
@@ -36,7 +36,7 @@ export function getPortsForMode(mode: TravelMode): readonly TravelPortOption[] {
   return mode === 'Land' ? LAND_PORT_OPTIONS : [];
 }
 
-export function isLandOnlyPortName(port: string): boolean {
+function isLandOnlyPortName(port: string): boolean {
   const clean = port.trim().toLowerCase();
   if (!clean) return false;
   return LAND_PORT_OPTIONS.some(

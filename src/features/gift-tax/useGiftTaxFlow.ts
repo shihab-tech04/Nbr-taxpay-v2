@@ -64,8 +64,8 @@ export function useGiftTaxFlow() {
   const isDirty = Boolean(step !== 'success' && (donor || donee || donorTinInput || doneeTinInput || relationship || giftAmountInput || description || giftDate || remarks));
 
   const setAssessmentYear = (ay: string) => { setAssessmentYearState(ay); setAyConfirmed(ay === CURRENT_GIFT_ASSESSMENT_YEAR); setErrors((p) => ({ ...p, ayConfirm: undefined })); };
-  const setChannelMode = (mode: PaymentChannelMode) => { setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setChannelError(''); setSubmitError(''); };
-  const setPaymentChannel = (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setChannelError(''); setSubmitError(''); };
+  const setChannelMode = (mode: PaymentChannelMode) => { setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
+  const setPaymentChannel = (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
 
   const runPartyLookup = (role: 'donor' | 'donee') => {
     const match = lookupGiftTaxpayer(role === 'donor' ? donorTinInput : doneeTinInput, beneficiaries);
@@ -147,7 +147,7 @@ export function useGiftTaxFlow() {
         relationship, relationshipTag, giftValue: calculation.giftAmount, giftDate, description, remarks,
         calculatedTax: calculation.calculatedTax, assessmentYear, channelMode: calculation.calculatedTax === 0 ? undefined : (channelMode as PaymentChannelMode), channel, isAuthenticated, activeScope,
       })),
-      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated); setStep('success'); },
+      onSuccess: (tx) => { setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };

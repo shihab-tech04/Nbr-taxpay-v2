@@ -26,6 +26,14 @@ export function formatTxBeneficiarySummary(tx: PaymentTransaction, isBn: boolean
 }
 
 export function formatTxHeadSummary(tx: PaymentTransaction, isBn: boolean): string {
+  if (tx.category === 'travel_tax' && tx.travelDetails) {
+    const td = tx.travelDetails;
+    const count = td.passengers?.length ?? tx.items.length;
+    const route = [td.departurePort, td.destination].filter(Boolean).join(' → ');
+    const mode = td.travelMode ?? 'Land';
+    if (isBn) return `ভ্রমণ কর (Travel Tax · ${mode} · ${route || '—'}) · ${count} জন`;
+    return `Travel Tax (${mode} · ${route || '—'}) · ${count} passenger(s)`;
+  }
   const first = tx.items[0];
   if (!first) return tx.category.replace(/_/g, ' ');
   const label = `[${first.headCode}] ${isBn ? first.headNameBn : first.headNameEn}`;
@@ -44,11 +52,28 @@ export function formatTxAySummary(tx: PaymentTransaction): string {
 export function matchesHistorySearch(tx: PaymentTransaction, rawQuery: string, isBn: boolean): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
+  const travelFields = tx.travelDetails
+    ? [
+        tx.travelDetails.travelMode ?? '',
+        tx.travelDetails.departurePort ?? '',
+        tx.travelDetails.destination ?? '',
+        tx.travelDetails.travelDate ?? '',
+        tx.travelDetails.contactMobile ?? '',
+        tx.travelDetails.passportMasked ?? '',
+        ...(tx.travelDetails.passengers ?? []).flatMap((p) => [
+          p.passengerName,
+          p.passportMasked,
+          p.nationality ?? '',
+          p.passportType,
+        ]),
+      ]
+    : [];
   const haystacks = [
     tx.transactionRef,
     tx.challanNumber,
     tx.taxpayerTin,
     tx.taxpayerName,
+    tx.status,
     tx.beneficiaryTin ?? '',
     tx.beneficiaryName ?? '',
     tx.giftDetails?.onBehalfOfName ?? '',
@@ -60,6 +85,7 @@ export function matchesHistorySearch(tx: PaymentTransaction, rawQuery: string, i
     tx.paymentChannel,
     formatTxHeadSummary(tx, isBn),
     formatTxAySummary(tx),
+    ...travelFields,
   ];
   return haystacks.some((h) => h.toLowerCase().includes(q));
 }

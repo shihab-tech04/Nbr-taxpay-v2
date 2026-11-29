@@ -7,8 +7,8 @@ import {
   type SamplePassportEntry, type TravelDetailsErrors, type TravelDetailsInput, type TravelPassengerErrors,
 } from './travelTaxTypes';
 
-export const ILLUSTRATIVE_ADULT_RATE = 1000;
-export const MAX_TRAVEL_PASSENGER_AGE = 129;
+const ILLUSTRATIVE_ADULT_RATE = 1000;
+const MAX_TRAVEL_PASSENGER_AGE = 129;
 export { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch };
 
 export function isMaskedPassportValue(rawPassport: string): boolean {
