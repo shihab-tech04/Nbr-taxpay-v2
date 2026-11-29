@@ -38,6 +38,7 @@ export function readScopedDomainData(
   const notifications = Array.isArray(raw.notifications) ? raw.notifications : seed.notifications;
   const inquiries = Array.isArray(raw.unverifiedInquiries) ? raw.unverifiedInquiries : seed.unverifiedInquiries;
   const unsolicitedReports = Array.isArray(raw.unsolicitedReports) ? raw.unsolicitedReports : seed.unsolicitedReports;
+  const accountEvents = Array.isArray(raw.accountEvents) ? raw.accountEvents : (seed.accountEvents ?? []);
   if (scope !== 'walkin' || options.includeAllSessions) {
     return {
       ...seed,
@@ -46,6 +47,7 @@ export function readScopedDomainData(
       unverifiedInquiries: inquiries,
       unsolicitedReports: scope === 'walkin' ? [] : unsolicitedReports,
       notifications: scope === 'walkin' ? [] : notifications,
+      accountEvents: scope === 'walkin' ? [] : accountEvents,
     };
   }
   const activeGuestSession = getActiveWalkInSessionId();
@@ -57,6 +59,7 @@ export function readScopedDomainData(
     beneficiaries: [],
     notifications: [],
     unsolicitedReports: [],
+    accountEvents: [],
     unverifiedInquiries: inquiries.filter(
       (inq) => !inq.walkInSessionId || inq.walkInSessionId === activeGuestSession
     ),

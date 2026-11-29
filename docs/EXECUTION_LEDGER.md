@@ -1,5 +1,22 @@
 # Execution Ledger
 
+## Cycle 24: Account, Notification & Activity Closure (`F-016`, `F-081`–`F-087`) (Completed 2026-11-28)
+- **Scope**: Closed all eight requirements (`F-016`, `F-081`–`F-087`) in Citizen-only frontend scope (`126 / 154` applicable approved features & `123 / 128` citizen-only features `VERIFIED_UI_PROTOTYPE`), while preserving all previously completed citizen journeys, `F-18` backend freeze, and pending static public guides (`F-139`–`F-143`).
+- **Implementation Highlights**:
+  - `F-016` (`/src/shared/walkInClaim.ts`): Added active-session eligible guest payment discovery (`listEligibleWalkInTransactions`), explicit claim confirmation, strict owner TIN/Travel-mobile validation (`claimWalkInTransactionWithResult`), duplicate/forged/stale-session claim rejection, original payer/reference preservation, and idempotent payment notification creation.
+  - `F-081` & `F-082` (`/src/shared/domainNotifications.ts`): Enforced single payer notification per Completed payment without duplicates on refresh/retry, explicit recipient allocation notifications (`Tax Head`, `Assessment Year`, authorized amount, original reference) hiding unrelated multi-payee shares (`Tasnim`/`Farhana`/`18,500`), and account-scoped mock events (`EXT-2026-11042`).
+  - `F-083`–`F-084` (`/src/shared/firstLoginNotices.ts`, `/src/components/account/FirstLoginNoticeDialog.tsx`, `/src/design-system/modals/AppDialog.tsx`): Sequential single-popup first-login queue (`welcome` -> `recipient` -> `system`), `Acknowledge` / `Next` advancement, persistent read state across reload & re-login, and wrapped `break-words` dialog titles preventing close-button clipping.
+  - `F-085` (`/src/features/notifications/`): Complete Notifications management with `All`/`Unread`, Event Type filter, MUI X `AppDateRangeFilter`, individual/bulk `Mark all as read`, `View Details` deep-link navigation, empty/loading skeleton states, and corrupt-storage `Could not load notifications` error state with `Retry`.
+  - `F-086` & `F-087` (`/src/shared/unifiedActivityHelpers.ts`, `unifiedActivityLogic.ts`, `UnifiedActivitySection.tsx`, `HistoryView.tsx`, `DashboardCorrectionSummary.tsx`): Chronological Unified Activity (`Self-Paid`, item-level checked `Paid for Others`, `Received Payments`, `Correction Requests`, `Unsolicited Reports`, `Verified Account Events`), mobile card empty state, and Dashboard Follow-ups with non-wrapping `Continue` workflow routing.
+  - Refactored shared types into leaf `/src/types/paymentTransaction.ts` and `/src/shared/scopedDomainTypes.ts` (`0` circular deps) and compacted oversized modules below `200` implementation lines.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`287` TypeScript files, `269` implementation files all `<=200` lines, `269` production-reachable, `18` test files, `0` test-only, `0` circular deps, `0` violations).
+  - `npm run typecheck`, `compile_applet`, `lint_applet`: `0` errors, `0` warnings.
+  - Four-timezone unit & SSR suite (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `86/86` tests PASSED in every timezone.
+  - `scripts/ci-interactive-browser.cjs`: PASSED (`0` console/page errors, `0` mobile overflow).
+  - Production Pages build (`vite build --base=/Nbr-taxpay-v2/`) + `scripts/pages-smoke.cjs` + Playwright visual review (desktop `1440x900` & mobile `390x844`, EN/BN, Light/Dark): PASSED (`0` errors).
+- **Git & Environment Blocker**: `.git` and remote credentials are absent in `/app/applet`; git commit, push to `main`, and GitHub Actions CI run must be executed from a git-connected environment.
+
 ## Cycle 23: Acceptance + Travel Tax Completion (Completed 2026-11-28)
 - **Scope**: Completed rigorous evidence-based verification for Travel Tax (`F-150`–`F-159`) and beneficiary/payment closure (`F-024`, `F-066`–`F-070`, `F-072`–`F-073`, `F-041`–`F-042`, `F-044`, `F-144`–`F-149`), validating age calculations, multiple passengers, duplicate prevention, medical referral block, receipt mobile, payment channel confirmation, and zero-tax honesty.
 - **Workflow & Deployment**: Verified `.github/workflows/citizen-pages.yml` artifact naming (`citizen-pages-dist`), job dependencies (`needs: [build, recovery]`), and `.nojekyll` preservation.

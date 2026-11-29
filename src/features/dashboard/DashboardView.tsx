@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../shared/AppContext';
+import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ArrowRight, Award, Bell, LogIn, Plus, User } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentTransaction } from '../../types/tax';
@@ -16,8 +17,12 @@ export const DashboardView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const { user, isAuthenticated, transactions, beneficiaries, drafts, corrections, unreadNotificationCount } = useApp();
+  const { user, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, unreadNotificationCount } = useApp();
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
+  const eligibleWalkInTxs = useMemo(
+    () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions) : []),
+    [isAuthenticated, transactions, user.phone, user.tin]
+  );
 
   if (!isAuthenticated) {
     return (
@@ -100,19 +105,30 @@ export const DashboardView: React.FC = () => {
           beneficiariesCount={beneficiaries.length}
         />
 
-        <DashboardCorrectionSummary corrections={corrections} />
+        <DashboardCorrectionSummary
+          corrections={corrections}
+          unsolicitedReports={unsolicitedReports}
+          accountEvents={accountEvents}
+          drafts={drafts}
+          eligibleWalkInTxs={eligibleWalkInTxs}
+        />
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('recentActivity')}</h3>
               <p className="text-xs text-slate-500">
                 {isBn ? 'সাম্প্রতিক সম্পন্ন নমুনা কর চালান ও লেনদেন রেফারেন্স।' : 'Latest completed tax challans and transaction references.'}
               </p>
             </div>
-            <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history')} sx={{ color: 'primary.main', '&:hover': { bgcolor: 'action.hover', textDecoration: 'underline' } }}>
-              {isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}
-            </AppButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history?tab=activity')}>
+                {t('unifiedActivityTab')}
+              </AppButton>
+              <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history')} sx={{ color: 'primary.main', '&:hover': { bgcolor: 'action.hover', textDecoration: 'underline' } }}>
+                {isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}
+              </AppButton>
+            </div>
           </div>
           <RecentPaymentsTable transactions={transactions} onSelectTx={setSelectedTx} />
         </div>

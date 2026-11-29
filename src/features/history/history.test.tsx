@@ -438,3 +438,101 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
   assert.match(followUpHtml, /unsolicited-reports-followup/);
   assert.match(followUpHtml, new RegExp(createdRes.created.ticketNumber));
 });
+
+test('F-086 & F-087: Unified Activity aggregates chronological self/other/received/correction/report/event rows without leaks or duplicates', async () => {
+  const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const { buildUnifiedActivityCsv } = await import('./historyExport');
+  const { UnifiedActivitySection } = await import('./UnifiedActivitySection');
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: [...user1Seed.transactions, user1Seed.transactions[0]], // deliberate duplicate tx ignored
+    receivedEntries: recEntries,
+    corrections: user1Seed.corrections,
+    unsolicitedReports: [
+      {
+        id: 'ur-act-1',
+        ticketNumber: 'URPT-2026-5501',
+        recipientScope: 'acct_882349102384',
+        recipientTin: '882349102384',
+        originalTransactionRef: 'SOHO-2026-66201',
+        challanNumber: 'NBR-CHL-2026-662010',
+        payerTin: '445566778899',
+        payerName: 'Karim Chowdhury',
+        allocatedAmount: 8500,
+        reason: 'unauthorized_tin_use',
+        details: 'Unauthorized deposit',
+        status: 'Reported',
+        createdAt: '2026-09-01T10:00:00Z',
+      },
+    ],
+    unverifiedInquiries: [],
+    accountEvents: user1Seed.accountEvents ?? [],
+    isBn: false,
+  });
+
+  // Chronological descending check
+  for (let i = 1; i < items.length; i += 1) {
+    assert.ok(Date.parse(items[i - 1].createdAt) >= Date.parse(items[i].createdAt));
+  }
+  assert.equal(items.filter((i) => i.kind === 'self_paid').length, 1);
+  assert.equal(items.filter((i) => i.kind === 'other_paid').length, 1);
+  assert.equal(items.filter((i) => i.kind === 'received').length, 1);
+  assert.equal(items.filter((i) => i.kind === 'correction').length, 1);
+  assert.equal(items.filter((i) => i.kind === 'unsolicited').length, 1);
+  assert.equal(items.filter((i) => i.kind === 'account_event').length, 1);
+  assert.equal(items.find((i) => i.kind === 'received')?.allocatedAmount, 8500);
+  assert.doesNotMatch(JSON.stringify(items), /Tasnim|Farhana|SOHO-2026-44109/);
+
+  // User2 has isolated scope and zero EXT-2026-11042 external events
+  const user2Items = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: 'acct_112233445566',
+    userTin: '112233445566',
+    userName: 'Tasnim Chowdhury',
+    transactions: user2Seed.transactions,
+    receivedEntries: [],
+    corrections: user2Seed.corrections,
+    unsolicitedReports: [],
+    unverifiedInquiries: [],
+    accountEvents: user2Seed.accountEvents ?? [],
+    isBn: false,
+  });
+  assert.equal(user2Items.filter((i) => i.kind === 'account_event').length, 0);
+  assert.doesNotMatch(JSON.stringify(user2Items), /EXT-2026-11042|SOHO-2026-98124/);
+
+  const filteredRecv = filterUnifiedActivityEntries(items, {
+    search: '',
+    dateRange: { from: '2026-07-01', to: '2026-08-31' },
+    kindFilter: 'received',
+    status: 'all',
+    assessmentYear: 'all',
+    isBn: false,
+  });
+  assert.equal(filteredRecv.length, 1);
+  assert.match(buildUnifiedActivityCsv(filteredRecv, false), /SOHO-2026-66201/);
+
+  const sectionHtml = renderHistory(
+    <MemoryRouter>
+      <UnifiedActivitySection
+        items={items}
+        kindFilter="all"
+        onChangeKindFilter={() => {}}
+        onViewReceipt={() => {}}
+        onViewCertificate={() => {}}
+      />
+    </MemoryRouter>
+  );
+  assert.match(sectionHtml, /unified-activity-section/);
+  assert.match(sectionHtml, /EXT-2026-11042/);
+  assert.match(sectionHtml, /URPT-2026-5501/);
+  assert.match(sectionHtml, /Continue/);
+});

@@ -1,5 +1,7 @@
 import type { PaymentTransaction } from '../types/tax';
 import { getActiveWalkInSessionId, lookupTinIdentity, normalizeBdMobile } from './accountSession';
+import { buildPaymentNotification, prependScopedNotification } from './domainNotifications';
+import { PUBLIC_PREVIEW } from './previewMode';
 import { readScopedDomainData, writeScopedDomainData } from './scopedDomainStorage';
 import { readJsonStorage, writeAppStorage } from './storageAdapter';
 
@@ -27,7 +29,7 @@ function recordClaimedRef(ref: string): void {
   }
 }
 
-function isWalkInTransactionEligibleForOwner(
+export function isWalkInTransactionEligibleForOwner(
   tx: PaymentTransaction,
   verifiedTin: string,
   verifiedPhone: string
@@ -42,6 +44,34 @@ function isWalkInTransactionEligibleForOwner(
     return Boolean(txMob && userMob && txMob === userMob);
   }
   return false;
+}
+
+export function listEligibleWalkInTransactions(
+  verifiedTin: string,
+  verifiedPhone = '',
+  isPreview = PUBLIC_PREVIEW,
+  existingTransactions?: readonly PaymentTransaction[]
+): PaymentTransaction[] {
+  if (isPreview || !/^\d{12,13}$/.test(verifiedTin)) return [];
+  const verified = lookupTinIdentity(verifiedTin);
+  if (!verified) return [];
+
+  const phoneToMatch = verified.profile.phone || verifiedPhone;
+  const walkIn = readScopedDomainData('walkin', { isPreview });
+  const targetTxs = existingTransactions ?? readScopedDomainData(`acct_${verifiedTin}`, { isPreview }).transactions;
+  const claimedRefs = new Set(readClaimedRefs());
+  const ownedRefs = new Set(targetTxs.map((t) => t.transactionRef));
+
+  return walkIn.transactions
+    .filter(
+      (tx) =>
+        tx.originMode === 'walk_in' &&
+        !tx.claimedByTin &&
+        !claimedRefs.has(tx.transactionRef) &&
+        !ownedRefs.has(tx.transactionRef) &&
+        isWalkInTransactionEligibleForOwner(tx, verifiedTin, phoneToMatch)
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function claimWalkInTransactionWithResult(
@@ -85,7 +115,7 @@ export function claimWalkInTransactionWithResult(
     return { ok: false, reason: 'ownership_mismatch' };
   }
 
-  // Preserve original payer identity (taxpayerTin / taxpayerName) untouched.
+  // Preserve original payer identity and references untouched.
   const claimed: PaymentTransaction = {
     ...storedTx,
     ownerScope: targetScope,
@@ -93,9 +123,18 @@ export function claimWalkInTransactionWithResult(
     claimedAt: new Date().toISOString(),
   };
 
+  const hasPaymentNotif = targetData.notifications.some(
+    (n) => n.id === `notif-${claimed.id}` || (n.kind === 'payment' && n.targetRef === claimed.transactionRef)
+  );
+  const nextNotifications =
+    claimed.status === 'Completed' && !hasPaymentNotif
+      ? prependScopedNotification(targetData.notifications, buildPaymentNotification(targetScope, claimed))
+      : targetData.notifications;
+
   writeScopedDomainData(targetScope, {
     ...targetData,
     transactions: [claimed, ...targetData.transactions],
+    notifications: nextNotifications,
   });
   writeScopedDomainData('walkin', {
     ...rawWalkIn,

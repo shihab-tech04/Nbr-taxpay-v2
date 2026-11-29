@@ -131,7 +131,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
               </AppIconButton>
             )}
             <div className="min-w-0">
-              <div className="text-base font-bold text-slate-900 dark:text-white truncate">
+              <div className="text-base font-bold text-slate-900 dark:text-white break-words">
                 {title}
               </div>
               {subtitle && (

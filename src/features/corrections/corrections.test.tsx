@@ -241,9 +241,49 @@ test('Corrections views and modals enforce account authentication and render cle
 
   const dashSummaryHtml = renderWithProviders(
     <MemoryRouter>
-      <DashboardCorrectionSummary corrections={INITIAL_CORRECTIONS} />
+      <DashboardCorrectionSummary
+        corrections={INITIAL_CORRECTIONS}
+        unsolicitedReports={[
+          {
+            id: 'ur-dash-1',
+            ticketNumber: 'URPT-2026-4401',
+            recipientScope: 'acct_882349102384',
+            recipientTin: '882349102384',
+            originalTransactionRef: 'SOHO-2026-66201',
+            challanNumber: 'NBR-CHL-2026-662010',
+            payerTin: '445566778899',
+            payerName: 'Karim Chowdhury',
+            allocatedAmount: 8500,
+            reason: 'unauthorized_tin_use',
+            details: 'Unexpected allocation',
+            status: 'Reported',
+            createdAt: '2026-09-02T10:00:00Z',
+          },
+        ]}
+        accountEvents={[
+          {
+            id: 'evt-1',
+            ownerScope: 'acct_882349102384',
+            sourceRef: 'EXT-2026-11042',
+            eventType: 'jurisdiction_update',
+            titleEn: 'Verified Jurisdiction & Circle Sync (EXT-2026-11042)',
+            titleBn: 'হালনাগাদ',
+            summaryEn: 'Verified on sample profile.',
+            summaryBn: 'যাচাইকৃত।',
+            status: 'Verified',
+            createdAt: '2026-08-14T09:30:00Z',
+            targetRoute: '/profile',
+          },
+        ]}
+        eligibleWalkInTxs={[{ ...INITIAL_TRANSACTIONS[0], transactionRef: 'SOHO-WK-DASH-1', originMode: 'walk_in' }]}
+      />
     </MemoryRouter>
   );
+  assert.match(dashSummaryHtml, /dashboard-follow-ups/);
   assert.match(dashSummaryHtml, /CORR-2026-881920/);
+  assert.match(dashSummaryHtml, /URPT-2026-4401/);
+  assert.match(dashSummaryHtml, /EXT-2026-11042/);
+  assert.match(dashSummaryHtml, /SOHO-WK-DASH-1/);
+  assert.match(dashSummaryHtml, /Continue/);
   assert.match(dashSummaryHtml, /View Correction Requests/);
 });

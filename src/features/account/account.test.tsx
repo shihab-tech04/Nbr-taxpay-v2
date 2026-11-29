@@ -96,4 +96,32 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
   );
   assert.match(noticeHtml, /First-Login Account Notice/);
   assert.match(noticeHtml, /Acknowledge &amp; Next/);
+
+  const queuedHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <FirstLoginNoticeDialog
+          disablePortal
+          notices={[
+            {
+              id: 'notif-recv-1',
+              titleEn: 'Payment Received from Karim Chowdhury',
+              titleBn: 'পেমেন্ট প্রাপ্তি',
+              bodyEn: 'Allocated: ৳ 8,500 · Ref: SOHO-2026-66201',
+              bodyBn: 'বরাদ্দকৃত পরিমাণ: ৳ ৮,৫০০',
+              kind: 'recipient',
+              badgeEn: 'Received Payment Notice',
+              badgeBn: 'প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি',
+              issuedAt: '2026-07-18',
+              notificationId: 'notif-recv-1',
+            },
+          ]}
+          onAcknowledge={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(queuedHtml, /Received Payment Notice/);
+  assert.match(queuedHtml, /Payment Received from Karim Chowdhury/);
+  assert.match(queuedHtml, />Acknowledge</);
 });

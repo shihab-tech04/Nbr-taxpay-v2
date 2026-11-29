@@ -15,6 +15,7 @@ export interface SessionContextValue {
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
   unseenNotices: FirstLoginNotice[];
+  acknowledgedNoticeIds: string[];
   acknowledgeNotice: (noticeId: string) => void;
   completeOtpSignIn: (profile: UserProfile) => void;
   signOutClean: () => void;
@@ -97,11 +98,16 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Keep per-account acknowledged notices persisted across logout and re-login.
   }, []);
 
+  const acknowledgedNoticeIds = useMemo(
+    () => (isAuthenticated && user.tin ? acknowledgedByTin[user.tin] ?? [] : []),
+    [acknowledgedByTin, isAuthenticated, user.tin]
+  );
+
   const unseenNotices = useMemo(() => {
     if (!isAuthenticated || !isRestrictedOperationAllowed('sign_in') || !user.tin) return [];
-    const acked = acknowledgedByTin[user.tin] ?? [];
+    const acked = acknowledgedNoticeIds;
     return getNoticesForTin(user.tin).filter((notice) => !acked.includes(notice.id));
-  }, [acknowledgedByTin, isAuthenticated, user.tin]);
+  }, [acknowledgedNoticeIds, isAuthenticated, user.tin]);
 
   const value = useMemo<SessionContextValue>(
     () => ({
@@ -110,11 +116,12 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       isAuthenticated,
       setIsAuthenticated,
       unseenNotices,
+      acknowledgedNoticeIds,
       acknowledgeNotice,
       completeOtpSignIn,
       signOutClean,
     }),
-    [user, setUser, isAuthenticated, setIsAuthenticated, unseenNotices, acknowledgeNotice, completeOtpSignIn, signOutClean]
+    [user, setUser, isAuthenticated, setIsAuthenticated, unseenNotices, acknowledgedNoticeIds, acknowledgeNotice, completeOtpSignIn, signOutClean]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

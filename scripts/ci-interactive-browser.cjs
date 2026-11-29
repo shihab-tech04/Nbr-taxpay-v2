@@ -503,6 +503,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinResult = page.getByTestId('walkin-payment-result');
     await walkinResult.waitFor({ state: 'visible' });
+    const guestAllTaxRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
+    assert.ok(guestAllTaxRefMatch, 'Completed walk-in All Tax should display transactionRef');
     await walkinResult.getByRole('button', { name: /Challan Details & Print/i }).waitFor({ state: 'visible' });
     await walkinResult.getByRole('button', { name: /View Payment Certificate/i }).waitFor({ state: 'visible' });
     await walkinResult.getByRole('button', { name: /Continue without signing in/i }).waitFor({ state: 'visible' });
@@ -581,14 +583,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Verify & Sign In/i }).click();
     await page.waitForURL('**/dashboard');
 
-    // First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge
+    // F-083 & F-084: First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge & Next -> recipient notice 3 -> Acknowledge (persists across reload)
     const noticeDialog = page.locator('[role="dialog"]');
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /First-Login Account Notice/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     assert.match(await noticeDialog.innerText(), /Verify Assessment Year/);
+    await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
+    const recvPopupText = await noticeDialog.innerText();
+    assert.match(recvPopupText, /Payment Received from Karim Chowdhury/);
+    assert.match(recvPopupText, /SOHO-2026-66201/);
+    assert.match(recvPopupText, /8,500/);
+    assert.match(recvPopupText, /0112/);
+    assert.match(recvPopupText, /AY 2026-2027/);
+    assert.equal(/Tasnim|Farhana|18,500/.test(recvPopupText), false);
     await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.locator('[role="dialog"]').count(), 0);
 
     // 7. Signed-in User1 History (isolated from walk-in records), inclusive date bounds, sort, Receipt modal, Pay Again
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
@@ -1098,6 +1110,108 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
+    // F-016, F-081, F-085, F-086 & F-087: Guest Payment Linkage, Payer Notification Idempotency, Notification Filters/Read/Error-Retry, Unified Activity & Dashboard Follow-ups
+    await page.getByTestId('eligible-guest-claims-banner').waitFor({ state: 'visible' });
+    const guestClaimBtn = page.getByTestId(`claim-guest-tx-${guestAllTaxRefMatch[0]}`);
+    await guestClaimBtn.waitFor({ state: 'visible' });
+    await guestClaimBtn.click();
+    await page.getByText(new RegExp(`Claimed ${guestAllTaxRefMatch[0]} into your account`)).waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId(`eligible-guest-tx-${guestAllTaxRefMatch[0]}`).count(), 0);
+    await page.getByTestId('history-tab-mine').click();
+    assert.match(await page.locator('tbody tr').filter({ hasText: guestAllTaxRefMatch[0] }).innerText(), /Income Tax with Return/);
+
+    // Invalid / non-existent guest claim reference must fail closed without adding duplicate or unowned transactions
+    await page.goto(`${baseUrl}/history?claimRef=SOHO-FORGED-99999`, { waitUntil: 'networkidle' });
+    await page.getByTestId('walkin-claim-error').waitFor({ state: 'visible' });
+    await page.getByTestId('walkin-claim-error').getByRole('button', { name: /Cancel/i }).click();
+
+    // F-086: Unified Activity chronological feed + type filter + mobile parity
+    await page.getByTestId('history-tab-activity').click();
+    await page.getByTestId('unified-activity-section').waitFor({ state: 'visible' });
+    const activityBodyText = await page.locator('[data-testid="unified-activity-section"] tbody').innerText();
+    assert.match(activityBodyText, new RegExp(guestAllTaxRefMatch[0]));
+    assert.match(activityBodyText, /SOHO-2026-88342/);
+    assert.match(activityBodyText, /SOHO-2026-66201/);
+    assert.match(activityBodyText, /UNS-/);
+    assert.match(activityBodyText, /EXT-2026-11042/);
+    await page.getByTestId('unified-activity-type-filter').click();
+    await page.getByRole('option', { name: /^Correction Requests$/i }).click();
+    assert.match(await page.locator('[data-testid="unified-activity-section"] tbody').innerText(), /CORR-2026-881920/);
+    await page.getByTestId('unified-activity-type-filter').click();
+    await page.getByRole('option', { name: /^Self-Paid$/i }).click();
+    assert.match(await page.locator('[data-testid="unified-activity-section"] tbody').innerText(), /SOHO-2026-98124|SOHO-2026-/);
+    await page.getByTestId('unified-activity-type-filter').click();
+    await page.getByRole('option', { name: /^Received Payments$/i }).click();
+    const recvActText = await page.locator('[data-testid="unified-activity-section"] tbody').innerText();
+    assert.match(recvActText, /SOHO-2026-66201/);
+    assert.match(recvActText, /8,500/);
+    assert.equal(/Farhana|18,500/.test(recvActText), false);
+    await page.getByTestId('unified-activity-type-filter').click();
+    await page.getByRole('option', { name: /^All Activity$/i }).click();
+    await assertMobileNavbar(page, 'history-activity-en');
+
+    // F-081, F-082, F-084 & F-085: Notification idempotency, acknowledged persistence, All/Unread, Type & Date filters, mark read, Retry recovery
+    await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'networkidle' });
+    const claimedNotifs = page.locator('[data-testid="notifications-list"] article').filter({ hasText: guestAllTaxRefMatch[0] });
+    assert.equal(await claimedNotifs.count(), 1);
+    const ackedRecvCard = page.getByTestId('notification-card-notif-recv-SOHO-2026-66201-882349102384');
+    await ackedRecvCard.waitFor({ state: 'visible' });
+    assert.equal(await ackedRecvCard.getByText('Read', { exact: true }).count(), 1);
+    assert.equal(await ackedRecvCard.getByRole('button', { name: /Mark as read/i }).count(), 0);
+
+    await page.getByTestId('notifications-filter-unread').click();
+    assert.equal(await page.getByTestId('notification-card-notif-user1-tx101').count(), 0);
+    await page.getByTestId('notifications-filter-all').click();
+    await page.getByTestId('notifications-filter-type').click();
+    await page.getByRole('option', { name: /^Corrections$/i }).click();
+    await page.getByTestId('notification-card-notif-user1-cor1').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('notification-card-notif-user1-tx101').count(), 0);
+    await page.getByTestId('notifications-reset-filters').click();
+
+    const notifDateGroups = page.getByTestId('notifications-filters-bar').locator('[role="group"]');
+    await notifDateGroups.nth(0).locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('01012020');
+    await notifDateGroups.nth(1).locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('01012020');
+    await page.getByText(/No matching notifications/i).waitFor({ state: 'visible' });
+    await page.getByTestId('notifications-reset-filters').click();
+
+    await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).click();
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).count(), 0);
+
+    await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /View Details/i }).click();
+    await page.waitForURL('**/corrections?ticketId=cor-1');
+
+    // F-087: Dashboard Follow-ups (correction, unsolicited report, verified event, draft) & Continue routing
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    const followUps = page.getByTestId('dashboard-follow-ups');
+    await followUps.waitFor({ state: 'visible' });
+    assert.match(await followUps.innerText(), /CORR-2026-881920/);
+    assert.match(await followUps.innerText(), /EXT-2026-11042/);
+    assert.match(await followUps.innerText(), /UNS-/);
+    await page.getByTestId('followup-continue-corr-cor-1').click();
+    await page.waitForURL('**/corrections?ticketId=cor-1');
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid^="followup-continue-report-"]').first().click();
+    await page.waitForURL('**/history?tab=received&ref=SOHO-2026-66201');
+    await page.keyboard.press('Escape');
+
+    // Corrupt storage error state & Retry recovery on Notifications (save and restore User1 JSON after recovery assertion)
+    const savedUser1Domain = await page.evaluate(() => window.localStorage.getItem('sohojkor_domain_acct_882349102384'));
+    await page.evaluate(() => window.localStorage.setItem('sohojkor_domain_acct_882349102384', '{broken-json'));
+    await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+    await page.getByText(/Could not load notifications/i).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /^Retry$/i }).click();
+    await page.getByTestId('notifications-list').waitFor({ state: 'visible' });
+    await page.getByTestId('notifications-mark-all').click();
+    assert.equal(await page.getByTestId('notifications-unread-badge').count(), 0);
+    if (savedUser1Domain) {
+      await page.evaluate((raw) => window.localStorage.setItem('sohojkor_domain_acct_882349102384', raw), savedUser1Domain);
+    }
+    await assertMobileNavbar(page, 'notifications-en');
+
 
 
     // 9. Signed-in 24-Field Profile parity & Certificates Unicode PDF export
@@ -1157,8 +1271,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL('**/dashboard');
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /Chattogram Zone Notice/);
+    await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
+    const user2RecvText = await noticeDialog.innerText();
+    assert.match(user2RecvText, /Payment Received from Karim Chowdhury/);
+    assert.match(user2RecvText, /SOHO-2026-66201/);
+    assert.match(user2RecvText, /6,000/);
+    assert.match(user2RecvText, /0112/);
+    assert.equal(/Rafiqul|Farhana|8,500/.test(user2RecvText), false);
     await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
+    // User2 isolation across Notifications and Unified Activity (no EXT-2026-11042 or User1 data)
+    await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+    assert.equal(await page.getByText('EXT-2026-11042').count(), 0);
+    assert.equal(await page.getByText('SOHO-2026-98124').count(), 0);
+    await page.goto(`${baseUrl}/history?tab=activity`, { waitUntil: 'networkidle' });
+    assert.equal(await page.getByText('EXT-2026-11042').count(), 0);
 
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('tbody tr').count(), 1);

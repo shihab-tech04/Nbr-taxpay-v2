@@ -1,6 +1,13 @@
+import type { AccountMockEvent, AccountMockEventType, UnifiedActivityItem, UnifiedActivityKind } from './activity';
 import type { BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot, GiftPartyRecord, YmdDateString, YmdDay, YmdMonth } from './giftTax';
+import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory, TravelDetails, TravelPassengerRecord } from './paymentTransaction';
 import type { UnsolicitedPaymentReport, UnsolicitedReportReason, UnsolicitedReportStatus } from './unsolicitedReport';
-export type { BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot, GiftPartyRecord, UnsolicitedPaymentReport, UnsolicitedReportReason, UnsolicitedReportStatus, YmdDateString, YmdDay, YmdMonth };
+export type {
+  AccountMockEvent, AccountMockEventType, BeneficiaryRelationship, GiftDetails, GiftDraftSnapshot,
+  GiftPartyRecord, PaymentLineItem, PaymentTransaction, TaxHeadCategory, TravelDetails, TravelPassengerRecord,
+  UnifiedActivityItem, UnifiedActivityKind, UnsolicitedPaymentReport, UnsolicitedReportReason, UnsolicitedReportStatus,
+  YmdDateString, YmdDay, YmdMonth,
+};
 
 export type Language = 'en' | 'bn';
 
@@ -32,9 +39,6 @@ export interface Beneficiary {
   createdAt: string;
 }
 
-export type TaxHeadCategory =
-  | 'tax_with_return' | 'advance_tax' | 'assessed_demand' | 'penalty'
-  | 'source_tax' | 'appellate_tribunal' | 'other_tax' | 'travel_tax' | 'gift_tax';
 export interface TaxHeadItem {
   id: string;
   code: string;
@@ -45,74 +49,6 @@ export interface TaxHeadItem {
   isWithholding?: boolean;
   descriptionEn?: string;
   descriptionBn?: string;
-}
-
-export interface PaymentLineItem {
-  headId: string;
-  headCode: string;
-  headNameEn: string;
-  headNameBn: string;
-  assessmentYear: string;
-  amount: number;
-  taxpayerTin?: string;
-  taxpayerName?: string;
-  passengerId?: string;
-  circle?: string;
-  category?: TaxHeadCategory;
-  remarks?: string;
-}
-
-export interface TravelPassengerRecord {
-  id: string;
-  passengerName: string;
-  passportType: 'BD' | 'Foreign';
-  passportMasked: string;
-  dob: string;
-  nationality?: string;
-  taxpayerTin?: string;
-  ageOnTravelDate: number;
-  amount: number;
-  confirmed: boolean;
-}
-
-export interface TravelDetails {
-  passengerName?: string;
-  passportNumber?: string;
-  passportMasked?: string;
-  travelMode?: 'Land' | 'Water';
-  departurePort?: string;
-  destination: string;
-  travelDate?: string;
-  travelClass?: string;
-  contactMobile?: string;
-  passengers?: TravelPassengerRecord[];
-}
-
-export interface PaymentTransaction {
-  id: string;
-  transactionRef: string;
-  taxpayerTin: string;
-  taxpayerName: string;
-  circle?: string;
-  beneficiaryTin?: string;
-  beneficiaryName?: string;
-  ownerScope?: string;
-  originMode?: 'signed_in' | 'walk_in';
-  walkInSessionId?: string;
-  claimedByTin?: string;
-  claimedAt?: string;
-  category: TaxHeadCategory;
-  giftDate?: YmdDateString;
-  giftDetails?: GiftDetails;
-  travelDetails?: TravelDetails;
-  items: PaymentLineItem[];
-  totalAmount: number;
-  paymentChannelMode?: 'NOW' | 'OTC';
-  paymentChannel: 'bKash' | 'Nagad' | 'Rocket' | 'Visa/Mastercard' | 'CityBank' | 'SonaliBank' | 'Zero-Tax';
-  status: 'Completed' | 'Pending' | 'Failed';
-  createdAt: string;
-  challanNumber: string;
-  bankRef: string;
 }
 
 export interface TravelDraftSnapshot {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt, ShieldAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import type { AppNotification } from '../../types/tax';
 
@@ -8,6 +8,17 @@ interface NotificationItemCardProps {
   item: AppNotification;
   onMarkRead: (id: string) => void;
   onOpenTarget: (item: AppNotification) => void;
+}
+
+function getKindLabel(kind: AppNotification['kind'], isBn: boolean): string {
+  switch (kind) {
+    case 'payment': return isBn ? 'পেমেন্ট' : 'Payment';
+    case 'recipient': return isBn ? 'প্রাপ্ত পেমেন্ট' : 'Received';
+    case 'correction': return isBn ? 'সংশোধন' : 'Correction';
+    case 'unsolicited': return isBn ? 'অযাচিত প্রতিবেদন' : 'Report';
+    case 'draft': return isBn ? 'খসড়া' : 'Draft';
+    default: return isBn ? 'অ্যাকাউন্ট ঘটনা' : 'Account Event';
+  }
 }
 
 export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
@@ -22,13 +33,15 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
   const KindIcon =
     item.kind === 'payment'
       ? Receipt
-      : item.kind === 'draft'
-      ? FileEdit
-      : item.kind === 'correction'
-      ? FileWarning
-      : item.kind === 'unsolicited'
-      ? ShieldAlert
-      : Bell;
+      : item.kind === 'recipient'
+        ? ArrowDownLeft
+        : item.kind === 'draft'
+          ? FileEdit
+          : item.kind === 'correction'
+            ? FileWarning
+            : item.kind === 'unsolicited'
+              ? ShieldAlert
+              : Bell;
 
   return (
     <article
@@ -54,6 +67,9 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
             <h2 className="text-sm font-bold text-slate-900 dark:text-white break-words">
               {isBn ? item.titleBn : item.titleEn}
             </h2>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {getKindLabel(item.kind, isBn)}
+            </span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                 isUnread
@@ -69,8 +85,10 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             <span>{new Date(item.createdAt).toLocaleString()}</span>
+            {item.headLabel && <span>{item.headLabel}</span>}
             {item.assessmentYear && <span>AY {item.assessmentYear}</span>}
             {typeof item.amount === 'number' && <span>৳ {item.amount.toLocaleString()}</span>}
+            {item.targetRef && <span>Ref: {item.targetRef}</span>}
           </div>
         </div>
       </div>

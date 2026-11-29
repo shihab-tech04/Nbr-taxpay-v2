@@ -4,10 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, LogIn, RefreshCw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSkeleton, AppStateView } from '../../design-system/feedback';
+import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { useApp } from '../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import type { AppNotification } from '../../types/tax';
 import { NotificationItemCard } from './NotificationItemCard';
+import { NotificationsFiltersBar } from './NotificationsFiltersBar';
+
+const INITIAL_DATE_RANGE: DateRangeFilterValue = { from: '', to: '' };
 
 export const NotificationsView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -25,6 +29,7 @@ export const NotificationsView: React.FC = () => {
 
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [kindFilter, setKindFilter] = useState<string>('all');
+  const [dateRange, setDateRange] = useState<DateRangeFilterValue>(INITIAL_DATE_RANGE);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -33,13 +38,22 @@ export const NotificationsView: React.FC = () => {
     return () => clearTimeout(timer);
   }, [isLoading]);
 
+  const hasActiveFilters = filter !== 'all' || kindFilter !== 'all' || Boolean(dateRange.from || dateRange.to);
+
   const filtered = useMemo(() => {
-    let items = filter === 'unread' ? notifications.filter((n) => !n.readAt) : notifications;
-    if (kindFilter !== 'all') {
-      items = items.filter((n) => n.kind === kindFilter);
-    }
-    return items;
-  }, [filter, kindFilter, notifications]);
+    return notifications.filter((n) => {
+      if (filter === 'unread' && n.readAt) return false;
+      if (kindFilter !== 'all' && n.kind !== kindFilter) return false;
+      if (!isDateWithinInclusiveRange(n.createdAt, dateRange)) return false;
+      return true;
+    });
+  }, [dateRange, filter, kindFilter, notifications]);
+
+  const resetFilters = () => {
+    setFilter('all');
+    setKindFilter('all');
+    setDateRange(INITIAL_DATE_RANGE);
+  };
 
   if (!isAuthenticated) {
     return (
@@ -71,6 +85,20 @@ export const NotificationsView: React.FC = () => {
     if (item.targetRoute) navigate(item.targetRoute);
   };
 
+  const emptyTitle =
+    notifications.length === 0
+      ? t('noNotificationsTitle')
+      : filter === 'unread' && kindFilter === 'all' && !dateRange.from && !dateRange.to
+        ? t('noUnreadNotificationsTitle')
+        : t('noFilteredNotificationsTitle');
+
+  const emptyDesc =
+    notifications.length === 0
+      ? t('noNotificationsDesc')
+      : filter === 'unread' && kindFilter === 'all' && !dateRange.from && !dateRange.to
+        ? t('noUnreadNotificationsDesc')
+        : t('noFilteredNotificationsDesc');
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -86,7 +114,9 @@ export const NotificationsView: React.FC = () => {
               )}
             </h1>
             <p className="text-xs text-slate-500">
-              {isBn ? 'আপনার অ্যাকাউন্টের পেমেন্ট, খসড়া এবং সংশোধন সংক্রান্ত হালনাগাদ।' : 'Account-isolated payment confirmations, draft reminders, and correction updates.'}
+              {isBn
+                ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
+                : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -107,42 +137,17 @@ export const NotificationsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <AppButton
-              actionType={filter === 'all' ? 'primary' : 'secondary'}
-              surface={filter === 'all' ? undefined : 'outlined'}
-              size="small"
-              data-testid="notifications-filter-all"
-              onClick={() => setFilter('all')}
-            >
-              {t('allNotifications')} ({notifications.length})
-            </AppButton>
-            <AppButton
-              actionType={filter === 'unread' ? 'primary' : 'secondary'}
-              surface={filter === 'unread' ? undefined : 'outlined'}
-              size="small"
-              data-testid="notifications-filter-unread"
-              onClick={() => setFilter('unread')}
-            >
-              {t('unreadNotifications')} ({unreadNotificationCount})
-            </AppButton>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {['all', 'payment', 'recipient', 'draft', 'correction', 'unsolicited'].map((k) => (
-              <AppButton
-                key={k}
-                actionType={kindFilter === k ? 'primary' : 'secondary'}
-                surface={kindFilter === k ? undefined : 'outlined'}
-                size="small"
-                onClick={() => setKindFilter(k)}
-              >
-                {k === 'all' ? (isBn ? 'সব ধরন' : 'All Types') : k.charAt(0).toUpperCase() + k.slice(1)}
-              </AppButton>
-            ))}
-          </div>
-        </div>
+        <NotificationsFiltersBar
+          readFilter={filter}
+          kindFilter={kindFilter}
+          dateRange={dateRange}
+          totalCount={notifications.length}
+          unreadCount={unreadNotificationCount}
+          onChangeReadFilter={setFilter}
+          onChangeKindFilter={setKindFilter}
+          onChangeDateRange={setDateRange}
+          onReset={resetFilters}
+        />
 
         {notificationsError ? (
           <AppStateView
@@ -159,8 +164,15 @@ export const NotificationsView: React.FC = () => {
         ) : filtered.length === 0 ? (
           <AppStateView
             variant="empty"
-            title={filter === 'unread' ? t('noUnreadNotificationsTitle') : t('noNotificationsTitle')}
-            description={filter === 'unread' ? t('noUnreadNotificationsDesc') : t('noNotificationsDesc')}
+            title={emptyTitle}
+            description={emptyDesc}
+            action={
+              hasActiveFilters ? (
+                <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetFilters}>
+                  {isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}
+                </AppButton>
+              ) : undefined
+            }
           />
         ) : (
           <div className="space-y-3" data-testid="notifications-list">

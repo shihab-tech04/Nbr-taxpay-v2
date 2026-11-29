@@ -12,8 +12,8 @@ import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../..
 import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS, TAX_HEADS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
 import { rotateWalkInSessionId } from '../../shared/accountSession';
-import { writeScopedDomainData } from '../../shared/scopedDomainStorage';
-import { claimWalkInTransactionWithResult } from '../../shared/walkInClaim';
+import { readScopedDomainData, writeScopedDomainData } from '../../shared/scopedDomainStorage';
+import { claimWalkInTransactionWithResult, listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { isTransactionReconciled } from '../../shared/certificateUtils';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { PaymentSuccessCard } from '../../components/payments/PaymentSuccessCard';
@@ -510,4 +510,109 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   );
   assert.match(ackChannelHtml, /Confirm declaration first/);
   assert.match(ackChannelHtml, /channel-acknowledgement-checkbox/);
+});
+
+test('F-016: Eligible guest payment discovery, explicit claim ownership, preserved references, and deduped payment notification', () => {
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const localMap = new Map<string, string>();
+  const sessionMap = new Map<string, string>();
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+  };
+  try {
+    const s1 = rotateWalkInSessionId();
+    const walkInAllTax: PaymentTransaction = {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'wk-f016-1',
+      transactionRef: 'SOHO-WK-F016-ALL',
+      challanNumber: 'NBR-CHL-F016-ALL',
+      bankRef: 'BK-F016-ALL',
+      ownerScope: 'walkin',
+      originMode: 'walk_in',
+      walkInSessionId: s1,
+      status: 'Completed',
+    };
+    const walkInTravelOtc: PaymentTransaction = {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'wk-f016-2',
+      transactionRef: 'SOHO-WK-F016-TRV',
+      challanNumber: '',
+      bankRef: '',
+      taxpayerTin: '',
+      taxpayerName: 'Walk-In Traveller',
+      ownerScope: 'walkin',
+      originMode: 'walk_in',
+      walkInSessionId: s1,
+      category: 'travel_tax',
+      paymentChannelMode: 'OTC',
+      paymentChannel: 'SonaliBank',
+      status: 'Pending',
+      travelDetails: {
+        travelMode: 'Land',
+        departurePort: 'Benapole',
+        destination: 'Kolkata',
+        travelDate: '2026-12-15',
+        contactMobile: '+8801712345678',
+      },
+    };
+    const walkInStrangerTravel: PaymentTransaction = {
+      ...walkInTravelOtc,
+      id: 'wk-f016-3',
+      transactionRef: 'SOHO-WK-F016-OTHER',
+      paymentChannel: 'Zero-Tax',
+      status: 'Completed',
+      travelDetails: { ...walkInTravelOtc.travelDetails!, contactMobile: '+8801999888777' },
+    };
+
+    writeScopedDomainData('walkin', {
+      beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
+      transactions: [walkInAllTax, walkInTravelOtc, walkInStrangerTravel],
+    });
+
+    // Fail-closed in preview
+    assert.deepEqual(listEligibleWalkInTransactions('882349102384', '+8801712345678', true), []);
+
+    // User1 sees All-Tax TIN match + Travel phone match, never stranger Travel
+    const user1Eligible = listEligibleWalkInTransactions('882349102384', '+8801712345678', false);
+    assert.equal(user1Eligible.length, 2);
+    assert.ok(user1Eligible.some((t) => t.transactionRef === 'SOHO-WK-F016-ALL'));
+    assert.ok(user1Eligible.some((t) => t.transactionRef === 'SOHO-WK-F016-TRV'));
+    assert.equal(user1Eligible.some((t) => t.transactionRef === 'SOHO-WK-F016-OTHER'), false);
+
+    // User2 sees neither
+    assert.equal(listEligibleWalkInTransactions('112233445566', '+8801812345678', false).length, 0);
+
+    // Claiming Completed guest payment preserves original references and creates 1 payment notification
+    const claimCompleted = claimWalkInTransactionWithResult('SOHO-WK-F016-ALL', '882349102384');
+    assert.equal(claimCompleted.ok, true);
+    if (claimCompleted.ok) {
+      assert.equal(claimCompleted.transaction.transactionRef, 'SOHO-WK-F016-ALL');
+      assert.equal(claimCompleted.transaction.challanNumber, 'NBR-CHL-F016-ALL');
+      assert.equal(claimCompleted.transaction.bankRef, 'BK-F016-ALL');
+    }
+    const acctData = readScopedDomainData('acct_882349102384');
+    assert.equal(acctData.notifications.filter((n) => n.kind === 'payment' && n.targetRef === 'SOHO-WK-F016-ALL').length, 1);
+
+    // Claiming Pending OTC Travel keeps Pending status without emitting a Completed payment notice
+    const claimPending = claimWalkInTransactionWithResult('SOHO-WK-F016-TRV', '882349102384');
+    assert.equal(claimPending.ok, true);
+    if (claimPending.ok) assert.equal(claimPending.transaction.status, 'Pending');
+    assert.equal(readScopedDomainData('acct_882349102384').notifications.some((n) => n.targetRef === 'SOHO-WK-F016-TRV'), false);
+
+    // Eligible pool is now empty and repeat claim is blocked
+    assert.equal(listEligibleWalkInTransactions('882349102384', '+8801712345678', false).length, 0);
+    assert.deepEqual(claimWalkInTransactionWithResult('SOHO-WK-F016-ALL', '882349102384'), { ok: false, reason: 'duplicate_claim' });
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
 });

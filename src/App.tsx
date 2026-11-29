@@ -13,6 +13,7 @@ import { AppDateLocalizationProvider } from './design-system/dates';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
+import { buildFirstLoginNoticeQueue } from './shared/firstLoginNotices';
 import { HomePage } from './features/home';
 import { LoginView } from './features/account/LoginView';
 import { DashboardView } from './features/dashboard/DashboardView';
@@ -37,8 +38,32 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
 
 const AppRoutes: React.FC = () => {
   const location = useLocation();
-  const { isAuthenticated, unseenNotices, acknowledgeNotice } = useApp();
+  const { user, isAuthenticated, unseenNotices, acknowledgedNoticeIds, notifications, acknowledgeNotice, markNotificationRead } = useApp();
   const isHomeRoute = location.pathname === '/';
+
+  const queuedNotices = React.useMemo(
+    () =>
+      buildFirstLoginNoticeQueue({
+        isAuthenticated,
+        userTin: user.tin,
+        staticNotices: unseenNotices,
+        acknowledgedIds: acknowledgedNoticeIds,
+        notifications,
+        isPreview: PUBLIC_PREVIEW,
+      }),
+    [acknowledgedNoticeIds, isAuthenticated, notifications, unseenNotices, user.tin]
+  );
+
+  const handleAcknowledgeQueuedNotice = React.useCallback(
+    (noticeId: string) => {
+      acknowledgeNotice(noticeId);
+      const matched = queuedNotices.find((n) => n.id === noticeId);
+      if (matched?.notificationId) {
+        markNotificationRead(matched.notificationId);
+      }
+    },
+    [acknowledgeNotice, markNotificationRead, queuedNotices]
+  );
 
   const previewBanner = PUBLIC_PREVIEW && (
     <Alert severity="warning" role="status">
@@ -81,7 +106,7 @@ const AppRoutes: React.FC = () => {
       </main>
       <Footer />
       {isAuthenticated && !PUBLIC_PREVIEW && (
-        <FirstLoginNoticeDialog notices={unseenNotices} onAcknowledge={acknowledgeNotice} />
+        <FirstLoginNoticeDialog notices={queuedNotices} onAcknowledge={handleAcknowledgeQueuedNotice} />
       )}
     </div>
   );

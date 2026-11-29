@@ -2,7 +2,7 @@ import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../des
 import { getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 import { formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey } from '../../shared/beneficiaryUtils';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
-import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentTransaction, UnifiedActivityItem } from '../../types/tax';
 import { collectReceivedTagEntries, collectTxBeneficiaryTins, collectTxTagEntries, collectTxTaxHeadCodes, formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary, matchesHistorySearch } from './historyLogic';
 
 export interface HistoryFilterState {
@@ -154,6 +154,23 @@ export function buildReceivedHistoryCsv(entries: readonly ReceivedPaymentEntry[]
     e.originalTransactionRef, e.challanNumber || '—', e.createdAt.slice(0, 10), 'Completed',
     e.paymentChannel, e.payerName, e.payerTin, isBn ? e.headSummaryBn : e.headSummaryEn,
     e.assessmentYears.join(', '), e.allocatedAmount,
+  ].map(escapeCsvCell).join(','));
+  return [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
+}
+
+export function buildUnifiedActivityCsv(items: readonly UnifiedActivityItem[], isBn: boolean): string {
+  const headers = ['Activity Type', 'Original Reference', 'Ticket / Challan', 'Date', 'Status', 'Payer', 'Recipient', 'Details / Tax Head', 'Assessment Year', 'Allocated Amount (BDT)'];
+  const rows = items.map((item) => [
+    item.kind,
+    item.originalRef,
+    item.secondaryRef || '—',
+    item.createdAt.slice(0, 10),
+    item.status,
+    `${item.payerName} (${item.payerTin})`,
+    `${item.recipientName} (${item.recipientTin})`,
+    isBn ? item.headSummaryBn : item.headSummaryEn,
+    item.assessmentYear,
+    item.allocatedAmount ?? '—',
   ].map(escapeCsvCell).join(','));
   return [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
 }

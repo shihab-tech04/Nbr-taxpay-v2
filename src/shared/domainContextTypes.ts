@@ -1,4 +1,5 @@
 import type {
+  AccountMockEvent,
   AppNotification,
   Beneficiary,
   BeneficiaryList,
@@ -43,6 +44,7 @@ export interface DomainStateContextValue {
   addUnverifiedInquiry: (inq: Omit<UnverifiedCorrectionInquiry, 'id' | 'ticketNumber' | 'createdAt' | 'status' | 'ownerScope'>) => UnverifiedCorrectionInquiry | null;
   supportTickets: SupportTicket[];
   addSupportTicket: (s: Omit<SupportTicket, 'id' | 'createdAt' | 'status'>) => void;
+  accountEvents: AccountMockEvent[];
   notifications: AppNotification[];
   unreadNotificationCount: number;
   notificationsError: boolean;

@@ -130,3 +130,101 @@ test('NotificationsView enforces signed-out auth gate and NotificationItemCard r
   assert.match(unsolicitedCardHtml, /URPT-2026-9001/);
   assert.match(unsolicitedCardHtml, /SOHO-2026-66201/);
 });
+
+test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation bounds, first-login queue, and filters work cleanly', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const { NotificationsFiltersBar } = await import('../features/notifications/NotificationsFiltersBar');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+
+  const user1Seed = getSeed('acct_882349102384');
+  const reconciled = reconcileScopedNotifications('acct_882349102384', user1Seed, '882349102384', 'Md. Rafiqul Islam', false);
+
+  // F-081: Completed payments SOHO-2026-98124 and SOHO-2026-88342 are NOT duplicated
+  assert.equal(reconciled.filter((n) => n.kind === 'payment' && n.targetRef === 'SOHO-2026-98124').length, 1);
+  assert.equal(reconciled.filter((n) => n.kind === 'payment' && n.targetRef === 'SOHO-2026-88342').length, 1);
+  // Running reconciliation again on already-reconciled data adds 0 duplicates and preserves readAt
+  const withReadMarked = reconciled.map((n) => (n.kind === 'recipient' ? { ...n, readAt: '2026-11-28T12:00:00Z' } : n));
+  const reconciledAgain = reconcileScopedNotifications(
+    'acct_882349102384',
+    { ...user1Seed, notifications: withReadMarked },
+    '882349102384',
+    'Md. Rafiqul Islam',
+    false
+  );
+  assert.equal(reconciledAgain.length, reconciled.length);
+  assert.equal(reconciledAgain.find((n) => n.kind === 'recipient')?.readAt, '2026-11-28T12:00:00Z');
+
+  // F-082: Recipient notice shows only allocated 8,500, head, AY, ref without leaking Tasnim/Farhana or batch total 18,500
+  const recvNotif = reconciled.find((n) => n.kind === 'recipient')!;
+  assert.ok(recvNotif);
+  assert.equal(recvNotif.amount, 8500);
+  assert.equal(recvNotif.targetRef, 'SOHO-2026-66201');
+  assert.match(recvNotif.bodyEn, /\[0112\] Advance Income Tax/);
+  assert.match(recvNotif.bodyEn, /AY 2026-2027/);
+  assert.doesNotMatch(recvNotif.bodyEn, /Tasnim|Farhana|18,500|SOHO-2026-66202/);
+
+  // F-083 & F-084: Queue puts welcome notices before unseen recipient/system notices and excludes acknowledged/read ones
+  const staticNotices = getNoticesForTin('882349102384');
+  const queueFull = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: [],
+    notifications: reconciled,
+    isPreview: false,
+  });
+  assert.equal(queueFull.length, 3);
+  assert.equal(queueFull[0].kind, 'welcome');
+  assert.equal(queueFull[2].kind, 'recipient');
+  assert.equal(queueFull[2].notificationId, recvNotif.id);
+
+  // Simulate partial interruption after acknowledging first 2 static notices
+  const resumed = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: staticNotices.slice(2),
+    acknowledgedIds: staticNotices.map((n) => n.id),
+    notifications: reconciled,
+    isPreview: false,
+  });
+  assert.equal(resumed.length, 1);
+  assert.equal(resumed[0].id, recvNotif.id);
+
+  // After recipient notification is marked read, queue is empty
+  const exhausted = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: [],
+    acknowledgedIds: [staticNotices[0].id, staticNotices[1].id, recvNotif.id],
+    notifications: withReadMarked,
+    isPreview: false,
+  });
+  assert.equal(exhausted.length, 0);
+
+  // F-085: Filters bar renders All/Unread, Event-Type filter, Date Range, and Reset button
+  const filterHtml = renderWithProviders(
+    <NotificationsFiltersBar
+      readFilter="unread"
+      kindFilter="recipient"
+      dateRange={{ from: '2026-07-01', to: '2026-07-31' }}
+      totalCount={6}
+      unreadCount={3}
+      onChangeReadFilter={() => {}}
+      onChangeKindFilter={() => {}}
+      onChangeDateRange={() => {}}
+      onReset={() => {}}
+    />
+  );
+  assert.match(filterHtml, /notifications-filter-all/);
+  assert.match(filterHtml, /notifications-filter-unread/);
+  assert.match(filterHtml, /notifications-filter-type/);
+  assert.match(filterHtml, /notifications-reset-filters/);
+
+  // NotificationItemCard displays headLabel and targetRef
+  const recvCardHtml = renderWithProviders(
+    <NotificationItemCard item={recvNotif} onMarkRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(recvCardHtml, /\[0112\] Advance Income Tax/);
+  assert.match(recvCardHtml, /Ref: SOHO-2026-66201/);
+});
