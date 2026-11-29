@@ -1,31 +1,12 @@
-export type HelpGuideCategory =
-  | 'payments'
-  | 'status'
-  | 'travel'
-  | 'withholding'
-  | 'records'
-  | 'security';
+import { CONTENT_LAST_UPDATED, CONTENT_VERSION } from './publicContentMeta';
+import type { HomeHelpGuideEntry } from './publicContentTypes';
 
-export type GuidePair = readonly [string, string];
-
-export interface GuideStepEntry {
-  readonly title: GuidePair;
-  readonly web: GuidePair;
-  readonly mobile: GuidePair;
-}
-
-export interface GuideEntry {
-  readonly id: HelpGuideCategory;
-  readonly en: string;
-  readonly bn: string;
-  readonly description: GuidePair;
-  readonly steps: readonly GuideStepEntry[];
-  readonly faqs: readonly { readonly q: GuidePair; readonly a: GuidePair }[];
-}
-
-export const GUIDE_CONTENT_BASICS: readonly GuideEntry[] = [
+export const HOME_HELP_GUIDE_BASICS: readonly HomeHelpGuideEntry[] = [
   {
     id: 'payments',
+    relatedGuideId: 'all-tax-payments',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Payment basics',
     bn: 'পেমেন্টের মূল বিষয়',
     description: ['Know what to check before paying.', 'কর পরিশোধের আগে যা যা যাচাই করবেন।'],
@@ -76,6 +57,9 @@ export const GUIDE_CONTENT_BASICS: readonly GuideEntry[] = [
   },
   {
     id: 'status',
+    relatedGuideId: 'receipts',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Payment status',
     bn: 'পেমেন্টের অবস্থা',
     description: ['Understand references, receipts and settlement.', 'রেফারেন্স, রসিদ ও জমার অবস্থা জানুন।'],
@@ -133,6 +117,9 @@ export const GUIDE_CONTENT_BASICS: readonly GuideEntry[] = [
   },
   {
     id: 'travel',
+    relatedGuideId: 'travel-tax',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Travel tax',
     bn: 'ভ্রমণ কর',
     description: ['Review the guest travel-tax workflow.', 'সাইন ইন ছাড়া ভ্রমণ করের ধাপ দেখুন।'],

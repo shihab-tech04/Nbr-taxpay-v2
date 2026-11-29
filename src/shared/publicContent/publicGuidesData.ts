@@ -45,10 +45,10 @@ export function resolveInitialGuideId(guideParam: string | null, categoryParam: 
   if (guideParam && USER_GUIDES.some((g) => g.id === guideParam)) {
     return guideParam as UserGuideId;
   }
-  if (categoryParam === 'records') return 'receipts';
+  if (categoryParam === 'records' || categoryParam === 'status') return 'receipts';
   if (categoryParam === 'security') return 'guest-signed-in';
   if (categoryParam === 'travel' || categoryParam === 'travel-gift') return 'travel-tax';
   if (categoryParam === 'gift') return 'gift-tax';
-  if (categoryParam === 'payments') return 'all-tax-payments';
+  if (categoryParam === 'payments' || categoryParam === 'withholding') return 'all-tax-payments';
   return 'all-tax-payments';
 }

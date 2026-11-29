@@ -31,7 +31,7 @@ export function HelpChatDialog({
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const lastRef = useRef<HTMLDivElement | null>(null);
 
-  const { mobile, guideEntries, guideLoadError, panelRef } = useHelpChatBehavior({ open, onClose, triggerRef });
+  const { mobile, guideEntries, guideLoadError, retryGuides, panelRef } = useHelpChatBehavior({ open, onClose, triggerRef });
   const selectedGuide = guideEntries.find((entry) => entry.id === selectedTopic);
 
   useEffect(() => {
@@ -106,11 +106,27 @@ export function HelpChatDialog({
 
         <div className="public-help-topics">
           {guideEntries.length === 0 && (
-            <p role="status" className="text-[12px] text-[#5d697e]">
-              {guideLoadError
-                ? bn ? 'বিষয়গুলো লোড করা যায়নি। ব্যবহার নির্দেশিকা খুলুন।' : 'Topics unavailable. Open the user guide.'
-                : bn ? 'সহায়তার বিষয় লোড হচ্ছে…' : 'Loading help topics…'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="status" className="text-[12px] text-[#5d697e]">
+                {guideLoadError
+                  ? bn ? 'বিষয়গুলো লোড করা যায়নি। ব্যবহার নির্দেশিকা খুলুন।' : 'Topics unavailable. Open the user guide.'
+                  : bn ? 'সহায়তার বিষয় লোড হচ্ছে…' : 'Loading help topics…'}
+              </p>
+              {guideLoadError && (
+                <AppButton
+                  actionType="secondary"
+                  palette="home"
+                  surface="outlined"
+                  geometry="pill"
+                  size="small"
+                  data-testid="public-help-retry"
+                  onClick={retryGuides}
+                  sx={{ minHeight: 'auto', px: 1.25, py: 0.25, fontSize: '11.5px', fontWeight: 600 }}
+                >
+                  {bn ? 'আবার চেষ্টা করুন' : 'Retry'}
+                </AppButton>
+              )}
+            </div>
           )}
           {guideEntries.slice(0, 3).map((g) => (
             <AppButton

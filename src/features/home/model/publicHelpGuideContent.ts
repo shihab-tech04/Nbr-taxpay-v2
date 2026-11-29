@@ -1,11 +1,13 @@
-import { GUIDE_CONTENT_BASICS, type GuideEntry } from './publicHelpGuideBasics';
-import { GUIDE_CONTENT_EXTRA } from './publicHelpGuideExtra';
+import { CONTENT_LAST_UPDATED, HOME_HELP_GUIDES } from '../../../shared/publicContent';
+import type {
+  GuidePair,
+  GuideStepEntry,
+  HelpGuideCategory,
+  HomeHelpGuideEntry,
+} from '../../../shared/publicContent';
 
-export type { GuideEntry, GuidePair, GuideStepEntry, HelpGuideCategory } from './publicHelpGuideBasics';
+export type GuideEntry = HomeHelpGuideEntry;
+export type { GuidePair, GuideStepEntry, HelpGuideCategory };
 
-export const GUIDE_CONTENT_LAST_UPDATED = '2026-11-14' as const;
-
-export const GUIDE_CONTENT: readonly GuideEntry[] = [
-  ...GUIDE_CONTENT_BASICS,
-  ...GUIDE_CONTENT_EXTRA,
-];
+export const GUIDE_CONTENT_LAST_UPDATED = CONTENT_LAST_UPDATED;
+export const GUIDE_CONTENT: readonly GuideEntry[] = HOME_HELP_GUIDES;

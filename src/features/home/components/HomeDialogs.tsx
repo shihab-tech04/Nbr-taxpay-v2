@@ -18,6 +18,7 @@ export function HomeDialogs({
   helpTriggerRef,
   verifyOpen,
   onCloseVerify,
+  verifyIntent = 'status',
   lookupOutcome,
   onCloseLookup,
   onNavigate,
@@ -31,6 +32,7 @@ export function HomeDialogs({
   helpTriggerRef?: RefObject<HTMLElement | null>;
   verifyOpen: boolean;
   onCloseVerify: () => void;
+  verifyIntent?: 'certificates' | 'status';
   lookupOutcome: LookupOutcome | null;
   onCloseLookup: () => void;
   onNavigate: (path: string) => void;
@@ -58,9 +60,11 @@ export function HomeDialogs({
       <VerifyRecordDialog
         open={verifyOpen}
         onClose={onCloseVerify}
+        verifyIntent={verifyIntent}
         c={c}
         language={language}
         onNavigate={onNavigate}
+        onSelectReceipt={setSelectedReceipt}
       />
 
       <RecordLookupDialog

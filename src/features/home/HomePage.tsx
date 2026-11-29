@@ -46,6 +46,7 @@ export const HomePage: React.FC = () => {
     helpTriggerRef,
     verifyOpen,
     setVerifyOpen,
+    verifyIntent,
     lookupOutcome,
     setLookupOutcome,
   } = useHomeNavigation();
@@ -89,6 +90,7 @@ export const HomePage: React.FC = () => {
         helpTriggerRef={helpTriggerRef}
         verifyOpen={verifyOpen}
         onCloseVerify={() => setVerifyOpen(false)}
+        verifyIntent={verifyIntent}
         lookupOutcome={lookupOutcome}
         onCloseLookup={() => setLookupOutcome(null)}
         onNavigate={(path) => navigate(path)}

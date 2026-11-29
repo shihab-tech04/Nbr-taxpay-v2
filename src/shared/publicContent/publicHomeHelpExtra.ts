@@ -1,8 +1,12 @@
-import type { GuideEntry } from './publicHelpGuideBasics';
+import { CONTENT_LAST_UPDATED, CONTENT_VERSION } from './publicContentMeta';
+import type { HomeHelpGuideEntry } from './publicContentTypes';
 
-export const GUIDE_CONTENT_EXTRA: readonly GuideEntry[] = [
+export const HOME_HELP_GUIDE_EXTRA: readonly HomeHelpGuideEntry[] = [
   {
     id: 'withholding',
+    relatedGuideId: 'all-tax-payments',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Withholding tax',
     bn: 'উৎসে কর',
     description: ['Understand deductor and taxpayer records.', 'কর্তনকারী ও করদাতার রেকর্ড বুঝুন।'],
@@ -53,6 +57,9 @@ export const GUIDE_CONTENT_EXTRA: readonly GuideEntry[] = [
   },
   {
     id: 'records',
+    relatedGuideId: 'receipts',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Receipts & corrections',
     bn: 'রসিদ ও সংশোধন',
     description: ['Keep evidence and handle differences.', 'প্রমাণ রাখুন এবং অমিল সমাধান করুন।'],
@@ -103,6 +110,9 @@ export const GUIDE_CONTENT_EXTRA: readonly GuideEntry[] = [
   },
   {
     id: 'security',
+    relatedGuideId: 'guest-signed-in',
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Security & support',
     bn: 'নিরাপত্তা ও সহায়তা',
     description: ['Recognize errors and report problems.', 'সমস্যা শনাক্ত করে অভিযোগ জানান।'],

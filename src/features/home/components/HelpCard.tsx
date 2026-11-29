@@ -53,14 +53,19 @@ export function HelpCard({
           endIcon={<ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
           className="home2-press"
           sx={{
+            minWidth: 0,
             minHeight: 40,
-            px: isMobile ? 1 : 1.5,
+            height: 40,
+            px: isMobile ? 0.5 : 1,
             borderRadius: '8px',
             bgcolor: '#ffffff',
             color: '#0f1d34',
             fontSize: '13px',
             fontWeight: 600,
+            lineHeight: 1.25,
+            whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
+            '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
             '&:hover': { bgcolor: 'rgba(255,255,255,0.8)' },
           }}
         >
@@ -76,14 +81,19 @@ export function HelpCard({
           startIcon={<MessageCircle className="size-4 shrink-0" aria-hidden="true" />}
           className="home2-press"
           sx={{
+            minWidth: 0,
             minHeight: 40,
-            px: isMobile ? 1 : 1.5,
+            height: 40,
+            px: isMobile ? 0.5 : 1,
             borderRadius: '8px',
             bgcolor: 'rgba(255,255,255,0.5)',
             color: '#0f1d34',
             fontSize: '13px',
             fontWeight: 600,
+            lineHeight: 1.25,
+            whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
+            '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
             '&:hover': { bgcolor: 'rgba(255,255,255,0.8)' },
           }}
         >

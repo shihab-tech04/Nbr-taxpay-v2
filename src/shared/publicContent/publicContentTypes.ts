@@ -101,3 +101,32 @@ export interface LegalDocumentRecord {
   clauses: readonly LegalClause[];
   boundaryRows?: readonly BoundaryComparisonRow[];
 }
+
+export type HelpGuideCategory =
+  | 'payments'
+  | 'status'
+  | 'travel'
+  | 'withholding'
+  | 'records'
+  | 'security';
+
+export type GuidePair = readonly [string, string];
+
+export interface GuideStepEntry {
+  readonly title: GuidePair;
+  readonly web: GuidePair;
+  readonly mobile: GuidePair;
+}
+
+export interface HomeHelpGuideEntry {
+  readonly id: HelpGuideCategory;
+  readonly relatedGuideId: UserGuideId;
+  readonly en: string;
+  readonly bn: string;
+  readonly description: GuidePair;
+  readonly steps: readonly GuideStepEntry[];
+  readonly faqs: readonly { readonly q: GuidePair; readonly a: GuidePair }[];
+  readonly version: string;
+  readonly lastUpdated: string;
+}
+

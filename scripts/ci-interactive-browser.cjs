@@ -1635,10 +1635,32 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
 
-    // 11. Public Content & Guidance + Home 2 V1 Parity: floating Help, desktop non-modal Help chat, VerifyRecordDialog, Travel Tax guide, FAQ, /legal, /security
+    // 11. Public Content & Guidance + Home 2 V1 Parity: floating Help, Help 651/650 threshold, HelpCard 40px height, VerifyRecordDialog reset & returnTo, Slider2, EN/BN widths
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     const floatingHelp = page.getByTestId('home2-floating-help');
     await floatingHelp.waitFor({ state: 'visible' });
+    const helpBtnStyle = await floatingHelp.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const icon = el.querySelector('svg');
+      const r = el.getBoundingClientRect();
+      return {
+        height: Math.round(r.height),
+        bg: s.backgroundColor,
+        color: s.color,
+        fontSize: s.fontSize,
+        fontWeight: s.fontWeight,
+        borderColor: s.borderColor,
+        borderRadius: s.borderRadius,
+        iconW: icon ? Math.round(icon.getBoundingClientRect().width) : 0,
+      };
+    });
+    assert.equal(helpBtnStyle.height, 44);
+    assert.equal(helpBtnStyle.bg, 'rgb(255, 255, 255)');
+    assert.equal(helpBtnStyle.color, 'rgb(28, 61, 112)');
+    assert.equal(helpBtnStyle.fontSize, '13.5px');
+    assert.equal(helpBtnStyle.iconW, 18);
+
     await floatingHelp.focus();
     await floatingHelp.click();
     const helpDialog = page.locator('[role="dialog"][aria-labelledby="public-help-title"]');
@@ -1657,12 +1679,104 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL('**/support?contract=user_guide&category=travel');
     await page.getByTestId('user-guide-detail-travel-tax').waitFor({ state: 'visible' });
 
+    // Check 960px desktop & 651px vs 650px Help threshold + focus trap + 250 char input + Escape + scroll lock
+    await page.setViewportSize({ width: 960, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    const metrics960 = await page.evaluate(() => ({
+      guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
+      chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    assert.equal(metrics960.guideH, 40);
+    assert.equal(metrics960.chatH, 40);
+    assert.equal(metrics960.overflow, 0);
+
+    // Slider2 manual controls & keyboard navigation
+    const sliderFrame = page.getByTestId('home2-desktop-hero');
+    await sliderFrame.focus();
+    assert.equal(await sliderFrame.getAttribute('data-active-slide'), '0');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await sliderFrame.getAttribute('data-active-slide'), '1');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await sliderFrame.getAttribute('data-active-slide'), '0');
+
+    await page.setViewportSize({ width: 651, height: 800 });
+    await page.waitForTimeout(100);
+    await page.getByTestId('home2-chat-action').click();
+    await helpDialog.waitFor({ state: 'visible' });
+    assert.equal(await helpDialog.getAttribute('aria-modal'), 'false');
+    assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
+    await page.keyboard.press('Escape');
+    await helpDialog.waitFor({ state: 'hidden' });
+
+    await page.setViewportSize({ width: 650, height: 800 });
+    await page.waitForTimeout(100);
+    const chatBtn = page.getByTestId('home2-chat-action');
+    await chatBtn.click();
+    await helpDialog.waitFor({ state: 'visible' });
+    assert.equal(await helpDialog.getAttribute('aria-modal'), 'true');
+    assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Tab');
+      const insidePanel = await page.evaluate(() => Boolean(document.activeElement?.closest('#public-help-panel')));
+      assert.equal(insidePanel, true, 'Mobile Help modal must trap Tab focus inside panel');
+    }
+    const helpInput = page.locator('#taxpay-help-message');
+    await helpInput.fill('x'.repeat(275));
+    assert.equal((await helpInput.inputValue()).length, 250);
+    await page.keyboard.press('Escape');
+    await helpDialog.waitFor({ state: 'hidden' });
+    assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
+
+    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + HelpCard 40px height + Home1/Home3 exclusion
+    for (const width of [959, 430, 390, 320]) {
+      await page.setViewportSize({ width, height: 760 });
+      await page.waitForTimeout(80);
+      const mobileMetrics = await page.evaluate(() => ({
+        guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
+        chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        bodyText: document.body.innerText,
+      }));
+      assert.equal(mobileMetrics.guideH, 40, `Expected 40px HelpCard guide button at ${width}px`);
+      assert.equal(mobileMetrics.chatH, 40, `Expected 40px HelpCard chat button at ${width}px`);
+      assert.equal(mobileMetrics.overflow, 0, `Unexpected horizontal overflow at ${width}px`);
+      assert.equal(/Home 3|Original Home|মূল পাতা/.test(mobileMetrics.bodyText), false);
+    }
+    await page.getByTestId('home-mobile-lang-switch').click();
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+    await page.getByTestId('home-mobile-lang-switch').click();
+
+    // Signed-in Tax Certificates -> /certificates; then sign out -> test VerifyRecordDialog reset & returnTo
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Tax Certificates/i }).click();
+    await page.waitForURL('**/certificates');
+    await page.getByTestId('tax-credit-certificates-section').waitFor({ state: 'visible' });
+
+    await page.locator('header button[aria-haspopup="menu"]').click();
+    await page.getByRole('menuitem', { name: /Sign Out/i }).click();
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+
     await page.getByRole('button', { name: /Payment status & receipt/i }).click();
     const verifyDialog = page.locator('[role="dialog"][aria-labelledby="home2-verify-dialog-title"]');
     await verifyDialog.waitFor({ state: 'visible' });
+    await verifyDialog.getByTestId('verify-modal-reference').fill('BAD@REF');
+    await verifyDialog.getByTestId('verify-modal-mobile').fill('01700000000');
+    await verifyDialog.getByRole('button', { name: /Search records/i }).click();
+    await verifyDialog.getByTestId('receipt-session-only-notice').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await verifyDialog.waitFor({ state: 'hidden' });
+
+    // Reopen VerifyRecordDialog via Tax Certificates (signed-out) -> inputs reset + Go to Login targets /login?returnTo=/certificates
+    await page.getByRole('button', { name: /Tax Certificates/i }).click();
+    await verifyDialog.waitFor({ state: 'visible' });
+    assert.match(await verifyDialog.locator('#home2-verify-dialog-title').innerText(), /Tax Certificates/);
+    assert.equal(await verifyDialog.getByTestId('verify-modal-reference').inputValue(), '');
+    assert.equal(await verifyDialog.getByTestId('verify-modal-mobile').inputValue(), '');
+    await verifyDialog.getByRole('button', { name: /Log in/i }).click();
+    await page.waitForURL('**/login?returnTo=/certificates');
 
     await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });
     await page.getByTestId('invalid-guide-notice').waitFor({ state: 'visible' });
@@ -1684,7 +1798,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
 
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Cycle 11-12: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance) PASS';
+    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021) PASS';
   } finally {
     page.off('pageerror', onPageError);
     page.off('console', onConsole);

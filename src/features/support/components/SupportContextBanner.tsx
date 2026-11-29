@@ -21,11 +21,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
           ? isBn ? 'ব্যবহার নির্দেশিকা · নিরাপত্তা ও সরকারি পোর্টাল নির্দেশনা' : 'User Guide · Security & Official Portal Safeguards'
           : queryCategory === 'travel' || queryCategory === 'travel-gift'
             ? isBn ? 'ব্যবহার নির্দেশিকা · ভ্রমণ কর ও দানকর' : 'User Guide · Travel Tax & Gift Tax'
-            : queryCategory === 'payments'
-              ? isBn ? 'ব্যবহার নির্দেশিকা · আয়কর পরিশোধ' : 'User Guide · Income Tax Payments'
-              : queryCategory === 'status'
-                ? isBn ? 'ব্যবহার নির্দেশিকা · পেমেন্টের অবস্থা ও রসিদ' : 'User Guide · Payment Status & Receipts'
-                : isBn ? 'সোহজকর ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guide';
+              : queryCategory === 'payments'
+                ? isBn ? 'ব্যবহার নির্দেশিকা · আয়কর পরিশোধ' : 'User Guide · Income Tax Payments'
+                : queryCategory === 'withholding'
+                  ? isBn ? 'ব্যবহার নির্দেশিকা · উৎসে কর (টিডিএস/টিসিএস)' : 'User Guide · Withholding & Source Tax'
+                  : queryCategory === 'status'
+                    ? isBn ? 'ব্যবহার নির্দেশিকা · পেমেন্টের অবস্থা ও রসিদ' : 'User Guide · Payment Status & Receipts'
+                    : isBn ? 'সহজকর ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guide';
 
     const body =
       queryCategory === 'records'

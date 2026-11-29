@@ -66,6 +66,7 @@ export function useHomeNavigation() {
   const [otherTaxOpen, setOtherTaxOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyIntent, setVerifyIntent] = useState<'certificates' | 'status'>('status');
   const [lookupOutcome, setLookupOutcome] = useState<LookupOutcome | null>(null);
   const helpTriggerRef = useRef<HTMLElement | null>(null);
 
@@ -87,6 +88,7 @@ export function useHomeNavigation() {
           if (target.dialog === 'other') {
             setOtherTaxOpen(true);
           } else if (target.dialog === 'verify') {
+            setVerifyIntent(action === 'certificates' ? 'certificates' : 'status');
             setVerifyOpen(true);
           } else {
             helpTriggerRef.current =
@@ -135,6 +137,7 @@ export function useHomeNavigation() {
     helpTriggerRef,
     verifyOpen,
     setVerifyOpen,
+    verifyIntent,
     lookupOutcome,
     setLookupOutcome,
   };

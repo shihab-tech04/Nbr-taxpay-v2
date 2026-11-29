@@ -15,6 +15,7 @@ import {
   isInvalidGuideParam,
   resolveInitialGuideId,
 } from './publicGuidesData';
+import { HOME_HELP_GUIDES } from './publicHomeHelpData';
 import { LEGAL_DOCUMENTS, PROTOTYPE_BOUNDARY_ROWS } from './publicLegalData';
 import {
   OFFICIAL_RESOURCES,
@@ -28,6 +29,7 @@ export {
   CONTENT_VERSION,
   FAQ_CATEGORY_LABELS,
   GUIDE_CATEGORY_LABELS,
+  HOME_HELP_GUIDES,
   LEGAL_DOCUMENTS,
   OFFICIAL_RESOURCES,
   PROTOTYPE_BOUNDARY_ROWS,
@@ -89,6 +91,22 @@ export function validatePublicContentIntegrity(): string[] {
     }
     if (!resource.external && !SUPPORTED_INTERNAL_ROUTES.has(resource.url)) {
       issues.push(`Internal resource route invalid: ${resource.url}`);
+    }
+  }
+
+  const userGuideIds = new Set(USER_GUIDES.map((g) => g.id));
+  for (const helpEntry of HOME_HELP_GUIDES) {
+    if (!helpEntry.en.trim() || !helpEntry.bn.trim()) {
+      issues.push(`Home help entry ${helpEntry.id} missing bilingual label`);
+    }
+    if (!userGuideIds.has(helpEntry.relatedGuideId)) {
+      issues.push(`Home help entry ${helpEntry.id} references unknown guide ${helpEntry.relatedGuideId}`);
+    }
+    if (!ISO_DATE_RE.test(helpEntry.lastUpdated)) {
+      issues.push(`Home help entry ${helpEntry.id} has invalid lastUpdated date ${helpEntry.lastUpdated}`);
+    }
+    if (helpEntry.steps.length === 0 || helpEntry.faqs.length === 0) {
+      issues.push(`Home help entry ${helpEntry.id} missing steps or FAQs`);
     }
   }
 

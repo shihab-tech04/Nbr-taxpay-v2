@@ -13,6 +13,7 @@ export function useHelpChatBehavior({
   const [mobile, setMobile] = useState(false);
   const [guideEntries, setGuideEntries] = useState<readonly GuideEntry[]>([]);
   const [guideLoadError, setGuideLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const panelRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -39,7 +40,12 @@ export function useHelpChatBehavior({
     return () => {
       active = false;
     };
-  }, [open, guideEntries.length]);
+  }, [open, guideEntries.length, loadAttempt]);
+
+  const retryGuides = () => {
+    setGuideLoadError(false);
+    setLoadAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     if (!open || !mobile || typeof document === 'undefined') return;
@@ -95,7 +101,7 @@ export function useHelpChatBehavior({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  return { mobile, guideEntries, guideLoadError, panelRef };
+  return { mobile, guideEntries, guideLoadError, retryGuides, panelRef };
 }
 
 function normalizeHelpText(value: string): string {

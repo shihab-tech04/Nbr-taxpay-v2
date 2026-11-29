@@ -7,12 +7,16 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '../../i18n/i18n';
 import { readPublicBackendConfig } from '../../config/publicBackend';
 import { getTheme } from '../../design-system/theme';
+import { AppProvider } from '../../shared/AppContext';
 import { INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
+import { HOME_HELP_GUIDES, validatePublicContentIntegrity } from '../../shared/publicContent';
 import { BannerContent } from './components/BannerContent';
+import { HelpCard } from './components/HelpCard';
 import { HelpChatDialog } from './components/dialogs/HelpChatDialog';
 import { OtherTaxDialog } from './components/dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './components/dialogs/RecordLookupDialog';
+import { VerifyRecordDialog } from './components/dialogs/VerifyRecordDialog';
 import { HomeDesktopLayout } from './components/HomeDesktopLayout';
 import { HomeMobileLayout } from './components/HomeMobileLayout';
 import { PaymentRecordSearch } from './components/PaymentRecordSearch';
@@ -600,6 +604,39 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
   assert.match(helpDialogHtml, /aria-live="polite"/);
   assert.match(helpDialogHtml, /Not tax advice or a calculation service\./);
   assert.doesNotMatch(helpDialogHtml, /16555/);
+
+  // Single authoritative guide source in shared/publicContent matches Home2 GUIDE_CONTENT
+  assert.equal(GUIDE_CONTENT, HOME_HELP_GUIDES);
+  assert.deepEqual(validatePublicContentIntegrity(), []);
+
+  // VerifyRecordDialog reflects certificates vs status intent cleanly
+  const verifyCertsHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(VerifyRecordDialog, {
+        open: true,
+        onClose: () => {},
+        verifyIntent: 'certificates',
+        c: homeCopy.en,
+        language: 'en',
+        onNavigate: () => {},
+        disablePortal: true,
+      })
+    )
+  );
+  assert.match(verifyCertsHtml, /Tax Certificates/);
+  assert.match(verifyCertsHtml, /verify-modal-reference/);
+
+  const helpCardHtml = renderHomeWithTheme(
+    React.createElement(HelpCard, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      onAction: () => {},
+    })
+  );
+  assert.match(helpCardHtml, /home2-guide-action/);
+  assert.match(helpCardHtml, /home2-chat-action/);
 
   // Boundary guard blocks restricted operations in preview mode
   assert.equal(isRestrictedOperationAllowed('sign_in', true), false);

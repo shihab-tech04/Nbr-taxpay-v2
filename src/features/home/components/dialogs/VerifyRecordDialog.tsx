@@ -4,24 +4,30 @@ import { AppButton } from '../../../../design-system/buttons';
 import { AppTextField } from '../../../../design-system/forms';
 import { useApp } from '../../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../../shared/previewMode';
+import type { PaymentTransaction } from '../../../../types/tax';
 import { evaluateRecordLookup, type LookupOutcome } from '../../hooks/useHomeNavigation';
 import type { HomeCopy, HomeLang } from '../../model/home.types';
 import { getRecordVerificationServiceStatus } from '../../services/recordVerificationService';
 import { HomeDialogShell } from './HomeDialogShell';
+import { LookupOutcomeView } from './LookupOutcomeView';
 
 export function VerifyRecordDialog({
   open,
   onClose,
+  verifyIntent = 'status',
   c,
   language,
   onNavigate,
+  onSelectReceipt,
   disablePortal = false,
 }: {
   open: boolean;
   onClose: () => void;
+  verifyIntent?: 'certificates' | 'status';
   c: HomeCopy;
   language: HomeLang;
   onNavigate: (path: string) => void;
+  onSelectReceipt?: (tx: PaymentTransaction) => void;
   disablePortal?: boolean;
 }) {
   const { isAuthenticated, transactions } = useApp();
@@ -35,6 +41,8 @@ export function VerifyRecordDialog({
   const [outcome, setOutcome] = useState<LookupOutcome | null>(null);
 
   const handleClose = () => {
+    setQuery('');
+    setReceiptMobile('');
     setNeedsMobile(false);
     setOutcome(null);
     onClose();
@@ -66,6 +74,9 @@ export function VerifyRecordDialog({
     if (needsMobile) setNeedsMobile(false);
   };
 
+  const loginReturnTo = verifyIntent === 'certificates' ? '/certificates' : '/history';
+  const dialogTitle = verifyIntent === 'certificates' ? c.features.certs.title : c.links.status;
+
   return (
     <HomeDialogShell
       open={open}
@@ -74,7 +85,7 @@ export function VerifyRecordDialog({
       title={
         <>
           <Search className="size-5 text-[#1c3d70]" aria-hidden="true" />
-          <span>{c.links.status}</span>
+          <span>{dialogTitle}</span>
         </>
       }
       closeLabel={c.dialogs.close}
@@ -138,30 +149,19 @@ export function VerifyRecordDialog({
         <div
           role="status"
           data-testid="receipt-session-only-notice"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-3.5 text-[13px] text-[#3e4b62]"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-3.5"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#1c3d70]" aria-hidden="true" />
-          <div className="space-y-1">
-            {outcome.kind === 'too_short' && <p className="font-medium text-[#d0353b]">{c.find.tooShort}</p>}
-            {outcome.kind === 'invalid' && <p className="font-medium text-[#d0353b]">{c.find.invalidFormat}</p>}
-            {outcome.kind === 'service_unavailable' && (
-              <>
-                <p className="font-semibold text-[#0f1d34]">{c.find.serviceUnavailableTitle}</p>
-                <p>{c.find.previewLookupNotice}</p>
-              </>
-            )}
-            {outcome.kind === 'unauthorized' && (
-              <>
-                <p className="font-semibold text-[#0f1d34]">{c.find.unauthorizedTitle}</p>
-                <p>{c.find.unauthorizedHint}</p>
-              </>
-            )}
-            {outcome.kind === 'not_found' && <p>{c.find.noRecord(outcome.reference)}</p>}
-            {outcome.kind === 'matched_sample' && (
-              <p className="font-semibold text-[#0f1d34]">
-                {outcome.transaction.transactionRef} · {outcome.transaction.status}
-              </p>
-            )}
+          <div className="min-w-0 flex-1">
+            <LookupOutcomeView
+              outcome={outcome}
+              c={c}
+              isBn={bn}
+              onSelectReceipt={(tx) => {
+                handleClose();
+                onSelectReceipt?.(tx);
+              }}
+            />
           </div>
         </div>
       )}
@@ -174,7 +174,7 @@ export function VerifyRecordDialog({
           {c.dialogs.viewHistory}
         </AppButton>
         {!isAuthenticated && (
-          <AppButton actionType="secondary" palette="home" surface="ghost" size="small" onClick={() => { handleClose(); onNavigate('/login?returnTo=/certificates'); }}>
+          <AppButton actionType="secondary" palette="home" surface="ghost" size="small" onClick={() => { handleClose(); onNavigate(`/login?returnTo=${loginReturnTo}`); }}>
             {c.dialogs.goToLogin}
           </AppButton>
         )}

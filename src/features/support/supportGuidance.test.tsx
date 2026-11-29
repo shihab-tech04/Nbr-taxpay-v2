@@ -11,6 +11,7 @@ import { isFieldLockedByPreviewPolicy } from '../../shared/previewPolicy';
 import {
   CONTENT_LAST_UPDATED,
   CONTENT_VERSION,
+  HOME_HELP_GUIDES,
   LEGAL_DOCUMENTS,
   OFFICIAL_RESOURCES,
   PUBLIC_FAQS,
@@ -74,9 +75,12 @@ test('F-139 & F-143: All 11 bilingual user guides have complete sections, valid 
 
   assert.equal(resolveInitialGuideId('gift-tax', null), 'gift-tax');
   assert.equal(resolveInitialGuideId(null, 'records'), 'receipts');
+  assert.equal(resolveInitialGuideId(null, 'status'), 'receipts');
   assert.equal(resolveInitialGuideId(null, 'security'), 'guest-signed-in');
   assert.equal(resolveInitialGuideId(null, 'travel-gift'), 'travel-tax');
   assert.equal(resolveInitialGuideId(null, 'payments'), 'all-tax-payments');
+  assert.equal(resolveInitialGuideId(null, 'withholding'), 'all-tax-payments');
+  assert.equal(HOME_HELP_GUIDES.length, 6);
   assert.equal(isInvalidGuideParam('nonexistent-guide'), true);
   assert.equal(isInvalidGuideParam('travel-tax'), false);
 
