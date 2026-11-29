@@ -228,3 +228,151 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(recvCardHtml, /\[0112\] Advance Income Tax/);
   assert.match(recvCardHtml, /Ref: SOHO-2026-66201/);
 });
+
+test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+
+  const seed = getSeed('acct_882349102384');
+  const scope = 'acct_882349102384';
+  const baseCorr = seed.corrections[0];
+  const baseTx = seed.transactions[0];
+
+  const pollutedSeed = {
+    ...seed,
+    corrections: [
+      { ...baseCorr, status: 'Approved' as const, ticketNumber: 'CORR-2026-881920' },
+      { ...baseCorr, id: 'cor-2', ticketNumber: 'CORR-2026-881921', status: 'Under Review' as const },
+    ],
+    unsolicitedReports: [
+      {
+        id: 'ur-9',
+        ticketNumber: 'URPT-2026-9009',
+        recipientScope: scope,
+        recipientTin: '882349102384',
+        originalTransactionRef: 'SOHO-2026-66201',
+        challanNumber: 'NBR-CHL-66201',
+        payerTin: '445566778899',
+        payerName: 'Karim Chowdhury',
+        allocatedAmount: 8500,
+        reason: 'unauthorized_tin_use' as const,
+        details: 'Unauthorized report.',
+        status: 'Resolved' as const,
+        createdAt: '2026-11-28T10:00:00Z',
+      },
+    ],
+    notifications: [
+      // Legacy correction notification referencing challanNumber + readAt
+      {
+        id: 'notif-user1-cor1',
+        ownerScope: scope,
+        kind: 'correction' as const,
+        titleEn: 'Old Correction Title',
+        titleBn: 'পুরোনো শিরোনাম',
+        bodyEn: 'Old pending body',
+        bodyBn: 'পুরোনো বিবরণ',
+        createdAt: '2026-04-12T09:00:00Z',
+        readAt: '2026-04-12T10:30:00Z',
+        targetRoute: '/corrections?ticketId=cor-1',
+        targetRef: baseCorr.challanNumber,
+      },
+      // Alias duplicate referencing ticketNumber without readAt
+      {
+        id: 'notif-cor-1',
+        ownerScope: scope,
+        kind: 'correction' as const,
+        titleEn: 'Stale Duplicate',
+        titleBn: 'নকল বিজ্ঞপ্তি',
+        bodyEn: 'Duplicate body',
+        bodyBn: 'নকল বিবরণ',
+        createdAt: '2026-04-12T09:00:00Z',
+        targetRoute: '/corrections?ticketId=cor-1',
+        targetRef: 'CORR-2026-881920',
+      },
+      // Legacy payment alias using challanNumber + readAt
+      {
+        id: 'notif-legacy-pay-alias',
+        ownerScope: scope,
+        kind: 'payment' as const,
+        titleEn: 'Legacy Payment Alias',
+        titleBn: 'পুরোনো পেমেন্ট',
+        bodyEn: 'Legacy body',
+        bodyBn: 'পুরোনো বিবরণ',
+        createdAt: baseTx.createdAt,
+        readAt: '2026-04-11T08:00:00Z',
+        targetRoute: `/history?ref=${baseTx.transactionRef}`,
+        targetRef: baseTx.challanNumber!,
+      },
+      // Legacy unsolicited report alias using ticketNumber + readAt
+      {
+        id: 'notif-ur-alias',
+        ownerScope: scope,
+        kind: 'unsolicited' as const,
+        titleEn: 'Old Unsolicited Alias',
+        titleBn: 'পুরোনো অযাচিত',
+        bodyEn: 'Old body',
+        bodyBn: 'পুরোনো',
+        createdAt: '2026-11-28T10:00:00Z',
+        readAt: '2026-11-28T11:15:00Z',
+        targetRoute: '/history?tab=received&ref=SOHO-2026-66201',
+        targetRef: 'URPT-2026-9009',
+      },
+      // Foreign-scope entry must be isolated out
+      {
+        id: 'notif-foreign-1',
+        ownerScope: 'acct_112233445566',
+        kind: 'system' as const,
+        titleEn: 'Foreign Account Notice',
+        titleBn: 'অন্য অ্যাকাউন্ট',
+        bodyEn: 'Must never appear',
+        bodyBn: 'দেখা যাবে না',
+        createdAt: '2026-11-28T12:00:00Z',
+        targetRoute: '/profile',
+        targetRef: 'FOREIGN-999',
+      },
+    ],
+  };
+
+  const pass1 = reconcileScopedNotifications(scope, pollutedSeed, '882349102384', 'Md. Rafiqul Islam', false);
+
+  // Deduplicated aliases & isolated foreign scope
+  assert.equal(pass1.some((n) => n.id === 'notif-foreign-1'), false);
+  assert.equal(pass1.filter((n) => n.kind === 'payment' && n.targetRef === baseTx.transactionRef).length, 1);
+  assert.equal(pass1.filter((n) => n.kind === 'unsolicited').length, 1);
+  // Both distinct canonical corrections cor-1 & cor-2 preserved, alias duplicate removed
+  const corrNotifs = pass1.filter((n) => n.kind === 'correction');
+  assert.equal(corrNotifs.length, 2);
+
+  const cor1Notif = corrNotifs.find((n) => n.targetRef === 'CORR-2026-881920')!;
+  assert.equal(cor1Notif.id, 'notif-cor-1');
+  assert.equal(cor1Notif.readAt, '2026-04-12T10:30:00Z');
+  assert.match(cor1Notif.bodyEn, /Approved/);
+
+  const urNotif = pass1.find((n) => n.kind === 'unsolicited')!;
+  assert.equal(urNotif.id, 'notif-ur-alias');
+  assert.equal(urNotif.readAt, '2026-11-28T11:15:00Z');
+  assert.match(urNotif.bodyEn, /Resolved/);
+
+  // Repeated reload idempotency (3 consecutive passes)
+  const pass2 = reconcileScopedNotifications(
+    scope,
+    { ...pollutedSeed, notifications: pass1 },
+    '882349102384',
+    'Md. Rafiqul Islam',
+    false
+  );
+  const pass3 = reconcileScopedNotifications(
+    scope,
+    { ...pollutedSeed, notifications: pass2 },
+    '882349102384',
+    'Md. Rafiqul Islam',
+    false
+  );
+  assert.deepEqual(pass2, pass1);
+  assert.deepEqual(pass3, pass1);
+
+  // Walk-in & public preview isolation
+  assert.deepEqual(reconcileScopedNotifications('walkin', pollutedSeed, '882349102384', 'Md. Rafiqul Islam', false), []);
+  assert.deepEqual(reconcileScopedNotifications(scope, pollutedSeed, '882349102384', 'Md. Rafiqul Islam', true), []);
+});
+

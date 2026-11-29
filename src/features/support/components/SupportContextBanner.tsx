@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, BookOpen, ShieldCheck } from 'lucide-react';
+import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
 
 interface SupportContextBannerProps {
   contract: string | null;
@@ -15,16 +16,12 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
   if (contract === 'user_guide') {
     const title =
       queryCategory === 'records'
-        ? isBn
-          ? 'ব্যবহার নির্দেশিকা · রসিদ ও চালান যাচাইকরণ'
-          : 'User Guide · Receipts & Challan Verification'
+        ? isBn ? 'ব্যবহার নির্দেশিকা · রসিদ ও চালান যাচাইকরণ' : 'User Guide · Receipts & Challan Verification'
         : queryCategory === 'security'
-          ? isBn
-            ? 'ব্যবহার নির্দেশিকা · নিরাপত্তা ও সরকারি পোর্টাল নির্দেশনা'
-            : 'User Guide · Security & Official Portal Safeguards'
-          : isBn
-            ? 'সোহজকর ব্যবহার নির্দেশিকা'
-            : 'Sohojkor Citizen User Guide';
+          ? isBn ? 'ব্যবহার নির্দেশিকা · নিরাপত্তা ও সরকারি পোর্টাল নির্দেশনা' : 'User Guide · Security & Official Portal Safeguards'
+          : queryCategory === 'travel-gift'
+            ? isBn ? 'ব্যবহার নির্দেশিকা · ভ্রমণ কর ও দানকর' : 'User Guide · Travel Tax & Gift Tax'
+            : isBn ? 'সোহজকর ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guide';
 
     const body =
       queryCategory === 'records'
@@ -35,9 +32,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
           ? isBn
             ? 'কোনো ব্যক্তিগত তথ্য, পাসওয়ার্ড বা ওটিপি কখনোই তৃতীয় পক্ষের সাথে শেয়ার করবেন না এবং সর্বদা সরকারি .gov.bd ডোমেইন যাচাই করুন।'
             : 'Never share personal credentials or OTPs. Official tax payments are verified only through authenticated NBR citizen channels.'
-          : isBn
-            ? 'ধাপে ধাপে রিটার্ন সহ কর, অন্যান্য কর, ভ্রমণ কর এবং দানকর পরিশোধ ও চালান সংরক্ষণের নিয়মাবলি নিচে দেখুন।'
-            : 'Step-by-step instructions for Income Tax with Return, Advance/Other Tax, Travel Tax, and Gift Tax filings.';
+          : queryCategory === 'travel-gift'
+            ? isBn
+              ? 'ভ্রমণ কর (পাসপোর্ট, পোর্ট ও গন্তব্য) এবং দানকর (দাতা ও গ্রহীতার সম্পর্ক) সংক্রান্ত ধাপে ধাপে নির্দেশনা নিচে দেখুন।'
+              : 'Follow step-by-step guidance below for Travel Tax passenger/port rules and Gift Tax donor/donee filing.'
+            : isBn
+              ? 'ধাপে ধাপে রিটার্ন সহ কর, অন্যান্য কর, ভ্রমণ কর এবং দানকর পরিশোধ ও চালান সংরক্ষণের নিয়মাবলি নিচে দেখুন।'
+              : 'Step-by-step instructions for Income Tax with Return, Advance/Other Tax, Travel Tax, and Gift Tax filings.';
 
     return (
       <div
@@ -66,9 +67,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
           <span>{isBn ? 'অভিযোগ ও কারিগরি সমস্যা রিপোর্ট' : 'Incident & Payment Issue Reporting'}</span>
         </div>
         <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-          {isBn
-            ? 'পেমেন্ট গেটওয়ে ত্রুটি, চালান অমিল বা পোর্টালের যেকোনো সমস্যা সম্পর্কে বিস্তারিত লিখে জমা দিন।'
-            : 'Report payment gateway timeouts, challan mismatches, or portal accessibility problems using the ticket form below.'}
+          {PUBLIC_PREVIEW
+            ? isBn
+              ? 'স্ট্যাটিক পাবলিক প্রিভিউ সংস্করণে টিকেট জমা বন্ধ রয়েছে। নিচে নির্দেশিকা ও প্রশ্নোত্তর দেখুন অথবা ১৬৫৫৫ হেল্পলাইন ব্যবহার করুন।'
+              : 'Ticket submission is intentionally disabled in static public preview. Browse guides and FAQ below or call 16555 for guidance.'
+            : isBn
+              ? 'পেমেন্ট গেটওয়ে ত্রুটি, চালান অমিল বা পোর্টালের যেকোনো সমস্যা সম্পর্কে বিস্তারিত লিখে জমা দিন।'
+              : 'Report payment gateway timeouts, challan mismatches, or portal accessibility problems using the ticket form below.'}
         </p>
       </div>
     );

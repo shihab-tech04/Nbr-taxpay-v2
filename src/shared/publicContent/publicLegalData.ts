@@ -104,6 +104,39 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
       },
     ],
   },
+  security: {
+    slug: 'security',
+    title: { en: 'Security, Data Protection & Prototype Safeguards', bn: 'নিরাপত্তা, তথ্য সুরক্ষা ও প্রোটোটাইপ সুরক্ষাবিধি' },
+    summary: {
+      en: 'How sensitive sample taxpayer identifiers remain masked, isolated across sessions, and separated from official NBR servers.',
+      bn: 'সংবেদনশীল করদাতার তথ্য কীভাবে আংশিক গোপন ও পৃথক রাখা হয় এবং সরকারি এনবিআর সার্ভার থেকে আলাদা থাকে।',
+    },
+    version: CONTENT_VERSION,
+    lastUpdated: CONTENT_LAST_UPDATED,
+    clauses: [
+      {
+        heading: { en: '1. Identity & Receipt Masking by Default', bn: '১. তথ্য ও রসিদ ডিফল্ট আড়াল নীতি' },
+        body: {
+          en: 'TIN, mobile number, email address, and passport identifiers remain masked by default. Explicit Reveal toggles reset automatically on navigation or account switches.',
+          bn: 'টিআইএন, মোবাইল নম্বর, ইমেইল ও পাসপোর্ট নম্বর সাধারণভাবে আংশিক গোপন থাকে এবং অন্য পাতায় গেলে বা অ্যাকাউন্ট বদলালে পুনরায় লুকানো অবস্থায় ফিরে আসে।',
+        },
+      },
+      {
+        heading: { en: '2. Fail-Closed Session & Account Isolation', bn: '২. ফেল-ক্লোজড সেশন ও অ্যাকাউন্ট পৃথকীকরণ' },
+        body: {
+          en: 'Unknown credentials fail closed without exposing sample user contacts. Signed-in, guest walk-in, and third-party recipient records remain strictly separated.',
+          bn: 'অজানা টিআইএন বা ভুল পাসওয়ার্ডে কোনো নমুনা যোগাযোগ তথ্য প্রদর্শিত হয় না। গেস্ট ও সাইন-ইন করা অ্যাকাউন্টের তথ্য সম্পূর্ণ পৃথক থাকে।',
+        },
+      },
+      {
+        heading: { en: '3. Verifying Official .gov.bd Channels', bn: '৩. সরকারি .gov.bd মাধ্যম যাচাই' },
+        body: {
+          en: 'Never share OTP codes or banking PINs anywhere. Always confirm official tax rules and real challan payments exclusively via https://nbr.gov.bd/ or Helpline 16555.',
+          bn: 'কখনোই ওটিপি বা ব্যাংক পিন কারো সাথে শেয়ার করবেন না। প্রকৃত কর তথ্য ও সরকারি চালানের জন্য শুধুমাত্র https://nbr.gov.bd/ অথবা ১৬৫৫৫ হেল্পলাইন যাচাই করুন।',
+        },
+      },
+    ],
+  },
   legal: {
     slug: 'legal',
     title: { en: 'Legal Information & Prototype System Boundaries', bn: 'আইনি তথ্য ও বর্তমান প্রদর্শনী ব্যবস্থার সীমাবদ্ধতা' },

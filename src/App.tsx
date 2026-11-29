@@ -29,6 +29,7 @@ import { PublicGuidesView } from './features/support/PublicGuidesView';
 import { PublicFaqGlossaryView } from './features/support/PublicFaqGlossaryView';
 import { PublicResourcesView } from './features/support/PublicResourcesView';
 import { PublicLegalView } from './features/support/PublicLegalView';
+import { PublicNotFoundView } from './features/support/PublicNotFoundView';
 import { ProfileView } from './features/profile';
 import { TaxCreditCertificatesView } from './features/certificates/TaxCreditCertificatesView';
 import { NotificationsView } from './features/notifications/NotificationsView';
@@ -112,6 +113,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/legal" element={<PublicLegalView slug="legal" />} />
           <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
           <Route path="/terms" element={<PublicLegalView slug="terms" />} />
+          <Route path="/security" element={<PublicLegalView slug="security" />} />
+          <Route path="*" element={<PublicNotFoundView />} />
         </Routes>
       </main>
       <Footer />

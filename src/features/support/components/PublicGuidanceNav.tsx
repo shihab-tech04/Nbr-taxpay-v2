@@ -6,7 +6,7 @@ import { useAppNavigation } from '../../../design-system/navigation';
 import { CONTENT_LAST_UPDATED, CONTENT_VERSION } from '../../../shared/publicContent';
 
 interface PublicGuidanceNavProps {
-  activeSection: 'guides' | 'faq' | 'resources' | 'legal' | 'support';
+  activeSection?: 'guides' | 'faq' | 'resources' | 'legal' | 'support';
   fallbackBackPath?: string;
 }
 

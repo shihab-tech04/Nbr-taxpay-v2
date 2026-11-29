@@ -79,7 +79,7 @@ export interface OfficialResourceRecord {
   verifiedNote: LocalizedText;
 }
 
-export type LegalPageSlug = 'privacy' | 'terms' | 'legal';
+export type LegalPageSlug = 'privacy' | 'terms' | 'security' | 'legal';
 
 export interface LegalClause {
   heading: LocalizedText;

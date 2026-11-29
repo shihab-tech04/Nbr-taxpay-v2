@@ -12,6 +12,7 @@ import {
   GUIDE_CATEGORY_LABELS,
   USER_GUIDES,
   filterUserGuides,
+  isInvalidGuideParam,
   resolveInitialGuideId,
 } from './publicGuidesData';
 import { LEGAL_DOCUMENTS, PROTOTYPE_BOUNDARY_ROWS } from './publicLegalData';
@@ -41,6 +42,7 @@ export {
   filterFaqItems,
   filterGlossaryTerms,
   filterUserGuides,
+  isInvalidGuideParam,
   pickText,
   resolveInitialGuideId,
 };

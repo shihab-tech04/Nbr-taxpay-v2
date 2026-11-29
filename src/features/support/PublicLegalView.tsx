@@ -23,6 +23,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
     { slug: 'legal', to: '/legal', label: isBn ? 'আইনি ও প্রদর্শনী সীমাবদ্ধতা' : 'Legal & Demo Boundaries' },
     { slug: 'privacy', to: '/privacy', label: isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy' },
     { slug: 'terms', to: '/terms', label: isBn ? 'ব্যবহারের শর্তাবলি' : 'Terms of Service' },
+    { slug: 'security', to: '/security', label: isBn ? 'নিরাপত্তা ও তথ্য সুরক্ষা' : 'Security & Data Protection' },
   ];
 
   return (

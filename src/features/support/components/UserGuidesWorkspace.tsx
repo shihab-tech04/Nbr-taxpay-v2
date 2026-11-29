@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Alert } from '@mui/material';
 import { BookOpen, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppStateView } from '../../../design-system/feedback';
@@ -7,6 +8,7 @@ import { AppSearchField, AppSelectField } from '../../../design-system/forms';
 import {
   GUIDE_CATEGORY_LABELS,
   filterUserGuides,
+  isInvalidGuideParam,
   pickText,
   resolveInitialGuideId,
   type GuideCategoryId,
@@ -49,14 +51,36 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
     }
   };
 
+  const hasInvalidGuideParam = isInvalidGuideParam(guideParam);
+
   const handleReset = () => {
     setQuery('');
     setCategory('all');
     setSelectedGuideId('all-tax-payments');
+    if (syncUrlParam && guideParam) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('guide');
+      setSearchParams(next, { replace: true });
+    }
   };
 
   return (
     <section data-testid="user-guides-workspace" className="space-y-5">
+      {hasInvalidGuideParam && (
+        <Alert
+          severity="warning"
+          data-testid="invalid-guide-notice"
+          action={
+            <AppButton actionType="secondary" size="small" onClick={handleReset}>
+              {isBn ? 'ডিফল্ট নির্দেশিকা' : 'View Default Guide'}
+            </AppButton>
+          }
+        >
+          {isBn
+            ? `অনুরোধকৃত নির্দেশিকা "${guideParam}" পাওয়া যায়নি; নিচে সাধারণ কর পরিশোধ নির্দেশিকা দেখানো হয়েছে।`
+            : `Requested guide "${guideParam}" was not found. Showing the default All Tax Payments guide below.`}
+        </Alert>
+      )}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
         <AppSearchField
           publicCapability="public_help_question"

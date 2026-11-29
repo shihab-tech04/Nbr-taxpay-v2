@@ -1315,8 +1315,37 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
 
+    // 11. Public Content & Guidance Closure (F-139-F-143): Home 2 help dialog -> Travel Tax guide, FAQ toggle/search/reset, /resources, /legal, /security, invalid links
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Chat with us|Help|সহায়তা/i }).first().click();
+    const helpDialog = page.locator('[role="dialog"]');
+    await helpDialog.waitFor({ state: 'visible' });
+    await helpDialog.getByRole('button', { name: /Travel & Gift tax/i }).click();
+    await helpDialog.getByRole('button', { name: /Open user guide/i }).click();
+    await page.waitForURL('**/support?contract=user_guide&category=travel-gift');
+    await page.getByTestId('user-guide-detail-travel-tax').waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });
+    await page.getByTestId('invalid-guide-notice').waitFor({ state: 'visible' });
+    await page.getByTestId('user-guide-detail-all-tax-payments').waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/faq`, { waitUntil: 'networkidle' });
+    const firstFaqBtn = page.locator('[data-testid="faq-item-faq-guest-access"] button').first();
+    assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'true');
+    await firstFaqBtn.click();
+    assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'false');
+    await firstFaqBtn.click();
+    assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'true');
+
+    await page.goto(`${baseUrl}/security`, { waitUntil: 'networkidle' });
+    await page.getByTestId('legal-document-security').waitFor({ state: 'visible' });
+    await page.goto(`${baseUrl}/legal`, { waitUntil: 'networkidle' });
+    await page.getByTestId('legal-document-legal').waitFor({ state: 'visible' });
+    await page.goto(`${baseUrl}/missing-path-check`, { waitUntil: 'networkidle' });
+    await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
+
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Cycle 11-12: Account Isolation User1->User2->User1, 24-Field Profile, F-21 All Taxes, Unicode Certificate PDF, Tables & Modals) PASS';
+    return 'CI interactive browser checks (Cycle 11-12: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance) PASS';
   } finally {
     page.off('pageerror', onPageError);
     page.off('console', onConsole);

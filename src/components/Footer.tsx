@@ -82,6 +82,8 @@ export const Footer: React.FC = () => {
           <span aria-hidden="true">·</span>
           <Link to="/terms" className="hover:text-white transition-colors">{isBn ? 'ব্যবহারের শর্তাবলি' : 'Terms of Service'}</Link>
           <span aria-hidden="true">·</span>
+          <Link to="/security" className="hover:text-white transition-colors">{isBn ? 'নিরাপত্তা ও তথ্য সুরক্ষা' : 'Security'}</Link>
+          <span aria-hidden="true">·</span>
           <Link to="/legal" className="hover:text-white transition-colors">{isBn ? 'আইনি ও প্রদর্শনী সীমাবদ্ধতা' : 'Legal & Demo Scope'}</Link>
         </div>
       </div>

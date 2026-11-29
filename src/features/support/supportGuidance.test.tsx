@@ -22,12 +22,14 @@ import {
   filterFaqItems,
   filterGlossaryTerms,
   filterUserGuides,
+  isInvalidGuideParam,
   resolveInitialGuideId,
   validatePublicContentIntegrity,
 } from '../../shared/publicContent';
 import { PublicFaqGlossaryView } from './PublicFaqGlossaryView';
 import { PublicGuidesView } from './PublicGuidesView';
 import { PublicLegalView } from './PublicLegalView';
+import { PublicNotFoundView } from './PublicNotFoundView';
 import { PublicResourcesView } from './PublicResourcesView';
 
 function renderWithProviders(
@@ -73,6 +75,10 @@ test('F-139 & F-143: All 11 bilingual user guides have complete sections, valid 
   assert.equal(resolveInitialGuideId('gift-tax', null), 'gift-tax');
   assert.equal(resolveInitialGuideId(null, 'records'), 'receipts');
   assert.equal(resolveInitialGuideId(null, 'security'), 'guest-signed-in');
+  assert.equal(resolveInitialGuideId(null, 'travel-gift'), 'travel-tax');
+  assert.equal(resolveInitialGuideId(null, 'payments'), 'all-tax-payments');
+  assert.equal(isInvalidGuideParam('nonexistent-guide'), true);
+  assert.equal(isInvalidGuideParam('travel-tax'), false);
 
   assert.equal(filterUserGuides('benapole', 'all')[0]?.id, 'travel-tax');
   assert.equal(filterUserGuides('অযাচিত', 'all')[0]?.id, 'unsolicited-reports');
@@ -112,7 +118,7 @@ test('F-141 & F-142: Verified contacts/URLs only and explicit non-settlement pro
   assert.equal(externalResources[0]?.url, VERIFIED_NBR_PORTAL_URL);
   assert.equal(VERIFIED_NBR_PORTAL_URL, 'https://nbr.gov.bd/');
 
-  for (const slug of ['privacy', 'terms', 'legal'] as const) {
+  for (const slug of ['privacy', 'terms', 'security', 'legal'] as const) {
     const doc = LEGAL_DOCUMENTS[slug];
     assert.ok(doc.title.en.length > 0 && doc.title.bn.length > 0);
     assert.ok(doc.clauses.length >= 2);
@@ -153,13 +159,25 @@ test('SSR markup renders EN/BN & Light/Dark for Guides, FAQ/Glossary, Resources,
     assert.match(resourcesHtml, /https:\/\/nbr\.gov\.bd\//);
 
     const legalHtml = renderWithProviders(
-      React.createElement(PublicLegalView, { slug: 'legal' }),
-      '/legal',
+      React.createElement(PublicLegalView, { slug: 'security' }),
+      '/security',
       lang,
       mode
     );
-    assert.match(legalHtml, /legal-document-legal/);
+    assert.match(legalHtml, /legal-document-security/);
     assert.match(legalHtml, new RegExp(CONTENT_VERSION));
+
+    const notFoundHtml = renderWithProviders(React.createElement(PublicNotFoundView), '/bad-route', lang, mode);
+    assert.match(notFoundHtml, /route-not-found/);
+
+    const invalidGuideHtml = renderWithProviders(
+      React.createElement(PublicGuidesView),
+      '/guides?guide=nonexistent-guide',
+      lang,
+      mode
+    );
+    assert.match(invalidGuideHtml, /invalid-guide-notice/);
+    assert.match(invalidGuideHtml, /user-guide-detail-all-tax-payments/);
   }
   void i18n.changeLanguage('en');
 });

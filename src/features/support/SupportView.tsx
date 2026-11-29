@@ -6,6 +6,7 @@ import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { AppToast } from '../../design-system/feedback';
 import { useApp } from '../../shared/AppContext';
+import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { VERIFIED_NBR_HELPLINE, VERIFIED_NBR_PORTAL_URL } from '../../shared/publicContent';
 import type { SupportTicket } from '../../types/tax';
@@ -31,7 +32,7 @@ export const SupportView: React.FC = () => {
     contract === 'incident' ? 'Technical' : 'Payment Issue'
   );
   const [message, setMessage] = useState('');
-  const [showModal, setShowModal] = useState(() => contract === 'incident');
+  const [showModal, setShowModal] = useState(() => !PUBLIC_PREVIEW && contract === 'incident');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ subject?: string; message?: string }>({});
 
@@ -108,6 +109,7 @@ export const SupportView: React.FC = () => {
                     : 'Review complete privacy, terms, and demonstration boundaries.'}
                 </span>
                 <div className="flex flex-wrap gap-2">
+                  <AppButton to="/security" actionType="secondary" surface="outlined" size="small">{isBn ? 'নিরাপত্তা' : 'Security'}</AppButton>
                   <AppButton to="/privacy" actionType="secondary" surface="outlined" size="small">{isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy'}</AppButton>
                   <AppButton to="/legal" actionType="secondary" surface="outlined" size="small">{isBn ? 'আইনি সীমাবদ্ধতা' : 'Legal & Demo Scope'}</AppButton>
                 </div>

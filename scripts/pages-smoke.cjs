@@ -96,9 +96,24 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     await page.goto(base + '#/login', { waitUntil: 'networkidle' });
     assert.equal(await page.locator('main input').first().isDisabled(), true);
+
+    // Public read-only guidance remains interactive in PUBLIC_PREVIEW while ticket writes remain blocked
+    await page.goto(base + '#/guides?guide=travel-tax', { waitUntil: 'networkidle' });
+    await page.getByTestId('user-guide-detail-travel-tax').waitFor({ state: 'visible' });
+    await page.goto(base + '#/faq', { waitUntil: 'networkidle' });
+    await page.getByTestId('support-faq-list').waitFor({ state: 'visible' });
+    await page.getByTestId('faq-item-faq-guest-access').waitFor({ state: 'visible' });
+    await page.getByRole('combobox', { name: /Topic Category/i }).click();
+    await page.getByRole('option', { name: /Tax Payments/i }).click();
+    await page.getByTestId('faq-item-faq-otc-vs-pay-now').waitFor({ state: 'visible' });
+    await page.goto(base + '#/security', { waitUntil: 'networkidle' });
+    await page.getByTestId('legal-document-security').waitFor({ state: 'visible' });
+    await page.goto(base + '#/nonexistent-route-xyz', { waitUntil: 'networkidle' });
+    await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
+
     assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_transactions')), null);
     assert.deepEqual(errors, []);
-    console.log('Compiled Pages homepage, navigation, preview-policy, profile auth gate, isolated certificates, mobile Navbar 320/390px, and route smoke PASS');
+    console.log('Compiled Pages homepage, navigation, preview-policy, public guidance/legal, profile auth gate, isolated certificates, mobile Navbar 320/390px, and route smoke PASS');
   } finally {
     await browser.close();
   }

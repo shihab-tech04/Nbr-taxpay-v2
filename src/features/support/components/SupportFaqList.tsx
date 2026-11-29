@@ -110,7 +110,7 @@ export const SupportFaqList: React.FC<SupportFaqListProps> = ({
             const expanded = openIds[faq.id] ?? true;
             const panelId = `faq-panel-${faq.id}`;
             return (
-              <div key={faq.id} className="p-4 space-y-2">
+              <div key={faq.id} data-testid={`faq-item-${faq.id}`} className="p-4 space-y-2">
                 <AppButton
                   actionType="secondary"
                   surface="ghost"

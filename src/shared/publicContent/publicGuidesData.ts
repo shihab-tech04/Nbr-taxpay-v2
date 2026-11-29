@@ -37,13 +37,18 @@ export function filterUserGuides(query: string, category: GuideCategoryId): User
   });
 }
 
+export function isInvalidGuideParam(guideParam: string | null): boolean {
+  return Boolean(guideParam && !USER_GUIDES.some((g) => g.id === guideParam));
+}
+
 export function resolveInitialGuideId(guideParam: string | null, categoryParam: string | null): UserGuideId {
   if (guideParam && USER_GUIDES.some((g) => g.id === guideParam)) {
     return guideParam as UserGuideId;
   }
   if (categoryParam === 'records') return 'receipts';
   if (categoryParam === 'security') return 'guest-signed-in';
-  if (categoryParam === 'travel') return 'travel-tax';
+  if (categoryParam === 'travel' || categoryParam === 'travel-gift') return 'travel-tax';
   if (categoryParam === 'gift') return 'gift-tax';
+  if (categoryParam === 'payments') return 'all-tax-payments';
   return 'all-tax-payments';
 }

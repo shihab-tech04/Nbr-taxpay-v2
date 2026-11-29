@@ -29,6 +29,7 @@ export const SUPPORTED_INTERNAL_ROUTES = new Set<string>([
   '/legal',
   '/privacy',
   '/terms',
+  '/security',
 ]);
 
 export function pickText(text: LocalizedText, isBn: boolean): string {
