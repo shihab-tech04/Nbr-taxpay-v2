@@ -172,7 +172,11 @@ export function useAllTaxPaymentFlow() {
     searchQuery, setSearchQuery, headRows, remarks, setRemarks, remarksStatus, expandedGroups, rowErrors, formBannerError, setFormBannerError,
     ...payerState, validItems, groupedBreakdown, totalAmount, hasValidatedTotal: Boolean(channel.completedTx || hasValidatedTotal), payerAndRecipients,
     startNewPayment: resetCoreFlow, resumeOwnedDraft,
-    handleProceedToHeads: () => { if (selectedTaxpayers.length === 0) return; if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin); setFormBannerError(''); setStep('heads'); },
+    handleProceedToHeads: () => {
+      if (selectedTaxpayers.length === 0) { setFormBannerError(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
+      if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin);
+      setFormBannerError(''); setStep('heads');
+    },
     handleProceedToPreview, handleProceedToChannel, handleSaveDraft, ...headActions, ...channel,
     focusFirstErrorRow: () => {
       const first = headRows.find((r) => rowErrors[r.rowId]);
@@ -183,12 +187,7 @@ export function useAllTaxPaymentFlow() {
     },
     goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
     goManageBeneficiaries: () => {
-      writeAllTaxRoundtripSnapshot({
-        ownerScope: activeScope, activeDraftId, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups,
-        payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail,
-        nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer,
-        remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
-      });
+      writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
       navigate('/beneficiaries', { state: { fromAllTax: true } });
     },
     resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); resetCoreFlow(); },

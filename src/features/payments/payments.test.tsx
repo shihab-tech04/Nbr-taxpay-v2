@@ -693,6 +693,17 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(entryHtml, /alltax-start-new-btn/);
   assert.match(entryHtml, /alltax-continue-draft-section/);
 
+  const draftListHtml = renderPaymentsWithProviders(
+    <AllTaxEntryStep
+      showDraftList
+      ownedDrafts={[{ id: 'd-test', title: 'Draft 1', category: 'advance_tax', updatedAt: '2026-11-28', items: [] }]}
+      onStartNew={() => {}}
+      onResumeDraft={() => {}}
+    />
+  );
+  assert.match(draftListHtml, /saved-payment-draft-list/);
+  assert.match(draftListHtml, /alltax-resume-draft-d-test/);
+
   const signedInTaxpayerHtml = renderPaymentsWithProviders(
     <AllTaxTaxpayerStep isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" automaticScope="own" beneficiaries={INITIAL_BENEFICIARIES} selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]} onChangeSelectedTaxpayers={() => {}} onRequestRemoveTaxpayer={() => {}} onManageBeneficiaries={() => {}} onNext={() => {}} />
   );
@@ -825,7 +836,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" description="Land gift" remarks="" calculation={calc} errors={{}} isAuthenticated={false} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeDescription={() => {}} onChangeRemarks={() => {}} onSaveDraft={() => {}} onBack={() => {}} onNext={() => {}} />);
   assert.match(valHtml, /Illustrative Progressive Gift Tax Estimate/);
   const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" description="Land gift" remarks="" calculation={calc} acknowledged={false} isAuthenticated={false} onChangeAcknowledged={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onSaveDraft={() => {}} onBack={() => {}} onProceed={() => {}} />);
-  assert.match(gpHtml, /Illustrative Gift Tax Estimate/);
+  assert.match(gpHtml, /Estimated Gift Tax total \(Illustrative, Not Official\)/);
   assert.match(renderPaymentsWithProviders(<PaymentSuccessCard title="Sample" subtitle="Illustrative" onViewReceipt={() => {}} onReturnDashboard={() => {}} />), /View Sample Receipt/);
   assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
 

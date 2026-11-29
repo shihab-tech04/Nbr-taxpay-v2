@@ -23,12 +23,13 @@ interface AllTaxTaxpayerStepProps {
   onSaveNewBeneficiary?: (b: Omit<Beneficiary, 'id' | 'createdAt'>) => void;
   onManageBeneficiaries: () => void;
   onNext: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   isAuthenticated, userTin, userName, userCircle = 'Circle-10', userTaxpayerType = 'Individual',
   automaticScope, beneficiaries, selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer, onRequestRemoveTaxpayers,
-  onSaveNewBeneficiary, onManageBeneficiaries, onNext,
+  onSaveNewBeneficiary, onManageBeneficiaries, onNext, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -80,7 +81,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
             {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
           </h3>
         </div>
-        <span data-testid="alltax-auto-scope-badge" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#eef4fc] dark:bg-blue-950/60 border border-[#cedded] dark:border-blue-800 text-sm font-semibold text-[#2358a5] dark:text-blue-200">
+        <span data-testid="alltax-auto-scope-badge" className="text-sm font-semibold text-[#2358a5] dark:text-blue-200 inline-flex items-center gap-1.5">
           <ShieldCheck size={15} />{scopeLabel}
         </span>
       </div>
@@ -103,20 +104,22 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
         onSaveNewBeneficiary={onSaveNewBeneficiary} onErrorMsg={setErrorMsg}
       />
 
-      <div className="flex justify-end pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
-        <AppButton
-          data-testid="alltax-continue-heads-btn"
-          actionType="primary"
-          endIcon={<ArrowRight size={16} />}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' }, width: { xs: '100%', sm: 'auto' } }}
-          onClick={() => {
-            if (selectedTaxpayers.length === 0) { setErrorMsg(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
-            setErrorMsg(''); onNext();
-          }}
-        >
-          {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex justify-end pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
+          <AppButton
+            data-testid="alltax-continue-heads-btn"
+            actionType="primary"
+            endIcon={<ArrowRight size={16} />}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' }, width: { xs: '100%', sm: 'auto' } }}
+            onClick={() => {
+              if (selectedTaxpayers.length === 0) { setErrorMsg(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
+              setErrorMsg(''); onNext();
+            }}
+          >
+            {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
+          </AppButton>
+        </div>
+      )}
     </div>
   );
 };

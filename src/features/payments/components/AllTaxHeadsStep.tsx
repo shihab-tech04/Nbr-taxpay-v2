@@ -48,6 +48,7 @@ interface AllTaxHeadsStepProps {
   onBackToTaxpayers: () => void;
   onSaveDraft: () => void;
   onProceedToPreview: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
@@ -155,23 +156,25 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       <AllTaxRemarksCard remarks={props.remarks} remarksStatus={props.remarksStatus} onChangeRemarks={props.onChangeRemarks} />
       <AllTaxGroupedSummary selectedTaxpayers={props.selectedTaxpayers} headRows={props.headRows} totalAmount={props.totalAmount} hasValidatedTotal={props.hasValidatedTotal} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
-        {props.isAuthenticated && (
-          <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft} sx={{ minHeight: 45, borderRadius: '9px' }}>
-            {t('saveDraftBtn')}
+      {!props.hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
+          {props.isAuthenticated && (
+            <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft} sx={{ minHeight: 45, borderRadius: '9px' }}>
+              {t('saveDraftBtn')}
+            </AppButton>
+          )}
+          <AppButton
+            data-testid="alltax-continue-preview-btn"
+            actionType="primary"
+            previewRestricted
+            endIcon={<ArrowRight size={16} />}
+            onClick={props.onProceedToPreview}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          >
+            {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
           </AppButton>
-        )}
-        <AppButton
-          data-testid="alltax-continue-preview-btn"
-          actionType="primary"
-          previewRestricted
-          endIcon={<ArrowRight size={16} />}
-          onClick={props.onProceedToPreview}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
-        >
-          {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
-        </AppButton>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

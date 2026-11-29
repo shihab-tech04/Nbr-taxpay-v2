@@ -1,6 +1,13 @@
 import type { PaymentTransaction } from '../../types/tax';
 import type { ActivePaymentChannel, PaymentChannelMode } from './paymentChannels';
 
+export function formatTakaAmount(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString()
+    : rounded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 export function resolveSubmittedTxStatus(
   totalAmount: number,
   channelMode?: PaymentChannelMode,

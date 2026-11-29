@@ -56,18 +56,18 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
   const someSelected = beneficiaries.some((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div
         data-testid="alltax-own-taxpayer-card"
-        className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+        className={`p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           isSelfSelected
             ? 'bg-[#f4f8fe] dark:bg-blue-950/30 border-[#2d5eac] dark:border-blue-700'
             : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-800'
         }`}
       >
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 text-base font-bold text-[#2358a5] dark:text-blue-200">
-            <UserCheck size={17} />
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#2358a5] dark:text-blue-200">
+            <UserCheck size={16} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
           <div className="text-base font-semibold text-[#17243c] dark:text-white break-words">{userName}</div>
@@ -80,13 +80,13 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           data-testid="alltax-own-taxpayer-checkbox"
           checked={isSelfSelected}
           onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
-          label={<span className="text-base font-semibold">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
+          label={<span className="text-sm font-semibold">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
         />
       </div>
 
       <div
         data-testid="alltax-saved-beneficiaries-card"
-        className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#dbe3ef] dark:border-slate-800 space-y-3"
+        className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

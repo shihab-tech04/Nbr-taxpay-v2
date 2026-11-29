@@ -133,3 +133,53 @@ test('DirtyCloseBanner renders Save Draft / Discard / Cancel for signed-in flows
   assert.match(bnSignedInHtml, /বাতিল করে বন্ধ করুন/);
   assert.match(bnSignedInHtml, /বাতিল/);
 });
+
+import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
+
+test('SharedPayTaxProgressiveModal enforces V1 720px/1160px/760px/1000px geometry, plain subtitle without pill, and docked footerActions', async () => {
+  await i18n.changeLanguage('en');
+  const common = {
+    open: true,
+    disablePortal: true,
+    onClose: () => {},
+    title: 'All Tax Payments',
+    subtitle: 'Walk-in Payment',
+    stepIndicator: 'Stage 1 of 3',
+    summaryTitle: 'Payment Summary',
+    summaryLines: [],
+    summaryEmptyText: 'Empty',
+    summaryTotalLabel: 'Total',
+    summaryTotalAmount: 0,
+  };
+  const chooserHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <SharedPayTaxProgressiveModal {...common} modalVariant="chooser" showSummaryRail={false}>
+        <div>Chooser</div>
+      </SharedPayTaxProgressiveModal>
+    </I18nextProvider>
+  );
+  assert.match(chooserHtml, /!max-w-\[720px\]/);
+  assert.doesNotMatch(chooserHtml, /1040px/);
+  assert.match(chooserHtml, /Stage 1 of 3 · Walk-in Payment/);
+
+  const embeddedHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <SharedPayTaxProgressiveModal {...common} modalVariant="embedded" progressCurrent={1} progressTotal={3} footerActions={<button type="button">Docked Footer</button>}>
+        <div>Embedded</div>
+      </SharedPayTaxProgressiveModal>
+    </I18nextProvider>
+  );
+  assert.match(embeddedHtml, /!max-w-\[1160px\]/);
+  assert.match(embeddedHtml, /role="progressbar"/);
+  assert.match(embeddedHtml, /Docked Footer/);
+
+  const resultHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <SharedPayTaxProgressiveModal {...common} modalVariant="result" showSummaryRail={false}>
+        <div>Result</div>
+      </SharedPayTaxProgressiveModal>
+    </I18nextProvider>
+  );
+  assert.match(resultHtml, /!max-w-\[760px\]/);
+});
+

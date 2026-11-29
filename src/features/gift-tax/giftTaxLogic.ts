@@ -1,4 +1,4 @@
-import { parseCurrencyAmount, validateCurrencyAmount, validateGiftDate, validateTin } from '../../design-system/forms';
+import { validateGiftDate, validateTin, type AppAutocompleteOption } from '../../design-system/forms';
 import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
 import type { Beneficiary, Language } from '../../types/tax';
 import type {
@@ -6,18 +6,36 @@ import type {
 } from './giftTaxTypes';
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
-import { CURRENT_GIFT_ASSESSMENT_YEAR } from './giftTaxFlowUtils';
-export { buildGiftTransactionPayload, CURRENT_GIFT_ASSESSMENT_YEAR, GIFT_ASSESSMENT_YEAR_OPTIONS, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
+export { buildGiftTransactionPayload, CURRENT_GIFT_ASSESSMENT_YEAR, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
 
 export const GIFT_EXEMPT_ALLOWANCE = 20000;
+export const GIFT_MAX_DESCRIPTION_CHARS = 500;
+export const GIFT_MAX_REMARKS_UNITS = 4000;
 export const GIFT_SUGGESTED_TINS: readonly string[] = DIRECTORY_SUGGESTED_TINS;
 
 const BRACKET_SCHEDULE = [
-  { id: 'b1', cap: 500000, rate: 0.05, labelEn: 'First ৳500,000 @ 5%', labelBn: 'প্রথম ৫,০০,০০০ টাকা @ ৫%' },
-  { id: 'b2', cap: 1000000, rate: 0.1, labelEn: 'Next ৳1,000,000 @ 10%', labelBn: 'পরবর্তী ১০,০০,০০০ টাকা @ ১০%' },
-  { id: 'b3', cap: 2000000, rate: 0.15, labelEn: 'Next ৳2,000,000 @ 15%', labelBn: 'পরবর্তী ২০,০০,০০০ টাকা @ ১৫%' },
-  { id: 'b4', cap: Number.POSITIVE_INFINITY, rate: 0.2, labelEn: 'Remainder @ 20%', labelBn: 'অবশিষ্ট অংশ @ ২০%' },
+  { id: 'b1', cap: 500000, ratePct: 5, labelEn: 'First ৳500,000 @ 5%', labelBn: 'প্রথম ৫,০০,০০০ টাকা @ ৫%' },
+  { id: 'b2', cap: 1000000, ratePct: 10, labelEn: 'Next ৳1,000,000 @ 10%', labelBn: 'পরবর্তী ১০,০০,০০০ টাকা @ ১০%' },
+  { id: 'b3', cap: 2000000, ratePct: 15, labelEn: 'Next ৳2,000,000 @ 15%', labelBn: 'পরবর্তী ২০,০০,০০০ টাকা @ ১৫%' },
+  { id: 'b4', cap: Number.POSITIVE_INFINITY, ratePct: 20, labelEn: 'Remainder @ 20%', labelBn: 'অবশিষ্ট অংশ @ ২০%' },
 ] as const;
+
+export function parseGiftAmount(input: string): number | null {
+  const cleaned = input.replace(/,/g, '').trim();
+  if (!cleaned || !/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
+  const amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const minor = Math.round(amount * 100);
+  if (!Number.isSafeInteger(minor) || minor <= 0) return null;
+  return amount;
+}
+
+export function formatGiftTaka(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString()
+    : rounded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 export function lookupGiftTaxpayer(rawTin: string, beneficiaries: readonly Beneficiary[] = []): GiftPartyRecord | null {
   return lookupTaxpayerDirectoryRecord(rawTin, beneficiaries);
@@ -38,40 +56,56 @@ export function canUndoGiftPartyRemoval(
   donee: GiftPartyRecord | null
 ): { ok: true } | { ok: false; reason: 'empty' | 'duplicate_tin' } {
   if (!undoParty) return { ok: false, reason: 'empty' };
-  if (undoParty.role === 'donor' && donee && donee.tin === undoParty.party.tin) {
-    return { ok: false, reason: 'duplicate_tin' };
-  }
-  if (undoParty.role === 'donee' && donor && donor.tin === undoParty.party.tin) {
-    return { ok: false, reason: 'duplicate_tin' };
-  }
+  if (undoParty.role === 'donor' && donee && donee.tin === undoParty.party.tin) return { ok: false, reason: 'duplicate_tin' };
+  if (undoParty.role === 'donee' && donor && donor.tin === undoParty.party.tin) return { ok: false, reason: 'duplicate_tin' };
   return { ok: true };
 }
 
 export function calculateGiftTaxAmount(giftAmountInput: string): GiftTaxCalculation {
-  const giftAmount = parseCurrencyAmount(giftAmountInput) ?? 0;
-  const allowance = giftAmount > 0 ? Math.min(giftAmount, GIFT_EXEMPT_ALLOWANCE) : 0;
-  const taxableAmount = Math.max(0, giftAmount - GIFT_EXEMPT_ALLOWANCE);
-  let remaining = taxableAmount;
+  const giftAmount = parseGiftAmount(giftAmountInput) ?? 0;
+  const giftMinor = Math.round(giftAmount * 100);
+  const exemptMinor = GIFT_EXEMPT_ALLOWANCE * 100;
+  const allowanceMinor = giftMinor > 0 ? Math.min(giftMinor, exemptMinor) : 0;
+  const taxableMinor = Math.max(0, giftMinor - exemptMinor);
+  let remainingMinor = taxableMinor;
   const brackets: GiftTaxBracketLine[] = [];
-  let total = 0;
+  let totalMinor = 0;
 
   for (const tier of BRACKET_SCHEDULE) {
-    if (remaining <= 0) break;
-    const slice = Number.isFinite(tier.cap) ? Math.min(remaining, tier.cap) : remaining;
-    const taxAmount = Math.round(slice * tier.rate);
-    brackets.push({ id: tier.id, labelEn: tier.labelEn, labelBn: tier.labelBn, rate: tier.rate, taxableSlice: slice, taxAmount });
-    total += taxAmount;
-    remaining -= slice;
+    if (remainingMinor <= 0) break;
+    const capMinor = Number.isFinite(tier.cap) ? tier.cap * 100 : Number.POSITIVE_INFINITY;
+    const sliceMinor = Number.isFinite(capMinor) ? Math.min(remainingMinor, capMinor) : remainingMinor;
+    const taxMinor = Math.round((sliceMinor * tier.ratePct) / 100);
+    brackets.push({
+      id: tier.id, labelEn: tier.labelEn, labelBn: tier.labelBn, rate: tier.ratePct / 100,
+      taxableSlice: sliceMinor / 100, taxAmount: taxMinor / 100,
+    });
+    totalMinor += taxMinor;
+    remainingMinor -= sliceMinor;
   }
 
-  return { giftAmount, allowance, taxableAmount, calculatedTax: Math.round(total), brackets };
+  return { giftAmount, allowance: allowanceMinor / 100, taxableAmount: taxableMinor / 100, calculatedTax: totalMinor / 100, brackets };
 }
 
 export function getRelationshipLabel(rel: GiftRelationship, lang: Language): string {
   const bnMap: Record<GiftRelationship, string> = {
-    Father: 'পিতা', Mother: 'মাতা', Siblings: 'ভাই/বোন', Son: 'পুত্র', Daughter: 'কন্যা', Spouse: 'স্বামী/স্ত্রী', Friends: 'বন্ধু', Clients: 'ক্লায়েন্ট', Others: 'অন্যান্য',
+    Clients: 'ক্লায়েন্ট', Father: 'পিতা', Mother: 'মাতা', Siblings: 'ভাই/বোন', Son: 'পুত্র',
+    Daughter: 'কন্যা', Spouse: 'স্বামী/স্ত্রী', Friends: 'বন্ধু', Others: 'অন্যান্য',
   };
   return lang === 'bn' ? bnMap[rel] : rel;
+}
+
+export function getGroupedGiftRelationshipOptions(lang: Language): AppAutocompleteOption[] {
+  const bn = lang === 'bn';
+  const groupClients = bn ? 'ক্লায়েন্ট' : 'CLIENTS';
+  const groupFamily = bn ? 'বন্ধু ও পরিবারের সদস্য' : 'FRIENDS & FAMILY MEMBERS';
+  const groupOthers = bn ? 'অন্যান্য' : 'OTHERS';
+  const family: GiftRelationship[] = ['Father', 'Mother', 'Siblings', 'Son', 'Daughter', 'Spouse', 'Friends'];
+  return [
+    { value: 'Clients', label: getRelationshipLabel('Clients', lang), group: groupClients },
+    ...family.map((rel) => ({ value: rel, label: getRelationshipLabel(rel, lang), group: groupFamily })),
+    { value: 'Others', label: bn ? 'অন্যান্য — লিখুন' : 'Others — specify', group: groupOthers },
+  ];
 }
 
 export function validateGiftPartiesStep(
@@ -100,15 +134,18 @@ export function validateGiftPartiesStep(
 }
 
 export function validateGiftValuationStep(
-  input: { giftAmountInput: string; description: string; giftDate: string; remarks?: string; assessmentYear?: string; ayConfirmed?: boolean },
+  input: { giftAmountInput: string; description: string; giftDate: string; remarks?: string },
   lang: Language = 'en',
   todayYmd?: string
 ): GiftFormErrors {
   const isBn = lang === 'bn';
   const errors: GiftFormErrors = {};
-  const amountCheck = validateCurrencyAmount(input.giftAmountInput, { minAmount: 1, decimalScale: 2, required: true });
-  if (!amountCheck.valid) {
-    errors.giftAmount = isBn ? 'বৈধ দানের মূল্য (সর্বনিম্ন ১ টাকা) লিখুন।' : 'Enter a valid Gift Value amount (minimum ৳1).';
+  if (parseGiftAmount(input.giftAmountInput) === null) {
+    const cleaned = input.giftAmountInput.replace(/,/g, '').trim();
+    const tooManyDecimals = /^\d+\.\d{3,}$/.test(cleaned);
+    errors.giftAmount = tooManyDecimals
+      ? (isBn ? 'দানের মূল্যে সর্বোচ্চ দুই দশমিক স্থান ব্যবহার করা যাবে।' : 'Gift amount supports at most two decimal places.')
+      : (isBn ? 'শূন্যের চেয়ে বড় বৈধ দানের মূল্য (সর্বোচ্চ ২ দশমিক) লিখুন।' : 'Enter a valid gift amount greater than ৳0 (up to 2 decimals).');
   }
   const dateCheck = validateGiftDate(input.giftDate, todayYmd);
   if (!dateCheck.valid) {
@@ -119,17 +156,11 @@ export function validateGiftValuationStep(
           ? (isBn ? 'দানের তারিখ নির্বাচন করুন।' : 'Select the date of gift.')
           : (isBn ? 'বৈধ দানের তারিখ দিন।' : 'Enter a valid date (DD/MM/YYYY).');
   }
-  const desc = input.description.trim();
-  if (!desc || desc.length > 300) {
-    errors.description = isBn ? 'দানের বিবরণ লিখুন (সর্বোচ্চ ৩০০ অক্ষর)।' : 'Gift description is required (max 300 characters).';
+  if (input.description.length > GIFT_MAX_DESCRIPTION_CHARS) {
+    errors.description = isBn ? 'দানের বিবরণ সর্বোচ্চ ৫০০ অক্ষরের মধ্যে হতে হবে।' : 'Gift description cannot exceed 500 characters.';
   }
-  if ((input.remarks ?? '').trim().length > 300) {
-    errors.remarks = isBn ? 'মন্তব্য সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।' : 'Remarks cannot exceed 300 characters.';
-  }
-  if (input.assessmentYear && input.assessmentYear !== CURRENT_GIFT_ASSESSMENT_YEAR && input.ayConfirmed === false) {
-    errors.ayConfirm = isBn
-      ? `বর্তমান কর বর্ষ (${CURRENT_GIFT_ASSESSMENT_YEAR}) ব্যতীত অন্য বর্ষ ${input.assessmentYear} চালিয়ে যেতে অনুগ্রহ করে নিশ্চিতকরণ টিক দিন।`
-      : `Confirm non-current Assessment Year ${input.assessmentYear} (configured current AY is ${CURRENT_GIFT_ASSESSMENT_YEAR}).`;
+  if ((input.remarks ?? '').length > GIFT_MAX_REMARKS_UNITS) {
+    errors.remarks = isBn ? 'মন্তব্য সর্বোচ্চ ৪,০০০ অক্ষরের মধ্যে হতে হবে।' : 'Remarks cannot exceed 4,000 characters.';
   }
   return errors;
 }

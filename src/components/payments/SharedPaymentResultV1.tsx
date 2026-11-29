@@ -7,6 +7,7 @@ import {
   formatBankRefDisplay,
   formatChallanDisplay,
   formatChannelSummary,
+  formatTakaAmount,
   isZeroTaxRecord,
 } from './transactionDisplayUtils';
 
@@ -83,7 +84,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#e4eaf2] dark:divide-slate-800 border-b border-[#e4eaf2] dark:border-slate-800">
           <div className="p-4 space-y-0.5">
             <span className="text-sm text-[#586b84] dark:text-slate-400 block">{isBn ? 'মোট পরিশোধ' : 'Amount'}</span>
-            <strong className="text-2xl font-bold font-mono text-[#17243c] dark:text-white">৳ {transaction.totalAmount.toLocaleString()}</strong>
+            <strong className="text-2xl font-bold font-mono text-[#17243c] dark:text-white">৳ {formatTakaAmount(transaction.totalAmount)}</strong>
           </div>
           <div className="p-4 space-y-0.5">
             <span className="text-sm text-[#586b84] dark:text-slate-400 block">{isBn ? 'লেনদেন রেফারেন্স' : 'Transaction Ref'}</span>

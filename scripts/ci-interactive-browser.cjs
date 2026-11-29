@@ -191,42 +191,49 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('[data-testid="payment-certificates-section"] tbody tr').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
-    // 4. Gift Tax route (walk-in): empty initial parties, Donor/Donee distinct TIN lookup, relationship requirement, F-073 AY confirmation, Stage 2 validation
+    // 4. Gift Tax route (walk-in): empty initial parties, Donor/Donee distinct TIN lookup, Edit/Cancel preservation, grouped relationship, Stage 2 (4 fields, 20001 -> 0.05 & 520001 -> 25000.10), Stage 3 synced remarks & Close preview
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
     assert.equal(await page.getByTestId('gift-donor-confirmed').count(), 0);
     assert.equal(await page.getByTestId('gift-donee-confirmed').count(), 0);
     await page.getByTestId('gift-donor-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     await page.getByTestId('gift-add-donor-btn').click();
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-edit-donor-btn').click();
+    await page.getByTestId('gift-cancel-edit-donor-btn').click();
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+
     await page.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Mother$/i }).click();
     await page.getByTestId('gift-donee-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search Donee TIN/i }).click();
     await page.getByTestId('gift-add-donee-btn').click();
-    await page.getByRole('button', { name: /Next: Gift & Tax Information/i }).click();
+    await page.getByTestId('gift-donee-confirmed').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-stage1-next-btn').click();
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
-    await page.getByLabel(/Gift Value \(BDT\)/i).fill('520000');
-    await page.getByLabel(/Gift Description/i).fill('Gift plot');
+    await page.getByTestId('gift-amount-input').fill('20001');
+    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /0\.05/);
+    await page.getByTestId('gift-amount-input').fill('520001');
+    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /25,000\.10/);
+    await page.getByTestId('gift-remarks-input').fill('  Deed note  ');
+
     const giftGroup = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('30022026');
-    await page.getByRole('button', { name: /Next: Final Preview/i }).click();
+    await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
     await page.getByText(/valid date|future/i).first().waitFor({ state: 'visible' });
 
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('10042026');
-    // F-073: switching to non-current AY 2025-2026 blocks continuation unless explicitly confirmed
-    await page.getByLabel(/Assessment Year/i).click();
-    await page.getByRole('option', { name: '2025-2026' }).click();
-    await page.getByRole('button', { name: /Next: Final Preview/i }).click();
-    await page.getByRole('alert').filter({ hasText: /Confirm non-current Assessment Year 2025-2026/i }).waitFor({ state: 'visible' });
-    await page.getByTestId('gift-ay-confirm-checkbox').click();
-    await page.getByRole('button', { name: /Next: Final Preview/i }).click();
+    await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
-    await page.getByText(/Illustrative Gift Tax Estimate \(Not Official\):/i).waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('gift-final-remarks-textarea').inputValue(), '  Deed note  ');
+    await page.getByTestId('gift-final-remarks-textarea').fill('  Deed #441\nLine 2  ');
+    assert.match(await page.getByTestId('gift-preview-tax-total').innerText(), /25,000\.10/);
     assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
+    await page.getByTestId('gift-close-preview-btn').waitFor({ state: 'visible' });
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
@@ -238,6 +245,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i }).click();
     await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-date"]').innerText(), /2026-04-10/);
+    assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-remarks"]').innerText(), /Deed #441/);
 
     await page.keyboard.press('Escape');
     await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });

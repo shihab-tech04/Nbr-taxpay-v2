@@ -8,6 +8,7 @@ import {
   formatBankRefDisplay,
   formatChallanDisplay,
   formatChannelSummary,
+  formatTakaAmount,
   isZeroTaxRecord,
 } from '../payments/transactionDisplayUtils';
 
@@ -123,8 +124,8 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
           <div data-testid="certificate-gift-details" className="col-span-2 sm:col-span-3 pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div><span className="text-slate-500 block">{isBn ? 'ক্রেডিট ও পক্ষভুক্তি (দাতা / On Behalf Of)' : 'Credit Attribution & On Behalf Of (Donor)'}</span><strong>{cert.giftDetails.onBehalfOfName} ({cert.giftDetails.onBehalfOfTin})</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'যার মাধ্যমে (গ্রহীতা / Through)' : 'Through (Donee & Relationship)'}</span><strong>{cert.giftDetails.throughName} ({cert.giftDetails.throughTin}) · {cert.giftDetails.relationshipTag}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'দানের মূল্য ও তারিখ' : 'Gift Value & Date'}</span><strong className="font-mono">৳ {cert.giftDetails.giftValue.toLocaleString()} · {cert.giftDetails.giftDate}</strong></div>
-            <div><span className="text-slate-500 block">{t('giftDescription')}</span><strong>{cert.giftDetails.description}{cert.giftDetails.remarks ? ` · ${cert.giftDetails.remarks}` : ''}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'দানের মূল্য ও তারিখ' : 'Gift Value & Date'}</span><strong className="font-mono">৳ {formatTakaAmount(cert.giftDetails.giftValue)} · {cert.giftDetails.giftDate}</strong></div>
+            <div><span className="text-slate-500 block">{t('giftDescription')}</span><strong className="whitespace-pre-wrap break-words">{cert.giftDetails.description || '—'}{cert.giftDetails.remarks ? ` · ${cert.giftDetails.remarks}` : ''}</strong></div>
           </div>
         ) : (
           <>
@@ -169,14 +170,14 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
                 </td>
                 <td className="p-2.5 align-top font-mono">{item.assessmentYear}</td>
                 <td className="p-2.5 align-top whitespace-pre-wrap break-words text-slate-600">{item.remarks || '—'}</td>
-                <td className="p-2.5 align-top text-right font-mono font-semibold whitespace-nowrap">৳ {item.amount.toLocaleString()}</td>
+                <td className="p-2.5 align-top text-right font-mono font-semibold whitespace-nowrap">৳ {formatTakaAmount(item.amount)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot className="bg-teal-50/70 border-t border-slate-200 font-bold text-teal-900">
             <tr>
               <td colSpan={3} className="p-2.5 text-right">{isBn ? 'সমন্বিত নমুনা মোট' : 'Reconciled Sample Total'}</td>
-              <td className="p-2.5 text-right font-mono">৳ {cert.totalAmount.toLocaleString()}</td>
+              <td className="p-2.5 text-right font-mono">৳ {formatTakaAmount(cert.totalAmount)}</td>
             </tr>
           </tfoot>
         </table>

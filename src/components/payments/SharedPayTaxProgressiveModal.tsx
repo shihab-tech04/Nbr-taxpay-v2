@@ -11,6 +11,7 @@ import {
   type ProgressiveAccentTone,
   type ProgressiveSummaryLine,
 } from './SharedPayTaxSummaryBody';
+import { formatTakaAmount } from './transactionDisplayUtils';
 
 export type { ProgressiveSummaryLine };
 
@@ -38,6 +39,7 @@ export interface SharedPayTaxProgressiveModalProps {
   summaryTotalLabel: string;
   summaryTotalAmount: number;
   summaryTotalValidated?: boolean;
+  showSummaryTotal?: boolean;
   summaryPendingTotalText?: string;
   summaryFooterNote?: string;
   summaryCustomContent?: React.ReactNode;
@@ -48,16 +50,17 @@ export interface SharedPayTaxProgressiveModalProps {
   progressTotal?: number;
   showSummaryRail?: boolean;
   hideLineItemsWhenCustom?: boolean;
+  footerActions?: React.ReactNode;
   children: React.ReactNode;
 }
 
 export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModalProps> = ({
   open, onClose, onBack, backLabel, closeLabel, disablePortal = true, isDirty = false, confirmCloseMessage,
   onSaveDraft, dirtyCancelLabel, icon, title, subtitle, stepIndicator, summaryTitle, summaryMetaBadges = [],
-  summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true,
+  summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
   summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId,
   modalVariant = 'legacy', accentTone = 'teal', progressCurrent, progressTotal,
-  showSummaryRail = true, hideLineItemsWhenCustom = false, children,
+  showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, children,
 }) => {
   const { t, i18n } = useTranslation();
   const prefs = useOptionalPreferences();
@@ -72,17 +75,17 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   const isLegacy = modalVariant === 'legacy';
   const isEmbedded = modalVariant === 'embedded';
   const totalDisplay = summaryTotalValidated
-    ? `৳ ${summaryTotalAmount.toLocaleString()}`
+    ? `৳ ${formatTakaAmount(summaryTotalAmount)}`
     : (summaryPendingTotalText ?? t('pendingValidationLabel'));
 
   const geometryClass =
     modalVariant === 'chooser'
       ? '!max-w-[720px] w-full max-h-[min(90dvh,780px)]'
       : modalVariant === 'result'
-        ? '!max-w-[760px] w-full max-h-[min(90dvh,860px)]'
+        ? '!max-w-[760px] w-full max-h-[calc(100dvh-32px)]'
         : isEmbedded
-          ? '!max-w-[1160px] w-full max-h-[min(90dvh,860px)]'
-          : '!max-w-[1040px] w-full max-sm:!m-2 max-sm:!w-[calc(100%-16px)]';
+          ? '!max-w-[1160px] w-full max-h-[min(92dvh,950px)]'
+          : '!max-w-[1000px] w-full max-sm:!m-2 max-sm:!w-[calc(100%-16px)]';
 
   const progressBar =
     isEmbedded && progressCurrent && progressTotal && progressTotal > 0
@@ -92,13 +95,6 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           label: stepIndicator,
         }
       : undefined;
-
-  const badgeClass =
-    accentTone === 'gift'
-      ? 'bg-[#f6f0fc] dark:bg-purple-950/60 text-[#6c3e9e] dark:text-purple-200'
-      : accentTone === 'pay'
-        ? 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2358a5] dark:text-blue-200'
-        : 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300';
 
   const summaryBody = (
     <SharedPayTaxSummaryBody
@@ -110,6 +106,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       summaryTotalLabel={summaryTotalLabel}
       summaryTotalAmount={summaryTotalAmount}
       summaryTotalValidated={summaryTotalValidated}
+      showSummaryTotal={showSummaryTotal}
       summaryPendingTotalText={summaryPendingTotalText}
       summaryFooterNote={summaryFooterNote}
       summaryCustomContent={summaryCustomContent}
@@ -119,10 +116,11 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
 
   return (
     <AppDialog
-      open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={isLegacy ? 'lg' : false}
+      open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
       fullWidth focusStepKey={stepIndicator} responsiveBottomSheet={!isLegacy} fullHeightMobile={isEmbedded && showSummaryRail}
       headerVariant={isLegacy ? 'default' : 'v1'} progressBar={progressBar}
       contentClassName={isEmbedded ? 'p-0' : isLegacy ? 'p-6' : 'p-5 sm:p-6'}
+      actions={footerActions}
       backLabel={backLabel ?? (isBn ? 'পেছনে যান' : 'Back')} closeLabel={closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close')}
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
       id="shared-pay-tax-modal" className={geometryClass}
@@ -140,12 +138,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
         </div>
       }
       title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#17243c] dark:text-white m-0">{icon}<span>{title}</span></h1>}
-      subtitle={
-        <span className="inline-flex flex-wrap items-center justify-center gap-2 text-sm">
-          <span className={`px-2 py-0.5 rounded font-semibold font-mono text-sm ${badgeClass}`}>{stepIndicator}</span>
-          <span>{subtitle}</span>
-        </span>
-      }
+      subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
       {isLegacy ? (
         <>

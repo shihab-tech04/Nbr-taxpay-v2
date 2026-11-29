@@ -6,7 +6,6 @@ import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { GiftDetails, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
 export const CURRENT_GIFT_ASSESSMENT_YEAR = '2026-2027';
-export const GIFT_ASSESSMENT_YEAR_OPTIONS = ['2026-2027', '2025-2026', '2024-2025'] as const;
 
 export function buildGiftTransactionPayload(params: {
   donor: GiftPartyRecord;
@@ -28,13 +27,16 @@ export function buildGiftTransactionPayload(params: {
     throw new Error(`Invalid giftDate "${params.giftDate}"; expected YYYY-MM-DD.`);
   }
   const cleanDesc = params.description.trim();
-  const cleanRemarks = params.remarks?.trim() || undefined;
+  const preservedRemarks = params.remarks !== undefined && params.remarks.length > 0 ? params.remarks : undefined;
   const cleanTag = params.relationship === 'Others'
     ? (params.relationshipTag.trim() || 'Others')
     : params.relationship;
   const ay = params.assessmentYear?.trim() || CURRENT_GIFT_ASSESSMENT_YEAR;
   const resolvedChannel: PaymentTransaction['paymentChannel'] =
     params.calculatedTax === 0 ? 'Zero-Tax' : params.channel;
+  const itemRemarks = preservedRemarks
+    ? (cleanDesc ? `${cleanDesc} · ${preservedRemarks}` : preservedRemarks)
+    : (cleanDesc || undefined);
 
   const giftDetails: GiftDetails = {
     donorTin: params.donor.tin,
@@ -46,7 +48,7 @@ export function buildGiftTransactionPayload(params: {
     giftValue: params.giftValue,
     giftDate: params.giftDate,
     description: cleanDesc,
-    remarks: cleanRemarks,
+    remarks: preservedRemarks,
     estimatedTax: params.calculatedTax,
     creditAttributionRole: 'donor',
     throughName: params.donee.name,
@@ -67,12 +69,13 @@ export function buildGiftTransactionPayload(params: {
     items: [{
       headId: 'h6', headCode: '0130', headNameEn: 'Gift Tax (দানকর)', headNameBn: 'দানকর (Gift Tax)',
       assessmentYear: ay, amount: params.calculatedTax, taxpayerTin: params.donor.tin, taxpayerName: params.donor.name,
-      category: 'gift_tax', remarks: cleanRemarks ? `${cleanDesc} · ${cleanRemarks}` : cleanDesc,
+      category: 'gift_tax', ...(itemRemarks !== undefined ? { remarks: itemRemarks } : {}),
     }],
     totalAmount: params.calculatedTax,
     paymentChannelMode: params.calculatedTax === 0 ? undefined : params.channelMode,
     paymentChannel: resolvedChannel,
     status: resolveSubmittedTxStatus(params.calculatedTax, params.channelMode, params.channel),
+    ...(preservedRemarks !== undefined ? { remarks: preservedRemarks } : {}),
   };
 }
 
@@ -87,7 +90,7 @@ export function resolveGiftTaxRouteSeed(params: {
 }) {
   const emptySeed = (rejected: boolean) => ({
     rejected, donor: null, donee: null, donorTinInput: '', doneeTinInput: '', relationship: '' as const, relationshipTag: '',
-    giftAmountInput: '', giftDate: '', description: '', remarks: '', assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, needsAyConfirmation: false,
+    giftAmountInput: '', giftDate: '', description: '', remarks: '', assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR,
     stage: 1 as const, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
   });
   const { routeState, draftIdParam, reuseRefParam, drafts, transactions, activeScope, isAuthenticated } = params;
@@ -102,9 +105,9 @@ export function resolveGiftTaxRouteSeed(params: {
     const relTag = gd.relationshipTag ?? gd.donee?.relationshipTag ?? (rel && rel !== 'Others' ? rel : '');
     const draftAy = foundDraft.items[0]?.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR;
     return {
-      rejected: false, donor: gd.donor, donee: gd.donee, donorTinInput: gd.donor?.tin ?? '', doneeTinInput: gd.donee?.tin ?? '',
+      rejected: false, donor: gd.donor, donee: gd.donee, donorTinInput: '', doneeTinInput: '',
       relationship: rel, relationshipTag: relTag, giftAmountInput: gd.giftAmountInput, giftDate: gd.giftDate,
-      description: gd.description, remarks: gd.remarks ?? '', assessmentYear: draftAy, needsAyConfirmation: false,
+      description: gd.description, remarks: gd.remarks ?? '', assessmentYear: draftAy,
       stage: (gd.stage ?? 1) as 1 | 2 | 3, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
     };
   }
@@ -120,7 +123,6 @@ export function resolveGiftTaxRouteSeed(params: {
         relationshipTag: guestRecovered.relationshipTag, giftAmountInput: guestRecovered.giftAmountInput,
         giftDate: guestRecovered.giftDate, description: guestRecovered.description, remarks: guestRecovered.remarks,
         assessmentYear: guestRecovered.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
-        needsAyConfirmation: !guestRecovered.ayConfirmed && (guestRecovered.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR) !== CURRENT_GIFT_ASSESSMENT_YEAR,
         stage: guestRecovered.stage, step: guestRecovered.step,
         channelMode: (guestRecovered.channelMode || '') as '' | PaymentChannelMode,
         paymentChannel: (guestRecovered.paymentChannel || '') as '' | ActivePaymentChannel,
@@ -144,7 +146,7 @@ export function resolveGiftTaxRouteSeed(params: {
           ...(rel ? { relationship: rel, relationshipTag: relTag } : {}),
         }
       : null,
-    donorTinInput: gd?.donorTin ?? tx.taxpayerTin, doneeTinInput: gd?.doneeTin ?? tx.beneficiaryTin ?? '',
+    donorTinInput: '', doneeTinInput: '',
     relationship: rel,
     relationshipTag: relTag,
     giftAmountInput: gd ? String(gd.giftValue) : '',
@@ -152,7 +154,6 @@ export function resolveGiftTaxRouteSeed(params: {
     description: gd?.description ?? tx.items[0]?.remarks ?? '',
     remarks: gd?.remarks ?? '',
     assessmentYear: txAy,
-    needsAyConfirmation: txAy !== CURRENT_GIFT_ASSESSMENT_YEAR,
     stage: 1 as const, step: 'stages' as const, channelMode: '' as const, paymentChannel: '' as const,
   };
 }

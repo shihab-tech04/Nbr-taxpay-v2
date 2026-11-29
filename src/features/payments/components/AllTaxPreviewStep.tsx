@@ -35,6 +35,7 @@ interface AllTaxPreviewStepProps {
   onEditTaxpayerHeads: (tin: string) => void;
   onBack: () => void;
   onProceedToChannel: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
@@ -43,7 +44,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
   isFacilitation = false, payerContactErrors, groupedBreakdown, totalAmount,
   onChangePayerName, onChangePayerPhone, onChangePayerEmail,
   onChangeNbrNoticeRef, onChangeGuestPayerTin, onConfirmGuestPayer,
-  onEditTaxpayers, onEditTaxpayerHeads, onBack, onProceedToChannel,
+  onEditTaxpayers, onEditTaxpayerHeads, onBack, onProceedToChannel, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -160,19 +161,21 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
         </section>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <AppButton actionType="secondary" onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px', minWidth: 100 }}>{t('back')}</AppButton>
-        <AppButton
-          data-testid="alltax-preview-continue-btn"
-          actionType="primary"
-          previewRestricted
-          endIcon={<ArrowRight size={16} />}
-          onClick={onProceedToChannel}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
-        >
-          {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <AppButton actionType="secondary" onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px', minWidth: 100 }}>{t('back')}</AppButton>
+          <AppButton
+            data-testid="alltax-preview-continue-btn"
+            actionType="primary"
+            previewRestricted
+            endIcon={<ArrowRight size={16} />}
+            onClick={onProceedToChannel}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          >
+            {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
+          </AppButton>
+        </div>
+      )}
     </div>
   );
 };

@@ -26,7 +26,7 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
   return (
     <div
       data-testid="alltax-parent-remarks-card"
-      className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#dbe3ef] dark:border-slate-800 space-y-3"
+      className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

@@ -4,6 +4,7 @@ import type { Beneficiary } from '../../types/tax';
 export type GiftRelationship = Beneficiary['relationship'];
 
 export const APPROVED_GIFT_RELATIONSHIPS: readonly GiftRelationship[] = [
+  'Clients',
   'Father',
   'Mother',
   'Siblings',
@@ -11,7 +12,6 @@ export const APPROVED_GIFT_RELATIONSHIPS: readonly GiftRelationship[] = [
   'Daughter',
   'Spouse',
   'Friends',
-  'Clients',
   'Others',
 ] as const;
 
@@ -41,7 +41,6 @@ export interface GiftFormErrors {
   giftDate?: string;
   description?: string;
   remarks?: string;
-  ayConfirm?: string;
 }
 
 export interface RemovedPartyUndoState {

@@ -12,6 +12,7 @@ import {
   type ActivePaymentChannel,
   type PaymentChannelMode,
 } from './paymentChannels';
+import { formatTakaAmount } from './transactionDisplayUtils';
 
 export interface SharedPaymentChannelStepProps {
   channelMode: PaymentChannelMode | '';
@@ -151,7 +152,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
         <div className="px-4 sm:px-5 py-3.5 border-t border-[#e2e7ec] dark:border-slate-800 bg-[#fafbfc] dark:bg-slate-800/40 flex items-center justify-between gap-4">
           <div className="space-y-0.5">
             <span className="text-sm font-medium text-[#586b84] dark:text-slate-400">{isBn ? 'মোট পেমেন্ট' : 'Payment total'}</span>
-            <div className="text-[23px] font-bold font-mono text-[#1b3550] dark:text-white leading-tight">৳ {totalAmount.toLocaleString()}</div>
+            <div className="text-[23px] font-bold font-mono text-[#1b3550] dark:text-white leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
             {totalWords && <div className="text-sm text-[#5f6f82] dark:text-slate-300">{totalWords}</div>}
           </div>
           <ShieldCheck className="text-[#2d5eac] shrink-0" size={28} />

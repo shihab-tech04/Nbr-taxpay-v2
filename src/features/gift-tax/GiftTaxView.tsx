@@ -9,6 +9,8 @@ import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymen
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { useApp } from '../../shared/AppContext';
 import { buildSuggestedTinList } from '../../shared/taxpayerDirectory';
+import { formatGiftTaka } from './giftTaxLogic';
+import { GiftTaxModalFooter } from './components/GiftTaxModalFooter';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
 import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
@@ -31,8 +33,8 @@ const GiftTaxFlowContent: React.FC = () => {
     flow.step === 'channel'
       ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
       : flow.step === 'success'
-      ? (isBn ? 'সম্পন্ন' : 'Complete')
-      : isBn ? `ধাপ ${bnStageDigits} / ৩` : `Stage ${flow.stage} of 3`;
+        ? (isBn ? 'সম্পন্ন' : 'Complete')
+        : isBn ? `ধাপ ${bnStageDigits} / ৩` : `Stage ${flow.stage} of 3`;
 
   const handleModalBack = () => {
     if (flow.step === 'channel') { flow.setStep('stages'); return; }
@@ -40,20 +42,10 @@ const GiftTaxFlowContent: React.FC = () => {
     flow.goDashboard();
   };
 
-  const summaryLines = flow.hasValidatedEstimate
+  const summaryLines = flow.stage >= 2 && flow.hasValidatedEstimate
     ? [
-        {
-          id: 'gift-value',
-          label: isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value',
-          meta: flow.giftDate || undefined,
-          amountText: `৳ ${flow.calculation.giftAmount.toLocaleString()}`,
-        },
-        {
-          id: 'gift-tax-est',
-          label: isBn ? 'উদাহরণমূলক দানকর' : 'Illustrative Tax Estimate',
-          meta: isBn ? 'অব্যাহতি: ৳ ২০,০০০' : 'Allowance: ৳ 20,000',
-          amountText: `৳ ${flow.calculation.calculatedTax.toLocaleString()}`,
-        },
+        { id: 'gift-value', label: isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value', meta: flow.giftDate || undefined, amountText: `৳ ${formatGiftTaka(flow.calculation.giftAmount)}` },
+        { id: 'gift-tax-est', label: isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax', meta: isBn ? 'অব্যাহতি: ৳ ২০,০০০' : 'Allowance: ৳ 20,000', amountText: `৳ ${formatGiftTaka(flow.calculation.calculatedTax)}` },
       ]
     : [];
 
@@ -67,6 +59,7 @@ const GiftTaxFlowContent: React.FC = () => {
         progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={3}
         showSummaryRail={flow.step === 'stages' && flow.stage < 3}
+        showSummaryTotal={flow.step === 'stages' && flow.stage >= 2}
         hideLineItemsWhenCustom={false}
         onClose={flow.goDashboard}
         onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.stage > 1) ? handleModalBack : undefined}
@@ -75,14 +68,15 @@ const GiftTaxFlowContent: React.FC = () => {
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Gift className="text-[#8251b4]" size={20} />}
         helpGuideId="gift-tax"
-        title={t('giftTax')}
-        subtitle={t('giftTaxModalSubtitle')}
+        title={flow.step === 'success' ? (isBn ? 'পেমেন্টের ফলাফল' : 'Payment result') : flow.step === 'channel' ? (isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel') : flow.stage === 3 ? (isBn ? 'চূড়ান্ত পর্যালোচনা' : 'Final Preview') : t('giftTax')}
+        subtitle={flow.isAuthenticated ? t('giftTax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in Payment')}
         stepIndicator={stepLabel}
-        summaryTitle={isBn ? 'পেমেন্ট সারাংশ' : 'Payment Summary'}
-        summaryMetaBadges={[isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax']}
+        summaryTitle={flow.stage === 1 ? (isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment') : (isBn ? 'পেমেন্ট সারসংক্ষেপ' : 'Payment summary')}
+        summaryMetaBadges={flow.stage >= 2 ? [isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax'] : []}
         summaryCustomContent={
-          flow.step !== 'success' ? (
+          flow.step === 'stages' && flow.stage < 3 ? (
             <GiftTaxRightRailExtras
+              stage={flow.stage}
               donor={flow.donor}
               donee={flow.donee}
               relationship={flow.relationship}
@@ -95,11 +89,24 @@ const GiftTaxFlowContent: React.FC = () => {
           ) : undefined
         }
         summaryLines={summaryLines}
-        summaryEmptyText={isBn ? 'ধাপ ১-এ দাতা ও গ্রহীতা যোগ করুন।' : 'Add Donor & Donee in Stage 1.'}
-        summaryTotalLabel={isBn ? 'প্রাক্কলিত দানকর' : 'Estimated Tax'}
+        summaryEmptyText={flow.stage === 1 ? (isBn ? 'দাতা ও গ্রহীতা যোগ করুন।' : 'No donor or donee added') : (isBn ? 'আনুমানিক কর দেখতে বৈধ দানের পরিমাণ লিখুন।' : 'Enter gift amount to preview estimate.')}
+        summaryTotalLabel={isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax'}
         summaryTotalAmount={flow.completedTx?.totalAmount ?? flow.calculation.calculatedTax}
         summaryTotalValidated={flow.hasValidatedEstimate}
         summaryFooterNote={t('giftTaxNonStatutoryDisclaimer')}
+        footerActions={
+          <GiftTaxModalFooter
+            step={flow.step}
+            stage={flow.stage}
+            isAuthenticated={flow.isAuthenticated}
+            isZeroTax={flow.calculation.calculatedTax === 0}
+            onSaveDraft={flow.handleSaveDraft}
+            onBackStage={() => flow.setStage((flow.stage - 1) as 1 | 2)}
+            onProceedStage1={flow.handleProceedStage1}
+            onProceedStage2={flow.handleProceedStage2}
+            onProceedFromPreview={flow.handleProceedFromPreview}
+          />
+        }
       >
         {flow.seedRejected && (
           <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
@@ -109,16 +116,17 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'stages' && flow.stage === 1 && (
           <GiftTaxPartiesStep
-            donor={flow.donor} donee={flow.donee} donorTinInput={flow.donorTinInput} doneeTinInput={flow.doneeTinInput}
+            donor={flow.donor} donee={flow.donee} editingDonor={flow.editingParty.donor} editingDonee={flow.editingParty.donee}
+            donorTinInput={flow.donorTinInput} doneeTinInput={flow.doneeTinInput}
             donorLookupResult={flow.donorLookupResult} doneeLookupResult={flow.doneeLookupResult}
             donorLookupError={flow.donorLookupError} doneeLookupError={flow.doneeLookupError}
             relationship={flow.relationship} relationshipTag={flow.relationshipTag} undoParty={flow.undoParty}
-            errors={flow.errors} isAuthenticated={flow.isAuthenticated} suggestedTins={buildSuggestedTinList(flow.beneficiaries)}
+            errors={flow.errors} isAuthenticated={flow.isAuthenticated} suggestedTins={buildSuggestedTinList(flow.beneficiaries)} hideInlineFooter
             onChangeDonorTin={(v) => { flow.setDonorTinInput(v); flow.setDonorLookupResult(null); flow.setDonorLookupError(''); }}
             onChangeDoneeTin={(v) => { flow.setDoneeTinInput(v); flow.setDoneeLookupResult(null); flow.setDoneeLookupError(''); }}
             onSearchDonor={flow.handleSearchDonor} onSearchDonee={flow.handleSearchDonee}
             onAddDonor={flow.handleAddDonor} onAddDonee={flow.handleAddDonee}
-            onEditParty={flow.handleEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove}
+            onEditParty={flow.handleEditParty} onCancelEditParty={flow.handleCancelEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove}
             onSelectRelationship={flow.handleSelectRelationship} onChangeRelationshipTag={flow.handleChangeRelationshipTag}
             onSaveDraft={flow.handleSaveDraft} onNext={flow.handleProceedStage1}
           />
@@ -127,13 +135,11 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'stages' && flow.stage === 2 && (
           <GiftTaxValuationStep
             giftAmountInput={flow.giftAmountInput} description={flow.description} giftDate={flow.giftDate} remarks={flow.remarks}
-            assessmentYear={flow.assessmentYear} ayConfirmed={flow.ayConfirmed}
-            calculation={flow.calculation} errors={flow.errors} isAuthenticated={flow.isAuthenticated}
+            calculation={flow.calculation} errors={flow.errors} isAuthenticated={flow.isAuthenticated} hideInlineFooter
             onChangeAmount={(v) => { flow.setGiftAmountInput(v); if (flow.errors.giftAmount) flow.setErrors((p) => ({ ...p, giftAmount: undefined })); }}
             onChangeDescription={(v) => { flow.setDescription(v); if (flow.errors.description) flow.setErrors((p) => ({ ...p, description: undefined })); }}
             onChangeGiftDate={(v) => { flow.setGiftDate(v); if (flow.errors.giftDate) flow.setErrors((p) => ({ ...p, giftDate: undefined })); }}
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
-            onChangeAssessmentYear={flow.setAssessmentYear} onChangeAyConfirmed={flow.setAyConfirmed}
             onSaveDraft={flow.handleSaveDraft} onBack={() => flow.setStage(1)} onNext={flow.handleProceedStage2}
           />
         )}
@@ -141,43 +147,32 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'stages' && flow.stage === 3 && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxPreviewStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
-            giftDate={flow.giftDate} description={flow.description} remarks={flow.remarks} calculation={flow.calculation}
-            acknowledged={flow.acknowledged} ackError={flow.ackError} submitError={flow.submitError}
-            isAuthenticated={flow.isAuthenticated}
+            giftDate={flow.giftDate} description={flow.description} remarks={flow.remarks} remarksError={flow.errors.remarks} calculation={flow.calculation}
+            acknowledged={flow.acknowledged} ackError={flow.ackError} submitError={flow.submitError} isAuthenticated={flow.isAuthenticated} hideInlineFooter
+            onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
             onChangeAcknowledged={(c) => { flow.setAcknowledged(c); if (c) flow.setAckError(''); }}
             onEditParties={() => flow.setStage(1)} onEditValuation={() => flow.setStage(2)}
-            onSaveDraft={flow.handleSaveDraft} onBack={() => flow.setStage(2)} onProceed={flow.handleProceedFromPreview}
+            onSaveDraft={flow.handleSaveDraft} onBack={() => flow.setStage(2)} onProceed={flow.handleProceedFromPreview} onClosePreview={flow.goDashboard}
           />
         )}
 
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
-            uiVariant="v1"
-            testId="gift-tax-channel-step"
-            channelMode={flow.channelMode}
-            paymentChannel={flow.paymentChannel}
-            totalAmount={flow.calculation.calculatedTax}
-            itemCount={1}
+            uiVariant="v1" testId="gift-tax-channel-step" channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
+            totalAmount={flow.calculation.calculatedTax} itemCount={1}
             itemCountLabel={isBn ? `দাতা ${flow.donor?.name ?? ''} (পক্ষে) এবং গ্রহীতা ${flow.donee?.name ?? ''} (মাধ্যমে) — Pay Now বা OTC ও মাধ্যম নির্বাচন করুন।` : `Select Pay Now or OTC and an explicit method for Donor ${flow.donor?.name ?? ''} (On Behalf Of) via ${flow.donee?.name ?? ''} (Through).`}
-            channelError={flow.channelError}
-            requireAcknowledgement
-            acknowledged={flow.acknowledged}
+            channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged}
             acknowledgementLabel={isBn ? 'আমি নিশ্চিত করছি যে দাতার নামে কর ক্রেডিট (On Behalf Of) এবং গ্রহীতার (Through) বিবরণ ও উদাহরণমূলক প্রাক্কলন সঠিক।' : 'I confirm Donor credit attribution (On Behalf Of: Donor), Donee details (Through: Donee), and understand this is an illustrative prototype payment.'}
-            acknowledgementError={flow.ackError}
-            submitError={flow.submitError}
-            isSubmitting={flow.isSubmitting}
+            acknowledgementError={flow.ackError} submitError={flow.submitError} isSubmitting={flow.isSubmitting}
             onChangeAcknowledged={(c) => { flow.setAcknowledged(c); if (c) flow.setAckError(''); }}
-            onChangeChannelMode={flow.setChannelMode}
-            onChangeChannel={flow.setPaymentChannel}
-            onBack={() => flow.setStep('stages')}
-            onConfirmPayment={flow.handleConfirmChannelPayment}
+            onChangeChannelMode={flow.setChannelMode} onChangeChannel={flow.setPaymentChannel}
+            onBack={() => flow.setStep('stages')} onConfirmPayment={flow.handleConfirmChannelPayment}
           />
         )}
 
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
-            uiVariant="v1"
-            transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
+            uiVariant="v1" transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)} onViewCertificate={() => flow.setCertOpen(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
             onContinueWalkIn={flow.resetWalkIn} onReturnDashboard={flow.goDashboard}
@@ -185,8 +180,8 @@ const GiftTaxFlowContent: React.FC = () => {
         )}
       </SharedPayTaxProgressiveModal>
 
-      <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !flow.certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-      <PaymentCertificateDialog open={flow.certOpen} onClose={() => flow.setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !flow.certOpen)} disablePortal onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <PaymentCertificateDialog open={flow.certOpen} disablePortal onClose={() => flow.setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
     </div>
   );
 };

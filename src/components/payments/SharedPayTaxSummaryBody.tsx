@@ -10,6 +10,7 @@ export interface ProgressiveSummaryLine {
 }
 
 import { amountInTakaWords } from './amountInWords';
+import { formatTakaAmount } from './transactionDisplayUtils';
 
 interface SharedPayTaxSummaryBodyProps {
   accentTone: ProgressiveAccentTone;
@@ -20,6 +21,7 @@ interface SharedPayTaxSummaryBodyProps {
   summaryTotalLabel: string;
   summaryTotalAmount: number;
   summaryTotalValidated: boolean;
+  showSummaryTotal?: boolean;
   summaryPendingTotalText?: string;
   summaryFooterNote?: string;
   summaryCustomContent?: React.ReactNode;
@@ -35,6 +37,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
   summaryTotalLabel,
   summaryTotalAmount,
   summaryTotalValidated,
+  showSummaryTotal = true,
   summaryPendingTotalText,
   summaryFooterNote,
   summaryCustomContent,
@@ -43,10 +46,10 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const totalDisplay = summaryTotalValidated
-    ? `৳ ${summaryTotalAmount.toLocaleString()}`
+    ? `৳ ${formatTakaAmount(summaryTotalAmount)}`
     : (summaryPendingTotalText ?? t('pendingValidationLabel'));
   const totalWords =
-    v1Layout && summaryTotalValidated && summaryTotalAmount > 0
+    v1Layout && showSummaryTotal && summaryTotalValidated && summaryTotalAmount > 0
       ? amountInTakaWords(summaryTotalAmount, isBn ? 'bn' : 'en')
       : null;
 
@@ -66,7 +69,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
 
   return (
     <div className={v1Layout ? 'p-4 space-y-3.5 text-sm' : 'space-y-3 text-sm'}>
-      {v1Layout && (
+      {v1Layout && showSummaryTotal && (
         <div className="space-y-1">
           <div className="text-sm text-[#586b84] dark:text-slate-400">{summaryTotalLabel}</div>
           <div
