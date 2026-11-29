@@ -50,6 +50,14 @@ async function readScopedLedgerStats(page, scope) {
   }, scope);
 }
 
+async function assertFocusRestored(page, locator, label) {
+  await locator.waitFor({ state: 'visible', timeout: 3000 });
+  const handle = await locator.elementHandle();
+  assert.ok(handle, `Expected trigger element for focus restoration (${label})`);
+  await page.waitForFunction((el) => document.activeElement === el, handle, { timeout: 3000 });
+  assert.equal(await locator.evaluate((el) => document.activeElement === el), true, `Focus did not return to ${label}`);
+}
+
 async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
   const errors = [];
   const onPageError = (err) => errors.push(err.message);
@@ -308,9 +316,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await walkinGiftReceipt.getByTestId('receipt-gift-remarks').innerText(), /Deed #441/);
 
     await page.keyboard.press('Escape');
-    await walkinGiftReceipt.waitFor({ state: 'hidden', timeout: 3000 });
+    await walkinGiftReceipt.waitFor({ state: 'detached', timeout: 3000 });
     await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });
-    assert.equal(await challanBtn.evaluate((el) => document.activeElement === el), true);
+    await assertFocusRestored(page, challanBtn, 'walk-in Gift Challan Details & Print');
+    assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
 
     // 4B. Travel Tax route (walk-in, F-041-F-044, F-144-F-154): guest entry, BD lookup/uncatalogued/medical block, Foreign nationality/format/age>=130, Land 16 ports <-> free-text Water reset, remove cancel recovery, Dhaka date, Stage 3 confirm & Back preservation, Certificate + Zero-Tax
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -823,9 +832,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     const receiptDialog = page.locator('#receipt-modal');
     await receiptDialog.waitFor({ state: 'visible' });
     assert.match(await receiptDialog.innerText(), /Tax Head Allocations/);
+    const nestedCertBtn = receiptDialog.getByRole('button', { name: /^Certificate$/i });
+    if (await nestedCertBtn.count()) {
+      await nestedCertBtn.click();
+      const nestedCertDialog = page.locator('#payment-certificate-dialog');
+      await nestedCertDialog.waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      await nestedCertDialog.waitFor({ state: 'detached', timeout: 3000 });
+      assert.equal(await receiptDialog.isVisible(), true);
+      await assertFocusRestored(page, nestedCertBtn, 'nested Certificate trigger inside Receipt');
+    }
+    const nestedCorrBtn = receiptDialog.getByRole('button', { name: /Apply for Correction/i });
+    if (await nestedCorrBtn.count()) {
+      await nestedCorrBtn.click();
+      const nestedCorrDialog = page.locator('#correction-request-modal');
+      await nestedCorrDialog.waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      await nestedCorrDialog.waitFor({ state: 'detached', timeout: 3000 });
+      assert.equal(await receiptDialog.isVisible(), true);
+      await assertFocusRestored(page, nestedCorrBtn, 'nested Correction trigger inside Receipt');
+    }
     await page.keyboard.press('Escape');
-    await receiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
-    assert.equal(await firstReceiptBtn.evaluate((el) => document.activeElement === el), true);
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, firstReceiptBtn, 'History first row Receipt button');
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
@@ -1077,13 +1106,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await benDialog.getByRole('button', { name: /Close dialog/i }).click();
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Discard/i }).click();
-    await benDialog.waitFor({ state: 'hidden', timeout: 3000 });
-    assert.equal(await addBenBtn.evaluate((el) => document.activeElement === el), true);
+    await benDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, addBenBtn, 'Add New Beneficiary');
 
-    await page.getByRole('button', { name: 'Delete Tanvir Islam' }).click();
+    const deleteTanvirBtn = page.getByRole('button', { name: 'Delete Tanvir Islam' });
+    await deleteTanvirBtn.click();
     const confirmDialog = page.getByRole('dialog', { name: /Delete Beneficiary\?/i });
     await confirmDialog.waitFor({ state: 'visible' });
     assert.match(await confirmDialog.innerText(), /Delete Beneficiary\?/);
+    await page.keyboard.press('Escape');
+    await confirmDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, deleteTanvirBtn, 'Delete Beneficiary cancel restore');
+    await deleteTanvirBtn.click();
+    await confirmDialog.waitFor({ state: 'visible' });
     await confirmDialog.getByRole('button', { name: /^Delete$/i }).click();
     await confirmDialog.waitFor({ state: 'hidden', timeout: 3000 });
     assert.equal(await page.locator('tbody tr').count(), 3);
@@ -1170,7 +1205,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByText(/OTC Deposit Pending Confirmation/i).waitFor({ state: 'visible' });
     assert.equal(await page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]').count(), 0);
     assert.equal(await page.getByRole('button', { name: /View Payment Certificate/i }).count(), 0);
-    await page.getByRole('button', { name: /View OTC Deposit Slip/i }).click();
+    const viewOtcSlipBtn = page.getByRole('button', { name: /View OTC Deposit Slip/i });
+    await viewOtcSlipBtn.click();
     const travelReceiptDialog = page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]');
     await travelReceiptDialog.getByText(/OTC Deposit Slip — Pending Confirmation/i).waitFor({ state: 'visible' });
     assert.match(await travelReceiptDialog.innerText(), /OTC · Sonali Bank/);
@@ -1178,7 +1214,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await travelReceiptDialog.getByTestId('receipt-travel-mobile').innerText(), /01712345678/);
     assert.doesNotMatch(await travelReceiptDialog.innerText(), /NBR-CHL-/);
     await page.keyboard.press('Escape');
-    await travelReceiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await travelReceiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, viewOtcSlipBtn, 'Travel OTC Deposit Slip');
 
     // Multi-passenger Completed Pay Now flow -> Receipt & Certificate list all passengers + History Pay Again reconstructs batch
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -1211,14 +1248,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(multiReceiptText, /Tanvir Ahmed/);
     await page.keyboard.press('Escape');
     await travelReceiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
-    await page.getByRole('button', { name: /View Payment Certificate/i }).click();
+    const viewTravelCertBtn = page.getByRole('button', { name: /View Payment Certificate/i });
+    await viewTravelCertBtn.click();
     const multiCertDialog = page.getByRole('dialog', { name: /Payment Certificate/i });
     await multiCertDialog.waitFor({ state: 'visible' });
     const multiCertText = await multiCertDialog.innerText();
     assert.match(multiCertText, /Md\. Rafiqul Islam/);
     assert.match(multiCertText, /Tanvir Ahmed/);
     await page.keyboard.press('Escape');
-    await multiCertDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await multiCertDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, viewTravelCertBtn, 'Travel View Payment Certificate');
 
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const pendingTravelRow = page.locator('tbody tr').filter({ hasText: /Mongla River Jetty/i }).first();
@@ -1353,8 +1392,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('history-reset-filters-btn').click();
 
     await page.getByTestId('history-tab-received').click();
-    await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
-    await page.getByTestId('receipt-report-unsolicited-btn').click();
+    const firstReceivedReceiptBtn = page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i });
+    await firstReceivedReceiptBtn.click();
+    const reportUnsolicitedBtn = page.getByTestId('receipt-report-unsolicited-btn');
+    await reportUnsolicitedBtn.click();
     const unsolicitedDialog = page.locator('#unsolicited-report-dialog');
     await unsolicitedDialog.waitFor({ state: 'visible' });
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
@@ -1365,8 +1406,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByTestId('unsolicited-report-status-card').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    await unsolicitedDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await unsolicitedDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, reportUnsolicitedBtn, 'nested Report Unsolicited trigger inside Receipt');
     await page.keyboard.press('Escape');
+    await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, firstReceivedReceiptBtn, 'History Received first row Receipt button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
     await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
     await page.getByText(/Unsolicited Payment Reported/i).first().waitFor({ state: 'visible' });
@@ -1394,6 +1438,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // F-086: Unified Activity chronological feed + type filter + mobile parity
     await page.getByTestId('history-tab-activity').click();
     await page.getByTestId('unified-activity-section').waitFor({ state: 'visible' });
+    await page.getByTestId('unified-activity-section').getByRole('combobox', { name: /Rows per page/i }).click();
+    await page.getByRole('option', { name: /^25$/ }).click();
     const activityBodyText = await page.locator('[data-testid="unified-activity-section"] tbody').innerText();
     assert.match(activityBodyText, new RegExp(claimedRef));
     assert.match(activityBodyText, /SOHO-2026-88342/);
@@ -1506,8 +1552,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await certDialog.waitFor({ state: 'visible' });
     assert.match(await certDialog.innerText(), /Sample e-TIN Certificate Preview/);
     await page.keyboard.press('Escape');
-    await certDialog.waitFor({ state: 'hidden', timeout: 3000 });
-    assert.equal(await certBtn.evaluate((el) => document.activeElement === el), true);
+    await certDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, certBtn, 'Profile View Sample Certificate (desktop)');
+    // Mobile bottom sheet focus restoration check (<= 650px AppBottomSheet)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await certBtn.click();
+    await certDialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await certDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, certBtn, 'Profile View Sample Certificate (mobile bottom sheet)');
+    await page.setViewportSize({ width: 1280, height: 900 });
     await assertMobileNavbar(page, 'profile-en');
 
     await page.goto(`${baseUrl}/certificates`, { waitUntil: 'networkidle' });

@@ -583,7 +583,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     assert.throws(() => persistIdempotentTransaction({
       txData: buildGiftTransactionPayload({ donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftValue: 520001, giftDate: '2026-10-15', description: 'Drop', remarks: '', calculatedTax: 25000.1, payer, channelMode: 'NOW', channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384', idempotencyKey: 'gift-silent-drop' }),
       activeScope: 'acct_882349102384', isAuthenticated: true, currentData: emptyDomain, inFlightMap,
-    }), /Could not verify saved scoped payment storage/i);
+    }), /Could not (?:verify saved scoped payment storage|confirm payment recording in browser storage)/i);
     silentDropWin.localStorage.setItem = prevSet;
     clearGiftSubmissionRecord('acct_882349102384');
 

@@ -49,7 +49,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `drawer-title-${generatedId}`;
 
-  useModalFocusRestore(open);
+  const { handleTransitionExited } = useModalFocusRestore(open, { modalId: id });
 
   const { showDiscardPrompt, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, {
@@ -62,6 +62,8 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       anchor={anchor}
       open={open}
       onClose={(_event, reason) => requestClose(reason)}
+      onTransitionExited={handleTransitionExited}
+      disableRestoreFocus
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
       slotProps={{

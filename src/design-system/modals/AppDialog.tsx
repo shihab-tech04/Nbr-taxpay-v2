@@ -54,7 +54,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
   const isMobileViewport = useMediaQuery('(max-width:650px)', { noSsr: true });
   const useSheet = responsiveBottomSheet && isMobileViewport;
-  useModalFocusRestore(open && !useSheet);
+  const { handleTransitionExited } = useModalFocusRestore(open, { modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
 
@@ -79,6 +79,8 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
         onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
         headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
+        onTransitionExited={handleTransitionExited}
+        manageFocusRestore={false}
       >
         {children}
       </AppBottomSheet>
@@ -89,6 +91,8 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     <Dialog
       open={open}
       onClose={(_event, reason) => requestClose(reason)}
+      onTransitionExited={handleTransitionExited}
+      disableRestoreFocus
       maxWidth={maxWidth}
       fullWidth={fullWidth}
       disablePortal={disablePortal}

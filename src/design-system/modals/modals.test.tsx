@@ -58,13 +58,16 @@ test('AppDialog, AppDrawer, and AppBottomSheet render correctly when open and re
   assert.match(openDrawer, /aria-label="Go back"/);
 
   const openSheet = renderToStaticMarkup(
-    <AppBottomSheet open disablePortal onBack={() => {}} onClose={() => {}} title="Test Sheet" subtitle="Sheet Subtitle">
+    <AppBottomSheet open disablePortal id="custom-test-sheet" onBack={() => {}} onClose={() => {}} title="Test Sheet" subtitle="Sheet Subtitle">
       <p>Sheet Body</p>
     </AppBottomSheet>
   );
   assert.match(openSheet, /Test Sheet/);
   assert.match(openSheet, /Sheet Subtitle/);
   assert.match(openSheet, /Sheet Body/);
+  assert.match(openSheet, /id="custom-test-sheet"/);
+  assert.match(openSheet, /aria-labelledby="custom-test-sheet-title"/);
+  assert.match(openSheet, /role="dialog"/);
   assert.match(openSheet, /aria-label="Go back"/);
   assert.match(openSheet, /safe-area-inset-bottom/);
 });

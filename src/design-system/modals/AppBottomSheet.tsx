@@ -30,6 +30,8 @@ export interface AppBottomSheetProps {
   progressBar?: { percent: number; barColorClass?: string; label?: string };
   focusStepKey?: string;
   id?: string;
+  manageFocusRestore?: boolean;
+  onTransitionExited?: () => void;
 }
 
 export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
@@ -37,11 +39,12 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
   isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back',
   showClose = true, closeLabel = 'Close sheet', headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
+  manageFocusRestore = true, onTransitionExited: externalOnTransitionExited,
 }) => {
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
 
-  useModalFocusRestore(open);
+  const { handleTransitionExited } = useModalFocusRestore(open, { enabled: manageFocusRestore, modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
 
@@ -58,6 +61,11 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
       anchor="bottom"
       open={open}
       onClose={(_event, reason) => requestClose(reason)}
+      onTransitionExited={() => {
+        handleTransitionExited();
+        externalOnTransitionExited?.();
+      }}
+      disableRestoreFocus
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
       slotProps={{
