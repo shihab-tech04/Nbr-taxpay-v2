@@ -43,10 +43,11 @@ export const HomePage: React.FC = () => {
     setOtherTaxOpen,
     helpOpen,
     setHelpOpen,
+    helpTriggerRef,
+    verifyOpen,
+    setVerifyOpen,
     lookupOutcome,
     setLookupOutcome,
-    unavailableKind,
-    setUnavailableKind,
   } = useHomeNavigation();
 
   const isDesktop = useMediaQuery('(min-width: 960px)', true);
@@ -80,14 +81,16 @@ export const HomePage: React.FC = () => {
 
       <HomeDialogs
         c={c}
+        language={language}
         otherTaxOpen={otherTaxOpen}
         onCloseOtherTax={() => setOtherTaxOpen(false)}
         helpOpen={helpOpen}
         onCloseHelp={() => setHelpOpen(false)}
+        helpTriggerRef={helpTriggerRef}
+        verifyOpen={verifyOpen}
+        onCloseVerify={() => setVerifyOpen(false)}
         lookupOutcome={lookupOutcome}
         onCloseLookup={() => setLookupOutcome(null)}
-        unavailableKind={unavailableKind}
-        onCloseUnavailable={() => setUnavailableKind(null)}
         onNavigate={(path) => navigate(path)}
       />
     </div>

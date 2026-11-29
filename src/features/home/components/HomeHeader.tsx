@@ -84,6 +84,7 @@ export function HomeHeader({
               fontWeight: 600,
               color: '#0f1d34',
               minWidth: 'auto',
+              '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
             }}
           >
             {c.langSwitch}
@@ -102,6 +103,8 @@ export function HomeHeader({
               pl: 1.5,
               pr: 1.25,
               fontSize: '12.5px',
+              fontWeight: 600,
+              '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
             }}
           >
             {signedIn ? c.dashboard : c.login}
@@ -155,6 +158,7 @@ export function HomeHeader({
               fontSize: '13.5px',
               fontWeight: 600,
               color: '#0f1d34',
+              '& .MuiButton-startIcon': { ml: 0, mr: '8px' },
               '&:hover': { bgcolor: '#f4f6fa' },
             }}
           >
@@ -174,6 +178,8 @@ export function HomeHeader({
               pl: 2,
               pr: 1.75,
               fontSize: '13.5px',
+              fontWeight: 600,
+              '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
             }}
           >
             {signedIn ? c.dashboard : c.login}

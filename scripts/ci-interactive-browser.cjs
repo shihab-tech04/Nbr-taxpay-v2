@@ -1635,15 +1635,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
 
-    // 11. Public Content & Guidance Closure (F-139-F-143): Home 2 help dialog -> Travel Tax guide, FAQ toggle/search/reset, /resources, /legal, /security, invalid links
+    // 11. Public Content & Guidance + Home 2 V1 Parity: floating Help, desktop non-modal Help chat, VerifyRecordDialog, Travel Tax guide, FAQ, /legal, /security
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /Chat with us|Help|সহায়তা/i }).first().click();
-    const helpDialog = page.locator('[role="dialog"][aria-labelledby="home2-help-dialog-title"]');
+    const floatingHelp = page.getByTestId('home2-floating-help');
+    await floatingHelp.waitFor({ state: 'visible' });
+    await floatingHelp.focus();
+    await floatingHelp.click();
+    const helpDialog = page.locator('[role="dialog"][aria-labelledby="public-help-title"]');
     await helpDialog.waitFor({ state: 'visible' });
-    await helpDialog.getByRole('button', { name: /Travel & Gift tax/i }).click();
+    assert.equal(await helpDialog.getAttribute('aria-modal'), 'false');
+    await helpDialog.getByRole('button', { name: /^Travel tax$/i }).waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await helpDialog.waitFor({ state: 'hidden' });
+    await assertFocusRestored(page, floatingHelp, 'floating Help button');
+
+    await floatingHelp.click();
+    await helpDialog.waitFor({ state: 'visible' });
+    await helpDialog.getByRole('button', { name: /^Travel tax$/i }).click();
+    await helpDialog.getByTestId('guide-topic-answer').waitFor({ state: 'visible' });
     await helpDialog.getByRole('button', { name: /Open user guide/i }).click();
-    await page.waitForURL('**/support?contract=user_guide&category=travel-gift');
+    await page.waitForURL('**/support?contract=user_guide&category=travel');
     await page.getByTestId('user-guide-detail-travel-tax').waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Payment status & receipt/i }).click();
+    const verifyDialog = page.locator('[role="dialog"][aria-labelledby="home2-verify-dialog-title"]');
+    await verifyDialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await verifyDialog.waitFor({ state: 'hidden' });
 
     await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });
     await page.getByTestId('invalid-guide-notice').waitFor({ state: 'visible' });

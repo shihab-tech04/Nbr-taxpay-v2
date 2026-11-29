@@ -75,6 +75,43 @@ export function resolveSecondaryStyle(options: {
     };
   }
   if (palette === 'home') {
+    if (geometry === 'pill') {
+      return {
+        variant: 'outlined',
+        color: 'primary',
+        sx: (theme) => {
+          const colors = getThemeColors(theme.palette.mode);
+          return {
+            bgcolor: colors.isLight ? '#FFFFFF' : colors.surface.paper,
+            color: colors.isLight ? colors.home.accentText : colors.text.primary,
+            borderColor: colors.isLight ? colors.home.floatingBorder : colors.border.neutral,
+            borderRadius: `${BUTTON_TOKENS.pillRadius}px`,
+            height: 44,
+            minHeight: 44,
+            pl: '14px',
+            pr: '18px',
+            fontSize: '13.5px',
+            fontWeight: 600,
+            boxShadow: colors.isLight ? colors.home.floatingShadow : 'none',
+            '& .MuiButton-startIcon': {
+              marginLeft: 0,
+              marginRight: '8px',
+            },
+            '&:hover': {
+              bgcolor: colors.isLight ? colors.home.accentBgHover : colors.brand.softBg,
+              borderColor: colors.isLight ? colors.home.floatingBorder : colors.border.hover,
+              boxShadow: colors.isLight ? colors.home.floatingShadow : 'none',
+            },
+            '&.Mui-disabled': {
+              bgcolor: colors.isLight ? '#FFFFFF' : colors.surface.disabled,
+              color: colors.text.disabled,
+              borderColor: colors.border.neutral,
+            },
+            ...geometrySx,
+          };
+        },
+      };
+    }
     if (geometry === 'hero') {
       return {
         variant: 'outlined',

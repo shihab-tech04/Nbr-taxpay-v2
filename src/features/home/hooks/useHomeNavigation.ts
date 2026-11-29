@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
@@ -65,8 +65,9 @@ export function useHomeNavigation() {
 
   const [otherTaxOpen, setOtherTaxOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
   const [lookupOutcome, setLookupOutcome] = useState<LookupOutcome | null>(null);
-  const [unavailableKind, setUnavailableKind] = useState<'certificates' | 'status' | null>(null);
+  const helpTriggerRef = useRef<HTMLElement | null>(null);
 
   const toggleLanguage = useCallback(() => {
     setLanguage(language === 'en' ? 'bn' : 'en');
@@ -83,14 +84,19 @@ export function useHomeNavigation() {
           }
           break;
         case 'dialog':
-          if (target.dialog === 'other') setOtherTaxOpen(true);
-          else setHelpOpen(true);
-          break;
-        case 'unavailable':
-          setUnavailableKind(target.unavailableKind);
+          if (target.dialog === 'other') {
+            setOtherTaxOpen(true);
+          } else if (target.dialog === 'verify') {
+            setVerifyOpen(true);
+          } else {
+            helpTriggerRef.current =
+              typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            setHelpOpen(true);
+          }
           break;
         case 'external':
-          // Handled via semantic <a href="https://nbr.gov.bd/">
           break;
       }
     },
@@ -112,8 +118,7 @@ export function useHomeNavigation() {
     [isAuthenticated, transactions]
   );
 
-  const sliderPaused =
-    otherTaxOpen || helpOpen || lookupOutcome !== null || unavailableKind !== null;
+  const sliderPaused = otherTaxOpen || helpOpen || verifyOpen || lookupOutcome !== null;
 
   return {
     language,
@@ -127,9 +132,10 @@ export function useHomeNavigation() {
     setOtherTaxOpen,
     helpOpen,
     setHelpOpen,
+    helpTriggerRef,
+    verifyOpen,
+    setVerifyOpen,
     lookupOutcome,
     setLookupOutcome,
-    unavailableKind,
-    setUnavailableKind,
   };
 }

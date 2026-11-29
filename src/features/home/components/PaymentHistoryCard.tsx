@@ -2,6 +2,7 @@ import React from 'react';
 import { Download, Receipt } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
+import { HOME_COLORS } from '../model/home.colors';
 import { LineArt } from './LineArt';
 
 const surface = 'rounded-[20px] ring-1 ring-black/[0.05]';
@@ -29,6 +30,7 @@ export function PaymentHistoryCard({
           width: '100%',
           height: '100%',
           borderRadius: '20px',
+          bgcolor: HOME_COLORS.bentoHistory,
           p: 2,
         }}
       >
@@ -41,7 +43,7 @@ export function PaymentHistoryCard({
           {f.title}
         </h3>
         <p className="mt-1 text-[11.5px] leading-snug text-[#3e4b62]">{f.body}</p>
-        <div className="mt-auto space-y-1.5 pt-3">
+        <div className="mt-auto w-full space-y-1.5 pt-3">
           {c.taxYears.slice(0, 3).map((y) => (
             <div
               key={y}
@@ -66,6 +68,7 @@ export function PaymentHistoryCard({
         width: '100%',
         height: '100%',
         borderRadius: '20px',
+        bgcolor: HOME_COLORS.bentoHistory,
         p: 3,
       }}
     >

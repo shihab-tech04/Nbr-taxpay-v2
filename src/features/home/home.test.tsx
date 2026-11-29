@@ -28,7 +28,9 @@ import { HOME_COLORS, SLIDER2_FALLBACK_THEMES } from './model/home.colors';
 import { HOME_LAYOUT } from './model/home.manifest';
 import { buildPublishedBackupSlides } from './model/home.slides';
 import type { BannerSlide } from './model/home.types';
-import { matchHelpAnswer, resolveHomeActionTarget } from './model/routeContract';
+import { resolveHomeActionTarget } from './model/routeContract';
+import { matchHelpAnswerFromGuides } from './hooks/useHelpChatBehavior';
+import { GUIDE_CONTENT } from './model/publicHelpGuideContent';
 import {
   fetchPublishedBanners,
   isBannerCmsConfigured,
@@ -353,20 +355,20 @@ test('record lookup distinguishes invalid input, service unavailability, unautho
   assert.equal(devMiss?.kind, 'not_found');
 });
 
-test('route contracts and help Q&A map accurately to original Home 2 destinations', () => {
+test('route contracts and guide matching map accurately to original Home 2 destinations', () => {
   assert.deepEqual(resolveHomeActionTarget('certificates', false), {
-    kind: 'unavailable',
-    unavailableKind: 'certificates',
+    kind: 'dialog',
+    dialog: 'verify',
     contract: 'verify',
   });
   assert.deepEqual(resolveHomeActionTarget('certificates', true), {
-    kind: 'unavailable',
-    unavailableKind: 'certificates',
+    kind: 'navigate',
+    path: '/certificates',
     contract: 'certificates',
   });
   assert.deepEqual(resolveHomeActionTarget('status', false), {
-    kind: 'unavailable',
-    unavailableKind: 'status',
+    kind: 'dialog',
+    dialog: 'verify',
     contract: 'verify',
   });
   assert.deepEqual(resolveHomeActionTarget('guide', false), {
@@ -391,28 +393,61 @@ test('route contracts and help Q&A map accurately to original Home 2 destination
   });
   assert.deepEqual(resolveHomeActionTarget('drafts', false), {
     kind: 'navigate',
-    path: '/login',
+    path: '/login?returnTo=/dashboard',
     contract: 'taxpayer_login',
   });
   assert.deepEqual(resolveHomeActionTarget('drafts', true), {
     kind: 'navigate',
-    path: '/drafts',
+    path: '/dashboard',
     contract: 'taxpayer_home',
   });
+  assert.deepEqual(resolveHomeActionTarget('login', false), {
+    kind: 'navigate',
+    path: '/login?returnTo=/dashboard',
+    contract: 'taxpayer_login',
+  });
 
-  const travelAnswer = matchHelpAnswer(
-    'How do I pay travel tax?',
-    homeCopy.en.dialogs.helpTopics,
-    homeCopy.en.dialogs.helpFallbackAnswer
+  // V1 GUIDE_CONTENT has 6 categories and matches FAQ -> web/mobile step -> topic -> fallback
+  assert.equal(GUIDE_CONTENT.length, 6);
+  assert.deepEqual(
+    GUIDE_CONTENT.slice(0, 3).map((g) => g.en),
+    ['Payment basics', 'Payment status', 'Travel tax']
   );
-  assert.match(travelAnswer, /Travel Tax/i);
 
-  const fallbackAnswer = matchHelpAnswer(
-    'unrelated random question',
-    homeCopy.en.dialogs.helpTopics,
-    homeCopy.en.dialogs.helpFallbackAnswer
-  );
-  assert.equal(fallbackAnswer, homeCopy.en.dialogs.helpFallbackAnswer);
+  const faqMatch = matchHelpAnswerFromGuides('Does a receipt confirm tax credit?', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  assert.match(faqMatch, /legal entitlement/i);
+
+  const webStepMatch = matchHelpAnswerFromGuides('Open Pay Travel Tax', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  const mobileStepMatch = matchHelpAnswerFromGuides('Open Pay Travel Tax', GUIDE_CONTENT, {
+    mobile: true,
+    bn: false,
+  });
+  assert.match(webStepMatch, /On Home, select Pay Travel Tax/i);
+  assert.match(mobileStepMatch, /Tap Pay Travel Tax on Home/i);
+
+  const travelStepShortcutMatch = matchHelpAnswerFromGuides('Travel tax', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  assert.match(travelStepShortcutMatch, /On Home, select Pay Travel Tax/i);
+
+  const topicMatch = matchHelpAnswerFromGuides('Security & support', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  assert.match(topicMatch, /Recognize errors and report problems/i);
+
+  const fallbackMatch = matchHelpAnswerFromGuides('unrelated random question', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  assert.match(fallbackMatch, /See the user guide for more/i);
 });
 
 test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 1 / Home 3 and includes floating Help', () => {
@@ -511,7 +546,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
   assert.doesNotMatch(unavailableLookupHtml, /No record for/);
 });
 
-test('Cycle 05 verification decoupling, tightened help matching, HelpChatDialog, and boundary guards', () => {
+test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDialog, and boundary guards', () => {
   // Record verification availability is independent of banner CMS configuration
   const status = getRecordVerificationServiceStatus();
   assert.deepEqual(status, {
@@ -528,35 +563,43 @@ test('Cycle 05 verification decoupling, tightened help matching, HelpChatDialog,
   );
   assert.equal(getRecordVerificationServiceStatus().available, false);
 
-  // 1-char query does not trigger false substring match
-  const singleCharAnswer = matchHelpAnswer(
-    'a',
-    homeCopy.en.dialogs.helpTopics,
-    homeCopy.en.dialogs.helpFallbackAnswer
-  );
-  assert.equal(singleCharAnswer, homeCopy.en.dialogs.helpFallbackAnswer);
+  // 1-char query does not trigger false substring match in V1 guide matching
+  const singleCharAnswer = matchHelpAnswerFromGuides('a', GUIDE_CONTENT, {
+    mobile: false,
+    bn: false,
+  });
+  assert.match(singleCharAnswer, /See the user guide for more/i);
 
-  // Real BN 2-char keyword matches cleanly
-  const bnMatchAnswer = matchHelpAnswer(
-    'কর',
-    homeCopy.bn.dialogs.helpTopics,
-    homeCopy.bn.dialogs.helpFallbackAnswer
-  );
-  assert.notEqual(bnMatchAnswer, homeCopy.bn.dialogs.helpFallbackAnswer);
+  // Real BN step shortcut and topic description match cleanly
+  const bnStepShortcut = matchHelpAnswerFromGuides('ভ্রমণ কর', GUIDE_CONTENT, {
+    mobile: false,
+    bn: true,
+  });
+  assert.match(bnStepShortcut, /মূল পাতা থেকে ভ্রমণ কর পরিশোধ খুলে/);
 
-  // HelpChatDialog renders accessible log, topic buttons, and scoped help input
+  const bnTopicMatch = matchHelpAnswerFromGuides('নিরাপত্তা ও সহায়তা', GUIDE_CONTENT, {
+    mobile: false,
+    bn: true,
+  });
+  assert.match(bnTopicMatch, /সমস্যা শনাক্ত করে অভিযোগ জানান/);
+
+  // HelpChatDialog renders V1 public-help-widget, non-modal desktop aria-modal="false", log, and disclaimer
   const helpDialogHtml = renderHomeWithTheme(
     React.createElement(HelpChatDialog, {
       open: true,
       onClose: () => {},
       c: homeCopy.en,
+      language: 'en',
       onNavigate: () => {},
-      disablePortal: true,
     })
   );
+  assert.match(helpDialogHtml, /public-help-panel/);
+  assert.match(helpDialogHtml, /aria-modal="false"/);
+  assert.match(helpDialogHtml, /aria-labelledby="public-help-title"/);
   assert.match(helpDialogHtml, /role="log"/);
   assert.match(helpDialogHtml, /aria-live="polite"/);
-  assert.match(helpDialogHtml, new RegExp(homeCopy.en.dialogs.helpTitle));
+  assert.match(helpDialogHtml, /Not tax advice or a calculation service\./);
+  assert.doesNotMatch(helpDialogHtml, /16555/);
 
   // Boundary guard blocks restricted operations in preview mode
   assert.equal(isRestrictedOperationAllowed('sign_in', true), false);

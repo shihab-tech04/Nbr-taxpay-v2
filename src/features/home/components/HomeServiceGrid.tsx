@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
+import { HOME_COLORS } from '../model/home.colors';
 import { HomeTile } from './HomeBrand';
 import { AllTaxPaymentsCard } from './AllTaxPaymentsCard';
 import { PaymentHistoryCard } from './PaymentHistoryCard';
@@ -28,6 +29,12 @@ export function HomeServiceGrid({
   const open = (action: HomeAction) => () => onAction(action);
 
   if (variant === 'mobile') {
+    const mobileTiles = [
+      { delay: 260, art: 'certificate' as const, action: 'certificates' as const, title: f.certs.title, body: f.certs.short, tone: 'bg-[#cecfeb]', bgColor: HOME_COLORS.bentoCertificates, accent: '#b0b1dc' },
+      { delay: 300, art: 'edit' as const, action: 'corrections' as const, title: f.corrections.title, body: f.corrections.short, tone: 'bg-[#e3d2d4]', bgColor: HOME_COLORS.bentoCorrections, accent: '#cfb5b9' },
+      { delay: 340, art: 'repeat' as const, action: 'again' as const, title: f.again.title, body: f.again.short, tone: 'bg-[#cce4eb]', bgColor: HOME_COLORS.bentoPayAgainMobile, accent: '#acd0dc' },
+      { delay: 380, art: 'folder' as const, action: 'drafts' as const, title: f.drafts.title, body: f.drafts.short, tone: 'bg-[#d5e6d4]', bgColor: HOME_COLORS.bentoDrafts, accent: '#bad4b9' },
+    ];
     return (
       <>
         <HomeTile delay={140} className="px-1 pt-4 pb-1">
@@ -42,48 +49,20 @@ export function HomeServiceGrid({
           <HomeTile delay={220} className="row-span-2">
             <PaymentHistoryCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
-          <MobileMiniTile
-            delay={260}
-            art="certificate"
-            title={f.certs.title}
-            body={f.certs.short}
-            onClick={open('certificates')}
-            tone="bg-[#cecfeb]"
-            accent="#b0b1dc"
-          />
-          <MobileMiniTile
-            delay={300}
-            art="edit"
-            title={f.corrections.title}
-            body={f.corrections.short}
-            onClick={open('corrections')}
-            tone="bg-[#e3d2d4]"
-            accent="#cfb5b9"
-          />
-          <MobileMiniTile
-            delay={340}
-            art="repeat"
-            title={f.again.title}
-            body={f.again.short}
-            onClick={open('again')}
-            tone="bg-[#cce4eb]"
-            accent="#acd0dc"
-          />
-          <MobileMiniTile
-            delay={380}
-            art="folder"
-            title={f.drafts.title}
-            body={f.drafts.short}
-            onClick={open('drafts')}
-            tone="bg-[#d5e6d4]"
-            accent="#bad4b9"
-          />
-          <MobileSecurityTile
-            delay={420}
-            title={f.secure.title}
-            body={f.secure.body}
-            onClick={open('security')}
-          />
+          {mobileTiles.map((tile) => (
+            <MobileMiniTile
+              key={tile.action}
+              delay={tile.delay}
+              art={tile.art}
+              title={tile.title}
+              body={tile.body}
+              onClick={open(tile.action)}
+              tone={tile.tone}
+              bgColor={tile.bgColor}
+              accent={tile.accent}
+            />
+          ))}
+          <MobileSecurityTile delay={420} title={f.secure.title} body={f.secure.body} onClick={open('security')} />
           <HomeTile delay={460} className="col-span-2">
             <HelpCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
@@ -91,6 +70,16 @@ export function HomeServiceGrid({
       </>
     );
   }
+
+  const desktopMiniTiles = [
+    { delay: 320, art: 'certificate' as const, action: 'certificates' as const, title: f.certs.title, body: f.certs.body, tone: 'bg-[#cecfeb]', bgColor: HOME_COLORS.bentoCertificates, accent: '#b0b1dc' },
+    { delay: 360, art: 'edit' as const, action: 'corrections' as const, title: f.corrections.title, body: f.corrections.body, tone: 'bg-[#e3d2d4]', bgColor: HOME_COLORS.bentoCorrections, accent: '#cfb5b9' },
+  ];
+  const desktopWideTiles = [
+    { delay: 400, art: 'repeat' as const, action: 'again' as const, title: f.again.title, body: f.again.body, tone: 'bg-[#e3ddd4]', bgColor: HOME_COLORS.bentoPayAgainDesktop, accent: '#cfc6b9' },
+    { delay: 440, art: 'folder' as const, action: 'drafts' as const, title: f.drafts.title, body: f.drafts.body, tone: 'bg-[#d5e6d4]', bgColor: HOME_COLORS.bentoDrafts, accent: '#bad4b9' },
+    { delay: 480, art: 'shield' as const, action: 'security' as const, title: f.secure.title, body: f.secure.body, tone: 'bg-[#cad8ef]', bgColor: HOME_COLORS.bentoSecurity, accent: '#a5bce1' },
+  ];
 
   return (
     <section className="home2-v2-type mt-12" aria-labelledby="features-title">
@@ -142,51 +131,32 @@ export function HomeServiceGrid({
         <HomeTile delay={280} className="col-span-3 row-span-2">
           <PaymentHistoryCard c={c} variant="desktop" onAction={onAction} />
         </HomeTile>
-        <DesktopMiniTile
-          delay={320}
-          art="certificate"
-          title={f.certs.title}
-          body={f.certs.body}
-          onClick={open('certificates')}
-          tone="bg-[#cecfeb]"
-          accent="#b0b1dc"
-        />
-        <DesktopMiniTile
-          delay={360}
-          art="edit"
-          title={f.corrections.title}
-          body={f.corrections.body}
-          onClick={open('corrections')}
-          tone="bg-[#e3d2d4]"
-          accent="#cfb5b9"
-        />
-        <DesktopWideTile
-          delay={400}
-          art="repeat"
-          title={f.again.title}
-          body={f.again.body}
-          onClick={open('again')}
-          tone="bg-[#e3ddd4]"
-          accent="#cfc6b9"
-        />
-        <DesktopWideTile
-          delay={440}
-          art="folder"
-          title={f.drafts.title}
-          body={f.drafts.body}
-          onClick={open('drafts')}
-          tone="bg-[#d5e6d4]"
-          accent="#bad4b9"
-        />
-        <DesktopWideTile
-          delay={480}
-          art="shield"
-          title={f.secure.title}
-          body={f.secure.body}
-          onClick={open('security')}
-          tone="bg-[#cad8ef]"
-          accent="#a5bce1"
-        />
+        {desktopMiniTiles.map((tile) => (
+          <DesktopMiniTile
+            key={tile.action}
+            delay={tile.delay}
+            art={tile.art}
+            title={tile.title}
+            body={tile.body}
+            onClick={open(tile.action)}
+            tone={tile.tone}
+            bgColor={tile.bgColor}
+            accent={tile.accent}
+          />
+        ))}
+        {desktopWideTiles.map((tile) => (
+          <DesktopWideTile
+            key={tile.action}
+            delay={tile.delay}
+            art={tile.art}
+            title={tile.title}
+            body={tile.body}
+            onClick={open(tile.action)}
+            tone={tile.tone}
+            bgColor={tile.bgColor}
+            accent={tile.accent}
+          />
+        ))}
       </div>
     </section>
   );

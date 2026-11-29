@@ -57,26 +57,18 @@ export function HomeDesktopLayout({
 
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
 
-      {/* V1 desktop floating bottom-right Help control using architecture-approved AppButton */}
-      <aside aria-label="Quick Help" className="fixed bottom-6 right-6 z-30 hidden md:block">
+      <aside aria-label={c.nav.help} className="home2-v2-type fixed right-6 bottom-6 z-30">
         <AppButton
+          actionType="secondary"
+          palette="home"
+          surface="outlined"
+          geometry="pill"
           data-testid="home2-floating-help"
-          startIcon={<MessageCircle style={{ width: 18, height: 18 }} aria-hidden="true" />}
+          className="home2-press"
+          startIcon={<MessageCircle className="size-[18px]" aria-hidden="true" />}
           onClick={() => onAction('help')}
-          aria-label={c.nav.help}
           sx={{
-            backgroundColor: '#ffffff',
-            color: '#1c3d70',
-            height: '44px',
-            borderRadius: '9999px',
-            px: '16px',
-            fontSize: '13.5px',
-            fontWeight: 600,
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
-            textTransform: 'none',
-            '&:hover': {
-              backgroundColor: '#f8fafc',
-            },
+            fontFamily: 'inherit',
           }}
         >
           {c.nav.help}

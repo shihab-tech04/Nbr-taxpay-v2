@@ -1,185 +1,182 @@
-import React, { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, MessageCircle, PhoneCall, Send } from 'lucide-react';
+import React, { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { BookOpen, Send, X } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../../design-system/buttons';
 import { AppTextField } from '../../../../design-system/forms';
-import type { HomeCopy } from '../../model/home.types';
-import { matchHelpAnswer } from '../../model/routeContract';
-import { HomeDialogShell } from './HomeDialogShell';
+import { matchHelpAnswerFromGuides, useHelpChatBehavior } from '../../hooks/useHelpChatBehavior';
+import type { HomeCopy, HomeLang } from '../../model/home.types';
 
-interface ChatMessage {
-  id: number;
+interface HelpMessage {
   from: 'user' | 'assistant';
-  text: string;
+  value: string;
 }
 
 export function HelpChatDialog({
   open,
   onClose,
   c,
+  language = 'en',
   onNavigate,
-  disablePortal = false,
+  triggerRef,
 }: {
   open: boolean;
   onClose: () => void;
   c: HomeCopy;
+  language?: HomeLang;
   onNavigate: (path: string) => void;
-  disablePortal?: boolean;
+  triggerRef?: RefObject<HTMLElement | null>;
 }) {
-  const [question, setQuestion] = useState('');
-  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const logRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const bn = language === 'bn';
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<HelpMessage[]>([]);
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const lastRef = useRef<HTMLDivElement | null>(null);
 
-  const selectedTopic = c.dialogs.helpTopics.find((topic) => topic.id === selectedTopicId);
+  const { mobile, guideEntries, guideLoadError, panelRef } = useHelpChatBehavior({ open, onClose, triggerRef });
+  const selectedGuide = guideEntries.find((entry) => entry.id === selectedTopic);
 
   useEffect(() => {
-    const el = logRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages.length, selectedTopicId]);
+    lastRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages.length, selectedTopic, open]);
+
+  if (!open) return null;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = question.trim();
+    const trimmed = input.trim();
     if (!trimmed) return;
-    const answer = matchHelpAnswer(trimmed, c.dialogs.helpTopics, c.dialogs.helpFallbackAnswer);
-    setMessages((prev) => [
-      ...prev,
-      { id: prev.length + 1, from: 'user', text: trimmed },
-      { id: prev.length + 2, from: 'assistant', text: answer },
-    ]);
-    setQuestion('');
-    inputRef.current?.focus();
-  };
-
-  const handleSelectTopic = (topicId: string) => {
-    setSelectedTopicId(topicId);
-    setQuestion('');
+    const answer = matchHelpAnswerFromGuides(trimmed, guideEntries, { mobile, bn });
+    setMessages((prev) => [...prev, { from: 'user', value: trimmed }, { from: 'assistant', value: answer }]);
+    setInput('');
   };
 
   return (
-    <HomeDialogShell
-      open={open}
-      onClose={onClose}
-      disablePortal={disablePortal}
-      titleId="home2-help-dialog-title"
-      title={
-        <>
-          <MessageCircle className="size-5 text-[#1c3d70]" aria-hidden="true" />
-          <span>{c.dialogs.helpTitle}</span>
-        </>
-      }
-      closeLabel={c.dialogs.close}
+    <aside
+      data-testid="public-help-widget"
+      className="public-help-widget home2-v2-type"
+      aria-label={bn ? 'সহজকর সহায়তা' : 'Sohojkor help'}
     >
-      <p className="mb-3 text-[13px] font-medium text-[#5d697e]">{c.dialogs.helpSubtitle}</p>
-
-      <div
-        ref={logRef}
-        role="log"
-        aria-live="polite"
-        className="max-h-56 space-y-2.5 overflow-y-auto rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-3.5"
+      <div className="public-help-backdrop" aria-hidden="true" onClick={onClose} />
+      <section
+        ref={panelRef}
+        tabIndex={-1}
+        id="public-help-panel"
+        className="public-help-panel"
+        role="dialog"
+        aria-modal={mobile}
+        aria-labelledby="public-help-title"
       >
-        <p className="rounded-lg bg-white px-3 py-2 text-[13px] text-[#0f1d34] ring-1 ring-[#dfe5ee]">
-          {c.dialogs.helpOpening}
-        </p>
-
-        {selectedTopic && (
-          <div
-            data-testid="guide-topic-answer"
-            className="rounded-lg bg-[#e6edf8] px-3 py-2.5 text-[13px] text-[#0f1d34]"
-          >
-            <strong className="block text-[12px] font-bold text-[#1c3d70]">
-              {selectedTopic.title}
-            </strong>
-            <p className="mt-0.5 leading-relaxed">{selectedTopic.answer}</p>
+        <header>
+          <div>
+            <h2 id="public-help-title">{c.dialogs.helpTitle}</h2>
+            <p>{c.dialogs.helpSubtitle}</p>
           </div>
-        )}
-
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <p
-              className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] ${
-                msg.from === 'user'
-                  ? 'bg-[#2f55a4] text-white'
-                  : 'bg-white text-[#0f1d34] ring-1 ring-[#dfe5ee]'
-              }`}
-            >
-              {msg.text}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {c.dialogs.helpTopics.map((topic) => (
-          <AppButton
-            key={topic.id}
-            actionType="secondary"
+          <AppIconButton
             palette="home"
-            surface={selectedTopicId === topic.id ? 'soft' : 'outlined'}
-            size="small"
-            onClick={() => handleSelectTopic(topic.id)}
+            onClick={onClose}
+            aria-label={bn ? 'চ্যাট বন্ধ করুন' : 'Close chat'}
+            sx={{
+              width: mobile ? 44 : 36,
+              height: mobile ? 44 : 36,
+              borderRadius: mobile ? '10px' : '0.45rem',
+              border: mobile ? '1px solid #dfe5ee' : 'none',
+              bgcolor: mobile ? '#ffffff' : 'transparent',
+              color: '#0f1d34',
+            }}
           >
-            {topic.title}
-          </AppButton>
-        ))}
-      </div>
+            <X size={18} aria-hidden="true" />
+          </AppIconButton>
+        </header>
 
-      <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2" noValidate>
-        <AppTextField
-          inputRef={inputRef}
-          publicCapability="public_help_question"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder={c.dialogs.helpQuestionPlaceholder}
-          aria-label={c.dialogs.helpQuestionPlaceholder}
-          slotProps={{
-            htmlInput: {
-              maxLength: 250,
-            },
-          }}
-        />
-        <AppIconButton
-          type="submit"
-          palette="home"
-          surface="submit"
-          publicCapability="public_help_question"
-          aria-label={c.dialogs.helpSendLabel}
-          disabled={!question.trim()}
-        >
-          <Send className="size-4" aria-hidden="true" />
-        </AppIconButton>
-      </form>
+        <div className="public-help-messages" role="log" aria-live="polite">
+          <p className="public-help-opening">
+            {bn ? 'কী জানতে চান? নিচের কোনো বিষয় বেছে নিন।' : 'How can we help? Choose a topic or type a question.'}
+          </p>
+          {messages.map((m, i) => (
+            <p className={`public-help-message public-help-message--${m.from}`} key={i}>
+              {m.value}
+            </p>
+          ))}
+          {selectedGuide && (
+            <p className="public-help-message public-help-message--assistant" data-testid="guide-topic-answer">
+              {selectedGuide.faqs[0]?.a[bn ? 1 : 0] || selectedGuide.description[bn ? 1 : 0]}
+            </p>
+          )}
+          <div ref={lastRef} />
+        </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#dfe5ee] pt-3">
+        <div className="public-help-topics">
+          {guideEntries.length === 0 && (
+            <p role="status" className="text-[12px] text-[#5d697e]">
+              {guideLoadError
+                ? bn ? 'বিষয়গুলো লোড করা যায়নি। ব্যবহার নির্দেশিকা খুলুন।' : 'Topics unavailable. Open the user guide.'
+                : bn ? 'সহায়তার বিষয় লোড হচ্ছে…' : 'Loading help topics…'}
+            </p>
+          )}
+          {guideEntries.slice(0, 3).map((g) => (
+            <AppButton
+              key={g.id}
+              actionType="secondary"
+              palette="home"
+              surface={selectedTopic === g.id ? 'soft' : 'outlined'}
+              geometry="pill"
+              size="small"
+              onClick={() => { setSelectedTopic(g.id); setInput(''); }}
+              sx={{ minHeight: 'auto', px: '9px', py: '6px', fontSize: mobile ? '14px' : '11.2px', fontWeight: 500, borderColor: '#dfe5ee', color: '#1c3d70', lineHeight: 1.35 }}
+            >
+              {bn ? g.bn : g.en}
+            </AppButton>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="public-help-form" noValidate>
+          <label className="sr-only" htmlFor="taxpay-help-message">
+            {bn ? 'আপনার প্রশ্ন' : 'Your question'}
+          </label>
+          <AppTextField
+            id="taxpay-help-message"
+            publicCapability="public_help_question"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={bn ? 'প্রশ্ন লিখুন' : 'Ask a question'}
+            slotProps={{ htmlInput: { maxLength: 250, 'aria-label': bn ? 'প্রশ্ন লিখুন' : 'Ask a question' } }}
+            sx={{
+              flex: 1,
+              '& .MuiOutlinedInput-root': { borderRadius: 0, backgroundColor: 'transparent', '& .MuiOutlinedInput-notchedOutline': { border: 'none' } },
+              '& .MuiOutlinedInput-input': { padding: '11px', fontSize: mobile ? '14px' : '12.8px', color: '#0f1d34' },
+            }}
+          />
+          <AppIconButton
+            type="submit"
+            palette="home"
+            surface="tinted"
+            publicCapability="public_help_question"
+            disabled={!input.trim() || (guideEntries.length === 0 && !guideLoadError)}
+            aria-label={bn ? 'পাঠান' : 'Send'}
+            sx={{ width: 44, borderRadius: 0, color: '#2f55a4', '&.Mui-disabled': { opacity: 0.35, color: '#2f55a4' } }}
+          >
+            <Send size={17} aria-hidden="true" />
+          </AppIconButton>
+        </form>
+
         <AppButton
           actionType="secondary"
           palette="home"
           surface="ghost"
           size="small"
-          startIcon={<BookOpen className="size-4" aria-hidden="true" />}
+          className="public-help-more"
+          startIcon={<BookOpen size={15} aria-hidden="true" />}
           onClick={() => {
             onClose();
-            onNavigate(
-              selectedTopicId
-                ? `/support?contract=user_guide&category=${encodeURIComponent(selectedTopicId)}`
-                : '/support?contract=user_guide'
-            );
+            onNavigate(selectedTopic ? `/support?contract=user_guide&category=${encodeURIComponent(selectedTopic)}` : '/support?contract=user_guide');
           }}
+          sx={{ justifyContent: 'flex-start', minHeight: 'auto', mx: 2, mb: 0.5, px: 0, py: 0.25, fontSize: mobile ? '14px' : '12.2px', fontWeight: 700, color: '#1c3d70' }}
         >
-          {c.dialogs.helpOpenGuide}
+          {bn ? 'ব্যবহার নির্দেশিকা' : 'Open user guide'}
         </AppButton>
-        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1c3d70]">
-          <PhoneCall className="size-3.5" aria-hidden="true" />
-          {c.dialogs.helplineLabel}
-        </span>
-      </div>
-      <p className="mt-2 text-[11.5px] text-[#5d697e]">{c.dialogs.helpDisclaimer}</p>
-    </HomeDialogShell>
+        <p className="public-help-limit">
+          {bn ? 'স্বয়ংক্রিয় আইন বা কর হিসাব নয়।' : 'Not tax advice or a calculation service.'}
+        </p>
+      </section>
+    </aside>
   );
 }

@@ -19,9 +19,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
         ? isBn ? 'ব্যবহার নির্দেশিকা · রসিদ ও চালান যাচাইকরণ' : 'User Guide · Receipts & Challan Verification'
         : queryCategory === 'security'
           ? isBn ? 'ব্যবহার নির্দেশিকা · নিরাপত্তা ও সরকারি পোর্টাল নির্দেশনা' : 'User Guide · Security & Official Portal Safeguards'
-          : queryCategory === 'travel-gift'
+          : queryCategory === 'travel' || queryCategory === 'travel-gift'
             ? isBn ? 'ব্যবহার নির্দেশিকা · ভ্রমণ কর ও দানকর' : 'User Guide · Travel Tax & Gift Tax'
-            : isBn ? 'সোহজকর ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guide';
+            : queryCategory === 'payments'
+              ? isBn ? 'ব্যবহার নির্দেশিকা · আয়কর পরিশোধ' : 'User Guide · Income Tax Payments'
+              : queryCategory === 'status'
+                ? isBn ? 'ব্যবহার নির্দেশিকা · পেমেন্টের অবস্থা ও রসিদ' : 'User Guide · Payment Status & Receipts'
+                : isBn ? 'সোহজকর ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guide';
 
     const body =
       queryCategory === 'records'
@@ -32,7 +36,7 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
           ? isBn
             ? 'কোনো ব্যক্তিগত তথ্য, পাসওয়ার্ড বা ওটিপি কখনোই তৃতীয় পক্ষের সাথে শেয়ার করবেন না এবং সর্বদা সরকারি .gov.bd ডোমেইন যাচাই করুন।'
             : 'Never share personal credentials or OTPs. Official tax payments are verified only through authenticated NBR citizen channels.'
-          : queryCategory === 'travel-gift'
+          : queryCategory === 'travel' || queryCategory === 'travel-gift'
             ? isBn
               ? 'ভ্রমণ কর (পাসপোর্ট, পোর্ট ও গন্তব্য) এবং দানকর (দাতা ও গ্রহীতার সম্পর্ক) সংক্রান্ত ধাপে ধাপে নির্দেশনা নিচে দেখুন।'
               : 'Follow step-by-step guidance below for Travel Tax passenger/port rules and Gift Tax donor/donee filing.'

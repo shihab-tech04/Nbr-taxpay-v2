@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
+import { HOME_COLORS } from '../model/home.colors';
 import { HomeTile } from './HomeBrand';
 import { LineArt, type LineArtName } from './LineArt';
 
@@ -14,6 +15,7 @@ export interface ServiceTileProps {
   body: string;
   onClick: () => void;
   tone: string;
+  bgColor: string;
   accent: string;
   delay: number;
 }
@@ -24,6 +26,7 @@ export function DesktopMiniTile({
   body,
   onClick,
   tone,
+  bgColor,
   accent,
   delay,
 }: ServiceTileProps) {
@@ -37,6 +40,7 @@ export function DesktopMiniTile({
           width: '100%',
           height: '100%',
           borderRadius: '20px',
+          bgcolor: bgColor,
           p: 2.5,
         }}
       >
@@ -62,6 +66,7 @@ export function DesktopWideTile({
   body,
   onClick,
   tone,
+  bgColor,
   accent,
   delay,
 }: ServiceTileProps) {
@@ -75,6 +80,7 @@ export function DesktopWideTile({
           width: '100%',
           height: '100%',
           borderRadius: '20px',
+          bgcolor: bgColor,
           py: 2.5,
           pr: 2.5,
           pl: 3,
@@ -103,6 +109,7 @@ export function MobileMiniTile({
   body,
   onClick,
   tone,
+  bgColor,
   accent,
   delay,
 }: ServiceTileProps) {
@@ -116,6 +123,7 @@ export function MobileMiniTile({
           width: '100%',
           height: '100%',
           borderRadius: '20px',
+          bgcolor: bgColor,
           p: 2,
         }}
       >
@@ -150,6 +158,7 @@ export function MobileSecurityTile({
           alignItems: 'center',
           width: '100%',
           borderRadius: '20px',
+          bgcolor: HOME_COLORS.bentoSecurity,
           p: 2,
           gap: 1.5,
         }}

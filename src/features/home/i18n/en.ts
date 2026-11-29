@@ -121,52 +121,10 @@ export const en: HomeCopy = {
     },
     helpTitle: 'Sohojkor help',
     helpSubtitle: 'Guide-based answers',
-    helpOpening: 'How can we help? Choose a topic or type a question.',
-    helpQuestionPlaceholder: 'Ask a question',
-    helpSendLabel: 'Send',
-    helpOpenGuide: 'Open user guide',
-    helpDisclaimer: 'Not tax advice or a calculation service.',
-    helpFallbackAnswer:
-      'Ask about payment, receipts or travel tax. Open the user guide for step-by-step instructions.',
-    helpTopics: [
-      {
-        id: 'payments',
-        title: 'Income tax payments',
-        summary: 'How to choose a tax category and preview a challan.',
-        keywords: ['pay', 'payment', 'return', 'advance', 'ait', 'tds', 'tax', 'challan'],
-        answer:
-          'Open All Tax Payments, choose Tax with Return or Other Tax, confirm the assessment year and amount, then review the preview before proceeding.',
-        category: 'payments',
-      },
-      {
-        id: 'records',
-        title: 'Receipts & corrections',
-        summary: 'Checking a reference, sample receipts, and correction requests.',
-        keywords: ['receipt', 'history', 'verify', 'reference', 'correction', 'certificate'],
-        answer:
-          'Use Find a payment record with your challan or transaction reference, or check Payment History and Corrections once signed in.',
-        category: 'records',
-      },
-      {
-        id: 'travel-gift',
-        title: 'Travel & Gift tax',
-        summary: 'Departure travel tax routes and donor/donee gift declarations.',
-        keywords: ['travel', 'passport', 'gift', 'donor', 'donee', 'other'],
-        answer:
-          'Choose Other Tax from the hero banner to calculate Travel Tax by route and travel class or enter Gift Tax donor/donee details.',
-        category: 'travel',
-      },
-    ],
-    helplineLabel: 'NBR National Call Center Helpline: 16555',
     lookupTitle: 'Payment Record Lookup',
     lookupClose: 'Close lookup',
     viewHistory: 'Open Payment History',
     goToLogin: 'Go to Login',
-    unavailableTitle: 'Service Unavailable',
-    certificatesUnavailable:
-      'Dedicated tax certificate downloads (certificates contract) are not yet connected in this cleanroom preview. Payment History lists sample challan previews.',
-    statusUnavailable:
-      'Public payment verification (verify contract) is not connected to an official backend in this cleanroom preview. Use Payment History for sample records.',
   },
   taxYears: ['2025–26', '2024–25', '2023–24', '2022–23'],
 };

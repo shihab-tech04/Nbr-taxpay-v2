@@ -55,15 +55,6 @@ export type BannerCmsConnectionState =
   | 'unavailable'
   | 'ready';
 
-export interface HelpGuideTopic {
-  id: string;
-  title: string;
-  summary: string;
-  keywords: readonly string[];
-  answer: string;
-  category: string;
-}
-
 export interface HomeCopy {
   meta: { title: string };
   nav: { home: string; guide: string; guideShort: string; report: string; help: string };
@@ -156,21 +147,10 @@ export interface HomeCopy {
     };
     helpTitle: string;
     helpSubtitle: string;
-    helpOpening: string;
-    helpQuestionPlaceholder: string;
-    helpSendLabel: string;
-    helpOpenGuide: string;
-    helpDisclaimer: string;
-    helpFallbackAnswer: string;
-    helpTopics: readonly HelpGuideTopic[];
-    helplineLabel: string;
     lookupTitle: string;
     lookupClose: string;
     viewHistory: string;
     goToLogin: string;
-    unavailableTitle: string;
-    certificatesUnavailable: string;
-    statusUnavailable: string;
   };
   taxYears: readonly [string, string, string, string];
 }

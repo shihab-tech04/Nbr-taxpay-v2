@@ -1,34 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, type RefObject } from 'react';
 import { ReceiptModal } from '../../../components/ReceiptModal';
 import type { PaymentTransaction } from '../../../types/tax';
 import type { LookupOutcome } from '../hooks/useHomeNavigation';
-import type { HomeCopy } from '../model/home.types';
+import type { HomeCopy, HomeLang } from '../model/home.types';
 import { HelpChatDialog } from './dialogs/HelpChatDialog';
 import { OtherTaxDialog } from './dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './dialogs/RecordLookupDialog';
-import { UnavailableServiceDialog } from './dialogs/UnavailableServiceDialog';
+import { VerifyRecordDialog } from './dialogs/VerifyRecordDialog';
 
 export function HomeDialogs({
   c,
+  language,
   otherTaxOpen,
   onCloseOtherTax,
   helpOpen,
   onCloseHelp,
+  helpTriggerRef,
+  verifyOpen,
+  onCloseVerify,
   lookupOutcome,
   onCloseLookup,
-  unavailableKind,
-  onCloseUnavailable,
   onNavigate,
 }: {
   c: HomeCopy;
+  language: HomeLang;
   otherTaxOpen: boolean;
   onCloseOtherTax: () => void;
   helpOpen: boolean;
   onCloseHelp: () => void;
+  helpTriggerRef?: RefObject<HTMLElement | null>;
+  verifyOpen: boolean;
+  onCloseVerify: () => void;
   lookupOutcome: LookupOutcome | null;
   onCloseLookup: () => void;
-  unavailableKind: 'certificates' | 'status' | null;
-  onCloseUnavailable: () => void;
   onNavigate: (path: string) => void;
 }) {
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentTransaction | null>(null);
@@ -42,7 +46,22 @@ export function HomeDialogs({
         onNavigate={onNavigate}
       />
 
-      <HelpChatDialog open={helpOpen} onClose={onCloseHelp} c={c} onNavigate={onNavigate} />
+      <HelpChatDialog
+        open={helpOpen}
+        onClose={onCloseHelp}
+        c={c}
+        language={language}
+        onNavigate={onNavigate}
+        triggerRef={helpTriggerRef}
+      />
+
+      <VerifyRecordDialog
+        open={verifyOpen}
+        onClose={onCloseVerify}
+        c={c}
+        language={language}
+        onNavigate={onNavigate}
+      />
 
       <RecordLookupDialog
         lookupOutcome={lookupOutcome}
@@ -50,13 +69,6 @@ export function HomeDialogs({
         c={c}
         onNavigate={onNavigate}
         onSelectReceipt={setSelectedReceipt}
-      />
-
-      <UnavailableServiceDialog
-        unavailableKind={unavailableKind}
-        onClose={onCloseUnavailable}
-        c={c}
-        onNavigate={onNavigate}
       />
 
       <ReceiptModal

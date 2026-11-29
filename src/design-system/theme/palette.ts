@@ -14,6 +14,8 @@ export interface ThemeColorTokens {
     accentText: string;
     accentBorder: string;
     accentBgHover: string;
+    floatingBorder: string;
+    floatingShadow: string;
     softBg: string;
     softHoverBg: string;
     ghostText: string;
@@ -101,6 +103,8 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
       accentText: '#1C3D70',
       accentBorder: '#CAD8EF',
       accentBgHover: '#F4F7FC',
+      floatingBorder: '#DFE5EE',
+      floatingShadow: '0 10px 28px -12px rgba(15, 29, 52, 0.35)',
       softBg: '#E6EDF8',
       softHoverBg: '#CAD8EF',
       ghostText: '#3E4B62',

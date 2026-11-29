@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
+import { HOME_COLORS } from '../model/home.colors';
 import { LineArt } from './LineArt';
 
 const surface = 'rounded-[20px] ring-1 ring-black/[0.05]';
@@ -28,6 +29,7 @@ export function AllTaxPaymentsCard({
           display: 'block',
           width: '100%',
           borderRadius: '20px',
+          bgcolor: HOME_COLORS.bentoAllTax,
           p: 2.5,
           textAlign: 'left',
         }}
@@ -75,6 +77,7 @@ export function AllTaxPaymentsCard({
         width: '100%',
         height: '100%',
         borderRadius: '20px',
+        bgcolor: HOME_COLORS.bentoAllTax,
         p: 3.5,
       }}
     >

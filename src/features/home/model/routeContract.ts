@@ -1,4 +1,4 @@
-import type { HelpGuideTopic, HomeAction } from './home.types';
+import type { HomeAction } from './home.types';
 
 export type OriginalContractKey =
   | 'home-2'
@@ -14,8 +14,7 @@ export type OriginalContractKey =
 
 export type HomeRouteTarget =
   | { kind: 'navigate'; path: string; contract: OriginalContractKey; scrollTop?: boolean }
-  | { kind: 'dialog'; dialog: 'other' | 'help' }
-  | { kind: 'unavailable'; unavailableKind: 'certificates' | 'status'; contract: OriginalContractKey }
+  | { kind: 'dialog'; dialog: 'other' | 'help' | 'verify'; contract?: OriginalContractKey }
   | { kind: 'external'; url: string };
 
 export const NBR_PUBLICATIONS_URL = 'https://nbr.gov.bd/';
@@ -34,7 +33,7 @@ export function resolveHomeActionTarget(
     case 'login':
       return signedIn
         ? { kind: 'navigate', path: '/dashboard', contract: 'taxpayer_home' }
-        : { kind: 'navigate', path: '/login', contract: 'taxpayer_login' };
+        : { kind: 'navigate', path: '/login?returnTo=/dashboard', contract: 'taxpayer_login' };
     case 'guide':
       return { kind: 'navigate', path: '/support?contract=user_guide', contract: 'user_guide' };
     case 'receipts':
@@ -58,58 +57,17 @@ export function resolveHomeActionTarget(
       return { kind: 'navigate', path: '/history', contract: 'history' };
     case 'drafts':
       return signedIn
-        ? { kind: 'navigate', path: '/drafts', contract: 'taxpayer_home' }
-        : { kind: 'navigate', path: '/login', contract: 'taxpayer_login' };
+        ? { kind: 'navigate', path: '/dashboard', contract: 'taxpayer_home' }
+        : { kind: 'navigate', path: '/login?returnTo=/dashboard', contract: 'taxpayer_login' };
     case 'corrections':
       return { kind: 'navigate', path: '/corrections', contract: 'corrections' };
     case 'certificates':
-      return {
-        kind: 'unavailable',
-        unavailableKind: 'certificates',
-        contract: signedIn ? 'certificates' : 'verify',
-      };
+      return signedIn
+        ? { kind: 'navigate', path: '/certificates', contract: 'certificates' }
+        : { kind: 'dialog', dialog: 'verify', contract: 'verify' };
     case 'status':
-      return {
-        kind: 'unavailable',
-        unavailableKind: 'status',
-        contract: 'verify',
-      };
+      return { kind: 'dialog', dialog: 'verify', contract: 'verify' };
     case 'nbr':
       return { kind: 'external', url: NBR_PUBLICATIONS_URL };
   }
-}
-
-export function matchHelpAnswer(
-  query: string,
-  topics: readonly HelpGuideTopic[],
-  fallbackAnswer: string
-): string {
-  const normalized = query
-    .toLocaleLowerCase()
-    .replace(/[?!।.,]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (normalized.length < 2) return fallbackAnswer;
-
-  let bestTopic: HelpGuideTopic | undefined;
-  let bestScore = 0;
-
-  for (const topic of topics) {
-    let score = 0;
-    for (const kw of topic.keywords) {
-      const needle = kw.toLocaleLowerCase();
-      if (normalized.includes(needle)) {
-        score += needle.length * needle.length;
-      }
-    }
-    if (normalized.length >= 4 && topic.title.toLocaleLowerCase().includes(normalized)) {
-      score += normalized.length * normalized.length;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestTopic = topic;
-    }
-  }
-
-  return bestTopic?.answer ?? fallbackAnswer;
 }
