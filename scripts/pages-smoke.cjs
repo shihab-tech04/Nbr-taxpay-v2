@@ -50,7 +50,10 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     assert.equal(await page.getByText('PRIVATE_SENTINEL', { exact: false }).count(), 0);
     await assertNoMobileNavbarOverflow(page, 'home');
 
-    await page.locator('main').getByRole('button').first().click();
+    const heroPrimaryBtn = page.getByTestId('home2-pay');
+    await heroPrimaryBtn.waitFor({ state: 'visible' });
+    assert.equal((await heroPrimaryBtn.innerText()).trim(), 'Pay Income Tax');
+    await heroPrimaryBtn.click();
     await page.waitForURL('**/#/all-taxes');
     await page.locator('main h1').first().waitFor({ state: 'visible' });
     await page.reload({ waitUntil: 'networkidle' });

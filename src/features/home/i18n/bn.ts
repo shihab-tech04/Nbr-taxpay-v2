@@ -22,7 +22,8 @@ export const bn: HomeCopy = {
   langSwitchLabel: 'Switch to English',
   carousel: {
     regionLabel: 'কর পরিশোধের সেবা ব্যানার',
-    regionDescription: 'ছবি ও রং পরিবর্তন করতে সোয়াইপ করুন বা তীরচিহ্ন ব্যবহার করুন।',
+    regionDescription:
+      'ছবি ও রং পরিবর্তন করতে সোয়াইপ করুন বা তীরচিহ্ন ব্যবহার করুন। আয়কর পরিশোধ করুন ও অন্যান্য করের বোতাম প্রতিটি স্লাইডে অপরিবর্তিত থাকবে।',
     controlsLabel: 'ব্যানার পরিবর্তন করুন',
     prev: 'আগের স্লাইড',
     next: 'পরের স্লাইড',

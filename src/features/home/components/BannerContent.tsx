@@ -1,6 +1,7 @@
 import React from 'react';
 import { ReceiptText, WalletCards } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { normalizeIntroHeroAction } from '../model/home.slides';
 import type { BannerLoadStatus, BannerSlide, HomeCopy, HomeLang } from '../model/home.types';
 
 export function BannerContent({
@@ -28,7 +29,10 @@ export function BannerContent({
   const mobileHeading = bn ? fixedSlide.mobileHeadingBn : fixedSlide.mobileHeadingEn;
   const description = bn ? fixedSlide.descriptionBn : fixedSlide.descriptionEn;
   const mobileDescription = bn ? fixedSlide.mobileDescriptionBn : fixedSlide.mobileDescriptionEn;
-  const primaryAction = bn ? fixedSlide.actionBn : fixedSlide.actionEn;
+  const primaryAction = normalizeIntroHeroAction(
+    hasSlides ? (bn ? fixedSlide.actionBn : fixedSlide.actionEn) : undefined,
+    bn
+  );
 
   return (
     <div className="home2-slider2__copy" data-testid="home2-hero-copy">
@@ -66,7 +70,7 @@ export function BannerContent({
             onClick={onPayTax}
             startIcon={<WalletCards size={18} aria-hidden="true" />}
           >
-            {hasSlides ? primaryAction : c.payTax}
+            {primaryAction}
           </AppButton>
           <AppButton
             actionType="secondary"

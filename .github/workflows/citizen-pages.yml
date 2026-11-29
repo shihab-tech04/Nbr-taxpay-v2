@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      baseline_ref:
+        description: 'Authoritative pre-release commit SHA or ref to back up (required when triggered manually)'
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -21,21 +26,48 @@ jobs:
       - name: Backup and restore pre-release Main
         id: recovery
         env:
+          EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          INPUT_BASELINE_REF: ${{ inputs.baseline_ref }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           zero_sha="0000000000000000000000000000000000000000"
+          current_head=$(git -C "$GITHUB_WORKSPACE" rev-parse --verify HEAD^{commit})
           baseline_ref=""
-          if [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$zero_sha" ] && git -C "$GITHUB_WORKSPACE" rev-parse --verify "${EVENT_BEFORE}^{commit}" >/dev/null 2>&1; then
-            baseline_ref="$EVENT_BEFORE"
-          elif [ -n "$PR_BASE_SHA" ] && [ "$PR_BASE_SHA" != "$zero_sha" ] && git -C "$GITHUB_WORKSPACE" rev-parse --verify "${PR_BASE_SHA}^{commit}" >/dev/null 2>&1; then
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "$PR_BASE_SHA" ] || [ "$PR_BASE_SHA" = "$zero_sha" ]; then
+              echo "::error::Missing pull_request.base.sha for authoritative recovery baseline."
+              exit 1
+            fi
             baseline_ref="$PR_BASE_SHA"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$zero_sha" ]; then
+              baseline_ref="$EVENT_BEFORE"
+            elif [ "$REF_NAME" != "main" ] && git -C "$GITHUB_WORKSPACE" rev-parse --verify "HEAD^1^{commit}" >/dev/null 2>&1; then
+              baseline_ref="HEAD^1"
+            else
+              echo "::error::Push event lacks an authoritative pre-release baseline commit (event.before=$EVENT_BEFORE)."
+              exit 1
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_BASELINE_REF" ]; then
+              baseline_ref="$INPUT_BASELINE_REF"
+            else
+              echo "::error::Manual workflow_dispatch recovery requires explicit inputs.baseline_ref instead of guessing HEAD^1."
+              exit 1
+            fi
           else
-            baseline_ref="HEAD^1"
+            echo "::error::Unsupported workflow event '$EVENT_NAME' for recovery baseline resolution."
+            exit 1
           fi
           baseline=$(git -C "$GITHUB_WORKSPACE" rev-parse --verify "${baseline_ref}^{commit}")
-          test "$baseline" != "$GITHUB_SHA"
+          test "$baseline" != "$current_head"
+          if ! git -C "$GITHUB_WORKSPACE" merge-base --is-ancestor "$baseline" "$current_head"; then
+            echo "::error::Resolved baseline '$baseline' is not an ancestor of '$current_head'; refusing non-linear recovery baseline."
+            exit 1
+          fi
           short_sha=$(git -C "$GITHUB_WORKSPACE" rev-parse --short=7 "$baseline")
           echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
           echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
@@ -79,6 +111,8 @@ jobs:
             TZ="$tz" bun run test
           done
       - name: Build Pages assets
+        env:
+          NODE_ENV: production
         run: |
           set -euo pipefail
           bun run build --base=/Nbr-taxpay-v2/

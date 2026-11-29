@@ -1728,28 +1728,60 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await helpDialog.waitFor({ state: 'hidden' });
     assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
 
-    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + HelpCard 40px height + Home1/Home3 exclusion
+    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + R07 hero CTA readability/no-clipping + HelpCard 40px height + Home1/Home3 exclusion
     for (const width of [959, 430, 390, 320]) {
       await page.setViewportSize({ width, height: 760 });
       await page.waitForTimeout(80);
-      const mobileMetrics = await page.evaluate(() => ({
-        guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
-        chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
-        overflow: document.documentElement.scrollWidth - window.innerWidth,
-        bodyText: document.body.innerText,
-      }));
+      const mobileMetrics = await page.evaluate(() => {
+        const payEl = document.querySelector('[data-testid="home2-pay"]');
+        const otherEl = document.querySelector('[data-testid="home2-other"]');
+        return {
+          guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
+          chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          payText: payEl?.textContent?.trim() || '',
+          otherText: otherEl?.textContent?.trim() || '',
+          payOverflow: payEl ? payEl.scrollWidth - payEl.clientWidth > 2 : true,
+          otherOverflow: otherEl ? otherEl.scrollWidth - otherEl.clientWidth > 2 : true,
+          bodyText: document.body.innerText,
+        };
+      });
       assert.equal(mobileMetrics.guideH, 40, `Expected 40px HelpCard guide button at ${width}px`);
       assert.equal(mobileMetrics.chatH, 40, `Expected 40px HelpCard chat button at ${width}px`);
       assert.equal(mobileMetrics.overflow, 0, `Unexpected horizontal overflow at ${width}px`);
+      assert.equal(mobileMetrics.payText, 'Pay Income Tax', `Expected R07 EN hero CTA at ${width}px`);
+      assert.equal(mobileMetrics.otherText, 'Other Tax', `Expected Other Tax preserved at ${width}px`);
+      assert.equal(mobileMetrics.payOverflow, false, `Pay Income Tax CTA clipped/overflowed at ${width}px`);
+      assert.equal(mobileMetrics.otherOverflow, false, `Other Tax CTA clipped/overflowed at ${width}px`);
       assert.equal(/Home 3|Original Home|মূল পাতা/.test(mobileMetrics.bodyText), false);
     }
     await page.getByTestId('home-mobile-lang-switch').click();
     await page.waitForTimeout(80);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+    const bnHeroMetrics = await page.evaluate(() => {
+      const payEl = document.querySelector('[data-testid="home2-pay"]');
+      const otherEl = document.querySelector('[data-testid="home2-other"]');
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        payText: payEl?.textContent?.trim() || '',
+        otherText: otherEl?.textContent?.trim() || '',
+        payOverflow: payEl ? payEl.scrollWidth - payEl.clientWidth > 2 : true,
+      };
+    });
+    assert.equal(bnHeroMetrics.overflow, 0);
+    assert.equal(bnHeroMetrics.payText, 'আয়কর পরিশোধ করুন');
+    assert.equal(bnHeroMetrics.otherText, 'অন্যান্য কর');
+    assert.equal(bnHeroMetrics.payOverflow, false);
     await page.getByTestId('home-mobile-lang-switch').click();
 
-    // Signed-in Tax Certificates -> /certificates; then sign out -> test VerifyRecordDialog reset & returnTo
+    // R07 hero CTA navigates cleanly to All Tax Payments chooser (/all-taxes)
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-pay').click();
+    await page.waitForURL('**/all-taxes');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+
+    // Signed-in Tax Certificates -> /certificates; then sign out -> test VerifyRecordDialog reset & returnTo
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /Tax Certificates/i }).click();
     await page.waitForURL('**/certificates');
@@ -1775,7 +1807,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await verifyDialog.locator('#home2-verify-dialog-title').innerText(), /Tax Certificates/);
     assert.equal(await verifyDialog.getByTestId('verify-modal-reference').inputValue(), '');
     assert.equal(await verifyDialog.getByTestId('verify-modal-mobile').inputValue(), '');
-    await verifyDialog.getByRole('button', { name: /Log in/i }).click();
+    await verifyDialog.getByRole('button', { name: /Go to Login/i }).click();
     await page.waitForURL('**/login?returnTo=/certificates');
 
     await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });

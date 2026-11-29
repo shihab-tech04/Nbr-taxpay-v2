@@ -16,7 +16,8 @@ export const en: HomeCopy = {
   langSwitchLabel: 'Switch to Bangla',
   carousel: {
     regionLabel: 'Tax payment service banners',
-    regionDescription: 'Swipe or use the arrow keys to change banner images and colors.',
+    regionDescription:
+      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax and Other Tax remain available on every slide.',
     controlsLabel: 'Banner navigation',
     prev: 'Previous slide',
     next: 'Next slide',

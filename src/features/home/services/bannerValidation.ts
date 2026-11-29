@@ -11,8 +11,8 @@ export interface CmsBannerRow {
   description_bn: string;
   mobile_description_en: string;
   mobile_description_bn: string;
-  action_en: string;
-  action_bn: string;
+  action_en?: string | null;
+  action_bn?: string | null;
   desktop_image_path?: string | null;
   mobile_image_path?: string | null;
   background_color?: string | null;
@@ -40,11 +40,13 @@ const REQUIRED_TEXT_KEYS = [
   'description_bn',
   'mobile_description_en',
   'mobile_description_bn',
-  'action_en',
-  'action_bn',
 ] as const;
 
+const SERVICE_REQUIRED_ACTION_KEYS = ['action_en', 'action_bn'] as const;
+
 const OPTIONAL_NULLABLE_KEYS = [
+  'action_en',
+  'action_bn',
   'desktop_image_path',
   'mobile_image_path',
   'background_color',
@@ -85,6 +87,14 @@ export function parseCmsBannerRows(payload: unknown): CmsBannerRow[] {
       (typeof rawService !== 'string' || !VALID_SERVICE_CODES.has(rawService as BannerPaymentService))
     ) {
       throw new Error(`Invalid CMS banner row at index ${idx}: unrecognized service_code.`);
+    }
+
+    if (rawService !== undefined && rawService !== null) {
+      for (const key of SERVICE_REQUIRED_ACTION_KEYS) {
+        if (!isNonEmptyString(row[key])) {
+          throw new Error(`Invalid CMS banner row at index ${idx}: missing string field "${key}".`);
+        }
+      }
     }
 
     for (const key of OPTIONAL_NULLABLE_KEYS) {

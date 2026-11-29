@@ -30,7 +30,7 @@ import { evaluateRecordLookup, sanitizeReferenceQuery } from './hooks/useHomeNav
 import { homeCopy } from './i18n';
 import { HOME_COLORS, SLIDER2_FALLBACK_THEMES } from './model/home.colors';
 import { HOME_LAYOUT } from './model/home.manifest';
-import { buildPublishedBackupSlides } from './model/home.slides';
+import { buildPublishedBackupSlides, normalizeIntroHeroAction } from './model/home.slides';
 import type { BannerSlide } from './model/home.types';
 import { resolveHomeActionTarget } from './model/routeContract';
 import { matchHelpAnswerFromGuides } from './hooks/useHelpChatBehavior';
@@ -232,11 +232,53 @@ test('bannerService maps published CMS rows, palettes, and snapshot URLs', async
   });
 
   assert.equal(slides.length, 2);
+  assert.equal(slides[0].actionEn, 'Pay Income Tax');
+  assert.equal(slides[0].actionBn, 'আয়কর পরিশোধ করুন');
   assert.equal(slides[0].image, '/Nbr-taxpay-v2/branding/published/banner-intro.jpg');
   assert.equal(
     slides[1].image,
     'https://example.supabase.co/storage/v1/object/public/taxpay-banners/banners/custom/travel-hero.png'
   );
+
+  // R07: normalize retired intro CTA labels, missing intro CTA, and preserve custom CMS labels
+  assert.equal(normalizeIntroHeroAction('Pay Tax', false), 'Pay Income Tax');
+  assert.equal(normalizeIntroHeroAction('কর পরিশোধ', true), 'আয়কর পরিশোধ করুন');
+  assert.equal(normalizeIntroHeroAction('কর দিন', true), 'আয়কর পরিশোধ করুন');
+  assert.equal(normalizeIntroHeroAction('', false), 'Pay Income Tax');
+  assert.equal(normalizeIntroHeroAction(null, true), 'আয়কর পরিশোধ করুন');
+  assert.equal(normalizeIntroHeroAction('Custom Payment Action', false), 'Custom Payment Action');
+  assert.equal(normalizeIntroHeroAction('বিশেষ আয়কর সেবা', true), 'বিশেষ আয়কর সেবা');
+
+  const missingAndCustomRows = parseCmsBannerRows([
+    {
+      ...rows[0],
+      id: 'intro-missing',
+      action_en: undefined,
+      action_bn: null,
+    },
+    {
+      ...rows[0],
+      id: 'intro-legacy-bn-alt',
+      action_en: 'Custom EN CTA',
+      action_bn: 'কর দিন',
+    },
+  ]);
+  const mappedMissing = await fetchPublishedBanners({
+    config: {
+      supabaseUrl: 'https://example.supabase.co',
+      supabasePublishableKey: 'sb_publishable_key',
+      baseUrl: '/Nbr-taxpay-v2/',
+    },
+    fetcher: async () =>
+      new Response(JSON.stringify(missingAndCustomRows), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  });
+  assert.equal(mappedMissing[0].actionEn, 'Pay Income Tax');
+  assert.equal(mappedMissing[0].actionBn, 'আয়কর পরিশোধ করুন');
+  assert.equal(mappedMissing[1].actionEn, 'Custom EN CTA');
+  assert.equal(mappedMissing[1].actionBn, 'আয়কর পরিশোধ করুন');
 
   const customPalette = slider2ThemeStyle(slides[0]) as Record<string, string>;
   assert.equal(customPalette['--slider2-bg'], '#112233');
@@ -509,8 +551,25 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     })
   );
   assert.match(emptyUnavailableHtml, /Retry banner loading/);
-  assert.match(emptyUnavailableHtml, /Pay Tax/);
+  assert.match(emptyUnavailableHtml, /Pay Income Tax/);
   assert.match(emptyUnavailableHtml, /Other Tax/);
+
+  const emptyUnavailableBnHtml = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides: [],
+      fixedSlide: backupSlides[0],
+      language: 'bn',
+      c: homeCopy.bn,
+      bannerStatus: 'unavailable',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(emptyUnavailableBnHtml, /আয়কর পরিশোধ করুন/);
+  assert.match(emptyUnavailableBnHtml, /অন্যান্য কর/);
+  assert.match(homeCopy.en.carousel.regionDescription, /Pay Income Tax/);
+  assert.match(homeCopy.bn.carousel.regionDescription, /আয়কর পরিশোধ করুন/);
 
   const searchHtml = renderHomeWithTheme(
     React.createElement(PaymentRecordSearch, {

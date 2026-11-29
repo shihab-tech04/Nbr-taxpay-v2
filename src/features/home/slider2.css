@@ -126,6 +126,16 @@
   margin-top: 24px;
 }
 
+.home2-import-root .home2-slider2__actions button {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.home2-import-root .home2-slider2__actions svg {
+  flex: none;
+}
+
 .home2-import-root .home2-slider2__controls {
   position: absolute;
   z-index: 2;
@@ -261,10 +271,12 @@
   }
   .home2-import-root .home2-slider2__actions button {
     min-height: 44px;
-    padding: 6px;
+    padding: 6px 8px;
     font-size: 14px;
+    line-height: 1.25;
     border-radius: 13px;
     gap: 6px;
+    overflow-wrap: break-word;
   }
   .home2-import-root .home2-slider2__controls {
     position: relative;
@@ -281,6 +293,15 @@
   .home2-import-root .home2-slider2__dot {
     min-width: 24px;
     min-height: 36px;
+  }
+}
+
+@media (max-width: 360px) {
+  .home2-import-root .home2-slider2__actions button {
+    padding: 6px;
+    font-size: 13px;
+    line-height: 1.2;
+    gap: 5px;
   }
 }
 

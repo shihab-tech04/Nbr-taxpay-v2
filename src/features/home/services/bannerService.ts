@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { readPublicBackendConfig, type PublicBackendConfig } from '../../../config/publicBackend';
 import { SLIDER2_FALLBACK_THEMES, isValidHexColor } from '../model/home.colors';
 import { LAST_VERIFIED_PUBLISHED } from '../model/home.manifest';
-import { findCategoryFallbackImage } from '../model/home.slides';
+import { findCategoryFallbackImage, normalizeIntroHeroAction } from '../model/home.slides';
 import type { BannerSlide } from '../model/home.types';
 import { parseCmsBannerRows, type CmsBannerRow } from './bannerValidation';
 import { noteBrandingResponse } from './brandingCmsHealth';
@@ -83,6 +83,7 @@ export function publicBannerImage(
 export function mapCmsBannerRow(row: CmsBannerRow, config?: BannerEnvConfig): BannerSlide {
   const resolved = toPublicBackendConfig(config);
   const categoryImage = findCategoryFallbackImage(row.service_code, resolved.baseUrl);
+  const isIntroRow = !row.service_code;
   return {
     id: row.id,
     serviceCode: row.service_code || undefined,
@@ -94,8 +95,8 @@ export function mapCmsBannerRow(row: CmsBannerRow, config?: BannerEnvConfig): Ba
     descriptionBn: row.description_bn,
     mobileDescriptionEn: row.mobile_description_en,
     mobileDescriptionBn: row.mobile_description_bn,
-    actionEn: row.action_en,
-    actionBn: row.action_bn,
+    actionEn: isIntroRow ? normalizeIntroHeroAction(row.action_en, false) : (row.action_en ?? ''),
+    actionBn: isIntroRow ? normalizeIntroHeroAction(row.action_bn, true) : (row.action_bn ?? ''),
     image: publicBannerImage(row.desktop_image_path, categoryImage, config),
     mobileImage: row.mobile_image_path
       ? publicBannerImage(row.mobile_image_path, categoryImage, config)

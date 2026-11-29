@@ -1,6 +1,17 @@
 import type { BannerPaymentService, BannerSlide } from './home.types';
 import { LAST_VERIFIED_PUBLISHED, getBaseUrl } from './home.manifest';
 
+export function normalizeIntroHeroAction(
+  action: string | null | undefined,
+  bn: boolean
+): string {
+  const value = action?.trim();
+  if (!value || (bn ? value === 'কর পরিশোধ' || value === 'কর দিন' : value === 'Pay Tax')) {
+    return bn ? 'আয়কর পরিশোধ করুন' : 'Pay Income Tax';
+  }
+  return action!;
+}
+
 export const FALLBACK_SLIDES: readonly BannerSlide[] = [
   {
     id: 'intro',
@@ -15,8 +26,8 @@ export const FALLBACK_SLIDES: readonly BannerSlide[] = [
       'যে কর পরিশোধ করতে চান, সেই সেবাটি বেছে নিন। ধাপে ধাপে এগিয়ে পেমেন্টের তথ্য সংরক্ষণ করুন।',
     mobileDescriptionEn: 'Choose, pay and keep your record.',
     mobileDescriptionBn: 'কর দিন, পেমেন্টের তথ্য রাখুন।',
-    actionEn: 'Pay Tax',
-    actionBn: 'কর পরিশোধ',
+    actionEn: 'Pay Income Tax',
+    actionBn: 'আয়কর পরিশোধ করুন',
     image: 'branding/published/banner-intro.jpg',
   },
   {
