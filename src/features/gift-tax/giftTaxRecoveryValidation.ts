@@ -1,7 +1,8 @@
-import { getMethodsForChannelMode, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
+import { getMethodsForChannelMode } from '../../components/payments/paymentChannels';
 import { getDhakaTodayYmd, validateTin } from '../../design-system/forms';
 import { findTransactionByIdempotencyKey } from '../../shared/domainIdempotency';
 import { clearGuestGiftRecovery, type GuestGiftRecovery } from '../../shared/guestSessionRecovery';
+import { readDurableScopedDomainData } from '../../shared/scopedDomainStorage';
 import type { PaymentTransaction } from '../../types/tax';
 import { calculateGiftTaxAmount, isGiftRelationshipValid, validateGiftPartiesStep, validateGiftValuationStep } from './giftTaxLogic';
 import { validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPayerValidation';
@@ -51,21 +52,33 @@ export function doesTxMatchGiftSubmissionRecord(
 ): boolean {
   if (tx.category !== 'gift_tax' || tx.ownerScope !== activeScope) return false;
   if (activeScope === 'walkin' && (!rec.walkInSessionId || tx.walkInSessionId !== rec.walkInSessionId)) return false;
-  if (tx.idempotencyKey !== rec.idempotencyKey || !tx.giftDetails) return false;
+  if (tx.idempotencyKey !== rec.idempotencyKey || !tx.giftDetails || !rec.donor || !rec.donee) return false;
   const gd = tx.giftDetails;
   const calc = calculateGiftTaxAmount(rec.giftAmountInput);
+  const expectedRelTag = rec.relationship === 'Others' ? (rec.relationshipTag.trim() || 'Others') : rec.relationship;
+  const expectedRemarks = rec.remarks.length > 0 ? rec.remarks : undefined;
+  const expectedAy = rec.assessmentYear?.trim() || '2026-2027';
   return Boolean(
-    rec.donor && rec.donee &&
     gd.donorTin === rec.donor.tin &&
+    gd.donorName === rec.donor.name &&
     gd.doneeTin === rec.donee.tin &&
+    gd.doneeName === rec.donee.name &&
     gd.giftDate === rec.giftDate &&
     gd.relationship === rec.relationship &&
+    gd.relationshipTag === expectedRelTag &&
+    gd.description === rec.description &&
+    gd.remarks === expectedRemarks &&
     gd.giftValue === calc.giftAmount &&
+    gd.estimatedTax === calc.calculatedTax &&
     tx.totalAmount === calc.calculatedTax &&
     tx.paymentChannel === rec.paymentChannel &&
-    (!tx.paymentChannelMode || !rec.channelMode || tx.paymentChannelMode === rec.channelMode) &&
+    tx.paymentChannelMode === rec.channelMode &&
+    tx.items[0]?.assessmentYear === expectedAy &&
     gd.actualPayerName === rec.payer.payerName.trim() &&
-    gd.actualPayerMobile === rec.payer.payerMobile.trim()
+    gd.actualPayerMobile === rec.payer.payerMobile.trim() &&
+    (gd.actualPayerEmail ?? '') === rec.payer.payerEmail.trim() &&
+    (gd.actualPayerReference ?? '') === rec.payer.payerReference &&
+    (gd.actualPayerTin ?? '') === rec.payer.payerTin.trim()
   );
 }
 
@@ -110,18 +123,6 @@ export function validateGuestGiftRecovery(raw: GuestGiftRecovery | null, todayYm
   return { valid: true };
 }
 
-function validateUnresolvedStageRecord(rec: GiftSubmissionAttemptRecord, todayYmd?: string): boolean {
-  if (rec.step !== 'stages' || (rec.stage !== 1 && rec.stage !== 2 && rec.stage !== 3)) return false;
-  if (rec.donor !== null && !isValidPartyRecord(rec.donor)) return false;
-  if (rec.donee !== null && !isValidPartyRecord(rec.donee)) return false;
-  if (rec.donor && rec.donee && rec.donor.tin === rec.donee.tin) return false;
-  if (!isValidChannelSelection(rec.channelMode, rec.paymentChannel)) return false;
-  if (rec.stage === 3) {
-    return Object.keys(validateGiftValuationStep({ giftAmountInput: rec.giftAmountInput, description: rec.description, giftDate: rec.giftDate, remarks: rec.remarks }, 'en', todayYmd ?? getDhakaTodayYmd())).length === 0;
-  }
-  return true;
-}
-
 export type GiftSubmissionRecoveryResult =
   | { kind: 'none' }
   | { kind: 'rejected' }
@@ -129,11 +130,14 @@ export type GiftSubmissionRecoveryResult =
   | { kind: 'retry_channel'; record: GiftSubmissionAttemptRecord };
 
 export function resolveGiftSubmissionRecovery(params: {
-  activeScope: string; isAuthenticated: boolean; transactions: readonly PaymentTransaction[]; activeUserTin?: string; todayYmd?: string;
+  activeScope: string; isAuthenticated: boolean; activeUserTin?: string; todayYmd?: string;
 }): GiftSubmissionRecoveryResult {
   const rec = readGiftSubmissionRecord(params.activeScope);
   if (!rec) return { kind: 'none' };
-  const keyMatch = findTransactionByIdempotencyKey(params.transactions, rec.idempotencyKey, params.activeScope, rec.walkInSessionId);
+  const durable = readDurableScopedDomainData(params.activeScope);
+  if (durable.corrupt) return { kind: 'rejected' };
+  const persistedTx = durable.exists ? durable.data.transactions : [];
+  const keyMatch = findTransactionByIdempotencyKey(persistedTx, rec.idempotencyKey, params.activeScope, rec.walkInSessionId);
   if (keyMatch) {
     if (!doesTxMatchGiftSubmissionRecord(keyMatch, rec, params.activeScope)) {
       clearGiftSubmissionRecord(params.activeScope);
@@ -148,21 +152,19 @@ export function resolveGiftSubmissionRecovery(params: {
   }
   if (rec.status === 'acknowledged') {
     const refMatch = rec.txRef
-      ? params.transactions.find((t) => t.transactionRef === rec.txRef && doesTxMatchGiftSubmissionRecord(t, rec, params.activeScope)) ?? null
+      ? persistedTx.find((t) => t.transactionRef === rec.txRef && doesTxMatchGiftSubmissionRecord(t, rec, params.activeScope)) ?? null
       : null;
     if (refMatch) return { kind: 'completed', tx: refMatch, record: rec };
     clearGiftSubmissionRecord(params.activeScope);
     clearGuestGiftRecovery();
     return { kind: 'rejected' };
   }
-  const ok = rec.step === 'channel'
-    ? validateGiftSubmissionFields({
-        donor: rec.donor, donee: rec.donee, relationship: rec.relationship, relationshipTag: rec.relationshipTag,
-        giftAmountInput: rec.giftAmountInput, giftDate: rec.giftDate, description: rec.description, remarks: rec.remarks,
-        payer: rec.payer, channelMode: rec.channelMode as PaymentChannelMode | '', paymentChannel: rec.paymentChannel as ActivePaymentChannel | '',
-        isAuthenticated: params.isAuthenticated, activeUserTin: params.activeUserTin, todayYmd: params.todayYmd,
-      })
-    : validateUnresolvedStageRecord(rec, params.todayYmd);
+  const ok = rec.step === 'channel' && Boolean(rec.channelMode && rec.paymentChannel) && validateGiftSubmissionFields({
+    donor: rec.donor, donee: rec.donee, relationship: rec.relationship, relationshipTag: rec.relationshipTag,
+    giftAmountInput: rec.giftAmountInput, giftDate: rec.giftDate, description: rec.description, remarks: rec.remarks,
+    payer: rec.payer, channelMode: rec.channelMode, paymentChannel: rec.paymentChannel,
+    isAuthenticated: params.isAuthenticated, activeUserTin: params.activeUserTin, todayYmd: params.todayYmd,
+  });
   if (!ok) {
     clearGiftSubmissionRecord(params.activeScope);
     clearGuestGiftRecovery();

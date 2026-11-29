@@ -3,7 +3,7 @@ import { getActiveWalkInSessionId } from './accountSession';
 import { buildPaymentNotification, prependScopedNotification } from './domainNotifications';
 import { createExperimentalTransaction } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
-import { readScopedDomainData, writeScopedDomainDataStrict } from './scopedDomainStorage';
+import { readDurableScopedDomainData, writeScopedDomainDataStrict } from './scopedDomainStorage';
 
 export type NewTransactionInput = Omit<
   PaymentTransaction,
@@ -77,11 +77,10 @@ export function prepareIdempotentTransaction(params: {
   txData: NewTransactionInput;
   activeScope: string;
   isAuthenticated: boolean;
-  currentTransactions: readonly PaymentTransaction[];
   persistedTransactions: readonly PaymentTransaction[];
   inFlightMap: Map<string, PaymentTransaction>;
 }): { tx: PaymentTransaction; alreadyPersisted: boolean; source: 'persisted' | 'in_flight' | 'new' } {
-  const { txData, activeScope, isAuthenticated, currentTransactions, persistedTransactions, inFlightMap } = params;
+  const { txData, activeScope, isAuthenticated, persistedTransactions, inFlightMap } = params;
   const cleanKey = txData.idempotencyKey?.trim() || undefined;
   if (cleanKey) {
     if (txData.ownerScope !== activeScope) {
@@ -98,9 +97,12 @@ export function prepareIdempotentTransaction(params: {
   const walkInSessionId =
     ownerScope === 'walkin' ? (txData.walkInSessionId ?? getActiveWalkInSessionId()) : txData.walkInSessionId;
   const cacheKey = getIdempotencyCacheKey(cleanKey, ownerScope, walkInSessionId);
-  const persistedMatch =
-    findTransactionByIdempotencyKey(persistedTransactions, cleanKey, ownerScope, walkInSessionId) ??
-    findTransactionByIdempotencyKey(currentTransactions, cleanKey, ownerScope, walkInSessionId);
+  const persistedMatch = findTransactionByIdempotencyKey(
+    persistedTransactions,
+    cleanKey,
+    ownerScope,
+    walkInSessionId
+  );
   if (persistedMatch) {
     if (cacheKey) inFlightMap.delete(cacheKey);
     return { tx: persistedMatch, alreadyPersisted: true, source: 'persisted' };
@@ -128,25 +130,41 @@ export function persistIdempotentTransaction(params: {
   inFlightMap: Map<string, PaymentTransaction>;
 }): { tx: PaymentTransaction; nextData: ScopedDomainData | null } {
   const { txData, activeScope, isAuthenticated, currentData, inFlightMap } = params;
-  const persistedData = readScopedDomainData(activeScope);
+  const durableBefore = readDurableScopedDomainData(activeScope);
+  if (durableBefore.corrupt) {
+    throw new Error('Scoped storage is corrupted; cannot safely record payment.');
+  }
+  const persistedTransactions = durableBefore.exists ? durableBefore.data.transactions : [];
   const prepared = prepareIdempotentTransaction({
     txData, activeScope, isAuthenticated,
-    currentTransactions: currentData.transactions,
-    persistedTransactions: persistedData.transactions,
+    persistedTransactions,
     inFlightMap,
   });
   if (prepared.alreadyPersisted) {
     const inCurrent = currentData.transactions.some((t) => t.transactionRef === prepared.tx.transactionRef);
-    return { tx: prepared.tx, nextData: inCurrent ? null : persistedData };
+    return { tx: prepared.tx, nextData: inCurrent ? null : durableBefore.data };
   }
   const cacheKey = getIdempotencyCacheKey(prepared.tx.idempotencyKey, activeScope, prepared.tx.walkInSessionId);
-  const recorded = recordTransactionIdempotently(currentData, prepared.tx, activeScope, isAuthenticated);
+  const baseForWrite = durableBefore.exists
+    ? {
+        ...currentData,
+        transactions: durableBefore.data.transactions,
+        notifications: durableBefore.data.notifications,
+      }
+    : currentData;
+  const recorded = recordTransactionIdempotently(baseForWrite, prepared.tx, activeScope, isAuthenticated);
   try {
     writeScopedDomainDataStrict(activeScope, recorded.next);
-    const confirmed = readScopedDomainData(activeScope).transactions.find(
+    const readBack = readDurableScopedDomainData(activeScope);
+    if (!readBack.exists || readBack.corrupt) {
+      throw new Error('Could not verify saved scoped payment storage.');
+    }
+    const confirmed = readBack.data.transactions.find(
       (t) =>
         t.transactionRef === recorded.tx.transactionRef &&
         t.ownerScope === activeScope &&
+        t.category === recorded.tx.category &&
+        t.totalAmount === recorded.tx.totalAmount &&
         (!recorded.tx.idempotencyKey || t.idempotencyKey === recorded.tx.idempotencyKey) &&
         (activeScope !== 'walkin' || t.walkInSessionId === recorded.tx.walkInSessionId)
     );

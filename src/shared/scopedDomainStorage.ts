@@ -76,3 +76,20 @@ export function writeScopedDomainData(scope: string, data: ScopedDomainData): vo
 export function writeScopedDomainDataStrict(scope: string, data: ScopedDomainData): void {
   writeAppStorageStrict(getScopedDomainStorageKey(scope), JSON.stringify(data));
 }
+
+export function readDurableScopedDomainData(scope: string): {
+  exists: boolean;
+  corrupt: boolean;
+  data: ScopedDomainData;
+} {
+  if (!scope) {
+    return { exists: false, corrupt: false, data: { ...EMPTY_WALKIN_DATA } };
+  }
+  const corrupt = hasCorruptScopedDomainStorage(scope);
+  const raw = readAppStorage(getScopedDomainStorageKey(scope));
+  return {
+    exists: Boolean(raw && !corrupt),
+    corrupt,
+    data: readScopedDomainData(scope),
+  };
+}
