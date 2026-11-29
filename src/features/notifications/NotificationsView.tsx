@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, LogIn, RefreshCw } from 'lucide-react';
@@ -24,6 +24,7 @@ export const NotificationsView: React.FC = () => {
   } = useApp();
 
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [kindFilter, setKindFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -31,6 +32,14 @@ export const NotificationsView: React.FC = () => {
     const timer = setTimeout(() => setIsLoading(false), 180);
     return () => clearTimeout(timer);
   }, [isLoading]);
+
+  const filtered = useMemo(() => {
+    let items = filter === 'unread' ? notifications.filter((n) => !n.readAt) : notifications;
+    if (kindFilter !== 'all') {
+      items = items.filter((n) => n.kind === kindFilter);
+    }
+    return items;
+  }, [filter, kindFilter, notifications]);
 
   if (!isAuthenticated) {
     return (
@@ -56,8 +65,6 @@ export const NotificationsView: React.FC = () => {
       </div>
     );
   }
-
-  const filtered = filter === 'unread' ? notifications.filter((n) => !n.readAt) : notifications;
 
   const handleOpenTarget = (item: AppNotification) => {
     if (!item.readAt) markNotificationRead(item.id);
@@ -100,25 +107,41 @@ export const NotificationsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {filter === 'all' ? (
-            <AppButton actionType="primary" size="small" data-testid="notifications-filter-all" onClick={() => setFilter('all')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton
+              actionType={filter === 'all' ? 'primary' : 'secondary'}
+              surface={filter === 'all' ? undefined : 'outlined'}
+              size="small"
+              data-testid="notifications-filter-all"
+              onClick={() => setFilter('all')}
+            >
               {t('allNotifications')} ({notifications.length})
             </AppButton>
-          ) : (
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="notifications-filter-all" onClick={() => setFilter('all')}>
-              {t('allNotifications')} ({notifications.length})
-            </AppButton>
-          )}
-          {filter === 'unread' ? (
-            <AppButton actionType="primary" size="small" data-testid="notifications-filter-unread" onClick={() => setFilter('unread')}>
+            <AppButton
+              actionType={filter === 'unread' ? 'primary' : 'secondary'}
+              surface={filter === 'unread' ? undefined : 'outlined'}
+              size="small"
+              data-testid="notifications-filter-unread"
+              onClick={() => setFilter('unread')}
+            >
               {t('unreadNotifications')} ({unreadNotificationCount})
             </AppButton>
-          ) : (
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="notifications-filter-unread" onClick={() => setFilter('unread')}>
-              {t('unreadNotifications')} ({unreadNotificationCount})
-            </AppButton>
-          )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {['all', 'payment', 'recipient', 'draft', 'correction', 'unsolicited'].map((k) => (
+              <AppButton
+                key={k}
+                actionType={kindFilter === k ? 'primary' : 'secondary'}
+                surface={kindFilter === k ? undefined : 'outlined'}
+                size="small"
+                onClick={() => setKindFilter(k)}
+              >
+                {k === 'all' ? (isBn ? 'সব ধরন' : 'All Types') : k.charAt(0).toUpperCase() + k.slice(1)}
+              </AppButton>
+            ))}
+          </div>
         </div>
 
         {notificationsError ? (

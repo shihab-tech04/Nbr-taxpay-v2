@@ -6,7 +6,7 @@ import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
-import { buildPaymentNotification, prependScopedNotification, sortNotificationsNewest } from './domainNotifications';
+import { buildPaymentNotification, buildRecipientNotification, prependScopedNotification, sortNotificationsNewest } from './domainNotifications';
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
@@ -158,7 +158,15 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     updateScoped((curr) => ({ ...curr, notifications: curr.notifications.map((n) => (n.readAt ? n : { ...n, readAt: now })) }));
   }, [isAuthenticated, updateScoped]);
 
-  const notifications = useMemo(() => (isAuthenticated ? sortNotificationsNewest(currentData.notifications.filter((n) => n.ownerScope === activeScope)) : []), [activeScope, currentData.notifications, isAuthenticated]);
+  const notifications = useMemo(() => {
+    if (!isAuthenticated || !user.tin) return [];
+    const base = currentData.notifications.filter((n) => n.ownerScope === activeScope);
+    const receivedEntries = getReceivedPaymentsForTin(user.tin, user.name);
+    const existingIds = new Set(base.map((n) => n.id));
+    const recipientNotifs = receivedEntries.map((entry) => buildRecipientNotification(activeScope, entry));
+    const added = recipientNotifs.filter((rn) => !existingIds.has(rn.id));
+    return sortNotificationsNewest([...base, ...added]);
+  }, [activeScope, currentData.notifications, isAuthenticated, user.name, user.tin]);
   const unreadNotificationCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
   const unsolicitedReports = useMemo(() => (isAuthenticated ? (currentData.unsolicitedReports ?? []).filter((r) => r.recipientScope === activeScope) : []), [activeScope, currentData.unsolicitedReports, isAuthenticated]);
 

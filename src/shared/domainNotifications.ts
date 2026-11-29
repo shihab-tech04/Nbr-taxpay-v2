@@ -5,6 +5,7 @@ import type {
   PaymentTransaction,
   UnsolicitedPaymentReport,
 } from '../types/tax';
+import type { ReceivedPaymentEntry } from './receivedPaymentsLogic';
 
 export function sortNotificationsNewest(items: AppNotification[]): AppNotification[] {
   return [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -51,6 +52,27 @@ export function buildPaymentNotification(
     amount: tx.totalAmount,
     headLabel: firstItem ? `${firstItem.headCode} · ${firstItem.headNameEn}` : undefined,
     assessmentYear: firstItem?.assessmentYear,
+  };
+}
+
+export function buildRecipientNotification(
+  scope: string,
+  entry: ReceivedPaymentEntry
+): AppNotification {
+  return {
+    id: `notif-recv-${entry.originalTransactionRef}-${entry.recipientTin}`,
+    ownerScope: scope,
+    kind: 'recipient',
+    titleEn: `Payment Received from ${entry.payerName} (${entry.originalTransactionRef})`,
+    titleBn: `${entry.payerName}-এর কাছ থেকে পেমেন্ট প্রাপ্তি (${entry.originalTransactionRef})`,
+    bodyEn: `Authorized amount: ৳ ${entry.allocatedAmount.toLocaleString()} · Head: ${entry.headSummaryEn}`,
+    bodyBn: `অনুমোদিত পরিমাণ: ৳ ${entry.allocatedAmount.toLocaleString()} · খাত: ${entry.headSummaryBn}`,
+    createdAt: entry.createdAt,
+    targetRoute: `/history?tab=received&ref=${encodeURIComponent(entry.originalTransactionRef)}`,
+    targetRef: entry.originalTransactionRef,
+    amount: entry.allocatedAmount,
+    headLabel: entry.headSummaryEn,
+    assessmentYear: entry.assessmentYears[0],
   };
 }
 
