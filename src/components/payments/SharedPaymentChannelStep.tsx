@@ -12,34 +12,20 @@ import {
   type PaymentChannelMode,
 } from './paymentChannels';
 
-export interface SharedPaymentChannelStepProps {
-  channelMode: PaymentChannelMode | '';
-  paymentChannel: ActivePaymentChannel | '';
-  totalAmount: number;
-  itemCount: number;
-  itemCountLabel?: string;
-  testId?: string;
-  reviewSummary?: React.ReactNode;
-  channelError?: string;
-  requireAcknowledgement?: boolean;
-  acknowledged?: boolean;
-  acknowledgementLabel?: string;
-  acknowledgementError?: string;
-  submitError?: string;
-  isSubmitting?: boolean;
-  onChangeAcknowledged?: (checked: boolean) => void;
-  onChangeChannelMode: (mode: PaymentChannelMode) => void;
-  onChangeChannel: (channel: ActivePaymentChannel) => void;
-  onBack: () => void;
-  onConfirmPayment: () => void;
-}
+import { SharedPaymentChannelV1, type SharedPaymentChannelStepProps } from './SharedPaymentChannelV1';
 
-export const SharedPaymentChannelStep: React.FC<SharedPaymentChannelStepProps> = ({
-  channelMode, paymentChannel, totalAmount, itemCount, itemCountLabel, testId = 'all-tax-channel-step',
-  reviewSummary, channelError, requireAcknowledgement = true, acknowledged = false, acknowledgementLabel,
-  acknowledgementError, submitError, isSubmitting = false, onChangeAcknowledged,
-  onChangeChannelMode, onChangeChannel, onBack, onConfirmPayment,
-}) => {
+export type { SharedPaymentChannelStepProps };
+
+export const SharedPaymentChannelStep: React.FC<SharedPaymentChannelStepProps> = (props) => {
+  if (props.uiVariant === 'v1') {
+    return <SharedPaymentChannelV1 {...props} />;
+  }
+  const {
+    channelMode, paymentChannel, totalAmount, itemCount, itemCountLabel, testId = 'all-tax-channel-step',
+    reviewSummary, channelError, requireAcknowledgement = true, acknowledged = false, acknowledgementLabel,
+    acknowledgementError, submitError, isSubmitting = false, onChangeAcknowledged,
+    onChangeChannelMode, onChangeChannel, onBack, onConfirmPayment,
+  } = props;
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const modeMethods = getMethodsForChannelMode(channelMode);

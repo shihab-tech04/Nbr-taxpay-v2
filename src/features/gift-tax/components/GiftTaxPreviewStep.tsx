@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle, Pencil, Save } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
+import { amountInTakaWords } from '../../../components/payments/amountInWords';
 import { getRelationshipLabel } from '../giftTaxLogic';
 import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 
@@ -38,43 +39,91 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
     p.relationship === 'Others' && p.relationshipTag.trim()
       ? `${getRelationshipLabel(p.relationship, lang)} · ${p.relationshipTag.trim()}`
       : getRelationshipLabel(p.relationship, lang);
+  const taxWords = amountInTakaWords(p.calculation.calculatedTax, lang);
 
   return (
     <div className="space-y-5" data-testid="gift-stage-3">
-      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+      <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
         {isBn ? 'ধাপ ৩: চূড়ান্ত দানকর প্রিভিউ' : 'Stage 3 — Final Gift Tax Preview'}
       </h3>
 
       {p.submitError && <Alert severity="error" data-testid="payment-submit-error">{p.submitError}</Alert>}
 
-      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
-          <strong className="text-teal-700 dark:text-teal-300">{isBn ? 'দাতা, গ্রহীতা ও ক্রেডিট নির্ধারণ' : 'Donor, Donee & Attribution'}</strong>
-          <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditParties} data-testid="gift-edit-parties-btn">{t('edit')}</AppButton>
+      <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="min-h-[48px] px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-bold text-[#17243c] dark:text-white m-0">
+            {isBn ? 'দানকরের চূড়ান্ত বিবরণ' : 'Gift Tax Payment Summary'}
+          </h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditParties} data-testid="gift-edit-parties-btn">
+              {isBn ? 'পক্ষ সম্পাদনা' : 'Edit Parties'}
+            </AppButton>
+            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditValuation} data-testid="gift-edit-valuation-btn">
+              {t('edit')}
+            </AppButton>
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div><span className="text-slate-500 block">{isBn ? 'দাতা (কর ক্রেডিট ও পক্ষভুক্তি / On Behalf Of)' : 'Donor (Credit Attribution & On Behalf Of)'}</span><strong>{p.donor.name} ({maskTinForDisplay(p.donor.tin)})</strong></div>
-          <div><span className="text-slate-500 block">{isBn ? 'গ্রহীতা (যার মাধ্যমে / Through)' : 'Donee (Through)'}</span><strong>{p.donee.name} ({maskTinForDisplay(p.donee.tin)})</strong></div>
-          <div><span className="text-slate-500 block">{t('relationship')}</span><strong>{relSummary}</strong></div>
-          <div className="text-teal-700 dark:text-teal-300 font-medium flex items-end">{t('giftTaxDonorCreditNote')}</div>
-        </div>
-      </div>
 
-      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
-          <strong className="text-teal-700 dark:text-teal-300">{isBn ? 'দান ও প্রগতিশীল কর প্রাক্কলন' : 'Gift Valuation & Estimate'}</strong>
-          <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditValuation} data-testid="gift-edit-valuation-btn">{t('edit')}</AppButton>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <tbody className="divide-y divide-[#e4eaf3] dark:divide-slate-800">
+              <tr>
+                <th className="w-[42%] px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
+                  {isBn ? 'দাতা (কর ক্রেডিট ও পক্ষভুক্তি / On Behalf Of)' : 'Donor (Credit Attribution & On Behalf Of)'}
+                </th>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
+                  {p.donor.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(p.donor.tin)})</span>
+                </td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
+                  {isBn ? 'গ্রহীতা (যার মাধ্যমে / Through)' : 'Donee (Through)'}
+                </th>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
+                  {p.donee.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(p.donee.tin)})</span>
+                </td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{t('relationship')}</th>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{relSummary}</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{t('giftValueBdt')}</th>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">৳ {p.calculation.giftAmount.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{t('giftDate')}</th>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">{formatYmdDisplay(p.giftDate, lang)}</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{t('giftDescription')}</th>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{p.description}</td>
+              </tr>
+              {p.remarks.trim() && (
+                <tr>
+                  <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{t('giftRemarksOptional')}</th>
+                  <td className="px-4 py-3 text-right font-medium text-[#1a2b47] dark:text-white whitespace-pre-wrap break-words">{p.remarks.trim()}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div><span className="text-slate-500 block">{t('giftValueBdt')}</span><strong className="font-mono">৳ {p.calculation.giftAmount.toLocaleString()}</strong></div>
-          <div><span className="text-slate-500 block">{t('giftDate')}</span><strong className="font-mono">{formatYmdDisplay(p.giftDate, lang)}</strong></div>
-          <div><span className="text-slate-500 block">{t('giftDescription')}</span><strong>{p.description}</strong></div>
-          <div><span className="text-slate-500 block">{t('giftRemarksOptional')}</span><strong>{p.remarks.trim() || '—'}</strong></div>
+
+        <div className="px-4 py-3.5 bg-[#fafbfc] dark:bg-slate-800/40 border-t border-[#e2e7ec] dark:border-slate-800 space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#17243c] dark:text-slate-200">
+              {isBn ? 'উদাহরণমূলক প্রাক্কলন (সরকারি দায় নয়):' : 'Illustrative Gift Tax Estimate (Not Official):'}
+            </span>
+            <strong className="text-xl font-bold font-mono text-[#6c3e9e] dark:text-purple-300">
+              ৳ {p.calculation.calculatedTax.toLocaleString()}
+            </strong>
+          </div>
+          {taxWords && <p className="text-sm text-[#66788c] dark:text-slate-400 m-0 text-right">{taxWords}</p>}
         </div>
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-          <span className="font-semibold text-slate-600 dark:text-slate-300">{isBn ? 'উদাহরণমূলক প্রাক্কলন (সরকারি দায় নয়):' : 'Illustrative Gift Tax Estimate (Not Official):'}</span>
-          <strong className="text-lg font-mono text-teal-700 dark:text-teal-300">৳ {p.calculation.calculatedTax.toLocaleString()}</strong>
-        </div>
+      </section>
+
+      <div className="p-3.5 rounded-xl border border-[#e8ca91] bg-[#fff8ea] text-[#704719] dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200 text-sm leading-relaxed">
+        {t('giftTaxDonorCreditNote')}
       </div>
 
       {isZeroTax && (
@@ -97,10 +146,10 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
         </div>
       )}
 
-      <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
+      <div className="flex flex-wrap justify-between items-center gap-3 pt-1">
         <div className="flex items-center gap-2">
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={p.onBack}>{t('back')}</AppButton>
-          {p.isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={p.onSaveDraft} previewRestricted>{t('saveDraft')}</AppButton>}
+          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={p.onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
+          {p.isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={p.onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>{t('saveDraft')}</AppButton>}
         </div>
         <AppButton
           actionType="primary"
@@ -109,6 +158,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
           endIcon={isZeroTax ? <CheckCircle size={16} /> : <ArrowRight size={16} />}
           onClick={p.onProceed}
           data-testid="gift-proceed-channel-btn"
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 240px', ...(isZeroTax ? {} : { bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }) }}
         >
           {isZeroTax
             ? (isBn ? 'শূন্য-কর ঘোষণা সম্পন্ন করুন' : 'Complete Zero-Tax Declaration')

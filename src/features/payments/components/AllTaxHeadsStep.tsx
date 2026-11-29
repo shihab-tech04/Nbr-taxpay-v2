@@ -1,18 +1,18 @@
 import React, { useEffect, useRef } from 'react';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Bookmark, Layers, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Layers } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppSearchField, maskTinForDisplay } from '../../../design-system/forms';
+import { AppSearchField } from '../../../design-system/forms';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import { filterTaxHeadGroups } from '../allTaxCatalogue';
 import type { AllTaxHeadRow, HeadRowError, SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import type { FocusHeadRequest } from '../useAllTaxHeadActions';
 import { AllTaxBatchToolbar } from './AllTaxBatchToolbar';
+import { AllTaxFrequentShortcuts } from './AllTaxFrequentShortcuts';
 import { AllTaxGroupedSummary } from './AllTaxGroupedSummary';
 import { AllTaxHeadGroupAccordion } from './AllTaxHeadGroupAccordion';
 import { AllTaxRemarksCard } from './AllTaxRemarksCard';
+import { AllTaxTaxpayerChips } from './AllTaxTaxpayerChips';
 
 interface AllTaxHeadsStepProps {
   isAuthenticated: boolean;
@@ -78,22 +78,24 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
   }, [props.focusHeadRequest, props.expandedGroups]);
 
   return (
-    <div ref={rootRef} data-testid="alltax-heads-step" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div className="flex items-center gap-2"><Layers className="text-teal-700" size={20} /><h3 className="text-lg font-bold m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3></div>
-        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5 }}>
+    <div ref={rootRef} data-testid="alltax-heads-step" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Layers className="text-[#2d5eac]" size={19} />
+          <h3 className="text-base font-bold text-[#17345a] dark:text-white m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
+        </div>
+        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5, color: '#2c5ead' }}>
           {isBn ? 'করদাতা পরিবর্তন' : 'Edit Taxpayers'}
         </AppButton>
       </div>
 
-      {props.selectedTaxpayers.length > 0 && (
-        <Tabs value={activeTp?.tin ?? false} onChange={(_, val: string) => props.onChangeSelectedTaxpayerTin(val)} variant="scrollable" scrollButtons="auto" aria-label={isBn ? 'করদাতা ট্যাব' : 'Selected taxpayer tabs'} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          {props.selectedTaxpayers.map((tp) => {
-            const count = props.headRows.filter((r) => r.taxpayerTin === tp.tin).length;
-            return <Tab key={tp.tin} value={tp.tin} data-testid={`taxpayer-tab-${tp.tin}`} label={`${tp.name} (${maskTinForDisplay(tp.tin)})${count > 0 ? ` · ${count}` : ''}`} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.875rem', minHeight: 48 }} />;
-          })}
-        </Tabs>
-      )}
+      <AllTaxTaxpayerChips
+        selectedTaxpayers={props.selectedTaxpayers}
+        activeTin={activeTp?.tin ?? ''}
+        headRows={props.headRows}
+        rowErrors={props.rowErrors}
+        onSelectTin={props.onChangeSelectedTaxpayerTin}
+      />
 
       {props.formBannerError && (
         <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
@@ -106,19 +108,8 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
         </div>
       )}
 
-      {props.isAuthenticated && !hasSearch && props.frequentHeads.length > 0 && (
-        <div data-testid="frequent-tax-heads" className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-2">
-          <div className="flex items-center gap-1.5 text-sm font-bold text-teal-800 dark:text-teal-200">
-            <Sparkles size={15} /><span>{isBn ? 'সর্বাধিক ব্যবহৃত কর খাত (দ্রুত যান)' : 'Frequently Used Tax Payment Heads'}</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {props.frequentHeads.slice(0, 5).map((head) => (
-              <AppButton key={head.id} data-testid={`frequent-head-btn-${head.id}`} actionType="secondary" surface="outlined" size="medium" onClick={() => props.onActivateFrequentHead(head)} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
-                [{head.code}] {isBn ? head.nameBn : head.nameEn}
-              </AppButton>
-            ))}
-          </div>
-        </div>
+      {props.isAuthenticated && !hasSearch && (
+        <AllTaxFrequentShortcuts heads={props.frequentHeads} onSelect={props.onActivateFrequentHead} />
       )}
 
       <AppSearchField
@@ -143,11 +134,11 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       />
 
       {filteredGroups.length === 0 ? (
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
+        <div className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#e1e6ec] dark:border-slate-800 text-sm text-[#5c6d84] dark:text-slate-300">
           {isBn ? 'অনুসন্ধানের সাথে মিল থাকা কোনো কর খাত পাওয়া যায়নি।' : 'No matching NBR tax heads found for your search.'}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {filteredGroups.map(({ group, heads }) => (
             <AllTaxHeadGroupAccordion
               key={group.id} group={group} heads={heads} expanded={hasSearch || props.expandedGroups.includes(group.id)}
@@ -164,13 +155,20 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       <AllTaxRemarksCard remarks={props.remarks} remarksStatus={props.remarksStatus} onChangeRemarks={props.onChangeRemarks} />
       <AllTaxGroupedSummary selectedTaxpayers={props.selectedTaxpayers} headRows={props.headRows} totalAmount={props.totalAmount} hasValidatedTotal={props.hasValidatedTotal} />
 
-      <div className="flex flex-wrap gap-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
         {props.isAuthenticated && (
-          <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft} sx={{ flex: '1 1 180px' }}>
+          <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft} sx={{ minHeight: 45, borderRadius: '9px' }}>
             {t('saveDraftBtn')}
           </AppButton>
         )}
-        <AppButton data-testid="alltax-continue-preview-btn" actionType="primary" previewRestricted endIcon={<ArrowRight size={16} />} onClick={props.onProceedToPreview} sx={{ flex: '2 1 260px' }}>
+        <AppButton
+          data-testid="alltax-continue-preview-btn"
+          actionType="primary"
+          previewRestricted
+          endIcon={<ArrowRight size={16} />}
+          onClick={props.onProceedToPreview}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+        >
           {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
       </div>

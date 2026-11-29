@@ -37,9 +37,11 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   const isBn = i18n.language === 'bn';
   const isNonCurrentAy = assessmentYear !== CURRENT_GIFT_ASSESSMENT_YEAR;
 
+  const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
+
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
-      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+      <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
         {isBn ? 'ধাপ ২: দান ও কর সংক্রান্ত তথ্য' : 'Stage 2 — Gift & Tax Information'}
       </h3>
 
@@ -50,21 +52,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           minAmount={1}
           decimalScale={2}
           fullWidth
+          sx={fieldSx}
           onChange={(e) => onChangeAmount(e.target.value)}
           error={Boolean(errors.giftAmount)}
           helperText={errors.giftAmount || (isBn ? 'সর্বনিম্ন ২০,০০০ টাকা অব্যাহতি সীমা প্রযোজ্য' : '৳20,000 exempt allowance applies')}
-          required
-        />
-
-        <AppTextField
-          label={t('giftDescription')}
-          value={description}
-          fullWidth
-          onChange={(e) => onChangeDescription(e.target.value)}
-          placeholder={t('giftDescriptionPlaceholder')}
-          error={Boolean(errors.description)}
-          helperText={errors.description || t('giftDescriptionHelper')}
-          slotProps={{ htmlInput: { maxLength: 300 } }}
           required
         />
 
@@ -79,16 +70,34 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           testId="gift-date-input"
         />
 
-        <AppTextField
-          label={t('giftRemarksOptional')}
-          value={remarks}
-          fullWidth
-          onChange={(e) => onChangeRemarks(e.target.value)}
-          placeholder={t('giftRemarksPlaceholder')}
-          error={Boolean(errors.remarks)}
-          helperText={errors.remarks || `${remarks.trim().length}/300`}
-          slotProps={{ htmlInput: { maxLength: 300 } }}
-        />
+        <div className="sm:col-span-2">
+          <AppTextField
+            label={t('giftDescription')}
+            value={description}
+            fullWidth
+            sx={fieldSx}
+            onChange={(e) => onChangeDescription(e.target.value)}
+            placeholder={t('giftDescriptionPlaceholder')}
+            error={Boolean(errors.description)}
+            helperText={errors.description || t('giftDescriptionHelper')}
+            slotProps={{ htmlInput: { maxLength: 300 } }}
+            required
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <AppTextField
+            label={t('giftRemarksOptional')}
+            value={remarks}
+            fullWidth
+            sx={fieldSx}
+            onChange={(e) => onChangeRemarks(e.target.value)}
+            placeholder={t('giftRemarksPlaceholder')}
+            error={Boolean(errors.remarks)}
+            helperText={errors.remarks || `${remarks.trim().length}/300`}
+            slotProps={{ htmlInput: { maxLength: 300 } }}
+          />
+        </div>
 
         {onChangeAssessmentYear && (
           <div className="sm:col-span-2 space-y-2">
@@ -103,7 +112,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
               }))}
             />
             {isNonCurrentAy && onChangeAyConfirmed && (
-              <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
+              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1.5">
                 <AppCheckbox
                   data-testid="gift-ay-confirm-checkbox"
                   checked={ayConfirmed}
@@ -112,32 +121,32 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
                     ? `আমি নিশ্চিত করছি যে পূর্ববর্তী কর বর্ষ ${assessmentYear} (বর্তমান ${CURRENT_GIFT_ASSESSMENT_YEAR} নয়) নির্বাচন ইচ্ছাকৃত।`
                     : `Confirm non-current Assessment Year ${assessmentYear} (current configured AY is ${CURRENT_GIFT_ASSESSMENT_YEAR}).`}
                 />
-                {errors.ayConfirm && <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400">{errors.ayConfirm}</p>}
+                {errors.ayConfirm && <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400 m-0">{errors.ayConfirm}</p>}
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 space-y-2.5 text-xs" data-testid="gift-illustrative-estimate">
+      <div className="p-4 bg-[#f7faff] dark:bg-slate-900 rounded-xl border border-[#dbe3ef] dark:border-slate-700 border-l-[4px] border-l-[#8251b4] space-y-3 text-sm" data-testid="gift-illustrative-estimate">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="font-semibold text-teal-900 dark:text-teal-200 block">
+          <div className="space-y-0.5">
+            <span className="font-bold text-[#17243c] dark:text-white block">
               {isBn ? 'উদাহরণমূলক প্রগতিশীল কর প্রাক্কলন' : 'Illustrative Progressive Gift Tax Estimate'}
             </span>
-            <span className="text-[11px] text-teal-800/80 dark:text-teal-300/80">
+            <span className="text-sm text-[#526880] dark:text-slate-400 block">
               {isBn ? `অব্যাহতি সীমা: ৳ ${GIFT_EXEMPT_ALLOWANCE.toLocaleString()} · করযোগ্য মূল্য: ৳ ${calculation.taxableAmount.toLocaleString()}` : `Exempt Allowance: ৳ ${GIFT_EXEMPT_ALLOWANCE.toLocaleString()} · Taxable Excess: ৳ ${calculation.taxableAmount.toLocaleString()}`}
             </span>
           </div>
-          <strong className="text-xl font-bold font-mono text-teal-900 dark:text-teal-100 whitespace-nowrap" data-testid="gift-calculated-tax">
+          <strong className="text-2xl font-bold font-mono text-[#6c3e9e] dark:text-purple-300 whitespace-nowrap" data-testid="gift-calculated-tax">
             ৳ {calculation.calculatedTax.toLocaleString()}
           </strong>
         </div>
 
         {calculation.brackets.length > 0 && (
-          <div className="pt-2 border-t border-teal-200/70 dark:border-teal-800/70 space-y-1 font-mono text-[11px]">
+          <div className="pt-2.5 border-t border-[#e2e7ec] dark:border-slate-800 space-y-1.5 font-mono text-sm">
             {calculation.brackets.map((b) => (
-              <div key={b.id} className="flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+              <div key={b.id} className="flex justify-between gap-2 text-[#273b50] dark:text-slate-300">
                 <span>{isBn ? b.labelBn : b.labelEn} (৳ {b.taxableSlice.toLocaleString()})</span>
                 <strong>৳ {b.taxAmount.toLocaleString()}</strong>
               </div>
@@ -145,18 +154,18 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           </div>
         )}
 
-        <div className="pt-2 border-t border-teal-200/70 dark:border-teal-800/70 flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-200">
-          <Info size={14} className="shrink-0 mt-0.5" />
+        <div className="pt-2.5 border-t border-[#e2e7ec] dark:border-slate-800 flex items-start gap-2 text-sm text-[#704719] dark:text-amber-200">
+          <Info size={16} className="shrink-0 mt-0.5" />
           <span>{t('giftTaxNonStatutoryDisclaimer')}</span>
         </div>
       </div>
 
       <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
         <div className="flex items-center gap-2">
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBack}>{t('back')}</AppButton>
-          {isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={onSaveDraft} previewRestricted>{t('saveDraft')}</AppButton>}
+          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
+          {isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>{t('saveDraft')}</AppButton>}
         </div>
-        <AppButton actionType="primary" endIcon={<ArrowRight size={16} />} onClick={onNext} previewRestricted>
+        <AppButton actionType="primary" endIcon={<ArrowRight size={16} />} onClick={onNext} previewRestricted sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
           {isBn ? 'পরবর্তী: চূড়ান্ত প্রিভিউ' : 'Next: Final Preview'}
         </AppButton>
       </div>

@@ -26,19 +26,19 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
   return (
     <div
       data-testid="alltax-parent-remarks-card"
-      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3"
+      className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#dbe3ef] dark:border-slate-800 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <FileText size={18} className="text-teal-700 dark:text-teal-300 shrink-0" />
-          <h4 className="text-base font-bold text-slate-900 dark:text-white m-0">
+          <FileText size={18} className="text-[#2d5eac] dark:text-blue-300 shrink-0" />
+          <h4 className="text-base font-bold text-[#17243c] dark:text-white m-0">
             {isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স (ঐচ্ছিক)' : 'Payment Remarks / Invoice Reference (Optional)'}
           </h4>
         </div>
         <span
           data-testid="alltax-parent-remarks-counter"
           className={`text-sm font-mono font-medium ${
-            remarksStatus.valid ? 'text-slate-600 dark:text-slate-300' : 'text-rose-700 dark:text-rose-400 font-semibold'
+            remarksStatus.valid ? 'text-[#506176] dark:text-slate-300' : 'text-rose-700 dark:text-rose-400 font-semibold'
           }`}
         >
           {isBn

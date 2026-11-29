@@ -5,5 +5,5 @@ import {
 } from '../../../components/payments/SharedPaymentChannelStep';
 
 export const AllTaxChannelStep: React.FC<SharedPaymentChannelStepProps> = (props) => (
-  <SharedPaymentChannelStep {...props} />
+  <SharedPaymentChannelStep uiVariant="v1" {...props} />
 );

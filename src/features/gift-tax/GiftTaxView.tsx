@@ -62,17 +62,23 @@ const GiftTaxFlowContent: React.FC = () => {
       <SharedPayTaxProgressiveModal
         open
         disablePortal
+        modalVariant={flow.step === 'success' ? 'result' : 'embedded'}
+        accentTone="gift"
+        progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
+        progressTotal={3}
+        showSummaryRail={flow.step === 'stages' && flow.stage < 3}
+        hideLineItemsWhenCustom={false}
         onClose={flow.goDashboard}
         onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.stage > 1) ? handleModalBack : undefined}
         isDirty={flow.isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Gift className="text-teal-700" size={20} />}
+        icon={<Gift className="text-[#8251b4]" size={20} />}
         helpGuideId="gift-tax"
         title={t('giftTax')}
         subtitle={t('giftTaxModalSubtitle')}
         stepIndicator={stepLabel}
-        summaryTitle={t('giftSummaryTitle')}
+        summaryTitle={isBn ? 'পেমেন্ট সারাংশ' : 'Payment Summary'}
         summaryMetaBadges={[isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax']}
         summaryCustomContent={
           flow.step !== 'success' ? (
@@ -96,7 +102,7 @@ const GiftTaxFlowContent: React.FC = () => {
         summaryFooterNote={t('giftTaxNonStatutoryDisclaimer')}
       >
         {flow.seedRejected && (
-          <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+          <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
             {isBn ? 'অনুরোধকৃত দানকর লেনদেন বা খসড়া বর্তমান অ্যাকাউন্টে অনুপলব্ধ।' : 'Requested Gift Tax record or draft is unavailable for this account.'}
           </div>
         )}
@@ -146,6 +152,7 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
+            uiVariant="v1"
             testId="gift-tax-channel-step"
             channelMode={flow.channelMode}
             paymentChannel={flow.paymentChannel}
@@ -169,6 +176,7 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
+            uiVariant="v1"
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)} onViewCertificate={() => flow.setCertOpen(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}

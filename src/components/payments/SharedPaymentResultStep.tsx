@@ -11,9 +11,12 @@ import {
   isZeroTaxRecord,
 } from './transactionDisplayUtils';
 
+import { SharedPaymentResultV1 } from './SharedPaymentResultV1';
+
 export interface SharedPaymentResultStepProps {
   transaction: PaymentTransaction;
   isAuthenticated: boolean;
+  uiVariant?: 'legacy' | 'v1';
   onViewReceipt: () => void;
   onViewCertificate: () => void;
   onSignInToClaim: () => void;
@@ -21,15 +24,29 @@ export interface SharedPaymentResultStepProps {
   onReturnDashboard: () => void;
 }
 
-export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = ({
-  transaction,
-  isAuthenticated,
-  onViewReceipt,
-  onViewCertificate,
-  onSignInToClaim,
-  onContinueWalkIn,
-  onReturnDashboard,
-}) => {
+export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (props) => {
+  if (props.uiVariant === 'v1') {
+    return (
+      <SharedPaymentResultV1
+        transaction={props.transaction}
+        isAuthenticated={props.isAuthenticated}
+        onViewReceipt={props.onViewReceipt}
+        onViewCertificate={props.onViewCertificate}
+        onSignInToClaim={props.onSignInToClaim}
+        onContinueWalkIn={props.onContinueWalkIn}
+        onReturnDashboard={props.onReturnDashboard}
+      />
+    );
+  }
+  const {
+    transaction,
+    isAuthenticated,
+    onViewReceipt,
+    onViewCertificate,
+    onSignInToClaim,
+    onContinueWalkIn,
+    onReturnDashboard,
+  } = props;
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const zeroTax = isZeroTaxRecord(transaction);

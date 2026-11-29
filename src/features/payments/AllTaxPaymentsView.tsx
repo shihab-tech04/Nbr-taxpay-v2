@@ -59,24 +59,33 @@ const AllTaxFlowContent: React.FC = () => {
               : (isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result');
 
   const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
-  const canBack = flow.step !== 'success' && (flow.step !== 'entry' && (flow.isAuthenticated || flow.step !== 'taxpayer'));
+  const canBack = flow.step !== 'success' && (flow.step === 'entry' ? false : (flow.isAuthenticated || flow.step !== 'taxpayer'));
+  const modalVariant = flow.step === 'entry' ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded';
+  const stageNumber = flow.step === 'taxpayer' ? 1 : flow.step === 'heads' ? 2 : flow.step === 'preview' ? 3 : undefined;
+  const showSummaryRail = flow.step === 'taxpayer' || flow.step === 'heads';
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
       <SharedPayTaxProgressiveModal
         open
         disablePortal
+        modalVariant={modalVariant}
+        accentTone="pay"
+        progressCurrent={stageNumber}
+        progressTotal={3}
+        showSummaryRail={showSummaryRail}
+        hideLineItemsWhenCustom
         onClose={flow.goDashboard}
         onBack={canBack ? handleModalBack : undefined}
         isDirty={isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Landmark className="text-teal-700" size={20} />}
+        icon={<Landmark className="text-[#2d5eac]" size={20} />}
         helpGuideId="all-tax-payments"
         title={isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)'}
         subtitle={isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview'}
         stepIndicator={stepLabel}
-        summaryTitle={isBn ? 'তাৎক্ষণিক কর সারাংশ' : 'Live Tax Summary'}
+        summaryTitle={isBn ? 'তাৎক্ষণিক কর সারাংশ' : 'Payment Summary'}
         summaryLines={summaryLines}
         summaryEmptyText={isBn ? 'খাত ও পরিমাণ যুক্ত করলে এখানে সারাংশ দেখা যাবে।' : 'Configure tax heads and amounts to preview challan totals.'}
         summaryTotalLabel={t('totalPayable')}

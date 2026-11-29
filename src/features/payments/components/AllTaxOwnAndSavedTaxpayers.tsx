@@ -61,17 +61,17 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         data-testid="alltax-own-taxpayer-card"
         className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           isSelfSelected
-            ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-400 dark:border-teal-700'
-            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+            ? 'bg-[#f4f8fe] dark:bg-blue-950/30 border-[#2d5eac] dark:border-blue-700'
+            : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-800'
         }`}
       >
         <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 text-base font-bold text-teal-800 dark:text-teal-200">
+          <div className="flex items-center gap-2 text-base font-bold text-[#2358a5] dark:text-blue-200">
             <UserCheck size={17} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
-          <div className="text-base font-semibold text-slate-900 dark:text-white break-words">{userName}</div>
-          <div className="text-sm font-mono text-slate-600 dark:text-slate-300">
+          <div className="text-base font-semibold text-[#17243c] dark:text-white break-words">{userName}</div>
+          <div className="text-sm font-mono text-[#5c6d84] dark:text-slate-300">
             TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
           </div>
         </div>
@@ -86,12 +86,12 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
 
       <div
         data-testid="alltax-saved-beneficiaries-card"
-        className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3"
+        className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#dbe3ef] dark:border-slate-800 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={17} className="text-teal-700 dark:text-teal-300" />
-            <h4 className="text-base font-bold text-slate-800 dark:text-slate-100 m-0">
+            <CheckCircle2 size={17} className="text-[#2d5eac] dark:text-blue-300" />
+            <h4 className="text-base font-bold text-[#17243c] dark:text-slate-100 m-0">
               {isBn ? `সংরক্ষিত বেনিফিশিয়ারি (${beneficiaries.length})` : `Saved Beneficiaries (${beneficiaries.length})`}
             </h4>
           </div>
