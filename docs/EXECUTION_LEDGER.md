@@ -1,5 +1,23 @@
 # Execution Ledger
 
+## Final 1:1 Visual Acceptance Report (Completed 2026-11-29)
+- **Scope**: Rigorous side-by-side V1 (`69d4ff02`) vs V2 visual and functional verification across all six payment journeys, desktop/tablet/mobile viewports (1920, 1440, 768, 650, 651, 390, 320px, 639/640 modal boundaries), EN/BN locales, and light/dark themes. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **6 Independent Journey Acceptance Results**:
+  1. **All Tax Logged-Out (Guest)**: **PASS** — Exact V1 720px chooser / 1160px embedded / 760px result geometry, V11 guest TIN matching, optional NBR notice validation, active-session walk-in claim setup (`F-016`), single parent remarks, modal Escape dismissal, and mobile bottom sheet reflow.
+  2. **All Tax Logged-In (Signed-In)**: **PASS** — Stacked entry option cards (`Start new Tax payment` / `Continue from draft`), User1 `USER1_PAYMENT_AMOUNT_EXAMPLES` popover (`(i)`), atomic 256-allocation cap, mixed taxpayer tabs, docked `AllTaxModalFooter`, and receipt/certificate generation.
+  3. **Gift Tax Logged-Out (Guest)**: **PASS** — Stage 1 Donor/Donee lookup flow, grouped relationship options (`CLIENTS`, `FRIENDS & FAMILY MEMBERS`, `OTHERS`), Stage 2 4-field contract (Amount `>= ৳0.01`, Dhaka non-future Gift Date, optional Description `<= 500`, optional raw Remarks `<= 4,000`), session recovery persistence, and SIMULATED_NO_TAX honesty.
+  4. **Gift Tax Logged-In (Signed-In)**: **PASS** — Saved beneficiary prioritization, immutable submitted request, durable storage read-back confirmation, independent actual payer TIN lookup, and clean zero-tax review without ledger writes.
+  5. **Travel Tax Logged-Out (Guest)**: **PASS** — Passenger-first multi-passenger workflow, 16 approved land ports, free-text water departure port, age-based assessment, medical manual review rules, and OTCSlip / Receipt generation.
+  6. **Travel Tax Logged-In (Signed-In)**: **PASS** — Authenticated TIN context, Water free-text draft save/resume, multi-passenger breakdown, Pay Again passport revalidation without stale identity leakage, and guest claim recovery.
+- **Viewport & Localization Compliance**:
+  - Desktop (`1920x1080`, `1440x900`, `1280x800`) & Tablet (`768x1024`): Zero clipping, strict `720px`/`1160px`/`760px` modal widths, immaculate typographic hierarchy (Poppins / Noto Sans Bengali), and correct color contrast in Light and Dark modes.
+  - Mobile (`390x844`, `320x568`) & Boundary Check (`650px`/`651px`, `639px`/`640px`): Smooth responsive reflow to `AppBottomSheet` bottom sheets on `<=650px`, touch-friendly targets, and zero horizontal overflow (`overflowX: false`).
+- **Verification**:
+  - `npm run arch:check`: PASSED (`351` TypeScript files, `332` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` & `npm run lint`: PASSED (`0` errors, `0` warnings).
+  - 4-timezone unit & SSR suite (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests PASSED (`0` failures).
+  - Full interactive Chromium CI suite (`scripts/ci-interactive-browser.cjs`) + Pages smoke test: PASSED (`0` console/page errors).
+
 ## Cycle 2 Closure — Shared Modal Focus Restoration & Controlled CI Browser Verification (Completed 2026-11-29)
 - **Scope**: Resolved shared modal Escape dismissal and deterministic focus restoration across stacked/nested and directly-unmounted dialogs and mobile bottom sheets (`useModalHooks.ts`, `AppDialog.tsx`, `AppBottomSheet.tsx`, `AppDrawer.tsx`), aligned stale Gift Tax storage-drop assertion (`giftTax.test.tsx`), and verified the entire interactive browser suite and GitHub Pages smoke suite cleanly. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **Implementation Highlights**:
