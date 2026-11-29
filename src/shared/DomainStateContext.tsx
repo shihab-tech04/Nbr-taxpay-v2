@@ -164,7 +164,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
-  const notifications = useMemo(() => (isAuthenticated && user.tin ? reconcileScopedNotifications(activeScope, currentData, user.tin, user.name) : []), [activeScope, currentData, isAuthenticated, user.name, user.tin]);
+  const notifications = useMemo(() => {
+    if (!isAuthenticated || !user.tin) return [];
+    return reconcileScopedNotifications(activeScope, currentData, user.tin, user.name);
+  }, [activeScope, currentData, isAuthenticated, user.name, user.tin]);
+
   const unreadNotificationCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
   const unsolicitedReports = useMemo(() => (isAuthenticated ? (currentData.unsolicitedReports ?? []).filter((r) => r.recipientScope === activeScope) : []), [activeScope, currentData.unsolicitedReports, isAuthenticated]);
   const accountEvents = useMemo(() => (isAuthenticated ? (currentData.accountEvents ?? []).filter((e) => e.ownerScope === activeScope) : []), [activeScope, currentData.accountEvents, isAuthenticated]);

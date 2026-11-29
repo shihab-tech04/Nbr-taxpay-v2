@@ -142,29 +142,57 @@ export function reconcileScopedNotifications(
   isPreview = PUBLIC_PREVIEW
 ): AppNotification[] {
   if (isPreview || scope === 'walkin' || !/^\d{12,13}$/.test(userTin.trim())) return [];
-  const base = data.notifications.filter((n) => n.ownerScope === scope);
-  const seenIds = new Set(base.map((n) => n.id));
-  const seenRefs = new Set(base.filter((n) => n.targetRef).map((n) => `${n.kind}:${n.targetRef}`));
-  const additions: AppNotification[] = [];
-  const pushOnce = (notif: AppNotification, altRef?: string) => {
+  
+  const storedMap = new Map<string, AppNotification>();
+  const refMap = new Map<string, AppNotification>();
+  for (const n of data.notifications.filter((n) => n.ownerScope === scope)) {
+    storedMap.set(n.id, n);
+    if (n.targetRef) refMap.set(`${n.kind}:${n.targetRef}`, n);
+  }
+
+  const resultMap = new Map<string, AppNotification>();
+
+  const processItem = (notif: AppNotification, altRef?: string) => {
     const key = notif.targetRef ? `${notif.kind}:${notif.targetRef}` : '';
     const altKey = altRef ? `${notif.kind}:${altRef}` : '';
-    if (seenIds.has(notif.id) || (key && seenRefs.has(key)) || (altKey && seenRefs.has(altKey))) return;
-    seenIds.add(notif.id);
-    if (key) seenRefs.add(key);
-    additions.push(notif);
+    
+    if (key && resultMap.has(key)) return;
+    if (altKey && resultMap.has(altKey)) return;
+    if (resultMap.has(notif.id)) return;
+
+    const existing = storedMap.get(notif.id) ||
+      (key ? refMap.get(key) : undefined) ||
+      (altKey ? refMap.get(altKey) : undefined);
+
+    const merged: AppNotification = existing
+      ? { ...notif, id: existing.id, readAt: existing.readAt }
+      : notif;
+
+    resultMap.set(merged.id, merged);
+    if (merged.targetRef) refMap.set(`${merged.kind}:${merged.targetRef}`, merged);
+    if (key) refMap.set(key, merged);
+    if (altKey) refMap.set(altKey, merged);
   };
 
-  for (const tx of data.transactions) if (tx.status === 'Completed') pushOnce(buildPaymentNotification(scope, tx));
-  for (const entry of getReceivedPaymentsForTin(userTin, userName, isPreview)) {
-    const rn = buildRecipientNotification(scope, entry);
-    if (!seenIds.has(rn.id)) {
-      seenIds.add(rn.id);
-      additions.push(rn);
-    }
+  for (const tx of data.transactions) {
+    if (tx.status === 'Completed') processItem(buildPaymentNotification(scope, tx));
   }
-  for (const corr of data.corrections) pushOnce(buildCorrectionNotification(scope, corr), corr.challanNumber);
-  for (const rep of data.unsolicitedReports ?? []) pushOnce(buildUnsolicitedReportNotification(scope, rep));
-  for (const evt of data.accountEvents ?? []) pushOnce(buildAccountEventNotification(scope, evt));
-  return sortNotificationsNewest([...base, ...additions]);
+  for (const entry of getReceivedPaymentsForTin(userTin, userName, isPreview)) {
+    processItem(buildRecipientNotification(scope, entry));
+  }
+  for (const corr of data.corrections) {
+    processItem(buildCorrectionNotification(scope, corr), corr.challanNumber);
+  }
+  for (const rep of data.unsolicitedReports ?? []) {
+    processItem(buildUnsolicitedReportNotification(scope, rep));
+  }
+  for (const evt of data.accountEvents ?? []) {
+    processItem(buildAccountEventNotification(scope, evt));
+  }
+
+  for (const n of data.notifications.filter((n) => n.ownerScope === scope)) {
+    processItem(n);
+  }
+
+  return sortNotificationsNewest(Array.from(resultMap.values()));
 }
