@@ -25,6 +25,7 @@ export interface SharedPaymentResultStepProps {
 }
 
 export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (props) => {
+  const { t, i18n } = useTranslation();
   if (props.uiVariant === 'v1') {
     return (
       <SharedPaymentResultV1
@@ -47,7 +48,6 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
     onContinueWalkIn,
     onReturnDashboard,
   } = props;
-  const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const zeroTax = isZeroTaxRecord(transaction);
   const isPending = !zeroTax && transaction.status === 'Pending';
