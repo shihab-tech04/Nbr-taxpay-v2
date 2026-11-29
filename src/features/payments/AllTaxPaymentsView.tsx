@@ -5,13 +5,15 @@ import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
+import { maskTinForDisplay } from '../../design-system/forms';
+import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
-import { getAllTaxCategorySpec } from './allTaxCatalogue';
-import { AllTaxCategoryStep } from './components/AllTaxCategoryStep';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
-import { AllTaxFormStep } from './components/AllTaxFormStep';
+import { AllTaxEntryStep } from './components/AllTaxEntryStep';
+import { AllTaxHeadsStep } from './components/AllTaxHeadsStep';
 import { AllTaxPreviewStep } from './components/AllTaxPreviewStep';
 import { AllTaxResultStep } from './components/AllTaxResultStep';
+import { AllTaxSummaryRail } from './components/AllTaxSummaryRail';
 import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
 import { useAllTaxPaymentFlow } from './useAllTaxPaymentFlow';
 
@@ -28,23 +30,38 @@ const AllTaxFlowContent: React.FC = () => {
   const [certOpen, setCertOpen] = useState(false);
 
   const handleModalBack = () => {
-    if (flow.step === 'taxpayer') { flow.setStep('chooser'); return; }
-    if (flow.step === 'form') { flow.setStep('taxpayer'); return; }
-    if (flow.step === 'preview') { flow.setStep('form'); return; }
+    if (flow.step === 'taxpayer' && flow.isAuthenticated) { flow.setStep('entry'); return; }
+    if (flow.step === 'heads') { flow.setStep('taxpayer'); return; }
+    if (flow.step === 'preview') { flow.setStep('heads'); return; }
     if (flow.step === 'channel') { flow.setStep('preview'); return; }
     flow.goDashboard();
   };
 
-  const catSpec = getAllTaxCategorySpec(flow.selectedCategory);
-  const summaryLines = flow.items.map((item, idx) => ({
+  const summaryLines = flow.validItems.map((item, idx) => ({
     id: `${item.headId}-${item.taxpayerTin ?? idx}-${item.assessmentYear}`,
     label: `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`,
-    meta: `AY ${item.assessmentYear}${item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}`,
+    meta: `AY ${item.assessmentYear}${item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${maskTinForDisplay(item.taxpayerTin)})` : ''}`,
     amountText: `৳ ${item.amount.toLocaleString()}`,
   }));
 
-  const stepLabel = flow.step === 'chooser' ? (isBn ? 'বিভাগ নির্বাচন' : 'Category Chooser') : `${isBn ? 'ধাপ' : 'Step'} ${flow.stepNumber} of 5`;
-  const isDirty = flow.step !== 'success' && (flow.items.length > 0 || Boolean(flow.amountInput || flow.remarks || flow.isForBeneficiary || flow.beneficiaryTin || (flow.liabilityMode === 'facilitation' && flow.selectedTaxpayers.length > 0)));
+  const stepLabel =
+    flow.step === 'entry'
+      ? (isBn ? 'শুরু করুন' : 'Start / Resume')
+      : flow.step === 'taxpayer'
+        ? (isBn ? 'ধাপ ১: করদাতার তথ্য' : 'Stage 1: Taxpayer Information')
+        : flow.step === 'heads'
+          ? (isBn ? 'ধাপ ২: পেমেন্ট খাত' : 'Stage 2: Payment Head')
+          : flow.step === 'preview'
+            ? (isBn ? 'ধাপ ৩: চূড়ান্ত প্রিভিউ' : 'Stage 3: Final Preview')
+            : flow.step === 'channel'
+              ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
+              : (isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result');
+
+  const hasNonDefaultTaxpayers = flow.isAuthenticated
+    ? flow.selectedTaxpayers.length > 1 || (flow.selectedTaxpayers.length === 1 && flow.selectedTaxpayers[0].tin !== flow.user.tin)
+    : flow.selectedTaxpayers.length > 0;
+  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || Boolean(flow.searchQuery || flow.payerName || flow.channelMode || flow.paymentChannel) || hasNonDefaultTaxpayers);
+  const canBack = flow.step !== 'success' && (flow.step !== 'entry' && (flow.isAuthenticated || flow.step !== 'taxpayer'));
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
@@ -52,69 +69,75 @@ const AllTaxFlowContent: React.FC = () => {
         open
         disablePortal
         onClose={flow.goDashboard}
-        onBack={flow.step !== 'chooser' && flow.step !== 'success' ? handleModalBack : undefined}
+        onBack={canBack ? handleModalBack : undefined}
         isDirty={isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Landmark className="text-teal-700" size={20} />}
         helpGuideId="all-tax-payments"
         title={isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)'}
-        subtitle={isBn ? 'আয়কর, অগ্রিম কর, উৎসে কর, জরিমানা ও অন্যান্য খাত' : 'Return Tax, Advance Tax, Assessed Demand, Penalty, Source Tax & Other Heads'}
+        subtitle={isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview'}
         stepIndicator={stepLabel}
         summaryTitle={isBn ? 'তাৎক্ষণিক কর সারাংশ' : 'Live Tax Summary'}
-        summaryMetaBadges={[isBn ? catSpec.titleBn : catSpec.titleEn, `${flow.selectedTaxpayers.length} ${isBn ? 'করদাতা' : 'Taxpayer(s)'}`]}
         summaryLines={summaryLines}
-        summaryEmptyText={isBn ? 'সারাংশ দেখতে কর খাত ও পরিমাণ যুক্ত করুন।' : 'Add validated tax head allocations to preview your challan total.'}
+        summaryEmptyText={isBn ? 'খাত ও পরিমাণ যুক্ত করলে এখানে সারাংশ দেখা যাবে।' : 'Configure tax heads and amounts to preview challan totals.'}
         summaryTotalLabel={t('totalPayable')}
         summaryTotalAmount={flow.completedTx?.totalAmount ?? flow.totalAmount}
         summaryTotalValidated={flow.hasValidatedTotal}
+        summaryCustomContent={
+          <AllTaxSummaryRail
+            selectedTaxpayers={flow.selectedTaxpayers}
+            headRows={flow.headRows}
+            automaticScope={flow.automaticScope}
+            canRemoveTaxpayer={flow.step !== 'channel' && flow.step !== 'success'}
+            onRequestRemoveTaxpayer={flow.requestRemoveTaxpayer}
+          />
+        }
       >
-        {flow.formBannerError && flow.step !== 'form' && (
+        {flow.formBannerError && flow.step !== 'heads' && (
           <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">
             {flow.formBannerError}
           </div>
         )}
-        {flow.step === 'chooser' && (
-          <AllTaxCategoryStep selectedCategory={flow.selectedCategory} frequentCategories={flow.frequentCategories} onSelectCategory={flow.handleSelectCategory} />
-        )}
+        {flow.step === 'entry' && <AllTaxEntryStep ownedDrafts={flow.ownedAllTaxDrafts} onStartNew={flow.startNewPayment} onResumeDraft={flow.resumeOwnedDraft} />}
         {flow.step === 'taxpayer' && (
           <AllTaxTaxpayerStep
             isAuthenticated={flow.isAuthenticated} userTin={flow.user.tin} userName={flow.user.name}
-            liabilityMode={flow.liabilityMode} beneficiaries={flow.beneficiaries} selectedTaxpayers={flow.selectedTaxpayers}
-            onChangeLiabilityMode={flow.setLiabilityMode} onChangeSelectedTaxpayers={flow.setSelectedTaxpayers}
-            onSaveNewBeneficiary={flow.addBeneficiary} onBack={() => flow.setStep('chooser')} onNext={() => flow.setStep('form')}
+            userCircle={flow.user.circle} userTaxpayerType={flow.user.taxpayerType}
+            automaticScope={flow.automaticScope} beneficiaries={flow.beneficiaries} selectedTaxpayers={flow.selectedTaxpayers}
+            onChangeSelectedTaxpayers={flow.setSelectedTaxpayers} onRequestRemoveTaxpayer={flow.requestRemoveTaxpayer}
+            onSaveNewBeneficiary={flow.addBeneficiary} onManageBeneficiaries={flow.goManageBeneficiaries} onNext={flow.handleProceedToHeads}
           />
         )}
-        {flow.step === 'form' && (
-          <AllTaxFormStep
-            selectedCategory={flow.selectedCategory} assessmentYear={flow.assessmentYear} ayConfirmed={flow.ayConfirmed} ayError={flow.ayError} selectedHeadId={flow.selectedHeadId}
-            amountInput={flow.amountInput} amountError={flow.amountError} beneficiaryError={flow.beneficiaryError}
-            formBannerError={flow.formBannerError} remarks={flow.remarks} isAuthenticated={flow.isAuthenticated}
-            isForBeneficiary={flow.isForBeneficiary} beneficiaryTin={flow.beneficiaryTin} beneficiaries={flow.beneficiaries}
-            activeTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin} items={flow.items}
-            editingIndex={flow.editingIndex} totalAmount={flow.totalAmount} onChangeCategory={() => flow.setStep('chooser')}
-            onBackToTaxpayers={() => flow.setStep('taxpayer')}
-            onToggleBeneficiary={(checked) => { flow.setIsForBeneficiary(checked); if (!checked) flow.setBeneficiaryError(''); }}
-            onChangeBeneficiaryTin={(tin) => { flow.setBeneficiaryTin(tin); if (flow.beneficiaryError) flow.setBeneficiaryError(''); }}
-            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeAssessmentYear={flow.setAssessmentYear} onChangeAyConfirmed={flow.setAyConfirmed}
-            onChangeSelectedHeadId={flow.setSelectedHeadId}
-            onChangeAmountInput={(val) => { flow.setAmountInput(val); if (flow.amountError) flow.setAmountError(''); }}
-            onChangeRemarks={flow.setRemarks} onAddItem={flow.handleAddItem} onEditItem={flow.handleEditItem} onConfirmItemAy={flow.handleConfirmItemAy}
-            onCancelEdit={flow.handleCancelEdit} onRemoveItem={flow.handleRemoveItem}
-            onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
+        {flow.step === 'heads' && (
+          <AllTaxHeadsStep
+            isAuthenticated={flow.isAuthenticated} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
+            frequentHeads={flow.frequentHeads} searchQuery={flow.searchQuery} expandedGroups={flow.expandedGroups}
+            headRows={flow.headRows} rowErrors={flow.rowErrors} formBannerError={flow.formBannerError}
+            totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal}
+            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeSearchQuery={flow.setSearchQuery}
+            onToggleGroup={flow.handleToggleGroup} onToggleHead={flow.handleToggleHead} onActivateFrequentHead={flow.handleActivateFrequentHead}
+            onAddAyForHead={flow.handleAddAyForHead} onRemoveRow={flow.handleRemoveRow} onUpdateRowAy={flow.handleUpdateRowAy}
+            onToggleRowAyConfirmed={flow.handleToggleRowAyConfirmed} onUpdateRowAmount={flow.handleUpdateRowAmount} onUpdateRowRemarks={flow.handleUpdateRowRemarks}
+            onBackToTaxpayers={() => flow.setStep('taxpayer')} onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
           />
         )}
         {flow.step === 'preview' && (
           <AllTaxPreviewStep
-            userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
-            isForBeneficiary={flow.isForBeneficiary} beneficiaryTin={flow.payerAndRecipients.beneficiaryTin ?? ''}
-            recipients={flow.payerAndRecipients.recipients} selectedCategory={flow.selectedCategory}
-            items={flow.items} totalAmount={flow.totalAmount} onBack={() => flow.setStep('form')} onProceedToChannel={flow.handleProceedToChannel}
+            isAuthenticated={flow.isAuthenticated} userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
+            payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail} payerContactErrors={flow.payerContactErrors}
+            groupedBreakdown={flow.groupedBreakdown} totalAmount={flow.totalAmount}
+            onChangePayerName={flow.setPayerName}
+            onChangePayerPhone={(v) => { flow.setPayerPhone(v); if (flow.payerContactErrors.phone) flow.setPayerContactErrors({ ...flow.payerContactErrors, phone: undefined }); }}
+            onChangePayerEmail={(v) => { flow.setPayerEmail(v); if (flow.payerContactErrors.email) flow.setPayerContactErrors({ ...flow.payerContactErrors, email: undefined }); }}
+            onEditTaxpayers={() => flow.setStep('taxpayer')}
+            onEditTaxpayerHeads={(tin) => { flow.setSelectedTaxpayerTin(tin); flow.setStep('heads'); }}
+            onBack={() => flow.setStep('heads')} onProceedToChannel={flow.handleProceedToChannel}
           />
         )}
         {flow.step === 'channel' && (
           <AllTaxChannelStep
-            channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.items.length}
+            channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.validItems.length}
             channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged} acknowledgementError={flow.ackError}
             submitError={flow.submitError} isSubmitting={flow.isSubmitting}
             onChangeChannelMode={flow.setChannelMode} onChangeChannel={flow.setPaymentChannel} onChangeAcknowledged={flow.setAcknowledged}
@@ -130,6 +153,14 @@ const AllTaxFlowContent: React.FC = () => {
           />
         )}
       </SharedPayTaxProgressiveModal>
+
+      <AppConfirmDialog
+        open={Boolean(flow.pendingRemoveTaxpayer)} onClose={flow.cancelRemoveTaxpayer} onConfirm={flow.confirmRemoveTaxpayer}
+        intent="destructive" disablePortal id="alltax-remove-taxpayer-confirm"
+        title={isBn ? 'করদাতা ও বরাদ্দকৃত খাত সরান?' : 'Remove Taxpayer & Allocations?'}
+        message={flow.pendingRemoveTaxpayer ? (isBn ? `${flow.pendingRemoveTaxpayer.name} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tin)}) সরিয়ে দিলে তাঁর ${flow.pendingRemoveTaxpayer.rowCount}টি নির্বাচিত কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.name} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tin)}) will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`) : ''}
+        confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
+      />
 
       <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
       <PaymentCertificateDialog open={certOpen} onClose={() => setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />

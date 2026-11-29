@@ -1,0 +1,158 @@
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
+import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
+import { ASSESSMENT_YEAR_OPTIONS, CURRENT_ASSESSMENT_YEAR } from './allTaxLogic';
+import { createHeadRow, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
+
+interface UseAllTaxHeadActionsParams {
+  isBn: boolean;
+  selectedTaxpayers: SelectedTaxpayerEntry[];
+  selectedTaxpayerTin: string;
+  headRows: AllTaxHeadRow[];
+  setHeadRows: Dispatch<SetStateAction<AllTaxHeadRow[]>>;
+  setRowErrors: Dispatch<SetStateAction<Record<string, HeadRowError>>>;
+  setFormBannerError: Dispatch<SetStateAction<string>>;
+  setExpandedGroups: Dispatch<SetStateAction<TaxHeadCategory[]>>;
+}
+
+export function useAllTaxHeadActions({
+  isBn,
+  selectedTaxpayers,
+  selectedTaxpayerTin,
+  headRows,
+  setHeadRows,
+  setRowErrors,
+  setFormBannerError,
+  setExpandedGroups,
+}: UseAllTaxHeadActionsParams) {
+  const activeTaxpayer = selectedTaxpayers.find((tp) => tp.tin === selectedTaxpayerTin) ?? selectedTaxpayers[0];
+
+  const clearRowErr = (rowId: string, field?: 'amountError' | 'ayError') => {
+    setRowErrors((prev) => {
+      if (!prev[rowId]) return prev;
+      if (!field) {
+        const next = { ...prev };
+        delete next[rowId];
+        return next;
+      }
+      const nextEntry = { ...prev[rowId], [field]: undefined };
+      const next = { ...prev };
+      if (!nextEntry.amountError && !nextEntry.ayError) delete next[rowId];
+      else next[rowId] = nextEntry;
+      return next;
+    });
+  };
+
+  const handleToggleGroup = (cat: TaxHeadCategory) => {
+    setExpandedGroups((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
+  };
+
+  const handleToggleHead = (head: TaxHeadItem, checked: boolean) => {
+    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer) return;
+    setFormBannerError('');
+    if (!checked) {
+      const removedIds = new Set(headRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id).map((r) => r.rowId));
+      setHeadRows((prev) => prev.filter((r) => !(r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id)));
+      setRowErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !removedIds.has(id))));
+      return;
+    }
+
+    const tpRows = headRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin);
+    const hasReturn = tpRows.some((r) => r.category === 'tax_with_return');
+    const hasNonReturn = tpRows.some((r) => r.category !== 'tax_with_return');
+
+    if ((hasReturn && head.category !== 'tax_with_return') || (hasNonReturn && head.category === 'tax_with_return')) {
+      setFormBannerError(
+        isBn
+          ? 'একই করদাতার জন্য রিটার্নসহ কর ও অন্যান্য খাত একসাথে যোগ করা যাবে না (ভিন্ন করদাতার জন্য অনুমোদিত)।'
+          : 'Cannot mix Tax with Return and non-Return heads for the same taxpayer (allowed across different taxpayers).'
+      );
+      return;
+    }
+    if (head.category === 'tax_with_return' && hasReturn) {
+      setFormBannerError(
+        isBn
+          ? 'একই করদাতার রিটার্নসহ করের জন্য কেবল ১টি খাত ও ১টি কর বর্ষ অনুমোদিত।'
+          : 'Tax with Return permits only one head and one Assessment Year per taxpayer.'
+      );
+      return;
+    }
+
+    const row = createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head });
+    setHeadRows((prev) => [...prev, row]);
+    setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
+  };
+
+  const handleActivateFrequentHead = (head: TaxHeadItem) => {
+    if (!activeTaxpayer) return;
+    const alreadyChecked = headRows.some((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id);
+    if (alreadyChecked) {
+      setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
+      return;
+    }
+    handleToggleHead(head, true);
+  };
+
+  const handleAddAyForHead = (head: TaxHeadItem) => {
+    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer || head.category === 'tax_with_return') return;
+    const usedAys = new Set(headRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id).map((r) => r.assessmentYear));
+    const nextAy = ASSESSMENT_YEAR_OPTIONS.find((ay) => !usedAys.has(ay));
+    if (!nextAy) {
+      setFormBannerError(isBn ? 'এই কর খাতের সকল কর বর্ষ ইতিমধ্যে যুক্ত হয়েছে।' : 'All available Assessment Years are already added for this head.');
+      return;
+    }
+    setFormBannerError('');
+    setHeadRows((prev) => [...prev, createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head, assessmentYear: nextAy })]);
+  };
+
+  const handleRemoveRow = (rowId: string) => {
+    setFormBannerError('');
+    clearRowErr(rowId);
+    setHeadRows((prev) => prev.filter((r) => r.rowId !== rowId));
+  };
+
+  const handleUpdateRowAy = (rowId: string, ay: string) => {
+    const target = headRows.find((r) => r.rowId === rowId);
+    if (!target) return;
+    const dup = headRows.some((r) => r.rowId !== rowId && r.taxpayerTin === target.taxpayerTin && r.headId === target.headId && r.assessmentYear === ay);
+    if (dup) {
+      setFormBannerError(isBn ? 'একই করদাতা, খাত ও কর বর্ষ ইতিমধ্যে যুক্ত আছে।' : 'This taxpayer, tax head, and Assessment Year is already added.');
+      return;
+    }
+    setFormBannerError('');
+    clearRowErr(rowId, 'ayError');
+    setHeadRows((prev) =>
+      prev.map((r) => (r.rowId === rowId ? { ...r, assessmentYear: ay, ayConfirmed: ay === CURRENT_ASSESSMENT_YEAR, requiresAyConfirmation: false } : r))
+    );
+  };
+
+  const handleToggleRowAyConfirmed = (rowId: string, checked: boolean) => {
+    clearRowErr(rowId, 'ayError');
+    setFormBannerError('');
+    setHeadRows((prev) =>
+      prev.map((r) => (r.rowId === rowId ? { ...r, ayConfirmed: checked, requiresAyConfirmation: checked ? false : r.requiresAyConfirmation } : r))
+    );
+  };
+
+  const handleUpdateRowAmount = (rowId: string, amountInput: string) => {
+    clearRowErr(rowId, 'amountError');
+    setFormBannerError('');
+    setHeadRows((prev) => prev.map((r) => (r.rowId === rowId ? { ...r, amountInput } : r)));
+  };
+
+  const handleUpdateRowRemarks = (rowId: string, remarks: string) => {
+    setHeadRows((prev) => prev.map((r) => (r.rowId === rowId ? { ...r, remarks } : r)));
+  };
+
+  return {
+    handleToggleGroup,
+    handleToggleHead,
+    handleActivateFrequentHead,
+    handleAddAyForHead,
+    handleRemoveRow,
+    handleUpdateRowAy,
+    handleToggleRowAyConfirmed,
+    handleUpdateRowAmount,
+    handleUpdateRowRemarks,
+  };
+}

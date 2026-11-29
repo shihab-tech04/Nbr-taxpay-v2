@@ -8,6 +8,7 @@ interface AllTaxAssessmentYearFieldProps {
   assessmentYear: string;
   ayConfirmed: boolean;
   ayError?: string;
+  checkboxTestId?: string;
   onChangeAssessmentYear: (ay: string) => void;
   onChangeAyConfirmed: (checked: boolean) => void;
 }
@@ -16,6 +17,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
   assessmentYear,
   ayConfirmed,
   ayError,
+  checkboxTestId = 'alltax-ay-confirm-checkbox',
   onChangeAssessmentYear,
   onChangeAyConfirmed,
 }) => {
@@ -40,7 +42,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
       {isNonCurrent && (
         <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
           <AppCheckbox
-            data-testid="alltax-ay-confirm-checkbox"
+            data-testid={checkboxTestId}
             checked={ayConfirmed}
             onChange={(_, checked) => onChangeAyConfirmed(checked)}
             label={isBn

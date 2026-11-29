@@ -26,8 +26,8 @@ export const ALL_TAX_CATEGORIES: readonly AllTaxCategorySpec[] = [
     code: '02',
     titleEn: 'Advance Tax',
     titleBn: 'অগ্রিম কর',
-    descriptionEn: 'Quarterly or installment advance income tax payments.',
-    descriptionBn: 'ত্রৈমাসিক বা কিস্তিভিত্তিক অগ্রিম আয়কর পরিশোধ।',
+    descriptionEn: 'Quarterly installment or statutory advance income tax payments.',
+    descriptionBn: 'ত্রৈমাসিক কিস্তিভিত্তিক বা বিধিবদ্ধ অগ্রিম আয়কর পরিশোধ।',
     allowsCombinedWithSameTaxpayerReturn: true,
   },
   {
@@ -62,8 +62,8 @@ export const ALL_TAX_CATEGORIES: readonly AllTaxCategorySpec[] = [
     code: '06',
     titleEn: 'Appellate Tribunal',
     titleBn: 'আপিল ট্রাইব্যুনাল',
-    descriptionEn: 'Taxes Appellate Tribunal filing fees and disputed deposits.',
-    descriptionBn: 'ট্যাক্সেস আপিলাত ট্রাইব্যুনাল ফি ও জমা।',
+    descriptionEn: 'Taxes Appellate Tribunal & Appeals filing fees and disputed deposits.',
+    descriptionBn: 'ট্যাক্সেস আপিলাত ট্রাইব্যুনাল ও আপিল ফি এবং জমা।',
     allowsCombinedWithSameTaxpayerReturn: true,
   },
   {
@@ -71,20 +71,52 @@ export const ALL_TAX_CATEGORIES: readonly AllTaxCategorySpec[] = [
     code: '07',
     titleEn: 'Others',
     titleBn: 'অন্যান্য কর',
-    descriptionEn: 'Capital gains, property registration, and residual NBR heads.',
-    descriptionBn: 'মূলধনী মুনাফা, সম্পত্তি ও অন্যান্য এনবিআর কর খাত।',
+    descriptionEn: 'Capital gains, property transfer, surcharges, and residual NBR heads.',
+    descriptionBn: 'মূলধনী মুনাফা, সম্পত্তি হস্তান্তর, সারচার্জ ও অন্যান্য এনবিআর কর খাত।',
     allowsCombinedWithSameTaxpayerReturn: true,
   },
 ];
+
+export const ALL_TAX_CATEGORY_SET = new Set<TaxHeadCategory>(ALL_TAX_CATEGORIES.map((c) => c.id));
 
 export function getAllTaxCategorySpec(category: TaxHeadCategory): AllTaxCategorySpec {
   return ALL_TAX_CATEGORIES.find((c) => c.id === category) ?? ALL_TAX_CATEGORIES[0];
 }
 
+export function getAllEligibleTaxHeads(): TaxHeadItem[] {
+  return TAX_HEADS.filter((h) => ALL_TAX_CATEGORY_SET.has(h.category));
+}
+
 export function getHeadsForCategory(category: TaxHeadCategory, includeAllOther = false): TaxHeadItem[] {
-  if (category === 'other_tax' || includeAllOther) {
-    return TAX_HEADS.filter((h) => h.category !== 'gift_tax' && h.category !== 'travel_tax');
-  }
+  if (includeAllOther) return getAllEligibleTaxHeads();
   const exact = TAX_HEADS.filter((h) => h.category === category);
-  return exact.length > 0 ? exact : TAX_HEADS.filter((h) => h.category !== 'gift_tax' && h.category !== 'travel_tax');
+  return exact.length > 0 ? exact : getAllEligibleTaxHeads();
+}
+
+export function findEligibleAllTaxHead(headId: string): TaxHeadItem | undefined {
+  return TAX_HEADS.find((h) => h.id === headId && ALL_TAX_CATEGORY_SET.has(h.category));
+}
+
+export interface GroupedTaxHeadList {
+  group: AllTaxCategorySpec;
+  heads: TaxHeadItem[];
+}
+
+export function filterTaxHeadGroups(query: string): GroupedTaxHeadList[] {
+  const q = query.trim().toLowerCase();
+  const grouped = ALL_TAX_CATEGORIES.map((group) => {
+    const groupHeads = getHeadsForCategory(group.id).filter((h) => {
+      if (!q) return true;
+      return (
+        h.code.toLowerCase().includes(q) ||
+        h.nameEn.toLowerCase().includes(q) ||
+        h.nameBn.toLowerCase().includes(q) ||
+        (h.descriptionEn?.toLowerCase().includes(q) ?? false) ||
+        group.titleEn.toLowerCase().includes(q) ||
+        group.titleBn.toLowerCase().includes(q)
+      );
+    });
+    return { group, heads: groupHeads };
+  });
+  return q ? grouped.filter((entry) => entry.heads.length > 0) : grouped;
 }

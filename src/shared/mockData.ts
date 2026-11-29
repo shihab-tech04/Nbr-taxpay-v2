@@ -30,6 +30,14 @@ export const TAX_HEADS: TaxHeadItem[] = [
   { id: 'h9', code: '0117', nameEn: 'Property Transfer & Capital Gains Surcharge', nameBn: 'সম্পত্তি হস্তান্তর ও মূলধনী লাভ সারচার্জ', category: 'other_tax', descriptionEn: 'Other statutory income tax heads and surcharges.' },
   { id: 'h5', code: '1144102', nameEn: 'Travel Tax (Land / Water)', nameBn: 'ভ্রমণ কর (স্থল / জলপথ)', category: 'travel_tax', descriptionEn: 'Mandatory departure tax for international land and water travel.' },
   { id: 'h6', code: '0130', nameEn: 'Gift Tax (দানকর)', nameBn: 'দানকর (Gift Tax)', category: 'gift_tax', descriptionEn: 'Tax on taxable gifts made to non-exempt recipients.' },
+  { id: 'h1b', code: '0111-173', nameEn: 'Tax Paid on Return (Self-Assessment u/s 173)', nameBn: 'স্ব-নির্ধারণী রিটার্নের কর (ধারা ১৭৩)', category: 'tax_with_return', descriptionEn: 'Self-assessment tax accompanying individual or firm return.' },
+  { id: 'h2b', code: '0112-153', nameEn: 'Advance Tax on Motor Vehicle (u/s 153)', nameBn: 'মোটরযানের ওপর অগ্রিম কর (ধারা ১৫৩)', category: 'advance_tax', descriptionEn: 'Annual advance tax for private motor vehicle registration or fitness.' },
+  { id: 'h3b', code: '0113-AR', nameEn: 'Arrear Income Tax Demand Settlement', nameBn: 'বকেয়া আয়কর দাবি নিষ্পত্তি', category: 'assessed_demand', descriptionEn: 'Outstanding demand balance carried forward from prior Assessment Year.' },
+  { id: 'h4b', code: '0114-174', nameEn: 'Delay Interest on Tax Return (u/s 174)', nameBn: 'বিলম্ব রিটার্নের সুদ (ধারা ১৭৪)', category: 'penalty', descriptionEn: 'Monthly simple interest for return filed after Tax Day.' },
+  { id: 'h7b', code: '0115-89', nameEn: 'TDS on Contractors & Suppliers (u/s 89)', nameBn: 'ঠিকাদার ও সরবরাহকারীর উৎসে কর (ধারা ৮৯)', category: 'source_tax', isWithholding: true, descriptionEn: 'Tax deducted at source from contract and supply bills.' },
+  { id: 'h7c', code: '0115-109', nameEn: 'TDS on House Property Rent (u/s 109)', nameBn: 'বাড়ি ভাড়ার ওপর উৎসে কর (ধারা ১০৯)', category: 'source_tax', isWithholding: true, descriptionEn: 'Withholding tax deducted from commercial or office rent.' },
+  { id: 'h8b', code: '0116-APP', nameEn: 'Commissioner of Taxes (Appeals) Filing Fee', nameBn: 'কর কমিশনার (আপিল) দায়ের ফি', category: 'appellate_tribunal', descriptionEn: 'Statutory fee for first appeal filing.' },
+  { id: 'h9b', code: '0117-ENV', nameEn: 'Environmental & Wealth Surcharge', nameBn: 'পরিবেশ ও সম্পদ সারচার্জ', category: 'other_tax', descriptionEn: 'Net-wealth or environmental surcharge payable under Finance Act.' },
 ];
 
 export const INITIAL_BENEFICIARY_LISTS: BeneficiaryList[] = [

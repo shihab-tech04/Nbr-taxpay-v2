@@ -1,9 +1,9 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { readGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
-import type { Beneficiary, PaymentDraft, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
-import { getHeadsForCategory } from './allTaxCatalogue';
-import { CURRENT_ASSESSMENT_YEAR, reconcileItemsWithTaxpayers, validateResumedOrReusedSeed, type AllTaxDraftItem } from './allTaxLogic';
-import type { SelectedTaxpayerEntry } from './components/AllTaxTaxpayerStep';
+import type { Beneficiary, PaymentDraft, PaymentTransaction } from '../../types/tax';
+import { deriveAutomaticPaymentScope } from './allTaxLogic';
+import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
+import { draftItemsToHeadRows, type AllTaxHeadRow, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 
 export interface AllTaxRouteState {
   draftId?: string;
@@ -14,7 +14,9 @@ export interface AllTaxRouteState {
   selectedBeneficiary?: unknown;
 }
 
-function buildInitialTaxpayers(
+export type AllTaxStep = 'entry' | 'taxpayer' | 'heads' | 'preview' | 'channel' | 'success';
+
+export function buildTaxpayersFromSeed(
   isAuthenticated: boolean,
   userTin: string,
   userName: string,
@@ -60,62 +62,100 @@ export function resolveInitialAllTaxState(params: {
   userName: string;
   isBn: boolean;
 }) {
-  const { routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn } = params;
-  const hasInlinePayload = Boolean(routeState?.resumeDraft !== undefined || routeState?.reuseTx !== undefined || routeState?.selectedBeneficiary !== undefined);
+  const {
+    routeState, draftIdParam, reuseRefParam, beneficiaryIdParam,
+    drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn,
+  } = params;
+  const hasInlinePayload = Boolean(
+    routeState?.resumeDraft !== undefined ||
+    routeState?.reuseTx !== undefined ||
+    routeState?.selectedBeneficiary !== undefined
+  );
   const draftId = routeState?.draftId || draftIdParam || '';
   const reuseTxRef = routeState?.reuseTxRef || reuseRefParam || '';
   const beneficiaryId = routeState?.beneficiaryId || beneficiaryIdParam || '';
 
-  const resolvedDraft = !hasInlinePayload && draftId && isAuthenticated ? drafts.find((d) => d.id === draftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null : null;
-  const resolvedTx = !hasInlinePayload && reuseTxRef ? transactions.find((tx) => (tx.transactionRef === reuseTxRef || tx.id === reuseTxRef) && (!tx.ownerScope || tx.ownerScope === activeScope)) ?? null : null;
-  const resolvedBeneficiary = !hasInlinePayload && beneficiaryId && isAuthenticated ? beneficiaries.find((b) => b.id === beneficiaryId) ?? null : null;
+  const resolvedDraft = !hasInlinePayload && draftId && isAuthenticated
+    ? drafts.find((d) => d.id === draftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null
+    : null;
+  const resolvedTx = !hasInlinePayload && reuseTxRef
+    ? transactions.find((tx) => (tx.transactionRef === reuseTxRef || tx.id === reuseTxRef) && (!tx.ownerScope || tx.ownerScope === activeScope)) ?? null
+    : null;
+  const resolvedBeneficiary = !hasInlinePayload && beneficiaryId && isAuthenticated
+    ? beneficiaries.find((b) => b.id === beneficiaryId) ?? null
+    : null;
   const rejectedMissingOrForeign = hasInlinePayload || (Boolean(draftId) && !resolvedDraft) || (Boolean(reuseTxRef) && !resolvedTx) || (Boolean(beneficiaryId) && !resolvedBeneficiary);
 
   const guestRecovered = !isAuthenticated && activeScope === 'walkin' && !rejectedMissingOrForeign && !draftId && !reuseTxRef && !beneficiaryId
     ? readGuestAllTaxRecovery(activeScope)
     : null;
+
   if (guestRecovered) {
-    const rec = reconcileItemsWithTaxpayers(guestRecovered.items as AllTaxDraftItem[], guestRecovered.selectedTaxpayers, guestRecovered.liabilityMode);
+    const recRows = reconcileItemsWithTaxpayers(guestRecovered.rows as AllTaxHeadRow[], guestRecovered.selectedTaxpayers);
+    const hasTaxpayers = guestRecovered.selectedTaxpayers.length > 0;
+    const safeStep: AllTaxStep = !hasTaxpayers && guestRecovered.step !== 'taxpayer' ? 'taxpayer' : guestRecovered.step;
     return {
-      initialSeed: null, resolvedDraft: null, resolvedTx: null, resolvedBeneficiary: null,
-      initialTaxpayers: guestRecovered.selectedTaxpayers, initialMode: guestRecovered.liabilityMode,
+      activeDraftId: undefined as string | undefined,
+      initialTaxpayers: guestRecovered.selectedTaxpayers,
       initialSelectedTaxpayerTin: guestRecovered.selectedTaxpayerTin || guestRecovered.selectedTaxpayers[0]?.tin || '',
-      initialCategory: guestRecovered.selectedCategory as TaxHeadCategory,
-      initialHeadId: guestRecovered.selectedHeadId || getHeadsForCategory(guestRecovered.selectedCategory)[0].id,
-      initialAssessmentYear: guestRecovered.assessmentYear || CURRENT_ASSESSMENT_YEAR,
-      initialAmountInput: guestRecovered.amountInput, initialRemarks: guestRecovered.remarks,
-      initialIsForBeneficiary: guestRecovered.isForBeneficiary, initialBeneficiaryTin: guestRecovered.beneficiaryTin,
+      initialRows: recRows.validItems,
+      initialSearchQuery: guestRecovered.searchQuery ?? '',
+      initialPayerName: guestRecovered.payerName ?? '',
+      initialPayerPhone: guestRecovered.payerPhone ?? '',
+      initialPayerEmail: guestRecovered.payerEmail ?? '',
       initialChannelMode: (guestRecovered.channelMode ?? '') as PaymentChannelMode | '',
       initialPaymentChannel: (guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
-      initialReconciled: rec, initialBanner: '', initialStep: guestRecovered.step,
+      initialBanner: '',
+      initialStep: safeStep,
     };
   }
 
-  const initialSeed = resolvedDraft ?? resolvedTx ?? null;
-  const seedValidation = validateResumedOrReusedSeed({ draft: resolvedDraft ?? undefined, reuseTx: resolvedTx ?? undefined, activeScope, isAuthenticated, userTin });
-  const initialTaxpayers = buildInitialTaxpayers(isAuthenticated, userTin, userName, { resolvedBeneficiary, resolvedDraft, resolvedTx, beneficiaries });
-  const initialMode: 'own' | 'facilitation' = resolvedBeneficiary || resolvedDraft?.beneficiaryTin || resolvedTx?.beneficiaryTin || initialTaxpayers.length > 1 || (isAuthenticated && initialTaxpayers.some((tp) => tp.tin !== userTin)) ? 'facilitation' : 'own';
-  const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, initialMode);
+  const seedValidation = validateResumedOrReusedSeed({
+    draft: resolvedDraft ?? undefined,
+    reuseTx: resolvedTx ?? undefined,
+    activeScope,
+    isAuthenticated,
+    userTin,
+  });
+  const initialTaxpayers = buildTaxpayersFromSeed(isAuthenticated, userTin, userName, {
+    resolvedBeneficiary,
+    resolvedDraft,
+    resolvedTx,
+    beneficiaries,
+  });
+  const initialScopeMode = deriveAutomaticPaymentScope({ isAuthenticated, userTin, selectedTaxpayers: initialTaxpayers });
+  const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, initialScopeMode);
 
   let initialBanner = '';
   if (rejectedMissingOrForeign || seedValidation.warning === 'owner_mismatch') {
-    initialBanner = isBn ? 'অনুরোধকৃত রেকর্ডটি বর্তমান অ্যাকাউন্টে উপলব্ধ বা অনুমোদিত নয়।' : 'Requested draft or transaction is unavailable or does not belong to the active account.';
+    initialBanner = isBn
+      ? 'অনুরোধকৃত রেকর্ডটি বর্তমান অ্যাকাউন্টে উপলব্ধ বা অনুমোদিত নয়।'
+      : 'Requested draft or transaction is unavailable or does not belong to the active account.';
   } else if (seedValidation.warning === 'non_completed') {
-    initialBanner = isBn ? 'শুধুমাত্র সম্পন্ন হওয়া পেমেন্টগুলোই পুনরায় পরিশোধের জন্য ক্লোন করা যাবে।' : 'Only Completed transactions can be cloned with Pay Again.';
+    initialBanner = isBn
+      ? 'শুধুমাত্র সম্পন্ন হওয়া পেমেন্টগুলোই পুনরায় পরিশোধের জন্য ক্লোন করা যাবে।'
+      : 'Only Completed transactions can be cloned with Pay Again.';
   } else if (seedValidation.warning === 'pruned_invalid' || initialReconciled.removedCount > 0) {
-    initialBanner = isBn ? 'অকার্যকর বা অসঙ্গত খাতসমূহ সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible or invalid line items were pruned under current rules.';
+    initialBanner = isBn
+      ? 'অকার্যকর বা অসঙ্গত খাতসমূহ সমন্বয় করে বাদ দেওয়া হয়েছে।'
+      : 'Incompatible or invalid line items were pruned under current rules.';
   }
 
-  const initialStep: 'chooser' | 'form' = resolvedBeneficiary || (initialSeed && initialReconciled.validItems.length > 0) ? 'form' : 'chooser';
-  const cat = initialSeed?.category ?? 'tax_with_return';
+  const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
+  const initialStep: AllTaxStep = hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer';
+
   return {
-    initialSeed, resolvedDraft, resolvedTx, resolvedBeneficiary, initialTaxpayers, initialMode,
-    initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '', initialCategory: cat,
-    initialHeadId: getHeadsForCategory(cat)[0].id, initialAssessmentYear: CURRENT_ASSESSMENT_YEAR,
-    initialAmountInput: '', initialRemarks: resolvedDraft?.remarks ?? '',
-    initialIsForBeneficiary: Boolean(resolvedBeneficiary || resolvedDraft?.beneficiaryTin || resolvedTx?.beneficiaryTin),
-    initialBeneficiaryTin: resolvedBeneficiary?.tin ?? resolvedDraft?.beneficiaryTin ?? resolvedTx?.beneficiaryTin ?? '',
-    initialChannelMode: '' as PaymentChannelMode | '', initialPaymentChannel: '' as ActivePaymentChannel | '',
-    initialReconciled, initialBanner, initialStep,
+    activeDraftId: resolvedDraft?.id,
+    initialTaxpayers,
+    initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '',
+    initialRows: draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers),
+    initialSearchQuery: '',
+    initialPayerName: '',
+    initialPayerPhone: '',
+    initialPayerEmail: '',
+    initialChannelMode: '' as PaymentChannelMode | '',
+    initialPaymentChannel: '' as ActivePaymentChannel | '',
+    initialBanner,
+    initialStep,
   };
 }

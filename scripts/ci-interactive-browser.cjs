@@ -437,65 +437,64 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(zeroWalkinText, /Not Issued \(Zero-Tax Assessment\)/);
     assert.doesNotMatch(zeroWalkinText, /NBR-CHL-/);
 
-    // 5. All Tax Payments (F-21 walk-in): 7 categories, verified 12-digit TIN lookup, default AY 2026-2027, Return single-AY guard, sort/remove by originalIndex
+    // 5. All Tax Payments (Priority 01 walk-in): opens Stage 1 directly (no chooser/manual scope), segmented TIN search, masked right rail, Stage 2 tabs + 7 expandable head groups + checkboxes + allocation-aware remove confirm, Stage 3 payer info + contact + breakdown
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
-    await page.getByTestId('all-tax-category-grid').waitFor({ state: 'visible' });
-    assert.equal(
-      await page.locator('[data-testid="all-tax-category-grid"] > [data-testid^="all-tax-category-"]').count(),
-      7
-    );
-    assert.equal(await page.getByTestId('frequent-tax-categories').count(), 0);
+    await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('all-tax-category-grid').count(), 0);
+    assert.equal(await page.getByRole('radio', { name: /Own Liability|Facilitation/i }).count(), 0);
 
-    await page.getByTestId('all-tax-category-other_tax').click();
-    await page.getByRole('radio', { name: /Facilitation/i }).click();
     await page.getByTestId('alltax-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
     await page.getByTestId('alltax-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
-    await page.getByRole('button', { name: /Continue to Payment Head/i }).click();
-    assert.match(await page.getByLabel(/Assessment Year/i).innerText(), /2026-2027/);
+    assert.match(await page.getByTestId('alltax-auto-scope-badge').innerText(), /Facilitation \/ Multi-Taxpayer/);
+    assert.match(await page.getByTestId('alltax-rail-taxpayers').innerText(), /882\*{9}/);
+    assert.match(await page.getByTestId('alltax-rail-taxpayers').innerText(), /992\*{9}/);
 
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-testid^="tax-group-tax_with_return"], [data-testid^="tax-group-advance_tax"], [data-testid^="tax-group-assessed_demand"], [data-testid^="tax-group-penalty"], [data-testid^="tax-group-source_tax"], [data-testid^="tax-group-appellate_tribunal"], [data-testid^="tax-group-other_tax"]').count(), 7);
+    assert.equal(await page.getByTestId('frequent-tax-heads').count(), 0);
     assert.equal(await page.getByRole('button', { name: /Save as Draft/i }).count(), 0);
-    assert.equal(await page.locator('tbody tr').count(), 0);
-    await page.getByLabel(/Tax Head/i).click();
-    await page.getByRole('option', { name: /0111/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('5000');
-    await page.getByLabel(/Remarks/i).fill('Line 1 note\nবাংলা চালান মন্তব্য');
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
+
+    // Check 0111 Tax with Return for Taxpayer A
+    await page.getByTestId('head-checkbox-h1').click();
+    await page.getByTestId('head-amount-input-h1').fill('5000');
+    await page.getByTestId('head-remarks-input-h1').fill('Line 1 note\nবাংলা চালান মন্তব্য');
 
     // Same-taxpayer mixing of Return (0111) + non-Return (0112) is blocked
-    await page.getByLabel(/Tax Head/i).click();
-    await page.getByRole('option', { name: /0112/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('1000');
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-h2').click();
     await page.getByRole('alert').first().waitFor({ state: 'visible' });
-    assert.equal(await page.locator('tbody tr').count(), 1);
+    assert.equal(await page.getByTestId('head-row-config-h2').count(), 0);
 
-    // Switching to Taxpayer B allows Taxpayer A Return + Taxpayer B Advance in the same transaction
-    await page.getByLabel(/Taxpayer for this Line Item/i).click();
-    await page.getByRole('option', { name: /992384102938/i }).click();
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
+    // Switching to Taxpayer B tab allows Taxpayer A Return + Taxpayer B Advance in same transaction
+    await page.getByTestId('taxpayer-tab-992384102938').click();
+    await page.getByTestId('head-checkbox-h2').click();
+    await page.getByTestId('head-amount-input-h2').fill('1500');
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /6,500/);
 
-    assert.equal(await page.locator('tbody tr').count(), 2);
-    // Edit Advance Income Tax line item before sorting/removing
-    await page.getByRole('button', { name: /Edit Advance Income Tax/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('1500');
-    await page.getByRole('button', { name: /Update Tax Head/i }).click();
-    assert.match(await page.locator('tbody').innerText(), /1,500/);
+    // Removing Taxpayer B when allocations exist requires confirmation dialog; test Cancel then Confirm
+    await page.getByTestId('alltax-rail-remove-992384102938').click();
+    const rmDialog = page.locator('#alltax-remove-taxpayer-confirm');
+    await rmDialog.waitFor({ state: 'visible' });
+    await rmDialog.getByRole('button', { name: /Keep Taxpayer/i }).click();
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /6,500/);
 
-    // Sort by Amount asc -> 1500 (Advance Income Tax 0112, originalIndex 1) moves to visual row 0; removing it preserves 0111!
-    await page.locator('thead th', { hasText: /Amount \(BDT\)/i }).locator('[role="button"]').click();
-    assert.match(await page.locator('tbody tr').first().innerText(), /Advance Income Tax/);
-    await page.getByRole('button', { name: /Remove Advance Income Tax/i }).click();
-    assert.equal(await page.locator('tbody tr').count(), 1);
-    assert.match(await page.locator('tbody tr').first().innerText(), /Income Tax with Return/);
+    await page.getByTestId('alltax-rail-remove-992384102938').click();
+    await rmDialog.waitFor({ state: 'visible' });
+    await rmDialog.getByRole('button', { name: /Remove Taxpayer/i }).click();
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /5,000/);
 
-    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
-    assert.match(await page.locator('main').innerText(), /বাংলা চালান মন্তব্য/);
-    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
+    await page.getByTestId('alltax-payer-email-input').fill('guest@nbr.gov.bd');
+    assert.match(await page.getByTestId('alltax-preview-breakdown').innerText(), /বাংলা চালান মন্তব্য/);
+    await page.getByTestId('alltax-preview-continue-btn').click();
+
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /Nagad/i }).click();
@@ -513,20 +512,20 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // F-078 & F-076 (Guest): Reload recovers All Tax guest session without drafts; Dirty Close shows Discard + Cancel only (no Save Draft)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
-    await page.getByTestId('all-tax-category-advance_tax').click();
     await page.getByTestId('alltax-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
-    await page.getByRole('button', { name: /Continue to Payment Head/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('3300');
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-h2').click();
+    await page.getByTestId('head-amount-input-h2').fill('3300');
     await page.reload({ waitUntil: 'networkidle' });
-    assert.match(await page.locator('tbody').innerText(), /3,300/);
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /3,300/);
     await page.keyboard.press('Escape');
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('dirty-guard-save-draft').count(), 0);
     await page.getByTestId('dirty-guard-cancel').click();
-    assert.match(await page.locator('tbody').innerText(), /3,300/);
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /3,300/);
     await page.keyboard.press('Escape');
     await page.getByTestId('dirty-guard-discard').click();
     await page.waitForURL('**/');
@@ -676,17 +675,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // F-072 & F-073: Pay Again clones editable lines, requires explicit non-current AY reconfirmation, submits new payment, preserves original SOHO-2026-98124
     await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /Pay Again/i }).click();
     await page.waitForURL('**/all-taxes');
-    assert.ok((await page.locator('tbody tr').count()) >= 1);
-    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByText(/Please explicitly confirm cloned non-current Assessment Year/i).waitFor({ state: 'visible' });
     await page.getByTestId('confirm-cloned-ay-0').click();
-    await page.getByRole('button', { name: /Edit Income Tax with Return/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('27500');
-    await page.getByRole('button', { name: /Update Tax Head/i }).click();
-    assert.match(await page.locator('tbody').innerText(), /27,500/);
-    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('head-amount-input-h1').fill('27500');
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /27,500/);
+    await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /bKash/i }).click();
@@ -700,27 +697,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).innerText(), /25,000/);
     assert.match(await page.locator('tbody').innerText(), /27,500/);
 
-    // F-024 + F-067-F-070: Create combined facilitation batch (self + unsaved TIN 556677889900), Save Payee with blank Name + Others custom tag, persist across reload, inspect Timeline filters & allocation vs whole-batch
+    // F-024 + Signed-in Entry screen + Frequent individual heads (<=5) + combined facilitation batch (self + unsaved TIN 556677889900)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
-    await page.getByTestId('all-tax-category-advance_tax').click();
-    await page.getByRole('radio', { name: /Facilitation/i }).click();
-    await page.getByTestId('selected-taxpayers-list').getByText('882349102384').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-card').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-saved-beneficiaries-card').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-manage-beneficiary-btn').waitFor({ state: 'visible' });
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('alltax-tin-input').fill('556677889900');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
-    await page.getByRole('button', { name: /Continue to Payment Head/i }).click();
-    assert.match(await page.getByLabel(/Assessment Year/i).innerText(), /2026-2027/);
-    await page.getByLabel(/Tax Head/i).click();
-    await page.getByRole('option', { name: /0112/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('6000');
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
-    await page.getByLabel(/Taxpayer for this Line Item/i).click();
-    await page.getByRole('option', { name: /556677889900/i }).click();
-    await page.getByLabel(/Amount \(BDT\)/i).fill('4000');
-    await page.getByRole('button', { name: /Add Tax Head/i }).click();
-    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('frequent-tax-heads').waitFor({ state: 'visible' });
+    assert.ok((await page.locator('[data-testid^="frequent-head-btn-"]').count()) <= 5);
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-h2').click();
+    await page.getByTestId('head-amount-input-h2').fill('6000');
+    await page.getByTestId('taxpayer-tab-556677889900').click();
+    await page.getByTestId('head-checkbox-h2').click();
+    await page.getByTestId('head-amount-input-h2').fill('4000');
+    await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /bKash/i }).click();
@@ -891,7 +890,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.locator('tbody tr').first().getByRole('button', { name: /Resume/i }).click();
     await page.waitForURL('**/all-taxes');
-    assert.match(await page.locator('tbody').innerText(), /Advance Income Tax/);
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Income Tax/);
 
     // 8B. Signed-in User1 Travel Tax: authenticated TIN context, Water free-text Draft Save/Resume, multi-passenger breakdown & Pay Again passport revalidation
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });

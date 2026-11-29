@@ -10,34 +10,32 @@ export interface GuestTaxpayerEntry {
   source: 'self' | 'beneficiary' | 'one_time';
 }
 
-export interface GuestAllTaxLineItem {
+export interface GuestAllTaxRow {
+  rowId: string;
+  taxpayerTin: string;
+  taxpayerName: string;
   headId: string;
   headCode: string;
   headNameEn: string;
   headNameBn: string;
+  category: TaxHeadCategory;
   assessmentYear: string;
-  amount: number;
-  taxpayerTin?: string;
-  taxpayerName?: string;
-  category?: TaxHeadCategory;
-  remarks?: string;
+  ayConfirmed: boolean;
   requiresAyConfirmation?: boolean;
+  amountInput: string;
+  remarks: string;
 }
 
 export interface GuestAllTaxRecovery {
   walkInSessionId: string;
-  step: 'chooser' | 'taxpayer' | 'form' | 'preview' | 'channel';
-  selectedCategory: TaxHeadCategory;
-  liabilityMode: 'own' | 'facilitation';
+  step: 'taxpayer' | 'heads' | 'preview' | 'channel';
   selectedTaxpayers: GuestTaxpayerEntry[];
   selectedTaxpayerTin: string;
-  assessmentYear: string;
-  selectedHeadId: string;
-  amountInput: string;
-  remarks: string;
-  isForBeneficiary: boolean;
-  beneficiaryTin: string;
-  items: GuestAllTaxLineItem[];
+  searchQuery?: string;
+  rows: GuestAllTaxRow[];
+  payerName?: string;
+  payerPhone?: string;
+  payerEmail?: string;
   channelMode: 'NOW' | 'OTC' | '';
   paymentChannel: string;
   updatedAt: string;
