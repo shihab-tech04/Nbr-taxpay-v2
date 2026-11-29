@@ -56,7 +56,7 @@ export interface GuestGiftPartyRecord {
 export interface GuestGiftRecovery {
   walkInSessionId: string;
   stage: 1 | 2 | 3;
-  step: 'stages' | 'channel';
+  step: 'stages' | 'SIMULATED_NO_TAX' | 'channel';
   donor: GuestGiftPartyRecord | null;
   donee: GuestGiftPartyRecord | null;
   donorTinInput: string;
@@ -67,6 +67,11 @@ export interface GuestGiftRecovery {
   giftDate: string;
   description: string;
   remarks: string;
+  payerName?: string;
+  payerMobile?: string;
+  payerEmail?: string;
+  payerReference?: string;
+  payerTin?: string;
   assessmentYear: string;
   ayConfirmed: boolean;
   channelMode: 'NOW' | 'OTC' | '';

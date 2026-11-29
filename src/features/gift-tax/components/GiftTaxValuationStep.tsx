@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
-import { ArrowLeft, ArrowRight, Info, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
 import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_DESCRIPTION_CHARS, GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
@@ -14,21 +14,19 @@ interface GiftTaxValuationStepProps {
   remarks: string;
   calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
-  isAuthenticated: boolean;
   hideInlineFooter?: boolean;
   onChangeAmount: (val: string) => void;
   onChangeDescription: (val: string) => void;
   onChangeGiftDate: (val: string) => void;
   onChangeRemarks: (val: string) => void;
-  onSaveDraft: () => void;
   onBack: () => void;
   onNext: () => void;
 }
 
 export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
-  giftAmountInput, description, giftDate, remarks, calculation, errors, isAuthenticated,
+  giftAmountInput, description, giftDate, remarks, calculation, errors,
   hideInlineFooter = false, onChangeAmount, onChangeDescription, onChangeGiftDate, onChangeRemarks,
-  onSaveDraft, onBack, onNext,
+  onBack, onNext,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -149,10 +147,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
 
       {!hideInlineFooter && (
         <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
-          <div className="flex items-center gap-2">
-            <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
-            {isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>{t('saveDraft')}</AppButton>}
-          </div>
+          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
           <AppButton actionType="primary" endIcon={<ArrowRight size={16} />} onClick={onNext} previewRestricted sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
             {isBn ? 'চূড়ান্ত পর্যালোচনায় এগিয়ে যান' : 'Continue to Final Preview'}
           </AppButton>

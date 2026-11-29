@@ -24,10 +24,7 @@ export function isZeroTaxRecord(params: {
   paymentChannel: PaymentTransaction['paymentChannel'];
 }): boolean {
   if (params.paymentChannel === 'Zero-Tax') return true;
-  return (
-    (params.category === 'travel_tax' || params.category === 'gift_tax') &&
-    params.totalAmount === 0
-  );
+  return params.category === 'travel_tax' && params.totalAmount === 0;
 }
 
 export function formatChallanDisplay(

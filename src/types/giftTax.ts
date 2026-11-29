@@ -33,6 +33,11 @@ export interface GiftDetails {
   throughTin: string;
   onBehalfOfName: string;
   onBehalfOfTin: string;
+  actualPayerName?: string;
+  actualPayerMobile?: string;
+  actualPayerEmail?: string;
+  actualPayerReference?: string;
+  actualPayerTin?: string;
 }
 
 export interface GiftDraftSnapshot {

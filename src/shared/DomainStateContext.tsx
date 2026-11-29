@@ -110,7 +110,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [claimWalkInTransactionDetailed]);
 
   const saveDraft = useCallback((draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => {
-    if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
+    if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated || draftData.category === 'gift_tax') return;
     updateScoped((curr) => saveDraftInDomain(curr, draftData, activeScope, existingDraftId).next);
   }, [activeScope, isAuthenticated, updateScoped]);
 

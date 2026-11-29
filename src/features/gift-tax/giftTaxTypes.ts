@@ -32,6 +32,8 @@ export interface GiftTaxCalculation {
   brackets: GiftTaxBracketLine[];
 }
 
+export type GiftFlowStep = 'stages' | 'SIMULATED_NO_TAX' | 'channel' | 'success';
+
 export interface GiftFormErrors {
   donor?: string;
   donee?: string;
@@ -41,6 +43,11 @@ export interface GiftFormErrors {
   giftDate?: string;
   description?: string;
   remarks?: string;
+  payerName?: string;
+  payerMobile?: string;
+  payerEmail?: string;
+  payerReference?: string;
+  payerTin?: string;
 }
 
 export interface RemovedPartyUndoState {

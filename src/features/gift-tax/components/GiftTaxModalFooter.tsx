@@ -1,14 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Bookmark, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import type { GiftFlowStep } from '../giftTaxTypes';
 
 interface GiftTaxModalFooterProps {
-  step: 'stages' | 'channel' | 'success';
+  step: GiftFlowStep;
   stage: 1 | 2 | 3;
-  isAuthenticated: boolean;
   isZeroTax: boolean;
-  onSaveDraft: () => void;
   onBackStage: () => void;
   onProceedStage1: () => void;
   onProceedStage2: () => void;
@@ -18,9 +17,7 @@ interface GiftTaxModalFooterProps {
 export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
   step,
   stage,
-  isAuthenticated,
   isZeroTax,
-  onSaveDraft,
   onBackStage,
   onProceedStage1,
   onProceedStage2,
@@ -32,12 +29,7 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
 
   if (stage === 1) {
     return (
-      <div className="w-full flex flex-wrap items-center justify-between gap-3">
-        {isAuthenticated ? (
-          <AppButton actionType="secondary" startIcon={<Bookmark size={16} />} onClick={onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>
-            {t('saveDraftBtn')}
-          </AppButton>
-        ) : <span />}
+      <div className="w-full flex flex-wrap items-center justify-end gap-3">
         <AppButton
           data-testid="gift-stage1-next-btn"
           actionType="primary"
@@ -55,14 +47,9 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
   if (stage === 2) {
     return (
       <div className="w-full flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
-          {isAuthenticated && (
-            <AppButton actionType="secondary" startIcon={<Bookmark size={16} />} onClick={onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>
-              {t('saveDraftBtn')}
-            </AppButton>
-          )}
-        </div>
+        <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>
+          {t('back')}
+        </AppButton>
         <AppButton
           data-testid="gift-stage2-next-btn"
           actionType="primary"
@@ -79,14 +66,9 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
 
   return (
     <div className="w-full flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
-        {isAuthenticated && (
-          <AppButton actionType="secondary" startIcon={<Bookmark size={16} />} onClick={onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>
-            {t('saveDraftBtn')}
-          </AppButton>
-        )}
-      </div>
+      <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>
+        {t('back')}
+      </AppButton>
       <AppButton
         actionType="primary"
         intent={isZeroTax ? 'confirm' : undefined}
@@ -97,7 +79,7 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
         sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 }, ...(isZeroTax ? {} : { bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }) }}
       >
         {isZeroTax
-          ? (isBn ? 'শূন্য-কর ঘোষণা সম্পন্ন করুন' : 'Complete Zero-Tax Declaration')
+          ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')
           : (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel')}
       </AppButton>
     </div>

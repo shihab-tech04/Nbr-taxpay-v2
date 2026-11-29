@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Eye, FileEdit, RotateCcw, UserPlus } from 'lucide-react';
 import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
+import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { formatChallanDisplay, getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
@@ -78,7 +79,7 @@ export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(tx)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-                  {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(tx)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+                  {isCertificateEligibleTransaction(tx) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(tx)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
                   {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<RotateCcw size={13} />} onClick={() => onPayAgain(tx)}>{t('payAgain')}</AppButton>}
                   {tx.status === 'Completed' && onSavePayee && isAuthenticated && (!tx.ownerScope || tx.ownerScope === activeScope) && extractEligibleTxPayees(tx, payerTin || tx.taxpayerTin, beneficiaries).length > 0 && (
                     <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<UserPlus size={13} />} onClick={() => onSavePayee(tx)}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>

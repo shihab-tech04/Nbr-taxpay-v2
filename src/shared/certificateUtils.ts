@@ -28,9 +28,15 @@ export interface PaymentCertificateRecord {
   lifecycleNoteBn: string;
 }
 
+export function isCertificateEligibleTransaction(
+  tx: PaymentTransaction | null | undefined
+): boolean {
+  return Boolean(tx && tx.status === 'Completed' && tx.category !== 'gift_tax');
+}
+
 export function isTransactionReconciled(tx: PaymentTransaction): boolean {
   if (!tx.items.length || !Number.isFinite(tx.totalAmount)) return false;
-  const allowZero = tx.category === 'travel_tax' || tx.category === 'gift_tax';
+  const allowZero = tx.category === 'travel_tax';
   if (allowZero ? tx.totalAmount < 0 : tx.totalAmount <= 0) return false;
   if (tx.items.some((i) => !Number.isFinite(i.amount) || i.amount < 0)) return false;
   const itemsTotal = tx.items.reduce((sum, item) => sum + item.amount, 0);
@@ -41,8 +47,8 @@ export function buildPaymentCertificateRecord(
   tx: PaymentTransaction,
   fallbackAuthenticated = false
 ): PaymentCertificateRecord | null {
-  if (tx.status !== 'Completed') return null;
-  const isZeroTax = (tx.category === 'travel_tax' || tx.category === 'gift_tax') && tx.totalAmount === 0;
+  if (!isCertificateEligibleTransaction(tx)) return null;
+  const isZeroTax = tx.category === 'travel_tax' && tx.totalAmount === 0;
   if (!tx.transactionRef.trim() || (!isZeroTax && (!tx.challanNumber.trim() || !tx.bankRef.trim()))) return null;
   if (!isTransactionReconciled(tx)) return null;
 
@@ -111,16 +117,10 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
     `Date: ${cert.createdAt} | Origin: ${cert.lifecycleMode === 'signed_in' ? 'Signed-In' : 'Walk-In'}`,
     `Payer: ${cert.taxpayerName || 'Walk-In Taxpayer'} (TIN: ${cert.taxpayerTin || 'Walk-In'})`,
   ];
-  if (cert.giftDetails) {
-    const g = cert.giftDetails;
-    lines.push(`Credit Attribution & On Behalf Of (Donor): ${g.onBehalfOfName} (TIN: ${g.onBehalfOfTin})`);
-    lines.push(`Through (Donee): ${g.throughName} (TIN: ${g.throughTin}) | Relationship: ${g.relationship} (${g.relationshipTag})`);
-    lines.push(`Gift Value: BDT ${g.giftValue.toLocaleString('en-US')} | Date of Gift: ${g.giftDate}`);
-    lines.push(`Gift Description: ${g.description}${g.remarks ? ` | Remarks: ${g.remarks}` : ''}`);
-  } else if (cert.beneficiaryTin) {
+  if (cert.beneficiaryTin) {
     lines.push(`Recipient: ${cert.beneficiaryName ?? 'Recipient'} (TIN: ${cert.beneficiaryTin})`);
   }
-  if (!cert.giftDetails && cert.giftDate) {
+  if (cert.giftDate) {
     lines.push(`Date of Gift: ${cert.giftDate}`);
   }
   if (cert.travelDetails) {

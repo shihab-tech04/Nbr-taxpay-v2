@@ -5,6 +5,7 @@ import { AppButton } from '../../../design-system/buttons';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
+import { isCertificateEligibleTransaction } from '../../../shared/certificateUtils';
 import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
 import {
   formatBeneficiaryDisplayTag,
@@ -113,7 +114,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       cell: (e) => (
         <div className="inline-flex gap-1.5">
           <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-          {e.transaction.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.transaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+          {isCertificateEligibleTransaction(e.transaction) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.transaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
         </div>
       ),
     },

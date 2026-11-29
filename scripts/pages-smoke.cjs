@@ -73,7 +73,11 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     await page.goto(base + '#/gift-tax', { waitUntil: 'networkidle' });
     await page.locator('main h1').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('main input').first().isDisabled(), true);
-    assert.equal(await page.getByRole('button', { name: /Next: Gift & Tax Information/i }).isDisabled(), true);
+    const giftNextBtn = page.getByTestId('gift-stage1-next-btn');
+    assert.equal(await giftNextBtn.count(), 1);
+    assert.equal(await giftNextBtn.isVisible(), true);
+    assert.equal(await giftNextBtn.isDisabled(), true);
+    assert.match((await giftNextBtn.innerText()).trim(), /^Continue to Gift & Tax Information$/);
     await assertNoMobileNavbarOverflow(page, 'gift-tax-en');
 
     await page.goto(base + '#/travel-tax', { waitUntil: 'networkidle' });

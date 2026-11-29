@@ -516,14 +516,16 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   // F-161: Save draft updates existing draft in place without duplicating
   const domain = getSeedForScope('acct_882349102384');
   const firstSave = saveDraftInDomain(domain, buildTravelDraftPayload({ passengers: batchPassengers, details: route, receiptMobile: '01712345678', stage: 2 }), 'acct_882349102384');
+  assert.ok(firstSave.saved);
   const secondSave = saveDraftInDomain(
     firstSave.next,
     buildTravelDraftPayload({ passengers: batchPassengers.slice(0, 2), details: { ...route, destination: 'Agartala' }, receiptMobile: '01712345678', stage: 3 }),
     'acct_882349102384',
     firstSave.saved.id
   );
+  assert.ok(secondSave.saved);
   assert.equal(secondSave.saved.id, firstSave.saved.id);
-  assert.equal(secondSave.next.drafts.filter((d) => d.id === firstSave.saved.id).length, 1);
+  assert.equal(secondSave.next.drafts.filter((d) => d.id === firstSave.saved?.id).length, 1);
   assert.equal(secondSave.saved.travelDraft?.destination, 'Agartala');
 
   // F-161: Scoped recovery storage NEVER stores raw passport numbers and restores success screen cleanly

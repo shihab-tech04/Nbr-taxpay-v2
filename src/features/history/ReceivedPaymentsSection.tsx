@@ -7,6 +7,7 @@ import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../des
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { UnsolicitedReportDialog } from '../../components/history/UnsolicitedReportDialog';
 import { useOptionalDomainState } from '../../shared/DomainStateContext';
+import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import { getReceivedPaymentsForTin, type ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { findActiveReportForRef, getUnsolicitedReasonLabel, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
 import type { PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
@@ -74,7 +75,9 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
         return (
           <div className="inline-flex flex-wrap gap-1.5 justify-end">
             <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-            <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
+            {isCertificateEligibleTransaction(e.redactedTransaction) && (
+              <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
+            )}
             {(domainState || onReportUnsolicited) && (
               <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid={`report-unsolicited-${e.originalTransactionRef}`} startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>
                 {activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
@@ -123,7 +126,9 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
                 <div className="text-[11px] text-slate-600 dark:text-slate-300">{isBn ? e.headSummaryBn : e.headSummaryEn} · {e.assessmentYears.join(', ')}</div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-                  <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
+                  {isCertificateEligibleTransaction(e.redactedTransaction) && (
+                    <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
+                  )}
                   {(domainState || onReportUnsolicited) && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>{activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}</AppButton>}
                 </div>
               </div>

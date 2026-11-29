@@ -5,6 +5,7 @@ import { ArrowRight, Award, Eye } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSelectField } from '../../design-system/forms';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
+import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction, UnifiedActivityItem, UnifiedActivityKind } from '../../types/tax';
 
 interface UnifiedActivitySectionProps {
@@ -41,7 +42,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
           <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(item.sourceTransaction!, item.recipientMode)}>
             {isBn ? 'রসিদ' : 'Receipt'}
           </AppButton>
-          {item.sourceTransaction.status === 'Completed' && (
+          {isCertificateEligibleTransaction(item.sourceTransaction) && (
             <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(item.sourceTransaction!)}>
               {isBn ? 'সনদ' : 'Certificate'}
             </AppButton>

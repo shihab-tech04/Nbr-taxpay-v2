@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
 import { PaymentSuccessCard } from './PaymentSuccessCard';
 import {
@@ -18,7 +19,7 @@ export interface SharedPaymentResultStepProps {
   isAuthenticated: boolean;
   uiVariant?: 'legacy' | 'v1';
   onViewReceipt: () => void;
-  onViewCertificate: () => void;
+  onViewCertificate?: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;
   onReturnDashboard: () => void;
@@ -132,7 +133,7 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
         receiptButtonLabel={isPending ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip') : undefined}
         details={detailsBox}
         onViewReceipt={onViewReceipt}
-        onViewCertificate={isPending ? undefined : onViewCertificate}
+        onViewCertificate={!isPending && isCertificateEligibleTransaction(transaction) ? onViewCertificate : undefined}
         onReturnDashboard={onReturnDashboard}
       />
     );
@@ -167,7 +168,7 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
               ? (isBn ? 'ওটিসি স্লিপ ও প্রিন্ট' : 'OTC Deposit Slip & Print')
               : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')}
         </AppButton>
-        {!isPending && (
+        {!isPending && isCertificateEligibleTransaction(transaction) && onViewCertificate && (
           <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate}>
             {zeroTax
               ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary')

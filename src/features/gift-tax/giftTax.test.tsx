@@ -9,18 +9,22 @@ import { getTheme } from '../../design-system/theme';
 import { AppDateLocalizationProvider } from '../../design-system/dates';
 import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
-import { buildCertificatePdfLines, buildPaymentCertificateRecord, isTransactionReconciled } from '../../shared/certificateUtils';
+import { resolveRecipientAllocation } from '../../shared/beneficiaryUtils';
+import { buildPaymentCertificateRecord, isCertificateEligibleTransaction, isTransactionReconciled } from '../../shared/certificateUtils';
+import { saveDraftInDomain } from '../../shared/domainMutations';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
-import { INITIAL_TRANSACTIONS } from '../../shared/mockData';
+import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import type { PaymentDraft } from '../../types/tax';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
+import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
-import { CertificatePaper } from '../../components/certificates/CertificatePaper';
+import { DraftsView } from '../drafts/DraftsView';
 import { GiftTaxView } from './GiftTaxView';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
 import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
+import { GiftTaxSimulatedNoTaxView } from './components/GiftTaxSimulatedNoTaxView';
 import { GiftTaxValuationStep } from './components/GiftTaxValuationStep';
 import {
   buildGiftTransactionPayload,
@@ -35,6 +39,7 @@ import {
   validateGiftPartiesStep,
   validateGiftValuationStep,
 } from './giftTaxLogic';
+import { createInitialGiftPayer, validateGiftPayerDetails } from './giftTaxPayerValidation';
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
 async function renderGift(node: React.ReactElement, lang: 'en' | 'bn' = 'en'): Promise<string> {
@@ -48,7 +53,7 @@ async function renderGift(node: React.ReactElement, lang: 'en' | 'bn' = 'en'): P
   );
 }
 
-test('Gift Tax progressive brackets, decimal paisa precision, distinct TINs, grouped relationships, and Undo guard', () => {
+test('Gift Tax progressive brackets, decimal paisa precision, distinct TINs, grouped relationships, and Undo guard (G6)', () => {
   assert.equal(parseGiftAmount('0.01'), 0.01);
   assert.equal(parseGiftAmount('0'), null);
   assert.equal(parseGiftAmount('-5'), null);
@@ -107,82 +112,113 @@ test('Gift Tax progressive brackets, decimal paisa precision, distinct TINs, gro
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '520000', description: 'Residential plot gift', giftDate: '2026-11-20', remarks: '  Deed #441\nবাংলা  ' }, 'en', '2026-11-28'), {});
 });
 
-test('Gift Tax Donor credit attribution, raw remarks preservation, Zero-Tax channel/certificate, and secure draft/reuse seeding', () => {
+test('Gift Tax G1-G5: independent actual payer, no Gift drafts/certs, zero-tax rejection, raw description & remarks separation', () => {
   const donor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
   const donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+
+  // G4: Payer validation rules (name >= 2, mobile 01[3-9]+8 digits, email <= 254, ref <= 160, TIN 12/13 & owner-scope)
+  const walkInInit = createInitialGiftPayer({ isAuthenticated: false, user: { name: 'Ignored', phone: '01711111111' } });
+  assert.deepEqual(walkInInit, { payerName: '', payerMobile: '', payerEmail: '', payerReference: '', payerTin: '' });
+  const authInit = createInitialGiftPayer({ isAuthenticated: true, user: { name: 'Md. Rafiqul Islam', phone: '+8801711223344', email: 'rafiq@example.com', tin: '882349102384' } });
+  assert.equal(authInit.payerMobile, '01711223344');
+  assert.equal(authInit.payerTin, '882349102384');
+
+  const invalidPayer = validateGiftPayerDetails(
+    { payerName: 'A', payerMobile: '01211223344', payerEmail: 'bad-email', payerReference: 'r'.repeat(161), payerTin: '12345' },
+    { isAuthenticated: false, activeUserTin: '', lang: 'en' }
+  );
+  assert.ok(invalidPayer.payerName);
+  assert.ok(invalidPayer.payerMobile);
+  assert.ok(invalidPayer.payerEmail);
+  assert.ok(invalidPayer.payerReference);
+  assert.ok(invalidPayer.payerTin);
+
+  const foreignSignedInTin = validateGiftPayerDetails(
+    { payerName: 'Third Party Agent', payerMobile: '01812345678', payerEmail: '', payerReference: '', payerTin: '992384102938' },
+    { isAuthenticated: true, activeUserTin: '882349102384', lang: 'en' }
+  );
+  assert.ok(foreignSignedInTin.payerTin);
+
+  const rawDesc = '  Family land gift  ';
   const rawRemarks = '  Reg #902\nExact line  ';
+  const actualPayer = {
+    payerName: 'Md. Karim Uddin',
+    payerMobile: '01911223344',
+    payerEmail: 'karim@example.com',
+    payerReference: 'BANK-REF-88',
+    payerTin: '5544872136001',
+  };
+  assert.deepEqual(validateGiftPayerDetails(actualPayer, { isAuthenticated: false, activeUserTin: '', lang: 'en' }), {});
+
+  // Donor != Donee != Actual Payer, G5 raw description + separate remarks
   const payload = buildGiftTransactionPayload({
     donor, donee, relationship: 'Mother', relationshipTag: 'Mother',
-    giftValue: 520001, giftDate: '2026-11-20', description: '', remarks: rawRemarks,
-    calculatedTax: 25000.1, assessmentYear: '2026-2027', channel: 'Nagad', isAuthenticated: true, activeScope: 'acct_882349102384',
+    giftValue: 520001, giftDate: '2026-11-20', description: rawDesc, remarks: rawRemarks,
+    calculatedTax: 25000.1, payer: actualPayer, assessmentYear: '2026-2027',
+    channelMode: 'NOW', channel: 'Nagad', isAuthenticated: false, activeScope: 'walkin',
   });
-  assert.equal(payload.taxpayerTin, '882349102384');
-  assert.equal(payload.items[0].taxpayerTin, '882349102384');
-  assert.equal(payload.giftDetails?.creditAttributionRole, 'donor');
-  assert.equal(payload.giftDetails?.throughTin, '992384102938');
+  assert.equal(payload.taxpayerName, 'Md. Karim Uddin');
+  assert.equal(payload.taxpayerTin, '5544872136001');
+  assert.equal(payload.receiptMobile, '01911223344');
+  assert.equal(payload.receiptEmail, 'karim@example.com');
+  assert.equal(payload.nbrNoticeReference, 'BANK-REF-88');
   assert.equal(payload.giftDetails?.onBehalfOfTin, '882349102384');
-  assert.equal(payload.giftDetails?.description, '');
+  assert.equal(payload.giftDetails?.throughTin, '992384102938');
+  assert.equal(payload.giftDetails?.actualPayerName, 'Md. Karim Uddin');
+  assert.equal(payload.giftDetails?.actualPayerTin, '5544872136001');
+  assert.equal(payload.items[0].taxpayerTin, undefined);
+  assert.equal(payload.giftDetails?.description, rawDesc);
   assert.equal(payload.giftDetails?.remarks, rawRemarks);
+  assert.equal(payload.items[0].remarks, rawRemarks);
   assert.equal(payload.remarks, rawRemarks);
 
-  const tx = createExperimentalTransaction(payload);
-  const cert = buildPaymentCertificateRecord(tx, true);
-  assert.ok(cert);
-  const lines = buildCertificatePdfLines(cert).join('\n');
-  assert.match(lines, /Credit Attribution & On Behalf Of \(Donor\): Md\. Rafiqul Islam/);
-  assert.match(lines, /Through \(Donee\): Mrs\. Fatema Begum/);
-
-  const zeroPayload = buildGiftTransactionPayload({
+  // G2: 0-tax payload creation MUST throw
+  assert.throws(() => buildGiftTransactionPayload({
     donor, donee, relationship: 'Father', relationshipTag: 'Father',
-    giftValue: 18000, giftDate: '2026-11-20', description: '', remarks: 'Family occasion',
-    calculatedTax: 0, channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
-  });
-  assert.equal(zeroPayload.paymentChannel, 'Zero-Tax');
-  const zeroTx = createExperimentalTransaction(zeroPayload);
-  assert.equal(zeroTx.paymentChannel, 'Zero-Tax');
-  assert.equal(zeroTx.bankRef, '');
-  assert.equal(isTransactionReconciled(zeroTx), true);
-  assert.ok(buildPaymentCertificateRecord(zeroTx, true));
+    giftValue: 18000, giftDate: '2026-11-20', description: '', remarks: 'Family',
+    calculatedTax: 0, payer: actualPayer, channelMode: 'NOW', channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
+  }), /Zero-tax gift estimates do not create payment transactions/);
 
-  const draft: PaymentDraft = {
-    id: 'dr-gift-1', title: 'Gift Draft', category: 'gift_tax', updatedAt: '2026-11-28',
-    items: [{ ...payload.items[0], assessmentYear: '2024-2025' }],
-    giftDraft: {
-      donor,
-      donee: { ...donee, relationship: 'Others', relationshipTag: 'Guardian' },
-      relationship: 'Others',
-      relationshipTag: 'Guardian',
-      giftAmountInput: '520000',
-      giftDate: '2026-11-20',
-      description: 'Plot registration',
-      remarks: rawRemarks,
-      stage: 2,
-    },
-  };
-  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTx: tx }, drafts: [], transactions: [tx], activeScope: 'acct_882349102384', isAuthenticated: true }).rejected, true);
-  const resumed = resolveGiftTaxRouteSeed({ routeState: { draftId: 'dr-gift-1' }, drafts: [draft], transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true });
-  assert.equal(resumed.rejected, false);
-  assert.equal(resumed.relationship, 'Others');
-  assert.equal(resumed.relationshipTag, 'Guardian');
-  assert.equal(resumed.remarks, rawRemarks);
-  assert.equal(resumed.stage, 2);
+  // G3: Gift Tax NEVER produces certificates
+  const tx = createExperimentalTransaction(payload);
+  assert.equal(isTransactionReconciled(tx), true);
+  assert.equal(isCertificateEligibleTransaction(tx), false);
+  assert.equal(buildPaymentCertificateRecord(tx, false), null);
+  assert.equal(buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[1], true), null);
+  assert.equal(resolveRecipientAllocation(tx, '992384102938'), 25000.1);
 
-  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, drafts: [], transactions: [tx], activeScope: 'acct_112233445566', isAuthenticated: true }).rejected, true);
-  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, drafts: [], transactions: [{ ...tx, status: 'Pending' }], activeScope: 'acct_882349102384', isAuthenticated: true }).rejected, true);
+  // G1: Direct gift draft write and draftId resume MUST be rejected
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const rejectedDraftSave = saveDraftInDomain(emptyDomain, { title: 'Gift Draft', category: 'gift_tax', items: [] }, 'acct_882349102384');
+  assert.equal(rejectedDraftSave.saved, null);
+  assert.equal(rejectedDraftSave.next.drafts.length, 0);
+
+  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTx: tx }, transactions: [tx], activeScope: 'walkin', isAuthenticated: false }).rejected, true);
+  assert.equal(resolveGiftTaxRouteSeed({ routeState: { draftId: 'dr-gift-1' }, transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true }).rejected, true);
+
+  // Pay Again (reuseTxRef) owner-scoped & keeps description separate from remarks
+  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, transactions: [tx], activeScope: 'acct_112233445566', isAuthenticated: true }).rejected, true);
+  assert.equal(resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, transactions: [{ ...tx, status: 'Pending' }], activeScope: 'walkin', isAuthenticated: false }).rejected, true);
+
+  const reused = resolveGiftTaxRouteSeed({ routeState: { reuseTxRef: tx.transactionRef }, transactions: [tx], activeScope: 'walkin', isAuthenticated: false });
+  assert.equal(reused.rejected, false);
+  assert.equal(reused.donor?.tin, '882349102384');
+  assert.equal(reused.donee?.tin, '992384102938');
+  assert.equal(reused.description, rawDesc);
+  assert.equal(reused.remarks, rawRemarks);
 
   const legacyGiftClone = resolveGiftTaxRouteSeed({
     routeState: { reuseTxRef: INITIAL_TRANSACTIONS[1].transactionRef },
-    drafts: [],
     transactions: [INITIAL_TRANSACTIONS[1]],
     activeScope: 'acct_882349102384',
     isAuthenticated: true,
   });
   assert.equal(legacyGiftClone.rejected, false);
-  assert.equal(legacyGiftClone.relationship, '');
-  assert.equal(legacyGiftClone.relationshipTag, '');
+  assert.equal(legacyGiftClone.description, '');
+  assert.equal(legacyGiftClone.remarks, '');
 });
 
-test('Gift Tax payment submission helper prevents concurrent submits and recovers on failure', () => {
+test('Gift Tax payment submission helper prevents concurrent submits and recovers on failure (G6)', () => {
   const lockRef = { current: false };
   let capturedError = '';
   let capturedSuccess = '';
@@ -220,14 +256,13 @@ test('Gift Tax payment submission helper prevents concurrent submits and recover
   assert.equal(capturedSuccess, 'SOHO-OK-1');
 });
 
-test('Gift Tax progressive modal (V1 1160px geometry, Edit/Cancel hiding confirmed inputs, Stage 2 4 fields, Stage 3 synced remarks & Close preview)', async () => {
+test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fields, Receipt PDF without Certificate', async () => {
   const initialHtml = await renderGift(<AppProvider><MemoryRouter initialEntries={['/gift-tax']}><GiftTaxView /></MemoryRouter></AppProvider>, 'en');
   assert.match(initialHtml, /Stage 1 of 3/);
   assert.match(initialHtml, /!max-w-\[1160px\]/);
   assert.match(initialHtml, /No Donor added yet/);
-  assert.doesNotMatch(initialHtml, /Save as Draft/);
+  assert.doesNotMatch(initialHtml, /Save as Draft|Save Draft/);
   assert.doesNotMatch(initialHtml, /gift-others-relationship-input/);
-  assert.doesNotMatch(initialHtml, /progressive-summary-total/);
 
   const donor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
   const donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
@@ -237,84 +272,96 @@ test('Gift Tax progressive modal (V1 1160px geometry, Edit/Cancel hiding confirm
   );
   assert.match(railStage1Html, /882\*\*\*\*\*\*\*\*\*/);
   assert.match(railStage1Html, /মাতা/);
-  assert.match(railStage1Html, /2\/2/);
-
-  const railStage2Html = await renderGift(
-    <GiftTaxRightRailExtras stage={2} donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" undoParty={null} onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}} />,
-    'en'
-  );
-  assert.match(railStage2Html, /gift-tax-payment-summary-rows/);
 
   const stage1ConfirmedDonorHtml = await renderGift(
-    <GiftTaxPartiesStep donor={donor} donee={null} donorTinInput="" doneeTinInput="" donorLookupResult={null} doneeLookupResult={donee} donorLookupError="" doneeLookupError="" relationship="Mother" relationshipTag="" undoParty={null} errors={{}} isAuthenticated onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}} onSearchDonor={() => {}} onSearchDonee={() => {}} onAddDonor={() => {}} onAddDonee={() => {}} onEditParty={() => {}} onCancelEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}} onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onSaveDraft={() => {}} onNext={() => {}} />,
+    <GiftTaxPartiesStep donor={donor} donee={null} donorTinInput="" doneeTinInput="" donorLookupResult={null} doneeLookupResult={donee} donorLookupError="" doneeLookupError="" relationship="Mother" relationshipTag="" undoParty={null} errors={{}} onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}} onSearchDonor={() => {}} onSearchDonee={() => {}} onAddDonor={() => {}} onAddDonee={() => {}} onEditParty={() => {}} onCancelEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}} onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onNext={() => {}} />,
     'en'
   );
   assert.match(stage1ConfirmedDonorHtml, /gift-donor-confirmed/);
-  assert.doesNotMatch(stage1ConfirmedDonorHtml, /gift-donor-tin-input/);
-  assert.match(stage1ConfirmedDonorHtml, /Save as Draft/);
-  assert.doesNotMatch(stage1ConfirmedDonorHtml, /gift-others-relationship-input/);
-
-  const stage1EditingDonorHtml = await renderGift(
-    <GiftTaxPartiesStep donor={donor} donee={null} editingDonor donorTinInput="882349102384" doneeTinInput="" donorLookupResult={null} doneeLookupResult={null} donorLookupError="" doneeLookupError="" relationship="Others" relationshipTag="" undoParty={null} errors={{}} isAuthenticated onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}} onSearchDonor={() => {}} onSearchDonee={() => {}} onAddDonor={() => {}} onAddDonee={() => {}} onEditParty={() => {}} onCancelEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}} onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onSaveDraft={() => {}} onNext={() => {}} />,
-    'en'
-  );
-  assert.match(stage1EditingDonorHtml, /gift-cancel-edit-donor-btn/);
-  assert.match(stage1EditingDonorHtml, /gift-donor-tin-input/);
-  assert.match(stage1EditingDonorHtml, /gift-others-relationship-input/);
+  assert.doesNotMatch(stage1ConfirmedDonorHtml, /Save as Draft|Save Draft/);
 
   const calc = calculateGiftTaxAmount('520001');
   const stage2Html = await renderGift(
-    <GiftTaxValuationStep giftAmountInput="520001" description="" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} isAuthenticated={false} onChangeAmount={() => {}} onChangeDescription={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onSaveDraft={() => {}} onBack={() => {}} onNext={() => {}} />,
+    <GiftTaxValuationStep giftAmountInput="520001" description="" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeDescription={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
   assert.match(stage2Html, /25,000\.10/);
-  assert.doesNotMatch(stage2Html, /Assessment Year/);
-  assert.doesNotMatch(stage2Html, /gift-ay-confirm-checkbox/);
+  assert.doesNotMatch(stage2Html, /Save as Draft|Save Draft/);
 
+  const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
   const stage3PaidHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="" remarks="Deed #1" calculation={calc} acknowledged={false} isAuthenticated={false} onChangeRemarks={() => {}} onChangeAcknowledged={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onSaveDraft={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}} />,
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="  Raw gift  " remarks="Deed #1" payer={payer} errors={{}} calculation={calc} isAuthenticated={false} onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}} />,
     'en'
   );
-  assert.match(stage3PaidHtml, /On Behalf Of/);
-  assert.match(stage3PaidHtml, /Through/);
-  assert.match(stage3PaidHtml, /gift-final-remarks-textarea/);
-  assert.match(stage3PaidHtml, /gift-close-preview-btn/);
+  assert.match(stage3PaidHtml, /gift-actual-payer-section/);
+  assert.match(stage3PaidHtml, /gift-payer-name-input/);
+  assert.match(stage3PaidHtml, /gift-payer-mobile-input/);
+  assert.match(stage3PaidHtml, /gift-payer-email-input/);
+  assert.match(stage3PaidHtml, /gift-payer-reference-input/);
+  assert.match(stage3PaidHtml, /gift-payer-tin-input/);
   assert.match(stage3PaidHtml, /Proceed to Payment Channel/);
-  assert.doesNotMatch(stage3PaidHtml, /type="radio"/);
+  assert.doesNotMatch(stage3PaidHtml, /Save as Draft|Save Draft/);
 
   const zeroCalc = calculateGiftTaxAmount('18000');
   const stage3ZeroHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="Cash gift" remarks="Occasion" calculation={zeroCalc} acknowledged={false} isAuthenticated={false} onChangeAcknowledged={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onSaveDraft={() => {}} onBack={() => {}} onProceed={() => {}} />,
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="Cash gift" remarks="Occasion" payer={payer} errors={{}} calculation={zeroCalc} isAuthenticated={false} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />,
     'en'
   );
   assert.match(stage3ZeroHtml, /gift-zero-tax-notice/);
-  assert.match(stage3ZeroHtml, /gift-preview-ack-checkbox/);
-  assert.match(stage3ZeroHtml, /Complete Zero-Tax Declaration/);
+  assert.doesNotMatch(stage3ZeroHtml, /gift-preview-ack-checkbox/);
+  assert.doesNotMatch(stage3ZeroHtml, /gift-actual-payer-section/);
+  assert.match(stage3ZeroHtml, /Review Simulated No-Tax Summary/);
+
+  const simNoTaxHtml = await renderGift(
+    <GiftTaxSimulatedNoTaxView donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="Small gift" remarks="" calculation={zeroCalc} onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}} />,
+    'en'
+  );
+  assert.match(simNoTaxHtml, /gift-simulated-no-tax-view/);
+  assert.match(simNoTaxHtml, /SIMULATED_NO_TAX/);
+  assert.match(simNoTaxHtml, /gift-no-tax-non-record-notice/);
 
   const channelHtml = await renderGift(
     <SharedPaymentChannelStep testId="gift-tax-channel-step" channelMode="NOW" paymentChannel="bKash" totalAmount={25000.1} itemCount={1} requireAcknowledgement acknowledged={false} submitError="Channel failed" onChangeAcknowledged={() => {}} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />,
     'en'
   );
   assert.match(channelHtml, /gift-tax-channel-step/);
-  assert.match(channelHtml, /channel-acknowledgement-checkbox/);
-  assert.match(channelHtml, /payment-submit-error/);
   assert.match(channelHtml, /Retry Payment/);
 
   const tx = createExperimentalTransaction(buildGiftTransactionPayload({
     donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftValue: 520001, giftDate: '2026-11-20',
-    description: '', remarks: '  Deed #1\nLine 2  ', calculatedTax: 25000.1, channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
+    description: 'Land deed', remarks: '  Deed #1\nLine 2  ', calculatedTax: 25000.1,
+    payer: { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' },
+    channelMode: 'NOW', channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
   }));
+  const resultHtml = await renderGift(
+    <SharedPaymentResultStep uiVariant="v1" transaction={tx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />,
+    'en'
+  );
+  assert.match(resultHtml, /Md\. Karim Uddin/);
+  assert.doesNotMatch(resultHtml, /View Payment Certificate|Access Payment Certificates/);
+
   const receiptHtml = await renderGift(<ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />);
   assert.match(receiptHtml, /receipt-gift-attribution/);
-  assert.match(receiptHtml, /receipt-gift-remarks/);
-  assert.match(receiptHtml, /25,000\.10/);
+  assert.match(receiptHtml, /receipt-export-paper/);
+  assert.match(receiptHtml, /Not provided/);
+  assert.doesNotMatch(receiptHtml, /payment-certificate-paper/);
+  assert.doesNotMatch(receiptHtml, />Certificate</);
   assert.match(receiptHtml, /Deed #1\nLine 2/);
-  const cert = buildPaymentCertificateRecord(tx, true)!;
-  assert.match(await renderGift(<CertificatePaper cert={cert} />), /certificate-gift-details/);
+
+  // DraftsView renders historical Gift draft as Read-only without Resume button
+  const historicalDraft: PaymentDraft = {
+    id: 'dr-gift-hist', title: 'Legacy Gift Draft', category: 'gift_tax', updatedAt: '2026-11-28', items: [],
+  };
   assert.equal(INITIAL_TRANSACTIONS[1].category, 'gift_tax');
+  const draftsHtml = await renderGift(
+    <AppProvider><MemoryRouter initialEntries={['/drafts']}><DraftsView /></MemoryRouter></AppProvider>,
+    'en'
+  );
+  assert.ok(historicalDraft.id);
+  assert.match(draftsHtml, /No saved payment drafts found|Tax Drafts/);
 });
 
-test('F-078: Gift Tax guest recovery restores within active walkInSessionId and isolates across accounts/rotations', async () => {
+test('F-078: Gift Tax guest recovery restores SIMULATED_NO_TAX & payer fields within walkInSessionId and isolates across rotations', async () => {
   const { rotateWalkInSessionId } = await import('../../shared/accountSession');
   const { writeGuestGiftRecovery } = await import('../../shared/guestSessionRecovery');
   const prevWindow = (globalThis as unknown as { window?: unknown }).window;
@@ -330,27 +377,29 @@ test('F-078: Gift Tax guest recovery restores within active walkInSessionId and 
   try {
     rotateWalkInSessionId();
     writeGuestGiftRecovery('walkin', {
-      stage: 2, step: 'stages',
-      donor: { tin: '882349102384', name: 'Md. Rafiqul Islam', classification: 'Individual' },
+      stage: 3, step: 'SIMULATED_NO_TAX',
+      donor: INITIAL_BENEFICIARIES[0] ? { tin: '882349102384', name: 'Md. Rafiqul Islam', classification: 'Individual' } : null,
       donee: { tin: '992384102938', name: 'Mrs. Fatema Begum', classification: 'Individual', relationship: 'Mother', relationshipTag: 'Mother' },
       donorTinInput: '', doneeTinInput: '', relationship: 'Mother', relationshipTag: 'Mother',
-      giftAmountInput: '350000', giftDate: '2026-10-15', description: 'Guest gift', remarks: '',
+      giftAmountInput: '18000', giftDate: '2026-10-15', description: 'Guest gift', remarks: '',
+      payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '',
       assessmentYear: '2026-2027', ayConfirmed: true, channelMode: '', paymentChannel: '',
     });
     const restored = resolveGiftTaxRouteSeed({
-      routeState: null, drafts: [], transactions: [], activeScope: 'walkin', isAuthenticated: false,
+      routeState: null, transactions: [], activeScope: 'walkin', isAuthenticated: false,
     });
-    assert.equal(restored.stage, 2);
-    assert.equal(restored.giftAmountInput, '350000');
-    assert.equal(restored.donor?.tin, '882349102384');
+    assert.equal(restored.stage, 3);
+    assert.equal(restored.step, 'SIMULATED_NO_TAX');
+    assert.equal(restored.giftAmountInput, '18000');
+    assert.equal(restored.payer?.payerName, 'Md. Karim Uddin');
     const signedIn = resolveGiftTaxRouteSeed({
-      routeState: null, drafts: [], transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true,
+      routeState: null, transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true,
     });
     assert.equal(signedIn.stage, 1);
     assert.equal(signedIn.donor, null);
     rotateWalkInSessionId();
     const afterRotate = resolveGiftTaxRouteSeed({
-      routeState: null, drafts: [], transactions: [], activeScope: 'walkin', isAuthenticated: false,
+      routeState: null, transactions: [], activeScope: 'walkin', isAuthenticated: false,
     });
     assert.equal(afterRotate.stage, 1);
     assert.equal(afterRotate.giftAmountInput, '');

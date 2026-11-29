@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CheckCircle2, RotateCcw, Save } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
 import { GIFT_SUGGESTED_TINS, canUndoGiftPartyRemoval, getGroupedGiftRelationshipOptions, isGiftRelationshipValid } from '../giftTaxLogic';
@@ -21,7 +21,6 @@ interface GiftTaxPartiesStepProps {
   relationshipTag: string;
   undoParty: RemovedPartyUndoState | null;
   errors: GiftFormErrors;
-  isAuthenticated: boolean;
   suggestedTins?: readonly string[];
   hideInlineFooter?: boolean;
   onChangeDonorTin: (val: string) => void;
@@ -36,7 +35,6 @@ interface GiftTaxPartiesStepProps {
   onUndoRemove: () => void;
   onSelectRelationship: (val: GiftRelationship) => void;
   onChangeRelationshipTag: (val: string) => void;
-  onSaveDraft: () => void;
   onNext: () => void;
 }
 
@@ -134,8 +132,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       </section>
 
       {!p.hideInlineFooter && (
-        <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
-          {p.isAuthenticated ? <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={p.onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>{t('saveDraft')}</AppButton> : <span />}
+        <div className="flex flex-wrap justify-end items-center gap-3 pt-2">
           <AppButton actionType="primary" endIcon={<ArrowRight size={16} />} onClick={p.onNext} previewRestricted sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>{isBn ? 'দান ও করের তথ্যে এগিয়ে যান' : 'Continue to Gift & Tax Information'}</AppButton>
         </div>
       )}

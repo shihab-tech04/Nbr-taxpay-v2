@@ -28,7 +28,8 @@ export const DraftsView: React.FC = () => {
   );
 
   const resumeDraft = (d: PaymentDraft) => {
-    const targetRoute = d.category === 'travel_tax' ? '/travel-tax' : d.category === 'gift_tax' ? '/gift-tax' : '/all-taxes';
+    if (d.category === 'gift_tax') return;
+    const targetRoute = d.category === 'travel_tax' ? '/travel-tax' : '/all-taxes';
     navigate(targetRoute, { state: { draftId: d.id } });
   };
 
@@ -73,9 +74,15 @@ export const DraftsView: React.FC = () => {
       align: 'right',
       cell: (d) => (
         <div className="flex items-center justify-end gap-2">
-          <AppButton actionType="primary" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(d)} sx={{ borderRadius: '8px', px: 2 }}>
-            {isBn ? 'পুনরায় শুরু' : 'Resume'}
-          </AppButton>
+          {d.category === 'gift_tax' ? (
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400" data-testid={`draft-readonly-${d.id}`}>
+              {isBn ? 'ঐতিহাসিক রেকর্ড' : 'Historical (Read-only)'}
+            </span>
+          ) : (
+            <AppButton actionType="primary" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(d)} sx={{ borderRadius: '8px', px: 2 }}>
+              {isBn ? 'পুনরায় শুরু' : 'Resume'}
+            </AppButton>
+          )}
           <AppIconButton intent="destructive" size="small" previewRestricted aria-label={isBn ? `${d.title} খসড়া মুছুন` : `Delete draft ${d.title}`} onClick={() => { if (isRestrictedOperationAllowed('draft_write')) setDeleteTarget(d); }}>
             <Trash2 size={16} />
           </AppIconButton>
@@ -121,7 +128,7 @@ export const DraftsView: React.FC = () => {
         actions={
           <div className="flex justify-end gap-2 w-full">
             <AppButton actionType="secondary" size="small" onClick={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}>{t('close')}</AppButton>
-            {linkedDraft && (
+            {linkedDraft && linkedDraft.category !== 'gift_tax' && (
               <AppButton actionType="primary" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(linkedDraft)}>
                 {isBn ? 'পুনরায় শুরু' : 'Resume'}
               </AppButton>

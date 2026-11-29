@@ -74,18 +74,20 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
       subtitle: isBn ? evt.summaryBn : evt.summaryEn,
       onContinue: () => navigate(evt.targetRoute),
     })),
-    ...drafts.map((d) => ({
-      id: `draft-${d.id}`,
-      testId: `followup-continue-draft-${d.id}`,
-      badgeEn: 'Saved Draft',
-      badgeBn: 'সংরক্ষিত খসড়া',
-      title: d.title,
-      subtitle: `${d.category.replace(/_/g, ' ')} · ${d.updatedAt}`,
-      onContinue: () => {
-        const route = d.category === 'travel_tax' ? '/travel-tax' : d.category === 'gift_tax' ? '/gift-tax' : '/all-taxes';
-        navigate(route, { state: { draftId: d.id } });
-      },
-    })),
+    ...drafts
+      .filter((d) => d.category !== 'gift_tax')
+      .map((d) => ({
+        id: `draft-${d.id}`,
+        testId: `followup-continue-draft-${d.id}`,
+        badgeEn: 'Saved Draft',
+        badgeBn: 'সংরক্ষিত খসড়া',
+        title: d.title,
+        subtitle: `${d.category.replace(/_/g, ' ')} · ${d.updatedAt}`,
+        onContinue: () => {
+          const route = d.category === 'travel_tax' ? '/travel-tax' : '/all-taxes';
+          navigate(route, { state: { draftId: d.id } });
+        },
+      })),
   ];
 
   return (

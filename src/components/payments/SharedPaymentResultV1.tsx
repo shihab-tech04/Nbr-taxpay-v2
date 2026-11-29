@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
 import {
   formatBankRefDisplay,
@@ -15,7 +16,7 @@ interface SharedPaymentResultV1Props {
   transaction: PaymentTransaction;
   isAuthenticated: boolean;
   onViewReceipt: () => void;
-  onViewCertificate: () => void;
+  onViewCertificate?: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;
   onReturnDashboard: () => void;
@@ -100,8 +101,15 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
             <div><dt className="text-slate-500 font-sans">{isBn ? 'চালান নম্বর' : 'Challan Number'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{challanLabel}</dd></div>
             <div><dt className="text-slate-500 font-sans">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Ref'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{bankRefLabel}</dd></div>
             <div><dt className="text-slate-500 font-sans">{isBn ? 'মাধ্যম' : 'Channel'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{channelLabel}</dd></div>
-            {transaction.travelDetails?.contactMobile && (
-              <div><dt className="text-slate-500 font-sans">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{transaction.travelDetails.contactMobile}</dd></div>
+            {transaction.giftDetails && (
+              <>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.taxpayerName}{transaction.taxpayerTin ? ` (${transaction.taxpayerTin})` : ''}</dd></div>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'দাতা (On Behalf Of)' : 'Donor (On Behalf Of)'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.giftDetails.onBehalfOfName} ({transaction.giftDetails.onBehalfOfTin})</dd></div>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'গ্রহীতা (Through)' : 'Donee (Through)'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin})</dd></div>
+              </>
+            )}
+            {(transaction.receiptMobile || transaction.travelDetails?.contactMobile) && (
+              <div><dt className="text-slate-500 font-sans">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{transaction.receiptMobile || transaction.travelDetails?.contactMobile}</dd></div>
             )}
           </dl>
         </details>
@@ -121,7 +129,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
           <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
             {isPending && isBn ? 'ওটিসি জমা স্লিপ দেখুন' : isPending ? 'View OTC Deposit Slip' : receiptLabel}
           </AppButton>
-          {!isPending && (
+          {!isPending && isCertificateEligibleTransaction(transaction) && onViewCertificate && (
             <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate} sx={{ minHeight: 44, px: 2, borderRadius: '9px' }}>
               {zeroTax ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary') : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
             </AppButton>
@@ -140,7 +148,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
             {isBn ? 'সহজকর অ্যাকাউন্টে আরও সুবিধা পান' : 'Get More with a Sohojkor Account'}
           </h3>
           <ul className="list-disc pl-5 space-y-1 text-sm text-[#364c69] dark:text-slate-300 m-0">
-            <li>{isBn ? 'উপলব্ধ পেমেন্ট সনদ দেখুন' : 'Access Payment Certificates'}</li>
+            {transaction.category !== 'gift_tax' && <li>{isBn ? 'উপলব্ধ পেমেন্ট সনদ দেখুন' : 'Access Payment Certificates'}</li>}
             <li>{isBn ? 'আগের পেমেন্ট রেকর্ড ও চালান দেখুন' : 'View previous payment records and challans'}</li>
             <li>{isBn ? 'পেমেন্টের ইতিহাস অনুসরণ করুন' : 'Track payment history'}</li>
           </ul>

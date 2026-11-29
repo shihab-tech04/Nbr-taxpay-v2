@@ -1,10 +1,11 @@
 import type { PaymentCertificateRecord } from './certificateUtils';
 
-export async function exportCertificateElementToPdf(
-  cert: PaymentCertificateRecord,
-  paperElement: HTMLElement | null,
-  variant: 'certificate' | 'receipt' = 'certificate'
-): Promise<boolean> {
+export async function exportHtmlElementToPdf(params: {
+  paperElement: HTMLElement | null;
+  fileName: string;
+  title: string;
+}): Promise<boolean> {
+  const { paperElement, fileName, title } = params;
   if (typeof document === 'undefined' || !paperElement) {
     return false;
   }
@@ -81,16 +82,26 @@ export async function exportCertificateElementToPdf(
       start = end;
     }
 
-    const prefix = variant === 'certificate' ? 'Payment-certificate-' : 'Payment-receipt-';
-    const safeId = (variant === 'certificate' ? cert.certificateId : cert.challanNumber)
-      .replace(/[^a-zA-Z0-9-]/g, '')
-      .slice(0, 80);
-    pdf.setProperties({
-      title: `Sohojkor ${variant === 'certificate' ? 'Payment Certificate' : 'Sample Challan Receipt'} ${safeId}`,
-    });
-    pdf.save(`${prefix}${safeId}.pdf`);
+    pdf.setProperties({ title });
+    pdf.save(fileName);
     return true;
   } catch {
     return false;
   }
+}
+
+export async function exportCertificateElementToPdf(
+  cert: PaymentCertificateRecord,
+  paperElement: HTMLElement | null,
+  variant: 'certificate' | 'receipt' = 'certificate'
+): Promise<boolean> {
+  const prefix = variant === 'certificate' ? 'Payment-certificate-' : 'Payment-receipt-';
+  const safeId = (variant === 'certificate' ? cert.certificateId : cert.challanNumber || cert.transactionRef)
+    .replace(/[^a-zA-Z0-9-]/g, '')
+    .slice(0, 80);
+  return exportHtmlElementToPdf({
+    paperElement,
+    fileName: `${prefix}${safeId}.pdf`,
+    title: `Sohojkor ${variant === 'certificate' ? 'Payment Certificate' : 'Sample Challan Receipt'} ${safeId}`,
+  });
 }

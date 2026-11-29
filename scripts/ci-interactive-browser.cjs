@@ -212,12 +212,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('gift-stage1-next-btn').click();
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
-    await page.getByTestId('gift-amount-input').fill('20001');
-    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /0\.05/);
-    await page.getByTestId('gift-amount-input').fill('520001');
-    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /25,000\.10/);
-    await page.getByTestId('gift-remarks-input').fill('  Deed note  ');
-
+    await page.getByTestId('gift-amount-input').fill('18000');
+    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /৳ 0/);
     const giftGroup = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('30022026');
@@ -229,10 +225,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.type('10042026');
     await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('gift-actual-payer-section').count(), 0);
+    assert.equal(await page.getByTestId('gift-preview-ack-checkbox').count(), 0);
+    await page.getByTestId('gift-proceed-channel-btn').click();
+    await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => window.localStorage.getItem('sohojkor_transactions')), null);
+    await page.getByTestId('gift-no-tax-back-btn').click();
+    await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-edit-valuation-btn').click();
+    await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
+
+    await page.getByTestId('gift-amount-input').fill('20001');
+    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /0\.05/);
+    await page.getByTestId('gift-amount-input').fill('520001');
+    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /25,000\.10/);
+    await page.getByTestId('gift-remarks-input').fill('  Deed note  ');
+    await page.getByTestId('gift-stage2-next-btn').click();
+    await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('gift-final-remarks-textarea').inputValue(), '  Deed note  ');
     await page.getByTestId('gift-final-remarks-textarea').fill('  Deed #441\nLine 2  ');
     assert.match(await page.getByTestId('gift-preview-tax-total').innerText(), /25,000\.10/);
     assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
+    await page.getByTestId('gift-payer-name-input').fill('Md. Karim Uddin');
+    await page.getByTestId('gift-payer-mobile-input').fill('01711223344');
+    await page.getByTestId('gift-payer-email-input').fill('karim@example.com');
+    await page.getByTestId('gift-payer-reference-input').fill('BANK-REF-88');
+    await page.getByTestId('gift-payer-tin-input').fill('554487213600');
     await page.getByTestId('gift-close-preview-btn').waitFor({ state: 'visible' });
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
@@ -242,8 +262,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const walkinGiftResult = page.getByTestId('walkin-payment-result');
     await walkinGiftResult.waitFor({ state: 'visible' });
+    assert.equal(await walkinGiftResult.getByRole('button', { name: /Certificate/i }).count(), 0);
     await walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i }).click();
     await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[role="dialog"]').getByRole('button', { name: /^Certificate$/i }).count(), 0);
+    assert.equal(await page.locator('[role="dialog"]').getByRole('button', { name: /Download Challan PDF/i }).isDisabled(), false);
+    assert.match(await page.locator('[role="dialog"]').innerText(), /Md\. Karim Uddin/);
+    assert.match(await page.locator('[role="dialog"]').innerText(), /01711223344/);
     assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-date"]').innerText(), /2026-04-10/);
     assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-remarks"]').innerText(), /Deed #441/);
 
@@ -1228,6 +1253,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByLabel(/Relationship \/ Tag/i).click();
     await page.getByRole('option', { name: /^Mother$/i }).click();
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-88342/);
+    assert.equal(await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-88342' }).getByRole('button', { name: /Certificate/i }).count(), 0);
     assert.match(await page.getByTestId('history-export-btn').innerText(), /Export CSV \(1\)/);
     await page.getByTestId('history-export-btn').click();
     await page.getByText(/Exported 1 filtered record\(s\) to CSV/).waitFor({ state: 'visible' });

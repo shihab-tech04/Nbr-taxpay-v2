@@ -65,6 +65,10 @@ test('buildPaymentCertificateRecord emits 1 combined certificate bound to tx ori
 
   const pendingCert = buildPaymentCertificateRecord({ ...multiItemTx, status: 'Pending' }, true);
   assert.equal(pendingCert, null);
+
+  const giftCert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[1], true);
+  assert.equal(INITIAL_TRANSACTIONS[1].category, 'gift_tax');
+  assert.equal(giftCert, null);
 });
 
 test('buildCertificatePdfLines preserves Unicode/Bengali remarks and ৳ symbol without stripping', () => {

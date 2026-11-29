@@ -7,7 +7,7 @@ export function sortNotificationsNewest(items: AppNotification[]): AppNotificati
 
 export function buildPaymentNotification(scope: string, tx: PaymentTransaction): AppNotification {
   const firstItem = tx.items[0];
-  const isZero = (tx.category === 'travel_tax' || tx.category === 'gift_tax') && tx.totalAmount === 0;
+  const isZero = tx.category === 'travel_tax' && tx.totalAmount === 0;
   const isPending = !isZero && tx.status === 'Pending';
   const channelText = tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel;
   return {
@@ -15,12 +15,12 @@ export function buildPaymentNotification(scope: string, tx: PaymentTransaction):
     ownerScope: scope,
     kind: 'payment',
     titleEn: isZero
-      ? `Zero-Tax ${tx.category === 'travel_tax' ? 'Travel ' : tx.category === 'gift_tax' ? 'Gift ' : ''}Assessment (${tx.transactionRef})`
+      ? `Zero-Tax ${tx.category === 'travel_tax' ? 'Travel ' : ''}Assessment (${tx.transactionRef})`
       : isPending
         ? `OTC Deposit Pending Confirmation (${tx.transactionRef})`
         : `Sample Payment Recorded (${tx.transactionRef})`,
     titleBn: isZero
-      ? `শূন্য-কর ${tx.category === 'travel_tax' ? 'ভ্রমণ ' : tx.category === 'gift_tax' ? 'দান ' : ''}মূল্যায়ন সম্পন্ন (${tx.transactionRef})`
+      ? `শূন্য-কর ${tx.category === 'travel_tax' ? 'ভ্রমণ ' : ''}মূল্যায়ন সম্পন্ন (${tx.transactionRef})`
       : isPending
         ? `ওটিসি জমা নিশ্চিতকরণের অপেক্ষায় (${tx.transactionRef})`
         : `নমুনা পেমেন্ট সংরক্ষিত হয়েছে (${tx.transactionRef})`,

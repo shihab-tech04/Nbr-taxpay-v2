@@ -144,7 +144,10 @@ export function saveDraftInDomain(
   draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>,
   activeScope: string,
   existingDraftId?: string
-): { next: ScopedDomainData; saved: PaymentDraft } {
+): { next: ScopedDomainData; saved: PaymentDraft | null } {
+  if (draftData.category === 'gift_tax') {
+    return { next: curr, saved: null };
+  }
   const existing = existingDraftId ? curr.drafts.find((d) => d.id === existingDraftId) : undefined;
   const saved: PaymentDraft = existing
     ? { ...draftData, id: existing.id, updatedAt: new Date().toISOString().split('T')[0] }

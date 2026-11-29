@@ -1,13 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
-import { ArrowLeft, ArrowRight, CheckCircle, Pencil, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextArea, formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
-import { AppCheckbox } from '../../../design-system/selection';
 import { amountInTakaWords } from '../../../components/payments/amountInWords';
 import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
-import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
+import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
+import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
+import { GiftTaxPayerFieldsSection } from './GiftTaxPayerFieldsSection';
 
 interface GiftTaxPreviewStepProps {
   donor: GiftPartyRecord;
@@ -17,18 +18,16 @@ interface GiftTaxPreviewStepProps {
   giftDate: string;
   description: string;
   remarks: string;
-  remarksError?: string;
+  payer: GiftActualPayerInput;
+  errors: GiftFormErrors;
   calculation: GiftTaxCalculation;
-  acknowledged: boolean;
-  ackError?: string;
   submitError?: string;
   isAuthenticated: boolean;
   hideInlineFooter?: boolean;
   onChangeRemarks?: (val: string) => void;
-  onChangeAcknowledged: (checked: boolean) => void;
+  onChangePayerField: (field: keyof GiftActualPayerInput, val: string) => void;
   onEditParties: () => void;
   onEditValuation: () => void;
-  onSaveDraft: () => void;
   onBack: () => void;
   onProceed: () => void;
   onClosePreview?: () => void;
@@ -97,7 +96,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
               </tr>
               <tr>
                 <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের বিবরণ' : 'Gift description'}</th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white whitespace-pre-wrap break-words">{p.description.trim() || '—'}</td>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white whitespace-pre-wrap break-words">{p.description.length > 0 ? p.description : '—'}</td>
               </tr>
             </tbody>
           </table>
@@ -116,6 +115,15 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
         </div>
       </section>
 
+      {!isZeroTax && (
+        <GiftTaxPayerFieldsSection
+          payer={p.payer}
+          errors={p.errors}
+          isAuthenticated={p.isAuthenticated}
+          onChange={p.onChangePayerField}
+        />
+      )}
+
       <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden" data-testid="gift-preview-remarks-section">
         <div className="px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex items-center justify-between gap-2">
           <label htmlFor="gift-tax-final-remarks" className="text-sm font-bold text-[#17243c] dark:text-white">
@@ -131,8 +139,8 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             value={p.remarks}
             onChange={(e) => p.onChangeRemarks?.(e.target.value)}
             placeholder={isBn ? 'যেমন দানের দলিল বা পেমেন্ট রেফারেন্স' : 'e.g. Gift document or payment reference'}
-            error={Boolean(p.remarksError)}
-            helperText={p.remarksError || (isBn ? 'সর্বোচ্চ ৪,০০০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 4,000 characters (exact text preserved)')}
+            error={Boolean(p.errors.remarks)}
+            helperText={p.errors.remarks || (isBn ? 'সর্বোচ্চ ৪,০০০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 4,000 characters (exact text preserved)')}
             slotProps={{ htmlInput: { maxLength: GIFT_MAX_REMARKS_UNITS, 'data-testid': 'gift-final-remarks-textarea', 'aria-label': isBn ? 'মন্তব্য' : 'Remarks' } }}
           />
         </div>
@@ -143,23 +151,11 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       </div>
 
       {isZeroTax && (
-        <div className="space-y-3">
-          <Alert severity="info" data-testid="gift-zero-tax-notice">
-            {isBn
-              ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। কোনো পেমেন্ট মাধ্যম ছাড়াই শূন্য-কর ঘোষণা সম্পন্ন করা যাবে।'
-              : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). No payment channel is needed to record this zero-tax declaration.'}
-          </Alert>
-          <AppCheckbox
-            data-testid="gift-preview-ack-checkbox"
-            checked={p.acknowledged}
-            previewRestricted
-            onChange={(_, checked) => p.onChangeAcknowledged(checked)}
-            label={isBn
-              ? 'আমি নিশ্চিত করছি যে দাতার ক্রেডিট, গ্রহীতার (Through) তথ্য ও শূন্য-কর প্রাক্কলন সঠিক এবং এটি কেবল একটি নমুনা ঘোষণা।'
-              : 'I confirm Donor credit attribution (On Behalf Of), Donee (Through), and understand this zero-tax summary is an illustrative non-statutory preview.'}
-          />
-          {p.ackError && <Alert severity="error" data-testid="gift-ack-error">{p.ackError}</Alert>}
-        </div>
+        <Alert severity="info" data-testid="gift-zero-tax-notice">
+          {isBn
+            ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। শূন্য-কর পর্যালোচনায় কোনো সম্মতি, পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।'
+            : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.'}
+        </Alert>
       )}
 
       {p.onClosePreview && (
@@ -172,10 +168,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
       {!p.hideInlineFooter && (
         <div className="flex flex-wrap justify-between items-center gap-3 pt-1">
-          <div className="flex items-center gap-2">
-            <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={p.onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
-            {p.isAuthenticated && <AppButton actionType="secondary" surface="outlined" startIcon={<Save size={15} />} onClick={p.onSaveDraft} previewRestricted sx={{ minHeight: 45, borderRadius: '9px' }}>{t('saveDraft')}</AppButton>}
-          </div>
+          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={p.onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
           <AppButton
             actionType="primary"
             intent={isZeroTax ? 'confirm' : undefined}
@@ -186,7 +179,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 240px', ...(isZeroTax ? {} : { bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }) }}
           >
             {isZeroTax
-              ? (isBn ? 'শূন্য-কর ঘোষণা সম্পন্ন করুন' : 'Complete Zero-Tax Declaration')
+              ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')
               : (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel')}
           </AppButton>
         </div>
