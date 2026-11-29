@@ -248,6 +248,31 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
 
     const bdPassportInput = page.getByRole('combobox', { name: /Passport Number/i });
+    // Mobile 390x844 combobox geometry & keyboard navigation check: listbox must not obscure Check Passport button and Escape must only close listbox
+    await page.setViewportSize({ width: 390, height: 844 });
+    await bdPassportInput.click();
+    await bdPassportInput.fill('TEST23');
+    const passportListbox = page.locator('#bd-passport-suggestions');
+    await passportListbox.waitFor({ state: 'visible' });
+    const checkBtn = page.getByRole('button', { name: /Check Passport/i });
+    const checkBox = await checkBtn.boundingBox();
+    const inputBox = await bdPassportInput.boundingBox();
+    const listBox = await passportListbox.boundingBox();
+    const nonOverlapping = (a, b) => a.y + a.height <= b.y + 4 || a.y >= b.y + b.height - 4;
+    assert.ok(checkBox && inputBox && listBox, 'Passport combobox elements must be visible on mobile');
+    assert.ok(nonOverlapping(listBox, checkBox), 'Passport listbox must not obscure Check Passport button on mobile');
+    assert.ok(nonOverlapping(listBox, inputBox), 'Passport listbox must not obscure Passport input on mobile');
+    assert.ok(listBox.y >= 4 && listBox.y + listBox.height <= 840, 'Passport listbox must stay within mobile viewport bounds');
+    await page.keyboard.press('Escape');
+    await passportListbox.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    await page.keyboard.press('ArrowDown');
+    await passportListbox.waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    await passportListbox.waitFor({ state: 'hidden', timeout: 3000 });
+    assert.match(await bdPassportInput.inputValue(), /^TEST23/);
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     await bdPassportInput.fill('AB12');
     await page.getByRole('button', { name: /Check Passport/i }).click();
     await page.getByText(/Valid Bangladeshi passport/i).waitFor({ state: 'visible' });
@@ -373,11 +398,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('confirm-channel-payment-btn').click();
     const walkinTravelResult = page.getByTestId('walkin-payment-result');
     await walkinTravelResult.waitFor({ state: 'visible' });
+    const recoveredRefMatch = (await walkinTravelResult.innerText()).match(/SOHO-2026-\d+/);
+    assert.ok(recoveredRefMatch, 'Completed walk-in Travel Tax should display transactionRef');
+    // Completed Travel Tax result recovery across page reload uses only immutable transactionRef + active session, never restores unfinished form
+    await page.reload({ waitUntil: 'networkidle' });
+    await walkinTravelResult.waitFor({ state: 'visible' });
+    assert.match(await walkinTravelResult.innerText(), new RegExp(recoveredRefMatch[0]));
+    assert.match(await page.getByTestId('progressive-modal-summary-rail').innerText(), /Md\. Rafiqul Islam/);
+    assert.match(await page.getByTestId('progressive-modal-summary-rail').innerText(), /Elena Vance/);
     assert.match(await walkinTravelResult.innerText(), /Pay Now · Rocket/);
     assert.match(await walkinTravelResult.innerText(), /01712345678/);
     await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
     await page.getByRole('dialog', { name: /Payment Certificate/i }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
+    await walkinTravelResult.getByRole('button', { name: /Continue without signing in/i }).click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
 
     // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years): must not fabricate challan/settlement/tax credit
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -490,6 +525,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.getByTestId('dirty-guard-save-draft').count(), 0);
     await page.getByTestId('dirty-guard-cancel').click();
     assert.match(await page.locator('tbody').innerText(), /3,300/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('dirty-guard-discard').click();
+    await page.waitForURL('**/');
+
+    // F-078 (Guest Gift Tax): Reload recovers walk-in Gift Tax session and Discard clears it cleanly
+    await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('gift-donor-tin-input').fill('882349102384');
+    await page.getByRole('button', { name: /Search Donor TIN/i }).click();
+    await page.getByTestId('gift-add-donor-btn').click();
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.getByTestId('dirty-guard-discard').click();
     await page.waitForURL('**/');
@@ -939,19 +985,47 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await pendingTravelRow.getByRole('button', { name: /Pay Again/i }).count(), 0);
     const completedTravelRow = page.locator('tbody tr').filter({ hasText: /Benapole/i }).first();
     assert.match(await completedTravelRow.innerText(), /Completed/i);
+    const originalBenapoleRef = (await completedTravelRow.innerText()).match(/SOHO-2026-\d+/)?.[0];
+    assert.ok(originalBenapoleRef);
     await completedTravelRow.getByRole('button', { name: /Pay Again/i }).click();
     await page.waitForURL('**/travel-tax');
     await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
 
-    // F-076 (Signed-In): Travel Tax dirty close shows Save Draft, Discard & Cancel; Cancel preserves batch, Discard exits cleanly
+    // F-076 (Signed-In): Travel Tax dirty close shows Save Draft, Discard & Cancel; Cancel preserves batch
     await page.keyboard.press('Escape');
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });
     await page.getByTestId('dirty-guard-save-draft').waitFor({ state: 'visible' });
     await page.getByTestId('dirty-guard-cancel').click();
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+
+    // F-163: Revalidate passports on Pay Again and complete a distinct second Travel Tax payment without mutating original
+    await page.getByRole('button', { name: /Edit passenger Md\. Rafiqul Islam/i }).click();
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Update & Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Edit passenger Tanvir Ahmed/i }).click();
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230002');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Update & Confirm Passenger/i }).click();
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    const payAgainDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+    await payAgainDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type(zeroDdmmyyyy);
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('confirm-passenger-0').click();
+    await page.getByTestId('confirm-passenger-1').click();
+    await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /Nagad/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const payAgainRef = (await travelReceiptDialog.innerText()).match(/SOHO-2026-\d+/)?.[0];
+    assert.ok(payAgainRef && payAgainRef !== originalBenapoleRef, 'Pay Again must create a new immutable reference');
     await page.keyboard.press('Escape');
-    await page.getByTestId('dirty-guard-discard').click();
+    await travelReceiptDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.getByRole('button', { name: /Return to Dashboard/i }).click();
     await page.waitForURL('**/dashboard');
 
     // F-136: Signed-in Gift Tax lookup prioritizes saved beneficiaries cleanly
@@ -962,11 +1036,45 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     await page.getByTestId('dirty-guard-discard').click();
 
-    // F-074 & F-094: History facet filters + CSV export + Unsolicited Payment Report & Notification deep-link
+    // F-065, F-074 & F-094: Live UI History filtering across Search, Date, Tax Head, AY, Beneficiary, Relationship/Tag, Status + CSV export + Unsolicited Report & Notification
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     await page.getByTestId('history-filters-bar').waitFor({ state: 'visible' });
+    assert.ok(await page.locator('tbody tr').filter({ hasText: originalBenapoleRef }).count() >= 1);
+    assert.ok(await page.locator('tbody tr').filter({ hasText: payAgainRef }).count() >= 1);
+
+    await page.getByLabel(/Search Payments/i).fill(payAgainRef);
+    assert.match(await page.getByTestId('history-export-btn').innerText(), /Export CSV \(1\)/);
+    await page.getByRole('button', { name: /Clear search/i }).click();
+
+    await page.getByLabel(/Status/i).click();
+    await page.getByRole('option', { name: /^Pending$/i }).click();
+    assert.match(await page.locator('tbody').innerText(), /Mongla River Jetty/);
+    assert.match(await page.getByTestId('history-export-btn').innerText(), /Export CSV \(1\)/);
+    await page.getByLabel(/Tax Head/i).click();
+    await page.getByRole('option', { name: /1144102/i }).click();
+    assert.match(await page.getByTestId('history-export-btn').innerText(), /Export CSV \(1\)/);
+    await page.getByTestId('history-reset-filters-btn').click();
+
+    await historyGroups.nth(0).locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('02052026');
+    await historyGroups.nth(1).locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('02052026');
+    await page.getByLabel(/Status/i).click();
+    await page.getByRole('option', { name: /^Completed$/i }).click();
+    await page.getByLabel(/Tax Head/i).click();
+    await page.getByRole('option', { name: /0130/i }).click();
+    await page.getByLabel(/Assessment Year/i).click();
+    await page.getByRole('option', { name: '2025-2026' }).click();
+    await page.getByLabel(/Beneficiary \/ Party/i).click();
+    await page.getByRole('option', { name: /Mrs\. Fatema Begum/i }).click();
+    await page.getByLabel(/Relationship \/ Tag/i).click();
+    await page.getByRole('option', { name: /^Mother$/i }).click();
+    assert.match(await page.locator('tbody').innerText(), /SOHO-2026-88342/);
+    assert.match(await page.getByTestId('history-export-btn').innerText(), /Export CSV \(1\)/);
     await page.getByTestId('history-export-btn').click();
-    await page.getByText(/Exported \d+ filtered record\(s\) to CSV/).waitFor({ state: 'visible' });
+    await page.getByText(/Exported 1 filtered record\(s\) to CSV/).waitFor({ state: 'visible' });
+    await page.getByTestId('history-reset-filters-btn').click();
+
     await page.getByTestId('history-tab-received').click();
     await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
     await page.getByTestId('receipt-report-unsolicited-btn').click();

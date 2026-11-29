@@ -1,17 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Paper from '@mui/material/Paper';
 import { SearchCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, getDhakaTodayYmd } from '../../../design-system/dates';
 import { AppAutocomplete, AppTextField, sanitizePassport } from '../../../design-system/forms';
-import { getBdPassportSuggestions, maskPassport } from '../travelTaxLogic';
+import { getBdPassportSuggestions } from '../travelTaxLogic';
 import {
   FOREIGN_NATIONALITIES,
   type DraftPassengerInput,
   type SamplePassportEntry,
   type TravelPassengerErrors,
 } from '../travelTaxTypes';
+import { TravelPassportSuggestionsPopper } from './TravelPassportSuggestionsPopper';
 
 interface TravelPassportFieldsProps {
   draft: DraftPassengerInput;
@@ -30,13 +30,27 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
   const isBn = i18n.language === 'bn';
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const searchRowRef = useRef<HTMLDivElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
 
   const suggestions = draft.passportType === 'BD' ? getBdPassportSuggestions(draft.passportNumber) : [];
   const todayDhaka = getDhakaTodayYmd();
   const cleanPassport = sanitizePassport(draft.passportNumber, 12);
   const isExactSuggestionMatch = suggestions.length === 1 && suggestions[0].passportNumber === cleanPassport;
-  const showSuggestions = suggestOpen && suggestions.length > 0 && !draft.bdChecked && !isExactSuggestionMatch;
+  const showSuggestions = Boolean(suggestOpen && suggestions.length > 0 && !draft.bdChecked && !isExactSuggestionMatch);
+
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const handleOutside = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!searchRowRef.current?.contains(target) && !suggestionsRef.current?.contains(target)) {
+        setSuggestOpen(false);
+        setActiveIndex(-1);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
+  }, [showSuggestions]);
 
   const selectSuggestion = (s: SamplePassportEntry) => {
     setSuggestOpen(false);
@@ -46,7 +60,7 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
 
   const handlePassportKeyDown = (e: React.KeyboardEvent) => {
     if (!showSuggestions) {
-      if (e.key === 'ArrowDown' && suggestions.length > 0) {
+      if (e.key === 'ArrowDown' && suggestions.length > 0 && !draft.bdChecked && !isExactSuggestionMatch) {
         e.preventDefault();
         e.stopPropagation();
         setSuggestOpen(true);
@@ -104,22 +118,26 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 items-start">
-        <div
-          ref={containerRef}
-          className="relative flex-1 w-full"
-          onBlur={(e) => {
-            if (!containerRef.current?.contains(e.relatedTarget as Node)) {
-              setSuggestOpen(false);
-              setActiveIndex(-1);
-            }
-          }}
-        >
+      <div
+        ref={searchRowRef}
+        className="flex flex-col sm:flex-row gap-3 items-start"
+        onBlur={(e) => {
+          const next = e.relatedTarget as Node | null;
+          if (!searchRowRef.current?.contains(next) && !suggestionsRef.current?.contains(next)) {
+            setSuggestOpen(false);
+            setActiveIndex(-1);
+          }
+        }}
+      >
+        <div className="flex-1 w-full">
           <AppTextField
             label={t('passportNumber')}
             value={draft.passportNumber}
             previewRestricted
             onFocus={() => setSuggestOpen(true)}
+            onClick={() => {
+              if (!draft.bdChecked && !isExactSuggestionMatch && suggestions.length > 0) setSuggestOpen(true);
+            }}
             onKeyDown={handlePassportKeyDown}
             onChange={(e) => {
               setSuggestOpen(true);
@@ -132,36 +150,15 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
             slotProps={{
               htmlInput: {
                 role: 'combobox',
+                'aria-haspopup': 'listbox',
+                'aria-autocomplete': 'list',
                 'aria-expanded': showSuggestions,
-                'aria-controls': 'bd-passport-suggestions',
-                'aria-activedescendant': activeIndex >= 0 && suggestions[activeIndex] ? `bd-suggest-${suggestions[activeIndex].passportNumber}` : undefined,
+                'aria-controls': showSuggestions ? 'bd-passport-suggestions' : undefined,
+                'aria-activedescendant': showSuggestions && activeIndex >= 0 && suggestions[activeIndex] ? `bd-suggest-${suggestions[activeIndex].passportNumber}` : undefined,
               },
             }}
             required
           />
-          {showSuggestions && (
-            <Paper id="bd-passport-suggestions" role="listbox" elevation={6} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto border border-slate-200 dark:border-slate-700 p-1">
-              {suggestions.map((s, idx) => (
-                <AppButton
-                  key={s.passportNumber}
-                  id={`bd-suggest-${s.passportNumber}`}
-                  role="option"
-                  aria-selected={idx === activeIndex}
-                  type="button"
-                  actionType="secondary"
-                  surface={idx === activeIndex ? 'soft' : 'ghost'}
-                  size="small"
-                  fullWidth
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => selectSuggestion(s)}
-                  sx={{ justifyContent: 'space-between', textTransform: 'none', fontSize: '0.75rem' }}
-                >
-                  <span className="font-mono font-bold">{s.passportNumber}</span>
-                  <span className="text-slate-500">{maskPassport(s.passportNumber)} · {s.passengerName}</span>
-                </AppButton>
-              ))}
-            </Paper>
-          )}
         </div>
         <AppButton
           type="button"
@@ -172,12 +169,23 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
           startIcon={<SearchCheck size={16} />}
           onClick={() => {
             setSuggestOpen(false);
+            setActiveIndex(-1);
             onCheckBdPassport();
           }}
           sx={{ mt: { sm: 0.25 }, height: 40 }}
         >
           {isBn ? 'পাসপোর্ট যাচাই' : 'Check Passport'}
         </AppButton>
+        <TravelPassportSuggestionsPopper
+          id="bd-passport-suggestions"
+          open={showSuggestions}
+          anchorEl={searchRowRef.current}
+          options={suggestions}
+          activeIndex={activeIndex}
+          isBn={isBn}
+          onSelect={selectSuggestion}
+          listRef={suggestionsRef}
+        />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <AppTextField label={t('passengerName')} value={draft.passengerName} readOnly previewRestricted placeholder={isBn ? 'যাচাইয়ের পর স্বয়ংক্রিয়ভাবে পূরণ হবে' : 'Populated after Check Passport'} />

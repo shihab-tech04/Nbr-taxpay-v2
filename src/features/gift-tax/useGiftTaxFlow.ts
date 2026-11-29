@@ -66,8 +66,7 @@ export function useGiftTaxFlow() {
 
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
-    if (step === 'success') { clearGuestGiftRecovery(); return; }
-    if (!isDirty) return;
+    if (step === 'success' || !isDirty) { clearGuestGiftRecovery(); return; }
     writeGuestGiftRecovery(activeScope, { stage, step, donor, donee, donorTinInput, doneeTinInput, relationship, relationshipTag, giftAmountInput, giftDate, description, remarks, assessmentYear, ayConfirmed, channelMode, paymentChannel });
   }, [activeScope, assessmentYear, ayConfirmed, channelMode, description, donee, doneeTinInput, donor, donorTinInput, giftAmountInput, giftDate, isAuthenticated, isDirty, paymentChannel, relationship, relationshipTag, remarks, stage, step]);
 

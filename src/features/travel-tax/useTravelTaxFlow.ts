@@ -13,7 +13,7 @@ import { calculateTravelBreakdown, lookupBdPassport, validateBdPassportFormat, v
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { getTravelTaxMsg } from './travelTaxMessages';
 import { buildConfirmedPassenger, buildTravelDraftPayload, buildTravelTransactionPayload, emptyDraftPassenger, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
-import { clearTravelRecovery, readTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
+import { clearTravelRecovery, readTravelRecovery, writeCompletedTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelDetailsErrors, TravelDetailsInput, TravelPassengerErrors, TravelStage } from './travelTaxTypes';
 
 export function useTravelTaxFlow() {
@@ -28,7 +28,10 @@ export function useTravelTaxFlow() {
 
   const [initState] = useState(() => {
     const seed = resolveTravelRouteSeed({ routeState, draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), activeScope, isAuthenticated, drafts, transactions, lang });
-    const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope) : null;
+    const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope, transactions) : null;
+    if (recovered?.step === 'success') {
+      return { seed, step: 'success' as const, completedTx: recovered.completedTransaction };
+    }
     if (recovered) {
       return { seed: { ...seed, activeDraftId: recovered.activeDraftId, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage }, step: recovered.step, completedTx: null as PaymentTransaction | null };
     }
@@ -59,17 +62,17 @@ export function useTravelTaxFlow() {
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(initState.completedTx);
   const [showReceipt, setShowReceipt] = useState(false);
   const [certOpen, setCertOpen] = useState(false);
-  const submitLockRef = useRef(false);
+  const submitLockRef = useRef(initState.step === 'success' && Boolean(initState.completedTx));
 
   useEffect(() => {
-    if (step === 'success') {
-      clearTravelRecovery(activeScope);
+    if (step === 'success' && completedTx) {
+      writeCompletedTravelRecovery(activeScope, completedTx.transactionRef);
       return;
     }
     writeTravelRecovery(activeScope, {
       activeDraftId, stage, passengers: confirmedPassengers, details, receiptMobile,
     });
-  }, [activeDraftId, activeScope, confirmedPassengers, details, receiptMobile, stage, step]);
+  }, [activeDraftId, activeScope, completedTx, confirmedPassengers, details, receiptMobile, stage, step]);
 
   const breakdown = calculateTravelBreakdown(confirmedPassengers, details.travelDate);
   const detailsErrorsCurrent = validateTravelDetails(details, confirmedPassengers, getDhakaTodayYmd(), lang);
@@ -121,7 +124,7 @@ export function useTravelTaxFlow() {
   };
 
   const runFinalSubmission = (channel: ActivePaymentChannel | 'Zero-Tax') => {
-    if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current) return;
+    if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current || step === 'success' || Boolean(completedTx)) return;
     const check = validateTravelSubmission({ passengers: confirmedPassengers, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
     if (!check.ok || !check.breakdown.valid) { setSubmitError(check.error ?? msg.preSubmitFailed); return; }
     const isZero = check.breakdown.totalAmount === 0;
@@ -133,7 +136,7 @@ export function useTravelTaxFlow() {
     executePaymentAttempt({
       lockRef: submitLockRef,
       run: () => addTransaction(buildTravelTransactionPayload({ breakdownItems: check.breakdown.items, totalAmount: check.breakdown.totalAmount, details, channelMode: isZero ? undefined : (channelMode as PaymentChannelMode), channel: isZero ? 'Zero-Tax' : channel, mobileNormalized: check.normalizedMobile, isAuthenticated, userTin: user.tin, userName: user.name, activeScope })),
-      onSuccess: (tx) => { if (activeDraftId) deleteDraft(activeDraftId); clearTravelRecovery(activeScope); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onSuccess: (tx) => { if (activeDraftId) deleteDraft(activeDraftId); writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (errMsg) => { setIsSubmitting(false); setSubmitError(errMsg); },
       fallbackError: msg.preSubmitFailed,
     });

@@ -1,10 +1,9 @@
 # Next task — Nbr-taxpay-v2
 
-Sohojkor Citizen V2 — Travel Tax Completion (`F-041`, `F-042`, `F-044`, `F-144`–`F-159`) is verified, cleaned, and passing all CI and browser gates.
-- **Completed (`F-041`, `F-042`, `F-044`, `F-144`–`F-159`)**: 16 land ports & free-text water ports, age-on-travel-date & `<130` guard, multi-passenger edits/duplicate prevention, explicit individual passenger confirmations with invalidation on dependent changes, individual medical referral guidance without auto-exemption, required BD receipt mobile without email, unselected Pay Now/OTC + method channel selection with mandatory acknowledgement & submission lock, complete Final Preview, and honest Zero-Tax flow.
-- **Verification**: Passed `77/77` unit & SSR tests across 4 timezones, `npm run arch:check` (`0` violations across `268` files), `tsc --noEmit`, `lint_applet`, `compile_applet`, Vite production build, `pages-smoke.cjs`, `ci-interactive-browser.cjs`, and desktop/mobile EN/BN light/dark Chromium visual checks. Absolute SQL/API backend freeze maintained.
+Sohojkor Citizen V2 — `F-22` Travel Tax Post-Payment Closure (`F-043`, `F-160`–`F-165`) & `F-23` Beneficiaries/History/Drafts/Unsolicited Closure (`F-065`, `F-074`, `F-076`, `F-078`, `F-094`, `F-134`, `F-136`) are verified, cleaned, and passing all CI and browser gates.
+- **Completed**: Portaled viewport-safe BD Passport Number combobox (`TravelPassportSuggestionsPopper`), immutable `transactionRef` + scope-bound completed Travel Tax reload recovery (`writeCompletedTravelRecovery` / `readTravelRecovery`) preventing duplicate submissions, `noValidate` + post-submit focus preservation in `UnsolicitedReportDialog`, guest recovery cleanup on empty/discarded state, and live E2E browser coverage for 7-facet History filters (`F-065`), CSV count parity (`F-074`), Pay Again second completion (`F-163`), and guest Gift/All-Tax recovery (`F-078`).
+- **Verification**: Passed `83/83` unit & SSR tests across 4 timezones (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`), `npm run arch:check` (`0` violations across `278` files), `tsc --noEmit`, `lint_applet`, `compile_applet`, Vite production build, `pages-smoke.cjs`, and `ci-interactive-browser.cjs`. Absolute SQL/API backend freeze maintained.
 
 Next steps:
-1. Complete `F-22` remaining post-payment audit (`F-043`, `F-160`–`F-165`: receipt/certificate/history/drafts/Pay-Again/recipient/mobile closure matrix).
-2. Complete `F-23` (Beneficiaries UX polish, safe draft close `F-076`, guest draft guard `F-078`, history export `F-074`, unsolicited report `F-094`) and `F-24` (Notifications & static EN/BN user guides/FAQ/legal pages `F-081`–`F-087`, `F-139`–`F-143`).
-3. Keep `F-18` SQL/RPC/Office sync deferred until separate backend milestone.
+1. Complete `F-24` (Notifications persistence/filters & static EN/BN user guides/FAQ/glossary/legal pages: `F-081`–`F-087`, `F-139`–`F-143`) and `F-016` guest-to-signed-in linkage parity.
+2. Keep `F-18` SQL/RPC/Office sync deferred until separate backend milestone.

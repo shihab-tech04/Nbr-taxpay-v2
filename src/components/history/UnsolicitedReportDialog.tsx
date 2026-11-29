@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
@@ -44,6 +44,11 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
   const [details, setDetails] = useState('');
   const [errors, setErrors] = useState<UnsolicitedReportFieldErrors>({});
   const [submittedReport, setSubmittedReport] = useState<UnsolicitedPaymentReport | null>(null);
+  const statusCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open && submittedReport) statusCardRef.current?.focus();
+  }, [open, submittedReport]);
 
   if (!entry) return null;
 
@@ -141,7 +146,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
         </div>
 
         {displayReport ? (
-          <div data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
+          <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs focus:outline-none">
             <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-200">
               <CheckCircle2 size={16} />
               <span>
@@ -159,7 +164,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
             <p className="text-slate-600 dark:text-slate-400">{displayReport.details}</p>
           </div>
         ) : (
-          <form id="unsolicited-report-form" onSubmit={handleSubmit} className="space-y-4">
+          <form id="unsolicited-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
             {errors.banner && (
               <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
                 <AlertTriangle size={15} className="shrink-0" />

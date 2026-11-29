@@ -1,20 +1,29 @@
 import { getActiveWalkInSessionId } from '../../shared/accountSession';
+import type { PaymentTransaction } from '../../types/tax';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
 import type { ConfirmedPassenger, TravelDetailsInput, TravelStage } from './travelTaxTypes';
 
-export interface TravelRecoveryState {
-  activeDraftId?: string;
-  stage: TravelStage;
-  step: 'stages';
-  passengers: ConfirmedPassenger[];
-  details: TravelDetailsInput;
-  receiptMobile: string;
-}
+export type TravelRecoveryState =
+  | {
+      activeDraftId?: string;
+      stage: TravelStage;
+      step: 'stages';
+      passengers: ConfirmedPassenger[];
+      details: TravelDetailsInput;
+      receiptMobile: string;
+    }
+  | {
+      step: 'success';
+      completedTransaction: PaymentTransaction;
+    };
 
 interface StoredTravelSnapshot {
+  step?: 'stages' | 'success';
+  ownerScope?: string;
+  completedTransactionRef?: string;
   activeDraftId?: string;
-  stage: TravelStage;
-  passengers: Array<{
+  stage?: TravelStage;
+  passengers?: Array<{
     id: string;
     passportType: 'BD' | 'Foreign';
     passportMasked: string;
@@ -22,8 +31,8 @@ interface StoredTravelSnapshot {
     dob: string;
     nationality?: string;
   }>;
-  details: TravelDetailsInput;
-  receiptMobile: string;
+  details?: TravelDetailsInput;
+  receiptMobile?: string;
   walkInSessionId?: string;
 }
 
@@ -50,6 +59,26 @@ export function clearTravelRecovery(activeScope: string): void {
   }
 }
 
+export function writeCompletedTravelRecovery(activeScope: string, completedTransactionRef: string): void {
+  const store = getSessionStorageSafe();
+  const cleanRef = completedTransactionRef.trim();
+  if (!store || !cleanRef) {
+    clearTravelRecovery(activeScope);
+    return;
+  }
+  const snapshot: StoredTravelSnapshot = {
+    step: 'success',
+    ownerScope: activeScope,
+    completedTransactionRef: cleanRef,
+    walkInSessionId: activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined,
+  };
+  try {
+    store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
 export function writeTravelRecovery(
   activeScope: string,
   payload: {
@@ -71,6 +100,8 @@ export function writeTravelRecovery(
     return;
   }
   const snapshot: StoredTravelSnapshot = {
+    step: 'stages',
+    ownerScope: activeScope,
     activeDraftId: payload.activeDraftId,
     stage: payload.stage,
     passengers: payload.passengers.map((p) => ({
@@ -92,7 +123,10 @@ export function writeTravelRecovery(
   }
 }
 
-export function readTravelRecovery(activeScope: string): TravelRecoveryState | null {
+export function readTravelRecovery(
+  activeScope: string,
+  transactions: readonly PaymentTransaction[] = []
+): TravelRecoveryState | null {
   const store = getSessionStorageSafe();
   if (!store) return null;
   try {
@@ -100,9 +134,22 @@ export function readTravelRecovery(activeScope: string): TravelRecoveryState | n
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredTravelSnapshot>;
     if (!parsed || typeof parsed !== 'object') return null;
-    if (activeScope === 'walkin' && parsed.walkInSessionId !== getActiveWalkInSessionId()) return null;
+    if (parsed.ownerScope && parsed.ownerScope !== activeScope) return null;
+    const activeWalkInSessionId = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
+    if (activeScope === 'walkin' && parsed.walkInSessionId !== activeWalkInSessionId) return null;
 
-
+    if (parsed.step === 'success') {
+      const ref = typeof parsed.completedTransactionRef === 'string' ? parsed.completedTransactionRef.trim() : '';
+      if (!ref) return null;
+      const matched = transactions.find((tx) => {
+        if (tx.transactionRef !== ref || tx.category !== 'travel_tax') return false;
+        const txScope = tx.ownerScope ?? (tx.originMode === 'walk_in' ? 'walkin' : undefined);
+        if (txScope !== activeScope) return false;
+        if (activeScope === 'walkin' && tx.walkInSessionId !== activeWalkInSessionId) return false;
+        return true;
+      });
+      return matched ? { step: 'success', completedTransaction: matched } : null;
+    }
 
     const mode = parsed.details?.travelMode === 'Water' ? 'Water' : 'Land';
     const passengers: ConfirmedPassenger[] = Array.isArray(parsed.passengers)

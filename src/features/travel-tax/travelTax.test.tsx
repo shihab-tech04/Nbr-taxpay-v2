@@ -27,6 +27,7 @@ import { TravelChannelReviewSummary } from './components/TravelChannelReviewSumm
 import { TravelDetailsStep } from './components/TravelDetailsStep';
 import { TravelMedicalGuidanceSection } from './components/TravelMedicalGuidanceSection';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
+import { TravelPassportFields } from './components/TravelPassportFields';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
 import {
   calcAgeOnDate,
@@ -41,7 +42,7 @@ import {
 } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { buildTravelDraftPayload, buildTravelTransactionPayload, resolveTravelRouteSeed } from './travelTaxFlowUtils';
-import { clearTravelRecovery, readTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
+import { clearTravelRecovery, readTravelRecovery, writeCompletedTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
 import { LAND_PORT_OPTIONS, WATER_PORT_MAX_LENGTH } from './travelTaxPorts';
 import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, type ConfirmedPassenger } from './travelTaxTypes';
 
@@ -543,9 +544,9 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
     assert.doesNotMatch(rawStored, /TEST123456|US991122/);
     assert.match(rawStored, /••••3456/);
     const recoveredStage = readTravelRecovery('acct_882349102384');
-    assert.ok(recoveredStage);
-    assert.equal(recoveredStage?.passengers.length, 3);
-    assert.equal(recoveredStage?.passengers.every((p) => p.needsRevalidation), true);
+    assert.ok(recoveredStage && recoveredStage.step === 'stages');
+    assert.equal(recoveredStage.passengers.length, 3);
+    assert.equal(recoveredStage.passengers.every((p) => p.needsRevalidation), true);
     assert.equal(readTravelRecovery('acct_112233445566'), null);
 
     clearTravelRecovery('acct_882349102384');
@@ -557,8 +558,50 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
     assert.ok(readTravelRecovery('walkin'));
     rotateWalkInSessionId();
     assert.equal(readTravelRecovery('walkin'), null);
+
+    // Completed Travel Tax result recovery uses ONLY immutable transactionRef & authorized scope/session
+    writeCompletedTravelRecovery('acct_882349102384', completedTx.transactionRef);
+    const rawCompletedStored = sessionMap.get('sohojkor_travel_recovery_acct_882349102384') ?? '';
+    assert.doesNotMatch(rawCompletedStored, /TEST123456|US991122|passengers|receiptMobile/);
+    assert.match(rawCompletedStored, new RegExp(completedTx.transactionRef));
+    const recoveredCompleted = readTravelRecovery('acct_882349102384', [completedTx]);
+    assert.ok(recoveredCompleted && recoveredCompleted.step === 'success');
+    assert.equal(recoveredCompleted.completedTransaction.transactionRef, completedTx.transactionRef);
+    assert.equal(readTravelRecovery('acct_882349102384', []), null);
+    assert.equal(readTravelRecovery('acct_112233445566', [completedTx]), null);
+
+    // Non-travel transaction ref cannot be recovered in Travel Tax flow
+    writeCompletedTravelRecovery('acct_882349102384', INITIAL_TRANSACTIONS[0].transactionRef);
+    assert.equal(readTravelRecovery('acct_882349102384', INITIAL_TRANSACTIONS), null);
+    clearTravelRecovery('acct_882349102384');
+
+    // Walk-in completed result recovery (Zero-Tax & payable) fails closed once walkInSessionId rotates
+    rotateWalkInSessionId();
+    const walkinCompleted = createExperimentalTransaction(buildTravelTransactionPayload({
+      breakdownItems: bd.items.slice(0, 1), totalAmount: 0, details: route,
+      channel: 'Zero-Tax', mobileNormalized: '', isAuthenticated: false, userTin: '', userName: '', activeScope: 'walkin',
+    }));
+    writeCompletedTravelRecovery('walkin', walkinCompleted.transactionRef);
+    const walkinRecovered = readTravelRecovery('walkin', [walkinCompleted]);
+    assert.ok(walkinRecovered && walkinRecovered.step === 'success');
+    assert.equal(walkinRecovered.completedTransaction.transactionRef, walkinCompleted.transactionRef);
+    rotateWalkInSessionId();
+    assert.equal(readTravelRecovery('walkin', [walkinCompleted]), null);
   } finally {
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;
   }
+
+  // Passport combobox ARIA attributes omit invalid closed aria-controls
+  const passportClosedHtml = renderTravelWith(
+    <TravelPassportFields
+      draft={{ id: 'pf', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      errors={{}}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+    />
+  );
+  assert.match(passportClosedHtml, /role="combobox"/);
+  assert.match(passportClosedHtml, /aria-haspopup="listbox"/);
+  assert.doesNotMatch(passportClosedHtml, /aria-controls="bd-passport-suggestions"/);
 });

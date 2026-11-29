@@ -66,8 +66,7 @@ export function useAllTaxPaymentFlow() {
 
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
-    if (step === 'success') { clearGuestAllTaxRecovery(); return; }
-    if (items.length === 0 && !amountInput && !remarks && selectedTaxpayers.length === 0 && step === 'chooser') return;
+    if (step === 'success' || (items.length === 0 && !amountInput && !remarks && selectedTaxpayers.length === 0 && step === 'chooser')) { clearGuestAllTaxRecovery(); return; }
     writeGuestAllTaxRecovery(activeScope, { step, selectedCategory, liabilityMode, selectedTaxpayers, selectedTaxpayerTin, assessmentYear, selectedHeadId, amountInput, remarks, isForBeneficiary, beneficiaryTin, items, channelMode, paymentChannel });
   }, [activeScope, amountInput, assessmentYear, beneficiaryTin, channelMode, isAuthenticated, isForBeneficiary, items, liabilityMode, paymentChannel, remarks, selectedCategory, selectedHeadId, selectedTaxpayerTin, selectedTaxpayers, step]);
 

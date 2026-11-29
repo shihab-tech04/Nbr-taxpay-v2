@@ -41,8 +41,16 @@ const TravelTaxFlowContent: React.FC = () => {
     flow.goDashboard();
   };
 
+  const completedPassengers = flow.completedTx?.travelDetails?.passengers;
   const summaryLines =
-    flow.hasValidatedTotal && flow.breakdown.items.length > 0
+    completedPassengers && completedPassengers.length > 0
+      ? completedPassengers.map((p, idx) => ({
+          id: p.id,
+          label: `#${idx + 1} ${p.passengerName}`,
+          meta: `${p.passportMasked} · ${isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}`,
+          amountText: `৳ ${p.amount.toLocaleString()}`,
+        }))
+      : flow.hasValidatedTotal && flow.breakdown.items.length > 0
       ? flow.breakdown.items.map((p, idx) => ({
           id: p.id,
           label: `#${idx + 1} ${p.passengerName}`,
