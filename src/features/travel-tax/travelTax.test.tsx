@@ -548,12 +548,6 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
     assert.equal(recoveredStage?.passengers.every((p) => p.needsRevalidation), true);
     assert.equal(readTravelRecovery('acct_112233445566', [completedTx]), null);
 
-    writeTravelRecovery('acct_882349102384', {
-      stage: 3, passengers: batchPassengers, details: route, receiptMobile: '01712345678', completedTxRef: completedTx.transactionRef,
-    });
-    const recoveredSuccess = readTravelRecovery('acct_882349102384', [completedTx]);
-    assert.equal(recoveredSuccess?.step, 'success');
-    assert.equal(recoveredSuccess?.completedTx?.transactionRef, completedTx.transactionRef);
     clearTravelRecovery('acct_882349102384');
     assert.equal(readTravelRecovery('acct_882349102384', [completedTx]), null);
 

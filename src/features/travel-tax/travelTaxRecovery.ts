@@ -100,7 +100,7 @@ export function writeTravelRecovery(
 
 export function readTravelRecovery(
   activeScope: string,
-  transactions: readonly PaymentTransaction[]
+  _transactions: readonly PaymentTransaction[]
 ): TravelRecoveryState | null {
   const store = getSessionStorageSafe();
   if (!store) return null;
@@ -111,29 +111,7 @@ export function readTravelRecovery(
     if (!parsed || typeof parsed !== 'object') return null;
     if (activeScope === 'walkin' && parsed.walkInSessionId !== getActiveWalkInSessionId()) return null;
 
-    if (typeof parsed.completedTxRef === 'string' && parsed.completedTxRef) {
-      const matched = transactions.find(
-        (tx) =>
-          tx.transactionRef === parsed.completedTxRef &&
-          tx.category === 'travel_tax' &&
-          (!tx.ownerScope || tx.ownerScope === activeScope)
-      );
-      if (matched) {
-        return {
-          stage: 3,
-          step: 'success',
-          passengers: [],
-          details: {
-            travelMode: matched.travelDetails?.travelMode ?? 'Land',
-            departurePort: matched.travelDetails?.departurePort ?? '',
-            destination: matched.travelDetails?.destination ?? '',
-            travelDate: matched.travelDetails?.travelDate ?? '',
-          },
-          receiptMobile: matched.travelDetails?.contactMobile ?? '',
-          completedTx: matched,
-        };
-      }
-    }
+
 
     const mode = parsed.details?.travelMode === 'Water' ? 'Water' : 'Land';
     const passengers: ConfirmedPassenger[] = Array.isArray(parsed.passengers)
