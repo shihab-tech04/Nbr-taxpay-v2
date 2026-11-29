@@ -17,6 +17,7 @@ import { SharedPaymentChannelV1, type SharedPaymentChannelStepProps } from './Sh
 export type { SharedPaymentChannelStepProps };
 
 export const SharedPaymentChannelStep: React.FC<SharedPaymentChannelStepProps> = (props) => {
+  const { t, i18n } = useTranslation();
   if (props.uiVariant === 'v1') {
     return <SharedPaymentChannelV1 {...props} />;
   }
@@ -26,7 +27,6 @@ export const SharedPaymentChannelStep: React.FC<SharedPaymentChannelStepProps> =
     acknowledgementError, submitError, isSubmitting = false, onChangeAcknowledged,
     onChangeChannelMode, onChangeChannel, onBack, onConfirmPayment,
   } = props;
-  const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const modeMethods = getMethodsForChannelMode(channelMode);
   const selectedMethodOption = modeMethods.find((m) => m.value === paymentChannel);
