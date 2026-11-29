@@ -1,5 +1,17 @@
 # Execution Ledger
 
+## Home2 Exact 1:1 Parity Report (Completed 2026-11-29)
+- **Scope**: Complete Home2 at 100% functional, visual, and UX parity with the approved V1 homepage (`shihab-tech04/nbr-taxpay` at `3e21e5bd4c9b52be9825012508332b913c582f09` / `69d4ff02`), including desktop layout (`1240px` max-width, 12-column Bento grid at `>=960px`), mobile Bento layout (`430px` max-width at `<=959px`), Slider2 banner carousel with published banner contract & fallback data, payment record search card, help card & chat, bento service grid, signed-in/signed-out state parity, footer quick links, floating desktop help, fixed mobile bottom navigation, and exact EN/BN UX writing. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Implementation & Parity Highlights**:
+  - **Layout & Responsiveness (`HomePage.tsx`, `HomeDesktopLayout.tsx`, `HomeMobileLayout.tsx`, `home2.css`, `slider2.css`)**: Implemented exact V1 desktop container (`1240px`), 960px breakpoint layout switching, and mobile `430px` container with fixed bottom navigation, preserving padding, spacing, cards, typography (Poppins / Noto Sans Bengali), and light/dark theme styling.
+  - **Slider2 Banner Carousel (`Slider2.tsx`, `BannerArtwork.tsx`, `BannerContent.tsx`, `BannerControls.tsx`)**: Replicated V1 slide ordering, headings, descriptions, CTAs (`Pay Tax`, `Travel Tax`, `Gift Tax`), indicators, autoplay, pause/resume interactions, and published CMS banner health integration (`brandingCmsHealth.ts`).
+  - **Cards & Functional Parity (`PaymentRecordSearch.tsx`, `HelpCard.tsx`, `HomeServiceGrid.tsx`, `HomeDialogs.tsx`)**: Wired record lookup, help chat modal, All Tax Payments, Payment History, Certificates, Corrections, Pay Again, and Drafts cards with honest unavailable/preview states where backend integration is deferred, ensuring zero dead links or broken routes.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`351` TypeScript files, `332` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` & `npm run lint`: PASSED (`0` errors, `0` warnings).
+  - Home unit tests (`src/features/home/home.test.tsx`): `10/10` tests PASSED.
+  - Four-timezone unit & SSR suite (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests PASSED (`0` failures).
+
 ## Final 1:1 Visual Acceptance Report (Completed 2026-11-29)
 - **Scope**: Rigorous side-by-side V1 (`69d4ff02`) vs V2 visual and functional verification across all six payment journeys, desktop/tablet/mobile viewports (1920, 1440, 768, 650, 651, 390, 320px, 639/640 modal boundaries), EN/BN locales, and light/dark themes. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **6 Independent Journey Acceptance Results**:
