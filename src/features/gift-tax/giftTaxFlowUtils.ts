@@ -1,6 +1,7 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { isValidYmd } from '../../design-system/forms';
+import { getActiveWalkInSessionId } from '../../shared/accountSession';
 import { clearGuestGiftRecovery, readGuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import type { PaymentTransaction } from '../../types/tax';
 import {
@@ -8,7 +9,7 @@ import {
   GIFT_PAYER_MOBILE_REGEX, GIFT_PAYER_TIN_REGEX, type GiftActualPayerInput,
 } from './giftTaxPayerValidation';
 import { resolveGiftSubmissionRecovery, validateGuestGiftRecovery } from './giftTaxRecoveryValidation';
-import { clearGiftSubmissionRecord, createGiftIdempotencyKey } from './giftTaxSubmissionStorage';
+import { clearAcknowledgedGiftSubmission, createGiftIdempotencyKey } from './giftTaxSubmissionStorage';
 import type { GiftDetails, GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
 export const CURRENT_GIFT_ASSESSMENT_YEAR = '2026-2027';
@@ -29,6 +30,7 @@ export function buildGiftTransactionPayload(params: {
   channel: ActivePaymentChannel;
   isAuthenticated: boolean;
   activeScope: string;
+  walkInSessionId?: string;
   idempotencyKey?: string;
 }): Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'> {
   if (!isValidYmd(params.giftDate)) {
@@ -83,11 +85,13 @@ export function buildGiftTransactionPayload(params: {
   };
 
   const cleanKey = params.idempotencyKey?.trim();
+  const walkInSid = params.activeScope === 'walkin' ? (params.walkInSessionId?.trim() || getActiveWalkInSessionId()) : undefined;
   return {
     taxpayerTin: cleanPayerTin, taxpayerName: cleanPayerName, receiptMobile: cleanPayerMobile,
     ...(cleanPayerEmail ? { receiptEmail: cleanPayerEmail } : {}),
     ...(cleanPayerRef.length > 0 ? { nbrNoticeReference: cleanPayerRef } : {}),
     ownerScope: params.activeScope, originMode: params.isAuthenticated ? 'signed_in' : 'walk_in',
+    ...(walkInSid ? { walkInSessionId: walkInSid } : {}),
     ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
     beneficiaryTin: params.donee.tin, beneficiaryName: params.donee.name, category: 'gift_tax',
     giftDate: params.giftDate, giftDetails,
@@ -109,22 +113,24 @@ export function resolveGiftTaxRouteSeed(params: {
   transactions: readonly PaymentTransaction[];
   activeScope: string;
   isAuthenticated: boolean;
+  userTin?: string;
 }) {
   const emptySeed = (rejected: boolean) => ({
     rejected, donor: null, donee: null, donorTinInput: '', doneeTinInput: '',
     relationship: '' as const, relationshipTag: '', giftAmountInput: '', giftDate: '',
     description: '', remarks: '', payer: null as GiftActualPayerInput | null,
     assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, stage: 1 as const, step: 'stages' as GiftFlowStep,
-    channelMode: '' as const, paymentChannel: '' as const, idempotencyKey: createGiftIdempotencyKey(), completedTx: null as PaymentTransaction | null,
+    channelMode: '' as const, paymentChannel: '' as const, idempotencyKey: createGiftIdempotencyKey(),
+    completedTx: null as PaymentTransaction | null, hasUnresolvedSubmission: false, walkInSessionId: undefined as string | undefined,
   });
-  const { routeState, draftIdParam, reuseRefParam, transactions, activeScope, isAuthenticated } = params;
-  if (routeState?.reuseTx !== undefined) { clearGiftSubmissionRecord(activeScope); return emptySeed(true); }
+  const { routeState, draftIdParam, reuseRefParam, transactions, activeScope, isAuthenticated, userTin } = params;
+  if (routeState?.reuseTx !== undefined) { clearAcknowledgedGiftSubmission(activeScope); return emptySeed(true); }
   const draftId = (routeState?.draftId || draftIdParam || '').trim();
-  if (draftId) { clearGiftSubmissionRecord(activeScope); return emptySeed(true); }
+  if (draftId) { clearAcknowledgedGiftSubmission(activeScope); return emptySeed(true); }
 
   const ref = (routeState?.reuseTxRef || reuseRefParam || '').trim();
-  if (!ref) {
-    const subRecovery = resolveGiftSubmissionRecovery({ activeScope, isAuthenticated, transactions });
+  const subRecovery = resolveGiftSubmissionRecovery({ activeScope, isAuthenticated, activeUserTin: userTin, transactions });
+  if (!ref || subRecovery.kind === 'retry_channel') {
     if (subRecovery.kind === 'rejected') return emptySeed(true);
     if (subRecovery.kind === 'completed' || subRecovery.kind === 'retry_channel') {
       const r = subRecovery.record;
@@ -133,9 +139,11 @@ export function resolveGiftTaxRouteSeed(params: {
         relationship: r.relationship, relationshipTag: r.relationshipTag, giftAmountInput: r.giftAmountInput,
         giftDate: r.giftDate, description: r.description, remarks: r.remarks, payer: r.payer,
         assessmentYear: r.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
-        stage: 3 as const, step: (subRecovery.kind === 'completed' ? 'success' : 'channel') as GiftFlowStep,
-        channelMode: r.channelMode, paymentChannel: r.paymentChannel,
-        idempotencyKey: r.idempotencyKey, completedTx: subRecovery.kind === 'completed' ? subRecovery.tx : null,
+        stage: (subRecovery.kind === 'completed' ? 3 : r.step === 'stages' ? r.stage : 3) as 1 | 2 | 3,
+        step: (subRecovery.kind === 'completed' ? 'success' : r.step === 'stages' ? 'stages' : 'channel') as GiftFlowStep,
+        channelMode: r.channelMode, paymentChannel: r.paymentChannel, idempotencyKey: r.idempotencyKey,
+        completedTx: subRecovery.kind === 'completed' ? subRecovery.tx : null,
+        hasUnresolvedSubmission: subRecovery.kind === 'retry_channel', walkInSessionId: r.walkInSessionId,
       };
     }
     const guestRecovered = !isAuthenticated && activeScope === 'walkin' ? readGuestGiftRecovery(activeScope) : null;
@@ -152,14 +160,15 @@ export function resolveGiftTaxRouteSeed(params: {
         stage: guestRecovered.stage, step: guestRecovered.step as GiftFlowStep,
         channelMode: (guestRecovered.channelMode || '') as '' | PaymentChannelMode,
         paymentChannel: (guestRecovered.paymentChannel || '') as '' | ActivePaymentChannel,
-        idempotencyKey: guestRecovered.submissionKey || createGiftIdempotencyKey(), completedTx: null,
+        idempotencyKey: guestRecovered.submissionKey || createGiftIdempotencyKey(),
+        completedTx: null, hasUnresolvedSubmission: false, walkInSessionId: guestRecovered.walkInSessionId,
       };
     }
     return emptySeed(false);
   }
-  const tx = transactions.find((t) => (t.transactionRef === ref || t.id === ref) && t.category === 'gift_tax' && (!t.ownerScope || t.ownerScope === activeScope)) ?? null;
+  const tx = transactions.find((t) => (t.transactionRef === ref || t.id === ref) && t.category === 'gift_tax' && t.ownerScope === activeScope) ?? null;
   if (!tx || tx.status !== 'Completed') return emptySeed(true);
-  clearGiftSubmissionRecord(activeScope);
+  clearAcknowledgedGiftSubmission(activeScope);
   const gd = tx.giftDetails;
   const rel = (gd?.relationship ?? '') as GiftRelationship | '';
   const relTag = gd?.relationshipTag ?? (rel && rel !== 'Others' ? rel : '');
@@ -172,6 +181,6 @@ export function resolveGiftTaxRouteSeed(params: {
     description: gd?.description ?? '', remarks: gd?.remarks ?? tx.remarks ?? '', payer: null,
     assessmentYear: tx.items[0]?.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
     stage: 1 as const, step: 'stages' as GiftFlowStep, channelMode: '' as const, paymentChannel: '' as const,
-    idempotencyKey: createGiftIdempotencyKey(), completedTx: null,
+    idempotencyKey: createGiftIdempotencyKey(), completedTx: null, hasUnresolvedSubmission: false, walkInSessionId: undefined,
   };
 }

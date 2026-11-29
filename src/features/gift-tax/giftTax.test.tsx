@@ -451,11 +451,14 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
       currentTransactions: emptyDomain.transactions, persistedTransactions: emptyDomain.transactions, inFlightMap,
     });
     assert.equal(firstAttempt.alreadyPersisted, false);
+    assert.equal(firstAttempt.source, 'new');
     const sameTickDup = prepareIdempotentTransaction({
       txData: otcPayload, activeScope: 'acct_882349102384', isAuthenticated: true,
       currentTransactions: emptyDomain.transactions, persistedTransactions: emptyDomain.transactions, inFlightMap,
     });
-    assert.equal(sameTickDup.alreadyPersisted, true);
+    // In-flight cached object preserves candidate tx identity without falsely claiming alreadyPersisted
+    assert.equal(sameTickDup.alreadyPersisted, false);
+    assert.equal(sameTickDup.source, 'in_flight');
     assert.equal(sameTickDup.tx.transactionRef, firstAttempt.tx.transactionRef);
 
     const committed = recordTransactionIdempotently(emptyDomain, firstAttempt.tx, 'acct_882349102384', true);
@@ -478,7 +481,23 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
     const retrySeed = resolveGiftTaxRouteSeed({ routeState: null, transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true });
     assert.equal(retrySeed.step, 'channel');
     assert.equal(retrySeed.idempotencyKey, 'gift-sub-retry-9');
+    assert.equal(retrySeed.hasUnresolvedSubmission, true);
     assert.equal(retrySeed.completedTx, null);
+
+    // Rejected route params & edits preserve unresolved submission identity until reconciliation completes
+    const { clearAcknowledgedGiftSubmission, updateUnresolvedGiftSubmissionSnapshot } = await import('./giftTaxSubmissionStorage');
+    clearAcknowledgedGiftSubmission('acct_882349102384');
+    assert.equal(readGiftSubmissionRecord('acct_882349102384')?.idempotencyKey, 'gift-sub-retry-9');
+    assert.equal(
+      updateUnresolvedGiftSubmissionSnapshot('acct_882349102384', { stage: 2, step: 'stages', giftAmountInput: '620001' }),
+      true
+    );
+    const editedSeed = resolveGiftTaxRouteSeed({ routeState: { draftId: 'bad-draft' }, transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true });
+    assert.equal(editedSeed.rejected, true);
+    const resumedAfterEdit = resolveGiftTaxRouteSeed({ routeState: null, transactions: [], activeScope: 'acct_882349102384', isAuthenticated: true });
+    assert.equal(resumedAfterEdit.idempotencyKey, 'gift-sub-retry-9');
+    assert.equal(resumedAfterEdit.giftAmountInput, '620001');
+    assert.equal(resumedAfterEdit.stage, 2);
 
     // Account isolation: User2 does not inherit User1 submission record
     const user2Seed = resolveGiftTaxRouteSeed({ routeState: null, transactions: [], activeScope: 'acct_112233445566', isAuthenticated: true });
@@ -486,7 +505,7 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
     assert.equal(user2Seed.step, 'stages');
     assert.notEqual(user2Seed.idempotencyKey, 'gift-sub-retry-9');
 
-    // In-flight interrupted AFTER ledger write resolves to existing immutable result
+    // In-flight interrupted AFTER ledger write resolves to existing immutable result & reconciles record
     writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-stable-1', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
@@ -495,7 +514,29 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
     });
     const reconciled = resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true, transactions: committed.next.transactions });
     assert.equal(reconciled.kind, 'completed');
-    if (reconciled.kind === 'completed') assert.equal(reconciled.tx.transactionRef, firstAttempt.tx.transactionRef);
+    if (reconciled.kind === 'completed') {
+      assert.equal(reconciled.tx.transactionRef, firstAttempt.tx.transactionRef);
+      assert.equal(reconciled.record.status, 'acknowledged');
+    }
+
+    // Mismatched category or altered request identity fails closed during recovery
+    const nonGiftTx = { ...committed.next.transactions[0], category: 'advance_tax' as const, idempotencyKey: 'gift-sub-bad-cat' };
+    writeGiftSubmissionRecord('acct_882349102384', {
+      idempotencyKey: 'gift-sub-bad-cat', status: 'in_flight', stage: 3, step: 'channel',
+      donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
+      giftDate: '2026-10-15', description: 'Gift', remarks: '', payer, assessmentYear: '2026-2027',
+      channelMode: 'OTC', paymentChannel: 'SonaliBank',
+    });
+    assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true, transactions: [nonGiftTx] }).kind, 'rejected');
+
+    const alteredAmountRecord = {
+      idempotencyKey: 'gift-sub-stable-1', status: 'in_flight' as const, stage: 3 as const, step: 'channel' as const,
+      donor, donee, relationship: 'Mother' as const, relationshipTag: 'Mother', giftAmountInput: '620001',
+      giftDate: '2026-10-15', description: 'Gift', remarks: '', payer, assessmentYear: '2026-2027',
+      channelMode: 'OTC' as const, paymentChannel: 'SonaliBank' as const,
+    };
+    writeGiftSubmissionRecord('acct_882349102384', alteredAmountRecord);
+    assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true, transactions: committed.next.transactions }).kind, 'rejected');
 
     clearGiftSubmissionRecord('acct_882349102384');
     assert.equal(readGiftSubmissionRecord('acct_882349102384'), null);
@@ -508,8 +549,19 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
       description: 'Walkin', remarks: '', calculatedTax: 25000.1, payer,
       channelMode: 'NOW', channel: 'bKash', isAuthenticated: false, activeScope: 'walkin', idempotencyKey: 'walkin-key-1',
     });
+    assert.equal(walkInPayload.walkInSessionId, sid1);
     const walkInTx = createExperimentalTransaction({ ...walkInPayload, walkInSessionId: sid1 });
     assert.equal(resolveGiftTaxRouteSeed({ routeState: null, transactions: [walkInTx], activeScope: 'walkin', isAuthenticated: false }).stage, 1);
+
+    // Exact ownerScope & walkInSessionId required for keyed transactions
+    assert.throws(() => prepareIdempotentTransaction({
+      txData: { ...walkInPayload, ownerScope: 'acct_882349102384' },
+      activeScope: 'walkin', isAuthenticated: false, currentTransactions: [], persistedTransactions: [], inFlightMap,
+    }), /owner scope/i);
+    assert.throws(() => prepareIdempotentTransaction({
+      txData: { ...walkInPayload, walkInSessionId: 'stale-session-id' },
+      activeScope: 'walkin', isAuthenticated: false, currentTransactions: [], persistedTransactions: [], inFlightMap,
+    }), /walk-in session/i);
 
     // Tampered SIMULATED_NO_TAX with taxable amount (520001 -> calculatedTax 25000.1 != 0) MUST reject
     const tamperedSim = {
@@ -529,6 +581,102 @@ test('G6A & G6C: Gift Tax persistent idempotency, in-flight/acknowledged/OTC rec
     assert.equal(validateGuestGiftRecovery({ ...tamperedSim, giftAmountInput: '18000', donee: donor }, '2026-11-28').valid, false);
     assert.equal(validateGuestGiftRecovery({ ...tamperedSim, giftAmountInput: '18000', giftDate: '2099-01-01' }, '2026-11-28').valid, false);
     assert.equal(validateGuestGiftRecovery({ ...tamperedSim, giftAmountInput: '18000' }, '2026-11-28').valid, true);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
+});
+
+test('P1 safeguards: storage failure fails closed, retry with same key persists once, double-click lock & rotated guest session isolation', async () => {
+  const { rotateWalkInSessionId, getActiveWalkInSessionId } = await import('../../shared/accountSession');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { executePaymentAttempt } = await import('../../components/payments/paymentSubmission');
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const localMap = new Map<string, string>();
+  const sessionMap = new Map<string, string>();
+  let failNextLocalSet = true;
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (failNextLocalSet) throw new Error('QuotaExceededError');
+        localMap.set(k, v);
+      },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+  };
+  try {
+    const donor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
+    const donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+    const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' };
+    const sid = rotateWalkInSessionId();
+    const inFlightMap = new Map<string, ReturnType<typeof createExperimentalTransaction>>();
+    const emptyData = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+
+    const payload = buildGiftTransactionPayload({
+      donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftValue: 520001, giftDate: '2026-10-15',
+      description: 'Gift', remarks: 'Deed 99', calculatedTax: 25000.1, payer,
+      channelMode: 'NOW', channel: 'bKash', isAuthenticated: false, activeScope: 'walkin', walkInSessionId: sid, idempotencyKey: 'gift-retry-storage-1',
+    });
+
+    // 1. Storage write failure throws cleanly, unlocks executePaymentAttempt, and does NOT leave a stale persisted claim
+    const lockRef = { current: false };
+    let errorMsg = '';
+    let completedRef = '';
+    const firstAttemptOk = executePaymentAttempt({
+      lockRef,
+      fallbackError: 'Fallback error',
+      run: () => persistIdempotentTransaction({ txData: payload, activeScope: 'walkin', isAuthenticated: false, currentData: emptyData, inFlightMap }).tx,
+      onSuccess: (tx) => { completedRef = tx.transactionRef; },
+      onError: (msg) => { errorMsg = msg; },
+    });
+    assert.equal(firstAttemptOk, false);
+    assert.equal(completedRef, '');
+    assert.match(errorMsg, /QuotaExceededError/);
+    assert.equal(lockRef.current, false);
+    assert.equal(readScopedDomainData('walkin').transactions.length, 0);
+
+    // 2. Retry after storage recovery with same unresolved key succeeds & confirms persistence, and double-click lock blocks duplicate
+    failNextLocalSet = false;
+    const retryOk = executePaymentAttempt({
+      lockRef,
+      fallbackError: 'Fallback error',
+      run: () => persistIdempotentTransaction({ txData: payload, activeScope: 'walkin', isAuthenticated: false, currentData: emptyData, inFlightMap }).tx,
+      onSuccess: (tx) => { completedRef = tx.transactionRef; },
+      onError: (msg) => { errorMsg = msg; },
+    });
+    assert.equal(retryOk, true);
+    assert.ok(completedRef);
+    assert.equal(readScopedDomainData('walkin').transactions.length, 1);
+
+    // Double-click while locked cannot invoke run again
+    const doubleClickOk = executePaymentAttempt({
+      lockRef,
+      fallbackError: 'Fallback error',
+      run: () => { throw new Error('Should not run while locked'); },
+      onSuccess: () => {},
+      onError: () => {},
+    });
+    assert.equal(doubleClickOk, false);
+
+    // 3. Rotating walk-in session isolates stale submission record & prevents recovery leakage
+    writeGiftSubmissionRecord('walkin', {
+      idempotencyKey: 'gift-walkin-old-sess', status: 'retryable', stage: 3, step: 'channel',
+      donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
+      giftDate: '2026-10-15', description: 'Gift', remarks: '', payer, assessmentYear: '2026-2027',
+      channelMode: 'OTC', paymentChannel: 'SonaliBank',
+    }, sid);
+    assert.equal(readGiftSubmissionRecord('walkin')?.walkInSessionId, sid);
+    const sid2 = rotateWalkInSessionId();
+    assert.notEqual(sid2, sid);
+    assert.equal(getActiveWalkInSessionId(), sid2);
+    assert.equal(readGiftSubmissionRecord('walkin'), null);
   } finally {
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;

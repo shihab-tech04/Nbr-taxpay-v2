@@ -154,7 +154,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     for (const route of ['/all-taxes', '/history', '/gift-tax', '/travel-tax']) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
       await assertMobileNavbar(page, `${route}-en`);
-      const dialog = page.locator('[role="dialog"]');
+      const dialog = page.locator('#shared-pay-tax-modal');
       const hasDialog = (await dialog.count()) > 0 && (await dialog.isVisible());
 
       if (hasDialog) {
@@ -296,17 +296,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinGiftResult.waitFor({ state: 'visible' });
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
     assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInAfterGift.txCount);
-    await walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i }).click();
-    await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('[role="dialog"]').getByRole('button', { name: /^Certificate$/i }).count(), 0);
-    assert.equal(await page.locator('[role="dialog"]').getByRole('button', { name: /Download Challan PDF/i }).isDisabled(), false);
-    assert.match(await page.locator('[role="dialog"]').innerText(), /Md\. Karim Uddin/);
-    assert.match(await page.locator('[role="dialog"]').innerText(), /01711223344/);
-    assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-date"]').innerText(), /2026-04-10/);
-    assert.match(await page.locator('[role="dialog"] [data-testid="receipt-gift-remarks"]').innerText(), /Deed #441/);
+    const challanBtn = walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i });
+    await challanBtn.click();
+    const walkinGiftReceipt = page.locator('#receipt-modal');
+    await walkinGiftReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    assert.equal(await walkinGiftReceipt.getByRole('button', { name: /^Certificate$/i }).count(), 0);
+    assert.equal(await walkinGiftReceipt.getByRole('button', { name: /Download Challan PDF/i }).isDisabled(), false);
+    assert.match(await walkinGiftReceipt.innerText(), /Md\. Karim Uddin/);
+    assert.match(await walkinGiftReceipt.innerText(), /01711223344/);
+    assert.match(await walkinGiftReceipt.getByTestId('receipt-gift-date').innerText(), /2026-04-10/);
+    assert.match(await walkinGiftReceipt.getByTestId('receipt-gift-remarks').innerText(), /Deed #441/);
 
     await page.keyboard.press('Escape');
+    await walkinGiftReceipt.waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await challanBtn.evaluate((el) => document.activeElement === el), true);
 
     // 4B. Travel Tax route (walk-in, F-041-F-044, F-144-F-154): guest entry, BD lookup/uncatalogued/medical block, Foreign nationality/format/age>=130, Land 16 ports <-> free-text Water reset, remove cancel recovery, Dhaka date, Stage 3 confirm & Back preservation, Certificate + Zero-Tax
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -366,7 +370,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // Removal cancel restores passenger intact (F-153)
     await page.getByRole('button', { name: /Remove passenger Md\. Rafiqul Islam/i }).click();
-    const removeDialog = page.locator('[role="dialog"]', { hasText: /Remove Passenger/i });
+    const removeDialog = page.getByRole('dialog', { name: /Remove Passenger/i });
     await removeDialog.waitFor({ state: 'visible' });
     await removeDialog.getByRole('button', { name: /Cancel/i }).click();
     await removeDialog.waitFor({ state: 'hidden', timeout: 3000 });
@@ -754,7 +758,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL('**/dashboard');
 
     // F-083 & F-084: First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge & Next -> recipient notice 3 -> Acknowledge (persists across reload)
-    const noticeDialog = page.locator('[role="dialog"]');
+    const noticeDialog = page.locator('#first-login-notice-dialog');
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /First-Login Account Notice/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
@@ -816,7 +820,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     const firstReceiptBtn = page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i });
     await firstReceiptBtn.click();
-    const receiptDialog = page.locator('[role="dialog"]');
+    const receiptDialog = page.locator('#receipt-modal');
     await receiptDialog.waitFor({ state: 'visible' });
     assert.match(await receiptDialog.innerText(), /Tax Head Allocations/);
     await page.keyboard.press('Escape');
@@ -833,11 +837,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('receipt-recipient-scope-banner').waitFor({ state: 'visible' });
     assert.equal(await page.getByText('Farhana Rahman').count(), 0);
     await page.keyboard.press('Escape');
-    await page.locator('[role="dialog"]').waitFor({ state: 'hidden', timeout: 3000 });
+    await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByTestId('history-tab-mine').click();
 
     await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-88342' }).getByRole('button', { name: /Save Payee/i }).click();
-    const savePayeeDialog = page.locator('[role="dialog"]');
+    const savePayeeDialog = page.locator('#save-payee-from-history-dialog');
     await savePayeeDialog.waitFor({ state: 'visible' });
     assert.match(await savePayeeDialog.innerText(), /already saved in your Beneficiaries list/i);
     await savePayeeDialog.getByRole('button', { name: /Cancel/i }).click();
@@ -862,8 +866,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
-    await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const payAgainReceipt = page.locator('#receipt-modal');
+    await payAgainReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
+    await payAgainReceipt.waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
 
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
@@ -946,15 +952,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
-    await page.locator('[role="dialog"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const batchReceipt = page.locator('#receipt-modal');
+    await batchReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
+    await batchReceipt.waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
 
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const batchRow = page.locator('tbody tr').filter({ hasText: '10,000' }).first();
     await batchRow.waitFor({ state: 'visible' });
     await batchRow.getByRole('button', { name: /Save Payee/i }).click();
-    const historySaveDialog = page.locator('[role="dialog"]');
+    const historySaveDialog = page.locator('#save-payee-from-history-dialog');
     await historySaveDialog.waitFor({ state: 'visible' });
     await historySaveDialog.getByLabel(/Name \(Optional\)/i).fill('');
     assert.equal(await historySaveDialog.getByLabel(/Name \(Optional\)/i).inputValue(), '');
@@ -1010,7 +1018,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // List CRUD + cancel stale input clear check
     await page.getByTestId('beneficiary-filter-trigger').click();
-    const listDialog = page.locator('[role="dialog"]');
+    const listDialog = page.locator('#choose-beneficiary-list-dialog');
     await listDialog.waitFor({ state: 'visible' });
     await listDialog.getByRole('button', { name: /Create List/i }).click();
     await listDialog.getByLabel(/List Label/i).fill('Stale Cancel Draft');
@@ -1044,7 +1052,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     const addBenBtn = page.getByRole('button', { name: /Add New Beneficiary/i });
     await addBenBtn.click();
-    const benDialog = page.locator('[role="dialog"]');
+    const benDialog = page.locator('#add-beneficiary-dialog');
     await benDialog.waitFor({ state: 'visible' });
     // F-055/F-056: relationship starts unselected (empty), no default 'Father'; validation requires explicit selection & rejects 81 chars without truncation
     await benDialog.getByLabel(/12-Digit TIN/i).fill('554433221100');
@@ -1073,7 +1081,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await addBenBtn.evaluate((el) => document.activeElement === el), true);
 
     await page.getByRole('button', { name: 'Delete Tanvir Islam' }).click();
-    const confirmDialog = page.locator('[role="dialog"]');
+    const confirmDialog = page.getByRole('dialog', { name: /Delete Beneficiary\?/i });
     await confirmDialog.waitFor({ state: 'visible' });
     assert.match(await confirmDialog.innerText(), /Delete Beneficiary\?/);
     await confirmDialog.getByRole('button', { name: /^Delete$/i }).click();
@@ -1085,7 +1093,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('table').waitFor({ state: 'visible' });
     assert.ok((await page.locator('tbody tr').count()) >= 1);
     await page.getByRole('button', { name: /Apply for Correction/i }).click();
-    const corrDialog = page.locator('[role="dialog"]');
+    const corrDialog = page.locator('#correction-request-modal');
     await corrDialog.waitFor({ state: 'visible' });
     const allocSelect = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
     if (await allocSelect.count()) {
@@ -1103,7 +1111,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     const initialDrafts = await page.locator('tbody tr').count();
     assert.ok(initialDrafts >= 1);
     await page.locator('tbody tr').first().getByRole('button', { name: /Delete draft/i }).click();
-    const draftConfirm = page.locator('[role="dialog"]');
+    const draftConfirm = page.getByRole('dialog', { name: /Delete Draft\?/i });
     await draftConfirm.waitFor({ state: 'visible' });
     await draftConfirm.getByRole('button', { name: /Cancel/i }).click();
     await draftConfirm.waitFor({ state: 'hidden', timeout: 3000 });
@@ -1347,7 +1355,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('history-tab-received').click();
     await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
     await page.getByTestId('receipt-report-unsolicited-btn').click();
-    const unsolicitedDialog = page.locator('[role="dialog"]', { hasText: /Report Unsolicited Payment/i });
+    const unsolicitedDialog = page.locator('#unsolicited-report-dialog');
     await unsolicitedDialog.waitFor({ state: 'visible' });
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByText(/Please select a reason/i).waitFor({ state: 'visible' });
@@ -1494,7 +1502,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     const certBtn = page.getByRole('button', { name: /View Sample Certificate/i });
     await certBtn.click();
-    const certDialog = page.locator('[role="dialog"]');
+    const certDialog = page.locator('#sample-etin-certificate-dialog');
     await certDialog.waitFor({ state: 'visible' });
     assert.match(await certDialog.innerText(), /Sample e-TIN Certificate Preview/);
     await page.keyboard.press('Escape');
@@ -1507,7 +1515,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('payment-certificates-section').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('tax-credit-certificates-section').innerText(), /Official Tax Credit Certificates Require Live NBR Verification/);
     await page.locator('[data-testid="payment-certificates-section"] tbody tr').first().getByRole('button', { name: /^View$/i }).click();
-    const payCertDialog = page.locator('[role="dialog"]');
+    const payCertDialog = page.locator('#payment-certificate-dialog');
     await payCertDialog.waitFor({ state: 'visible' });
     assert.match(await payCertDialog.innerText(), /Combined Payment Certificate/);
     await payCertDialog.getByRole('button', { name: /^Print$/i }).waitFor({ state: 'visible' });
@@ -1576,7 +1584,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // 11. Public Content & Guidance Closure (F-139-F-143): Home 2 help dialog -> Travel Tax guide, FAQ toggle/search/reset, /resources, /legal, /security, invalid links
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /Chat with us|Help|সহায়তা/i }).first().click();
-    const helpDialog = page.locator('[role="dialog"]');
+    const helpDialog = page.locator('[role="dialog"][aria-labelledby="home2-help-dialog-title"]');
     await helpDialog.waitFor({ state: 'visible' });
     await helpDialog.getByRole('button', { name: /Travel & Gift tax/i }).click();
     await helpDialog.getByRole('button', { name: /Open user guide/i }).click();

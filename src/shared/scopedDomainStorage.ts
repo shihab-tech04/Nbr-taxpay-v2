@@ -1,4 +1,4 @@
-import { readAppStorage, readJsonStorage, writeAppStorage } from './storageAdapter';
+import { readAppStorage, readJsonStorage, writeAppStorage, writeAppStorageStrict } from './storageAdapter';
 import { getActiveWalkInSessionId } from './accountSession';
 import { PUBLIC_PREVIEW } from './previewMode';
 import {
@@ -71,4 +71,8 @@ export function readScopedDomainData(
 
 export function writeScopedDomainData(scope: string, data: ScopedDomainData): void {
   writeAppStorage(getScopedDomainStorageKey(scope), JSON.stringify(data));
+}
+
+export function writeScopedDomainDataStrict(scope: string, data: ScopedDomainData): void {
+  writeAppStorageStrict(getScopedDomainStorageKey(scope), JSON.stringify(data));
 }

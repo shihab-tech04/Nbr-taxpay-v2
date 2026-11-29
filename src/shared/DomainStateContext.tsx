@@ -7,7 +7,7 @@ import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { reconcileScopedNotifications } from './domainNotifications';
-import { prepareIdempotentTransaction, recordTransactionIdempotently } from './domainIdempotency';
+import { persistIdempotentTransaction } from './domainIdempotency';
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
@@ -21,6 +21,8 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const { user, isAuthenticated } = useSession();
   const activeScope = resolveAccountStorageScope(isAuthenticated, user.tin);
   const [slice, setSlice] = useState<ScopedStateSlice>(() => ({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: hasCorruptScopedDomainStorage(activeScope) }));
+  const sliceRef = useRef(slice);
+  sliceRef.current = slice;
   const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
@@ -28,9 +30,10 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const updateScoped = useCallback((updater: (current: ScopedDomainData) => ScopedDomainData) => {
     setSlice((prev) => {
       const base = prev.scope === activeScope ? prev.data : readScopedDomainData(activeScope);
-      const next = updater(base);
-      writeScopedDomainData(activeScope, next);
-      return { scope: activeScope, data: next, corruptStorage: false };
+      const nextSlice = { scope: activeScope, data: updater(base), corruptStorage: false };
+      writeScopedDomainData(activeScope, nextSlice.data);
+      sliceRef.current = nextSlice;
+      return nextSlice;
     });
   }, [activeScope]);
 
@@ -45,11 +48,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const precheck = createListInDomain(currentData, name);
     if (!precheck.created) return null;
     let saved: BeneficiaryList | null = precheck.created;
-    updateScoped((curr) => {
-      const res = createListInDomain(curr, name, precheck.created!);
-      saved = res.created;
-      return res.next;
-    });
+    updateScoped((curr) => { const res = createListInDomain(curr, name, precheck.created!); saved = res.created; return res.next; });
     return saved;
   }, [currentData, isAuthenticated, updateScoped]);
 
@@ -94,11 +93,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const addTransaction = useCallback((txData: Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'>): PaymentTransaction => {
     if (!isRestrictedOperationAllowed('payment_submit')) throw new Error('Payment submission is disabled in public preview.');
-    const prepared = prepareIdempotentTransaction({ txData, activeScope, isAuthenticated, currentTransactions: currentData.transactions, persistedTransactions: readScopedDomainData(activeScope).transactions, inFlightMap: inFlightTxRef.current });
-    if (prepared.alreadyPersisted) return prepared.tx;
-    updateScoped((curr) => recordTransactionIdempotently(curr, prepared.tx, activeScope, isAuthenticated).next);
-    return prepared.tx;
-  }, [activeScope, currentData.transactions, isAuthenticated, updateScoped]);
+    const baseData = sliceRef.current.scope === activeScope ? sliceRef.current.data : readScopedDomainData(activeScope);
+    const { tx, nextData } = persistIdempotentTransaction({ txData, activeScope, isAuthenticated, currentData: baseData, inFlightMap: inFlightTxRef.current });
+    if (nextData) { sliceRef.current = { scope: activeScope, data: nextData, corruptStorage: false }; setSlice(sliceRef.current); }
+    return tx;
+  }, [activeScope, isAuthenticated]);
 
   const claimWalkInTransactionDetailed = useCallback((txOrRef: PaymentTransaction | string, targetTin: string): WalkInClaimResult => {
     if (!isRestrictedOperationAllowed('payment_submit')) return { ok: false, reason: 'invalid_account' };
