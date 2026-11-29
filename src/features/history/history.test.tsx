@@ -294,7 +294,7 @@ test('F-074: Full filtered history export exports all matching rows beyond page 
   }));
 
   const opts = buildHistoryFilterOptions(fifteenTxs, [], false);
-  assert.ok(opts.taxHeads.some((o) => o.value === '0111'));
+  assert.ok(opts.taxHeads.some((o) => o.value === '74'));
   assert.ok(opts.assessmentYears.some((o) => o.value === '2025-2026'));
 
   // Filter Completed records -> 14 rows (> page size 10), verify ALL 14 rows included in CSV
@@ -315,7 +315,7 @@ test('F-074: Full filtered history export exports all matching rows beyond page 
   // Redacted received history CSV export excludes sibling recipients
   const user3Seed = getSeedForScope('acct_445566778899');
   const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
-  const filteredRec = filterReceivedEntries(recEntries, { ...INITIAL_HISTORY_FILTERS, taxHead: '0112' }, false);
+  const filteredRec = filterReceivedEntries(recEntries, { ...INITIAL_HISTORY_FILTERS, taxHead: '64' }, false);
   assert.equal(filteredRec.length, 1);
   const recCsv = buildReceivedHistoryCsv(filteredRec, false);
   assert.match(recCsv, /SOHO-2026-66201/);
@@ -350,7 +350,7 @@ test('F-065: History filters support tax head, AY, beneficiary, relationship/tag
   const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
 
   const opts = buildHistoryFilterOptions(dataset, recEntries, false, allBens);
-  assert.ok(opts.taxHeads.some((o) => o.value === '0111'));
+  assert.ok(opts.taxHeads.some((o) => o.value === '74'));
   assert.ok(opts.assessmentYears.some((o) => o.value === '2026-2027'));
   assert.ok(opts.beneficiaries.some((o) => o.value === '992384102938'));
   assert.ok(opts.relationshipTags.some((o) => o.value === 'rel:Mother'));

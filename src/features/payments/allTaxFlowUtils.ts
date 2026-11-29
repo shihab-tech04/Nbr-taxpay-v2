@@ -1,7 +1,12 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { readGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import type { Beneficiary, PaymentDraft, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
-import { consumeAllTaxRoundtripSnapshot, reconcileRoundtripWithBeneficiaries, type AllTaxRoundtripStep } from '../../shared/allTaxBeneficiaryRoundtrip';
+import {
+  consumeAllTaxRoundtripSnapshot,
+  readAllTaxRoundtripSnapshot,
+  reconcileRoundtripWithBeneficiaries,
+  type AllTaxRoundtripStep,
+} from '../../shared/allTaxBeneficiaryRoundtrip';
 import { deriveAutomaticPaymentScope } from './allTaxLogic';
 import { draftItemsToHeadRows, type AllTaxHeadRow, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
@@ -32,16 +37,20 @@ export function buildTaxpayersFromSeed(
   if (seed?.resolvedBeneficiary) {
     const rb = seed.resolvedBeneficiary;
     const tag = rb.relationship === 'Others' && rb.relationshipNote?.trim() ? rb.relationshipNote.trim() : rb.relationship;
-    return [{ tin: rb.tin, name: rb.name.trim() || tag, source: 'beneficiary' }];
+    return [{ tin: rb.tin, name: rb.name.trim() || tag, source: 'beneficiary', beneficiaryId: rb.id }];
   }
-  const benTins = new Set((seed?.beneficiaries ?? []).map((b) => b.tin));
+  const benByTin = new Map((seed?.beneficiaries ?? []).map((b) => [b.tin, b]));
   const fromItems = (seed?.resolvedDraft?.items ?? seed?.resolvedTx?.items ?? [])
     .filter((i) => i.taxpayerTin)
-    .map((i) => ({
-      tin: i.taxpayerTin!,
-      name: i.taxpayerName ?? i.taxpayerTin!,
-      source: (isAuthenticated && i.taxpayerTin === userTin ? 'self' : benTins.has(i.taxpayerTin!) ? 'beneficiary' : 'one_time') as SelectedTaxpayerEntry['source'],
-    }));
+    .map((i) => {
+      const ben = benByTin.get(i.taxpayerTin!);
+      return {
+        tin: i.taxpayerTin!,
+        name: i.taxpayerName ?? i.taxpayerTin!,
+        source: (isAuthenticated && i.taxpayerTin === userTin ? 'self' : ben ? 'beneficiary' : 'one_time') as SelectedTaxpayerEntry['source'],
+        ...(ben ? { beneficiaryId: ben.id } : {}),
+      };
+    });
   if (fromItems.length > 0) {
     const unique = new Map<string, SelectedTaxpayerEntry>();
     fromItems.forEach((tp) => unique.set(tp.tin, tp));
@@ -63,15 +72,16 @@ export function resolveInitialAllTaxState(params: {
   userTin: string;
   userName: string;
   isBn: boolean;
+  consumeRoundtrip?: boolean;
 }) {
-  const { routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn } = params;
+  const { routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn, consumeRoundtrip = true } = params;
   const hasInlinePayload = Boolean(routeState?.resumeDraft !== undefined || routeState?.reuseTx !== undefined || routeState?.selectedBeneficiary !== undefined);
   const draftId = routeState?.draftId || draftIdParam || '';
   const reuseTxRef = routeState?.reuseTxRef || reuseRefParam || '';
   const beneficiaryId = routeState?.beneficiaryId || beneficiaryIdParam || '';
 
   const roundtrip = !hasInlinePayload && !draftId && !reuseTxRef && !beneficiaryId && isAuthenticated && routeState?.resumeFromBeneficiaries
-    ? consumeAllTaxRoundtripSnapshot(activeScope)
+    ? (consumeRoundtrip ? consumeAllTaxRoundtripSnapshot(activeScope) : readAllTaxRoundtripSnapshot(activeScope))
     : null;
   if (roundtrip) {
     const reconciled = reconcileRoundtripWithBeneficiaries(roundtrip, beneficiaries);
@@ -94,6 +104,7 @@ export function resolveInitialAllTaxState(params: {
       initialPaymentChannel: roundtrip.paymentChannel as ActivePaymentChannel | '',
       initialBanner: reconciled.removedTaxpayerCount > 0 ? (isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.') : '',
       initialStep: restoredStep,
+      fromRoundtripSnapshot: true,
     };
   }
 
@@ -124,6 +135,7 @@ export function resolveInitialAllTaxState(params: {
       initialPaymentChannel: (guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
       initialBanner: '',
       initialStep: safeStep,
+      fromRoundtripSnapshot: false,
     };
   }
 
@@ -159,5 +171,6 @@ export function resolveInitialAllTaxState(params: {
     initialPaymentChannel: '' as ActivePaymentChannel | '',
     initialBanner,
     initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
+    fromRoundtripSnapshot: false,
   };
 }

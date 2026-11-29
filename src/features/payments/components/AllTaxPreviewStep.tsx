@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, Pencil, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField, maskTinForDisplay } from '../../../design-system/forms';
-import { requiresNbrNoticeReference } from '../allTaxPreviewValidation';
+import {
+  requiresNbrNoticeReference,
+  shouldShowPreviewEmailField,
+  shouldShowPreviewNoticeField,
+} from '../allTaxPreviewValidation';
 import type { PayerContactErrors, TaxpayerGroupedSummary } from '../allTaxRowLogic';
 import { amountInTakaWords } from '../amountInWords';
 import type { ConfirmedGuestPayer } from '../useAllTaxPayerState';
@@ -48,15 +52,24 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
   const isBn = i18n.language === 'bn';
   const allItems = groupedBreakdown.flatMap((g) => g.items);
   const requireNotice = requiresNbrNoticeReference(allItems);
-  const hasWithholding = allItems.some((item) => item.category === 'source_tax');
+  const showNoticeField = shouldShowPreviewNoticeField(allItems);
+  const showEmailField = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation, items: allItems });
   const maskedPayerTin = userTin ? maskTinForDisplay(userTin) : (isBn ? 'ওয়াক-ইন অতিথি' : 'Walk-In Guest');
   const totalWords = amountInTakaWords(totalAmount, isBn ? 'bn' : 'en');
   const displayPayerName = isAuthenticated ? userName : (confirmedGuestPayer?.name || payerName.trim() || userName);
+  const distinctRecipients = groupedBreakdown.filter((g) => g.tin !== userTin);
 
   return (
     <div data-testid="all-tax-preview-step" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h3 className="text-lg font-bold m-0">{isBn ? 'চূড়ান্ত পেমেন্ট প্রিভিউ' : 'Final Payment Preview'}</h3>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="space-y-0.5">
+          <h3 className="text-lg font-bold m-0">{isBn ? 'চূড়ান্ত পেমেন্ট প্রিভিউ' : 'Final Payment Preview'}</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 m-0">
+            {isBn
+              ? 'পেমেন্ট মাধ্যমে যাওয়ার আগে পরিশোধকারীর তথ্য, প্রাপক বণ্টন ও কথায় লেখা মোট পরিমাণ যাচাই করুন।'
+              : 'Review payer contact details, recipient allocations, and Taka total in words before selecting a payment channel.'}
+          </p>
+        </div>
         <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Pencil size={13} />} onClick={onEditTaxpayers}>
           {isBn ? 'করদাতা সম্পাদনা' : 'Edit Taxpayers'}
         </AppButton>
@@ -65,9 +78,16 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
       <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-200 dark:border-slate-700 pb-2.5">
           <span className="font-bold text-slate-700 dark:text-slate-200">{isBn ? 'প্রদানকারী ও যোগাযোগের তথ্য' : 'Payer Information & Contact Details'}</span>
-          <strong className="font-mono text-slate-900 dark:text-white" data-testid="alltax-preview-payer">
-            {maskedPayerTin} ({displayPayerName})
-          </strong>
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            <strong className="font-mono text-slate-900 dark:text-white" data-testid="alltax-preview-payer">
+              {maskedPayerTin} ({displayPayerName})
+            </strong>
+            {distinctRecipients.length > 0 && (
+              <span data-testid="alltax-preview-recipients-tag" className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-mono text-teal-800 dark:text-teal-200">
+                {isBn ? `প্রাপক (${distinctRecipients.length})` : `Recipient(s): ${distinctRecipients.length}`}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
@@ -94,16 +114,18 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
             slotProps={{ htmlInput: { inputMode: 'tel', readOnly: hasConfirmedAccountMobile, 'aria-readonly': hasConfirmedAccountMobile || undefined, 'data-testid': 'alltax-payer-phone-input' } }}
           />
 
-          <AppTextField
-            label={isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email address (optional)'}
-            value={payerEmail}
-            error={Boolean(payerContactErrors.email)}
-            helperText={payerContactErrors.email || (isBn ? 'ই-চালান কপির জন্য (ঐচ্ছিক)।' : 'Optional for e-Challan receipt copy.')}
-            onChange={(e) => onChangePayerEmail(e.target.value)}
-            slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
-          />
+          {showEmailField && (
+            <AppTextField
+              label={isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email address (optional)'}
+              value={payerEmail}
+              error={Boolean(payerContactErrors.email)}
+              helperText={payerContactErrors.email || (isBn ? 'ই-চালান কপির জন্য (ঐচ্ছিক)।' : 'Optional for e-Challan receipt copy.')}
+              onChange={(e) => onChangePayerEmail(e.target.value)}
+              slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
+            />
+          )}
 
-          {!hasWithholding && onChangeNbrNoticeRef && (
+          {showNoticeField && onChangeNbrNoticeRef && (
             <AppTextField
               label={isBn ? `NBR নোটিশ বা পেমেন্ট রেফারেন্স ${requireNotice ? '*' : '(ঐচ্ছিক)'}` : `NBR notice or payment reference ${requireNotice ? '*' : '(optional)'}`}
               value={nbrNoticeRef}

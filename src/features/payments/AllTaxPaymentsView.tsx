@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
@@ -19,7 +19,8 @@ import { useAllTaxPaymentFlow } from './useAllTaxPaymentFlow';
 
 export const AllTaxPaymentsView: React.FC = () => {
   const { activeScope } = useApp();
-  return <AllTaxFlowContent key={activeScope} />;
+  const location = useLocation();
+  return <AllTaxFlowContent key={`${activeScope}:${location.key}`} />;
 };
 
 const AllTaxFlowContent: React.FC = () => {
@@ -103,6 +104,7 @@ const AllTaxFlowContent: React.FC = () => {
             userCircle={flow.user.circle} userTaxpayerType={flow.user.taxpayerType}
             automaticScope={flow.automaticScope} beneficiaries={flow.beneficiaries} selectedTaxpayers={flow.selectedTaxpayers}
             onChangeSelectedTaxpayers={flow.setSelectedTaxpayers} onRequestRemoveTaxpayer={flow.requestRemoveTaxpayer}
+            onRequestRemoveTaxpayers={flow.requestRemoveTaxpayers}
             onSaveNewBeneficiary={flow.addBeneficiary} onManageBeneficiaries={flow.goManageBeneficiaries} onNext={flow.handleProceedToHeads}
           />
         )}
@@ -116,6 +118,7 @@ const AllTaxFlowContent: React.FC = () => {
             onToggleGroup={flow.handleToggleGroup} onToggleHead={flow.handleToggleHead} onActivateFrequentHead={flow.handleActivateFrequentHead}
             onAddAyForHead={flow.handleAddAyForHead} onRemoveRow={flow.handleRemoveRow} onUpdateRowAy={flow.handleUpdateRowAy}
             onToggleRowAyConfirmed={flow.handleToggleRowAyConfirmed} onUpdateRowAmount={flow.handleUpdateRowAmount} onUpdateRowRemarks={flow.handleUpdateRowRemarks}
+            onFocusFirstError={flow.focusFirstErrorRow}
             onBackToTaxpayers={() => flow.setStep('taxpayer')} onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
           />
         )}
@@ -157,7 +160,11 @@ const AllTaxFlowContent: React.FC = () => {
         open={Boolean(flow.pendingRemoveTaxpayer)} onClose={flow.cancelRemoveTaxpayer} onConfirm={flow.confirmRemoveTaxpayer}
         intent="destructive" disablePortal id="alltax-remove-taxpayer-confirm"
         title={isBn ? 'করদাতা ও বরাদ্দকৃত খাত সরান?' : 'Remove Taxpayer & Allocations?'}
-        message={flow.pendingRemoveTaxpayer ? (isBn ? `${flow.pendingRemoveTaxpayer.name} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tin)}) সরিয়ে দিলে তাঁর ${flow.pendingRemoveTaxpayer.rowCount}টি নির্বাচিত কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.name} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tin)}) will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`) : ''}
+        message={flow.pendingRemoveTaxpayer ? (
+          flow.pendingRemoveTaxpayer.tins.length === 1
+            ? (isBn ? `${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) সরিয়ে দিলে তাঁর ${flow.pendingRemoveTaxpayer.rowCount}টি নির্বাচিত কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)
+            : (isBn ? `নির্বাচিত ${flow.pendingRemoveTaxpayer.label} জন করদাতাকে সরিয়ে দিলে তাঁদের ${flow.pendingRemoveTaxpayer.rowCount}টি কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} selected taxpayers will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)
+        ) : ''}
         confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
       />
 

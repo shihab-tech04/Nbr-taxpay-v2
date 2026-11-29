@@ -8,6 +8,7 @@ export interface AllTaxRoundtripTaxpayer {
   tin: string;
   name: string;
   source: 'self' | 'beneficiary' | 'one_time';
+  beneficiaryId?: string;
 }
 
 export interface AllTaxRoundtripRow {
@@ -80,7 +81,7 @@ export function hasAllTaxRoundtripSnapshot(ownerScope: string): boolean {
   }
 }
 
-export function consumeAllTaxRoundtripSnapshot(ownerScope: string): AllTaxBeneficiaryRoundtripSnapshot | null {
+export function readAllTaxRoundtripSnapshot(ownerScope: string): AllTaxBeneficiaryRoundtripSnapshot | null {
   const storage = getSessionStorage();
   if (!storage) return null;
   try {
@@ -88,11 +89,18 @@ export function consumeAllTaxRoundtripSnapshot(ownerScope: string): AllTaxBenefi
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AllTaxBeneficiaryRoundtripSnapshot;
     if (!parsed || parsed.ownerScope !== ownerScope) return null;
-    storage.removeItem(ROUNDTRIP_STORAGE_KEY);
     return parsed;
   } catch {
     return null;
   }
+}
+
+export function consumeAllTaxRoundtripSnapshot(ownerScope: string): AllTaxBeneficiaryRoundtripSnapshot | null {
+  const parsed = readAllTaxRoundtripSnapshot(ownerScope);
+  if (!parsed) return null;
+  const storage = getSessionStorage();
+  if (storage) storage.removeItem(ROUNDTRIP_STORAGE_KEY);
+  return parsed;
 }
 
 export function clearAllTaxRoundtripSnapshot(): void {
@@ -109,34 +117,44 @@ export function reconcileRoundtripWithBeneficiaries(
   headRows: AllTaxRoundtripRow[];
   removedTaxpayerCount: number;
 } {
+  const benById = new Map(beneficiaries.map((b) => [b.id, b]));
   const benByTin = new Map(beneficiaries.map((b) => [b.tin.trim(), b]));
   const nextTaxpayers: AllTaxRoundtripTaxpayer[] = [];
+  const remappedTinByOld = new Map<string, string>();
   let removedTaxpayerCount = 0;
 
   for (const tp of snapshot.selectedTaxpayers) {
-    const ben = benByTin.get(tp.tin.trim());
+    const oldTin = tp.tin.trim();
+    const ben = (tp.beneficiaryId ? benById.get(tp.beneficiaryId) : undefined) ?? benByTin.get(oldTin);
     if (tp.source === 'beneficiary') {
       if (!ben) {
         removedTaxpayerCount += 1;
         continue;
       }
-      nextTaxpayers.push({ ...tp, name: ben.name.trim() || tp.name });
+      const nextTin = ben.tin.trim();
+      if (nextTin !== oldTin) remappedTinByOld.set(oldTin, nextTin);
+      nextTaxpayers.push({ ...tp, tin: nextTin, name: ben.name.trim() || tp.name, beneficiaryId: ben.id });
       continue;
     }
-    nextTaxpayers.push(ben ? { ...tp, name: ben.name.trim() || tp.name } : tp);
+    nextTaxpayers.push(ben ? { ...tp, name: ben.name.trim() || tp.name, beneficiaryId: ben.id } : tp);
   }
 
   const allowedTins = new Set(nextTaxpayers.map((tp) => tp.tin.trim()).filter(Boolean));
   const benNameMap = new Map(nextTaxpayers.map((tp) => [tp.tin.trim(), tp.name]));
   const reconciledRows = snapshot.headRows
-    .filter((row) => allowedTins.has(row.taxpayerTin.trim()))
-    .map((row) => ({
-      ...row,
-      taxpayerName: benNameMap.get(row.taxpayerTin.trim()) ?? row.taxpayerName,
-    }));
+    .map((row) => {
+      const mappedTin = remappedTinByOld.get(row.taxpayerTin.trim()) ?? row.taxpayerTin.trim();
+      return {
+        ...row,
+        taxpayerTin: mappedTin,
+        taxpayerName: benNameMap.get(mappedTin) ?? row.taxpayerName,
+      };
+    })
+    .filter((row) => allowedTins.has(row.taxpayerTin));
 
-  const nextActiveTin = nextTaxpayers.some((tp) => tp.tin === snapshot.selectedTaxpayerTin)
-    ? snapshot.selectedTaxpayerTin
+  const mappedActiveTin = remappedTinByOld.get(snapshot.selectedTaxpayerTin.trim()) ?? snapshot.selectedTaxpayerTin;
+  const nextActiveTin = nextTaxpayers.some((tp) => tp.tin === mappedActiveTin)
+    ? mappedActiveTin
     : (nextTaxpayers[0]?.tin ?? '');
 
   return {

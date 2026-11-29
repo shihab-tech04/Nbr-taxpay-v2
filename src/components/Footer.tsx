@@ -31,8 +31,8 @@ export const Footer: React.FC = () => {
         <div>
           <h4 className="text-white text-sm font-semibold mb-3">{isBn ? 'কর সেবাসমূহ' : 'Tax Services'}</h4>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'রিটার্ন সহ কর (0111)' : 'Tax with Return (0111)'}</Link></li>
-            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'অগ্রিম আয়কর (AIT)' : 'Advance Income Tax (AIT)'}</Link></li>
+            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'রিটার্ন সহ কর (74)' : 'Tax with Return (74)'}</Link></li>
+            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'অগ্রিম আয়কর (64)' : 'Advance Tax (64)'}</Link></li>
             <li><Link to="/travel-tax" className="hover:text-white transition-colors">{isBn ? 'ভ্রমণ কর (স্থল ও নৌ)' : 'Travel Tax (Land / Water)'}</Link></li>
             <li><Link to="/gift-tax" className="hover:text-white transition-colors">{isBn ? 'দানকর (Gift Tax)' : 'Gift Tax (দানকর)'}</Link></li>
           </ul>

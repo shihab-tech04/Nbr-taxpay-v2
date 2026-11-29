@@ -17,24 +17,24 @@ export const PAYMENT_USER_GUIDES: readonly UserGuideRecord[] = [
       { en: 'Have 12-digit taxpayer TIN(s) ready, plus an 11-digit mobile number for receipt notifications.', bn: 'বৈধ ১২-অঙ্কের করদাতা টিআইএন এবং রসিদের জন্য ১১-অঙ্কের মোবাইল নম্বর প্রস্তুত রাখুন।' },
     ],
     fields: [
-      { en: 'Stage 1: Own profile checkbox, saved beneficiaries, Manage Beneficiary roundtrip, 12-digit TIN lookup. Stage 2: 7 tax groups (168 active heads), AY, Amount, Remarks. Stage 3: Payer name, receipt mobile, optional email, conditional NBR notice ref, optional guest payer TIN.', bn: 'ধাপ ১: নিজের প্রোফাইল, সংরক্ষিত বেনিফিশিয়ারি ও টিআইএন অনুসন্ধান। ধাপ ২: ৭টি গ্রুপের ১৬৮টি কর খাত, কর বর্ষ, পরিমাণ ও মন্তব্য। ধাপ ৩: প্রদানকারীর তথ্য, মোবাইল, ঐচ্ছিক ইমেইল, এনবিআর নোটিশ রেফারেন্স ও অতিথি প্রদানকারীর টিআইএন।' },
+      { en: 'Stage 1: Unselected own profile checkbox, saved beneficiaries, Manage Beneficiary roundtrip, 12-digit TIN lookup. Stage 2: 7 groups (168 active heads, up to 256 lines), AY, Amount, Remarks. Stage 3: Payer name, confirmed/receipt mobile, conditional email & NBR notice reference (hidden on own withholding-only batches), optional confirmed guest payer TIN.', bn: 'ধাপ ১: নিজ প্রোফাইল (আগে নির্বাচিত নয়), সংরক্ষিত বেনিফিশিয়ারি ও টিআইএন অনুসন্ধান। ধাপ ২: ৭টি গ্রুপের ১৬৮টি খাত (সর্বোচ্চ ২৫৬ বণ্টন), কর বর্ষ, পরিমাণ ও মন্তব্য। ধাপ ৩: প্রদানকারীর নাম, নিশ্চিতকৃত/রসিদের মোবাইল, প্রযোজ্য ক্ষেত্রে ইমেইল ও এনবিআর নোটিশ রেফারেন্স ও ঐচ্ছিক অতিথি টিআইএন।' },
     ],
     validations: [
-      { en: 'Signed-in new payments start unselected; Tax with Return [74] allows one AY per taxpayer and cannot mix with non-Return heads for that same taxpayer.', bn: 'নতুন পেমেন্টে করদাতা আগে থেকে নির্বাচিত থাকে না; একই করদাতার জন্য রিটার্ন কর [74] কেবল একটি কর বর্ষে নেওয়া যায়।' },
-      { en: 'Minimum line amount is ৳100 (up to 2 decimals); non-current AYs require confirmation, and Tax against Demand requires an NBR notice reference.', bn: 'প্রতি খাতে সর্বনিম্ন ৳১০০ (সর্বোচ্চ ২ দশমিক); পূর্ববর্তী কর বর্ষে নিশ্চিতকরণ এবং দাবি অনুযায়ী করে এনবিআর নোটিশ রেফারেন্স আবশ্যক।' },
+      { en: 'Signed-in new payments start unselected; Tax with Return [74] allows one AY per taxpayer and cannot mix with non-Return heads for that same taxpayer (mixing Return & Advance across different taxpayers is allowed).', bn: 'নতুন সাইন-ইন পেমেন্টে কোনো করদাতা আগে থেকে নির্বাচিত থাকে না; একই করদাতার জন্য রিটার্ন কর [৭৪] কেবল একটি কর বর্ষে নেওয়া যায় (তবে ভিন্ন করদাতার জন্য একসাথে করা যায়)।' },
+      { en: 'Minimum line amount is ৳100 (up to 2 decimals); non-current AYs require confirmation, and Tax against Demand [135] requires an NBR notice reference. Clearing a confirmed guest payer TIN also clears auto-filled payer name.', bn: 'প্রতি খাতে সর্বনিম্ন ৳১০০ (সর্বোচ্চ ২ দশমিক); পূর্ববর্তী কর বর্ষে নিশ্চিতকরণ এবং দাবি অনুযায়ী কর [১৩৫]-এ এনবিআর নোটিশ রেফারেন্স আবশ্যক।' },
     ],
     steps: [
-      { en: 'Stage 1 — Taxpayer Information: Start fresh or resume a draft, explicitly select your own profile, saved beneficiaries, or look up 12-digit TINs.', bn: 'ধাপ ১ — করদাতার তথ্য: নতুন পেমেন্ট বা খসড়া থেকে শুরু করে নিজের প্রোফাইল, বেনিফিশিয়ারি বা ১২-অঙ্কের টিআইএন যোগ করুন।' },
-      { en: 'Stage 2 — Payment Head: Switch taxpayer tabs, search or jump from Frequently Used shortcuts to focus a head, enter AY, amount, and remarks.', bn: 'ধাপ ২ — পেমেন্ট খাত: করদাতা ট্যাবে গিয়ে ৭টি গ্রুপ বা ঘনঘন ব্যবহৃত খাত থেকে নির্বাচন করে কর বর্ষ, পরিমাণ ও মন্তব্য লিখুন।' },
-      { en: 'Stage 3 — Final Preview & Channel: Verify confirmed mobile (or guest receipt mobile), optional guest payer TIN, breakdown and Taka in-words total, then select Pay Now or OTC.', bn: 'ধাপ ৩ — চূড়ান্ত প্রিভিউ ও মাধ্যম: রসিদের মোবাইল, প্রয়োজনীয় রেফারেন্স এবং কথায় লেখা মোট পরিমাণ যাচাই করে Pay Now বা OTC মাধ্যম নির্বাচন করুন।' },
+      { en: 'Stage 1 — Taxpayer Information: Start fresh or resume a draft, explicitly select your own profile, saved beneficiaries, or look up 12-digit TINs (removing configured taxpayers asks confirmation).', bn: 'ধাপ ১ — করদাতার তথ্য: নতুন পেমেন্ট বা খসড়া থেকে শুরু করে নিজের প্রোফাইল, বেনিফিশিয়ারি বা ১২-অঙ্কের টিআইএন যোগ করুন (বরাদ্দ থাকলে সরানোর আগে নিশ্চিতকরণ চায়)।' },
+      { en: 'Stage 2 — Payment Head: Switch taxpayer tabs, search or jump from Frequently Used shortcuts (accounts with 2+ completed payments) to focus a head without auto-checking, then enter AY, amount, and remarks.', bn: 'ধাপ ২ — পেমেন্ট খাত: করদাতা ট্যাবে গিয়ে ঘনঘন ব্যবহৃত খাত (স্বয়ংক্রিয় নির্বাচন ছাড়াই ফোকাস করে) বা গ্রুপ থেকে কর বর্ষ, পরিমাণ ও মন্তব্য লিখুন।' },
+      { en: 'Stage 3 — Final Preview & Channel: Verify confirmed mobile (or guest receipt mobile), optional guest payer TIN, separate payer/recipient summary and Taka in-words total, then select Pay Now or OTC.', bn: 'ধাপ ৩ — চূড়ান্ত প্রিভিউ ও মাধ্যম: রসিদের মোবাইল, পৃথক পরিশোধকারী/প্রাপক তথ্য, প্রযোজ্য রেফারেন্স এবং কথায় লেখা মোট পরিমাণ যাচাই করে Pay Now বা OTC বেছে নিন।' },
     ],
     expectedResults: [
-      { en: 'Generates a sample transaction ref, receipt, and Combined Payment Certificate (Completed) or Pending OTC Deposit Slip.', bn: 'নমুনা লেনদেন নম্বর, রসিদ এবং সম্পন্ন হলে সম্মিলিত পেমেন্ট সনদ অথবা বকেয়া OTC স্লিপ তৈরি হয়।' },
+      { en: 'Generates a sample transaction ref, receipt, and Combined Payment Certificate (Completed) or Pending OTC Deposit Slip with separate payer and recipient attribution.', bn: 'পৃথক পরিশোধকারী ও প্রাপক তথ্যসহ নমুনা লেনদেন নম্বর, রসিদ এবং সম্পন্ন হলে সম্মিলিত পেমেন্ট সনদ অথবা বকেয়া OTC স্লিপ তৈরি হয়।' },
     ],
     recovery: [
-      { en: 'Manage Beneficiary preserves selections and allocations on return; guests recover active state in-session, and signed-in accounts can Save Draft or Pay Again.', bn: 'বেনিফিশিয়ারি পরিচালনা থেকে ফিরলে নির্বাচিত তথ্য সংরক্ষিত থাকে; অতিথিরা সেশনে পুনরুদ্ধার এবং অ্যাকাউন্টধারীরা খসড়া বা Pay Again ব্যবহার করতে পারেন।' },
+      { en: 'Manage Beneficiary preserves selections and allocations on return (including edited TIN/name reconciliation); guests recover active Stage 1–3 state in-session, and signed-in accounts can Save Draft or Pay Again.', bn: 'বেনিফিশিয়ারি পরিচালনা থেকে ফিরলে নির্বাচিত তথ্য ও খাত (হালনাগাদ টিআইএন/নামসহ) সংরক্ষিত থাকে; অতিথিরা সেশনে পুনরুদ্ধার এবং অ্যাকাউন্টধারীরা খসড়া বা Pay Again ব্যবহার করতে পারেন।' },
     ],
-    keywords: ['all tax', '74', '64', 'return', 'advance', 'ait', 'source tax', 'challan', 'remarks', 'taka in words', 'payer tin', 'সকল কর', 'রিটার্ন'],
+    keywords: ['all tax', '74', '64', '135', '50', 'return', 'advance', 'ait', 'source tax', 'challan', 'remarks', 'taka in words', 'payer tin', 'সকল কর', 'রিটার্ন'],
     version: CONTENT_VERSION,
     lastUpdated: CONTENT_LAST_UPDATED,
   },

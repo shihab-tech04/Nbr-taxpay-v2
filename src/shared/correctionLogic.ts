@@ -78,7 +78,10 @@ export function validateVerifiedCorrection(input: VerifiedCorrectionInput): Veri
   if (!item) {
     return { ok: false, code: 'invalid_allocation', error: isBn ? 'একটি বৈধ কর খাত বরাদ্দ নির্বাচন করুন।' : 'Please select a valid payment allocation item.' };
   }
-  const proposedHead = TAX_HEADS.find((h) => h.id === input.proposedHeadId);
+  const matchedHead = TAX_HEADS.find((h) => h.id === input.proposedHeadId);
+  const proposedHead = matchedHead ?? (input.proposedHeadId === item.headId
+    ? { code: item.headCode, nameEn: item.headNameEn, nameBn: item.headNameBn }
+    : undefined);
   if (!proposedHead) {
     return { ok: false, code: 'invalid_head', error: isBn ? 'একটি বৈধ প্রস্তাবিত কর খাত নির্বাচন করুন।' : 'Please select a valid proposed payment head.' };
   }

@@ -76,7 +76,10 @@ export function useAllTaxPayerState({
     guestPayerTin,
     setGuestPayerTin: (v: string) => {
       setGuestPayerTin(v);
-      if (confirmedGuestPayer && confirmedGuestPayer.tin !== v.trim()) setConfirmedGuestPayer(null);
+      if (confirmedGuestPayer && confirmedGuestPayer.tin !== v.trim()) {
+        setConfirmedGuestPayer(null);
+        setPayerName('');
+      }
       clearPayerError('guestPayerTin');
     },
     confirmedGuestPayer,
@@ -86,6 +89,8 @@ export function useAllTaxPayerState({
         setGuestPayerTin(party.tin);
         setPayerName(party.name);
         clearPayerError('payerName');
+      } else {
+        setPayerName('');
       }
       clearPayerError('guestPayerTin');
     },

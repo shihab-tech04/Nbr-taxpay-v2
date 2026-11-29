@@ -160,7 +160,7 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.ok(recvNotif);
   assert.equal(recvNotif.amount, 8500);
   assert.equal(recvNotif.targetRef, 'SOHO-2026-66201');
-  assert.match(recvNotif.bodyEn, /\[0112\] Advance Income Tax/);
+  assert.match(recvNotif.bodyEn, /\[64\] Advance Tax/);
   assert.match(recvNotif.bodyEn, /AY 2026-2027/);
   assert.doesNotMatch(recvNotif.bodyEn, /Tasnim|Farhana|18,500|SOHO-2026-66202/);
 
@@ -225,7 +225,7 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   const recvCardHtml = renderWithProviders(
     <NotificationItemCard item={recvNotif} onMarkRead={() => {}} onOpenTarget={() => {}} />
   );
-  assert.match(recvCardHtml, /\[0112\] Advance Income Tax/);
+  assert.match(recvCardHtml, /\[64\] Advance Tax/);
   assert.match(recvCardHtml, /Ref: SOHO-2026-66201/);
 });
 

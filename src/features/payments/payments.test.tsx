@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { getTheme } from '../../design-system/theme';
 import { AppDateLocalizationProvider } from '../../design-system/dates';
 import i18n from '../../i18n/i18n';
-import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
+import type { PaymentLineItem, PaymentTransaction } from '../../types/tax';
 import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS, TAX_HEADS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
 import { rotateWalkInSessionId } from '../../shared/accountSession';
@@ -45,14 +45,14 @@ import {
 } from './allTaxCatalogue';
 import {
   CURRENT_ASSESSMENT_YEAR, deriveAutomaticPaymentScope, deriveParentCategory,
-  INITIAL_ALL_TAX_ITEMS, normalizeChallanRemarks, rankFrequentTaxHeads,
+  INITIAL_ALL_TAX_ITEMS, MAX_COMBINED_ALLOCATIONS, normalizeChallanRemarks, rankFrequentTaxHeads,
   validateAndBuildTaxItem, validateCombinedLineAddition,
 } from './allTaxLogic';
 import {
   createHeadRow, draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer,
   validatePayerContactFields,
 } from './allTaxRowLogic';
-import { validateHeadRowsForProceed } from './allTaxRowValidation';
+import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed } from './allTaxRowValidation';
 import {
   calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients,
   stripDraftItemFlags, validateResumedOrReusedSeed,
@@ -61,9 +61,15 @@ import { buildSuggestedTinList, DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirector
 import { writeGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState } from './allTaxFlowUtils';
 import { amountInTakaWords } from './amountInWords';
-import { requiresNbrNoticeReference, validateStage3PayerDetails } from './allTaxPreviewValidation';
+import {
+  requiresNbrNoticeReference,
+  shouldShowPreviewEmailField,
+  shouldShowPreviewNoticeField,
+  validateStage3PayerDetails,
+} from './allTaxPreviewValidation';
 import {
   consumeAllTaxRoundtripSnapshot,
+  readAllTaxRoundtripSnapshot,
   reconcileRoundtripWithBeneficiaries,
   writeAllTaxRoundtripSnapshot,
 } from '../../shared/allTaxBeneficiaryRoundtrip';
@@ -252,6 +258,52 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 
   const guideText = JSON.stringify(allTaxGuide);
   assert.doesNotMatch(guideText, /Category chooser|Choose a category on Step 1/);
   assert.match(guideText, /168/);
+
+  // Priority 01 checks: V1 TAX_HEADS alignment, 256 limit, numeric frequent tie-breaker, Stage 3 conditionals, and taxpayer removal helper
+  assert.equal(TAX_HEADS.find((h) => h.id === '125')?.code, '74');
+  assert.equal(TAX_HEADS.find((h) => h.id === '121')?.code, '64');
+  assert.equal(TAX_HEADS.some((h) => /^011[1-7]$/.test(h.code)), false);
+  assert.equal(MAX_COMBINED_ALLOCATIONS, 256);
+
+  const overflowRows = Array.from({ length: 257 }, (_, idx) =>
+    createHeadRow({ taxpayerTin: `88234910${String(idx).padStart(4, '0')}`, taxpayerName: `TP ${idx}`, head: advHead, amountInput: '500' })
+  );
+  const overflowCheck = validateHeadRowsForProceed(overflowRows, false);
+  assert.equal(overflowCheck.valid, false);
+  assert.match(overflowCheck.bannerError, /256/);
+
+  const tiedFrequent = rankFrequentTaxHeads(
+    [
+      { ...INITIAL_TRANSACTIONS[0], id: 'tx-tie-1', createdAt: '2026-06-01T00:00:00Z', items: [{ headId: '145', headCode: '135', headNameEn: 'Demand', headNameBn: 'দাবি', assessmentYear: '2026-2027', amount: 1000 }] },
+      { ...INITIAL_TRANSACTIONS[0], id: 'tx-tie-2', createdAt: '2026-06-02T00:00:00Z', items: [{ headId: '8', headCode: '50', headNameEn: 'Salary TDS', headNameBn: 'উৎস কর', assessmentYear: '2026-2027', amount: 1000 }] },
+    ],
+    true,
+    5
+  );
+  assert.deepEqual(tiedFrequent.map((h) => h.id), ['8', '145']);
+
+  assert.equal(shouldShowPreviewNoticeField([{ category: 'source_tax' }]), false);
+  assert.equal(shouldShowPreviewNoticeField([{ category: 'source_tax' }, { category: 'assessed_demand' }]), true);
+  assert.equal(shouldShowPreviewEmailField({ isAuthenticated: true, isFacilitation: false, items: [{ category: 'source_tax' }] }), false);
+  assert.equal(shouldShowPreviewEmailField({ isAuthenticated: true, isFacilitation: true, items: [{ category: 'source_tax' }] }), true);
+  assert.deepEqual(validateStage3PayerDetails({
+    isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: '', payerPhone: '', payerEmail: 'bad-hidden-email',
+    nbrNoticeRef: 'bad', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
+    items: [{ category: 'source_tax' }], isBn: false,
+  }), {});
+  assert.ok(validateStage3PayerDetails({
+    isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: '', payerPhone: '', payerEmail: '',
+    nbrNoticeRef: '', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
+    items: [{ category: 'source_tax' }, { category: 'assessed_demand' }], isBn: false,
+  }).nbrNoticeRef);
+
+  const removalSummary = buildPendingTaxpayerRemoval(
+    ['882349102384', '992384102938'],
+    [{ tin: '882349102384', name: 'A', source: 'self' }, { tin: '992384102938', name: 'B', source: 'beneficiary' }],
+    [rowA, createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: advHead, amountInput: '1500' })]
+  );
+  assert.equal(removalSummary?.rowCount, 2);
+  assert.equal(removalSummary?.subtotal, 4000);
 });
 
 test('giftTaxLogic and approved Travel Tax (Land/Water, 16 ports, BD samples, age rates, medical block, walk-in privacy)', () => {
@@ -473,15 +525,15 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
     });
     assert.equal(expiredSession.initialStep, 'taxpayer');
 
-    // Manage Beneficiary roundtrip preserves taxpayers, allocations & contact fields while reconciling edited/deleted beneficiaries
+    // Manage Beneficiary roundtrip preserves taxpayers, allocations & contact fields while reconciling edited/deleted beneficiaries (non-destructive read + beneficiaryId TIN remap)
     const adv = findEligibleAllTaxHead('121')!;
     writeAllTaxRoundtripSnapshot({
       ownerScope: 'acct_882349102384',
       step: 'heads',
       selectedTaxpayers: [
         { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' },
-        { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' },
-        { tin: '773492019283', name: 'Tanvir Islam', source: 'beneficiary' },
+        { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary', beneficiaryId: 'b1' },
+        { tin: '773492019283', name: 'Tanvir Islam', source: 'beneficiary', beneficiaryId: 'b2' },
       ],
       selectedTaxpayerTin: '992384102938',
       searchQuery: '',
@@ -493,23 +545,29 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
       payerName: '', payerPhone: '+8801712345678', payerEmail: 'rafiq@example.com',
       nbrNoticeRef: 'PN-2026-000101', guestPayerTin: '', confirmedGuestPayer: null, channelMode: '', paymentChannel: '',
     });
+    assert.ok(readAllTaxRoundtripSnapshot('acct_882349102384'));
     const roundtripRes = resolveInitialAllTaxState({
       routeState: { resumeFromBeneficiaries: true },
       drafts: [],
       transactions: [],
-      beneficiaries: [{ ...INITIAL_BENEFICIARIES[0], name: 'Fatema Begum Updated' }],
+      beneficiaries: [{ ...INITIAL_BENEFICIARIES[0], tin: '992384109999', name: 'Fatema Begum Updated' }],
       activeScope: 'acct_882349102384',
       isAuthenticated: true,
       userTin: '882349102384',
       userName: 'Md. Rafiqul Islam',
       isBn: false,
+      consumeRoundtrip: false,
     });
+    assert.equal(roundtripRes.fromRoundtripSnapshot, true);
     assert.equal(roundtripRes.initialStep, 'heads');
     assert.equal(roundtripRes.initialTaxpayers.length, 2);
+    assert.equal(roundtripRes.initialTaxpayers[1].tin, '992384109999');
     assert.equal(roundtripRes.initialTaxpayers[1].name, 'Fatema Begum Updated');
     assert.equal(roundtripRes.initialRows.length, 1);
+    assert.equal(roundtripRes.initialRows[0].taxpayerTin, '992384109999');
     assert.equal(roundtripRes.initialRows[0].amountInput, '5000');
     assert.equal(roundtripRes.initialNbrNoticeRef, 'PN-2026-000101');
+    assert.ok(consumeAllTaxRoundtripSnapshot('acct_882349102384'));
     assert.equal(consumeAllTaxRoundtripSnapshot('acct_882349102384'), null);
     assert.equal(typeof reconcileRoundtripWithBeneficiaries, 'function');
   } finally {

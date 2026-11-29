@@ -20,6 +20,7 @@ interface AllTaxTaxpayerStepProps {
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   onChangeSelectedTaxpayers: (next: SelectedTaxpayerEntry[]) => void;
   onRequestRemoveTaxpayer: (tin: string) => void;
+  onRequestRemoveTaxpayers?: (tins: string[]) => void;
   onSaveNewBeneficiary?: (b: Omit<Beneficiary, 'id' | 'createdAt'>) => void;
   onManageBeneficiaries: () => void;
   onNext: () => void;
@@ -27,7 +28,7 @@ interface AllTaxTaxpayerStepProps {
 
 export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   isAuthenticated, userTin, userName, userCircle = 'Circle-10', userTaxpayerType = 'Individual',
-  automaticScope, beneficiaries, selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer,
+  automaticScope, beneficiaries, selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer, onRequestRemoveTaxpayers,
   onSaveNewBeneficiary, onManageBeneficiaries, onNext,
 }) => {
   const { t, i18n } = useTranslation();
@@ -39,20 +40,26 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
     if (checked) {
       const merged = [...selectedTaxpayers];
       beneficiaries.forEach((b) => {
-        if (!merged.some((tp) => tp.tin === b.tin)) merged.push({ tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary' });
+        if (!merged.some((tp) => tp.tin === b.tin)) {
+          merged.push({ tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary', beneficiaryId: b.id });
+        }
       });
       onChangeSelectedTaxpayers(merged);
       return;
     }
-    const firstBen = selectedTaxpayers.find((tp) => beneficiaries.some((b) => b.tin === tp.tin));
-    if (firstBen) onChangeSelectedTaxpayers(selectedTaxpayers.filter((tp) => !beneficiaries.some((b) => b.tin === tp.tin)));
+    const selectedBenTins = selectedTaxpayers
+      .filter((tp) => beneficiaries.some((b) => b.tin === tp.tin))
+      .map((tp) => tp.tin);
+    if (selectedBenTins.length === 0) return;
+    if (onRequestRemoveTaxpayers) onRequestRemoveTaxpayers(selectedBenTins);
+    else onChangeSelectedTaxpayers(selectedTaxpayers.filter((tp) => !selectedBenTins.includes(tp.tin)));
   };
 
   const handleToggleBeneficiary = (b: Beneficiary, checked: boolean) => {
     setErrorMsg('');
     if (checked) {
       if (!selectedTaxpayers.some((tp) => tp.tin === b.tin)) {
-        onChangeSelectedTaxpayers([...selectedTaxpayers, { tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary' }]);
+        onChangeSelectedTaxpayers([...selectedTaxpayers, { tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary', beneficiaryId: b.id }]);
       }
       return;
     }

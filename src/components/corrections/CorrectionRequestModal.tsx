@@ -155,7 +155,15 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
                 <AppSelectField label={isBn ? 'প্রস্তাবিত কর বর্ষ' : 'Proposed Assessment Year'} value={effectiveProposedAy} onChange={(e) => { setProposedAy(String(e.target.value)); setFormError(null); }} options={ayOptions} />
                 <AppTextField label={isBn ? 'প্রস্তাবিত সার্কেল' : 'Proposed Tax Circle'} value={proposedCircle} placeholder={currentCircle || (isBn ? 'যেমন: Circle-118 (Dhaka)' : 'e.g., Circle-118 (Dhaka)')} onChange={(e) => { setProposedCircle(e.target.value); setFormError(null); }} slotProps={{ htmlInput: { maxLength: 60 } }} />
               </div>
-              <AppSelectField label={isBn ? 'প্রস্তাবিত কর খাত' : 'Proposed Payment Head'} value={effectiveProposedHeadId} onChange={(e) => { setProposedHeadId(String(e.target.value)); setFormError(null); }} options={TAX_HEADS.map((h) => ({ value: h.id, label: `[${h.code}] ${isBn ? h.nameBn : h.nameEn}` }))} />
+              <AppSelectField
+                label={isBn ? 'প্রস্তাবিত কর খাত' : 'Proposed Payment Head'}
+                value={effectiveProposedHeadId}
+                onChange={(e) => { setProposedHeadId(String(e.target.value)); setFormError(null); }}
+                options={[
+                  ...(!TAX_HEADS.some((h) => h.id === currentHeadId) && currentItem ? [{ value: currentItem.headId, label: `[${currentItem.headCode}] ${isBn ? currentItem.headNameBn : currentItem.headNameEn}` }] : []),
+                  ...TAX_HEADS.map((h) => ({ value: h.id, label: `[${h.code}] ${isBn ? h.nameBn : h.nameEn}` })),
+                ]}
+              />
               <AppTextArea label={isBn ? 'সংশোধনের কারণ (কমপক্ষে ১০ অক্ষর)' : 'Reason for Correction (min 10 chars)'} value={reason} onChange={(e) => { setReason(e.target.value); if (formError) setFormError(null); }} rows={3} required placeholder={isBn ? 'কেন এই পরিবর্তন প্রয়োজন তা স্পষ্টভাবে লিখুন...' : 'Explain clearly why this assessment year, circle, or tax head adjustment is requested...'} helperText={isBn ? `${reason.trim().length}/১০+ অক্ষর` : `${reason.trim().length} characters (minimum 10 required)`} />
             </>
           )}

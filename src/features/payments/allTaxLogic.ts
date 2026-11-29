@@ -5,6 +5,11 @@ import { ALL_TAX_CATEGORY_SET, findEligibleAllTaxHead } from './allTaxCatalogue'
 export const CURRENT_ASSESSMENT_YEAR = '2026-2027';
 export const ASSESSMENT_YEAR_OPTIONS = ['2026-2027', '2025-2026', '2024-2025'] as const;
 export const ALLOWED_ASSESSMENT_YEARS = new Set<string>(ASSESSMENT_YEAR_OPTIONS);
+export const MAX_COMBINED_ALLOCATIONS = 256;
+
+export function fitsCombinedAllocationCapacity(count: number): boolean {
+  return Number.isSafeInteger(count) && count >= 0 && count <= MAX_COMBINED_ALLOCATIONS;
+}
 
 export type AllTaxDraftItem = PaymentLineItem & { requiresAyConfirmation?: boolean };
 
@@ -72,7 +77,7 @@ export function rankFrequentTaxHeads(
   }
   if (completedAllTaxCount < 2) return [];
   return [...counts.values()]
-    .sort((a, b) => b.count - a.count || b.last - a.last || a.head.code.localeCompare(b.head.code))
+    .sort((a, b) => b.count - a.count || b.last - a.last || Number(a.head.id) - Number(b.head.id) || a.head.code.localeCompare(b.head.code))
     .slice(0, Math.min(5, limit))
     .map((entry) => entry.head);
 }

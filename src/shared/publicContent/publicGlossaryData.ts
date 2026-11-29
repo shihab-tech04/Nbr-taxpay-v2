@@ -34,8 +34,8 @@ export const PUBLIC_GLOSSARY_TERMS: readonly GlossaryTermRecord[] = [
     category: 'payments',
     term: { en: 'Payment Heads & Economic Codes', bn: 'কর খাত ও অর্থনৈতিক কোড' },
     definition: {
-      en: 'Structured NBR categories defining the legal nature of a payment—such as 0111 (Tax with Return), 0112 (Advance Tax), 0124 (Travel Tax), or 0130 (Gift Tax).',
-      bn: 'কর প্রদানের ধরন নির্দেশকারী নির্ধারিত খাত ও কোড—যেমন ০১১১ (রিটার্ন কর), ০১১২ (অগ্রিম কর), ০১২৪ (ভ্রমণ কর), ০১৩০ (দানকর)।',
+      en: 'Structured NBR categories defining the legal nature of a payment—such as 74 (Tax with Return), 64 (Advance Tax), 1144102 (Travel Tax), or 0130 (Gift Tax).',
+      bn: 'কর প্রদানের ধরন নির্দেশকারী নির্ধারিত খাত ও কোড—যেমন ৭৪ (রিটার্ন কর), ৬৪ (অগ্রিম কর), ১১৪৪১০২ (ভ্রমণ কর), ০১৩০ (দানকর)।',
     },
     relatedPath: '/all-taxes',
     version: CONTENT_VERSION,

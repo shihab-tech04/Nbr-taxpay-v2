@@ -15,6 +15,23 @@ export function requiresNbrNoticeReference(items: readonly Pick<PaymentLineItem,
   return items.some((item) => item.category === 'assessed_demand');
 }
 
+export function isWithholdingOnlyBatch(items: readonly Pick<PaymentLineItem, 'category'>[]): boolean {
+  return items.length > 0 && items.every((item) => item.category === 'source_tax');
+}
+
+export function shouldShowPreviewNoticeField(items: readonly Pick<PaymentLineItem, 'category'>[]): boolean {
+  return !isWithholdingOnlyBatch(items);
+}
+
+export function shouldShowPreviewEmailField(params: {
+  isAuthenticated: boolean;
+  isFacilitation: boolean;
+  items: readonly Pick<PaymentLineItem, 'category'>[];
+}): boolean {
+  if (!params.isAuthenticated || params.isFacilitation) return true;
+  return !isWithholdingOnlyBatch(params.items);
+}
+
 export function validateStage3PayerDetails(params: {
   isAuthenticated: boolean;
   hasConfirmedAccountMobile: boolean;
@@ -34,10 +51,12 @@ export function validateStage3PayerDetails(params: {
   } = params;
   const errors: Stage3PreviewErrors = {};
   const cleanPhone = payerPhone.trim();
-  const cleanEmail = payerEmail.trim();
-  const cleanNotice = nbrNoticeRef.trim();
+  const showEmail = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation, items });
+  const showNotice = shouldShowPreviewNoticeField(items);
+  const cleanEmail = showEmail ? payerEmail.trim() : '';
+  const cleanNotice = showNotice ? nbrNoticeRef.trim() : '';
   const cleanGuestTin = guestPayerTin.trim();
-  const requireNotice = requiresNbrNoticeReference(items);
+  const requireNotice = showNotice && requiresNbrNoticeReference(items);
 
   if (!hasConfirmedAccountMobile) {
     if (!cleanPhone) {
@@ -57,7 +76,7 @@ export function validateStage3PayerDetails(params: {
       : 'Enter the payer name (at least 2 characters).';
   }
 
-  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+  if (showEmail && cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     errors.email = isBn
       ? 'সঠিক ইমেইল ঠিকানা দিন অথবা খালি রাখুন।'
       : 'Enter a valid email address or leave it blank.';
@@ -67,7 +86,7 @@ export function validateStage3PayerDetails(params: {
     errors.nbrNoticeRef = isBn
       ? 'দাবি অনুযায়ী করের জন্য NBR নোটিশ বা পেমেন্ট রেফারেন্স আবশ্যক।'
       : 'NBR notice or payment reference is required for assessed demand payments.';
-  } else if (cleanNotice && !NBR_NOTICE_REGEX.test(cleanNotice)) {
+  } else if (showNotice && cleanNotice && !NBR_NOTICE_REGEX.test(cleanNotice)) {
     errors.nbrNoticeRef = isBn
       ? 'বৈধ রেফারেন্স লিখুন (৪–৮০ অক্ষর, যেমন PN-2026-000392)।'
       : 'Enter a valid reference (4–80 chars, e.g., PN-2026-000392).';

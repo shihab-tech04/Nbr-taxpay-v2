@@ -115,6 +115,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       aria-labelledby={title ? titleId : undefined}
       slotProps={{
         paper: {
+          ...(id ? { id } : {}),
           className: `rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden ${className}`,
         },
       }}

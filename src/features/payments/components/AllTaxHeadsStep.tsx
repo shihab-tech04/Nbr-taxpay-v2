@@ -36,6 +36,7 @@ interface AllTaxHeadsStepProps {
   onToggleRowAyConfirmed: (rowId: string, checked: boolean) => void;
   onUpdateRowAmount: (rowId: string, val: string) => void;
   onUpdateRowRemarks: (rowId: string, val: string) => void;
+  onFocusFirstError?: () => void;
   onBackToTaxpayers: () => void;
   onSaveDraft: () => void;
   onProceedToPreview: () => void;
@@ -54,10 +55,17 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
   useEffect(() => {
     const req = props.focusHeadRequest;
     if (!req) return;
-    const rowEl = rootRef.current?.querySelector<HTMLElement>(`[data-head-row="${req.headId}"]`);
-    if (!rowEl) return;
-    rowEl.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    rowEl.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus({ preventScroll: true });
+    const focusTarget = () => {
+      const rowEl = rootRef.current?.querySelector<HTMLElement>(`[data-head-row="${req.headId}"]`);
+      if (!rowEl) return false;
+      rowEl.scrollIntoView?.({ block: 'nearest' });
+      const checkbox = rowEl.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      checkbox?.focus({ preventScroll: true });
+      return Boolean(checkbox);
+    };
+    if (focusTarget()) return;
+    const raf = typeof window !== 'undefined' ? window.requestAnimationFrame(() => { focusTarget(); }) : undefined;
+    return () => { if (raf !== undefined && typeof window !== 'undefined') window.cancelAnimationFrame(raf); };
   }, [props.focusHeadRequest, props.expandedGroups]);
 
   return (
@@ -78,7 +86,16 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
         </Tabs>
       )}
 
-      {props.formBannerError && <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">{props.formBannerError}</div>}
+      {props.formBannerError && (
+        <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+          <span>{props.formBannerError}</span>
+          {Object.keys(props.rowErrors).length > 0 && props.onFocusFirstError && (
+            <AppButton actionType="secondary" size="small" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError}>
+              {isBn ? 'প্রথম অসম্পূর্ণ পরিশোধ দেখুন' : 'Show first incomplete payment'}
+            </AppButton>
+          )}
+        </div>
+      )}
 
       {props.isAuthenticated && !hasSearch && props.frequentHeads.length > 0 && (
         <div data-testid="frequent-tax-heads" className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-2">

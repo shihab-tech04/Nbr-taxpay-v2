@@ -76,7 +76,7 @@ export const SupportFaqList: React.FC<SupportFaqListProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onClear={() => setQuery('')}
-            placeholder={isBn ? 'যেমন: চালান, ওটিসি, সনদ...' : 'e.g., 0111, OTC, certificate...'}
+            placeholder={isBn ? 'যেমন: চালান, ওটিসি, সনদ...' : 'e.g., 74, OTC, certificate...'}
             clearAriaLabel={isBn ? 'মুছুন' : 'Clear search'}
           />
           <AppSelectField

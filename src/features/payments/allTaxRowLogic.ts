@@ -13,6 +13,7 @@ export interface SelectedTaxpayerEntry {
   tin: string;
   name: string;
   source: 'self' | 'beneficiary' | 'one_time';
+  beneficiaryId?: string;
 }
 
 export interface AllTaxHeadRow {

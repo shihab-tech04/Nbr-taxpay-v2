@@ -40,11 +40,11 @@ export const USER1_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-user1-tx101', ownerScope: 'acct_882349102384', kind: 'payment',
     titleEn: 'Sample Payment Recorded (SOHO-2026-98124)', titleBn: 'নমুনা পেমেন্ট সংরক্ষিত হয়েছে (SOHO-2026-98124)',
-    bodyEn: 'Income Tax with Return (Individual) for AY 2025-2026 — ৳ 25,000 via bKash.',
-    bodyBn: 'কর বর্ষ ২০২৫-২০২৬ এর জন্য রিটার্নসহ আয়কর (৳ ২৫,০০০, বিকাশ) নমুনা রেকর্ড হয়েছে।',
+    bodyEn: 'Tax with return for AY 2025-2026 — ৳ 25,000 via bKash.',
+    bodyBn: 'কর বর্ষ ২০২৫-২০২৬ এর জন্য রিটার্নের সাথে পরিশোধিত কর (৳ ২৫,০০০, বিকাশ) নমুনা রেকর্ড হয়েছে।',
     createdAt: '2026-04-10T11:30:00Z', readAt: '2026-04-10T12:00:00Z',
     targetRoute: '/history?ref=SOHO-2026-98124', targetRef: 'SOHO-2026-98124',
-    amount: 25000, headLabel: '0111 · Income Tax with Return', assessmentYear: '2025-2026',
+    amount: 25000, headLabel: '74 · Tax with return', assessmentYear: '2025-2026',
   },
   {
     id: 'notif-user1-cor1', ownerScope: 'acct_882349102384', kind: 'correction',
@@ -56,7 +56,7 @@ export const USER1_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-user1-draft1', ownerScope: 'acct_882349102384', kind: 'draft',
     titleEn: 'Saved Tax Draft Pending Completion', titleBn: 'সংরক্ষিত কর খসড়া অসম্পূর্ণ রয়েছে',
-    bodyEn: 'Advance Income Tax Q2 (AY 2026-2027 · ৳ 15,000) can be resumed anytime.',
+    bodyEn: 'Advance Tax Q2 (AY 2026-2027 · ৳ 15,000) can be resumed anytime.',
     bodyBn: 'অগ্রিম আয়কর Q2 (কর বর্ষ ২০২৬-২০২৭ · ৳ ১৫,০০০) যেকোনো সময় পুনরায় শুরু করা যাবে।',
     createdAt: '2026-11-20T10:00:00Z', targetRoute: '/drafts?draftId=dr-1', targetRef: 'dr-1',
     amount: 15000, assessmentYear: '2026-2027',
@@ -73,7 +73,7 @@ export const SECONDARY_SEED: ScopedDomainData = {
     id: 'tx-sec-201', transactionRef: 'SOHO-2026-44109', taxpayerTin: '112233445566',
     taxpayerName: 'Tasnim Chowdhury', ownerScope: 'acct_112233445566', originMode: 'signed_in', category: 'advance_tax',
     items: [{
-      headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)',
+      headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর',
       assessmentYear: '2026-2027', amount: 18500, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury',
       category: 'advance_tax', remarks: 'Chattogram advance installment',
     }],
@@ -83,7 +83,7 @@ export const SECONDARY_SEED: ScopedDomainData = {
   drafts: [{
     id: 'dr-sec-1', title: 'Advance Tax - Chattogram Q3', category: 'advance_tax',
     items: [{
-      headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)',
+      headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর',
       assessmentYear: '2026-2027', amount: 9500, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury',
       category: 'advance_tax', remarks: 'Q3 installment draft',
     }],
@@ -101,7 +101,7 @@ export const SECONDARY_SEED: ScopedDomainData = {
       bodyEn: 'Chattogram advance installment (৳ 18,500) recorded under your isolated account.',
       bodyBn: 'আপনার পৃথক অ্যাকাউন্টে চট্টগ্রাম অগ্রিম কিস্তি (৳ ১৮,৫০০) সংরক্ষিত হয়েছে।',
       createdAt: '2026-06-14T09:20:00Z', targetRoute: '/history?ref=SOHO-2026-44109', targetRef: 'SOHO-2026-44109',
-      amount: 18500, headLabel: '0112 · Advance Income Tax', assessmentYear: '2026-2027',
+      amount: 18500, headLabel: '64 · Advance Tax', assessmentYear: '2026-2027',
     },
     {
       id: 'notif-user2-draft1', ownerScope: 'acct_112233445566', kind: 'draft',

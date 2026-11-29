@@ -21,13 +21,13 @@ export const INITIAL_USER: UserProfile = {
 };
 
 export const TAX_HEADS: TaxHeadItem[] = [
-  { id: 'h1', code: '0111', nameEn: 'Income Tax with Return (Individual)', nameBn: 'রিটার্নসহ আয়কর (ব্যক্তিগত)', category: 'tax_with_return', descriptionEn: 'Annual tax submitted with income tax return (s.173 / s.174).' },
-  { id: 'h2', code: '0112', nameEn: 'Advance Income Tax (AIT)', nameBn: 'অগ্রিম আয়কর (এআইটি)', category: 'advance_tax', descriptionEn: 'Advance payment of income tax in installments.' },
-  { id: 'h3', code: '0113', nameEn: 'Tax against Assessed Demand (u/s 135)', nameBn: 'নির্ধারিত দাবির বিপরীতে কর', category: 'assessed_demand', descriptionEn: 'Payment against an assessed tax demand notice.' },
-  { id: 'h4', code: '0114', nameEn: 'Tax Penalty & Late Surcharge', nameBn: 'কর জরিমানা ও বিলম্ব সারচার্জ', category: 'penalty', descriptionEn: 'Payment against an imposed statutory penalty.' },
-  { id: 'h7', code: '0115', nameEn: 'Source Tax / TDS on Salaries & Supply', nameBn: 'উৎস কর / বেতন ও সরবরাহ থেকে কর্তন', category: 'source_tax', isWithholding: true, descriptionEn: 'Deposit TDS/TCS as a withholding agent.' },
-  { id: 'h8', code: '0116', nameEn: 'Taxes Appellate Tribunal Fee / Deposit', nameBn: 'আপিল ট্রাইব্যুনাল ফি / জমা', category: 'appellate_tribunal', descriptionEn: 'Payment under Appellate Tribunal payment head.' },
-  { id: 'h9', code: '0117', nameEn: 'Property Transfer & Capital Gains Surcharge', nameBn: 'সম্পত্তি হস্তান্তর ও মূলধনী লাভ সারচার্জ', category: 'other_tax', descriptionEn: 'Other statutory income tax heads and surcharges.' },
+  { id: '125', code: '74', nameEn: 'Tax with return', nameBn: 'রিটার্নের সাথে পরিশোধিত কর', category: 'tax_with_return', descriptionEn: 'Section 173 · Income tax paid with return' },
+  { id: '121', code: '64', nameEn: 'Advance Tax', nameBn: 'অগ্রিম আয়কর', category: 'advance_tax', descriptionEn: 'Advance payment of income tax in installments.' },
+  { id: '145', code: '135', nameEn: 'Tax on notice of demand', nameBn: 'নোটিশের ভিত্তিতে কর দাবি পরিশোধ', category: 'assessed_demand', descriptionEn: 'Payment against an assessed tax demand notice.' },
+  { id: '118', code: '57', nameEn: 'Penalty for no deduction', nameBn: 'উৎস কর কর্তনে ব্যর্থতায় জরিমানা', category: 'penalty', descriptionEn: 'Payment against an imposed statutory penalty.' },
+  { id: '8', code: '50', nameEn: 'Deduction from Salary', nameBn: 'বেতন হতে উৎস কর', category: 'source_tax', isWithholding: true, descriptionEn: 'Deposit TDS/TCS as a withholding agent.' },
+  { id: '147', code: '158', nameEn: 'Tax for case heraing in Applleate Tribunal', nameBn: 'আপীলাত ট্রাইবুন্যালে মামলা শুনানির জন্যে প্রদেয় কর', category: 'appellate_tribunal', descriptionEn: 'Payment under Appellate Tribunal payment head.' },
+  { id: '1', code: '16A', nameEn: 'Surcharge', nameBn: 'সারচার্জ', category: 'other_tax', descriptionEn: 'Other statutory income tax heads and surcharges.' },
   { id: 'h5', code: '1144102', nameEn: 'Travel Tax (Land / Water)', nameBn: 'ভ্রমণ কর (স্থল / জলপথ)', category: 'travel_tax', descriptionEn: 'Mandatory departure tax for international land and water travel.' },
   { id: 'h6', code: '0130', nameEn: 'Gift Tax (দানকর)', nameBn: 'দানকর (Gift Tax)', category: 'gift_tax', descriptionEn: 'Tax on taxable gifts made to non-exempt recipients.' },
 ];
@@ -54,7 +54,7 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
     originMode: 'signed_in',
     category: 'tax_with_return',
     items: [
-      { headId: 'h1', headCode: '0111', headNameEn: 'Income Tax with Return (Individual)', headNameBn: 'রিটার্নসহ আয়কর (ব্যক্তিগত)', assessmentYear: '2025-2026', amount: 25000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'tax_with_return', remarks: 'Regular annual return submission' },
+      { headId: '125', headCode: '74', headNameEn: 'Tax with return', headNameBn: 'রিটার্নের সাথে পরিশোধিত কর', assessmentYear: '2025-2026', amount: 25000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'tax_with_return', remarks: 'Regular annual return submission' },
     ],
     totalAmount: 25000,
     paymentChannel: 'bKash',
@@ -89,10 +89,10 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
 export const INITIAL_DRAFTS: PaymentDraft[] = [
   {
     id: 'dr-1',
-    title: 'Advance Income Tax Q2',
+    title: 'Advance Tax Q2',
     category: 'advance_tax',
     items: [
-      { headId: 'h2', headCode: '0112', headNameEn: 'Advance Income Tax (AIT)', headNameBn: 'অগ্রিম আয়কর (এআইটি)', assessmentYear: '2026-2027', amount: 15000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: 'Quarterly AIT installment' },
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2026-2027', amount: 15000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: 'Quarterly AIT installment' },
     ],
     updatedAt: '2026-11-20',
   },
@@ -110,12 +110,12 @@ export const INITIAL_CORRECTIONS: CorrectionRequest[] = [
     taxpayerTin: '882349102384',
     currentAssessmentYear: '2024-2025',
     currentCircle: 'Circle-112 (Company)',
-    currentHeadCode: '0111',
-    currentHeadName: 'Income Tax with Return (Individual)',
+    currentHeadCode: '74',
+    currentHeadName: 'Tax with return',
     proposedAssessmentYear: '2025-2026',
     proposedCircle: 'Circle-112 (Company)',
-    proposedHeadCode: '0111',
-    proposedHeadName: 'Income Tax with Return (Individual)',
+    proposedHeadCode: '74',
+    proposedHeadName: 'Tax with return',
     reason: 'Incorrect Assessment Year in challan',
     description: 'Requested correction from AY 2024-2025 to 2025-2026 as per NBR notice.',
     status: 'Under Review',

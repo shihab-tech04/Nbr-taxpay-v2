@@ -74,6 +74,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
           name={display.name}
           maskedTin={display.maskedTin}
           classification={display.classification}
+          canAdd
           addLabel={isBn ? 'প্রদানকারী নিশ্চিত করুন' : 'Confirm Payer'}
           onAdd={() => {
             onConfirmGuestPayer({ tin: lookupResult.tin, name: lookupResult.name, classification: lookupResult.classification });

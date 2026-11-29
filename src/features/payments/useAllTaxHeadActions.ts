@@ -1,7 +1,12 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
-import { ASSESSMENT_YEAR_OPTIONS, CURRENT_ASSESSMENT_YEAR } from './allTaxLogic';
+import {
+  ASSESSMENT_YEAR_OPTIONS,
+  CURRENT_ASSESSMENT_YEAR,
+  fitsCombinedAllocationCapacity,
+  MAX_COMBINED_ALLOCATIONS,
+} from './allTaxLogic';
 import { createHeadRow, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 
 export interface FocusHeadRequest {
@@ -85,6 +90,14 @@ export function useAllTaxHeadActions({
       return;
     }
 
+    if (!fitsCombinedAllocationCapacity(headRows.length + 1)) {
+      setFormBannerError(
+        isBn
+          ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
+          : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`
+      );
+      return;
+    }
     const row = createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head });
     setHeadRows((prev) => [...prev, row]);
     setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
@@ -103,6 +116,14 @@ export function useAllTaxHeadActions({
     const nextAy = ASSESSMENT_YEAR_OPTIONS.find((ay) => !usedAys.has(ay));
     if (!nextAy) {
       setFormBannerError(isBn ? 'এই কর খাতের সকল কর বর্ষ ইতিমধ্যে যুক্ত হয়েছে।' : 'All available Assessment Years are already added for this head.');
+      return;
+    }
+    if (!fitsCombinedAllocationCapacity(headRows.length + 1)) {
+      setFormBannerError(
+        isBn
+          ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
+          : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`
+      );
       return;
     }
     setFormBannerError('');
@@ -150,6 +171,10 @@ export function useAllTaxHeadActions({
 
   return {
     focusHeadRequest,
+    triggerFocusHead: (headId: string) => {
+      focusSeqRef.current += 1;
+      setFocusHeadRequest({ headId, requestId: focusSeqRef.current });
+    },
     clearFocusHeadRequest: () => setFocusHeadRequest(null),
     handleToggleGroup,
     handleToggleHead,

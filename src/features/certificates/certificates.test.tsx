@@ -23,10 +23,10 @@ test('buildPaymentCertificateRecord emits 1 combined certificate bound to tx ori
     items: [
       INITIAL_TRANSACTIONS[0].items[0],
       {
-        headId: 'h2',
-        headCode: '0112',
-        headNameEn: 'Advance Income Tax (AIT)',
-        headNameBn: 'অগ্রিম আয়কর (এআইটি)',
+        headId: '121',
+        headCode: '64',
+        headNameEn: 'Advance Tax',
+        headNameBn: 'অগ্রিম আয়কর',
         assessmentYear: '2026-2027',
         amount: 10000,
         remarks: '২য় কিস্তি মন্তব্য',

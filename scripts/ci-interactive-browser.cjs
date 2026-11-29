@@ -462,7 +462,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // Blocked V1 head #5 [19AAAAA] is searchable, visibly blocked, and disabled
     await page.getByTestId('alltax-head-search').fill('19AAAAA');
-    assert.equal(await page.getByTestId('head-checkbox-5').locator('input[type="checkbox"]').isDisabled(), true);
+    assert.equal(await page.getByTestId('head-checkbox-5').isDisabled(), true);
     assert.match(await page.getByTestId('head-blocked-note-5').innerText(), /omitted in 2022/i);
     await page.getByTestId('alltax-head-search').fill('');
 
@@ -480,6 +480,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // Switching to Taxpayer B tab allows Taxpayer A Return + Taxpayer B Advance in same transaction
     await page.getByTestId('taxpayer-tab-992384102938').click();
     await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('show-first-incomplete-btn').waitFor({ state: 'visible' });
+    await page.getByTestId('show-first-incomplete-btn').click();
     await page.getByTestId('head-amount-input-121').fill('1500');
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /6,500/);
 
@@ -503,6 +506,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('alltax-confirm-guest-payer-btn').click();
     await page.getByTestId('alltax-guest-payer-confirmed').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('alltax-payer-name-input').evaluate((el) => el.hasAttribute('readonly')), true);
+    await page.getByTestId('alltax-clear-guest-payer-btn').click();
+    assert.equal(await page.getByTestId('alltax-payer-name-input').inputValue(), '');
+    assert.equal(await page.getByTestId('alltax-payer-name-input').evaluate((el) => el.hasAttribute('readonly')), false);
+    await page.getByTestId('alltax-guest-payer-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search payer TIN/i }).click();
+    await page.getByTestId('alltax-confirm-guest-payer-btn').click();
+    await page.getByTestId('alltax-guest-payer-confirmed').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
     await page.getByTestId('alltax-payer-email-input').fill('guest@nbr.gov.bd');
     assert.match(await page.getByTestId('alltax-preview-breakdown').innerText(), /বাংলা চালান মন্তব্য/);
@@ -629,7 +639,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(recvPopupText, /Payment Received from Karim Chowdhury/);
     assert.match(recvPopupText, /SOHO-2026-66201/);
     assert.match(recvPopupText, /8,500/);
-    assert.match(recvPopupText, /0112/);
+    assert.match(recvPopupText, /64/);
     assert.match(recvPopupText, /AY 2026-2027/);
     assert.equal(/Tasnim|Farhana|18,500/.test(recvPopupText), false);
     await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
@@ -755,8 +765,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     const firstFreqTestId = await freqButtons.first().getAttribute('data-testid');
     const firstFreqHeadId = firstFreqTestId.replace('frequent-head-btn-', '');
     await freqButtons.first().click();
-    assert.equal(await page.getByTestId(`head-checkbox-${firstFreqHeadId}`).locator('input[type="checkbox"]').isChecked(), false);
-    assert.equal(await page.getByTestId(`head-checkbox-${firstFreqHeadId}`).locator('input[type="checkbox"]').evaluate((el) => document.activeElement === el), true);
+    assert.equal(await page.getByTestId(`head-checkbox-${firstFreqHeadId}`).isChecked(), false);
+    assert.equal(await page.getByTestId(`head-checkbox-${firstFreqHeadId}`).evaluate((el) => document.activeElement === el), true);
     await page.getByTestId('alltax-head-search').fill('Advance');
     assert.equal(await page.getByTestId('frequent-tax-heads').count(), 0);
     await page.getByTestId('alltax-head-search').fill('');
@@ -784,6 +794,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('alltax-preview-recipients-tag').innerText(), /Recipient\(s\): 1/);
     assert.match(await page.getByTestId('alltax-preview-total-words').innerText(), /Ten Thousand Taka only/i);
     await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
@@ -1343,7 +1354,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(user2RecvText, /Payment Received from Karim Chowdhury/);
     assert.match(user2RecvText, /SOHO-2026-66201/);
     assert.match(user2RecvText, /6,000/);
-    assert.match(user2RecvText, /0112/);
+    assert.match(user2RecvText, /64/);
     assert.equal(/Rafiqul|Farhana|8,500/.test(user2RecvText), false);
     await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });

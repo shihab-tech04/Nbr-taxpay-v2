@@ -162,7 +162,7 @@ test('getBeneficiaryTimelineEntries enforces ownerScope isolation, metadata, and
   assert.equal(entries[0].transaction.totalAmount, 14500);
   assert.equal(entries[0].isCombinedBatch, true);
   assert.equal(entries[0].tagKey, 'rel:Mother');
-  assert.deepEqual(entries[0].headCodes, ['0111']);
+  assert.deepEqual(entries[0].headCodes, ['74']);
   assert.deepEqual(entries[0].assessmentYears, ['2026-2027']);
   assert.equal(entries[0].transaction.transactionRef, 'SOHO-COMB-1');
 
