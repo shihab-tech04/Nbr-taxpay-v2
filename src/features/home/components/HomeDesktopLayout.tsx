@@ -1,4 +1,5 @@
 import React from 'react';
+import { MessageCircle } from 'lucide-react';
 import type { HomeViewProps } from '../model/home.types';
 import { HomeTile } from './HomeBrand';
 import { HomeHeader } from './HomeHeader';
@@ -55,6 +56,20 @@ export function HomeDesktopLayout({
       </main>
 
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
+
+      {/* V1 desktop floating bottom-right Help control */}
+      <aside aria-label="Quick Help" className="fixed bottom-6 right-6 z-40 hidden md:block">
+        <button
+          type="button"
+          data-testid="home2-floating-help"
+          className="flex items-center gap-2 rounded-full bg-[#1c3d70] px-4 py-3 text-white shadow-lg transition-all hover:bg-[#162d53] focus:outline-none focus:ring-2 focus:ring-[#1c3d70] focus:ring-offset-2"
+          onClick={() => onAction('help')}
+          aria-label={c.help.chat}
+        >
+          <MessageCircle className="size-5" aria-hidden="true" />
+          <span className="text-[13px] font-semibold">{c.help.chat}</span>
+        </button>
+      </aside>
     </div>
   );
 }

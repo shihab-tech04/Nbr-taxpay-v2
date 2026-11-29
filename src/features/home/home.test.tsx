@@ -415,7 +415,7 @@ test('route contracts and help Q&A map accurately to original Home 2 destination
   assert.equal(fallbackAnswer, homeCopy.en.dialogs.helpFallbackAnswer);
 });
 
-test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 1 / Home 3 and floating Help', () => {
+test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 1 / Home 3 and includes floating Help', () => {
   for (const lang of ['en', 'bn'] as const) {
     const c = homeCopy[lang];
     const desktopHtml = renderHomeWithTheme(
@@ -433,7 +433,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     assert.match(desktopHtml, new RegExp(c.features.all.title));
     assert.match(desktopHtml, /data-testid="home2-reference"/);
     assert.match(desktopHtml, /maxlength="120"/i);
-    assert.doesNotMatch(desktopHtml, /home2-floating-help/);
+    assert.match(desktopHtml, /home2-floating-help/);
     assert.doesNotMatch(desktopHtml, /Home 3/i);
     assert.doesNotMatch(desktopHtml, /Original Home/i);
     assert.doesNotMatch(desktopHtml, /মূল পাতা/);

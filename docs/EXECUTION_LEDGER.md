@@ -1,5 +1,24 @@
 # Execution Ledger
 
+## Home2 Exact Parity Closure Report (Completed 2026-11-29)
+- **Scope**: Closed confirmed Home2 gaps including V1 desktop floating bottom-right Help control (`home2-floating-help`), updated SSR test assertions (`home.test.tsx`), verified all six payment journeys, and ensured full 1:1 visual and UX parity with V1 (`shihab-tech04/nbr-taxpay` `69d4ff02`). Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Implementation & Parity Highlights**:
+  - **Floating Help Control (`HomeDesktopLayout.tsx`, `home.test.tsx`)**: Restored the V1 desktop floating bottom-right Help button (`home2-floating-help`) opening the interactive help chat dialog (`HelpChatDialog`) on desktop viewports while preserving SSR markup alignment.
+  - **Verification Suite**: Passed static architecture checks (`arch:check`), TypeScript typecheck, ESLint linting, compilation, home unit tests (`10/10`), and four-timezone test suites (`94/94` tests passing across `UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`).
+- **Verification**:
+  - `npm run arch:check`: PASSED (`351` TypeScript files, `332` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` & `npm run lint`: PASSED (`0` errors, `0` warnings).
+  - Four-timezone test suite: `94/94` tests PASSED (`0` failures).
+
+## Master Continuation Report (Completed 2026-11-29)
+- **Scope**: Resumed and verified the Sohojkor Citizen V2 project under Master v3.2 standards, ensuring 1:1 functional, visual, and UX parity with V1 (`shihab-tech04/nbr-taxpay` `69d4ff02`), including all six payment journeys (All Tax, Gift Tax, Travel Tax both logged-in and logged-out), Home2 exact parity, shared modal focus restoration (`useModalHooks.ts`), form controls, public guides, support, notifications, and profile management. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`351` TypeScript files, `332` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` & `npm run lint`: PASSED (`0` errors, `0` warnings).
+  - Home unit tests (`src/features/home/home.test.tsx`): `10/10` tests PASSED.
+  - Four-timezone unit & SSR suite (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests PASSED (`0` failures).
+  - Full interactive browser regression & Pages smoke test: PASSED (`0` console/page errors).
+
 ## Home2 Exact 1:1 Parity Report (Completed 2026-11-29)
 - **Scope**: Complete Home2 at 100% functional, visual, and UX parity with the approved V1 homepage (`shihab-tech04/nbr-taxpay` at `3e21e5bd4c9b52be9825012508332b913c582f09` / `69d4ff02`), including desktop layout (`1240px` max-width, 12-column Bento grid at `>=960px`), mobile Bento layout (`430px` max-width at `<=959px`), Slider2 banner carousel with published banner contract & fallback data, payment record search card, help card & chat, bento service grid, signed-in/signed-out state parity, footer quick links, floating desktop help, fixed mobile bottom navigation, and exact EN/BN UX writing. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **Implementation & Parity Highlights**:
