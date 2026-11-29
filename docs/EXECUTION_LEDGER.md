@@ -1,5 +1,12 @@
 # Execution Ledger
 
+## Home2 Architecture Fix & Cumulative Defect Matrix Initialization Report (Completed 2026-11-29)
+- **Scope**: Resolved architecture regression H2-D001 and H2-D002 by replacing the native button in `src/features/home/components/HomeDesktopLayout.tsx` with the shared design-system `AppButton` adhering to V1 floating Help button exact specifications (white background, navy `#1c3d70` text, 44px height, 18px icon, 13.5px font size, label from `c.nav.help`, `z-30`). Initialized cumulative defect tracking matrix at `docs/DEFECT_TRACKING_MATRIX.md` with all 20 specified records. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`351` TypeScript files, `332` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` & `npm run lint`: PASSED (`0` errors, `0` warnings).
+  - Home unit tests (`src/features/home/home.test.tsx`): `10/10` tests PASSED.
+
 ## Home2 Exact Parity Closure Report (Completed 2026-11-29)
 - **Scope**: Closed confirmed Home2 gaps including V1 desktop floating bottom-right Help control (`home2-floating-help`), updated SSR test assertions (`home.test.tsx`), verified all six payment journeys, and ensured full 1:1 visual and UX parity with V1 (`shihab-tech04/nbr-taxpay` `69d4ff02`). Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **Implementation & Parity Highlights**:

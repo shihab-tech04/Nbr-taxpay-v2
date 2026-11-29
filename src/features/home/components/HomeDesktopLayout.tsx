@@ -1,5 +1,5 @@
-import React from 'react';
 import { MessageCircle } from 'lucide-react';
+import { AppButton } from '../../../design-system/buttons';
 import type { HomeViewProps } from '../model/home.types';
 import { HomeTile } from './HomeBrand';
 import { HomeHeader } from './HomeHeader';
@@ -57,18 +57,30 @@ export function HomeDesktopLayout({
 
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
 
-      {/* V1 desktop floating bottom-right Help control */}
-      <aside aria-label="Quick Help" className="fixed bottom-6 right-6 z-40 hidden md:block">
-        <button
-          type="button"
+      {/* V1 desktop floating bottom-right Help control using architecture-approved AppButton */}
+      <aside aria-label="Quick Help" className="fixed bottom-6 right-6 z-30 hidden md:block">
+        <AppButton
           data-testid="home2-floating-help"
-          className="flex items-center gap-2 rounded-full bg-[#1c3d70] px-4 py-3 text-white shadow-lg transition-all hover:bg-[#162d53] focus:outline-none focus:ring-2 focus:ring-[#1c3d70] focus:ring-offset-2"
+          startIcon={<MessageCircle style={{ width: 18, height: 18 }} aria-hidden="true" />}
           onClick={() => onAction('help')}
-          aria-label={c.help.chat}
+          aria-label={c.nav.help}
+          sx={{
+            backgroundColor: '#ffffff',
+            color: '#1c3d70',
+            height: '44px',
+            borderRadius: '9999px',
+            px: '16px',
+            fontSize: '13.5px',
+            fontWeight: 600,
+            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
+            textTransform: 'none',
+            '&:hover': {
+              backgroundColor: '#f8fafc',
+            },
+          }}
         >
-          <MessageCircle className="size-5" aria-hidden="true" />
-          <span className="text-[13px] font-semibold">{c.help.chat}</span>
-        </button>
+          {c.nav.help}
+        </AppButton>
       </aside>
     </div>
   );
