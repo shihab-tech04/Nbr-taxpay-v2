@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText, Play, Trash2 } from 'lucide-react';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -90,11 +91,14 @@ export const DraftsView: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-          <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('drafts')}</h1>
-          <p className="text-xs text-slate-500">
-            {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('drafts')}</h1>
+            <p className="text-xs text-slate-500">
+              {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
+            </p>
+          </div>
+          <ContextualGuideLink guide="drafts" />
         </div>
 
         {linkedDraftId && !linkedDraft && (

@@ -57,6 +57,7 @@ const AllTaxFlowContent: React.FC = () => {
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Landmark className="text-teal-700" size={20} />}
+        helpGuideId="all-tax-payments"
         title={isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)'}
         subtitle={isBn ? 'আয়কর, অগ্রিম কর, উৎসে কর, জরিমানা ও অন্যান্য খাত' : 'Return Tax, Advance Tax, Assessed Demand, Penalty, Source Tax & Other Heads'}
         stepIndicator={stepLabel}

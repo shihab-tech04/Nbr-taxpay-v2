@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  CONTENT_LAST_UPDATED,
+  VERIFIED_NBR_HELPLINE,
+  VERIFIED_NBR_PORTAL_URL,
+} from '../shared/publicContent';
 
 export const Footer: React.FC = () => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
 
   return (
     <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
@@ -14,48 +22,67 @@ export const Footer: React.FC = () => {
             <span className="text-white font-bold text-lg">Sohojkor · সহজকর</span>
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            Experimental citizen portal UI. Not an official tax service; no real payments or submissions.
+            {isBn
+              ? 'পরীক্ষামূলক নাগরিক পোর্টাল ইউআই। এটি সরকারি কর সেবা নয়; কোনো প্রকৃত অর্থ প্রদান বা দাখিল হয় না।'
+              : 'Experimental citizen portal UI. Not an official tax service; no real payments or statutory submissions.'}
           </p>
         </div>
 
         <div>
-          <h4 className="text-white text-sm font-semibold mb-3">Tax Services</h4>
+          <h4 className="text-white text-sm font-semibold mb-3">{isBn ? 'কর সেবাসমূহ' : 'Tax Services'}</h4>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/all-taxes" className="hover:text-white transition-colors">Tax with Return (0111)</Link></li>
-            <li><Link to="/all-taxes" className="hover:text-white transition-colors">Advance Income Tax (AIT)</Link></li>
-            <li><Link to="/travel-tax" className="hover:text-white transition-colors">Travel Tax (Land / Water)</Link></li>
-            <li><Link to="/gift-tax" className="hover:text-white transition-colors">Gift Tax (দানকর)</Link></li>
+            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'রিটার্ন সহ কর (0111)' : 'Tax with Return (0111)'}</Link></li>
+            <li><Link to="/all-taxes" className="hover:text-white transition-colors">{isBn ? 'অগ্রিম আয়কর (AIT)' : 'Advance Income Tax (AIT)'}</Link></li>
+            <li><Link to="/travel-tax" className="hover:text-white transition-colors">{isBn ? 'ভ্রমণ কর (স্থল ও নৌ)' : 'Travel Tax (Land / Water)'}</Link></li>
+            <li><Link to="/gift-tax" className="hover:text-white transition-colors">{isBn ? 'দানকর (Gift Tax)' : 'Gift Tax (দানকর)'}</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-white text-sm font-semibold mb-3">Citizen Portals</h4>
+          <h4 className="text-white text-sm font-semibold mb-3">{isBn ? 'করদাতা পোর্টাল' : 'Citizen Portals'}</h4>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/dashboard" className="hover:text-white transition-colors">Taxpayer Dashboard</Link></li>
-            <li><Link to="/beneficiaries" className="hover:text-white transition-colors">Beneficiary Management</Link></li>
-            <li><Link to="/history" className="hover:text-white transition-colors">Payment History & Receipts</Link></li>
-            <li><Link to="/drafts" className="hover:text-white transition-colors">Saved Payment Drafts</Link></li>
+            <li><Link to="/dashboard" className="hover:text-white transition-colors">{isBn ? 'করদাতা ড্যাশবোর্ড' : 'Taxpayer Dashboard'}</Link></li>
+            <li><Link to="/beneficiaries" className="hover:text-white transition-colors">{isBn ? 'বেনিফিশিয়ারি ব্যবস্থাপনা' : 'Beneficiary Management'}</Link></li>
+            <li><Link to="/history" className="hover:text-white transition-colors">{isBn ? 'পেমেন্ট ইতিহাস ও রসিদ' : 'Payment History & Receipts'}</Link></li>
+            <li><Link to="/drafts" className="hover:text-white transition-colors">{isBn ? 'সংরক্ষিত খসড়া' : 'Saved Payment Drafts'}</Link></li>
+            <li><Link to="/certificates" className="hover:text-white transition-colors">{isBn ? 'পেমেন্ট ও কর সনদ' : 'Certificates & Receipts'}</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-white text-sm font-semibold mb-3">Support & Guidance</h4>
+          <h4 className="text-white text-sm font-semibold mb-3">{isBn ? 'সহায়তা ও নির্দেশিকা' : 'Support & Guidance'}</h4>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/support" className="hover:text-white transition-colors">Help & FAQ</Link></li>
-            <li><Link to="/corrections" className="hover:text-white transition-colors">Challan Correction Request</Link></li>
-            <li><span className="text-teal-400 font-medium">NBR National Helpline: 16555</span></li>
+            <li><Link to="/guides" className="hover:text-white transition-colors">{isBn ? 'ব্যবহার নির্দেশিকা (সকল সেবা)' : 'User Guides'}</Link></li>
+            <li><Link to="/faq" className="hover:text-white transition-colors">{isBn ? 'প্রশ্নোত্তর ও শব্দকোষ' : 'FAQ & Glossary'}</Link></li>
+            <li><Link to="/resources" className="hover:text-white transition-colors">{isBn ? 'সহায়তা ও সরকারি লিংক' : 'Help & Official Resources'}</Link></li>
+            <li><Link to="/support" className="hover:text-white transition-colors">{isBn ? 'সহায়তা টিকেট' : 'Support Center'}</Link></li>
+            <li><Link to="/corrections" className="hover:text-white transition-colors">{isBn ? 'চালান সংশোধনের আবেদন' : 'Challan Correction Request'}</Link></li>
+            <li>
+              <a href={VERIFIED_NBR_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="text-teal-400 hover:text-teal-300 transition-colors">
+                {isBn ? 'অফিশিয়াল এনবিআর পোর্টাল (nbr.gov.bd)' : 'Official NBR Portal (nbr.gov.bd)'}
+              </a>
+            </li>
+            <li>
+              <span className="text-teal-400 font-medium">
+                {isBn ? `এনবিআর জাতীয় হেল্পলাইন: ${VERIFIED_NBR_HELPLINE}` : `NBR National Helpline: ${VERIFIED_NBR_HELPLINE}`}
+              </span>
+            </li>
           </ul>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 pt-6 border-t border-slate-800 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p>© 2026 Sohojkor Cleanroom Citizen Portal. Prototype for engineering review.</p>
-        <div className="flex gap-4">
-          <span className="hover:text-slate-400 cursor-pointer">Privacy Policy</span>
-          <span>·</span>
-          <span className="hover:text-slate-400 cursor-pointer">Terms of Service</span>
-          <span>·</span>
-          <span className="hover:text-slate-400 cursor-pointer">Security Statement</span>
+        <p>
+          {isBn
+            ? `© ২০২৬ সহজকর সিটিজেন পোর্টাল। প্রোটোটাইপ পর্যালোচনা সংস্করণ · হালনাগাদ ${CONTENT_LAST_UPDATED}`
+            : `© 2026 Sohojkor Cleanroom Citizen Portal. Prototype for engineering review · Updated ${CONTENT_LAST_UPDATED}`}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link to="/privacy" className="hover:text-white transition-colors">{isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy'}</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" className="hover:text-white transition-colors">{isBn ? 'ব্যবহারের শর্তাবলি' : 'Terms of Service'}</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/legal" className="hover:text-white transition-colors">{isBn ? 'আইনি ও প্রদর্শনী সীমাবদ্ধতা' : 'Legal & Demo Scope'}</Link>
         </div>
       </div>
     </footer>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Users } from 'lucide-react';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { AppButton } from '../../design-system/buttons';
@@ -110,9 +111,12 @@ export const BeneficiariesView: React.FC = () => {
             <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="text-teal-700" size={28} /> {t('beneficiaries')}</h1>
             <p className="text-xs text-slate-500">{isBn ? 'সহায়তাপ্রাপ্ত কর প্রদানের জন্য তালিকা ও প্রাপক পরিচালনা করুন।' : 'Organize beneficiary lists and manage TIN mappings for facilitated tax payments.'}</p>
           </div>
-          <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={openCreateModal} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
-            {t('addBeneficiary')}
-          </AppButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <ContextualGuideLink guide="beneficiaries" />
+            <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={openCreateModal} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+              {t('addBeneficiary')}
+            </AppButton>
+          </div>
         </div>
 
         <BeneficiaryListManager

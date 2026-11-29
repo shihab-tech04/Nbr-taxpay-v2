@@ -84,6 +84,9 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         <MenuItem onClick={() => { handleClose(); navigate('/notifications'); }}>
           {t('notifications')}{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
         </MenuItem>
+        <MenuItem onClick={() => { handleClose(); navigate('/guides'); }}>
+          {bn ? 'ব্যবহার নির্দেশিকা ও প্রশ্নোত্তর' : 'Guides & FAQ'}
+        </MenuItem>
         <MenuItem
           onClick={() => {
             handleClose();

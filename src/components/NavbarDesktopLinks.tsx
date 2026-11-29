@@ -12,7 +12,8 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
   currentPath,
   isAuthenticated,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
   const { currentPath: routerPath, isActive } = useAppNavigation();
   const resolvedPath = currentPath ?? routerPath;
 
@@ -26,7 +27,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
   };
 
   return (
-    <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+    <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium">
       <Link to="/" className={linkClass('/')}>
         {t('home')}
       </Link>
@@ -49,6 +50,9 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
           </Link>
         </>
       )}
+      <Link to="/guides" className={linkClass('/guides')}>
+        {isBn ? 'নির্দেশিকা' : 'Guides'}
+      </Link>
     </nav>
   );
 };

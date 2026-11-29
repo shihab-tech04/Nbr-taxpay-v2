@@ -9,6 +9,7 @@ import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import { AppDateRangeFilter, AppSearchField, AppSelectField, isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import type { CorrectionRequest } from '../../types/tax';
 import { CorrectionDetailDialog } from './components/CorrectionDetailDialog';
@@ -96,7 +97,8 @@ export const CorrectionsView: React.FC = () => {
             <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('corrections')}</h1>
             <p className="text-xs text-slate-500">{isBn ? 'চালান সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Submit verified challan correction requests and track review status.'}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ContextualGuideLink guide="corrections" />
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<MessageSquarePlus size={15} />} onClick={() => setInquiryOpen(true)}>{t('unverifiedInquiryAction')}</AppButton>
             {isAuthenticated && (
               <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => setApplyOpen(true)}>{t('applyForCorrection')}</AppButton>

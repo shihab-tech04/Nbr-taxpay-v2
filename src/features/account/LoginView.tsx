@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LogOut, RotateCw, ShieldAlert, UserCheck } from 'lucide-react';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton } from '../../design-system/buttons';
@@ -179,6 +180,9 @@ export const LoginView: React.FC = () => {
           <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => navigate('/all-taxes')}>
             {isBn ? 'সাইন-ইন ছাড়া ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
           </AppButton>
+          <div className="flex justify-center pt-1">
+            <ContextualGuideLink guide="guest-signed-in" labelEn="Guest & Sign-In Guide" labelBn="অতিথি ও সাইন-ইন নির্দেশিকা" />
+          </div>
         </div>
       </div>
     </div>

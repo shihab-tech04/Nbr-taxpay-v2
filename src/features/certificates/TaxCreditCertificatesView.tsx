@@ -10,6 +10,7 @@ import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { useAppNavigation } from '../../design-system/navigation';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { CertificatePaper } from '../../components/certificates/CertificatePaper';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { formatChallanDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
@@ -120,11 +121,14 @@ export const TaxCreditCertificatesView: React.FC = () => {
               </p>
             </div>
           </div>
-          {!isAuthenticated && (
-            <AppButton actionType="primary" size="small" onClick={() => navigate('/login?returnTo=/certificates')}>
-              {t('signIn')}
-            </AppButton>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <ContextualGuideLink guide="certificates" />
+            {!isAuthenticated && (
+              <AppButton actionType="primary" size="small" onClick={() => navigate('/login?returnTo=/certificates')}>
+                {t('signIn')}
+              </AppButton>
+            )}
+          </div>
         </div>
 
         <section data-testid="tax-credit-certificates-section" className="space-y-3">

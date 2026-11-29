@@ -9,6 +9,7 @@ import { getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { buildUnifiedActivityEntries, filterUnifiedActivityEntries } from '../../shared/unifiedActivityLogic';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
+import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { formatChallanDisplay, formatChannelSummary, getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
@@ -146,6 +147,7 @@ export const HistoryView: React.FC = () => {
               )
             )}
           </div>
+          <ContextualGuideLink guide={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} />
         </div>
         <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />
         {effectiveTab === 'mine' ? (

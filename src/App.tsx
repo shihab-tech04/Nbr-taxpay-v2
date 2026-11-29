@@ -25,6 +25,10 @@ import { HistoryView } from './features/history/HistoryView';
 import { DraftsView } from './features/drafts/DraftsView';
 import { CorrectionsView } from './features/corrections/CorrectionsView';
 import { SupportView } from './features/support/SupportView';
+import { PublicGuidesView } from './features/support/PublicGuidesView';
+import { PublicFaqGlossaryView } from './features/support/PublicFaqGlossaryView';
+import { PublicResourcesView } from './features/support/PublicResourcesView';
+import { PublicLegalView } from './features/support/PublicLegalView';
 import { ProfileView } from './features/profile';
 import { TaxCreditCertificatesView } from './features/certificates/TaxCreditCertificatesView';
 import { NotificationsView } from './features/notifications/NotificationsView';
@@ -101,7 +105,13 @@ const AppRoutes: React.FC = () => {
           <Route path="/corrections" element={previewView(<CorrectionsView />)} />
           <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
           <Route path="/notifications" element={previewView(<NotificationsView />)} />
-          <Route path="/support" element={previewView(<SupportView />)} />
+          <Route path="/support" element={<SupportView />} />
+          <Route path="/guides" element={<PublicGuidesView />} />
+          <Route path="/faq" element={<PublicFaqGlossaryView />} />
+          <Route path="/resources" element={<PublicResourcesView />} />
+          <Route path="/legal" element={<PublicLegalView slug="legal" />} />
+          <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
+          <Route path="/terms" element={<PublicLegalView slug="terms" />} />
         </Routes>
       </main>
       <Footer />

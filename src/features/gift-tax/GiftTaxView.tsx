@@ -68,6 +68,7 @@ const GiftTaxFlowContent: React.FC = () => {
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Gift className="text-teal-700" size={20} />}
+        helpGuideId="gift-tax"
         title={t('giftTax')}
         subtitle={t('giftTaxModalSubtitle')}
         stepIndicator={stepLabel}

@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { useOptionalPreferences } from '../../shared/PreferencesContext';
+import type { UserGuideId } from '../../shared/publicContent';
+import { ContextualGuideLink } from '../ContextualGuideLink';
 
 export interface ProgressiveSummaryLine {
   id: string;
@@ -37,6 +39,7 @@ export interface SharedPayTaxProgressiveModalProps {
   summaryPendingTotalText?: string;
   summaryFooterNote?: string;
   summaryCustomContent?: React.ReactNode;
+  helpGuideId?: UserGuideId;
   children: React.ReactNode;
 }
 
@@ -44,7 +47,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   open, onClose, onBack, backLabel, closeLabel, disablePortal = true, isDirty = false, confirmCloseMessage,
   onSaveDraft, dirtyCancelLabel, icon, title, subtitle, stepIndicator, summaryTitle, summaryMetaBadges = [],
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true,
-  summaryPendingTotalText, summaryFooterNote, summaryCustomContent, children,
+  summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId, children,
 }) => {
   const { t, i18n } = useTranslation();
   const prefs = useOptionalPreferences();
@@ -97,14 +100,17 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
       id="shared-pay-tax-modal" className="!max-w-[1040px] w-full max-sm:!m-2 max-sm:!w-[calc(100%-16px)]"
       headerActions={
-        <AppButton
-          type="button" actionType="secondary" geometry="compact" size="small" title="Switch Language (EN/BN)"
-          aria-label={isBn ? 'Switch Language (EN/BN) — English' : 'Switch Language (EN/BN) — Bangla'}
-          data-testid="progressive-lang-switch" onClick={handleToggleLanguage}
-          sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.25, borderRadius: '6px', fontSize: '0.72rem' }}
-        >
-          {isBn ? 'EN' : 'বাংলা'}
-        </AppButton>
+        <div className="inline-flex items-center gap-1.5">
+          {helpGuideId && <ContextualGuideLink guide={helpGuideId} />}
+          <AppButton
+            type="button" actionType="secondary" geometry="compact" size="small" title="Switch Language (EN/BN)"
+            aria-label={isBn ? 'Switch Language (EN/BN) — English' : 'Switch Language (EN/BN) — Bangla'}
+            data-testid="progressive-lang-switch" onClick={handleToggleLanguage}
+            sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.25, borderRadius: '6px', fontSize: '0.72rem' }}
+          >
+            {isBn ? 'EN' : 'বাংলা'}
+          </AppButton>
+        </div>
       }
       title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-slate-900 dark:text-white m-0">{icon}<span>{title}</span></h1>}
       subtitle={
