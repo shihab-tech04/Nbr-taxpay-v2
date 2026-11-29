@@ -1,25 +1,27 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { readGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
-import type { Beneficiary, PaymentDraft, PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentDraft, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
+import { consumeAllTaxRoundtripSnapshot, reconcileRoundtripWithBeneficiaries, type AllTaxRoundtripStep } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { deriveAutomaticPaymentScope } from './allTaxLogic';
-import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
 import { draftItemsToHeadRows, type AllTaxHeadRow, type SelectedTaxpayerEntry } from './allTaxRowLogic';
+import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
 
 export interface AllTaxRouteState {
   draftId?: string;
   reuseTxRef?: string;
   beneficiaryId?: string;
+  resumeFromBeneficiaries?: boolean;
   resumeDraft?: unknown;
   reuseTx?: unknown;
   selectedBeneficiary?: unknown;
 }
 
-export type AllTaxStep = 'entry' | 'taxpayer' | 'heads' | 'preview' | 'channel' | 'success';
+export type AllTaxStep = AllTaxRoundtripStep;
 
 export function buildTaxpayersFromSeed(
   isAuthenticated: boolean,
   userTin: string,
-  userName: string,
+  _userName: string,
   seed?: {
     resolvedBeneficiary?: Beneficiary | null;
     resolvedDraft?: PaymentDraft | null;
@@ -38,14 +40,14 @@ export function buildTaxpayersFromSeed(
     .map((i) => ({
       tin: i.taxpayerTin!,
       name: i.taxpayerName ?? i.taxpayerTin!,
-      source: (i.taxpayerTin === userTin ? 'self' : benTins.has(i.taxpayerTin!) ? 'beneficiary' : 'one_time') as SelectedTaxpayerEntry['source'],
+      source: (isAuthenticated && i.taxpayerTin === userTin ? 'self' : benTins.has(i.taxpayerTin!) ? 'beneficiary' : 'one_time') as SelectedTaxpayerEntry['source'],
     }));
   if (fromItems.length > 0) {
     const unique = new Map<string, SelectedTaxpayerEntry>();
     fromItems.forEach((tp) => unique.set(tp.tin, tp));
     return [...unique.values()];
   }
-  return isAuthenticated && userTin ? [{ tin: userTin, name: userName, source: 'self' }] : [];
+  return [];
 }
 
 export function resolveInitialAllTaxState(params: {
@@ -62,34 +64,45 @@ export function resolveInitialAllTaxState(params: {
   userName: string;
   isBn: boolean;
 }) {
-  const {
-    routeState, draftIdParam, reuseRefParam, beneficiaryIdParam,
-    drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn,
-  } = params;
-  const hasInlinePayload = Boolean(
-    routeState?.resumeDraft !== undefined ||
-    routeState?.reuseTx !== undefined ||
-    routeState?.selectedBeneficiary !== undefined
-  );
+  const { routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn } = params;
+  const hasInlinePayload = Boolean(routeState?.resumeDraft !== undefined || routeState?.reuseTx !== undefined || routeState?.selectedBeneficiary !== undefined);
   const draftId = routeState?.draftId || draftIdParam || '';
   const reuseTxRef = routeState?.reuseTxRef || reuseRefParam || '';
   const beneficiaryId = routeState?.beneficiaryId || beneficiaryIdParam || '';
 
-  const resolvedDraft = !hasInlinePayload && draftId && isAuthenticated
-    ? drafts.find((d) => d.id === draftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null
+  const roundtrip = !hasInlinePayload && !draftId && !reuseTxRef && !beneficiaryId && isAuthenticated && routeState?.resumeFromBeneficiaries
+    ? consumeAllTaxRoundtripSnapshot(activeScope)
     : null;
-  const resolvedTx = !hasInlinePayload && reuseTxRef
-    ? transactions.find((tx) => (tx.transactionRef === reuseTxRef || tx.id === reuseTxRef) && (!tx.ownerScope || tx.ownerScope === activeScope)) ?? null
-    : null;
-  const resolvedBeneficiary = !hasInlinePayload && beneficiaryId && isAuthenticated
-    ? beneficiaries.find((b) => b.id === beneficiaryId) ?? null
-    : null;
+  if (roundtrip) {
+    const reconciled = reconcileRoundtripWithBeneficiaries(roundtrip, beneficiaries);
+    const hasTp = reconciled.selectedTaxpayers.length > 0;
+    const restoredStep: AllTaxStep = !hasTp && (roundtrip.step === 'heads' || roundtrip.step === 'preview' || roundtrip.step === 'channel') ? 'taxpayer' : roundtrip.step === 'entry' ? 'taxpayer' : roundtrip.step;
+    return {
+      activeDraftId: roundtrip.activeDraftId,
+      initialTaxpayers: reconciled.selectedTaxpayers,
+      initialSelectedTaxpayerTin: reconciled.selectedTaxpayerTin,
+      initialRows: reconciled.headRows,
+      initialExpandedGroups: roundtrip.expandedGroups.length > 0 ? roundtrip.expandedGroups : (['tax_with_return'] as TaxHeadCategory[]),
+      initialSearchQuery: roundtrip.searchQuery,
+      initialPayerName: roundtrip.payerName,
+      initialPayerPhone: roundtrip.payerPhone,
+      initialPayerEmail: roundtrip.payerEmail,
+      initialNbrNoticeRef: roundtrip.nbrNoticeRef,
+      initialGuestPayerTin: roundtrip.guestPayerTin,
+      initialConfirmedGuestPayer: roundtrip.confirmedGuestPayer,
+      initialChannelMode: roundtrip.channelMode as PaymentChannelMode | '',
+      initialPaymentChannel: roundtrip.paymentChannel as ActivePaymentChannel | '',
+      initialBanner: reconciled.removedTaxpayerCount > 0 ? (isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.') : '',
+      initialStep: restoredStep,
+    };
+  }
+
+  const resolvedDraft = !hasInlinePayload && draftId && isAuthenticated ? drafts.find((d) => d.id === draftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null : null;
+  const resolvedTx = !hasInlinePayload && reuseTxRef ? transactions.find((tx) => (tx.transactionRef === reuseTxRef || tx.id === reuseTxRef) && (!tx.ownerScope || tx.ownerScope === activeScope)) ?? null : null;
+  const resolvedBeneficiary = !hasInlinePayload && beneficiaryId && isAuthenticated ? beneficiaries.find((b) => b.id === beneficiaryId) ?? null : null;
   const rejectedMissingOrForeign = hasInlinePayload || (Boolean(draftId) && !resolvedDraft) || (Boolean(reuseTxRef) && !resolvedTx) || (Boolean(beneficiaryId) && !resolvedBeneficiary);
 
-  const guestRecovered = !isAuthenticated && activeScope === 'walkin' && !rejectedMissingOrForeign && !draftId && !reuseTxRef && !beneficiaryId
-    ? readGuestAllTaxRecovery(activeScope)
-    : null;
-
+  const guestRecovered = !isAuthenticated && activeScope === 'walkin' && !rejectedMissingOrForeign && !draftId && !reuseTxRef && !beneficiaryId ? readGuestAllTaxRecovery(activeScope) : null;
   if (guestRecovered) {
     const recRows = reconcileItemsWithTaxpayers(guestRecovered.rows as AllTaxHeadRow[], guestRecovered.selectedTaxpayers);
     const hasTaxpayers = guestRecovered.selectedTaxpayers.length > 0;
@@ -99,10 +112,14 @@ export function resolveInitialAllTaxState(params: {
       initialTaxpayers: guestRecovered.selectedTaxpayers,
       initialSelectedTaxpayerTin: guestRecovered.selectedTaxpayerTin || guestRecovered.selectedTaxpayers[0]?.tin || '',
       initialRows: recRows.validItems,
+      initialExpandedGroups: Array.from(new Set(recRows.validItems.map((r) => r.category))),
       initialSearchQuery: guestRecovered.searchQuery ?? '',
       initialPayerName: guestRecovered.payerName ?? '',
       initialPayerPhone: guestRecovered.payerPhone ?? '',
       initialPayerEmail: guestRecovered.payerEmail ?? '',
+      initialNbrNoticeRef: guestRecovered.nbrNoticeRef ?? '',
+      initialGuestPayerTin: guestRecovered.guestPayerTin ?? '',
+      initialConfirmedGuestPayer: guestRecovered.confirmedGuestPayer ?? null,
       initialChannelMode: (guestRecovered.channelMode ?? '') as PaymentChannelMode | '',
       initialPaymentChannel: (guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
       initialBanner: '',
@@ -110,52 +127,37 @@ export function resolveInitialAllTaxState(params: {
     };
   }
 
-  const seedValidation = validateResumedOrReusedSeed({
-    draft: resolvedDraft ?? undefined,
-    reuseTx: resolvedTx ?? undefined,
-    activeScope,
-    isAuthenticated,
-    userTin,
-  });
-  const initialTaxpayers = buildTaxpayersFromSeed(isAuthenticated, userTin, userName, {
-    resolvedBeneficiary,
-    resolvedDraft,
-    resolvedTx,
-    beneficiaries,
-  });
-  const initialScopeMode = deriveAutomaticPaymentScope({ isAuthenticated, userTin, selectedTaxpayers: initialTaxpayers });
-  const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, initialScopeMode);
+  const seedValidation = validateResumedOrReusedSeed({ draft: resolvedDraft ?? undefined, reuseTx: resolvedTx ?? undefined, activeScope, isAuthenticated, userTin });
+  const initialTaxpayers = buildTaxpayersFromSeed(isAuthenticated, userTin, userName, { resolvedBeneficiary, resolvedDraft, resolvedTx, beneficiaries });
+  const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, deriveAutomaticPaymentScope({ isAuthenticated, userTin, selectedTaxpayers: initialTaxpayers }));
 
   let initialBanner = '';
   if (rejectedMissingOrForeign || seedValidation.warning === 'owner_mismatch') {
-    initialBanner = isBn
-      ? 'অনুরোধকৃত রেকর্ডটি বর্তমান অ্যাকাউন্টে উপলব্ধ বা অনুমোদিত নয়।'
-      : 'Requested draft or transaction is unavailable or does not belong to the active account.';
+    initialBanner = isBn ? 'অনুরোধকৃত রেকর্ডটি বর্তমান অ্যাকাউন্টে উপলব্ধ বা অনুমোদিত নয়।' : 'Requested draft or transaction is unavailable or does not belong to the active account.';
   } else if (seedValidation.warning === 'non_completed') {
-    initialBanner = isBn
-      ? 'শুধুমাত্র সম্পন্ন হওয়া পেমেন্টগুলোই পুনরায় পরিশোধের জন্য ক্লোন করা যাবে।'
-      : 'Only Completed transactions can be cloned with Pay Again.';
+    initialBanner = isBn ? 'শুধুমাত্র সম্পন্ন হওয়া পেমেন্টগুলোই পুনরায় পরিশোধের জন্য ক্লোন করা যাবে।' : 'Only Completed transactions can be cloned with Pay Again.';
   } else if (seedValidation.warning === 'pruned_invalid' || initialReconciled.removedCount > 0) {
-    initialBanner = isBn
-      ? 'অকার্যকর বা অসঙ্গত খাতসমূহ সমন্বয় করে বাদ দেওয়া হয়েছে।'
-      : 'Incompatible or invalid line items were pruned under current rules.';
+    initialBanner = isBn ? 'অকার্যকর বা অসঙ্গত খাতসমূহ সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible or invalid line items were pruned under current rules.';
   }
 
   const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
-  const initialStep: AllTaxStep = hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer';
-
+  const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers);
   return {
     activeDraftId: resolvedDraft?.id,
     initialTaxpayers,
     initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '',
-    initialRows: draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers),
+    initialRows,
+    initialExpandedGroups: Array.from(new Set(initialRows.map((r) => r.category))),
     initialSearchQuery: '',
     initialPayerName: '',
     initialPayerPhone: '',
     initialPayerEmail: '',
+    initialNbrNoticeRef: '',
+    initialGuestPayerTin: '',
+    initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
     initialChannelMode: '' as PaymentChannelMode | '',
     initialPaymentChannel: '' as ActivePaymentChannel | '',
     initialBanner,
-    initialStep,
+    initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
   };
 }

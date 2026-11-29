@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Plus, Settings2, Trash2, UserCheck } from 'lucide-react';
+import { CheckCircle2, Settings2, UserCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppSearchField, maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
@@ -59,27 +59,28 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
     <div className="space-y-4">
       <div
         data-testid="alltax-own-taxpayer-card"
-        className="p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          isSelfSelected
+            ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-400 dark:border-teal-700'
+            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+        }`}
       >
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-200">
             <UserCheck size={16} />
-            <span>{isBn ? 'নিজস্ব করদাতা প্রোফাইল' : 'Signed-In Taxpayer Profile'}</span>
+            <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
           <div className="text-sm font-semibold text-slate-900 dark:text-white break-words">{userName}</div>
           <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
             TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
           </div>
         </div>
-        {isSelfSelected ? (
-          <AppButton data-testid="alltax-toggle-own-btn" actionType="secondary" intent="destructive" surface="soft" size="small" startIcon={<Trash2 size={14} />} onClick={() => onRequestRemoveTaxpayer(userTin)}>
-            {isBn ? 'সরিয়ে ফেলুন' : 'Remove Self'}
-          </AppButton>
-        ) : (
-          <AppButton data-testid="alltax-toggle-own-btn" actionType="primary" size="small" startIcon={<Plus size={14} />} onClick={onAddSelf}>
-            {isBn ? 'নিজেকে যুক্ত করুন' : 'Include Self'}
-          </AppButton>
-        )}
+        <AppCheckbox
+          data-testid="alltax-own-taxpayer-checkbox"
+          checked={isSelfSelected}
+          onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
+          label={isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}
+        />
       </div>
 
       <div

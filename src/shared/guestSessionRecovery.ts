@@ -36,6 +36,9 @@ export interface GuestAllTaxRecovery {
   payerName?: string;
   payerPhone?: string;
   payerEmail?: string;
+  nbrNoticeRef?: string;
+  guestPayerTin?: string;
+  confirmedGuestPayer?: { tin: string; name: string; classification?: string } | null;
   channelMode: 'NOW' | 'OTC' | '';
   paymentChannel: string;
   updatedAt: string;

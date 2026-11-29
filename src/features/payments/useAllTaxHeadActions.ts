@@ -1,8 +1,13 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
 import { ASSESSMENT_YEAR_OPTIONS, CURRENT_ASSESSMENT_YEAR } from './allTaxLogic';
 import { createHeadRow, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
+
+export interface FocusHeadRequest {
+  headId: string;
+  requestId: number;
+}
 
 interface UseAllTaxHeadActionsParams {
   isBn: boolean;
@@ -26,6 +31,8 @@ export function useAllTaxHeadActions({
   setExpandedGroups,
 }: UseAllTaxHeadActionsParams) {
   const activeTaxpayer = selectedTaxpayers.find((tp) => tp.tin === selectedTaxpayerTin) ?? selectedTaxpayers[0];
+  const focusSeqRef = useRef(0);
+  const [focusHeadRequest, setFocusHeadRequest] = useState<FocusHeadRequest | null>(null);
 
   const clearRowErr = (rowId: string, field?: 'amountError' | 'ayError') => {
     setRowErrors((prev) => {
@@ -48,7 +55,7 @@ export function useAllTaxHeadActions({
   };
 
   const handleToggleHead = (head: TaxHeadItem, checked: boolean) => {
-    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer) return;
+    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer || head.blocked) return;
     setFormBannerError('');
     if (!checked) {
       const removedIds = new Set(headRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id).map((r) => r.rowId));
@@ -84,17 +91,14 @@ export function useAllTaxHeadActions({
   };
 
   const handleActivateFrequentHead = (head: TaxHeadItem) => {
-    if (!activeTaxpayer) return;
-    const alreadyChecked = headRows.some((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id);
-    if (alreadyChecked) {
-      setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
-      return;
-    }
-    handleToggleHead(head, true);
+    if (head.blocked) return;
+    setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
+    focusSeqRef.current += 1;
+    setFocusHeadRequest({ headId: head.id, requestId: focusSeqRef.current });
   };
 
   const handleAddAyForHead = (head: TaxHeadItem) => {
-    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer || head.category === 'tax_with_return') return;
+    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer || head.blocked || head.category === 'tax_with_return') return;
     const usedAys = new Set(headRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin && r.headId === head.id).map((r) => r.assessmentYear));
     const nextAy = ASSESSMENT_YEAR_OPTIONS.find((ay) => !usedAys.has(ay));
     if (!nextAy) {
@@ -145,6 +149,8 @@ export function useAllTaxHeadActions({
   };
 
   return {
+    focusHeadRequest,
+    clearFocusHeadRequest: () => setFocusHeadRequest(null),
     handleToggleGroup,
     handleToggleHead,
     handleActivateFrequentHead,

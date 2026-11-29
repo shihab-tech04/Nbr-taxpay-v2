@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +6,9 @@ import { ArrowLeft, ArrowRight, Bookmark, Layers, Sparkles } from 'lucide-react'
 import { AppButton } from '../../../design-system/buttons';
 import { AppSearchField, maskTinForDisplay } from '../../../design-system/forms';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
-import { filterTaxHeadGroups } from '../allTaxCatalogue';
+import { ALL_TAX_ACTIVE_HEAD_COUNT, filterTaxHeadGroups } from '../allTaxCatalogue';
 import type { AllTaxHeadRow, HeadRowError, SelectedTaxpayerEntry } from '../allTaxRowLogic';
+import type { FocusHeadRequest } from '../useAllTaxHeadActions';
 import { AllTaxGroupedSummary } from './AllTaxGroupedSummary';
 import { AllTaxHeadGroupAccordion } from './AllTaxHeadGroupAccordion';
 
@@ -23,6 +24,7 @@ interface AllTaxHeadsStepProps {
   formBannerError: string;
   totalAmount: number;
   hasValidatedTotal: boolean;
+  focusHeadRequest?: FocusHeadRequest | null;
   onChangeSelectedTaxpayerTin: (tin: string) => void;
   onChangeSearchQuery: (q: string) => void;
   onToggleGroup: (cat: TaxHeadCategory) => void;
@@ -42,12 +44,24 @@ interface AllTaxHeadsStepProps {
 export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const rootRef = useRef<HTMLDivElement>(null);
   const activeTp = props.selectedTaxpayers.find((tp) => tp.tin === props.selectedTaxpayerTin) ?? props.selectedTaxpayers[0];
   const filteredGroups = filterTaxHeadGroups(props.searchQuery);
   const hasSearch = Boolean(props.searchQuery.trim());
+  const activeTpRows = props.headRows.filter((r) => r.taxpayerTin === activeTp?.tin);
+  const distinctSelectedHeadCount = new Set(activeTpRows.map((r) => r.headId)).size;
+
+  useEffect(() => {
+    const req = props.focusHeadRequest;
+    if (!req) return;
+    const rowEl = rootRef.current?.querySelector<HTMLElement>(`[data-head-row="${req.headId}"]`);
+    if (!rowEl) return;
+    rowEl.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    rowEl.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus({ preventScroll: true });
+  }, [props.focusHeadRequest, props.expandedGroups]);
 
   return (
-    <div data-testid="alltax-heads-step" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+    <div ref={rootRef} data-testid="alltax-heads-step" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div className="flex items-center gap-2"><Layers className="text-teal-700" size={20} /><h3 className="text-lg font-bold m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3></div>
         <AppButton actionType="secondary" surface="ghost" size="small" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={14} />} onClick={props.onBackToTaxpayers}>
@@ -56,49 +70,27 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       </div>
 
       {props.selectedTaxpayers.length > 0 && (
-        <Tabs
-          value={activeTp?.tin ?? false}
-          onChange={(_, val: string) => props.onChangeSelectedTaxpayerTin(val)}
-          variant="scrollable"
-          scrollButtons="auto"
-          aria-label={isBn ? 'করদাতা ট্যাব' : 'Selected taxpayer tabs'}
-          sx={{ borderBottom: 1, borderColor: 'divider' }}
-        >
+        <Tabs value={activeTp?.tin ?? false} onChange={(_, val: string) => props.onChangeSelectedTaxpayerTin(val)} variant="scrollable" scrollButtons="auto" aria-label={isBn ? 'করদাতা ট্যাব' : 'Selected taxpayer tabs'} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           {props.selectedTaxpayers.map((tp) => {
             const count = props.headRows.filter((r) => r.taxpayerTin === tp.tin).length;
-            return (
-              <Tab
-                key={tp.tin}
-                value={tp.tin}
-                data-testid={`taxpayer-tab-${tp.tin}`}
-                label={`${tp.name} (${maskTinForDisplay(tp.tin)})${count > 0 ? ` · ${count}` : ''}`}
-                sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.8rem', minHeight: 42 }}
-              />
-            );
+            return <Tab key={tp.tin} value={tp.tin} data-testid={`taxpayer-tab-${tp.tin}`} label={`${tp.name} (${maskTinForDisplay(tp.tin)})${count > 0 ? ` · ${count}` : ''}`} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.8rem', minHeight: 42 }} />;
           })}
         </Tabs>
       )}
 
       {props.formBannerError && <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">{props.formBannerError}</div>}
 
-      {props.isAuthenticated && props.frequentHeads.length > 0 && (
+      {props.isAuthenticated && !hasSearch && props.frequentHeads.length > 0 && (
         <div data-testid="frequent-tax-heads" className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-teal-800 dark:text-teal-200">
-            <Sparkles size={14} /><span>{isBn ? 'সর্বাধিক ব্যবহৃত কর খাত' : 'Frequently Used Tax Heads'}</span>
+            <Sparkles size={14} /><span>{isBn ? 'সর্বাধিক ব্যবহৃত কর খাত (দ্রুত যান)' : 'Frequently Used Tax Payment Heads'}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {props.frequentHeads.slice(0, 5).map((head) => {
-              const active = props.headRows.some((r) => r.taxpayerTin === activeTp?.tin && r.headId === head.id);
-              return active ? (
-                <AppButton key={head.id} data-testid={`frequent-head-btn-${head.id}`} actionType="primary" size="small" onClick={() => props.onActivateFrequentHead(head)}>
-                  [{head.code}] {isBn ? head.nameBn : head.nameEn}
-                </AppButton>
-              ) : (
-                <AppButton key={head.id} data-testid={`frequent-head-btn-${head.id}`} actionType="secondary" surface="outlined" size="small" onClick={() => props.onActivateFrequentHead(head)}>
-                  [{head.code}] {isBn ? head.nameBn : head.nameEn}
-                </AppButton>
-              );
-            })}
+            {props.frequentHeads.slice(0, 5).map((head) => (
+              <AppButton key={head.id} data-testid={`frequent-head-btn-${head.id}`} actionType="secondary" surface="outlined" size="small" onClick={() => props.onActivateFrequentHead(head)}>
+                [{head.code}] {isBn ? head.nameBn : head.nameEn}
+              </AppButton>
+            ))}
           </div>
         </div>
       )}
@@ -109,9 +101,15 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
         value={props.searchQuery}
         onChange={(e) => props.onChangeSearchQuery(e.target.value)}
         onClear={() => props.onChangeSearchQuery('')}
-        placeholder={isBn ? 'কোড বা কর খাতের নাম লিখুন...' : 'Filter by NBR code or tax head name...'}
+        placeholder={isBn ? 'কোড বা কর খাতের নাম লিখুন (যেমন: 74, 64, 68A)...' : 'Search name or code — e.g. 74, 64, 68A, motor car'}
         slotProps={{ htmlInput: { 'data-testid': 'alltax-head-search' } }}
       />
+
+      <p data-testid="alltax-head-catalogue-status" role="status" className="text-xs font-medium text-slate-500 dark:text-slate-400 m-0">
+        {isBn
+          ? `${distinctSelectedHeadCount}টি খাত · ${activeTpRows.length}টি করবর্ষ · ${ALL_TAX_ACTIVE_HEAD_COUNT}টি করের খাত উপলব্ধ`
+          : `${distinctSelectedHeadCount} heads · ${activeTpRows.length} years · ${ALL_TAX_ACTIVE_HEAD_COUNT} available payment heads`}
+      </p>
 
       {filteredGroups.length === 0 ? (
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
@@ -121,21 +119,11 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
         <div className="space-y-3">
           {filteredGroups.map(({ group, heads }) => (
             <AllTaxHeadGroupAccordion
-              key={group.id}
-              group={group}
-              heads={heads}
-              expanded={hasSearch || props.expandedGroups.includes(group.id)}
-              activeTaxpayerTin={activeTp?.tin ?? ''}
-              allRows={props.headRows}
-              rowErrors={props.rowErrors}
-              onToggleGroup={props.onToggleGroup}
-              onToggleHead={props.onToggleHead}
-              onAddAyForHead={props.onAddAyForHead}
-              onRemoveRow={props.onRemoveRow}
-              onUpdateRowAy={props.onUpdateRowAy}
-              onToggleRowAyConfirmed={props.onToggleRowAyConfirmed}
-              onUpdateRowAmount={props.onUpdateRowAmount}
-              onUpdateRowRemarks={props.onUpdateRowRemarks}
+              key={group.id} group={group} heads={heads} expanded={hasSearch || props.expandedGroups.includes(group.id)}
+              activeTaxpayerTin={activeTp?.tin ?? ''} allRows={props.headRows} rowErrors={props.rowErrors}
+              focusedHeadId={props.focusHeadRequest?.headId} onToggleGroup={props.onToggleGroup} onToggleHead={props.onToggleHead}
+              onAddAyForHead={props.onAddAyForHead} onRemoveRow={props.onRemoveRow} onUpdateRowAy={props.onUpdateRowAy}
+              onToggleRowAyConfirmed={props.onToggleRowAyConfirmed} onUpdateRowAmount={props.onUpdateRowAmount} onUpdateRowRemarks={props.onUpdateRowRemarks}
             />
           ))}
         </div>

@@ -1,6 +1,7 @@
-import { ALLOWED_ASSESSMENT_YEARS, CURRENT_ASSESSMENT_YEAR, normalizeChallanRemarks, validateCombinedLineAddition, type AllTaxDraftItem } from './allTaxLogic';
-import { findEligibleAllTaxHead } from './allTaxCatalogue';
 import type { PaymentDraft, PaymentLineItem, PaymentTransaction } from '../../types/tax';
+import { findEligibleAllTaxHead } from './allTaxCatalogue';
+import { ALLOWED_ASSESSMENT_YEARS, CURRENT_ASSESSMENT_YEAR, normalizeChallanRemarks, validateCombinedLineAddition, type AllTaxDraftItem } from './allTaxLogic';
+import { sumAmountsInMinorUnits } from './amountInWords';
 
 export function reconcileItemsWithTaxpayers<T extends { taxpayerTin?: string }>(
   items: readonly T[],
@@ -58,6 +59,10 @@ export function validateResumedOrReusedSeed(input: {
     }
     const candidate: AllTaxDraftItem = {
       ...raw,
+      headId: head.id,
+      headCode: head.code,
+      headNameEn: head.nameEn,
+      headNameBn: head.nameBn,
       taxpayerTin: tpTin,
       category: head.category,
       remarks: normalizeChallanRemarks(raw.remarks ?? ''),
@@ -79,16 +84,18 @@ export function resolveAllTaxPayerAndRecipients(params: {
   selectedTaxpayers: readonly { tin: string; name: string }[];
   items: readonly PaymentLineItem[];
   payerNameOverride?: string;
+  confirmedGuestPayer?: { tin: string; name: string } | null;
   legacyBeneficiaryTin?: string;
   legacyBeneficiaryName?: string;
 }) {
+  const confirmedGuest = !params.isAuthenticated ? params.confirmedGuestPayer : null;
   const payerTin = params.isAuthenticated
     ? params.userTin
-    : (params.selectedTaxpayers[0]?.tin ?? params.items[0]?.taxpayerTin ?? '');
+    : (confirmedGuest?.tin || params.selectedTaxpayers[0]?.tin || params.items[0]?.taxpayerTin || '');
   const overrideName = params.payerNameOverride?.trim();
   const payerName = params.isAuthenticated
     ? params.userName
-    : (overrideName || params.selectedTaxpayers[0]?.name || params.items[0]?.taxpayerName || 'Walk-In Taxpayer');
+    : (confirmedGuest?.name || overrideName || params.selectedTaxpayers[0]?.name || params.items[0]?.taxpayerName || 'Walk-In Taxpayer');
   const recipientMap = new Map<string, string>();
   for (const item of params.items) {
     const tin = item.taxpayerTin?.trim();
@@ -106,5 +113,5 @@ export function resolveAllTaxPayerAndRecipients(params: {
 }
 
 export function calculateItemsTotal(items: readonly PaymentLineItem[]): number {
-  return items.reduce((sum, item) => sum + item.amount, 0);
+  return sumAmountsInMinorUnits(items.map((item) => item.amount));
 }

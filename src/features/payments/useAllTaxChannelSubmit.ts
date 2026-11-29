@@ -20,6 +20,9 @@ interface UseAllTaxChannelSubmitParams {
   initialPaymentChannel: ActivePaymentChannel | '';
   headRows: readonly AllTaxHeadRow[];
   payerAndRecipients: { payerTin: string; payerName: string; beneficiaryTin?: string; beneficiaryName?: string };
+  receiptMobile: string;
+  receiptEmail: string;
+  nbrNoticeRef: string;
   addTransaction: DomainStateContextValue['addTransaction'];
   setStep: (step: AllTaxStep) => void;
   setRowErrors: (errors: Record<string, HeadRowError>) => void;
@@ -27,7 +30,10 @@ interface UseAllTaxChannelSubmitParams {
 }
 
 export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
-  const { isBn, activeScope, isAuthenticated, headRows, payerAndRecipients, addTransaction, setStep, setRowErrors, setFormBannerError } = params;
+  const {
+    isBn, activeScope, isAuthenticated, headRows, payerAndRecipients,
+    receiptMobile, receiptEmail, nbrNoticeRef, addTransaction, setStep, setRowErrors, setFormBannerError,
+  } = params;
   const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>(params.initialChannelMode);
   const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>(params.initialPaymentChannel);
   const [channelError, setChannelError] = useState('');
@@ -79,6 +85,9 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
         taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
         originMode: isAuthenticated ? 'signed_in' : 'walk_in',
         beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
+        receiptMobile: receiptMobile.trim() || undefined,
+        receiptEmail: receiptEmail.trim() || undefined,
+        nbrNoticeReference: nbrNoticeRef.trim() || undefined,
         category: parentCategory, items: cleanItems, totalAmount: nextTotal,
         paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),

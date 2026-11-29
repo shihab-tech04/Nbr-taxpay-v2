@@ -1,13 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { AppButton, AppCardButton, AppIconButton } from '../../../design-system/buttons';
-import { AppCurrencyField, AppTextArea } from '../../../design-system/forms';
+import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { AppCheckbox } from '../../../design-system/selection';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import type { AllTaxCategorySpec } from '../allTaxCatalogue';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '../allTaxRowLogic';
-import { AllTaxAssessmentYearField } from './AllTaxAssessmentYearField';
+import { sumAmountsInMinorUnits } from '../amountInWords';
+import { AllTaxHeadRowEditor } from './AllTaxHeadRowEditor';
 
 interface AllTaxHeadGroupAccordionProps {
   group: AllTaxCategorySpec;
@@ -16,6 +16,7 @@ interface AllTaxHeadGroupAccordionProps {
   activeTaxpayerTin: string;
   allRows: readonly AllTaxHeadRow[];
   rowErrors: Record<string, HeadRowError>;
+  focusedHeadId?: string;
   onToggleGroup: (cat: TaxHeadCategory) => void;
   onToggleHead: (head: TaxHeadItem, checked: boolean) => void;
   onAddAyForHead: (head: TaxHeadItem) => void;
@@ -27,14 +28,15 @@ interface AllTaxHeadGroupAccordionProps {
 }
 
 export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> = ({
-  group, heads, expanded, activeTaxpayerTin, allRows, rowErrors,
+  group, heads, expanded, activeTaxpayerTin, allRows, rowErrors, focusedHeadId,
   onToggleGroup, onToggleHead, onAddAyForHead, onRemoveRow,
   onUpdateRowAy, onToggleRowAyConfirmed, onUpdateRowAmount, onUpdateRowRemarks,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const groupRows = allRows.filter((r) => r.taxpayerTin === activeTaxpayerTin && r.category === group.id);
-  const groupSubtotal = groupRows.reduce((s, r) => s + (parseRowValidatedAmount(r) ?? 0), 0);
+  const groupSubtotal = sumAmountsInMinorUnits(groupRows.map((r) => parseRowValidatedAmount(r) ?? 0));
+  const eligibleCount = heads.filter((h) => !h.blocked).length;
 
   return (
     <div data-testid={`tax-group-${group.id}`} className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
@@ -50,7 +52,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
               {group.code}
             </span>
             <span className="text-sm font-bold text-slate-900 dark:text-white">{isBn ? group.titleBn : group.titleEn}</span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">({heads.length})</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">({eligibleCount})</span>
             {groupRows.length > 0 && (
               <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                 {groupRows.length} {isBn ? 'টি নির্বাচিত' : 'checked'} · ৳ {groupSubtotal.toLocaleString()}
@@ -67,21 +69,44 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
           {heads.map((head) => {
             const matchingRows = allRows.filter((r) => r.taxpayerTin === activeTaxpayerTin && r.headId === head.id);
             const checked = matchingRows.length > 0;
+            const isBlocked = Boolean(head.blocked);
+            const secondaryLabel = isBn ? head.nameEn : head.nameBn;
+            const blockedNote = isBn ? head.blockedReasonBn : head.blockedReasonEn;
+            const isFocused = focusedHeadId === head.id;
+
             return (
-              <div key={head.id} className="p-4 space-y-3">
+              <div
+                key={head.id}
+                data-head-row={head.id}
+                data-highlighted={isFocused ? 'true' : undefined}
+                className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-teal-50/60 dark:bg-teal-950/30 ring-1 ring-inset ring-teal-500/40' : ''}`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 min-w-0 flex-1">
                     <AppCheckbox
                       data-testid={`head-checkbox-${head.id}`}
                       checked={checked}
+                      disabled={isBlocked}
                       onChange={(_, c) => onToggleHead(head, c)}
-                      label={<span className="text-sm font-semibold text-slate-900 dark:text-white">[{head.code}] {isBn ? head.nameBn : head.nameEn}</span>}
+                      label={
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <span className="font-mono text-teal-800 dark:text-teal-300">[{head.code}]</span> {isBn ? head.nameBn : head.nameEn}
+                        </span>
+                      }
                     />
+                    {secondaryLabel && secondaryLabel !== (isBn ? head.nameBn : head.nameEn) && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-7 m-0">{secondaryLabel}</p>
+                    )}
                     {(isBn ? head.descriptionBn : head.descriptionEn) && (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-7 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
                     )}
+                    {isBlocked && blockedNote && (
+                      <p data-testid={`head-blocked-note-${head.id}`} className="text-xs text-rose-700 dark:text-rose-400 pl-7 m-0 font-medium">
+                        {blockedNote}
+                      </p>
+                    )}
                   </div>
-                  {checked && head.category !== 'tax_with_return' && (
+                  {checked && !isBlocked && head.category !== 'tax_with_return' && (
                     <AppButton
                       data-testid={`add-ay-${head.id}`}
                       actionType="secondary"
@@ -97,75 +122,21 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
 
                 {checked && (
                   <div className="pl-2 sm:pl-7 space-y-3">
-                    {matchingRows.map((row, rowInHeadIdx) => {
-                      const globalIdx = allRows.findIndex((r) => r.rowId === row.rowId);
-                      const validAmt = parseRowValidatedAmount(row);
-                      const errs = rowErrors[row.rowId] ?? {};
-                      const amtTestId = rowInHeadIdx === 0 ? `head-amount-input-${row.headId}` : `head-amount-input-${row.headId}-${rowInHeadIdx}`;
-                      const remTestId = rowInHeadIdx === 0 ? `head-remarks-input-${row.headId}` : `head-remarks-input-${row.headId}-${rowInHeadIdx}`;
-                      return (
-                        <div key={row.rowId} data-testid={`head-row-config-${row.headId}`} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-700 pb-2">
-                            <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-200">
-                              AY {row.assessmentYear}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <span data-testid={`head-row-calc-${row.rowId}`} className={`text-xs font-mono font-bold ${validAmt !== null ? 'text-teal-700 dark:text-teal-300' : 'text-amber-700 dark:text-amber-300'}`}>
-                                {validAmt !== null ? `৳ ${validAmt.toLocaleString()}` : (isBn ? 'বৈধ পরিমাণ অপেক্ষমাণ (ন্যূনতম ৳১০০)' : 'Pending valid amount (min ৳100)')}
-                              </span>
-                              {row.requiresAyConfirmation && (
-                                <AppButton
-                                  actionType="secondary"
-                                  surface="soft"
-                                  size="small"
-                                  data-testid={`confirm-cloned-ay-${globalIdx}`}
-                                  onClick={() => onToggleRowAyConfirmed(row.rowId, true)}
-                                >
-                                  {isBn ? 'ক্লোন কর বর্ষ নিশ্চিত করুন' : 'Confirm AY'}
-                                </AppButton>
-                              )}
-                              {matchingRows.length > 1 && (
-                                <AppIconButton size="small" intent="destructive" aria-label={isBn ? `কর বর্ষ ${row.assessmentYear} সরান` : `Remove AY ${row.assessmentYear}`} onClick={() => onRemoveRow(row.rowId)}>
-                                  <Trash2 size={14} />
-                                </AppIconButton>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                            <AllTaxAssessmentYearField
-                              assessmentYear={row.assessmentYear}
-                              ayConfirmed={row.ayConfirmed}
-                              ayError={errs.ayError}
-                              checkboxTestId={`alltax-ay-confirm-${row.rowId}`}
-                              onChangeAssessmentYear={(ay) => onUpdateRowAy(row.rowId, ay)}
-                              onChangeAyConfirmed={(c) => onToggleRowAyConfirmed(row.rowId, c)}
-                            />
-                            <AppCurrencyField
-                              label={t('amountLabel')}
-                              value={row.amountInput}
-                              minAmount={100}
-                              decimalScale={2}
-                              error={Boolean(errs.amountError)}
-                              helperText={errs.amountError || t('amountHelper')}
-                              onChange={(e) => onUpdateRowAmount(row.rowId, e.target.value)}
-                              slotProps={{ htmlInput: { 'data-testid': amtTestId } }}
-                            />
-                          </div>
-
-                          <AppTextArea
-                            label={isBn ? 'মন্তব্য / নোট (ঐচ্ছিক)' : 'Remarks / Note (Optional)'}
-                            value={row.remarks}
-                            minRows={2}
-                            maxRows={3}
-                            onChange={(e) => onUpdateRowRemarks(row.rowId, e.target.value)}
-                            placeholder={isBn ? 'যেমন: ত্রৈমাসিক কিস্তি বা চালান নোট' : 'e.g. Quarterly installment or return note'}
-                            helperText={`${row.remarks.length}/500`}
-                            slotProps={{ htmlInput: { maxLength: 500, 'data-testid': remTestId } }}
-                          />
-                        </div>
-                      );
-                    })}
+                    {matchingRows.map((row, rowInHeadIdx) => (
+                      <AllTaxHeadRowEditor
+                        key={row.rowId}
+                        row={row}
+                        globalIdx={allRows.findIndex((r) => r.rowId === row.rowId)}
+                        rowInHeadIdx={rowInHeadIdx}
+                        canRemoveRow={matchingRows.length > 1}
+                        errs={rowErrors[row.rowId] ?? {}}
+                        onRemoveRow={onRemoveRow}
+                        onUpdateRowAy={onUpdateRowAy}
+                        onToggleRowAyConfirmed={onToggleRowAyConfirmed}
+                        onUpdateRowAmount={onUpdateRowAmount}
+                        onUpdateRowRemarks={onUpdateRowRemarks}
+                      />
+                    ))}
                   </div>
                 )}
               </div>

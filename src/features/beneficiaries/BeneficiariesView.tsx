@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Users } from 'lucide-react';
-import { ContextualGuideLink } from '../../components/ContextualGuideLink';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { AppButton } from '../../design-system/buttons';
@@ -12,10 +10,12 @@ import { AppConfirmDialog, AppDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import { hasAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import {
   formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, validateBeneficiaryInput,
   type BeneficiaryFormErrors, type BeneficiaryTimelineEntry,
 } from './beneficiaryLogic';
+import { BeneficiariesHeader } from './components/BeneficiariesHeader';
 import { BeneficiariesTable } from './components/BeneficiariesTable';
 import { BeneficiaryBulkBar } from './components/BeneficiaryBulkBar';
 import { BeneficiaryForm } from './components/BeneficiaryForm';
@@ -27,11 +27,14 @@ export const BeneficiariesView: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const lang = isBn ? 'bn' : 'en';
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     activeScope, isAuthenticated, beneficiaryLists, createBeneficiaryList, renameBeneficiaryList,
     deleteBeneficiaryList, beneficiaries, addBeneficiary, updateBeneficiary, deleteBeneficiary,
     bulkMoveBeneficiaries, bulkDeleteBeneficiaries, transactions,
   } = useApp();
+
+  const canReturnToPayment = Boolean((location.state as { fromAllTax?: boolean } | null)?.fromAllTax) || hasAllTaxRoundtripSnapshot(activeScope);
 
   const [selectedListId, setSelectedListId] = useState('all');
   const [search, setSearch] = useState('');
@@ -106,18 +109,11 @@ export const BeneficiariesView: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="text-teal-700" size={28} /> {t('beneficiaries')}</h1>
-            <p className="text-xs text-slate-500">{isBn ? 'সহায়তাপ্রাপ্ত কর প্রদানের জন্য তালিকা ও প্রাপক পরিচালনা করুন।' : 'Organize beneficiary lists and manage TIN mappings for facilitated tax payments.'}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ContextualGuideLink guide="beneficiaries" />
-            <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={openCreateModal} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
-              {t('addBeneficiary')}
-            </AppButton>
-          </div>
-        </div>
+        <BeneficiariesHeader
+          canReturnToPayment={canReturnToPayment}
+          onReturnToPayment={() => navigate('/all-taxes', { state: { resumeFromBeneficiaries: true } })}
+          onOpenCreate={openCreateModal}
+        />
 
         <BeneficiaryListManager
           lists={beneficiaryLists} beneficiaries={beneficiaries} selectedListId={selectedListId}

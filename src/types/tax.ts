@@ -49,6 +49,9 @@ export interface TaxHeadItem {
   isWithholding?: boolean;
   descriptionEn?: string;
   descriptionBn?: string;
+  blocked?: boolean;
+  blockedReasonEn?: string;
+  blockedReasonBn?: string;
 }
 
 export interface TravelDraftSnapshot {

@@ -70,4 +70,7 @@ export interface PaymentTransaction {
   createdAt: string;
   challanNumber: string;
   bankRef: string;
+  receiptMobile?: string;
+  receiptEmail?: string;
+  nbrNoticeReference?: string;
 }

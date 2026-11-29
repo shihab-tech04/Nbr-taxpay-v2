@@ -1,5 +1,4 @@
 import { validateCurrencyAmount } from '../../design-system/forms';
-import { TAX_HEADS } from '../../shared/mockData';
 import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory, TaxHeadItem } from '../../types/tax';
 import { ALL_TAX_CATEGORY_SET, findEligibleAllTaxHead } from './allTaxCatalogue';
 
@@ -9,15 +8,17 @@ export const ALLOWED_ASSESSMENT_YEARS = new Set<string>(ASSESSMENT_YEAR_OPTIONS)
 
 export type AllTaxDraftItem = PaymentLineItem & { requiresAyConfirmation?: boolean };
 
+const DEFAULT_RETURN_HEAD = findEligibleAllTaxHead('125')!;
+
 export const INITIAL_ALL_TAX_ITEMS: PaymentLineItem[] = [
   {
-    headId: TAX_HEADS[0].id,
-    headCode: TAX_HEADS[0].code,
-    headNameEn: TAX_HEADS[0].nameEn,
-    headNameBn: TAX_HEADS[0].nameBn,
+    headId: DEFAULT_RETURN_HEAD.id,
+    headCode: DEFAULT_RETURN_HEAD.code,
+    headNameEn: DEFAULT_RETURN_HEAD.nameEn,
+    headNameBn: DEFAULT_RETURN_HEAD.nameBn,
     assessmentYear: CURRENT_ASSESSMENT_YEAR,
     amount: 15000,
-    category: TAX_HEADS[0].category,
+    category: DEFAULT_RETURN_HEAD.category,
     remarks: 'Annual return submission',
   },
 ];
@@ -88,11 +89,13 @@ export function validateCombinedLineAddition(
   defaultTaxpayerKey = 'SELF'
 ): { ok: true } | { ok: false; reason: CombinedRuleErrorReason } {
   const candidateTin = (candidate.taxpayerTin ?? defaultTaxpayerKey).trim() || defaultTaxpayerKey;
+  const candidateHeadId = findEligibleAllTaxHead(candidate.headId)?.id ?? candidate.headId;
   const candidateCat = candidate.category ?? findEligibleAllTaxHead(candidate.headId)?.category ?? 'other_tax';
   for (const item of existingItems) {
     const itemTin = (item.taxpayerTin ?? defaultTaxpayerKey).trim() || defaultTaxpayerKey;
+    const itemHeadId = findEligibleAllTaxHead(item.headId)?.id ?? item.headId;
     const itemCat = item.category ?? findEligibleAllTaxHead(item.headId)?.category ?? 'other_tax';
-    if (itemTin === candidateTin && item.headId === candidate.headId && item.assessmentYear === candidate.assessmentYear) {
+    if (itemTin === candidateTin && itemHeadId === candidateHeadId && item.assessmentYear === candidate.assessmentYear) {
       return { ok: false, reason: 'duplicate_line' };
     }
     if (itemTin !== candidateTin) continue;
@@ -135,4 +138,3 @@ export function validateAndBuildTaxItem(input: {
     },
   };
 }
-

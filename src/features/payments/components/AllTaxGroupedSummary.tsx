@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type SelectedTaxpayerEntry } from '../allTaxRowLogic';
+import { amountInTakaWords, sumAmountsInMinorUnits } from '../amountInWords';
 
 interface AllTaxGroupedSummaryProps {
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
@@ -18,6 +19,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const words = hasValidatedTotal && totalAmount > 0 ? amountInTakaWords(totalAmount, isBn ? 'bn' : 'en') : null;
 
   return (
     <div
@@ -28,9 +30,12 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
         <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200 m-0">
           {isBn ? 'সম্মিলিত পেমেন্ট সারাংশ' : 'Grouped Payment Summary'}
         </h4>
-        <span data-testid="alltax-stage2-grand-total" className="text-sm font-mono font-bold text-teal-700 dark:text-teal-300">
-          {hasValidatedTotal ? `৳ ${totalAmount.toLocaleString()}` : (isBn ? `৳ ${totalAmount.toLocaleString()} (যাচাই অপেক্ষমাণ)` : `৳ ${totalAmount.toLocaleString()} (Pending validation)`)}
-        </span>
+        <div className="text-right">
+          <span data-testid="alltax-stage2-grand-total" className="text-sm font-mono font-bold text-teal-700 dark:text-teal-300">
+            {hasValidatedTotal ? `৳ ${totalAmount.toLocaleString()}` : (isBn ? `৳ ${totalAmount.toLocaleString()} (যাচাই অপেক্ষমাণ)` : `৳ ${totalAmount.toLocaleString()} (Pending validation)`)}
+          </span>
+          {words && <div className="text-[11px] text-slate-500 dark:text-slate-400">{words}</div>}
+        </div>
       </div>
 
       {headRows.length === 0 ? (
@@ -42,7 +47,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
           {selectedTaxpayers.map((tp) => {
             const tpRows = headRows.filter((r) => r.taxpayerTin === tp.tin);
             if (tpRows.length === 0) return null;
-            const tpSubtotal = tpRows.reduce((s, r) => s + (parseRowValidatedAmount(r) ?? 0), 0);
+            const tpSubtotal = sumAmountsInMinorUnits(tpRows.map((r) => parseRowValidatedAmount(r) ?? 0));
             return (
               <div key={tp.tin} className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">

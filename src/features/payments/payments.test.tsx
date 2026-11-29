@@ -36,7 +36,13 @@ import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPa
 import { TravelPassengerStep } from '../travel-tax/components/TravelPassengerStep';
 import { TravelDetailsStep } from '../travel-tax/components/TravelDetailsStep';
 import { TravelTaxPreviewStep } from '../travel-tax/components/TravelTaxPreviewStep';
-import { ALL_TAX_CATEGORIES, filterTaxHeadGroups } from './allTaxCatalogue';
+import {
+  ALL_TAX_ACTIVE_HEAD_COUNT,
+  ALL_TAX_CATALOGUE,
+  ALL_TAX_CATEGORIES,
+  filterTaxHeadGroups,
+  findEligibleAllTaxHead,
+} from './allTaxCatalogue';
 import {
   CURRENT_ASSESSMENT_YEAR, deriveAutomaticPaymentScope, deriveParentCategory,
   INITIAL_ALL_TAX_ITEMS, normalizeChallanRemarks, rankFrequentTaxHeads,
@@ -53,7 +59,15 @@ import {
 } from './allTaxSeedLogic';
 import { buildSuggestedTinList, DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
 import { writeGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
-import { resolveInitialAllTaxState } from './allTaxFlowUtils';
+import { buildTaxpayersFromSeed, resolveInitialAllTaxState } from './allTaxFlowUtils';
+import { amountInTakaWords } from './amountInWords';
+import { requiresNbrNoticeReference, validateStage3PayerDetails } from './allTaxPreviewValidation';
+import {
+  consumeAllTaxRoundtripSnapshot,
+  reconcileRoundtripWithBeneficiaries,
+  writeAllTaxRoundtripSnapshot,
+} from '../../shared/allTaxBeneficiaryRoundtrip';
+import { PAYMENT_USER_GUIDES } from '../../shared/publicContent/publicGuidesPayments';
 import { AppProvider } from '../../shared/AppContext';
 import { AllTaxPaymentsView } from './AllTaxPaymentsView';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
@@ -76,34 +90,66 @@ function renderPaymentsWithProviders(node: React.ReactElement): string {
   );
 }
 
-test('allTaxCatalogue, allTaxLogic & row engine enforce 7 head groups, max 5 frequent heads, Return AY, scope & seed guards', () => {
+test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, blocked #5/#150, empty signed-in seed, max 5 frequent heads, Return AY, scope & Stage 3 rules', () => {
   assert.equal(ALL_TAX_CATEGORIES.length, 7);
+  assert.equal(ALL_TAX_CATALOGUE.length, 170);
+  assert.equal(ALL_TAX_ACTIVE_HEAD_COUNT, 168);
+  assert.equal(findEligibleAllTaxHead('5'), undefined);
+  assert.equal(findEligibleAllTaxHead('150'), undefined);
+  assert.equal(findEligibleAllTaxHead('125')?.code, '74');
+  assert.equal(findEligibleAllTaxHead('h1')?.id, '125');
+  assert.equal(findEligibleAllTaxHead('h2')?.id, '121');
   assert.equal(filterTaxHeadGroups('').length, 7);
-  assert.equal(filterTaxHeadGroups('0112').length, 1);
+  assert.ok(filterTaxHeadGroups('64').some((g) => g.group.id === 'advance_tax' && g.heads.some((h) => h.id === '121')));
+  assert.equal(filterTaxHeadGroups('19AAAAA').length, 1);
   assert.equal(calculateItemsTotal(INITIAL_ALL_TAX_ITEMS), 15000);
+  assert.equal(
+    calculateItemsTotal([
+      { ...INITIAL_ALL_TAX_ITEMS[0], amount: 100.1 },
+      { ...INITIAL_ALL_TAX_ITEMS[0], amount: 200.2 },
+    ]),
+    300.3
+  );
+  assert.equal(amountInTakaWords(15000, 'en'), 'Fifteen Thousand Taka only');
+  assert.equal(amountInTakaWords(150.5, 'bn'), 'এক শত পঞ্চাশ টাকা এবং পঞ্চাশ পয়সা মাত্র');
+  assert.deepEqual(buildTaxpayersFromSeed(true, '882349102384', 'Md. Rafiqul Islam'), []);
   assert.deepEqual(rankFrequentTaxHeads(INITIAL_TRANSACTIONS, false), []);
   assert.deepEqual(rankFrequentTaxHeads([INITIAL_TRANSACTIONS[0]], true), []);
 
-  const headPool = TAX_HEADS.filter((h) => h.category !== 'travel_tax' && h.category !== 'gift_tax').slice(0, 6);
-  const syntheticHistory: PaymentTransaction[] = headPool.map((head, idx) => ({
-    ...INITIAL_TRANSACTIONS[0], id: `tx-h-${idx}`, category: head.category, createdAt: `2026-0${(idx % 8) + 1}-10T10:00:00Z`,
-    items: [{
-      headId: head.id, headCode: head.code, headNameEn: head.nameEn, headNameBn: head.nameBn,
-      assessmentYear: '2026-2027', amount: 1500, category: head.category,
-    }],
-  }));
-  assert.equal(rankFrequentTaxHeads(syntheticHistory, true, 5).length, 5);
+  const headPool = ALL_TAX_CATALOGUE.filter((h) => !h.blocked).slice(0, 6);
+  const blockedTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0], id: 'tx-blocked',
+    items: [{ headId: '5', headCode: '19AAAAA', headNameEn: 'Blocked', headNameBn: 'Blocked', assessmentYear: '2026-2027', amount: 1000, category: 'other_tax' }],
+  };
+  const syntheticHistory: PaymentTransaction[] = [
+    blockedTx,
+    ...headPool.map((head, idx) => ({
+      ...INITIAL_TRANSACTIONS[0], id: `tx-h-${idx}`, category: head.category, createdAt: `2026-0${(idx % 8) + 1}-10T10:00:00Z`,
+      items: [{
+        headId: head.id, headCode: head.code, headNameEn: head.nameEn, headNameBn: head.nameBn,
+        assessmentYear: '2026-2027', amount: 1500, category: head.category,
+      }],
+    })),
+  ];
+  const frequent = rankFrequentTaxHeads(syntheticHistory, true, 5);
+  assert.equal(frequent.length, 5);
+  assert.equal(frequent.some((h) => h.id === '5' || h.id === '150'), false);
 
   assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: false, userTin: '', selectedTaxpayers: [{ tin: '882349102384' }] }), 'own');
   assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: [{ tin: '882349102384' }] }), 'own');
   assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: [{ tin: '992384102938' }] }), 'facilitation');
   assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: false, userTin: '', selectedTaxpayers: [{ tin: '882349102384' }, { tin: '992384102938' }] }), 'facilitation');
 
+  const returnHead = findEligibleAllTaxHead('125')!;
+  const advHead = findEligibleAllTaxHead('121')!;
   const taxpayerAReturn: PaymentLineItem = {
-    headId: 'h1', headCode: '0111', headNameEn: 'Income Tax with Return', headNameBn: 'রিটার্নসহ কর',
+    headId: returnHead.id, headCode: returnHead.code, headNameEn: returnHead.nameEn, headNameBn: returnHead.nameBn,
     assessmentYear: '2025-2026', amount: 10000, taxpayerTin: '882349102384', category: 'tax_with_return',
   };
-  const taxpayerBAdvance: PaymentLineItem = { ...taxpayerAReturn, headId: 'h2', headCode: '0112', category: 'advance_tax', taxpayerTin: '992384102938' };
+  const taxpayerBAdvance: PaymentLineItem = {
+    ...taxpayerAReturn, headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn,
+    category: 'advance_tax', taxpayerTin: '992384102938',
+  };
   assert.equal(deriveParentCategory([taxpayerAReturn, taxpayerBAdvance]), 'other_tax');
   assert.equal(deriveParentCategory([taxpayerBAdvance]), 'advance_tax');
 
@@ -111,8 +157,7 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce 7 head groups, max 5 fre
   assert.deepEqual(validateCombinedLineAddition([taxpayerAReturn], { ...taxpayerBAdvance, taxpayerTin: '882349102384' }), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
   assert.deepEqual(validateCombinedLineAddition([taxpayerAReturn], taxpayerBAdvance), { ok: true });
 
-  // Head row validation, grouped breakdown & contact field checks
-  const advHead = TAX_HEADS.find((h) => h.id === 'h2')!;
+  // Head row validation, grouped breakdown & Stage 3 contact/reference checks
   const rowA = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: advHead, amountInput: '2500', remarks: 'Line 1\nবাংলা' });
   const rowBad = createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', head: advHead, amountInput: '50' });
   assert.equal(extractValidItemsFromRows([rowA, rowBad]).length, 1);
@@ -127,15 +172,30 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce 7 head groups, max 5 fre
   assert.deepEqual(validatePayerContactFields({ phone: '01712345678', email: 'citizen@nbr.gov.bd', isBn: false }), {});
   assert.equal(draftItemsToHeadRows([taxpayerAReturn], [{ tin: '882349102384', name: 'A', source: 'self' }]).length, 1);
 
+  assert.equal(requiresNbrNoticeReference([{ category: 'assessed_demand' }]), true);
+  assert.equal(requiresNbrNoticeReference([{ category: 'advance_tax' }]), false);
+  const stage3Errs = validateStage3PayerDetails({
+    isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'P', payerPhone: '', payerEmail: 'bad',
+    nbrNoticeRef: '', guestPayerTin: '882349102384', hasConfirmedGuestPayer: false, isFacilitation: true,
+    items: [{ category: 'assessed_demand' }], isBn: false,
+  });
+  assert.ok(stage3Errs.phone && stage3Errs.payerName && stage3Errs.email && stage3Errs.nbrNoticeRef && stage3Errs.guestPayerTin);
+  assert.deepEqual(validateStage3PayerDetails({
+    isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: '', payerPhone: '', payerEmail: 'a@b.com',
+    nbrNoticeRef: 'PN-2026-000392', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: true,
+    items: [{ category: 'assessed_demand' }], isBn: false,
+  }), {});
+
   // Orphan allocation pruning when taxpayer removed
   const rec = reconcileItemsWithTaxpayers([taxpayerAReturn, taxpayerBAdvance], [{ tin: '882349102384', name: 'A' }]);
   assert.equal(rec.removedCount, 1);
   assert.equal(rec.validItems.length, 1);
   assert.equal(rec.validItems[0].taxpayerTin, '882349102384');
 
-  // Owner mismatch and non-Completed guard for Pay Again without mutating original transaction
+  // Owner mismatch, non-Completed guard, and legacy head resolution on Pay Again without mutating source tx
   assert.equal(CURRENT_ASSESSMENT_YEAR, '2026-2027');
-  assert.equal(INITIAL_ALL_TAX_ITEMS[0].assessmentYear, '2026-2027');
+  assert.equal(INITIAL_ALL_TAX_ITEMS[0].headId, '125');
+  assert.equal(INITIAL_ALL_TAX_ITEMS[0].headCode, '74');
   const mismatch = validateResumedOrReusedSeed({
     reuseTx: { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_112233445566' },
     activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
@@ -153,14 +213,16 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce 7 head groups, max 5 fre
   const clonedPriorAy = validateResumedOrReusedSeed({
     reuseTx: INITIAL_TRANSACTIONS[0], activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
   });
+  assert.equal(clonedPriorAy.items[0].headId, '125');
   assert.equal(clonedPriorAy.items[0].requiresAyConfirmation, true);
   assert.equal('requiresAyConfirmation' in stripDraftItemFlags(clonedPriorAy.items)[0], false);
   assert.equal(JSON.stringify(INITIAL_TRANSACTIONS[0]), originalSnapshot);
 
   assert.equal(normalizeChallanRemarks('Line 1\r\nবাংলা মন্তব্য'), 'Line 1\nবাংলা মন্তব্য');
-  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '', taxpayerTin: '882349102384', ayConfirmed: false }), { ok: false, reason: 'unconfirmed_ay' });
-  assert.equal(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500.50', assessmentYear: '2025-2026', remarks: 'Q1\nLine 2', taxpayerTin: '882349102384', ayConfirmed: true }).ok, true);
-  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: TAX_HEADS[0].id, amountInput: '2500', assessmentYear: '2025-2026', remarks: '' }), { ok: false, reason: 'missing_taxpayer' });
+  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '125', amountInput: '2500', assessmentYear: '2025-2026', remarks: '', taxpayerTin: '882349102384', ayConfirmed: false }), { ok: false, reason: 'unconfirmed_ay' });
+  assert.equal(validateAndBuildTaxItem({ selectedHeadId: '125', amountInput: '2500.50', assessmentYear: '2025-2026', remarks: 'Q1\nLine 2', taxpayerTin: '882349102384', ayConfirmed: true }).ok, true);
+  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '5', amountInput: '2500', assessmentYear: '2026-2027', remarks: '', taxpayerTin: '882349102384' }), { ok: false, reason: 'missing_head' });
+  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '125', amountInput: '2500', assessmentYear: '2025-2026', remarks: '' }), { ok: false, reason: 'missing_taxpayer' });
   assert.equal(lookupTaxpayerDirectoryRecord('999988887777', INITIAL_BENEFICIARIES), null);
   assert.equal(lookupTaxpayerDirectoryRecord('992384102938', INITIAL_BENEFICIARIES)?.name, 'Mrs. Fatema Begum');
   assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
@@ -175,6 +237,21 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce 7 head groups, max 5 fre
   });
   assert.equal(separated.payerTin, '882349102384');
   assert.equal(separated.beneficiaryTin, '992384102938');
+
+  const guestConfirmedSeparated = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: false, userTin: '', userName: '',
+    selectedTaxpayers: [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }],
+    items: [{ ...taxpayerBAdvance, taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }],
+    confirmedGuestPayer: { tin: '882349102384', name: 'Md. Rafiqul Islam' },
+  });
+  assert.equal(guestConfirmedSeparated.payerTin, '882349102384');
+  assert.equal(guestConfirmedSeparated.payerName, 'Md. Rafiqul Islam');
+  assert.equal(guestConfirmedSeparated.beneficiaryTin, '992384102938');
+
+  const allTaxGuide = PAYMENT_USER_GUIDES.find((g) => g.id === 'all-tax-payments')!;
+  const guideText = JSON.stringify(allTaxGuide);
+  assert.doesNotMatch(guideText, /Category chooser|Choose a category on Step 1/);
+  assert.match(guideText, /168/);
 });
 
 test('giftTaxLogic and approved Travel Tax (Land/Water, 16 ports, BD samples, age rates, medical block, walk-in privacy)', () => {
@@ -395,6 +472,46 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
       isAuthenticated: false, userTin: '', userName: '', isBn: false,
     });
     assert.equal(expiredSession.initialStep, 'taxpayer');
+
+    // Manage Beneficiary roundtrip preserves taxpayers, allocations & contact fields while reconciling edited/deleted beneficiaries
+    const adv = findEligibleAllTaxHead('121')!;
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: 'acct_882349102384',
+      step: 'heads',
+      selectedTaxpayers: [
+        { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' },
+        { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' },
+        { tin: '773492019283', name: 'Tanvir Islam', source: 'beneficiary' },
+      ],
+      selectedTaxpayerTin: '992384102938',
+      searchQuery: '',
+      headRows: [
+        createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', head: adv, amountInput: '5000' }),
+        createHeadRow({ taxpayerTin: '773492019283', taxpayerName: 'Tanvir Islam', head: adv, amountInput: '2000' }),
+      ],
+      expandedGroups: ['advance_tax'],
+      payerName: '', payerPhone: '+8801712345678', payerEmail: 'rafiq@example.com',
+      nbrNoticeRef: 'PN-2026-000101', guestPayerTin: '', confirmedGuestPayer: null, channelMode: '', paymentChannel: '',
+    });
+    const roundtripRes = resolveInitialAllTaxState({
+      routeState: { resumeFromBeneficiaries: true },
+      drafts: [],
+      transactions: [],
+      beneficiaries: [{ ...INITIAL_BENEFICIARIES[0], name: 'Fatema Begum Updated' }],
+      activeScope: 'acct_882349102384',
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+    });
+    assert.equal(roundtripRes.initialStep, 'heads');
+    assert.equal(roundtripRes.initialTaxpayers.length, 2);
+    assert.equal(roundtripRes.initialTaxpayers[1].name, 'Fatema Begum Updated');
+    assert.equal(roundtripRes.initialRows.length, 1);
+    assert.equal(roundtripRes.initialRows[0].amountInput, '5000');
+    assert.equal(roundtripRes.initialNbrNoticeRef, 'PN-2026-000101');
+    assert.equal(consumeAllTaxRoundtripSnapshot('acct_882349102384'), null);
+    assert.equal(typeof reconcileRoundtripWithBeneficiaries, 'function');
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as unknown as { window?: unknown }).window;
@@ -429,19 +546,38 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(railHtml, /992\*{9}/);
 
   const headsHtml = renderPaymentsWithProviders(
-    <AllTaxHeadsStep isAuthenticated={false} selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]} selectedTaxpayerTin="882349102384" frequentHeads={[]} searchQuery="" expandedGroups={['tax_with_return']} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: TAX_HEADS[0], amountInput: '5000' })]} rowErrors={{}} formBannerError="" totalAmount={5000} hasValidatedTotal onChangeSelectedTaxpayerTin={() => {}} onChangeSearchQuery={() => {}} onToggleGroup={() => {}} onToggleHead={() => {}} onActivateFrequentHead={() => {}} onAddAyForHead={() => {}} onRemoveRow={() => {}} onUpdateRowAy={() => {}} onToggleRowAyConfirmed={() => {}} onUpdateRowAmount={() => {}} onUpdateRowRemarks={() => {}} onBackToTaxpayers={() => {}} onSaveDraft={() => {}} onProceedToPreview={() => {}} />
+    <AllTaxHeadsStep isAuthenticated={false} selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]} selectedTaxpayerTin="882349102384" frequentHeads={[findEligibleAllTaxHead('121')!]} searchQuery="" expandedGroups={['tax_with_return']} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('125')!, amountInput: '5000' })]} rowErrors={{}} formBannerError="" totalAmount={5000} hasValidatedTotal onChangeSelectedTaxpayerTin={() => {}} onChangeSearchQuery={() => {}} onToggleGroup={() => {}} onToggleHead={() => {}} onActivateFrequentHead={() => {}} onAddAyForHead={() => {}} onRemoveRow={() => {}} onUpdateRowAy={() => {}} onToggleRowAyConfirmed={() => {}} onUpdateRowAmount={() => {}} onUpdateRowRemarks={() => {}} onBackToTaxpayers={() => {}} onSaveDraft={() => {}} onProceedToPreview={() => {}} />
   );
   assert.match(headsHtml, /taxpayer-tab-882349102384/);
   assert.match(headsHtml, /tax-group-tax_with_return/);
   assert.match(headsHtml, /alltax-stage2-grouped-summary/);
+  assert.match(headsHtml, /168 available payment heads/);
   assert.doesNotMatch(headsHtml, /Save as Draft/);
+  assert.doesNotMatch(headsHtml, /frequent-tax-heads/);
+
+  const signedInSearchHeadsHtml = renderPaymentsWithProviders(
+    <AllTaxHeadsStep isAuthenticated selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]} selectedTaxpayerTin="882349102384" frequentHeads={[findEligibleAllTaxHead('121')!]} searchQuery="19AAAAA" expandedGroups={[]} headRows={[]} rowErrors={{}} formBannerError="" totalAmount={0} hasValidatedTotal={false} onChangeSelectedTaxpayerTin={() => {}} onChangeSearchQuery={() => {}} onToggleGroup={() => {}} onToggleHead={() => {}} onActivateFrequentHead={() => {}} onAddAyForHead={() => {}} onRemoveRow={() => {}} onUpdateRowAy={() => {}} onToggleRowAyConfirmed={() => {}} onUpdateRowAmount={() => {}} onUpdateRowRemarks={() => {}} onBackToTaxpayers={() => {}} onSaveDraft={() => {}} onProceedToPreview={() => {}} />
+  );
+  assert.doesNotMatch(signedInSearchHeadsHtml, /frequent-tax-heads/);
+  assert.match(signedInSearchHeadsHtml, /head-checkbox-5/);
+  assert.match(signedInSearchHeadsHtml, /head-blocked-note-5/);
 
   const previewHtml = renderPaymentsWithProviders(
-    <AllTaxPreviewStep isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" payerName="" payerPhone="01712345678" payerEmail="citizen@nbr.gov.bd" payerContactErrors={{}} groupedBreakdown={[{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary', items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }], subtotal: 15000 }]} totalAmount={15000} onChangePayerName={() => {}} onChangePayerPhone={() => {}} onChangePayerEmail={() => {}} onEditTaxpayers={() => {}} onEditTaxpayerHeads={() => {}} onBack={() => {}} onProceedToChannel={() => {}} />
+    <AllTaxPreviewStep isAuthenticated hasConfirmedAccountMobile userTin="882349102384" userName="Md. Rafiqul Islam" payerName="" payerPhone="+8801712345678" payerEmail="citizen@nbr.gov.bd" nbrNoticeRef="" guestPayerTin="" confirmedGuestPayer={null} isFacilitation payerContactErrors={{}} groupedBreakdown={[{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary', items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }], subtotal: 15000 }]} totalAmount={15000} onChangePayerName={() => {}} onChangePayerPhone={() => {}} onChangePayerEmail={() => {}} onChangeNbrNoticeRef={() => {}} onEditTaxpayers={() => {}} onEditTaxpayerHeads={() => {}} onBack={() => {}} onProceedToChannel={() => {}} />
   );
   assert.match(previewHtml, /alltax-preview-continue-btn/);
+  assert.match(previewHtml, /alltax-preview-total-words/);
+  assert.match(previewHtml, /Fifteen Thousand Taka only/);
+  assert.match(previewHtml, /Confirmed account mobile/);
+  assert.match(previewHtml, /readOnly=""/);
   assert.match(previewHtml, /Mrs\. Fatema Begum/);
   assert.match(previewHtml, /992\*{9}/);
+
+  const guestPreviewHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep isAuthenticated={false} hasConfirmedAccountMobile={false} userTin="992384102938" userName="Mrs. Fatema Begum" payerName="Walk-In Payer" payerPhone="01712345678" payerEmail="" nbrNoticeRef="" guestPayerTin="" confirmedGuestPayer={null} isFacilitation payerContactErrors={{}} groupedBreakdown={[{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'one_time', items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }], subtotal: 15000 }]} totalAmount={15000} onChangePayerName={() => {}} onChangePayerPhone={() => {}} onChangePayerEmail={() => {}} onChangeNbrNoticeRef={() => {}} onChangeGuestPayerTin={() => {}} onConfirmGuestPayer={() => {}} onEditTaxpayers={() => {}} onEditTaxpayerHeads={() => {}} onBack={() => {}} onProceedToChannel={() => {}} />
+  );
+  assert.match(guestPreviewHtml, /alltax-guest-payer-tin-box/);
+  assert.match(guestPreviewHtml, /Mobile number for receipt/);
 
   const channelHtml = renderPaymentsWithProviders(<AllTaxChannelStep channelMode="NOW" paymentChannel="" totalAmount={15000} itemCount={1} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />);
   assert.equal((channelHtml.match(/type="radio"/g) ?? []).length, 2 + getMethodsForChannelMode('NOW').length);

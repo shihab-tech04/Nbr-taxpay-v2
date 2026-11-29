@@ -7,6 +7,7 @@ import {
   validateCombinedLineAddition,
   type AllTaxDraftItem,
 } from './allTaxLogic';
+import { sumAmountsInMinorUnits } from './amountInWords';
 
 export interface SelectedTaxpayerEntry {
   tin: string;
@@ -38,6 +39,9 @@ export interface HeadRowError {
 export interface PayerContactErrors {
   phone?: string;
   email?: string;
+  payerName?: string;
+  nbrNoticeRef?: string;
+  guestPayerTin?: string;
 }
 
 export interface TaxpayerGroupedSummary {
@@ -150,7 +154,7 @@ export function groupItemsByTaxpayer(
       subtotal: 0,
     };
     existing.items.push(item);
-    existing.subtotal += item.amount;
+    existing.subtotal = sumAmountsInMinorUnits([existing.subtotal, item.amount]);
     map.set(tin, existing);
   }
   return [...map.values()].filter((g) => g.items.length > 0);

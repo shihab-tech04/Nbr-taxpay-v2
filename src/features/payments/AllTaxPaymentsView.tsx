@@ -57,10 +57,7 @@ const AllTaxFlowContent: React.FC = () => {
               ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
               : (isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result');
 
-  const hasNonDefaultTaxpayers = flow.isAuthenticated
-    ? flow.selectedTaxpayers.length > 1 || (flow.selectedTaxpayers.length === 1 && flow.selectedTaxpayers[0].tin !== flow.user.tin)
-    : flow.selectedTaxpayers.length > 0;
-  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || Boolean(flow.searchQuery || flow.payerName || flow.channelMode || flow.paymentChannel) || hasNonDefaultTaxpayers);
+  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
   const canBack = flow.step !== 'success' && (flow.step !== 'entry' && (flow.isAuthenticated || flow.step !== 'taxpayer'));
 
   return (
@@ -114,7 +111,7 @@ const AllTaxFlowContent: React.FC = () => {
             isAuthenticated={flow.isAuthenticated} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
             frequentHeads={flow.frequentHeads} searchQuery={flow.searchQuery} expandedGroups={flow.expandedGroups}
             headRows={flow.headRows} rowErrors={flow.rowErrors} formBannerError={flow.formBannerError}
-            totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal}
+            totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal} focusHeadRequest={flow.focusHeadRequest}
             onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeSearchQuery={flow.setSearchQuery}
             onToggleGroup={flow.handleToggleGroup} onToggleHead={flow.handleToggleHead} onActivateFrequentHead={flow.handleActivateFrequentHead}
             onAddAyForHead={flow.handleAddAyForHead} onRemoveRow={flow.handleRemoveRow} onUpdateRowAy={flow.handleUpdateRowAy}
@@ -124,12 +121,14 @@ const AllTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'preview' && (
           <AllTaxPreviewStep
-            isAuthenticated={flow.isAuthenticated} userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
-            payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail} payerContactErrors={flow.payerContactErrors}
+            isAuthenticated={flow.isAuthenticated} hasConfirmedAccountMobile={flow.hasConfirmedAccountMobile}
+            userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
+            payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail}
+            nbrNoticeRef={flow.nbrNoticeRef} guestPayerTin={flow.guestPayerTin} confirmedGuestPayer={flow.confirmedGuestPayer}
+            isFacilitation={flow.automaticScope === 'facilitation'} payerContactErrors={flow.payerContactErrors}
             groupedBreakdown={flow.groupedBreakdown} totalAmount={flow.totalAmount}
-            onChangePayerName={flow.setPayerName}
-            onChangePayerPhone={(v) => { flow.setPayerPhone(v); if (flow.payerContactErrors.phone) flow.setPayerContactErrors({ ...flow.payerContactErrors, phone: undefined }); }}
-            onChangePayerEmail={(v) => { flow.setPayerEmail(v); if (flow.payerContactErrors.email) flow.setPayerContactErrors({ ...flow.payerContactErrors, email: undefined }); }}
+            onChangePayerName={flow.setPayerName} onChangePayerPhone={flow.setPayerPhone} onChangePayerEmail={flow.setPayerEmail}
+            onChangeNbrNoticeRef={flow.setNbrNoticeRef} onChangeGuestPayerTin={flow.setGuestPayerTin} onConfirmGuestPayer={flow.confirmGuestPayer}
             onEditTaxpayers={() => flow.setStep('taxpayer')}
             onEditTaxpayerHeads={(tin) => { flow.setSelectedTaxpayerTin(tin); flow.setStep('heads'); }}
             onBack={() => flow.setStep('heads')} onProceedToChannel={flow.handleProceedToChannel}
