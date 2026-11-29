@@ -7,7 +7,7 @@ import { clearGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction } from '../../types/tax';
 import type { AllTaxStep } from './allTaxFlowUtils';
-import { deriveParentCategory } from './allTaxLogic';
+import { deriveParentCategory, normalizeChallanRemarks } from './allTaxLogic';
 import type { AllTaxHeadRow, HeadRowError } from './allTaxRowLogic';
 import { validateHeadRowsForProceed } from './allTaxRowValidation';
 import { calculateItemsTotal, stripDraftItemFlags } from './allTaxSeedLogic';
@@ -23,6 +23,7 @@ interface UseAllTaxChannelSubmitParams {
   receiptMobile: string;
   receiptEmail: string;
   nbrNoticeRef: string;
+  remarks: string;
   addTransaction: DomainStateContextValue['addTransaction'];
   setStep: (step: AllTaxStep) => void;
   setRowErrors: (errors: Record<string, HeadRowError>) => void;
@@ -32,7 +33,7 @@ interface UseAllTaxChannelSubmitParams {
 export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   const {
     isBn, activeScope, isAuthenticated, headRows, payerAndRecipients,
-    receiptMobile, receiptEmail, nbrNoticeRef, addTransaction, setStep, setRowErrors, setFormBannerError,
+    receiptMobile, receiptEmail, nbrNoticeRef, remarks, addTransaction, setStep, setRowErrors, setFormBannerError,
   } = params;
   const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>(params.initialChannelMode);
   const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>(params.initialPaymentChannel);
@@ -88,6 +89,7 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
         receiptMobile: receiptMobile.trim() || undefined,
         receiptEmail: receiptEmail.trim() || undefined,
         nbrNoticeReference: nbrNoticeRef.trim() || undefined,
+        remarks: remarks.length > 0 ? normalizeChallanRemarks(remarks) : undefined,
         category: parentCategory, items: cleanItems, totalAmount: nextTotal,
         paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),

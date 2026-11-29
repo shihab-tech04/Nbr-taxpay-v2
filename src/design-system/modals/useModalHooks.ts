@@ -50,6 +50,27 @@ export function useDirtyCloseGuard(
     onClose();
   };
 
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
+
+  useEffect(() => {
+    if (!open || options.disableEscapeKeyDown || typeof document === 'undefined') return;
+    const handleDocEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="listbox"], .MuiPickersPopper-root, .MuiAutocomplete-popper')) return;
+      const myDialog = containerRef.current?.closest('[role="dialog"], [role="alertdialog"]');
+      if (!myDialog) return;
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'));
+      if (dialogs[dialogs.length - 1] !== myDialog) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && myDialog.contains(active)) return;
+      event.preventDefault();
+      requestCloseRef.current('escapeKeyDown');
+    };
+    document.addEventListener('keydown', handleDocEscape);
+    return () => document.removeEventListener('keydown', handleDocEscape);
+  }, [open, options.disableEscapeKeyDown]);
+
   const confirmDiscard = () => {
     setShowDiscardPrompt(false);
     previousInsideFocusRef.current = null;

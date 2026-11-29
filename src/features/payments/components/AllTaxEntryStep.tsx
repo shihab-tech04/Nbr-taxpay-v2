@@ -27,7 +27,7 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
         <h3 className="text-lg font-bold text-slate-900 dark:text-white">
           {isBn ? 'আয়কর পরিশোধ শুরু করুন' : 'Choose How to Begin Tax Payment'}
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           {isBn
             ? 'নতুন কর পেমেন্ট শুরু করুন অথবা আপনার সংরক্ষিত খসড়া থেকে চালিয়ে যান।'
             : 'Start a fresh tax payment for one or more taxpayers, or continue from a saved draft.'}
@@ -38,10 +38,10 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
         <div className="flex items-start gap-3">
           <PlusCircle className="text-teal-700 dark:text-teal-300 shrink-0 mt-0.5" size={22} />
           <div className="space-y-0.5">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">
               {isBn ? 'নতুন কর পেমেন্ট শুরু করুন' : 'Start New Tax Payment'}
             </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {isBn
                 ? 'নিজের জন্য বা বেনিফিশিয়ারি/টিআইএন যুক্ত করে ধাপে ধাপে কর পরিশোধ করুন।'
                 : 'Select own or verified taxpayer TINs, configure NBR tax heads, and review before paying.'}
@@ -62,13 +62,13 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
       <div data-testid="alltax-continue-draft-section" className="space-y-3">
         <div className="flex items-center gap-2">
           <FileClock className="text-slate-600 dark:text-slate-300" size={18} />
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h4 className="text-base font-bold text-slate-900 dark:text-white">
             {isBn ? `খসড়া থেকে চালিয়ে যান (${ownedDrafts.length})` : `Continue from Draft (${ownedDrafts.length})`}
           </h4>
         </div>
 
         {ownedDrafts.length === 0 ? (
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
             {isBn
               ? 'আপনার কোনো সংরক্ষিত আয়কর খসড়া নেই।'
               : 'You have no saved All Tax payment drafts yet.'}
@@ -78,12 +78,12 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
             {ownedDrafts.map((draft) => {
               const draftTotal = draft.items.reduce((s, item) => s + item.amount, 0);
               return (
-                <div key={draft.id} className="p-4 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div key={draft.id} className="p-4 min-h-[48px] bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0 space-y-1">
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white break-words">
+                    <div className="text-base font-semibold text-slate-900 dark:text-white break-words">
                       {draft.title}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <div className="text-sm font-mono text-slate-600 dark:text-slate-300">
                       {draft.items.length} {isBn ? 'টি খাত' : 'head(s)'} · ৳ {draftTotal.toLocaleString()} · {new Date(draft.updatedAt).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB')}
                     </div>
                   </div>
@@ -91,9 +91,10 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
                     data-testid={`alltax-resume-draft-${draft.id}`}
                     actionType="secondary"
                     surface="soft"
-                    size="small"
+                    size="medium"
                     endIcon={<ArrowRight size={14} />}
                     onClick={() => onResumeDraft(draft)}
+                    sx={{ minHeight: 38, px: 1.5, py: 0.5 }}
                   >
                     {isBn ? 'চালিয়ে যান' : 'Continue Draft'}
                   </AppButton>

@@ -100,6 +100,7 @@ export function resolveInitialAllTaxState(params: {
       initialNbrNoticeRef: roundtrip.nbrNoticeRef,
       initialGuestPayerTin: roundtrip.guestPayerTin,
       initialConfirmedGuestPayer: roundtrip.confirmedGuestPayer,
+      initialRemarks: roundtrip.remarks ?? '',
       initialChannelMode: roundtrip.channelMode as PaymentChannelMode | '',
       initialPaymentChannel: roundtrip.paymentChannel as ActivePaymentChannel | '',
       initialBanner: reconciled.removedTaxpayerCount > 0 ? (isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.') : '',
@@ -131,6 +132,7 @@ export function resolveInitialAllTaxState(params: {
       initialNbrNoticeRef: guestRecovered.nbrNoticeRef ?? '',
       initialGuestPayerTin: guestRecovered.guestPayerTin ?? '',
       initialConfirmedGuestPayer: guestRecovered.confirmedGuestPayer ?? null,
+      initialRemarks: guestRecovered.remarks ?? '',
       initialChannelMode: (guestRecovered.channelMode ?? '') as PaymentChannelMode | '',
       initialPaymentChannel: (guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
       initialBanner: '',
@@ -154,6 +156,12 @@ export function resolveInitialAllTaxState(params: {
 
   const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
   const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers);
+  const seedRemarks =
+    resolvedDraft?.remarks ??
+    resolvedTx?.remarks ??
+    resolvedDraft?.items.find((i) => Boolean(i.remarks))?.remarks ??
+    resolvedTx?.items.find((i) => Boolean(i.remarks))?.remarks ??
+    '';
   return {
     activeDraftId: resolvedDraft?.id,
     initialTaxpayers,
@@ -167,6 +175,7 @@ export function resolveInitialAllTaxState(params: {
     initialNbrNoticeRef: '',
     initialGuestPayerTin: '',
     initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
+    initialRemarks: seedRemarks,
     initialChannelMode: '' as PaymentChannelMode | '',
     initialPaymentChannel: '' as ActivePaymentChannel | '',
     initialBanner,

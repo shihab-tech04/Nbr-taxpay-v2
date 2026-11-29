@@ -22,6 +22,7 @@ export interface PaymentCertificateRecord {
   items: readonly PaymentLineItem[];
   assessmentYears: string;
   totalAmount: number;
+  remarks?: string;
   lifecycleMode: 'signed_in' | 'walk_in';
   lifecycleNoteEn: string;
   lifecycleNoteBn: string;
@@ -70,6 +71,7 @@ export function buildPaymentCertificateRecord(
     items: tx.items,
     assessmentYears: years.join(', ') || '—',
     totalAmount: tx.totalAmount,
+    ...(tx.remarks ? { remarks: tx.remarks } : {}),
     lifecycleMode: mode,
     lifecycleNoteEn:
       mode === 'signed_in'
@@ -145,6 +147,7 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
       `Item ${idx + 1}:${ownerTag} [${item.headCode}] ${item.headNameEn} / ${item.headNameBn} (${item.assessmentYear}) — ৳ ${item.amount.toLocaleString('en-US')}${noteTag}`
     );
   });
+  if (cert.remarks) lines.push(`Payment Remarks / Invoice Reference: ${cert.remarks}`);
   lines.push(`Reconciled Sample Total: ৳ ${cert.totalAmount.toLocaleString('en-US')}`);
   return lines;
 }

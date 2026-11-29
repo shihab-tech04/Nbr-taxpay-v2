@@ -74,14 +74,14 @@ export function getFormComponents(
             color: colors.text.disabled,
             cursor: 'not-allowed',
           },
-          '&.Mui-readOnly, &:has(input[readonly], textarea[readonly])': {
+          '&.Mui-readOnly, &:has(input[readonly], textarea[readonly]:not([aria-hidden="true"]))': {
             backgroundColor: colors.surface.readOnly,
           },
-          '&.Mui-readOnly:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline, &:has(input[readonly], textarea[readonly]):not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
+          '&.Mui-readOnly:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline, &:has(input[readonly], textarea[readonly]:not([aria-hidden="true"])):not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
             borderColor: colors.border.default,
             borderStyle: 'dashed',
           },
-          '&.Mui-readOnly .MuiOutlinedInput-input, &:has(input[readonly], textarea[readonly]) .MuiOutlinedInput-input': {
+          '&.Mui-readOnly .MuiOutlinedInput-input, &:has(input[readonly], textarea[readonly]:not([aria-hidden="true"])) .MuiOutlinedInput-input': {
             color: colors.text.readOnly,
             cursor: 'default',
           },

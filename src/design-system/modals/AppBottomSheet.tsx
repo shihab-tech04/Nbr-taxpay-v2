@@ -86,7 +86,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
               <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-white truncate">
                 {title}
               </h3>
-              {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+              {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
             </div>
           </div>
           {showClose && (

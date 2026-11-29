@@ -76,12 +76,12 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
     <div data-testid="alltax-taxpayer-step" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div className="flex items-center gap-2"><Users className="text-teal-700" size={20} /><h3 className="text-lg font-bold m-0">{isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}</h3></div>
-        <span data-testid="alltax-auto-scope-badge" className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-semibold text-teal-800 dark:text-teal-200">
-          <ShieldCheck size={13} />{scopeLabel}
+        <span data-testid="alltax-auto-scope-badge" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-sm font-semibold text-teal-800 dark:text-teal-200">
+          <ShieldCheck size={15} />{scopeLabel}
         </span>
       </div>
 
-      {errorMsg && <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-xs text-rose-700">{errorMsg}</div>}
+      {errorMsg && <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-sm text-rose-700">{errorMsg}</div>}
 
       {isAuthenticated && (
         <AllTaxOwnAndSavedTaxpayers
@@ -101,12 +101,12 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
 
       {selectedTaxpayers.length > 0 && (
         <div data-testid="selected-taxpayers-list" className="space-y-2">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 m-0">{isBn ? `নির্বাচিত করদাতা (${selectedTaxpayers.length})` : `Selected Taxpayers (${selectedTaxpayers.length})`}</p>
+          <p className="text-base font-semibold text-slate-700 dark:text-slate-200 m-0">{isBn ? `নির্বাচিত করদাতা (${selectedTaxpayers.length})` : `Selected Taxpayers (${selectedTaxpayers.length})`}</p>
           <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
             {selectedTaxpayers.map((tp) => (
-              <div key={tp.tin} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                <div><strong className="text-slate-900 dark:text-white">{tp.name}</strong><span className="ml-2 font-mono text-slate-500">{maskTinForDisplay(tp.tin)}</span></div>
-                <AppIconButton size="small" intent="destructive" aria-label={isBn ? `${tp.name} সরান` : `Remove taxpayer ${maskTinForDisplay(tp.tin)}`} data-testid={`alltax-remove-taxpayer-${tp.tin}`} onClick={() => onRequestRemoveTaxpayer(tp.tin)}><Trash2 size={14} /></AppIconButton>
+              <div key={tp.tin} className="flex items-center justify-between px-4 py-2.5 min-h-[48px] text-sm">
+                <div><strong className="text-base text-slate-900 dark:text-white">{tp.name}</strong><span className="ml-2 font-mono text-slate-600 dark:text-slate-300">{maskTinForDisplay(tp.tin)}</span></div>
+                <AppIconButton size="small" intent="destructive" aria-label={isBn ? `${tp.name} সরান` : `Remove taxpayer ${maskTinForDisplay(tp.tin)}`} data-testid={`alltax-remove-taxpayer-${tp.tin}`} onClick={() => onRequestRemoveTaxpayer(tp.tin)}><Trash2 size={16} /></AppIconButton>
               </div>
             ))}
           </div>

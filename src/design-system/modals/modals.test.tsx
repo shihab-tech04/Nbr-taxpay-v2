@@ -23,6 +23,7 @@ test('AppDialog, AppDrawer, and AppBottomSheet render correctly when open and re
       open
       disablePortal
       id="custom-test-dialog"
+      focusStepKey="stage-2"
       onBack={() => {}}
       onClose={() => {}}
       title="Test Dialog"

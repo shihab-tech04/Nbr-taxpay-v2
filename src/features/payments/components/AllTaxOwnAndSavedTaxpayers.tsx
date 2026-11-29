@@ -66,20 +66,21 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         }`}
       >
         <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-200">
-            <UserCheck size={16} />
+          <div className="flex items-center gap-2 text-base font-bold text-teal-800 dark:text-teal-200">
+            <UserCheck size={17} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
-          <div className="text-sm font-semibold text-slate-900 dark:text-white break-words">{userName}</div>
-          <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
+          <div className="text-base font-semibold text-slate-900 dark:text-white break-words">{userName}</div>
+          <div className="text-sm font-mono text-slate-600 dark:text-slate-300">
             TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
           </div>
         </div>
         <AppCheckbox
+          size="medium"
           data-testid="alltax-own-taxpayer-checkbox"
           checked={isSelfSelected}
           onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
-          label={isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}
+          label={<span className="text-base font-semibold">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
         />
       </div>
 
@@ -89,28 +90,30 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={16} className="text-teal-700 dark:text-teal-300" />
-            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200 m-0">
+            <CheckCircle2 size={17} className="text-teal-700 dark:text-teal-300" />
+            <h4 className="text-base font-bold text-slate-800 dark:text-slate-100 m-0">
               {isBn ? `সংরক্ষিত বেনিফিশিয়ারি (${beneficiaries.length})` : `Saved Beneficiaries (${beneficiaries.length})`}
             </h4>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {beneficiaries.length > 0 && (
               <AppCheckbox
+                size="medium"
                 data-testid="facilitation-select-all-beneficiaries"
                 checked={allSelected}
                 indeterminate={!allSelected && someSelected}
                 onChange={(_, checked) => onToggleAllBeneficiaries(checked)}
-                label={isBn ? 'সব নির্বাচন' : 'Select All'}
+                label={<span className="text-sm font-semibold">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
               />
             )}
             <AppButton
               data-testid="alltax-manage-beneficiary-btn"
               actionType="secondary"
               surface="outlined"
-              size="small"
-              startIcon={<Settings2 size={14} />}
+              size="medium"
+              startIcon={<Settings2 size={15} />}
               onClick={onManageBeneficiaries}
+              sx={{ minHeight: 38, px: 1.5, py: 0.5 }}
             >
               {isBn ? 'বেনিফিশিয়ারি পরিচালনা' : 'Manage Beneficiary'}
             </AppButton>
@@ -118,7 +121,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         </div>
 
         {beneficiaries.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400 m-0">
+          <p className="text-sm text-slate-600 dark:text-slate-300 m-0">
             {isBn
               ? 'কোনো সংরক্ষিত বেনিফিশিয়ারি নেই। নিচের টিআইএন অনুসন্ধান ব্যবহার করুন বা বেনিফিশিয়ারি পরিচালনা খুলুন।'
               : 'No saved beneficiaries yet. Search by 12-digit TIN below or open Manage Beneficiary.'}
@@ -141,11 +144,12 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 const checked = selectedTaxpayers.some((tp) => tp.tin === b.tin);
                 return (
                   <AppCheckbox
+                    size="medium"
                     key={b.id}
                     data-testid={`alltax-beneficiary-checkbox-${b.tin}`}
                     checked={checked}
                     onChange={(_, c) => onToggleBeneficiary(b, c)}
-                    label={label}
+                    label={<span className="text-sm font-medium">{label}</span>}
                   />
                 );
               })}

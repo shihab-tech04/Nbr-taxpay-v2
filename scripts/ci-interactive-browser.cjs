@@ -455,21 +455,38 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.getByTestId('alltax-continue-heads-btn').click();
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('[data-testid^="tax-group-tax_with_return"], [data-testid^="tax-group-advance_tax"], [data-testid^="tax-group-assessed_demand"], [data-testid^="tax-group-penalty"], [data-testid^="tax-group-source_tax"], [data-testid^="tax-group-appellate_tribunal"], [data-testid^="tax-group-other_tax"]').count(), 7);
+    const groupIds = await page.locator('[data-testid^="tax-group-"]:not([data-testid^="tax-group-toggle-"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    assert.deepEqual(groupIds, [
+      'tax-group-tax_with_return',
+      'tax-group-advance_tax',
+      'tax-group-assessed_demand',
+      'tax-group-penalty',
+      'tax-group-appellate_tribunal',
+      'tax-group-other_tax',
+      'tax-group-source_tax',
+    ]);
     assert.match(await page.getByTestId('alltax-head-catalogue-status').innerText(), /168 available payment heads/);
     assert.equal(await page.getByTestId('frequent-tax-heads').count(), 0);
     assert.equal(await page.getByRole('button', { name: /Save as Draft/i }).count(), 0);
+    assert.equal(await page.locator('[data-testid^="head-remarks-input-"]').count(), 0);
 
-    // Blocked V1 head #5 [19AAAAA] is searchable, visibly blocked, and disabled
+    // Blocked V1 head #5 [19AAAAA] is searchable, visibly blocked, and disabled; Select All Matching + Clear selection work cleanly
     await page.getByTestId('alltax-head-search').fill('19AAAAA');
     assert.equal(await page.getByTestId('head-checkbox-5').isDisabled(), true);
     assert.match(await page.getByTestId('head-blocked-note-5').innerText(), /omitted in 2022/i);
+    await page.getByTestId('alltax-head-search').fill('Advance');
+    await page.getByTestId('alltax-select-all-matching-btn').click();
+    assert.match(await page.getByTestId('alltax-allocation-limit').innerText(), /\/ 256/);
+    await page.getByTestId('alltax-clear-selection-btn').click();
     await page.getByTestId('alltax-head-search').fill('');
 
-    // Check [74] Tax with return (head 125) for Taxpayer A
+    // Check [74] Tax with return (head 125) for Taxpayer A + single parent remarks with exact whitespace & Bengali multiline content
     await page.getByTestId('head-checkbox-125').click();
-    await page.getByTestId('head-amount-input-125').fill('5000');
-    await page.getByTestId('head-remarks-input-125').fill('Line 1 note\nবাংলা চালান মন্তব্য');
+    await page.getByTestId('suggested-amount-125-5000').click();
+    assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
+    await page.getByTestId('alltax-parent-remarks-input').fill('  Line 1 note  \nবাংলা চালান মন্তব্য  ');
+    await page.getByTestId('alltax-toggle-calculations').click();
+    await page.getByTestId('alltax-calculations-breakdown').waitFor({ state: 'visible' });
 
     // Same-taxpayer mixing of Return (125) + non-Return Advance Tax (121) is blocked
     await page.getByTestId('tax-group-toggle-advance_tax').click();
@@ -515,7 +532,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('alltax-guest-payer-confirmed').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
     await page.getByTestId('alltax-payer-email-input').fill('guest@nbr.gov.bd');
-    assert.match(await page.getByTestId('alltax-preview-breakdown').innerText(), /বাংলা চালান মন্তব্য/);
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
     await page.getByTestId('alltax-preview-continue-btn').click();
 
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
@@ -718,10 +735,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await savePayeeDialog.getByRole('button', { name: /Cancel/i }).click();
     await savePayeeDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
-    // F-072 & F-073: Pay Again clones editable lines, requires explicit non-current AY reconfirmation, submits new payment, preserves original SOHO-2026-98124
+    // F-072 & F-073: Pay Again clones editable lines, preserves original amount (25000), requires explicit non-current AY reconfirmation, submits new payment, preserves original SOHO-2026-98124
     await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /Pay Again/i }).click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '25000');
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByText(/Please explicitly confirm cloned non-current Assessment Year/i).waitFor({ state: 'visible' });
     await page.getByTestId('confirm-cloned-ay-0').click();

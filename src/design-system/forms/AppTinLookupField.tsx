@@ -181,7 +181,7 @@ export const AppTinLookupField: React.FC<AppTinLookupFieldProps> = ({
         <p
           id={helperId}
           role={error ? 'alert' : undefined}
-          className="m-0 text-xs leading-snug"
+          className="m-0 text-sm leading-snug"
           style={{ color: error ? colors.error.main : colors.text.secondary }}
         >
           {helperText}

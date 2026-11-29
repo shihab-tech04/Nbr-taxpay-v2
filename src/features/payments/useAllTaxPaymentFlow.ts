@@ -8,7 +8,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState, type AllTaxRouteState, type AllTaxStep } from './allTaxFlowUtils';
-import { deriveAutomaticPaymentScope, deriveParentCategory, rankFrequentTaxHeads } from './allTaxLogic';
+import { deriveAutomaticPaymentScope, deriveParentCategory, normalizeChallanRemarks, rankFrequentTaxHeads, validatePaymentRemarks } from './allTaxLogic';
 import { shouldShowPreviewEmailField, shouldShowPreviewNoticeField, validateStage3PayerDetails } from './allTaxPreviewValidation';
 import { draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed, type PendingTaxpayerRemoval } from './allTaxRowValidation';
@@ -39,6 +39,7 @@ export function useAllTaxPaymentFlow() {
   const [pendingRemoveTaxpayer, setPendingRemoveTaxpayer] = useState<PendingTaxpayerRemoval | null>(null);
   const [searchQuery, setSearchQuery] = useState(init.initialSearchQuery);
   const [headRows, setHeadRows] = useState<AllTaxHeadRow[]>(init.initialRows);
+  const [remarks, setRemarks] = useState<string>(init.initialRemarks);
   const [expandedGroups, setExpandedGroups] = useState<TaxHeadCategory[]>(() => init.initialExpandedGroups.length > 0 ? init.initialExpandedGroups : ['tax_with_return']);
   const [rowErrors, setRowErrors] = useState<Record<string, HeadRowError>>({});
   const [formBannerError, setFormBannerError] = useState(init.initialBanner);
@@ -64,25 +65,26 @@ export function useAllTaxPaymentFlow() {
     [isAuthenticated, payerState.confirmedGuestPayer, payerState.payerName, selectedTaxpayers, user.name, user.tin, validItems]
   );
 
+  const remarksStatus = useMemo(() => validatePaymentRemarks(remarks, isBn), [remarks, isBn]);
   const showPreviewEmail = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation: automaticScope === 'facilitation', items: validItems });
   const showPreviewNotice = shouldShowPreviewNoticeField(validItems);
   const channel = useAllTaxChannelSubmit({
     isBn, activeScope, isAuthenticated, initialChannelMode: init.initialChannelMode, initialPaymentChannel: init.initialPaymentChannel,
     headRows, payerAndRecipients, receiptMobile: payerState.payerPhone, receiptEmail: showPreviewEmail ? payerState.payerEmail : '',
-    nbrNoticeRef: showPreviewNotice ? payerState.nbrNoticeRef : '', addTransaction, setStep, setRowErrors, setFormBannerError,
+    nbrNoticeRef: showPreviewNotice ? payerState.nbrNoticeRef : '', remarks, addTransaction, setStep, setRowErrors, setFormBannerError,
   });
 
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
-    const isEmptyTaxpayer = step === 'taxpayer' && headRows.length === 0 && selectedTaxpayers.length === 0 && !searchQuery && !payerState.payerName && !payerState.payerPhone && !payerState.payerEmail && !payerState.nbrNoticeRef && !payerState.guestPayerTin;
+    const isEmptyTaxpayer = step === 'taxpayer' && headRows.length === 0 && selectedTaxpayers.length === 0 && !searchQuery && !remarks && !payerState.payerName && !payerState.payerPhone && !payerState.payerEmail && !payerState.nbrNoticeRef && !payerState.guestPayerTin;
     if (step === 'success' || isEmptyTaxpayer) { clearGuestAllTaxRecovery(); return; }
     writeGuestAllTaxRecovery(activeScope, {
       step: step === 'entry' ? 'taxpayer' : step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, rows: headRows,
       payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail,
       nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer,
-      channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
+      remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
     });
-  }, [activeScope, channel.channelMode, channel.paymentChannel, headRows, isAuthenticated, payerState.confirmedGuestPayer, payerState.guestPayerTin, payerState.nbrNoticeRef, payerState.payerEmail, payerState.payerName, payerState.payerPhone, searchQuery, selectedTaxpayerTin, selectedTaxpayers, step]);
+  }, [activeScope, channel.channelMode, channel.paymentChannel, headRows, isAuthenticated, payerState.confirmedGuestPayer, payerState.guestPayerTin, payerState.nbrNoticeRef, payerState.payerEmail, payerState.payerName, payerState.payerPhone, remarks, searchQuery, selectedTaxpayerTin, selectedTaxpayers, step]);
 
   const headActions = useAllTaxHeadActions({ isBn, selectedTaxpayers, selectedTaxpayerTin, headRows, setHeadRows, setRowErrors, setFormBannerError, setExpandedGroups });
 
@@ -105,7 +107,7 @@ export function useAllTaxPaymentFlow() {
 
   const resetCoreFlow = () => {
     clearAllTaxRoundtripSnapshot(); channel.resetChannel(); payerState.resetPayerState();
-    setActiveDraftId(undefined); setHeadRows([]); setRowErrors({}); setFormBannerError(''); setSearchQuery('');
+    setActiveDraftId(undefined); setHeadRows([]); setRemarks(''); setRowErrors({}); setFormBannerError(''); setSearchQuery('');
     setSelectedTaxpayersState([]); setSelectedTaxpayerTin(''); setExpandedGroups(['tax_with_return']); setStep('taxpayer');
   };
 
@@ -115,13 +117,15 @@ export function useAllTaxPaymentFlow() {
     const draftTps = buildTaxpayersFromSeed(isAuthenticated, user.tin, user.name, { resolvedDraft: draft, beneficiaries });
     const nextRows = draftItemsToHeadRows(reconcileItemsWithTaxpayers(seed.items, draftTps).validItems, draftTps);
     setActiveDraftId(draft.id); setSelectedTaxpayersState(draftTps); setSelectedTaxpayerTin(draftTps[0]?.tin ?? '');
-    setHeadRows(nextRows); setExpandedGroups(nextRows.length > 0 ? Array.from(new Set(nextRows.map((r) => r.category))) : ['tax_with_return']);
+    setHeadRows(nextRows); setRemarks(draft.remarks ?? draft.items.find((i) => Boolean(i.remarks))?.remarks ?? '');
+    setExpandedGroups(nextRows.length > 0 ? Array.from(new Set(nextRows.map((r) => r.category))) : ['tax_with_return']);
     setRowErrors({}); setFormBannerError(seed.warning ? (isBn ? 'অকার্যকর খাত সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible draft lines were pruned.') : '');
     setStep(draftTps.length > 0 ? 'heads' : 'taxpayer');
   };
 
   const handleProceedToPreview = () => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
+    if (!remarksStatus.valid && remarksStatus.error) { setFormBannerError(remarksStatus.error); return; }
     const check = validateHeadRowsForProceed(headRows, isBn);
     setRowErrors(check.rowErrors);
     if (!check.valid) {
@@ -146,10 +150,11 @@ export function useAllTaxPaymentFlow() {
 
   const handleSaveDraft = () => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
+    if (!remarksStatus.valid && remarksStatus.error) { setFormBannerError(remarksStatus.error); return; }
     const cleanItems = stripDraftItemFlags(validItems);
     if (cleanItems.length === 0) { setFormBannerError(isBn ? 'খসড়া সংরক্ষণ করতে অন্তত একটি খাতে বৈধ পরিমাণ (ন্যূনতম ১০০ টাকা) লিখুন।' : 'Enter at least one checked tax head with valid amount (min ৳100) before saving a draft.'); return; }
     const parentCategory = deriveParentCategory(cleanItems);
-    saveDraft({ title: `${parentCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? '2026-2027'}`, category: parentCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, remarks: cleanItems.find((i) => i.remarks)?.remarks, items: cleanItems }, activeDraftId);
+    saveDraft({ title: `${parentCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? '2026-2027'}`, category: parentCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, remarks: remarks.length > 0 ? normalizeChallanRemarks(remarks) : undefined, items: cleanItems }, activeDraftId);
     clearAllTaxRoundtripSnapshot(); navigate('/drafts');
   };
 
@@ -164,7 +169,7 @@ export function useAllTaxPaymentFlow() {
       setPendingRemoveTaxpayer(null);
     },
     cancelRemoveTaxpayer: () => setPendingRemoveTaxpayer(null),
-    searchQuery, setSearchQuery, headRows, expandedGroups, rowErrors, formBannerError, setFormBannerError,
+    searchQuery, setSearchQuery, headRows, remarks, setRemarks, remarksStatus, expandedGroups, rowErrors, formBannerError, setFormBannerError,
     ...payerState, validItems, groupedBreakdown, totalAmount, hasValidatedTotal: Boolean(channel.completedTx || hasValidatedTotal), payerAndRecipients,
     startNewPayment: resetCoreFlow, resumeOwnedDraft,
     handleProceedToHeads: () => { if (selectedTaxpayers.length === 0) return; if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin); setFormBannerError(''); setStep('heads'); },
@@ -182,7 +187,7 @@ export function useAllTaxPaymentFlow() {
         ownerScope: activeScope, activeDraftId, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups,
         payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail,
         nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer,
-        channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
+        remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
       });
       navigate('/beneficiaries', { state: { fromAllTax: true } });
     },

@@ -182,6 +182,13 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         </table>
       </section>
 
+      {Boolean(cert.remarks) && (
+        <section className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div className="font-semibold text-slate-800">{isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}</div>
+          <p data-testid="certificate-payment-remarks" className="whitespace-pre-wrap break-words text-slate-700 m-0">{cert.remarks}</p>
+        </section>
+      )}
+
       <footer data-testid="certificate-lifecycle-note" className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700">
         {isBn ? cert.lifecycleNoteBn : cert.lifecycleNoteEn}
       </footer>

@@ -140,6 +140,12 @@ export const DraftsView: React.FC = () => {
                   <strong>৳ {item.amount.toLocaleString()}</strong>
                 </div>
               ))}
+              {Boolean(linkedDraft.remarks) && (
+                <div className="pt-1 border-t border-slate-200 dark:border-slate-700 font-sans">
+                  <strong>{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</strong>
+                  <p data-testid="draft-detail-remarks" className="whitespace-pre-wrap break-words m-0 mt-0.5">{linkedDraft.remarks}</p>
+                </div>
+              )}
               {linkedDraft.travelDraft && (
                 <div className="pt-1 border-t border-slate-200 dark:border-slate-700">
                   {linkedDraft.travelDraft.travelMode} · {linkedDraft.travelDraft.departurePort || '—'} → {linkedDraft.travelDraft.destination || '—'} ({linkedDraft.travelDraft.passengers.length} {isBn ? 'জন' : 'passenger(s)'})

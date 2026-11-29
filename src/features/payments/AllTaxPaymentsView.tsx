@@ -58,7 +58,7 @@ const AllTaxFlowContent: React.FC = () => {
               ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
               : (isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result');
 
-  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
+  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
   const canBack = flow.step !== 'success' && (flow.step !== 'entry' && (flow.isAuthenticated || flow.step !== 'taxpayer'));
 
   return (
@@ -93,7 +93,7 @@ const AllTaxFlowContent: React.FC = () => {
         }
       >
         {flow.formBannerError && flow.step !== 'heads' && (
-          <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">
+          <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300">
             {flow.formBannerError}
           </div>
         )}
@@ -112,12 +112,13 @@ const AllTaxFlowContent: React.FC = () => {
           <AllTaxHeadsStep
             isAuthenticated={flow.isAuthenticated} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
             frequentHeads={flow.frequentHeads} searchQuery={flow.searchQuery} expandedGroups={flow.expandedGroups}
-            headRows={flow.headRows} rowErrors={flow.rowErrors} formBannerError={flow.formBannerError}
-            totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal} focusHeadRequest={flow.focusHeadRequest}
-            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeSearchQuery={flow.setSearchQuery}
-            onToggleGroup={flow.handleToggleGroup} onToggleHead={flow.handleToggleHead} onActivateFrequentHead={flow.handleActivateFrequentHead}
-            onAddAyForHead={flow.handleAddAyForHead} onRemoveRow={flow.handleRemoveRow} onUpdateRowAy={flow.handleUpdateRowAy}
-            onToggleRowAyConfirmed={flow.handleToggleRowAyConfirmed} onUpdateRowAmount={flow.handleUpdateRowAmount} onUpdateRowRemarks={flow.handleUpdateRowRemarks}
+            headRows={flow.headRows} remarks={flow.remarks} remarksStatus={flow.remarksStatus} rowErrors={flow.rowErrors}
+            formBannerError={flow.formBannerError} totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal} focusHeadRequest={flow.focusHeadRequest}
+            onChangeSelectedTaxpayerTin={flow.setSelectedTaxpayerTin} onChangeSearchQuery={flow.setSearchQuery} onChangeRemarks={flow.setRemarks}
+            onToggleGroup={flow.handleToggleGroup} onToggleHead={flow.handleToggleHead} onSelectAllHeads={flow.handleSelectAllHeads}
+            onSelectAllMatchingHeads={flow.handleSelectAllMatchingHeads} onClearTaxpayerHeads={flow.handleClearTaxpayerHeads}
+            onActivateFrequentHead={flow.handleActivateFrequentHead} onAddAyForHead={flow.handleAddAyForHead} onRemoveRow={flow.handleRemoveRow}
+            onUpdateRowAy={flow.handleUpdateRowAy} onToggleRowAyConfirmed={flow.handleToggleRowAyConfirmed} onUpdateRowAmount={flow.handleUpdateRowAmount}
             onFocusFirstError={flow.focusFirstErrorRow}
             onBackToTaxpayers={() => flow.setStep('taxpayer')} onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
           />
@@ -127,7 +128,7 @@ const AllTaxFlowContent: React.FC = () => {
             isAuthenticated={flow.isAuthenticated} hasConfirmedAccountMobile={flow.hasConfirmedAccountMobile}
             userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
             payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail}
-            nbrNoticeRef={flow.nbrNoticeRef} guestPayerTin={flow.guestPayerTin} confirmedGuestPayer={flow.confirmedGuestPayer}
+            nbrNoticeRef={flow.nbrNoticeRef} remarks={flow.remarks} guestPayerTin={flow.guestPayerTin} confirmedGuestPayer={flow.confirmedGuestPayer}
             isFacilitation={flow.automaticScope === 'facilitation'} payerContactErrors={flow.payerContactErrors}
             groupedBreakdown={flow.groupedBreakdown} totalAmount={flow.totalAmount}
             onChangePayerName={flow.setPayerName} onChangePayerPhone={flow.setPayerPhone} onChangePayerEmail={flow.setPayerEmail}
@@ -168,8 +169,8 @@ const AllTaxFlowContent: React.FC = () => {
         confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
       />
 
-      <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-      <PaymentCertificateDialog open={certOpen} onClose={() => setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <PaymentCertificateDialog disablePortal open={certOpen} onClose={() => setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
     </div>
   );
 };

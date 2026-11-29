@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -36,6 +36,7 @@ export interface AppDialogProps {
   dividers?: boolean;
   responsiveBottomSheet?: boolean;
   headerActions?: React.ReactNode;
+  focusStepKey?: string;
   id?: string;
 }
 
@@ -63,6 +64,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   dividers = false,
   responsiveBottomSheet = false,
   headerActions,
+  focusStepKey,
   id,
 }) => {
   const generatedId = useId();
@@ -77,6 +79,20 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       disableBackdropClick,
       disableEscapeKeyDown,
     });
+
+  const prevStepKeyRef = useRef<string | undefined>(focusStepKey);
+  useEffect(() => {
+    if (!open || !focusStepKey || prevStepKeyRef.current === focusStepKey) {
+      prevStepKeyRef.current = focusStepKey;
+      return;
+    }
+    prevStepKeyRef.current = focusStepKey;
+    const raf = window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) containerRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [open, focusStepKey, containerRef]);
 
   if (useSheet) {
     return (
@@ -123,9 +139,9 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       {title && (
         <DialogTitle
           id={titleId}
-          className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800"
+          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800"
         >
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-[220px] flex-1">
             {onBack && (
               <AppIconButton size="small" aria-label={backLabel} onClick={onBack}>
                 <ArrowLeft size={18} />
@@ -136,12 +152,12 @@ export const AppDialog: React.FC<AppDialogProps> = ({
                 {title}
               </div>
               {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>
           {(headerActions || showClose) && (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1 shrink-0 ml-auto">
               {headerActions}
               {showClose && (
                 <AppIconButton

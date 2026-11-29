@@ -11,8 +11,8 @@ export interface Stage3PreviewErrors {
   guestPayerTin?: string;
 }
 
-export function requiresNbrNoticeReference(items: readonly Pick<PaymentLineItem, 'category'>[]): boolean {
-  return items.some((item) => item.category === 'assessed_demand');
+export function requiresNbrNoticeReference(_items?: readonly Pick<PaymentLineItem, 'category'>[]): boolean {
+  return false;
 }
 
 export function isWithholdingOnlyBatch(items: readonly Pick<PaymentLineItem, 'category'>[]): boolean {
@@ -56,7 +56,6 @@ export function validateStage3PayerDetails(params: {
   const cleanEmail = showEmail ? payerEmail.trim() : '';
   const cleanNotice = showNotice ? nbrNoticeRef.trim() : '';
   const cleanGuestTin = guestPayerTin.trim();
-  const requireNotice = showNotice && requiresNbrNoticeReference(items);
 
   if (!hasConfirmedAccountMobile) {
     if (!cleanPhone) {
@@ -82,11 +81,7 @@ export function validateStage3PayerDetails(params: {
       : 'Enter a valid email address or leave it blank.';
   }
 
-  if (requireNotice && !cleanNotice) {
-    errors.nbrNoticeRef = isBn
-      ? 'দাবি অনুযায়ী করের জন্য NBR নোটিশ বা পেমেন্ট রেফারেন্স আবশ্যক।'
-      : 'NBR notice or payment reference is required for assessed demand payments.';
-  } else if (showNotice && cleanNotice && !NBR_NOTICE_REGEX.test(cleanNotice)) {
+  if (showNotice && cleanNotice && !NBR_NOTICE_REGEX.test(cleanNotice)) {
     errors.nbrNoticeRef = isBn
       ? 'বৈধ রেফারেন্স লিখুন (৪–৮০ অক্ষর, যেমন PN-2026-000392)।'
       : 'Enter a valid reference (4–80 chars, e.g., PN-2026-000392).';

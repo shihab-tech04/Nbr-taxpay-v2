@@ -1,6 +1,8 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
+import { applyBatchHeadSelection, clearTaxpayerHeadSelections } from './allTaxBatchSelection';
+import { filterTaxHeadGroups, getAllEligibleTaxHeads } from './allTaxCatalogue';
 import {
   ASSESSMENT_YEAR_OPTIONS,
   CURRENT_ASSESSMENT_YEAR,
@@ -42,15 +44,11 @@ export function useAllTaxHeadActions({
   const clearRowErr = (rowId: string, field?: 'amountError' | 'ayError') => {
     setRowErrors((prev) => {
       if (!prev[rowId]) return prev;
-      if (!field) {
-        const next = { ...prev };
-        delete next[rowId];
-        return next;
-      }
-      const nextEntry = { ...prev[rowId], [field]: undefined };
       const next = { ...prev };
-      if (!nextEntry.amountError && !nextEntry.ayError) delete next[rowId];
-      else next[rowId] = nextEntry;
+      if (!field) { delete next[rowId]; return next; }
+      const entry = { ...next[rowId], [field]: undefined };
+      if (!entry.amountError && !entry.ayError) delete next[rowId];
+      else next[rowId] = entry;
       return next;
     });
   };
@@ -74,28 +72,21 @@ export function useAllTaxHeadActions({
     const hasNonReturn = tpRows.some((r) => r.category !== 'tax_with_return');
 
     if ((hasReturn && head.category !== 'tax_with_return') || (hasNonReturn && head.category === 'tax_with_return')) {
-      setFormBannerError(
-        isBn
-          ? 'একই করদাতার জন্য রিটার্নসহ কর ও অন্যান্য খাত একসাথে যোগ করা যাবে না (ভিন্ন করদাতার জন্য অনুমোদিত)।'
-          : 'Cannot mix Tax with Return and non-Return heads for the same taxpayer (allowed across different taxpayers).'
-      );
+      setFormBannerError(isBn
+        ? 'একই করদাতার জন্য রিটার্নসহ কর ও অন্যান্য খাত একসাথে যোগ করা যাবে না (ভিন্ন করদাতার জন্য অনুমোদিত)।'
+        : 'Cannot mix Tax with Return and non-Return heads for the same taxpayer (allowed across different taxpayers).');
       return;
     }
     if (head.category === 'tax_with_return' && hasReturn) {
-      setFormBannerError(
-        isBn
-          ? 'একই করদাতার রিটার্নসহ করের জন্য কেবল ১টি খাত ও ১টি কর বর্ষ অনুমোদিত।'
-          : 'Tax with Return permits only one head and one Assessment Year per taxpayer.'
-      );
+      setFormBannerError(isBn
+        ? 'একই করদাতার রিটার্নসহ করের জন্য কেবল ১টি খাত ও ১টি কর বর্ষ অনুমোদিত।'
+        : 'Tax with Return permits only one head and one Assessment Year per taxpayer.');
       return;
     }
-
     if (!fitsCombinedAllocationCapacity(headRows.length + 1)) {
-      setFormBannerError(
-        isBn
-          ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
-          : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`
-      );
+      setFormBannerError(isBn
+        ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
+        : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`);
       return;
     }
     const row = createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head });
@@ -119,11 +110,9 @@ export function useAllTaxHeadActions({
       return;
     }
     if (!fitsCombinedAllocationCapacity(headRows.length + 1)) {
-      setFormBannerError(
-        isBn
-          ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
-          : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`
-      );
+      setFormBannerError(isBn
+        ? `এই পেমেন্টে সর্বোচ্চ ${MAX_COMBINED_ALLOCATIONS}টি করদাতা/খাত/করবর্ষ বণ্টন রাখা যাবে।`
+        : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`);
       return;
     }
     setFormBannerError('');
@@ -165,25 +154,37 @@ export function useAllTaxHeadActions({
     setHeadRows((prev) => prev.map((r) => (r.rowId === rowId ? { ...r, amountInput } : r)));
   };
 
-  const handleUpdateRowRemarks = (rowId: string, remarks: string) => {
-    setHeadRows((prev) => prev.map((r) => (r.rowId === rowId ? { ...r, remarks } : r)));
+  const handleBatchHeads = (candidateHeads: readonly TaxHeadItem[]) => {
+    if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer) return;
+    const res = applyBatchHeadSelection({ headRows, taxpayer: activeTaxpayer, candidateHeads, isBn });
+    if (res.addedCount > 0) {
+      setHeadRows(res.nextRows);
+      const cats = Array.from(new Set(res.nextRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin).map((r) => r.category)));
+      setExpandedGroups((prev) => Array.from(new Set([...prev, ...cats])));
+    }
+    setFormBannerError(res.bannerMessage);
+  };
+
+  const handleSelectAllHeads = () => handleBatchHeads(getAllEligibleTaxHeads());
+  const handleSelectAllMatchingHeads = (query: string) => {
+    const matched = filterTaxHeadGroups(query).flatMap((g) => g.heads);
+    handleBatchHeads(matched);
+  };
+  const handleClearTaxpayerHeads = () => {
+    if (!activeTaxpayer) return;
+    const { nextRows, removedIds } = clearTaxpayerHeadSelections(headRows, activeTaxpayer.tin);
+    setHeadRows(nextRows);
+    setRowErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !removedIds.has(id))));
+    setExpandedGroups(Array.from(new Set<TaxHeadCategory>(['tax_with_return', ...nextRows.map((r) => r.category)])));
+    setFormBannerError('');
   };
 
   return {
     focusHeadRequest,
-    triggerFocusHead: (headId: string) => {
-      focusSeqRef.current += 1;
-      setFocusHeadRequest({ headId, requestId: focusSeqRef.current });
-    },
+    triggerFocusHead: (headId: string) => { focusSeqRef.current += 1; setFocusHeadRequest({ headId, requestId: focusSeqRef.current }); },
     clearFocusHeadRequest: () => setFocusHeadRequest(null),
-    handleToggleGroup,
-    handleToggleHead,
-    handleActivateFrequentHead,
-    handleAddAyForHead,
-    handleRemoveRow,
-    handleUpdateRowAy,
-    handleToggleRowAyConfirmed,
-    handleUpdateRowAmount,
-    handleUpdateRowRemarks,
+    handleToggleGroup, handleToggleHead, handleActivateFrequentHead, handleAddAyForHead,
+    handleRemoveRow, handleUpdateRowAy, handleToggleRowAyConfirmed, handleUpdateRowAmount,
+    handleSelectAllHeads, handleSelectAllMatchingHeads, handleClearTaxpayerHeads,
   };
 }

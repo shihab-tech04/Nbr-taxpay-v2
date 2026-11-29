@@ -51,7 +51,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
     : null;
 
   return (
-    <div data-testid="alltax-guest-payer-tin-box" className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+    <div data-testid="alltax-guest-payer-tin-box" className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5 [&_.MuiFormHelperText-root]:text-sm">
       <AppTinLookupField
         id="alltax-guest-payer-tin"
         label={isBn ? 'পরিশোধকারীর নিজের টিআইএন (ঐচ্ছিক)' : 'Payer TIN (optional)'}
@@ -87,14 +87,14 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
         <div
           data-testid="alltax-guest-payer-confirmed"
           role="status"
-          className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-sm"
         >
           <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-200">
-              <CheckCircle2 size={14} />
+            <div className="flex items-center gap-1.5 text-base font-semibold text-emerald-800 dark:text-emerald-200">
+              <CheckCircle2 size={15} />
               <span>{confirmedGuestPayer.name} ({maskTinForDisplay(confirmedGuestPayer.tin)})</span>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 m-0">
+            <p className="text-sm text-slate-600 dark:text-slate-300 m-0">
               {isBn
                 ? 'বর্তমান নমুনা টিআইএন তালিকায় মিলেছে। অ্যাকাউন্টের মালিকানা যাচাই করা হয়নি।'
                 : 'Matched sample TIN lookup. Account ownership is not verified.'}
@@ -104,9 +104,10 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
             data-testid="alltax-clear-guest-payer-btn"
             actionType="secondary"
             surface="ghost"
-            size="small"
-            startIcon={<X size={13} />}
+            size="medium"
+            startIcon={<X size={14} />}
             onClick={() => { onConfirmGuestPayer(null); onChangeGuestPayerTin(''); setLookupResult(null); setLookupError(''); }}
+            sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
           >
             {isBn ? 'মুছুন' : 'Clear'}
           </AppButton>

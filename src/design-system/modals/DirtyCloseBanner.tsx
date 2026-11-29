@@ -36,18 +36,19 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
       data-testid="modal-dirty-guard"
       className="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
-      <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-2.5 text-sm text-amber-900 dark:text-amber-200">
+        <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
         <span className="font-medium">{message ?? defaultMsg}</span>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
         {onSaveDraft && (
           <AppButton
             actionType="primary"
-            size="small"
+            size="medium"
             data-testid="dirty-guard-save-draft"
             previewRestricted
             onClick={onSaveDraft}
+            sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
           >
             {saveDraftLabel ?? (isBn ? 'খসড়া সংরক্ষণ' : 'Save Draft')}
           </AppButton>
@@ -55,17 +56,19 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
         <AppButton
           actionType="primary"
           intent="destructive"
-          size="small"
+          size="medium"
           data-testid="dirty-guard-discard"
           onClick={onConfirmDiscard}
+          sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
         >
           {discardLabel ?? (isBn ? 'বাতিল করে বন্ধ করুন' : 'Discard')}
         </AppButton>
         <AppButton
           actionType="secondary"
-          size="small"
+          size="medium"
           data-testid="dirty-guard-cancel"
           onClick={onCancelDiscard}
+          sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
         >
           {resolvedCancel}
         </AppButton>

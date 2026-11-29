@@ -24,13 +24,12 @@ interface AllTaxHeadGroupAccordionProps {
   onUpdateRowAy: (rowId: string, ay: string) => void;
   onToggleRowAyConfirmed: (rowId: string, checked: boolean) => void;
   onUpdateRowAmount: (rowId: string, val: string) => void;
-  onUpdateRowRemarks: (rowId: string, val: string) => void;
 }
 
 export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> = ({
   group, heads, expanded, activeTaxpayerTin, allRows, rowErrors, focusedHeadId,
   onToggleGroup, onToggleHead, onAddAyForHead, onRemoveRow,
-  onUpdateRowAy, onToggleRowAyConfirmed, onUpdateRowAmount, onUpdateRowRemarks,
+  onUpdateRowAy, onToggleRowAyConfirmed, onUpdateRowAmount,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -44,22 +43,22 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
         data-testid={`tax-group-toggle-${group.id}`}
         aria-expanded={expanded}
         onClick={() => onToggleGroup(group.id)}
-        sx={{ width: '100%', px: 2, py: 1.5, bgcolor: expanded ? 'action.selected' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
+        sx={{ width: '100%', minHeight: 48, px: 2, py: 1.5, bgcolor: expanded ? 'action.selected' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-mono font-bold text-teal-800 dark:text-teal-200">
+            <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-sm font-mono font-bold text-teal-800 dark:text-teal-200">
               {group.code}
             </span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white">{isBn ? group.titleBn : group.titleEn}</span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">({eligibleCount})</span>
+            <span className="text-base font-bold text-slate-900 dark:text-white">{isBn ? group.titleBn : group.titleEn}</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400">({eligibleCount})</span>
             {groupRows.length > 0 && (
-              <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                 {groupRows.length} {isBn ? 'টি নির্বাচিত' : 'checked'} · ৳ {groupSubtotal.toLocaleString()}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 m-0">{isBn ? group.descriptionBn : group.descriptionEn}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400 m-0">{isBn ? group.descriptionBn : group.descriptionEn}</p>
         </div>
         {expanded ? <ChevronUp size={18} className="shrink-0 text-slate-500" /> : <ChevronDown size={18} className="shrink-0 text-slate-500" />}
       </AppCardButton>
@@ -82,26 +81,27 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                 className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-teal-50/60 dark:bg-teal-950/30 ring-1 ring-inset ring-teal-500/40' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-0.5 min-w-0 flex-1">
+                  <div className="space-y-1 min-w-0 flex-1">
                     <AppCheckbox
+                      size="medium"
                       data-testid={`head-checkbox-${head.id}`}
                       checked={checked}
                       disabled={isBlocked}
                       onChange={(_, c) => onToggleHead(head, c)}
                       label={
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                        <span className="text-base font-semibold text-slate-900 dark:text-white">
                           <span className="font-mono text-teal-800 dark:text-teal-300">[{head.code}]</span> {isBn ? head.nameBn : head.nameEn}
                         </span>
                       }
                     />
                     {secondaryLabel && secondaryLabel !== (isBn ? head.nameBn : head.nameEn) && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-7 m-0">{secondaryLabel}</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 pl-8 m-0">{secondaryLabel}</p>
                     )}
                     {(isBn ? head.descriptionBn : head.descriptionEn) && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-7 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 pl-8 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
                     )}
                     {isBlocked && blockedNote && (
-                      <p data-testid={`head-blocked-note-${head.id}`} className="text-xs text-rose-700 dark:text-rose-400 pl-7 m-0 font-medium">
+                      <p data-testid={`head-blocked-note-${head.id}`} className="text-sm text-rose-700 dark:text-rose-400 pl-8 m-0 font-medium">
                         {blockedNote}
                       </p>
                     )}
@@ -111,9 +111,10 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                       data-testid={`add-ay-${head.id}`}
                       actionType="secondary"
                       surface="soft"
-                      size="small"
-                      startIcon={<Plus size={13} />}
+                      size="medium"
+                      startIcon={<Plus size={14} />}
                       onClick={() => onAddAyForHead(head)}
+                      sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
                     >
                       {isBn ? 'আরেকটি কর বর্ষ যোগ করুন' : 'Add Another AY'}
                     </AppButton>
@@ -121,7 +122,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                 </div>
 
                 {checked && (
-                  <div className="pl-2 sm:pl-7 space-y-3">
+                  <div className="pl-2 sm:pl-8 space-y-3">
                     {matchingRows.map((row, rowInHeadIdx) => (
                       <AllTaxHeadRowEditor
                         key={row.rowId}
@@ -134,7 +135,6 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                         onUpdateRowAy={onUpdateRowAy}
                         onToggleRowAyConfirmed={onToggleRowAyConfirmed}
                         onUpdateRowAmount={onUpdateRowAmount}
-                        onUpdateRowRemarks={onUpdateRowRemarks}
                       />
                     ))}
                   </div>

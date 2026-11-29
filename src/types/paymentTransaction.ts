@@ -73,4 +73,5 @@ export interface PaymentTransaction {
   receiptMobile?: string;
   receiptEmail?: string;
   nbrNoticeReference?: string;
+  remarks?: string;
 }
