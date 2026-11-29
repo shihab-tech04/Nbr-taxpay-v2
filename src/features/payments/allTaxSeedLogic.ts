@@ -1,6 +1,6 @@
 import type { PaymentDraft, PaymentLineItem, PaymentTransaction } from '../../types/tax';
 import { findEligibleAllTaxHead } from './allTaxCatalogue';
-import { ALLOWED_ASSESSMENT_YEARS, CURRENT_ASSESSMENT_YEAR, normalizeChallanRemarks, validateCombinedLineAddition, type AllTaxDraftItem } from './allTaxLogic';
+import { ALLOWED_ASSESSMENT_YEARS, CURRENT_ASSESSMENT_YEAR, validateCombinedLineAddition, type AllTaxDraftItem } from './allTaxLogic';
 import { sumAmountsInMinorUnits } from './amountInWords';
 
 export function reconcileItemsWithTaxpayers<T extends { taxpayerTin?: string }>(
@@ -65,7 +65,7 @@ export function validateResumedOrReusedSeed(input: {
       headNameBn: head.nameBn,
       taxpayerTin: tpTin,
       category: head.category,
-      remarks: normalizeChallanRemarks(raw.remarks ?? ''),
+      remarks: raw.remarks ?? '',
       requiresAyConfirmation: isClonedTx && raw.assessmentYear !== CURRENT_ASSESSMENT_YEAR ? true : undefined,
     };
     if (!validateCombinedLineAddition(validItems, candidate, tpTin).ok) {

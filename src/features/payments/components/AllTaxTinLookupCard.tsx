@@ -11,6 +11,7 @@ import {
 import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
 import type { SelectedTaxpayerEntry } from '../allTaxRowLogic';
+import { isV11GuestTin } from '../v11GuestInput';
 
 interface AllTaxTinLookupCardProps {
   isAuthenticated: boolean;
@@ -44,7 +45,11 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
     onErrorMsg('');
     const cleanTin = manualTin.trim();
     if (!validateTin(cleanTin).valid) { setLookupResult(null); setLookupError(t('invalidTinError')); return; }
-    const found = lookupTaxpayerDirectoryRecord(cleanTin, isAuthenticated ? beneficiaries : []);
+    const found =
+      lookupTaxpayerDirectoryRecord(cleanTin, isAuthenticated ? beneficiaries : []) ??
+      (isV11GuestTin(cleanTin)
+        ? { tin: cleanTin, name: isBn ? `নমুনা করদাতা (${cleanTin})` : `Sample Taxpayer (${cleanTin})`, classification: 'Individual' as const }
+        : null);
     if (!found) {
       setLookupResult(null);
       setLookupError(isBn ? 'এই ১২ ডিজিটের টিআইএন-এর জন্য কোনো করদাতার তথ্য পাওয়া যায়নি।' : 'Taxpayer record unavailable for this 12-digit TIN.');

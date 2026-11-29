@@ -8,7 +8,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState, type AllTaxRouteState, type AllTaxStep } from './allTaxFlowUtils';
-import { deriveAutomaticPaymentScope, deriveParentCategory, normalizeChallanRemarks, rankFrequentTaxHeads, validatePaymentRemarks } from './allTaxLogic';
+import { deriveAutomaticPaymentScope, deriveParentCategory, rankFrequentTaxHeads, validatePaymentRemarks } from './allTaxLogic';
 import { shouldShowPreviewEmailField, shouldShowPreviewNoticeField, validateStage3PayerDetails } from './allTaxPreviewValidation';
 import { draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed, type PendingTaxpayerRemoval } from './allTaxRowValidation';
@@ -86,7 +86,7 @@ export function useAllTaxPaymentFlow() {
     });
   }, [activeScope, channel.channelMode, channel.paymentChannel, headRows, isAuthenticated, payerState.confirmedGuestPayer, payerState.guestPayerTin, payerState.nbrNoticeRef, payerState.payerEmail, payerState.payerName, payerState.payerPhone, remarks, searchQuery, selectedTaxpayerTin, selectedTaxpayers, step]);
 
-  const headActions = useAllTaxHeadActions({ isBn, selectedTaxpayers, selectedTaxpayerTin, headRows, setHeadRows, setRowErrors, setFormBannerError, setExpandedGroups });
+  const headActions = useAllTaxHeadActions({ isBn, isAuthenticated, userTin: user.tin, preserveSourceAmounts: init.isPayAgain, selectedTaxpayers, selectedTaxpayerTin, headRows, setHeadRows, setRowErrors, setFormBannerError, setExpandedGroups });
 
   const applyTaxpayerUpdate = (nextTaxpayers: SelectedTaxpayerEntry[]) => {
     setSelectedTaxpayersState(nextTaxpayers);
@@ -142,7 +142,7 @@ export function useAllTaxPaymentFlow() {
       isAuthenticated, hasConfirmedAccountMobile: payerState.hasConfirmedAccountMobile, payerName: payerState.payerName,
       payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef,
       guestPayerTin: payerState.guestPayerTin, hasConfirmedGuestPayer: Boolean(payerState.confirmedGuestPayer),
-      isFacilitation: automaticScope === 'facilitation', items: validItems, isBn,
+      isFacilitation: automaticScope === 'facilitation', taxpayerTins: selectedTaxpayers.map((tp) => tp.tin), items: validItems, isBn,
     });
     if (Object.values(errs).some(Boolean)) { payerState.setPayerContactErrors(errs); return; }
     payerState.setPayerContactErrors({}); channel.resetChannelFeedback(); setStep('channel');
@@ -154,7 +154,7 @@ export function useAllTaxPaymentFlow() {
     const cleanItems = stripDraftItemFlags(validItems);
     if (cleanItems.length === 0) { setFormBannerError(isBn ? 'খসড়া সংরক্ষণ করতে অন্তত একটি খাতে বৈধ পরিমাণ (ন্যূনতম ১০০ টাকা) লিখুন।' : 'Enter at least one checked tax head with valid amount (min ৳100) before saving a draft.'); return; }
     const parentCategory = deriveParentCategory(cleanItems);
-    saveDraft({ title: `${parentCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? '2026-2027'}`, category: parentCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, remarks: remarks.length > 0 ? normalizeChallanRemarks(remarks) : undefined, items: cleanItems }, activeDraftId);
+    saveDraft({ title: `${parentCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? '2026-2027'}`, category: parentCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, remarks: remarks.length > 0 ? remarks : undefined, items: cleanItems }, activeDraftId);
     clearAllTaxRoundtripSnapshot(); navigate('/drafts');
   };
 

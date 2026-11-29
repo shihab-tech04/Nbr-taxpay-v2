@@ -30,6 +30,7 @@ export interface AllTaxHeadRow {
   requiresAyConfirmation?: boolean;
   amountInput: string;
   remarks: string;
+  preserveAmount?: boolean;
 }
 
 export interface HeadRowError {
@@ -64,6 +65,7 @@ export function createHeadRow(params: {
   remarks?: string;
   ayConfirmed?: boolean;
   requiresAyConfirmation?: boolean;
+  preserveAmount?: boolean;
 }): AllTaxHeadRow {
   rowCounter += 1;
   const ay = params.assessmentYear ?? CURRENT_ASSESSMENT_YEAR;
@@ -81,12 +83,14 @@ export function createHeadRow(params: {
     requiresAyConfirmation: params.requiresAyConfirmation,
     amountInput: params.amountInput ?? '',
     remarks: params.remarks ?? '',
+    preserveAmount: params.preserveAmount,
   };
 }
 
 export function draftItemsToHeadRows(
   items: readonly AllTaxDraftItem[],
-  taxpayers: readonly SelectedTaxpayerEntry[]
+  taxpayers: readonly SelectedTaxpayerEntry[],
+  options?: { preserveAmounts?: boolean }
 ): AllTaxHeadRow[] {
   const nameMap = new Map(taxpayers.map((tp) => [tp.tin, tp.name]));
   const rows: AllTaxHeadRow[] = [];
@@ -104,6 +108,7 @@ export function draftItemsToHeadRows(
         remarks: item.remarks ?? '',
         ayConfirmed: !item.requiresAyConfirmation,
         requiresAyConfirmation: item.requiresAyConfirmation,
+        preserveAmount: options?.preserveAmounts || undefined,
       })
     );
   }

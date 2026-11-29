@@ -7,12 +7,15 @@ import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import type { AllTaxCategorySpec } from '../allTaxCatalogue';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '../allTaxRowLogic';
 import { sumAmountsInMinorUnits } from '../amountInWords';
+import { resolveSuggestionUserId } from '../paymentAmountSuggestions';
 import { AllTaxHeadRowEditor } from './AllTaxHeadRowEditor';
 
 interface AllTaxHeadGroupAccordionProps {
   group: AllTaxCategorySpec;
   heads: readonly TaxHeadItem[];
   expanded: boolean;
+  isAuthenticated?: boolean;
+  userTin?: string;
   activeTaxpayerTin: string;
   allRows: readonly AllTaxHeadRow[];
   rowErrors: Record<string, HeadRowError>;
@@ -27,23 +30,24 @@ interface AllTaxHeadGroupAccordionProps {
 }
 
 export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> = ({
-  group, heads, expanded, activeTaxpayerTin, allRows, rowErrors, focusedHeadId,
+  group, heads, expanded, isAuthenticated = false, userTin = '', activeTaxpayerTin, allRows, rowErrors, focusedHeadId,
   onToggleGroup, onToggleHead, onAddAyForHead, onRemoveRow,
   onUpdateRowAy, onToggleRowAyConfirmed, onUpdateRowAmount,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const suggestionUserId = resolveSuggestionUserId(isAuthenticated, userTin, activeTaxpayerTin);
   const groupRows = allRows.filter((r) => r.taxpayerTin === activeTaxpayerTin && r.category === group.id);
   const groupSubtotal = sumAmountsInMinorUnits(groupRows.map((r) => parseRowValidatedAmount(r) ?? 0));
   const eligibleCount = heads.filter((h) => !h.blocked).length;
 
   return (
-    <div data-testid={`tax-group-${group.id}`} className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
+    <div data-testid={`tax-group-${group.id}`} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
       <AppCardButton
         data-testid={`tax-group-toggle-${group.id}`}
         aria-expanded={expanded}
         onClick={() => onToggleGroup(group.id)}
-        sx={{ width: '100%', minHeight: 48, px: 2, py: 1.5, bgcolor: expanded ? 'action.selected' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
+        sx={{ width: '100%', minHeight: 48, px: 2, py: 1.5, borderRadius: expanded ? '11px 11px 0 0' : '11px', bgcolor: expanded ? 'action.selected' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -130,6 +134,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                         globalIdx={allRows.findIndex((r) => r.rowId === row.rowId)}
                         rowInHeadIdx={rowInHeadIdx}
                         canRemoveRow={matchingRows.length > 1}
+                        suggestionUserId={suggestionUserId}
                         errs={rowErrors[row.rowId] ?? {}}
                         onRemoveRow={onRemoveRow}
                         onUpdateRowAy={onUpdateRowAy}

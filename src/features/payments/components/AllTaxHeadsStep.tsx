@@ -16,6 +16,7 @@ import { AllTaxRemarksCard } from './AllTaxRemarksCard';
 
 interface AllTaxHeadsStepProps {
   isAuthenticated: boolean;
+  userTin?: string;
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   selectedTaxpayerTin: string;
   frequentHeads: readonly TaxHeadItem[];
@@ -150,6 +151,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
           {filteredGroups.map(({ group, heads }) => (
             <AllTaxHeadGroupAccordion
               key={group.id} group={group} heads={heads} expanded={hasSearch || props.expandedGroups.includes(group.id)}
+              isAuthenticated={props.isAuthenticated} userTin={props.userTin ?? ''}
               activeTaxpayerTin={activeTp?.tin ?? ''} allRows={props.headRows} rowErrors={props.rowErrors}
               focusedHeadId={props.focusHeadRequest?.headId} onToggleGroup={props.onToggleGroup} onToggleHead={props.onToggleHead}
               onAddAyForHead={props.onAddAyForHead} onRemoveRow={props.onRemoveRow} onUpdateRowAy={props.onUpdateRowAy}

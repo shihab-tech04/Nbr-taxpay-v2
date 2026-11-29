@@ -110,7 +110,7 @@ const AllTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'heads' && (
           <AllTaxHeadsStep
-            isAuthenticated={flow.isAuthenticated} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
+            isAuthenticated={flow.isAuthenticated} userTin={flow.user.tin} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
             frequentHeads={flow.frequentHeads} searchQuery={flow.searchQuery} expandedGroups={flow.expandedGroups}
             headRows={flow.headRows} remarks={flow.remarks} remarksStatus={flow.remarksStatus} rowErrors={flow.rowErrors}
             formBannerError={flow.formBannerError} totalAmount={flow.totalAmount} hasValidatedTotal={flow.hasValidatedTotal} focusHeadRequest={flow.focusHeadRequest}

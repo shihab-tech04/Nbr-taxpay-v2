@@ -480,9 +480,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('alltax-clear-selection-btn').click();
     await page.getByTestId('alltax-head-search').fill('');
 
-    // Check [74] Tax with return (head 125) for Taxpayer A + single parent remarks with exact whitespace & Bengali multiline content
+    // Check [74] Tax with return (head 125) for Taxpayer A + verify walk-in guests never receive suggested chips/info + single parent remarks with exact whitespace & Bengali multiline content
     await page.getByTestId('head-checkbox-125').click();
-    await page.getByTestId('suggested-amount-125-5000').click();
+    assert.equal(await page.locator('[data-testid^="suggested-amount-"]').count(), 0);
+    assert.equal(await page.getByTestId('payment-amount-suggestion-info').count(), 0);
+    assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '');
+    await page.getByTestId('head-amount-input-125').fill('5000');
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
     await page.getByTestId('alltax-parent-remarks-input').fill('  Line 1 note  \nবাংলা চালান মন্তব্য  ');
     await page.getByTestId('alltax-toggle-calculations').click();
@@ -572,7 +575,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('dirty-guard-discard').click();
     await page.waitForURL('**/');
 
-    // Re-run guest receipt claim setup navigation check
+    // Walk-in V11 guest TIN (123456789012) & notice taxpayer/category match vs mismatch, then guest receipt claim setup
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-tin-input').fill('123456789012');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('tax-group-toggle-assessed_demand').click();
+    await page.getByTestId('head-checkbox-145').click();
+    await page.getByTestId('head-amount-input-145').fill('80000');
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
+    await page.getByTestId('alltax-nbr-notice-input').fill('PN-2026-000392');
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByText('Check the taxpayer TIN and payment reference.').first().waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-nbr-notice-input').fill('DN-2026-001187');
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByTestId('all-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('dirty-guard-discard').click();
+    await page.waitForURL('**/');
+
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('alltax-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search TIN/i }).click();
@@ -794,9 +819,27 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
       await page.getByTestId('tax-group-toggle-advance_tax').click();
     }
     await page.getByTestId('head-checkbox-121').click();
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '4500');
+    const sugInfo = page.getByTestId('payment-amount-suggestion-info');
+    await sugInfo.waitFor({ state: 'visible' });
+    await sugInfo.getByRole('button', { name: 'Why was this amount filled automatically?' }).click();
+    await sugInfo.getByRole('note').waitFor({ state: 'visible' });
+    assert.match(await sugInfo.getByRole('note').innerText(), /U1-AMT-02/);
+    await page.getByTestId('head-row-config-121').getByRole('combobox', { name: /Assessment Year/i }).click();
+    await page.getByRole('option', { name: '2024-2025' }).click();
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '3200');
+    await page.getByTestId('head-row-config-121').getByRole('combobox', { name: /Assessment Year/i }).click();
+    await page.getByRole('option', { name: '2025-2026' }).click();
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '');
+    await page.getByTestId('head-row-config-121').getByRole('combobox', { name: /Assessment Year/i }).click();
+    await page.getByRole('option', { name: '2026-2027' }).click();
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '4500');
     await page.getByTestId('head-amount-input-121').fill('6000');
+    assert.equal(await page.getByTestId('payment-amount-suggestion-info').count(), 0);
     await page.getByTestId('taxpayer-tab-556677889900').click();
     await page.getByTestId('head-checkbox-121').click();
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '');
+    assert.equal(await page.getByTestId('payment-amount-suggestion-info').count(), 0);
     await page.getByTestId('head-amount-input-121').fill('4000');
 
     // Manage Beneficiary roundtrip preserves selected taxpayers & Stage 2 allocations

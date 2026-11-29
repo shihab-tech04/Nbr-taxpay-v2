@@ -1,7 +1,6 @@
 import { validateBangladeshPhone } from '../../design-system/forms';
 import type { PaymentLineItem } from '../../types/tax';
-
-const NBR_NOTICE_REGEX = /^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$/;
+import { findV11GuestNotice } from './v11GuestInput';
 
 export interface Stage3PreviewErrors {
   payerName?: string;
@@ -42,12 +41,13 @@ export function validateStage3PayerDetails(params: {
   guestPayerTin: string;
   hasConfirmedGuestPayer: boolean;
   isFacilitation: boolean;
-  items: readonly Pick<PaymentLineItem, 'category'>[];
+  taxpayerTins?: readonly string[];
+  items: readonly Pick<PaymentLineItem, 'category' | 'taxpayerTin'>[];
   isBn: boolean;
 }): Stage3PreviewErrors {
   const {
     isAuthenticated, hasConfirmedAccountMobile, payerName, payerPhone, payerEmail,
-    nbrNoticeRef, guestPayerTin, hasConfirmedGuestPayer, isFacilitation, items, isBn,
+    nbrNoticeRef, guestPayerTin, hasConfirmedGuestPayer, isFacilitation, taxpayerTins = [], items, isBn,
   } = params;
   const errors: Stage3PreviewErrors = {};
   const cleanPhone = payerPhone.trim();
@@ -81,10 +81,24 @@ export function validateStage3PayerDetails(params: {
       : 'Enter a valid email address or leave it blank.';
   }
 
-  if (showNotice && cleanNotice && !NBR_NOTICE_REGEX.test(cleanNotice)) {
-    errors.nbrNoticeRef = isBn
-      ? 'বৈধ রেফারেন্স লিখুন (৪–৮০ অক্ষর, যেমন PN-2026-000392)।'
-      : 'Enter a valid reference (4–80 chars, e.g., PN-2026-000392).';
+  if (!isAuthenticated && showNotice && cleanNotice) {
+    const fallbackTins = taxpayerTins.map((tin) => tin.trim()).filter((tin) => /^\d{12}$/.test(tin));
+    const candidates = items.flatMap((item) => {
+      const itemTin = (item.taxpayerTin ?? '').trim();
+      if (/^\d{12}$/.test(itemTin)) return [{ tin: itemTin, category: item.category }];
+      return fallbackTins.map((tin) => ({ tin, category: item.category }));
+    });
+    if (candidates.length > 0) {
+      const matched = candidates.some(({ tin, category }) => {
+        const notice = findV11GuestNotice(tin, cleanNotice);
+        return Boolean(notice && notice.category === category);
+      });
+      if (!matched) {
+        errors.nbrNoticeRef = isBn
+          ? 'টিআইএন ও পেমেন্ট রেফারেন্স মিলিয়ে দেখুন।'
+          : 'Check the taxpayer TIN and payment reference.';
+      }
+    }
   }
 
   if (!isAuthenticated && cleanGuestTin && !hasConfirmedGuestPayer) {

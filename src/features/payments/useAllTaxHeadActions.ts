@@ -3,13 +3,9 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
 import { applyBatchHeadSelection, clearTaxpayerHeadSelections } from './allTaxBatchSelection';
 import { filterTaxHeadGroups, getAllEligibleTaxHeads } from './allTaxCatalogue';
-import {
-  ASSESSMENT_YEAR_OPTIONS,
-  CURRENT_ASSESSMENT_YEAR,
-  fitsCombinedAllocationCapacity,
-  MAX_COMBINED_ALLOCATIONS,
-} from './allTaxLogic';
+import { ASSESSMENT_YEAR_OPTIONS, CURRENT_ASSESSMENT_YEAR, fitsCombinedAllocationCapacity, MAX_COMBINED_ALLOCATIONS } from './allTaxLogic';
 import { createHeadRow, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
+import { resolveInitialSuggestionAmount, resolveUpdatedAyAmount } from './paymentAmountSuggestions';
 
 export interface FocusHeadRequest {
   headId: string;
@@ -17,10 +13,8 @@ export interface FocusHeadRequest {
 }
 
 interface UseAllTaxHeadActionsParams {
-  isBn: boolean;
-  selectedTaxpayers: SelectedTaxpayerEntry[];
-  selectedTaxpayerTin: string;
-  headRows: AllTaxHeadRow[];
+  isBn: boolean; isAuthenticated: boolean; userTin: string; preserveSourceAmounts: boolean;
+  selectedTaxpayers: SelectedTaxpayerEntry[]; selectedTaxpayerTin: string; headRows: AllTaxHeadRow[];
   setHeadRows: Dispatch<SetStateAction<AllTaxHeadRow[]>>;
   setRowErrors: Dispatch<SetStateAction<Record<string, HeadRowError>>>;
   setFormBannerError: Dispatch<SetStateAction<string>>;
@@ -28,18 +22,14 @@ interface UseAllTaxHeadActionsParams {
 }
 
 export function useAllTaxHeadActions({
-  isBn,
-  selectedTaxpayers,
-  selectedTaxpayerTin,
-  headRows,
-  setHeadRows,
-  setRowErrors,
-  setFormBannerError,
-  setExpandedGroups,
+  isBn, isAuthenticated, userTin, preserveSourceAmounts, selectedTaxpayers, selectedTaxpayerTin,
+  headRows, setHeadRows, setRowErrors, setFormBannerError, setExpandedGroups,
 }: UseAllTaxHeadActionsParams) {
   const activeTaxpayer = selectedTaxpayers.find((tp) => tp.tin === selectedTaxpayerTin) ?? selectedTaxpayers[0];
   const focusSeqRef = useRef(0);
   const [focusHeadRequest, setFocusHeadRequest] = useState<FocusHeadRequest | null>(null);
+  const suggestAmountFor = (taxpayerTin: string, head: Pick<TaxHeadItem, 'id' | 'category'>, ay: string) =>
+    resolveInitialSuggestionAmount({ isAuthenticated, userTin, taxpayerTin, category: head.category, assessmentYear: ay, headId: head.id, preserveSourceAmounts });
 
   const clearRowErr = (rowId: string, field?: 'amountError' | 'ayError') => {
     setRowErrors((prev) => {
@@ -89,7 +79,10 @@ export function useAllTaxHeadActions({
         : `This payment supports up to ${MAX_COMBINED_ALLOCATIONS} beneficiary/head/year allocations. Remove some selections before adding more.`);
       return;
     }
-    const row = createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head });
+    const row = createHeadRow({
+      taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head,
+      amountInput: suggestAmountFor(activeTaxpayer.tin, head, CURRENT_ASSESSMENT_YEAR),
+    });
     setHeadRows((prev) => [...prev, row]);
     setExpandedGroups((prev) => (prev.includes(head.category) ? prev : [...prev, head.category]));
   };
@@ -116,7 +109,10 @@ export function useAllTaxHeadActions({
       return;
     }
     setFormBannerError('');
-    setHeadRows((prev) => [...prev, createHeadRow({ taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head, assessmentYear: nextAy })]);
+    setHeadRows((prev) => [...prev, createHeadRow({
+      taxpayerTin: activeTaxpayer.tin, taxpayerName: activeTaxpayer.name, head, assessmentYear: nextAy,
+      amountInput: suggestAmountFor(activeTaxpayer.tin, head, nextAy),
+    })]);
   };
 
   const handleRemoveRow = (rowId: string) => {
@@ -128,15 +124,20 @@ export function useAllTaxHeadActions({
   const handleUpdateRowAy = (rowId: string, ay: string) => {
     const target = headRows.find((r) => r.rowId === rowId);
     if (!target) return;
-    const dup = headRows.some((r) => r.rowId !== rowId && r.taxpayerTin === target.taxpayerTin && r.headId === target.headId && r.assessmentYear === ay);
-    if (dup) {
+    if (headRows.some((r) => r.rowId !== rowId && r.taxpayerTin === target.taxpayerTin && r.headId === target.headId && r.assessmentYear === ay)) {
       setFormBannerError(isBn ? 'একই করদাতা, খাত ও কর বর্ষ ইতিমধ্যে যুক্ত আছে।' : 'This taxpayer, tax head, and Assessment Year is already added.');
       return;
     }
     setFormBannerError('');
     clearRowErr(rowId, 'ayError');
     setHeadRows((prev) =>
-      prev.map((r) => (r.rowId === rowId ? { ...r, assessmentYear: ay, ayConfirmed: ay === CURRENT_ASSESSMENT_YEAR, requiresAyConfirmation: false } : r))
+      prev.map((r) => (r.rowId !== rowId ? r : {
+        ...r, assessmentYear: ay, ayConfirmed: ay === CURRENT_ASSESSMENT_YEAR, requiresAyConfirmation: false,
+        amountInput: resolveUpdatedAyAmount({
+          isAuthenticated, userTin, taxpayerTin: r.taxpayerTin, headId: r.headId, category: r.category,
+          assessmentYear: ay, currentAmount: r.amountInput, preserveAmount: preserveSourceAmounts || r.preserveAmount,
+        }),
+      }))
     );
   };
 
@@ -156,7 +157,10 @@ export function useAllTaxHeadActions({
 
   const handleBatchHeads = (candidateHeads: readonly TaxHeadItem[]) => {
     if (!isRestrictedOperationAllowed('payment_submit') || !activeTaxpayer) return;
-    const res = applyBatchHeadSelection({ headRows, taxpayer: activeTaxpayer, candidateHeads, isBn });
+    const res = applyBatchHeadSelection({
+      headRows, taxpayer: activeTaxpayer, candidateHeads, isBn,
+      resolveInitialAmount: (head) => suggestAmountFor(activeTaxpayer.tin, head, CURRENT_ASSESSMENT_YEAR),
+    });
     if (res.addedCount > 0) {
       setHeadRows(res.nextRows);
       const cats = Array.from(new Set(res.nextRows.filter((r) => r.taxpayerTin === activeTaxpayer.tin).map((r) => r.category)));
@@ -167,8 +171,7 @@ export function useAllTaxHeadActions({
 
   const handleSelectAllHeads = () => handleBatchHeads(getAllEligibleTaxHeads());
   const handleSelectAllMatchingHeads = (query: string) => {
-    const matched = filterTaxHeadGroups(query).flatMap((g) => g.heads);
-    handleBatchHeads(matched);
+    handleBatchHeads(filterTaxHeadGroups(query).flatMap((g) => g.heads));
   };
   const handleClearTaxpayerHeads = () => {
     if (!activeTaxpayer) return;

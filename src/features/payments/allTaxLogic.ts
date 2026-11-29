@@ -97,9 +97,8 @@ export function validatePaymentRemarks(
   raw: string,
   isBn = false
 ): { valid: boolean; charCount: number; byteCount: number; error?: string } {
-  const normalized = normalizeChallanRemarks(raw);
-  const charCount = getUnicodeCharCount(normalized);
-  const byteCount = getUtf8ByteLength(normalized);
+  const charCount = getUnicodeCharCount(raw);
+  const byteCount = getUtf8ByteLength(raw);
   if (charCount > MAX_PAYMENT_REMARKS_CHARS) {
     return {
       valid: false,
@@ -121,10 +120,6 @@ export function validatePaymentRemarks(
     };
   }
   return { valid: true, charCount, byteCount };
-}
-
-export function normalizeChallanRemarks(raw: string): string {
-  return raw.replace(/\r\n/g, '\n');
 }
 
 export type CombinedRuleErrorReason = 'duplicate_line' | 'return_single_ay_per_taxpayer' | 'return_cannot_mix_same_taxpayer';
@@ -180,7 +175,7 @@ export function validateAndBuildTaxItem(input: {
       headId: head.id, headCode: head.code, headNameEn: head.nameEn, headNameBn: head.nameBn,
       assessmentYear: input.assessmentYear, amount: amountCheck.numericValue,
       taxpayerTin: cleanTin, taxpayerName: input.taxpayerName?.trim() || undefined,
-      category: head.category, remarks: normalizeChallanRemarks(input.remarks),
+      category: head.category, remarks: input.remarks,
     },
   };
 }

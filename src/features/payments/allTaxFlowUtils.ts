@@ -106,6 +106,7 @@ export function resolveInitialAllTaxState(params: {
       initialBanner: reconciled.removedTaxpayerCount > 0 ? (isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.') : '',
       initialStep: restoredStep,
       fromRoundtripSnapshot: true,
+      isPayAgain: false,
     };
   }
 
@@ -138,6 +139,7 @@ export function resolveInitialAllTaxState(params: {
       initialBanner: '',
       initialStep: safeStep,
       fromRoundtripSnapshot: false,
+      isPayAgain: false,
     };
   }
 
@@ -155,7 +157,8 @@ export function resolveInitialAllTaxState(params: {
   }
 
   const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
-  const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers);
+  const isPayAgain = Boolean(!resolvedDraft && resolvedTx);
+  const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers, { preserveAmounts: isPayAgain });
   const seedRemarks =
     resolvedDraft?.remarks ??
     resolvedTx?.remarks ??
@@ -181,5 +184,6 @@ export function resolveInitialAllTaxState(params: {
     initialBanner,
     initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
     fromRoundtripSnapshot: false,
+    isPayAgain,
   };
 }

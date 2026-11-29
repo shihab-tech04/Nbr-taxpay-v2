@@ -3,16 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppCurrencyField } from '../../../design-system/forms';
-import { SUGGESTED_TAX_AMOUNTS } from '../allTaxBatchSelection';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '../allTaxRowLogic';
 import { amountInTakaWords } from '../amountInWords';
+import { paymentAmountSuggestionFor } from '../paymentAmountSuggestions';
 import { AllTaxAssessmentYearField } from './AllTaxAssessmentYearField';
+import { SuggestedAmountInfo } from './SuggestedAmountInfo';
 
 interface AllTaxHeadRowEditorProps {
   row: AllTaxHeadRow;
   globalIdx: number;
   rowInHeadIdx: number;
   canRemoveRow: boolean;
+  suggestionUserId: 'user1' | null;
   errs: HeadRowError;
   onRemoveRow: (rowId: string) => void;
   onUpdateRowAy: (rowId: string, ay: string) => void;
@@ -25,6 +27,7 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
   globalIdx,
   rowInHeadIdx,
   canRemoveRow,
+  suggestionUserId,
   errs,
   onRemoveRow,
   onUpdateRowAy,
@@ -36,6 +39,13 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
   const validAmt = parseRowValidatedAmount(row);
   const words = validAmt !== null ? amountInTakaWords(validAmt, isBn ? 'bn' : 'en') : null;
   const amtTestId = rowInHeadIdx === 0 ? `head-amount-input-${row.headId}` : `head-amount-input-${row.headId}-${rowInHeadIdx}`;
+  const suggestedAmount = paymentAmountSuggestionFor(
+    suggestionUserId,
+    row.category,
+    row.assessmentYear,
+    row.headId
+  );
+  const showSuggestionInfo = Boolean(suggestedAmount && !row.preserveAmount && row.amountInput === suggestedAmount.amount);
 
   return (
     <div
@@ -87,44 +97,29 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
           onChangeAssessmentYear={(ay) => onUpdateRowAy(row.rowId, ay)}
           onChangeAyConfirmed={(c) => onToggleRowAyConfirmed(row.rowId, c)}
         />
-        <AppCurrencyField
-          label={t('amountBdt')}
-          value={row.amountInput}
-          minAmount={100}
-          decimalScale={2}
-          error={Boolean(errs.amountError)}
-          helperText={errs.amountError || (isBn ? 'ন্যূনতম ১০০ টাকা (দশমিক অনুমোদিত)।' : 'Minimum ৳100 (supports decimals).')}
-          onChange={(e) => onUpdateRowAmount(row.rowId, e.target.value)}
-          sx={{
-            '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
-            '& .MuiInputLabel-root': { fontSize: '0.875rem' },
-          }}
-          slotProps={{ htmlInput: { 'data-testid': amtTestId } }}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-          {isBn ? 'দ্রুত পরিমাণ:' : 'Suggested:'}
-        </span>
-        {SUGGESTED_TAX_AMOUNTS.map((amt) => {
-          const chipId = rowInHeadIdx === 0
-            ? `suggested-amount-${row.headId}-${amt}`
-            : `suggested-amount-${row.headId}-${rowInHeadIdx}-${amt}`;
-          return (
-            <AppButton
-              key={amt}
-              data-testid={chipId}
-              actionType="secondary"
-              surface={row.amountInput === String(amt) ? 'soft' : 'outlined'}
-              size="medium"
-              onClick={() => onUpdateRowAmount(row.rowId, String(amt))}
-              sx={{ minHeight: 34, px: 1.5, py: 0.25 }}
-            >
-              ৳ {amt.toLocaleString()}
-            </AppButton>
-          );
-        })}
+        <div className="flex items-start gap-1.5">
+          <div className="min-w-0 flex-1">
+            <AppCurrencyField
+              label={t('amountBdt')}
+              value={row.amountInput}
+              minAmount={100}
+              decimalScale={2}
+              error={Boolean(errs.amountError)}
+              helperText={errs.amountError || (isBn ? 'ন্যূনতম ১০০ টাকা (দশমিক অনুমোদিত)।' : 'Minimum ৳100 (supports decimals).')}
+              onChange={(e) => onUpdateRowAmount(row.rowId, e.target.value)}
+              sx={{
+                '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
+                '& .MuiInputLabel-root': { fontSize: '0.875rem' },
+              }}
+              slotProps={{ htmlInput: { 'data-testid': amtTestId } }}
+            />
+          </div>
+          {showSuggestionInfo && suggestedAmount && (
+            <div className="pt-2.5 shrink-0">
+              <SuggestedAmountInfo suggestion={suggestedAmount} isBn={isBn} controlId={amtTestId} />
+            </div>
+          )}
+        </div>
       </div>
 
       {words && (

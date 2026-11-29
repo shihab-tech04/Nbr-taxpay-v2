@@ -2,7 +2,6 @@ import {
   CURRENT_ASSESSMENT_YEAR,
   fitsCombinedAllocationCapacity,
   MAX_COMBINED_ALLOCATIONS,
-  normalizeChallanRemarks,
   validateAndBuildTaxItem,
   validateCombinedLineAddition,
   type AllTaxDraftItem,
@@ -94,7 +93,7 @@ export function validateHeadRowsForProceed(
       rowErrors[row.rowId] = { amountError: bannerError };
       continue;
     }
-    builtItems.push({ ...res.item, remarks: normalizeChallanRemarks(row.remarks) });
+    builtItems.push({ ...res.item, remarks: row.remarks });
   }
 
   const valid = Object.keys(rowErrors).length === 0 && builtItems.length === rows.length && !bannerError;

@@ -7,7 +7,7 @@ import { clearGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction } from '../../types/tax';
 import type { AllTaxStep } from './allTaxFlowUtils';
-import { deriveParentCategory, normalizeChallanRemarks } from './allTaxLogic';
+import { deriveParentCategory } from './allTaxLogic';
 import type { AllTaxHeadRow, HeadRowError } from './allTaxRowLogic';
 import { validateHeadRowsForProceed } from './allTaxRowValidation';
 import { calculateItemsTotal, stripDraftItemFlags } from './allTaxSeedLogic';
@@ -89,7 +89,7 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
         receiptMobile: receiptMobile.trim() || undefined,
         receiptEmail: receiptEmail.trim() || undefined,
         nbrNoticeReference: nbrNoticeRef.trim() || undefined,
-        remarks: remarks.length > 0 ? normalizeChallanRemarks(remarks) : undefined,
+        remarks: remarks.length > 0 ? remarks : undefined,
         category: parentCategory, items: cleanItems, totalAmount: nextTotal,
         paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
