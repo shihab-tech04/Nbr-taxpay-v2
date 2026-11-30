@@ -258,12 +258,24 @@ test('All 30 directory accounts use authoritative V1 fixture names/emails with b
     assert.doesNotMatch(rec.profile.name, /^Citizen Taxpayer \d+$/);
     assert.doesNotMatch(rec.profile.email, /@sohojkor\.gov\.bd$/i);
   }
-  assert.equal(lookupTinIdentity('user3')?.profile.name, 'Mrs. Fatema Begum');
-  assert.equal(lookupTinIdentity('user30')?.profile.name, 'Meghna Packaging Ltd.');
+  assert.equal(lookupTinIdentity('user3')?.profile.name, 'Rupali Textiles Ltd.');
+  assert.equal(lookupTinIdentity('user3')?.profile.circle, 'circle-3');
+  assert.equal(lookupTinIdentity('user3')?.profile.taxpayerType, 'Company');
+  assert.equal(lookupTinIdentity('user4')?.profile.name, 'Nusrat Jahan');
+  assert.equal(lookupTinIdentity('user30')?.profile.name, 'Taxpayer Account 30');
+  assert.equal(lookupTinIdentity('user30')?.profile.circle, 'circle-30');
+  assert.equal(lookupTinIdentity('user30')?.profile.taxpayerType, 'Company');
+
+  for (const rec of AUTHORIZED_DIRECTORY_RECORDS) {
+    assert.doesNotMatch(rec.profile.name, /Nadia/i);
+  }
 
   const bnOpts = getAllApprovedAccounts(true);
-  assert.ok(bnOpts.some((o) => o.label.includes('ফাতেমা বেগম')));
-  assert.ok(bnOpts.some((o) => o.keywords?.includes('992384102938')));
+  assert.ok(bnOpts.some((o) => o.label.includes('রূপালী টেক্সটাইলস লিমিটেড')));
+  assert.ok(bnOpts.some((o) => o.keywords?.includes('3333333333333')));
+  assert.ok(bnOpts.some((o) => o.keywords?.includes('WITHHOLDING_AGENT')));
+  assert.ok(bnOpts.some((o) => o.keywords?.includes('1111111111111')));
+  assert.ok(bnOpts.some((o) => o.keywords?.includes('2222222222222')));
 
   // 12- and 13-digit simulation identifier reconciliation
   assert.equal(isValidSimulationTin('882349102384', false), true);

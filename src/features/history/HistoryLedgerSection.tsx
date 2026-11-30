@@ -1,9 +1,13 @@
 import React, { useMemo, useState } from 'react';
+import { AppTablePagination } from '../../design-system/tables';
 import type { Language, PaymentTransaction } from '../../types/tax';
+import { FinancialLedgerTable } from './FinancialLedgerTable';
 import { downloadCsvFile } from './historyExport';
 import { buildLedgerCsv, filterLedgerEvents } from './historyLedgerProjection';
 import {
   buildPaymentLifecycleRecord,
+  isFinancialLedgerRowEligible,
+  type FinancialLedgerFilter,
   type LedgerEventCategory,
   type PaymentLifecycleRecord,
   type TaxAccountEvent,
@@ -18,9 +22,12 @@ interface HistoryLedgerSectionProps {
   language: Language;
   year?: string;
   onYearChange?: (year: string) => void;
+  financialPresentation?: boolean;
   financialBalanceVerified?: boolean;
   showRecordedScenarioBalance?: boolean;
   showExternalSources?: boolean;
+  simulationPresentation?: boolean;
+  simulationToggle?: React.ReactNode;
   onExportToast?: (message: string) => void;
   disableDialogPortal?: boolean;
 }
@@ -31,44 +38,79 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
   language,
   year,
   onYearChange,
+  financialPresentation = true,
   financialBalanceVerified = false,
   showRecordedScenarioBalance = false,
   showExternalSources = true,
+  simulationPresentation = false,
+  simulationToggle,
   onExportToast,
   disableDialogPortal = false,
 }) => {
   const bn = language === 'bn';
   const [selectedYear, setSelectedYear] = useState('all');
   const [category, setCategory] = useState<LedgerEventCategory>('all');
+  const [financialFilter, setFinancialFilter] = useState<FinancialLedgerFilter>('all');
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all');
+  const [taxTypeFilter, setTaxTypeFilter] = useState('all');
+  const [headFilter, setHeadFilter] = useState('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedEvent, setSelectedEvent] = useState<TaxAccountEvent | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentLifecycleRecord | null>(null);
 
-  const allYears = useMemo(
-    () => [...new Set(events.map((e) => e.assessmentYear))].filter((y) => y && y !== '—').sort().reverse(),
-    [events]
-  );
+  const showLifecycle = !financialPresentation || financialFilter === 'payments';
   const currentYear = year ?? selectedYear;
+  const resetPage = () => setPage(1);
+
+  const eligibleEvents = useMemo(
+    () => (showLifecycle ? events : events.filter((e) => isFinancialLedgerRowEligible(e, simulationPresentation, financialBalanceVerified))),
+    [events, financialBalanceVerified, showLifecycle, simulationPresentation]
+  );
+
+  const optionEvents = eligibleEvents.length > 0 || showLifecycle ? eligibleEvents : events;
+  const allYears = useMemo(() => [...new Set(optionEvents.map((e) => e.assessmentYear))].filter((y) => y && y !== '—').sort().reverse(), [optionEvents]);
+  const allTaxTypes = useMemo(() => [...new Set(optionEvents.map((e) => e.taxType).filter((v): v is string => Boolean(v)))].sort(), [optionEvents]);
+  const allHeads = useMemo(() => [...new Set(optionEvents.map((e) => e.component).filter(Boolean))].sort(), [optionEvents]);
+
   const handleYearChange = (next: string) => {
+    resetPage();
     if (onYearChange) onYearChange(next);
     else setSelectedYear(next);
   };
 
   const visible = useMemo(
-    () => filterLedgerEvents(events, { year: currentYear, category, sourceFilter, search }),
-    [events, currentYear, category, sourceFilter, search]
+    () =>
+      filterLedgerEvents(eligibleEvents, {
+        year: currentYear,
+        category,
+        ...(financialPresentation ? { financialCategory: financialFilter } : {}),
+        sourceFilter,
+        taxTypeFilter,
+        headFilter,
+        fromDate,
+        toDate,
+        search,
+      }),
+    [eligibleEvents, currentYear, category, financialPresentation, financialFilter, sourceFilter, taxTypeFilter, headFilter, fromDate, toDate, search]
   );
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedVisible = useMemo(() => visible.slice((safePage - 1) * pageSize, safePage * pageSize), [pageSize, safePage, visible]);
 
   const canShowBalance = financialBalanceVerified || showRecordedScenarioBalance;
   const balanceMinor = useMemo(() => {
     if (!canShowBalance || currentYear === 'all') return null;
-    const latest = events
+    const latest = eligibleEvents
       .filter((e) => e.assessmentYear === currentYear && e.balanceAfterMinor !== null)
       .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0];
     return latest?.balanceAfterMinor ?? null;
-  }, [canShowBalance, currentYear, events]);
+  }, [canShowBalance, currentYear, eligibleEvents]);
 
   const handleExport = () => {
     if (visible.length === 0) return;
@@ -83,52 +125,66 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
 
   return (
     <section className="space-y-4" data-testid="event-tax-ledger">
+      {simulationToggle}
+      {simulationPresentation && (
+        <div role="note" data-testid="simulation-ledger-notice" className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-xs font-medium text-amber-900 dark:text-amber-200">
+          {bn
+            ? 'শুধু সিমুলেশন — এটি ব্যবহারকারী ১-এর জন্য কাল্পনিক লেজার দৃশ্যপট ও হিসাব। সরকারি কর দায়, ক্রেডিট, চালান বা প্রকৃত অ্যাকাউন্ট লেনদেন নয়।'
+            : 'Simulation only — fictional User1 scenario postings and balances. Not official NBR liabilities, credits, challans or account transactions.'}
+        </div>
+      )}
+
       <HistoryLedgerToolbar
         language={language}
         visibleCount={visible.length}
-        totalCount={events.length}
+        totalCount={eligibleEvents.length}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(v) => { setSearch(v); resetPage(); }}
         category={category}
-        onCategoryChange={setCategory}
+        onCategoryChange={(v) => { setCategory(v); resetPage(); }}
+        financialPresentation={financialPresentation}
+        financialFilter={financialFilter}
+        onFinancialFilterChange={(v) => { setFinancialFilter(v); resetPage(); }}
         filtersExpanded={filtersExpanded}
         onToggleFilters={() => setFiltersExpanded((prev) => !prev)}
         currentYear={currentYear}
         allYears={allYears}
         onYearChange={handleYearChange}
         sourceFilter={sourceFilter}
-        onSourceFilterChange={setSourceFilter}
+        onSourceFilterChange={(v) => { setSourceFilter(v); resetPage(); }}
+        allTaxTypes={allTaxTypes}
+        taxTypeFilter={taxTypeFilter}
+        onTaxTypeChange={(v) => { setTaxTypeFilter(v); resetPage(); }}
+        allHeads={allHeads}
+        headFilter={headFilter}
+        onHeadChange={(v) => { setHeadFilter(v); resetPage(); }}
+        fromDate={fromDate}
+        onFromDateChange={(v) => { setFromDate(v); resetPage(); }}
+        toDate={toDate}
+        onToDateChange={(v) => { setToDate(v); resetPage(); }}
         showExternalSources={showExternalSources}
         balanceMinor={balanceMinor}
         showRecordedScenarioBalance={showRecordedScenarioBalance}
+        simulationPresentation={simulationPresentation}
         onExportCsv={handleExport}
       />
 
-      <HistoryLedgerTable
-        visible={visible}
-        totalCount={events.length}
-        language={language}
-        canShowBalance={canShowBalance}
-        showRecordedScenarioBalance={showRecordedScenarioBalance}
-        showExternalSources={showExternalSources}
-        onSelectEvent={setSelectedEvent}
-      />
+      <div>
+        {showLifecycle ? (
+          <HistoryLedgerTable visible={pagedVisible} totalCount={eligibleEvents.length} language={language} canShowBalance={canShowBalance} showRecordedScenarioBalance={showRecordedScenarioBalance} showExternalSources={showExternalSources} onSelectEvent={setSelectedEvent} />
+        ) : (
+          <FinancialLedgerTable visible={pagedVisible} language={language} canShowBalance={canShowBalance} onSelectEvent={setSelectedEvent} />
+        )}
+        <AppTablePagination page={safePage} pageSize={pageSize} totalItems={visible.length} onPageChange={setPage} onPageSizeChange={(next) => { setPageSize(next); resetPage(); }} pageSizes={[10, 20, 50]} alwaysShow language={language} />
+      </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        {bn
-          ? 'সহজকর ও বহিরাগত রেকর্ড মূল উৎস অনুযায়ী পৃথক রাখা হয়। সরকারি দায়, নিষ্পত্তি বা কর ক্রেডিটের জন্য স্বতন্ত্রভাবে যাচাইকৃত পোস্টিং প্রয়োজন।'
-          : 'Sohojkor and imported external records are kept by their original source. An official liability, settlement or tax credit requires independently verified postings.'}
+        {simulationPresentation
+          ? (bn ? 'সিমুলেশন দৃশ্যপটের এন্ট্রিগুলো সরকারি কর হিসাব বা প্রকৃত পেমেন্ট রেকর্ডের সাথে মেশানো হয় না।' : 'Simulation scenario entries are isolated from recorded account transactions and do not represent official tax balances.')
+          : (bn ? 'সহজকর ও বহিরাগত রেকর্ড মূল উৎস অনুযায়ী পৃথক রাখা হয়। সরকারি দায়, নিষ্পত্তি বা কর ক্রেডিটের জন্য স্বতন্ত্রভাবে যাচাইকৃত পোস্টিং প্রয়োজন।' : 'Sohojkor and imported external records are kept by their original source. An official liability, settlement or tax credit requires independently verified postings.')}
       </p>
 
-      <HistoryLedgerDetailDialog
-        selectedEvent={selectedEvent}
-        selectedPayment={selectedPayment}
-        language={language}
-        onCloseEvent={() => setSelectedEvent(null)}
-        onClosePayment={() => setSelectedPayment(null)}
-        onOpenPayment={transactions.length > 0 ? handleOpenPayment : undefined}
-        disablePortal={disableDialogPortal}
-      />
+      <HistoryLedgerDetailDialog selectedEvent={selectedEvent} selectedPayment={selectedPayment} language={language} simulationPresentation={simulationPresentation} onCloseEvent={() => setSelectedEvent(null)} onClosePayment={() => setSelectedPayment(null)} onOpenPayment={transactions.length > 0 ? handleOpenPayment : undefined} disablePortal={disableDialogPortal} />
     </section>
   );
 };

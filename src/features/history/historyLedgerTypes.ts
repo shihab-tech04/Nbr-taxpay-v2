@@ -17,8 +17,10 @@ export interface TaxAccountEvent {
   source: string;
   /** Original provider identity and section; never inferred from category or channel. */
   sourceCode?: string;
+  taxType?: string;
   dhara?: string;
   creditEvidenceStatus?: CreditEvidenceStatus;
+  simulationOnly?: true;
   taxEventId?: string;
   paymentId?: string;
   challanNo?: string;
@@ -27,6 +29,31 @@ export interface TaxAccountEvent {
   reason?: string;
   linkedReferences?: string[];
 }
+
+export type FinancialLedgerFilter =
+  | 'all'
+  | 'liabilities'
+  | 'credits'
+  | 'confirmedPayments'
+  | 'refunds'
+  | 'adjustments'
+  | 'corrections'
+  | 'penalties'
+  | 'reversals'
+  | 'payments';
+
+export const FINANCIAL_LEDGER_FILTERS: readonly { key: FinancialLedgerFilter; en: string; bn: string }[] = [
+  { key: 'all', en: 'All', bn: 'সব' },
+  { key: 'liabilities', en: 'Liabilities', bn: 'দায়' },
+  { key: 'credits', en: 'Credits', bn: 'ক্রেডিট' },
+  { key: 'confirmedPayments', en: 'Payments', bn: 'পরিশোধ' },
+  { key: 'refunds', en: 'Refunds', bn: 'ফেরত' },
+  { key: 'adjustments', en: 'Adjustments', bn: 'সমন্বয়' },
+  { key: 'corrections', en: 'Corrections', bn: 'সংশোধন' },
+  { key: 'penalties', en: 'Penalties', bn: 'জরিমানা' },
+  { key: 'reversals', en: 'Reversals', bn: 'প্রত্যাবর্তন' },
+  { key: 'payments', en: 'Payment lifecycle', bn: 'পেমেন্টের ধাপ' },
+];
 
 export interface PaymentHistoryMilestone {
   id: string;
@@ -75,9 +102,36 @@ export const EXTERNAL_LEDGER_SOURCE_LABELS: Readonly<Record<string, string>> = {
 export function ledgerEventClass(code: string): Exclude<LedgerEventCategory, 'all'> {
   if (/LIABILITY|DEMAND|INTEREST|PENALTY/i.test(code)) return 'liabilities';
   if (/REFUND/i.test(code)) return 'refunds';
-  if (/CORRECTION|ADJUST|DISPUT|REVERSE/i.test(code)) return 'corrections';
+  if (/CORRECTION|ADJUST|DISPUT|REVERSE|REVERSAL/i.test(code)) return 'corrections';
   if (/CREDIT|WITHHOLD|TDS|AIT|ADVANCE_TAX_PAID/i.test(code)) return 'credits';
   return 'payments';
+}
+
+export function isFinancialLedgerRowEligible(
+  e: TaxAccountEvent,
+  simulationPresentation: boolean,
+  financialBalanceVerified: boolean
+): boolean {
+  if (e.effectMinor === null || !Number.isSafeInteger(e.effectMinor)) return false;
+  if (e.creditEvidenceStatus === 'RECORDED_ONLY') return false;
+  if (/^(PENDING|FAILED|CANCELLED|CANCELED|SIMULATED|SIMULATED_SUCCESS)$/i.test(e.status ?? '')) return false;
+  if (simulationPresentation) {
+    return e.simulationOnly === true && !e.creditEvidenceStatus && e.status === 'SCENARIO_POSTED';
+  }
+  return !e.simulationOnly && (e.creditEvidenceStatus === 'OFFICIAL_POSTING' || (financialBalanceVerified && /^(CONFIRMED|POSTED)$/i.test(e.status ?? '')));
+}
+
+export function matchesFinancialFilter(e: TaxAccountEvent, filter: FinancialLedgerFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'payments') return ledgerEventClass(e.code) === 'payments';
+  if (filter === 'penalties') return /PENALTY/i.test(e.code);
+  if (filter === 'refunds') return /REFUND/i.test(e.code);
+  if (filter === 'adjustments') return /ADJUST/i.test(e.code);
+  if (filter === 'corrections') return /CORRECT/i.test(e.code);
+  if (filter === 'reversals') return /REVERS|DISPUT/i.test(e.code);
+  if (filter === 'credits') return /CREDIT|WITHHOLD|TDS|AIT/i.test(e.code);
+  if (filter === 'confirmedPayments') return /PAYMENT|CHALLAN|ADVANCE_TAX_PAID/i.test(e.code);
+  return /LIABILITY|DEMAND|INTEREST/i.test(e.code) && !/PENALTY/i.test(e.code);
 }
 
 export function formatMinorBdt(minor: number, language: Language): string {

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Clock3, FileText } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
+import { getRecordedLedgerLawReference } from '../../shared/ledgerLawReferences';
 import { TaxHeadLawInfo } from '../../components/payments/TaxHeadLawInfo';
 import type { Language } from '../../types/tax';
 import {
@@ -15,6 +16,7 @@ interface HistoryLedgerDetailDialogProps {
   selectedEvent: TaxAccountEvent | null;
   selectedPayment: PaymentLifecycleRecord | null;
   language: Language;
+  simulationPresentation?: boolean;
   onCloseEvent: () => void;
   onClosePayment: () => void;
   onOpenPayment?: (paymentId: string) => void;
@@ -32,6 +34,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
   selectedEvent,
   selectedPayment,
   language,
+  simulationPresentation = false,
   onCloseEvent,
   onClosePayment,
   onOpenPayment,
@@ -51,6 +54,13 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
     return known[value] ? t(...known[value]) : value;
   };
 
+  const eventStatusText = selectedEvent
+    ? (selectedEvent.simulationOnly && simulationPresentation && selectedEvent.status === 'SCENARIO_POSTED'
+        ? t('Simulated posting', 'সিমুলেটেড পোস্টিং')
+        : selectedEvent.status || '—')
+    : '—';
+  const verifiedLawRef = selectedEvent?.dhara ? getRecordedLedgerLawReference(selectedEvent.dhara, language) : null;
+
   return (
     <>
       {selectedEvent && (
@@ -64,6 +74,11 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
         >
           <section className="space-y-4 text-xs" data-testid="tax-event-details">
             <div className="flex items-center gap-2 text-slate-500"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
+            {selectedEvent.simulationOnly && simulationPresentation && (
+              <p role="note" className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 font-medium text-amber-900 dark:text-amber-200">
+                {t('Simulation only — no official financial effect.', 'শুধু সিমুলেশন — এর কোনো সরকারি আর্থিক প্রভাব নেই।')}
+              </p>
+            )}
             <p className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 text-slate-700 dark:text-slate-200">
               {t('Ledger events retain their recorded source; corrections must be added as linked events.', 'লেজারের মূল ঘটনাটি অপরিবর্তিত থাকে; সংশোধন নতুন সংযুক্ত ঘটনা হিসেবে যোগ হয়।')}
             </p>
@@ -71,13 +86,16 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
               <FactItem title={t('Ledger entry ID', 'লেজার এন্ট্রি আইডি')} value={selectedEvent.id} />
               <FactItem title={t('Tax event ID', 'কর ঘটনার আইডি')} value={selectedEvent.taxEventId || unavailable} />
               <FactItem title={t('Timestamp', 'সময়')} value={formatLedgerDateTime(selectedEvent.occurredAt, language)} />
+              <FactItem title={t('Tax type', 'করের ধরন')} value={selectedEvent.taxType || unavailable} />
               <FactItem title={t('Effect on balance', 'ব্যালেন্সের প্রভাব')} value={selectedEvent.effectMinor === null ? t('None confirmed', 'নিশ্চিত নয়') : formatMinorBdt(selectedEvent.effectMinor, language)} />
               <FactItem title={t('Actor', 'কার্যকারী')} value={selectedEvent.actor} />
               <FactItem title={t('Source system', 'উৎস সিস্টেম')} value={selectedEvent.source} />
               {(selectedEvent.sourceCode || selectedEvent.dhara) && (
                 <FactItem
                   title={t('Dhara / section', 'ধারা')}
-                  value={selectedEvent.dhara ? <span className="inline-flex items-start gap-1">{selectedEvent.dhara}<TaxHeadLawInfo ledgerSection={selectedEvent.dhara} language={language} /></span> : t('Not supplied', 'উৎসে নেই')}
+                  value={selectedEvent.dhara
+                    ? <span className="inline-flex items-start gap-1">{selectedEvent.dhara}{verifiedLawRef && <TaxHeadLawInfo ledgerSection={selectedEvent.dhara} language={language} />}</span>
+                    : t('Not supplied', 'উৎসে নেই')}
                 />
               )}
               {selectedEvent.creditEvidenceStatus && (
@@ -91,7 +109,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
               <FactItem title={t('Payment transaction', 'পেমেন্ট লেনদেন')} value={selectedEvent.paymentId || unavailable} />
               <FactItem title={t('Challan', 'চালান')} value={selectedEvent.challanNo || unavailable} />
               <FactItem title={t('Reference', 'রেফারেন্স')} value={selectedEvent.reference || '—'} />
-              <FactItem title={t('Status', 'অবস্থা')} value={selectedEvent.status || '—'} />
+              <FactItem title={t('Status', 'অবস্থা')} value={eventStatusText} />
             </dl>
             {selectedEvent.reason && <p className="whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">{selectedEvent.reason}</p>}
             {selectedEvent.linkedReferences?.length ? (

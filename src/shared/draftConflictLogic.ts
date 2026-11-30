@@ -12,6 +12,7 @@ export interface SaveDraftResult {
   ok: boolean;
   saved: PaymentDraft | null;
   conflict: boolean;
+  missingDraft?: boolean;
   latestDraft?: PaymentDraft;
 }
 
@@ -30,6 +31,15 @@ export function saveDraftWithConcurrency(
     return { next: curr, ok: false, saved: null, conflict: false };
   }
   const existing = existingDraftId ? curr.drafts.find((d) => d.id === existingDraftId) : undefined;
+  if (existingDraftId && !existing && !options?.forceOverwrite) {
+    return {
+      next: curr,
+      ok: false,
+      saved: null,
+      conflict: true,
+      missingDraft: true,
+    };
+  }
   if (existing) {
     const currentRevision = existing.revision ?? 1;
     if (

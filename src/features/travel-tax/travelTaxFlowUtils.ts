@@ -172,3 +172,26 @@ export function buildTravelTransactionPayload(params: {
     status: resolveSubmittedTxStatus(totalAmount, channelMode, channel),
   };
 }
+
+export function reconcileTravelRecoveryDraft(params: {
+  activeDraftId?: string;
+  activeDraftRevision?: number;
+  drafts: readonly PaymentDraft[];
+  fallbackError?: string;
+  lang: TravelLang;
+}) {
+  const liveDraft = params.activeDraftId
+    ? params.drafts.find((d) => d.id === params.activeDraftId && d.category === 'travel_tax') ?? null
+    : null;
+  const missing = Boolean(params.activeDraftId && !liveDraft);
+  const error = missing
+    ? (params.lang === 'bn'
+        ? 'পূর্বের সংরক্ষিত ভ্রমণ কর খসড়াটি আর নেই; সংরক্ষণ করলে নতুন খসড়া তৈরি হবে।'
+        : 'The previously active Travel Tax draft was removed; saving will create a new draft.')
+    : params.fallbackError;
+  return {
+    activeDraftId: liveDraft?.id,
+    activeDraftRevision: liveDraft ? (params.activeDraftRevision ?? liveDraft.revision ?? 1) : undefined,
+    error,
+  };
+}

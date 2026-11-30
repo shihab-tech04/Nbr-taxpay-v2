@@ -1,48 +1,8 @@
 import React from 'react';
-import { ArrowRight, CircleHelp, Globe, House, ShieldAlert, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Globe } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { HomeLogo } from './HomeBrand';
-
-function DesktopNavLink({
-  icon: Icon,
-  label,
-  active,
-  onClick,
-}: {
-  icon: LucideIcon;
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <AppButton
-      actionType="secondary"
-      palette="home"
-      surface="ghost"
-      size="small"
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      startIcon={<Icon className="size-4" aria-hidden="true" />}
-      sx={{
-        minHeight: 36,
-        height: 36,
-        px: 1.75,
-        borderRadius: '8px',
-        fontSize: '14px',
-        fontWeight: 600,
-        bgcolor: active ? '#f4f7fc' : 'transparent',
-        color: active ? '#1c3d70' : '#3e4b62',
-        '&:hover': {
-          bgcolor: active ? '#f4f7fc' : '#f4f6fa',
-          color: active ? '#1c3d70' : '#0f1d34',
-        },
-      }}
-    >
-      {label}
-    </AppButton>
-  );
-}
 
 export function HomeHeader({
   c,
@@ -119,31 +79,8 @@ export function HomeHeader({
       role="banner"
       className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/90 backdrop-blur-xl"
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center justify-between gap-4 px-6 lg:px-8">
+      <div className="mx-auto grid h-16 w-full max-w-[1240px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-8">
         <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} />
-        <nav aria-label="Primary" className="flex items-center gap-1" data-testid="home2-desktop-nav">
-          <DesktopNavLink
-            icon={House}
-            label={c.nav.home}
-            active
-            onClick={() => onAction('home')}
-          />
-          <DesktopNavLink
-            icon={Wallet}
-            label={c.payTax}
-            onClick={() => onAction('pay')}
-          />
-          <DesktopNavLink
-            icon={CircleHelp}
-            label={c.nav.guide}
-            onClick={() => onAction('guide')}
-          />
-          <DesktopNavLink
-            icon={ShieldAlert}
-            label={c.nav.report}
-            onClick={() => onAction('report')}
-          />
-        </nav>
         <div className="flex items-center gap-2 justify-self-end">
           <AppButton
             actionType="secondary"

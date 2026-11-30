@@ -92,8 +92,10 @@ const TravelTaxFlowContent: React.FC = () => {
       >
         <DraftConflictBanner
           conflictDraft={flow.draftConflict}
+          missingDraftConflict={flow.draftDeletedConflict}
           onReloadLatest={flow.reloadLatestConflictDraft}
           onOverwrite={flow.overwriteConflictDraft}
+          onSaveAsNew={flow.overwriteConflictDraft}
           onDismiss={flow.dismissDraftConflict}
         />
         {flow.step === 'stages' && flow.stage === 1 && (

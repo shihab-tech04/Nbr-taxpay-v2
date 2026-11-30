@@ -10,7 +10,7 @@ import {
 import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { NBR_PUBLICATIONS_URL } from '../model/routeContract';
 import type { HomeAction, HomeCopy } from '../model/home.types';
-import { HomeLogo, HomeTile } from './HomeBrand';
+import { HomeSohojkorLogo, HomeTile } from './HomeBrand';
 
 interface FooterLinkItem {
   action: HomeAction;
@@ -87,7 +87,7 @@ export function HomeFooter({
         role="contentinfo"
         className="home2-v2-type flex flex-col items-center gap-2 pt-4 pb-1 text-center"
       >
-        <HomeLogo />
+        <HomeSohojkorLogo testId="home2-footer-logo" className="block h-10 w-auto object-contain" />
         <p className="text-[11.5px] text-[#5d697e]">
           {c.footer.tagline} · {c.footer.copyright}
         </p>
@@ -101,7 +101,7 @@ export function HomeFooter({
     <footer role="contentinfo" className="home2-v2-type border-t border-[#dfe5ee] bg-white">
       <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-8 py-5">
         <div className="flex items-center gap-4">
-          <HomeLogo />
+          <HomeSohojkorLogo testId="home2-footer-logo" className="block h-10 w-auto object-contain" />
           <span className="h-8 w-px bg-[#dfe5ee]" aria-hidden="true" />
           <p className="max-w-[130px] text-[12px] leading-snug text-[#5d697e]">
             {c.footer.tagline}
@@ -141,6 +141,24 @@ export function HomeFooter({
               </AppButton>
             )
           )}
+          <AppButton
+            actionType="secondary"
+            palette="home"
+            surface="ghost"
+            size="small"
+            data-testid="home2-footer-report"
+            onClick={() => onAction('report')}
+            sx={{
+              minHeight: 32,
+              px: 1.5,
+              py: 0.75,
+              borderRadius: '6px',
+              fontSize: '13px',
+              fontWeight: 500,
+            }}
+          >
+            {c.nav.report}
+          </AppButton>
         </nav>
         <div className="text-[12px] text-[#5f6880]">
           <p>{c.footer.copyright}</p>

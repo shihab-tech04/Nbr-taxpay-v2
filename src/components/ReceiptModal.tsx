@@ -56,7 +56,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         return (
           <div className={isFocused ? 'border-l-2 border-teal-600 pl-2' : undefined}>
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
-            <div className="text-sm text-slate-500 font-mono">{isBn ? 'কোড' : 'Code'}: {item.headCode}{item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}{item.remarks ? ` · ${item.remarks}` : ''}</div>
+            <div className="text-sm text-slate-500 font-mono">{isBn ? 'কোড' : 'Code'}: {item.headCode}{item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}</div>
+            {item.remarks && <div className="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words mt-0.5">{item.remarks}</div>}
           </div>
         );
       },

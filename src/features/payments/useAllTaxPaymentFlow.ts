@@ -174,7 +174,7 @@ export function useAllTaxPaymentFlow() {
     searchQuery, setSearchQuery, headRows, remarks, setRemarks, remarksStatus, expandedGroups, rowErrors, formBannerError, setFormBannerError,
     ...payerState, validItems, groupedBreakdown, totalAmount, hasValidatedTotal: Boolean(channel.completedTx || hasValidatedTotal), payerAndRecipients,
     startNewPayment: resetCoreFlow, resumeOwnedDraft,
-    draftConflict: draftState.draftConflict, dismissDraftConflict: draftState.dismissDraftConflict,
+    draftConflict: draftState.draftConflict, draftDeletedConflict: draftState.draftDeletedConflict, dismissDraftConflict: draftState.dismissDraftConflict,
     reloadLatestConflictDraft: () => draftState.draftConflict && resumeOwnedDraft(draftState.draftConflict),
     overwriteConflictDraft: () => handleSaveDraft(true),
     handleProceedToHeads: () => {
@@ -191,7 +191,7 @@ export function useAllTaxPaymentFlow() {
     },
     goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
     goManageBeneficiaries: () => {
-      writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId: draftState.activeDraftId, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
+      writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
       navigate('/beneficiaries', { state: { fromAllTax: true } });
     },
     resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); resetCoreFlow(); },

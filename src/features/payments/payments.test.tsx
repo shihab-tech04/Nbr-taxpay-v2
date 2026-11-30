@@ -1188,6 +1188,107 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
   assert.equal(forced.ok, true);
   assert.equal(forced.conflict, false);
   assert.equal(forced.saved?.revision, baseRev + 2);
+
+  // Missing/deleted existingDraftId fails closed with missingDraft: true and creates zero duplicates
+  const beforeCount = forced.next.drafts.length;
+  const missingAttempt = saveDraftInDomain(
+    forced.next,
+    { title: 'Deleted Draft Save Attempt', category: 'tax_with_return', items: firstDraft.items },
+    'acct_882349102384',
+    'draft-does-not-exist',
+    { expectedRevision: 3 }
+  );
+  assert.equal(missingAttempt.ok, false);
+  assert.equal(missingAttempt.conflict, true);
+  assert.equal(missingAttempt.missingDraft, true);
+  assert.equal(missingAttempt.latestDraft, undefined);
+  assert.equal(missingAttempt.next.drafts.length, beforeCount);
+
+  // Explicit Save as New Draft (undefined existingDraftId) succeeds after clearing deleted ID
+  const saveAsNew = saveDraftInDomain(
+    missingAttempt.next,
+    { title: 'Recovered New Draft', category: 'tax_with_return', items: firstDraft.items },
+    'acct_882349102384',
+    undefined
+  );
+  assert.equal(saveAsNew.ok, true);
+  assert.equal(saveAsNew.saved?.revision, 1);
+  assert.equal(saveAsNew.next.drafts.length, beforeCount + 1);
+
+  // ReceiptModal renders multiline EN/BN remarks with whitespace-pre-wrap break-words
+  const { ReceiptModal } = await import('../../components/ReceiptModal');
+  const receiptModalHtml = renderPaymentsWithProviders(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={txWithRemarks} isAuthenticated />
+  );
+  assert.match(receiptModalHtml, /whitespace-pre-wrap break-words/);
+  assert.ok(receiptModalHtml.includes('দ্বিতীয় লাইন বাংলা মন্তব্য'));
+
+  // AllTax beneficiary roundtrip preserves activeDraftRevision when draft exists and reconciles cleanly if deleted
+  const { writeAllTaxRoundtripSnapshot } = await import('../../shared/allTaxBeneficiaryRoundtrip');
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const prevWin = (globalThis as unknown as { window?: unknown }).window;
+  const ssMap = new Map<string, string>();
+  (globalThis as unknown as { window: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => ssMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { ssMap.set(k, v); },
+      removeItem: (k: string) => { ssMap.delete(k); },
+    },
+  };
+  try {
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: 'acct_882349102384',
+      step: 'heads',
+      activeDraftId: forced.saved!.id,
+      activeDraftRevision: forced.saved!.revision,
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }],
+      selectedTaxpayerTin: '882349102384',
+      headRows: [],
+      expandedGroups: ['tax_with_return'],
+      searchQuery: '',
+      payerName: '',
+      payerPhone: '01712345678',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      guestPayerTin: '',
+      confirmedGuestPayer: null,
+      remarks: multilineRemarks,
+      channelMode: '',
+      paymentChannel: '',
+    });
+    const preserved = resolveInitialAllTaxState({
+      routeState: { resumeFromBeneficiaries: true },
+      drafts: forced.next.drafts,
+      transactions: forced.next.transactions,
+      beneficiaries: forced.next.beneficiaries,
+      activeScope: 'acct_882349102384',
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(preserved.activeDraftId, forced.saved!.id);
+    assert.equal(preserved.activeDraftRevision, forced.saved!.revision);
+    assert.equal(preserved.initialRemarks, multilineRemarks);
+
+    const reconciledMissing = resolveInitialAllTaxState({
+      routeState: { resumeFromBeneficiaries: true },
+      drafts: [],
+      transactions: forced.next.transactions,
+      beneficiaries: forced.next.beneficiaries,
+      activeScope: 'acct_882349102384',
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: true,
+    });
+    assert.equal(reconciledMissing.activeDraftId, undefined);
+    assert.equal(reconciledMissing.activeDraftRevision, undefined);
+    assert.match(reconciledMissing.initialBanner, /previously active draft was removed/i);
+  } finally {
+    if (prevWin === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWin;
+  }
 });
-
-

@@ -30,6 +30,7 @@ export interface AllTaxRoundtripRow {
 export interface AllTaxBeneficiaryRoundtripSnapshot {
   ownerScope: string;
   activeDraftId?: string;
+  activeDraftRevision?: number;
   step: AllTaxRoundtripStep;
   selectedTaxpayers: AllTaxRoundtripTaxpayer[];
   selectedTaxpayerTin: string;

@@ -417,7 +417,7 @@ test('F-155..F-159: Individual confirmation gating, medical referral without aut
   assert.doesNotMatch(zeroPdf, /NBR-CHL-/);
 });
 
-test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC Pending honesty, recovery without raw passports, draft overwrite, and Pay Again', () => {
+test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC Pending honesty, recovery without raw passports, draft overwrite, and Pay Again', async () => {
   const batchPassengers: ConfirmedPassenger[] = [
     { id: 'bp1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' },
     { id: 'bp2', passportType: 'BD', passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Tanvir Ahmed', dob: '2017-04-10' },
@@ -606,4 +606,27 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   assert.match(passportClosedHtml, /role="combobox"/);
   assert.match(passportClosedHtml, /aria-haspopup="listbox"/);
   assert.doesNotMatch(passportClosedHtml, /aria-controls="bd-passport-suggestions"/);
+
+  // F-079/080: Travel recovery preserves activeDraftRevision and reconciles deleted draft cleanly
+  const { reconcileTravelRecoveryDraft } = await import('./travelTaxFlowUtils');
+  const revPreserved = reconcileTravelRecoveryDraft({
+    activeDraftId: secondSave.saved.id,
+    activeDraftRevision: secondSave.saved.revision,
+    drafts: secondSave.next.drafts,
+    lang: 'en',
+  });
+  assert.equal(revPreserved.activeDraftId, secondSave.saved.id);
+  assert.equal(revPreserved.activeDraftRevision, secondSave.saved.revision);
+  assert.equal(revPreserved.error, undefined);
+
+  const deletedTravelDraft = reconcileTravelRecoveryDraft({
+    activeDraftId: secondSave.saved.id,
+    activeDraftRevision: secondSave.saved.revision,
+    drafts: [],
+    lang: 'en',
+  });
+  assert.equal(deletedTravelDraft.activeDraftId, undefined);
+  assert.equal(deletedTravelDraft.activeDraftRevision, undefined);
+  assert.match(deletedTravelDraft.error ?? '', /previously active Travel Tax draft was removed/i);
 });
+

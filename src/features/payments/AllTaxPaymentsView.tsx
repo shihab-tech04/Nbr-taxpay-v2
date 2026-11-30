@@ -106,7 +106,7 @@ const AllTaxFlowContent: React.FC = () => {
           />
         }
       >
-        <DraftConflictBanner conflictDraft={flow.draftConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />
+        <DraftConflictBanner conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onSaveAsNew={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />
         {flow.formBannerError && flow.step !== 'heads' && (
           <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300">
             {flow.formBannerError}

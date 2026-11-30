@@ -705,7 +705,7 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
   assert.equal(isRestrictedOperationAllowed('sign_in', false), true);
 });
 
-test('PR #1130: Home 2 dual-logo header renders NBR seal, CMS-backed Sohojkor logo fallback, and revised header navigation', async () => {
+test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS mapping, 2-button desktop header, and footer links', async () => {
   const {
     buildFallbackBrandLogos,
     fetchPublishedBrandLogos,
@@ -718,25 +718,35 @@ test('PR #1130: Home 2 dual-logo header renders NBR seal, CMS-backed Sohojkor lo
   assert.equal(isLogoCmsConfigured({ supabaseUrl: '', supabasePublishableKey: '' }), false);
   const fallbackLogos = buildFallbackBrandLogos({ baseUrl: '/Nbr-taxpay-v2/' });
   assert.equal(fallbackLogos.source, 'fallback');
-  assert.equal(fallbackLogos.nbrLogoUrl, '/Nbr-taxpay-v2/branding/nbr-logo.svg');
-  assert.equal(fallbackLogos.sohojkorLogoUrl, null);
+  assert.equal(fallbackLogos.nbrLogoUrl, '/Nbr-taxpay-v2/branding/nbr-original-ws01.png');
+  assert.equal(fallbackLogos.sohojkorLogoUrl, '/Nbr-taxpay-v2/branding/published/sohojkor-logo-v18.jpg');
+  assert.equal(fallbackLogos.sohojkorFallbackUrl, '/Nbr-taxpay-v2/branding/korbritto-brand-locked.svg');
   assert.equal(resolveSafeLogoUrl('javascript:alert(1)'), null);
   assert.equal(
+    resolveSafeLogoUrl('logos/04d6e79e-ab94-4303-97b7-0faa0d945362.jpg', { baseUrl: '/Nbr-taxpay-v2/' }),
+    '/Nbr-taxpay-v2/branding/published/sohojkor-logo-v18.jpg'
+  );
+  assert.equal(
     resolveSafeLogoUrl('logos/sohojkor-brand.png', { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k' }),
-    'https://example.supabase.co/storage/v1/object/public/taxpay-banners/logos/sohojkor-brand.png'
+    'https://example.supabase.co/storage/v1/object/public/taxpay-branding/logos/sohojkor-brand.png'
   );
   assert.throws(() => parseCmsBrandLogoRows({ invalid: true }), /must be an array/i);
 
+  let requestedUrl = '';
   const liveBrand = await fetchPublishedBrandLogos({
     config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k', baseUrl: '/Nbr-taxpay-v2/' },
-    fetcher: async () =>
-      new Response(JSON.stringify([{ id: 'main', sohojkor_logo_path: 'logos/sohojkor.svg', wordmark_bn: 'সহজকর' }]), {
+    fetcher: async (input) => {
+      requestedUrl = String(input);
+      return new Response(JSON.stringify([{ image_path: 'logos/sohojkor.svg', version: 42 }]), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
-      }),
+      });
+    },
   });
+  assert.match(requestedUrl, /\/rest\/v1\/taxpay_site_logo\?select=image_path,version&id=eq\.primary$/);
   assert.equal(liveBrand.source, 'cms');
-  assert.equal(liveBrand.sohojkorLogoUrl, 'https://example.supabase.co/storage/v1/object/public/taxpay-banners/logos/sohojkor.svg');
+  assert.equal(liveBrand.sohojkorLogoUrl, 'https://example.supabase.co/storage/v1/object/public/taxpay-branding/logos/sohojkor.svg?v=42');
+  assert.equal(liveBrand.version, 42);
 
   const http402Brand = await fetchPublishedBrandLogos({
     config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k', baseUrl: '/Nbr-taxpay-v2/' },
@@ -752,10 +762,12 @@ test('PR #1130: Home 2 dual-logo header renders NBR seal, CMS-backed Sohojkor lo
     })
   );
   assert.match(desktopHtml, /data-testid="home2-dual-logo"/);
-  assert.match(desktopHtml, /data-testid="home2-nbr-logo"/);
+  assert.match(desktopHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"/);
+  assert.match(desktopHtml, /data-testid="home2-brand-divider"/);
   assert.match(desktopHtml, /data-testid="home2-sohojkor-logo"/);
-  assert.match(desktopHtml, /data-testid="home2-desktop-nav"/);
-  assert.match(desktopHtml, /Pay Tax/);
+  assert.doesNotMatch(desktopHtml, /data-testid="home2-desktop-nav"/);
+  assert.match(desktopHtml, /data-testid="home2-footer-logo"/);
+  assert.match(desktopHtml, /data-testid="home2-footer-report"/);
 
   const mobileHtml = renderHomeWithTheme(
     React.createElement(HomeMobileLayout, {
@@ -764,5 +776,6 @@ test('PR #1130: Home 2 dual-logo header renders NBR seal, CMS-backed Sohojkor lo
   );
   assert.match(mobileHtml, /data-testid="home2-nbr-logo"/);
   assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
+  assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
 });
 

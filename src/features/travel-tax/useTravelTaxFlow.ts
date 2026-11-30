@@ -13,7 +13,7 @@ import type { PaymentTransaction } from '../../types/tax';
 import { calculateTravelBreakdown, lookupBdPassport, validateBdPassportFormat, validatePassengerDraft, validateTravelDetails } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { getTravelTaxMsg } from './travelTaxMessages';
-import { buildConfirmedPassenger, buildTravelDraftPayload, buildTravelTransactionPayload, emptyDraftPassenger, mapStoredDraftToTravelSeed, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
+import { buildConfirmedPassenger, buildTravelDraftPayload, buildTravelTransactionPayload, emptyDraftPassenger, mapStoredDraftToTravelSeed, reconcileTravelRecoveryDraft, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
 import { clearTravelRecovery, readTravelRecovery, writeCompletedTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelDetailsErrors, TravelDetailsInput, TravelPassengerErrors, TravelStage } from './travelTaxTypes';
 
@@ -30,11 +30,13 @@ export function useTravelTaxFlow() {
   const [initState] = useState(() => {
     const seed = resolveTravelRouteSeed({ routeState, draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), activeScope, isAuthenticated, drafts, transactions, lang });
     const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope, transactions) : null;
-    if (recovered?.step === 'success') {
-      return { seed, step: 'success' as const, completedTx: recovered.completedTransaction };
-    }
+    if (recovered?.step === 'success') return { seed, step: 'success' as const, completedTx: recovered.completedTransaction };
     if (recovered) {
-      return { seed: { ...seed, activeDraftId: recovered.activeDraftId, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage }, step: recovered.step, completedTx: null as PaymentTransaction | null };
+      const recDraft = reconcileTravelRecoveryDraft({ activeDraftId: recovered.activeDraftId, activeDraftRevision: recovered.activeDraftRevision, drafts, fallbackError: seed.error, lang });
+      return {
+        seed: { ...seed, ...recDraft, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage },
+        step: recovered.step, completedTx: null as PaymentTransaction | null,
+      };
     }
     return { seed, step: 'stages' as const, completedTx: null as PaymentTransaction | null };
   });
@@ -67,8 +69,8 @@ export function useTravelTaxFlow() {
 
   useEffect(() => {
     if (step === 'success' && completedTx) { writeCompletedTravelRecovery(activeScope, completedTx.transactionRef); return; }
-    writeTravelRecovery(activeScope, { activeDraftId: draftState.activeDraftId, stage, passengers: confirmedPassengers, details, receiptMobile });
-  }, [activeScope, completedTx, confirmedPassengers, details, draftState.activeDraftId, receiptMobile, stage, step]);
+    writeTravelRecovery(activeScope, { activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, stage, passengers: confirmedPassengers, details, receiptMobile });
+  }, [activeScope, completedTx, confirmedPassengers, details, draftState.activeDraftId, draftState.activeDraftRevision, receiptMobile, stage, step]);
 
   const breakdown = calculateTravelBreakdown(confirmedPassengers, details.travelDate);
   const detailsErrorsCurrent = validateTravelDetails(details, confirmedPassengers, getDhakaTodayYmd(), lang);
@@ -153,8 +155,7 @@ export function useTravelTaxFlow() {
   const handleSaveDraft = (forceOverwrite = false) => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
     const res = draftState.runSaveDraft(saveDraft, buildTravelDraftPayload({ passengers: confirmedPassengers, details, receiptMobile, stage }), forceOverwrite);
-    if (!res.ok) return;
-    clearTravelRecovery(activeScope); navigate('/drafts');
+    if (res.ok) { clearTravelRecovery(activeScope); navigate('/drafts'); }
   };
 
   const reloadLatestConflictDraft = () => {
@@ -193,6 +194,6 @@ export function useTravelTaxFlow() {
       if (confirmedPassengers.some((p) => p.needsRevalidation)) { setPassengerErrors({ passport: msg.revalidateBeforeContinue }); return; }
       setStage(2);
     },
-    handleSaveDraft: () => handleSaveDraft(false), draftConflict: draftState.draftConflict, dismissDraftConflict: draftState.dismissDraftConflict, reloadLatestConflictDraft, overwriteConflictDraft: () => handleSaveDraft(true), resetWalkIn, goDashboard,
+    handleSaveDraft: () => handleSaveDraft(false), draftConflict: draftState.draftConflict, draftDeletedConflict: draftState.draftDeletedConflict, dismissDraftConflict: draftState.dismissDraftConflict, reloadLatestConflictDraft, overwriteConflictDraft: () => handleSaveDraft(true), resetWalkIn, goDashboard,
   };
 }

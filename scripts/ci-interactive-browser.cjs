@@ -754,9 +754,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('alert').filter({ hasText: /Unknown TIN or User ID/i }).waitFor({ state: 'visible' });
 
     // AUTH-D01..07: Check searchable bilingual account autocomplete finds user30 & user4 (882349102404) distinctly before selecting user1
-    await selectDemoAccount(page, 'Meghna', /user30.*Meghna Packaging Ltd\..*882349102430/i);
+    await selectDemoAccount(page, 'Taxpayer Account 30', /user30.*Taxpayer Account 30.*882349102430/i);
     assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user30');
-    await selectDemoAccount(page, '882349102404', /user4.*Tanvir Islam.*882349102404/i);
+    await selectDemoAccount(page, '882349102404', /user4.*Nusrat Jahan.*882349102404/i);
     assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user4');
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByTestId('login-masked-contacts').waitFor({ state: 'visible' });
@@ -1547,15 +1547,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstReceivedReceiptBtn, 'History Received first row Receipt button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
-    // R11: Event-Based Tax Ledger tab, category filter, sticky columns, and lifecycle modal
+    // R11 + V1 2ebed7bd: Financial Ledger default (7 columns, pagination, User1 Simulation toggle) & Payment lifecycle (12 columns)
     await page.getByTestId('history-tab-ledger').click();
     const eventLedger = page.getByTestId('event-tax-ledger');
     await eventLedger.waitFor({ state: 'visible' });
-    const ledgerTable = eventLedger.getByTestId('event-ledger-table');
-    await ledgerTable.waitFor({ state: 'visible' });
-    const paymentCategory = eventLedger.getByRole('button', { name: 'Payment lifecycle', exact: true });
+    await eventLedger.getByTestId('ledger-source-toggle').waitFor({ state: 'visible' });
+    await eventLedger.getByTestId('table-pagination').waitFor({ state: 'visible' });
+    assert.match(await eventLedger.getByTestId('table-pagination').innerText(), /Rows per page/i);
+
+    await eventLedger.getByTestId('ledger-source-simulation').click();
+    await eventLedger.getByTestId('simulation-ledger-notice').waitFor({ state: 'visible' });
+    const financialTable = eventLedger.getByTestId('financial-ledger-table');
+    await financialTable.waitFor({ state: 'visible' });
+    const simFirstHeadBtn = financialTable.locator('tbody tr').first().getByRole('button', { name: /Details for /i });
+    await simFirstHeadBtn.click();
+    const simDetails = page.getByTestId('tax-event-details');
+    await simDetails.waitFor({ state: 'visible' });
+    assert.match(await simDetails.innerText(), /Simulation only — no official financial effect\./);
+    assert.match(await simDetails.innerText(), /Simulated posting/);
+    await page.keyboard.press('Escape');
+    await simDetails.waitFor({ state: 'detached' });
+
+    await eventLedger.getByTestId('ledger-source-recorded').click();
+    assert.equal(await eventLedger.getByTestId('simulation-ledger-notice').count(), 0);
+    const paymentCategory = eventLedger.getByTestId('ledger-filter-payments');
     await paymentCategory.click();
     assert.equal(await paymentCategory.getAttribute('aria-pressed'), 'true');
+    const ledgerTable = eventLedger.getByTestId('event-ledger-table');
+    await ledgerTable.waitFor({ state: 'visible' });
     const recordedPayment = ledgerTable.getByRole('button', { name: /Details for Payment recorded \(/i }).first();
     await recordedPayment.waitFor({ state: 'visible' });
     await recordedPayment.click();
@@ -1768,6 +1787,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('tbody tr').count(), 1);
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-44109/);
     assert.equal(await page.getByText('SOHO-2026-98124').count(), 0);
+    await page.getByTestId('history-tab-ledger').click();
+    await page.getByTestId('event-tax-ledger').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('ledger-source-toggle').count(), 0);
 
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     await page.getByTestId('registration-not-linked').waitFor({ state: 'visible' });
@@ -1808,19 +1830,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
 
-    // 11. Public Content & Guidance + Home 2 V1 Parity (including PR #1130 dual-logo header & revised desktop nav): floating Help, Help 651/650 threshold, HelpCard 40px height, VerifyRecordDialog reset & returnTo, Slider2, EN/BN widths
+    // 11. Public Content & Guidance + Home 2 V1 Parity (exact NBR PNG 793x157, 2-button desktop header, footer links, floating Help, Slider2)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByTestId('home2-dual-logo').waitFor({ state: 'visible' });
-    const logoLoaded = await page.getByTestId('home2-nbr-logo').evaluate((el) => el.complete && el.naturalWidth > 0);
-    assert.equal(logoLoaded, true, 'PR #1130 NBR SVG logo must render with naturalWidth > 0');
+    const nbrLogoGeom = await page.getByTestId('home2-nbr-logo').evaluate((el) => ({
+      loaded: el.complete && el.naturalWidth > 0,
+      natRatio: el.naturalHeight > 0 ? el.naturalWidth / el.naturalHeight : 0,
+    }));
+    assert.equal(nbrLogoGeom.loaded, true, 'V1 NBR PNG logo must render with naturalWidth > 0');
+    assert.ok(Math.abs(nbrLogoGeom.natRatio - 793 / 157) < 0.08, `Expected 793:157 aspect ratio, got ${nbrLogoGeom.natRatio}`);
+    await page.getByTestId('home2-brand-divider').waitFor({ state: 'visible' });
     await page.getByTestId('home2-sohojkor-logo').waitFor({ state: 'visible' });
-    const navText = await page.getByTestId('home2-desktop-nav').innerText();
-    assert.match(navText, /Home/);
-    assert.match(navText, /Pay Tax/);
-    assert.match(navText, /User guide/);
-    assert.match(navText, /Report/);
-    await page.getByTestId('home2-desktop-nav').getByRole('button', { name: /Pay Tax/i }).click();
+    assert.equal(await page.getByTestId('home2-desktop-nav').count(), 0);
+    assert.equal(await page.locator('header[role="banner"] button').count(), 2);
+    await page.getByTestId('home2-footer-report').waitFor({ state: 'visible' });
+    await page.getByTestId('home2-footer-logo').waitFor({ state: 'visible' });
+    await page.getByTestId('home2-all-payments-copy').click();
     await page.waitForURL('**/all-taxes');
     await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');

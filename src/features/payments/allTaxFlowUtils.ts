@@ -74,7 +74,9 @@ export function resolveInitialAllTaxState(params: {
   isBn: boolean;
   consumeRoundtrip?: boolean;
 }) {
-  const { routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn, consumeRoundtrip = true } = params;
+  const {
+    routeState, draftIdParam, reuseRefParam, beneficiaryIdParam, drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin, userName, isBn, consumeRoundtrip = true,
+  } = params;
   const hasInlinePayload = Boolean(routeState?.resumeDraft !== undefined || routeState?.reuseTx !== undefined || routeState?.selectedBeneficiary !== undefined);
   const draftId = routeState?.draftId || draftIdParam || '';
   const reuseTxRef = routeState?.reuseTxRef || reuseRefParam || '';
@@ -87,9 +89,15 @@ export function resolveInitialAllTaxState(params: {
     const reconciled = reconcileRoundtripWithBeneficiaries(roundtrip, beneficiaries);
     const hasTp = reconciled.selectedTaxpayers.length > 0;
     const restoredStep: AllTaxStep = !hasTp && (roundtrip.step === 'heads' || roundtrip.step === 'preview' || roundtrip.step === 'channel') ? 'taxpayer' : roundtrip.step === 'entry' ? 'taxpayer' : roundtrip.step;
+    const liveDraft = roundtrip.activeDraftId
+      ? drafts.find((d) => d.id === roundtrip.activeDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null
+      : null;
+    const bannerParts: string[] = [];
+    if (reconciled.removedTaxpayerCount > 0) bannerParts.push(isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.');
+    if (roundtrip.activeDraftId && !liveDraft) bannerParts.push(isBn ? 'পূর্বের সংরক্ষিত খসড়াটি আর নেই; সংরক্ষণ করলে নতুন খসড়া তৈরি হবে।' : 'The previously active draft was removed; saving will create a new draft.');
     return {
-      activeDraftId: roundtrip.activeDraftId,
-      activeDraftRevision: undefined as number | undefined,
+      activeDraftId: liveDraft?.id,
+      activeDraftRevision: liveDraft ? (roundtrip.activeDraftRevision ?? liveDraft.revision ?? 1) : undefined,
       initialTaxpayers: reconciled.selectedTaxpayers,
       initialSelectedTaxpayerTin: reconciled.selectedTaxpayerTin,
       initialRows: reconciled.headRows,
@@ -104,7 +112,7 @@ export function resolveInitialAllTaxState(params: {
       initialRemarks: roundtrip.remarks ?? '',
       initialChannelMode: roundtrip.channelMode as PaymentChannelMode | '',
       initialPaymentChannel: roundtrip.paymentChannel as ActivePaymentChannel | '',
-      initialBanner: reconciled.removedTaxpayerCount > 0 ? (isBn ? 'মুছে ফেলা বেনিফিশিয়ারি এবং সংশ্লিষ্ট খাতসমূহ তালিকা থেকে সমন্বয় করা হয়েছে।' : 'Deleted beneficiary selection and allocations were reconciled.') : '',
+      initialBanner: bannerParts.join(' '),
       initialStep: restoredStep,
       fromRoundtripSnapshot: true,
       isPayAgain: false,
@@ -161,32 +169,16 @@ export function resolveInitialAllTaxState(params: {
   const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
   const isPayAgain = Boolean(!resolvedDraft && resolvedTx);
   const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers, { preserveAmounts: isPayAgain });
-  const seedRemarks =
-    resolvedDraft?.remarks ??
-    resolvedTx?.remarks ??
-    resolvedDraft?.items.find((i) => Boolean(i.remarks))?.remarks ??
-    resolvedTx?.items.find((i) => Boolean(i.remarks))?.remarks ??
-    '';
+  const seedRemarks = resolvedDraft?.remarks ?? resolvedTx?.remarks ?? resolvedDraft?.items.find((i) => Boolean(i.remarks))?.remarks ?? resolvedTx?.items.find((i) => Boolean(i.remarks))?.remarks ?? '';
   return {
     activeDraftId: resolvedDraft?.id,
     activeDraftRevision: resolvedDraft ? (resolvedDraft.revision ?? 1) : undefined,
-    initialTaxpayers,
-    initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '',
-    initialRows,
-    initialExpandedGroups: Array.from(new Set(initialRows.map((r) => r.category))),
-    initialSearchQuery: '',
-    initialPayerName: '',
-    initialPayerPhone: '',
-    initialPayerEmail: '',
-    initialNbrNoticeRef: '',
-    initialGuestPayerTin: '',
+    initialTaxpayers, initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '', initialRows,
+    initialExpandedGroups: Array.from(new Set(initialRows.map((r) => r.category))), initialSearchQuery: '',
+    initialPayerName: '', initialPayerPhone: '', initialPayerEmail: '', initialNbrNoticeRef: '', initialGuestPayerTin: '',
     initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
-    initialRemarks: seedRemarks,
-    initialChannelMode: '' as PaymentChannelMode | '',
-    initialPaymentChannel: '' as ActivePaymentChannel | '',
-    initialBanner,
-    initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
-    fromRoundtripSnapshot: false,
-    isPayAgain,
+    initialRemarks: seedRemarks, initialChannelMode: '' as PaymentChannelMode | '', initialPaymentChannel: '' as ActivePaymentChannel | '',
+    initialBanner, initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
+    fromRoundtripSnapshot: false, isPayAgain,
   };
 }

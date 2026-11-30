@@ -1,19 +1,21 @@
-import type {
-  AccountMockEvent,
-  CorrectionRequest,
-  PaymentTransaction,
-  UnsolicitedPaymentReport,
-} from '../../types/tax';
+import type { AccountMockEvent, CorrectionRequest, PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
+import { isDateWithinInclusiveRange } from '../../design-system/dates/dateUtils';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { getUnsolicitedReasonLabel } from '../../shared/unsolicitedReportsLogic';
 import { escapeCsvCell } from './historyExport';
-import { ledgerEventClass, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
+import { ledgerEventClass, matchesFinancialFilter, type FinancialLedgerFilter, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
+import { resolveTransactionRecordedTaxType } from './ledgerRecordedTaxType';
 
 export interface LedgerFilterInput {
   year: string;
   category: LedgerEventCategory;
   sourceFilter: string;
   search: string;
+  financialCategory?: FinancialLedgerFilter;
+  taxTypeFilter?: string;
+  headFilter?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 export function projectCitizenLedgerEvents(params: {
@@ -28,25 +30,11 @@ export function projectCitizenLedgerEvents(params: {
   accountEvents: readonly AccountMockEvent[];
   isBn: boolean;
 }): TaxAccountEvent[] {
-  const {
-    isAuthenticated,
-    activeScope,
-    userTin,
-    userName,
-    transactions,
-    receivedEntries,
-    corrections,
-    unsolicitedReports,
-    accountEvents,
-    isBn,
-  } = params;
+  const { isAuthenticated, activeScope, userTin, userName, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn } = params;
+  const lang = isBn ? 'bn' : 'en';
   const events: TaxAccountEvent[] = [];
   const seen = new Set<string>();
-  const pushUnique = (evt: TaxAccountEvent) => {
-    if (seen.has(evt.id)) return;
-    seen.add(evt.id);
-    events.push(evt);
-  };
+  const pushUnique = (evt: TaxAccountEvent) => { if (!seen.has(evt.id)) { seen.add(evt.id); events.push(evt); } };
 
   for (const tx of transactions) {
     if (tx.ownerScope && tx.ownerScope !== activeScope) continue;
@@ -60,6 +48,7 @@ export function projectCitizenLedgerEvents(params: {
       code: tx.status === 'Pending' ? 'PAYMENT_PENDING_CONFIRMATION' : 'PAYMENT_RECORDED',
       title: isBn ? `পেমেন্ট রেকর্ড (${tx.transactionRef})` : `Payment recorded (${tx.transactionRef})`,
       assessmentYear: years,
+      taxType: resolveTransactionRecordedTaxType(tx.items, tx.category, lang),
       component: heads || tx.category,
       amountMinor: Math.round(tx.totalAmount * 100),
       effectMinor: null,
@@ -85,6 +74,7 @@ export function projectCitizenLedgerEvents(params: {
         code: 'RECIPIENT_ALLOCATION_RECORDED',
         title: isBn ? `প্রাপ্ত বরাদ্দ (${entry.payerName})` : `Received allocation (${entry.payerName})`,
         assessmentYear: entry.assessmentYears.join(', ') || '—',
+        taxType: resolveTransactionRecordedTaxType(entry.redactedTransaction.items, entry.redactedTransaction.category, lang),
         component: isBn ? entry.headSummaryBn : entry.headSummaryEn,
         amountMinor: Math.round(entry.allocatedAmount * 100),
         effectMinor: null,
@@ -168,25 +158,33 @@ export function projectCitizenLedgerEvents(params: {
 
 export function filterLedgerEvents(events: readonly TaxAccountEvent[], filter: LedgerFilterInput): TaxAccountEvent[] {
   const q = filter.search.trim().toLocaleLowerCase();
+  const hasDateBounds = Boolean(filter.fromDate || filter.toDate);
   return events
     .filter((e) => {
       if (filter.year !== 'all' && e.assessmentYear !== filter.year) return false;
-      if (filter.category !== 'all' && ledgerEventClass(e.code) !== filter.category) return false;
+      if (filter.financialCategory !== undefined) {
+        if (!matchesFinancialFilter(e, filter.financialCategory)) return false;
+      } else if (filter.category !== 'all' && ledgerEventClass(e.code) !== filter.category) {
+        return false;
+      }
       if (filter.sourceFilter !== 'all') {
         if (filter.sourceFilter === 'SOHOJKOR' && e.sourceCode) return false;
         if (filter.sourceFilter !== 'SOHOJKOR' && e.sourceCode !== filter.sourceFilter) return false;
       }
+      if (filter.taxTypeFilter && filter.taxTypeFilter !== 'all' && (e.taxType ?? '') !== filter.taxTypeFilter) return false;
+      if (filter.headFilter && filter.headFilter !== 'all' && e.component !== filter.headFilter) return false;
+      if (hasDateBounds && !isDateWithinInclusiveRange(e.occurredAt, { from: filter.fromDate ?? '', to: filter.toDate ?? '' })) return false;
       if (!q) return true;
-      const haystack = `${e.title} ${e.reference ?? ''} ${e.taxEventId ?? ''} ${e.id} ${e.component} ${e.source} ${e.dhara ?? ''} ${e.challanNo ?? ''}`;
+      const haystack = `${e.title} ${e.taxType ?? ''} ${e.reference ?? ''} ${e.taxEventId ?? ''} ${e.id} ${e.component} ${e.source} ${e.dhara ?? ''} ${e.challanNo ?? ''}`;
       return haystack.toLocaleLowerCase().includes(q);
     })
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id));
 }
 
 export function buildLedgerCsv(events: readonly TaxAccountEvent[]): string {
-  const headers = ['Date', 'Source', 'Dhara', 'Assessment year', 'Tax head', 'Event', 'Source status', 'Recorded amount (paisa)', 'Confirmed credit effect (paisa)', 'Challan', 'Reference', 'Credit evidence'];
+  const headers = ['Date', 'Source', 'Dhara', 'Assessment year', 'Tax type', 'Tax head', 'Event', 'Source status', 'Recorded amount (paisa)', 'Confirmed credit effect (paisa)', 'Challan', 'Reference', 'Credit evidence'];
   const lines = events.map((e) =>
-    [e.occurredAt, e.source, e.dhara ?? '', e.assessmentYear, e.component, e.code, e.status ?? '', e.creditEvidenceStatus === 'OFFICIAL_POSTING' ? '' : (e.amountMinor ?? ''), e.effectMinor ?? '', e.challanNo ?? '', e.reference ?? '', e.creditEvidenceStatus ?? '']
+    [e.occurredAt, e.source, e.dhara ?? '', e.assessmentYear, e.taxType ?? '', e.component, e.code, e.status ?? '', e.creditEvidenceStatus === 'OFFICIAL_POSTING' ? '' : (e.amountMinor ?? ''), e.effectMinor ?? '', e.challanNo ?? '', e.reference ?? '', e.creditEvidenceStatus ?? '']
       .map(escapeCsvCell)
       .join(',')
   );

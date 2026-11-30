@@ -1,6 +1,6 @@
 import type { UserProfile } from '../types/tax';
 import { INITIAL_USER } from './mockData';
-import { V1_FIXTURE_ACCOUNT_SEEDS, V1_PRIMARY_NAMES_BN } from './v1AccountFixtures';
+import { V1_FIXTURE_ACCOUNT_SEEDS, V1_PRIMARY_CROSSWALKS, V1_PRIMARY_NAMES_BN } from './v1AccountFixtures';
 
 export interface FirstLoginNotice {
   id: string;
@@ -27,6 +27,7 @@ export interface DirectoryRecord {
   password: string;
   nameBn: string;
   v1CrosswalkTin?: string;
+  v1Role?: string;
   profile: UserProfile;
   notices: FirstLoginNotice[];
 }
@@ -36,7 +37,8 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
     userId: 'user1',
     password: 'user1',
     nameBn: V1_PRIMARY_NAMES_BN.user1,
-    v1CrosswalkTin: INITIAL_USER.tin,
+    v1CrosswalkTin: V1_PRIMARY_CROSSWALKS.user1.v1Tin,
+    v1Role: V1_PRIMARY_CROSSWALKS.user1.v1Role,
     profile: INITIAL_USER,
     notices: [
       {
@@ -61,7 +63,8 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
     userId: 'user2',
     password: 'user2',
     nameBn: V1_PRIMARY_NAMES_BN.user2,
-    v1CrosswalkTin: ISOLATED_SECONDARY_USER.tin,
+    v1CrosswalkTin: V1_PRIMARY_CROSSWALKS.user2.v1Tin,
+    v1Role: V1_PRIMARY_CROSSWALKS.user2.v1Role,
     profile: ISOLATED_SECONDARY_USER,
     notices: [
       {
@@ -76,16 +79,16 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
   },
   ...V1_FIXTURE_ACCOUNT_SEEDS.map((seed) => {
     const tinStr = String(882349102400 + seed.n).padStart(12, '0');
-    const typeLabel = seed.taxpayerType === 'Individual' ? '' : ` (${seed.taxpayerType})`;
     return {
       userId: `user${seed.n}`,
       password: `user${seed.n}`,
       nameBn: seed.nameBn,
       v1CrosswalkTin: seed.v1CrosswalkTin,
+      v1Role: seed.v1Role,
       profile: {
         tin: tinStr,
         name: seed.name,
-        circle: `Circle-${String(seed.n).padStart(3, '0')}${typeLabel}`,
+        circle: seed.taxCircle,
         zone: seed.zone,
         email: seed.email,
         phone: `+8801711${String(seed.n).padStart(6, '0')}`,
@@ -129,13 +132,15 @@ export function getAllApprovedAccounts(isBn = false) {
     const localizedZone = isBn ? zoneBn : r.profile.zone;
     const displayName = isBn ? r.nameBn : r.profile.name;
     const crosswalk = r.v1CrosswalkTin ?? '';
+    const v1Crosswalk = V1_PRIMARY_CROSSWALKS[r.userId];
+    const extraCrosswalkKeywords = v1Crosswalk ? `${v1Crosswalk.v1NameEn} ${v1Crosswalk.v1NameBn} ${v1Crosswalk.taxCircle}` : '';
     return {
       value: r.userId,
       label: `${r.userId} — ${displayName} (${r.profile.tin})`,
       code: r.profile.tin,
       secondary: isBn ? `সার্কেল: ${r.profile.circle} · ${zoneBn}` : `${r.profile.circle} · ${r.profile.zone}`,
       group: localizedZone,
-      keywords: `${r.userId} ${r.profile.name} ${r.nameBn} ${r.profile.tin} ${crosswalk} ${r.profile.circle} ${r.profile.zone} ${zoneBn} ${r.profile.taxpayerType}`,
+      keywords: `${r.userId} ${r.profile.name} ${r.nameBn} ${r.profile.tin} ${crosswalk} ${r.v1Role ?? ''} ${r.profile.circle} ${r.profile.zone} ${zoneBn} ${r.profile.taxpayerType} ${extraCrosswalkKeywords}`.trim(),
     };
   });
 }

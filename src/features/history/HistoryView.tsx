@@ -25,11 +25,13 @@ import { HistoryActivityTable } from './HistoryActivityTable';
 import { HistoryBanners } from './HistoryBanners';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
 import { HistoryLedgerSection } from './HistoryLedgerSection';
+import { LedgerSourceToggle } from './LedgerSourceToggle';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 import { UnifiedActivitySection } from './UnifiedActivitySection';
 import { buildHistoryCsv, buildHistoryFilterOptions, buildReceivedHistoryCsv, buildUnifiedActivityCsv, downloadCsvFile, filterHistoryTransactions, filterReceivedEntries, INITIAL_HISTORY_FILTERS, type HistoryFilterState } from './historyExport';
 import { projectCitizenLedgerEvents } from './historyLedgerProjection';
 import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary } from './historyLogic';
+import { buildUser1SimulationLedgerEvents } from './user1SimulationLedger';
 
 export const HistoryView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -51,6 +53,7 @@ export const HistoryView: React.FC = () => {
   const [dismissedClaimRefs, setDismissedClaimRefs] = useState<string[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
+  const [ledgerSourceMode, setLedgerSourceMode] = useState<'recorded' | 'simulation'>('recorded');
 
   const claimRef = searchParams.get('claimRef');
   const linkedRef = searchParams.get('ref')?.trim() || '';
@@ -74,6 +77,9 @@ export const HistoryView: React.FC = () => {
   const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, unverifiedInquiries, user.name, user.tin]);
   const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, isBn }), [activeFilters.search, activityKindFilter, filters.assessmentYear, filters.dateRange, filters.status, isBn, unifiedItems]);
   const ledgerEvents = useMemo(() => projectCitizenLedgerEvents({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, user.name, user.tin]);
+  const canUseSimulation = isAuthenticated && activeScope === 'acct_882349102384';
+  const simulationMode = canUseSimulation && ledgerSourceMode === 'simulation';
+  const simulationEvents = useMemo(() => (simulationMode ? buildUser1SimulationLedgerEvents(isBn ? 'bn' : 'en') : []), [isBn, simulationMode]);
 
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
@@ -161,7 +167,17 @@ export const HistoryView: React.FC = () => {
         ) : effectiveTab === 'received' ? (
           <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} onViewCertificate={setCertTx} autoReportRef={reportParam ? linkedRef : undefined} />
         ) : effectiveTab === 'ledger' ? (
-          <HistoryLedgerSection events={ledgerEvents} transactions={transactions} language={isBn ? 'bn' : 'en'} onExportToast={setToastMsg} />
+          <HistoryLedgerSection
+            events={simulationMode ? simulationEvents : ledgerEvents}
+            transactions={simulationMode ? [] : transactions}
+            language={isBn ? 'bn' : 'en'}
+            financialPresentation
+            simulationPresentation={simulationMode}
+            showRecordedScenarioBalance={simulationMode}
+            showExternalSources={!simulationMode}
+            simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined}
+            onExportToast={setToastMsg}
+          />
         ) : (
           <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => setReceiptState({ tx, recipientMode })} onViewCertificate={setCertTx} />
         )}

@@ -6,6 +6,7 @@ import type { ConfirmedPassenger, TravelDetailsInput, TravelStage } from './trav
 export type TravelRecoveryState =
   | {
       activeDraftId?: string;
+      activeDraftRevision?: number;
       stage: TravelStage;
       step: 'stages';
       passengers: ConfirmedPassenger[];
@@ -22,6 +23,7 @@ interface StoredTravelSnapshot {
   ownerScope?: string;
   completedTransactionRef?: string;
   activeDraftId?: string;
+  activeDraftRevision?: number;
   stage?: TravelStage;
   passengers?: Array<{
     id: string;
@@ -83,6 +85,7 @@ export function writeTravelRecovery(
   activeScope: string,
   payload: {
     activeDraftId?: string;
+    activeDraftRevision?: number;
     stage: TravelStage;
     passengers: readonly ConfirmedPassenger[];
     details: TravelDetailsInput;
@@ -103,6 +106,7 @@ export function writeTravelRecovery(
     step: 'stages',
     ownerScope: activeScope,
     activeDraftId: payload.activeDraftId,
+    activeDraftRevision: payload.activeDraftRevision,
     stage: payload.stage,
     passengers: payload.passengers.map((p) => ({
       id: p.id,
@@ -167,6 +171,7 @@ export function readTravelRecovery(
 
     return {
       activeDraftId: parsed.activeDraftId,
+      activeDraftRevision: typeof parsed.activeDraftRevision === 'number' ? parsed.activeDraftRevision : undefined,
       stage: passengers.length > 0 ? 1 : (parsed.stage === 2 ? 2 : 1),
       step: 'stages',
       passengers,

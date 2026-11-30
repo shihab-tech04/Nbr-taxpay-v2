@@ -623,7 +623,7 @@ test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-
   assert.equal(filterLedgerEvents(fixtureEvents, { year: '2026-2027', category: 'all', sourceFilter: 'SOHOJKOR', search: '' }).length, 1);
 
   const ledgerHtml = renderHistory(
-    <HistoryLedgerSection events={fixtureEvents} transactions={user1Seed.transactions} language="en" financialBalanceVerified />
+    <HistoryLedgerSection events={fixtureEvents} transactions={user1Seed.transactions} language="en" financialPresentation={false} financialBalanceVerified />
   );
   assert.match(ledgerHtml, /history-tab-ledger|event-tax-ledger/);
   assert.match(ledgerHtml, /event-ledger-table/);
@@ -643,6 +643,8 @@ test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-
   );
   assert.match(historyTabHtml, /history-tab-ledger/);
   assert.match(historyTabHtml, /event-tax-ledger/);
+  assert.match(historyTabHtml, /financial-ledger-table|taxpay-table-state/);
+  assert.doesNotMatch(historyTabHtml, /ledger-source-toggle/);
 
   const txWithNotes = {
     ...user1Seed.transactions[0],
@@ -663,3 +665,109 @@ test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-
   assert.match(lifecycleHtml, /whitespace-pre-wrap break-words/);
   assert.match(lifecycleHtml, /Line one note/);
 });
+
+test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential taxType, verified-only Act 2023 law tooltips, 10 filters, pagination, and User1-only Simulation toggle', async () => {
+  const { resolveTransactionRecordedTaxType, taxTypeFromExplicitServiceLabel, taxTypeFromRecordedCategory } = await import('./ledgerRecordedTaxType');
+  const { FINANCIAL_LEDGER_FILTERS, isFinancialLedgerRowEligible, matchesFinancialFilter } = await import('./historyLedgerTypes');
+  const { buildLedgerCsv, filterLedgerEvents } = await import('./historyLedgerProjection');
+  const { buildUser1SimulationLedgerEvents } = await import('./user1SimulationLedger');
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const { HistoryLedgerDetailDialog } = await import('./HistoryLedgerDetailDialog');
+  const { LedgerSourceToggle } = await import('./LedgerSourceToggle');
+
+  // Strict non-inferential Tax type resolution
+  assert.equal(taxTypeFromRecordedCategory('travel_tax', 'en'), 'Travel tax');
+  assert.equal(taxTypeFromRecordedCategory('gift_tax', 'en'), 'Gift tax');
+  assert.equal(taxTypeFromRecordedCategory('tax_with_return', 'en'), 'Tax with return');
+  assert.equal(taxTypeFromRecordedCategory('other_tax', 'en'), undefined);
+  assert.equal(taxTypeFromExplicitServiceLabel('all-taxes', 'en'), undefined);
+  assert.equal(taxTypeFromExplicitServiceLabel('Travel Tax', 'bn'), 'ভ্রমণ কর');
+
+  const mixedItems = [
+    { headCode: '1141101', headNameEn: 'Salary Tax', headNameBn: 'বেতন', category: 'tax_with_return', assessmentYear: '2026-2027', amount: 5000 },
+    { headCode: '1142101', headNameEn: 'Gift Tax', headNameBn: 'দান কর', category: 'gift_tax', assessmentYear: '2026-2027', amount: 2000 },
+  ];
+  assert.equal(resolveTransactionRecordedTaxType(mixedItems, 'tax_with_return', 'en'), undefined);
+  assert.equal(resolveTransactionRecordedTaxType([mixedItems[0]], 'tax_with_return', 'en'), 'Tax with return');
+  assert.equal(resolveTransactionRecordedTaxType([{}], 'other_tax', 'en'), undefined);
+
+  // Simulation dataset & 10-filter matrix
+  const simEvents = buildUser1SimulationLedgerEvents('en');
+  assert.equal(simEvents.length, 12);
+  assert.equal(simEvents.every((e) => e.simulationOnly === true && e.status === 'SCENARIO_POSTED'), true);
+  assert.equal(simEvents.every((e) => isFinancialLedgerRowEligible(e, true, false)), true);
+  assert.equal(simEvents.some((e) => isFinancialLedgerRowEligible(e, false, true)), false);
+  assert.equal(FINANCIAL_LEDGER_FILTERS.length, 10);
+
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'confirmedPayments', sourceFilter: 'all', search: '' }).length >= 2, true);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'penalties', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'adjustments', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'refunds', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'reversals', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', taxTypeFilter: 'Tax with return' }).length >= 3, true);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', fromDate: '2026-01-01', toDate: '2026-12-31' }).every((e) => e.occurredAt.startsWith('2026')), true);
+  assert.equal(matchesFinancialFilter(simEvents[3], 'liabilities'), true);
+
+  assert.match(buildLedgerCsv(simEvents), /Tax type/);
+
+  // Recorded mode suppresses unverified RECORDED_ONLY rows from financial-ledger-table
+  const recordedOnlyHtml = renderHistory(
+    <HistoryLedgerSection
+      events={[{
+        id: 'REC-1', occurredAt: '2026-07-01T10:00:00Z', code: 'PAYMENT_RECORDED',
+        title: 'Recorded payment', assessmentYear: '2026-2027', taxType: 'Income Tax', component: 'Advance Tax',
+        amountMinor: 500000, effectMinor: null, balanceAfterMinor: null, actor: 'Taxpayer',
+        source: 'Sohojkor · bKash', creditEvidenceStatus: 'RECORDED_ONLY', status: 'Completed',
+      }]}
+      language="en"
+      financialPresentation
+    />
+  );
+  assert.match(recordedOnlyHtml, /taxpay-table-state/);
+  assert.match(recordedOnlyHtml, /No confirmed financial postings match the selected filters/);
+  assert.match(recordedOnlyHtml, /table-pagination/);
+
+  // Simulation FinancialLedgerSection renders 7 columns, notice, 10 filters, pagination, and verified-only law tooltips
+  const simHtml = renderHistory(
+    <HistoryLedgerSection
+      events={simEvents}
+      language="en"
+      financialPresentation
+      simulationPresentation
+      showRecordedScenarioBalance
+      showExternalSources={false}
+      simulationToggle={<LedgerSourceToggle mode="simulation" onChange={() => {}} language="en" />}
+    />
+  );
+  assert.match(simHtml, /ledger-source-toggle/);
+  assert.match(simHtml, /simulation-ledger-notice/);
+  assert.match(simHtml, /financial-ledger-table/);
+  assert.match(simHtml, /data-column-key="taxType"/);
+  assert.match(simHtml, /data-column-key="debit"/);
+  assert.match(simHtml, /data-column-key="credit"/);
+  assert.match(simHtml, /data-column-key="balance"/);
+  assert.doesNotMatch(simHtml, /data-column-key="event"/);
+  assert.match(simHtml, /ledger-filter-confirmedPayments/);
+  assert.match(simHtml, /ledger-filter-payments/);
+  assert.match(simHtml, /table-pagination/);
+  assert.match(simHtml, /Rows per page/);
+  assert.match(simHtml, /Showing 1–10 of 12 records/);
+  assert.match(simHtml, /ledger-law-info/);
+
+  // Detail modal preserves simulation notice, Simulated posting label, and Tax type
+  const detailHtml = renderHistory(
+    <HistoryLedgerDetailDialog
+      selectedEvent={simEvents[0]}
+      selectedPayment={null}
+      language="en"
+      simulationPresentation
+      onCloseEvent={() => {}}
+      onClosePayment={() => {}}
+      disablePortal
+    />
+  );
+  assert.match(detailHtml, /Simulation only — no official financial effect\./);
+  assert.match(detailHtml, /Simulated posting/);
+  assert.match(detailHtml, /Tax type/);
+});
+
