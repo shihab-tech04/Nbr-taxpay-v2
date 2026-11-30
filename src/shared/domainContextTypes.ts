@@ -11,6 +11,7 @@ import type {
   UnsolicitedReportReason,
   UnverifiedCorrectionInquiry,
 } from '../types/tax';
+import type { SaveDraftOptions, SaveDraftResult } from './draftConflictLogic';
 import type { WalkInClaimResult } from './walkInClaim';
 
 export interface DomainStateContextValue {
@@ -30,7 +31,7 @@ export interface DomainStateContextValue {
   claimWalkInTransaction: (tx: PaymentTransaction, targetTin: string, targetName: string) => PaymentTransaction | null;
   claimWalkInTransactionDetailed: (txOrRef: PaymentTransaction | string, targetTin: string) => WalkInClaimResult;
   drafts: PaymentDraft[];
-  saveDraft: (draft: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => void;
+  saveDraft: (draft: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string, options?: SaveDraftOptions) => SaveDraftResult;
   deleteDraft: (id: string) => void;
   corrections: CorrectionRequest[];
   addCorrection: (c: Omit<CorrectionRequest, 'id' | 'createdAt' | 'status'>) => CorrectionRequest | null;

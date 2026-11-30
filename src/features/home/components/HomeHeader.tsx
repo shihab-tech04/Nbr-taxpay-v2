@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CircleHelp, Globe, House, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CircleHelp, Globe, House, ShieldAlert, Wallet, type LucideIcon } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { HomeLogo } from './HomeBrand';
@@ -63,7 +63,7 @@ export function HomeHeader({
         role="banner"
         className="home2-v2-type sticky top-0 z-30 flex items-center justify-between border-b border-[#dfe5ee] bg-white/90 px-4 py-2.5 backdrop-blur-xl"
       >
-        <HomeLogo />
+        <HomeLogo isBn={c.langSwitch !== 'বাংলা'} />
         <div className="flex items-center gap-1.5">
           <AppButton
             actionType="secondary"
@@ -119,14 +119,19 @@ export function HomeHeader({
       role="banner"
       className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/90 backdrop-blur-xl"
     >
-      <div className="mx-auto grid h-16 w-full max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center px-8">
-        <HomeLogo />
-        <nav aria-label="Primary" className="flex items-center gap-1">
+      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center justify-between gap-4 px-6 lg:px-8">
+        <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} />
+        <nav aria-label="Primary" className="flex items-center gap-1" data-testid="home2-desktop-nav">
           <DesktopNavLink
             icon={House}
             label={c.nav.home}
             active
             onClick={() => onAction('home')}
+          />
+          <DesktopNavLink
+            icon={Wallet}
+            label={c.payTax}
+            onClick={() => onAction('pay')}
           />
           <DesktopNavLink
             icon={CircleHelp}

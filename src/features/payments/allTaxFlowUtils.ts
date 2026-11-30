@@ -89,6 +89,7 @@ export function resolveInitialAllTaxState(params: {
     const restoredStep: AllTaxStep = !hasTp && (roundtrip.step === 'heads' || roundtrip.step === 'preview' || roundtrip.step === 'channel') ? 'taxpayer' : roundtrip.step === 'entry' ? 'taxpayer' : roundtrip.step;
     return {
       activeDraftId: roundtrip.activeDraftId,
+      activeDraftRevision: undefined as number | undefined,
       initialTaxpayers: reconciled.selectedTaxpayers,
       initialSelectedTaxpayerTin: reconciled.selectedTaxpayerTin,
       initialRows: reconciled.headRows,
@@ -122,6 +123,7 @@ export function resolveInitialAllTaxState(params: {
     const safeStep: AllTaxStep = !hasTaxpayers && guestRecovered.step !== 'taxpayer' ? 'taxpayer' : guestRecovered.step;
     return {
       activeDraftId: undefined as string | undefined,
+      activeDraftRevision: undefined as number | undefined,
       initialTaxpayers: guestRecovered.selectedTaxpayers,
       initialSelectedTaxpayerTin: guestRecovered.selectedTaxpayerTin || guestRecovered.selectedTaxpayers[0]?.tin || '',
       initialRows: recRows.validItems,
@@ -167,6 +169,7 @@ export function resolveInitialAllTaxState(params: {
     '';
   return {
     activeDraftId: resolvedDraft?.id,
+    activeDraftRevision: resolvedDraft ? (resolvedDraft.revision ?? 1) : undefined,
     initialTaxpayers,
     initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '',
     initialRows,

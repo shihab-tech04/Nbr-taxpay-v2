@@ -101,13 +101,13 @@ export const HistoryView: React.FC = () => {
   };
 
   const columns: AppColumn<PaymentTransaction>[] = [
-    { key: 'transactionRef', header: isBn ? 'রেফারেন্স ও চালান' : 'Reference & Challan', sortable: true, accessor: (tx) => tx.transactionRef, cell: (tx) => { const zero = isZeroTaxRecord(tx); return <div><div className="font-bold font-mono text-slate-900 dark:text-white">{tx.transactionRef}</div><div className="text-[11px] text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, zero, isBn, tx.status)} · {formatChannelSummary({ paymentChannel: tx.paymentChannel, paymentChannelMode: tx.paymentChannelMode, isZeroTax: zero, isBn })}</div></div>; } },
-    { key: 'taxpayerName', header: isBn ? 'করদাতা' : 'Payer', sortable: true, accessor: (tx) => tx.taxpayerName, cell: (tx) => <div className="text-xs"><div className="font-medium">{tx.taxpayerName || (tx.originMode === 'signed_in' ? '—' : (isBn ? 'ওয়াক-ইন' : 'Walk-In'))}</div><div className="text-[11px] text-slate-500 font-mono">{tx.taxpayerTin || (tx.originMode === 'signed_in' ? '—' : 'Walk-In')}{tx.giftDetails ? (isBn ? ` · পক্ষে: ${tx.giftDetails.onBehalfOfName}` : ` · On Behalf Of: ${tx.giftDetails.onBehalfOfName}`) : ''}</div></div> },
-    { key: 'beneficiaryName', header: isBn ? 'প্রাপক' : 'Beneficiary', cell: (tx) => <span className="text-xs text-slate-600 dark:text-slate-300">{formatTxBeneficiarySummary(tx, isBn)}</span> },
-    { key: 'head', header: isBn ? 'কর খাত' : 'Tax Head', cell: (tx) => <span className="text-xs">{formatTxHeadSummary(tx, isBn)}</span> },
-    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (tx) => <span className="font-mono text-xs">{formatTxAySummary(tx)}</span> },
+    { key: 'transactionRef', header: isBn ? 'রেফারেন্স ও চালান' : 'Reference & Challan', sortable: true, accessor: (tx) => tx.transactionRef, cell: (tx) => { const zero = isZeroTaxRecord(tx); return <div><div className="font-bold font-mono text-slate-900 dark:text-white">{tx.transactionRef}</div><div className="text-sm text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, zero, isBn, tx.status)} · {formatChannelSummary({ paymentChannel: tx.paymentChannel, paymentChannelMode: tx.paymentChannelMode, isZeroTax: zero, isBn })}</div></div>; } },
+    { key: 'taxpayerName', header: isBn ? 'করদাতা' : 'Payer', sortable: true, accessor: (tx) => tx.taxpayerName, cell: (tx) => <div className="text-sm"><div className="font-medium">{tx.taxpayerName || (tx.originMode === 'signed_in' ? '—' : (isBn ? 'ওয়াক-ইন' : 'Walk-In'))}</div><div className="text-sm text-slate-500 font-mono">{tx.taxpayerTin || (tx.originMode === 'signed_in' ? '—' : 'Walk-In')}{tx.giftDetails ? (isBn ? ` · পক্ষে: ${tx.giftDetails.onBehalfOfName}` : ` · On Behalf Of: ${tx.giftDetails.onBehalfOfName}`) : ''}</div></div> },
+    { key: 'beneficiaryName', header: isBn ? 'প্রাপক' : 'Beneficiary', cell: (tx) => <span className="text-sm text-slate-600 dark:text-slate-300">{formatTxBeneficiarySummary(tx, isBn)}</span> },
+    { key: 'head', header: isBn ? 'কর খাত' : 'Tax Head', cell: (tx) => <span className="text-sm">{formatTxHeadSummary(tx, isBn)}</span> },
+    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (tx) => <span className="font-mono text-sm">{formatTxAySummary(tx)}</span> },
     { key: 'totalAmount', header: t('amountBdt'), align: 'right', sortable: true, accessor: (tx) => tx.totalAmount, cell: (tx) => <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {tx.totalAmount.toLocaleString()}</span> },
-    { key: 'createdAt', header: isBn ? 'তারিখ ও অবস্থা' : 'Date & Status', sortable: true, accessor: (tx) => tx.createdAt, cell: (tx) => { const st = getTxStatusDisplay(tx.status, isBn); return <div className="text-xs"><div className="font-mono">{new Date(tx.createdAt).toLocaleDateString()}</div><span className={`text-[11px] font-medium ${st.isPending ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}`}>{st.label}</span></div>; } },
+    { key: 'createdAt', header: isBn ? 'তারিখ ও অবস্থা' : 'Date & Status', sortable: true, accessor: (tx) => tx.createdAt, cell: (tx) => { const st = getTxStatusDisplay(tx.status, isBn); return <div className="text-sm"><div className="font-mono">{new Date(tx.createdAt).toLocaleDateString()}</div><span className={`text-sm font-medium ${st.isPending ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}`}>{st.label}</span></div>; } },
     {
       key: 'actions', header: t('actions'), align: 'right',
       cell: (tx) => (
@@ -133,7 +133,7 @@ export const HistoryView: React.FC = () => {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('history')}</h1>
-            <p className="text-xs text-slate-500">{isBn ? 'ইউআই পর্যালোচনার জন্য নমুনা পেমেন্ট ও সমন্বিত কার্যকলাপ রেকর্ড।' : 'Sample payment, recipient, and unified chronological activity register.'}</p>
+            <p className="text-sm text-slate-500">{isBn ? 'ইউআই পর্যালোচনার জন্য নমুনা পেমেন্ট ও সমন্বিত কার্যকলাপ রেকর্ড।' : 'Sample payment, recipient, and unified chronological activity register.'}</p>
           </div>
           <div className="w-full md:w-80"><AppSearchField label={t('searchHistoryLabel')} value={filters.search} onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))} onClear={() => setFilters((p) => ({ ...p, search: '' }))} placeholder={t('searchHistoryPlaceholder')} helperText={t('searchHistoryHelper')} clearAriaLabel={t('clearSearch')} /></div>
         </div>

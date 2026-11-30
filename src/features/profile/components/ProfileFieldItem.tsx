@@ -35,7 +35,7 @@ export const ProfileFieldItem: React.FC<ProfileFieldItemProps> = ({
       data-source={meta.source}
       className={`${hiddenUnavailable ? 'hidden' : 'block'} p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 transition-colors`}
     >
-      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block truncate">
+      <span className="text-sm font-semibold text-slate-500 dark:text-slate-400 block truncate">
         {label}
       </span>
       <MaskedProfileValue

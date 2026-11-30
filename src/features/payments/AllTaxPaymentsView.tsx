@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
+import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
@@ -105,6 +106,7 @@ const AllTaxFlowContent: React.FC = () => {
           />
         }
       >
+        <DraftConflictBanner conflictDraft={flow.draftConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />
         {flow.formBannerError && flow.step !== 'heads' && (
           <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300">
             {flow.formBannerError}
@@ -183,11 +185,9 @@ const AllTaxFlowContent: React.FC = () => {
         open={Boolean(flow.pendingRemoveTaxpayer)} onClose={flow.cancelRemoveTaxpayer} onConfirm={flow.confirmRemoveTaxpayer}
         intent="destructive" disablePortal id="alltax-remove-taxpayer-confirm"
         title={isBn ? 'করদাতা ও বরাদ্দকৃত খাত সরান?' : 'Remove Taxpayer & Allocations?'}
-        message={flow.pendingRemoveTaxpayer ? (
-          flow.pendingRemoveTaxpayer.tins.length === 1
-            ? (isBn ? `${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) সরিয়ে দিলে তাঁর ${flow.pendingRemoveTaxpayer.rowCount}টি নির্বাচিত কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)
-            : (isBn ? `নির্বাচিত ${flow.pendingRemoveTaxpayer.label} জন করদাতাকে সরিয়ে দিলে তাঁদের ${flow.pendingRemoveTaxpayer.rowCount}টি কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} selected taxpayers will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)
-        ) : ''}
+        message={flow.pendingRemoveTaxpayer ? (flow.pendingRemoveTaxpayer.tins.length === 1
+          ? (isBn ? `${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) সরিয়ে দিলে তাঁর ${flow.pendingRemoveTaxpayer.rowCount}টি নির্বাচিত কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} (${maskTinForDisplay(flow.pendingRemoveTaxpayer.tins[0])}) will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)
+          : (isBn ? `নির্বাচিত ${flow.pendingRemoveTaxpayer.label} জন করদাতাকে সরিয়ে দিলে তাঁদের ${flow.pendingRemoveTaxpayer.rowCount}টি কর খাত (৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}) মুছে যাবে।` : `Removing ${flow.pendingRemoveTaxpayer.label} selected taxpayers will also remove ${flow.pendingRemoveTaxpayer.rowCount} configured tax head allocation(s) totaling ৳ ${flow.pendingRemoveTaxpayer.subtotal.toLocaleString()}.`)) : ''}
         confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
       />
 

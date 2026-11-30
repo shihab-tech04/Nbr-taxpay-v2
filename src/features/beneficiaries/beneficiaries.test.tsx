@@ -371,6 +371,7 @@ test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog,
     />
   );
   assert.match(allTaxSavedHtml, /data-testid="alltax-beneficiary-list-filter"/);
+  assert.match(allTaxSavedHtml, /data-testid="facilitation-select-all-beneficiaries"/);
   assert.match(allTaxSavedHtml, /single-select for Tax with Return, or multi-select for Other Tax/);
   assert.doesNotMatch(allTaxSavedHtml, /\b(Excel|CSV|XLSX)\b/i);
 

@@ -32,7 +32,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
                 {profile.taxpayerName}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">
                 {isSampleIdentity
                   ? isBn
                     ? 'নমুনা করদাতা'
@@ -42,7 +42,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
                   : 'Signed-in profile'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {isBn
                 ? 'ইউআই প্রদর্শনীর জন্য ই-টিআইএন করদাতা প্রোফাইল'
                 : 'e-TIN Taxpayer Profile (UI Preview)'}
@@ -70,15 +70,13 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
       >
         {summaryFields.map((field) => (
           <div key={field.key} data-testid={`profile-field-${field.key}`} data-source={field.source}>
-            <span className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold block">
+            <span className="text-sm uppercase tracking-wider text-slate-500 font-semibold block">
               {isBn ? field.labelBn : field.labelEn}
             </span>
             <strong
               className={`text-slate-900 dark:text-slate-100 mt-0.5 block break-words ${
                 field.key === 'lastLoginAt'
-                  ? 'text-xs font-mono text-slate-700 dark:text-slate-300'
-                  : field.key === 'tinType'
-                  ? 'text-sm'
+                  ? 'text-sm font-mono text-slate-700 dark:text-slate-300'
                   : 'text-sm font-mono'
               }`}
             >

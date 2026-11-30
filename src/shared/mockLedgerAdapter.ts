@@ -72,6 +72,7 @@ export function createExperimentalDraft(
 ): PaymentDraft {
   return {
     ...draftData,
+    revision: draftData.revision ?? 1,
     id: `dr-${Date.now()}`,
     updatedAt: new Date().toISOString().split('T')[0],
   };

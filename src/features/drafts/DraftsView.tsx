@@ -42,7 +42,7 @@ export const DraftsView: React.FC = () => {
       cell: (d) => (
         <div>
           <div className="font-bold text-slate-900 dark:text-white">{d.title}</div>
-          <div className="text-[11px] text-teal-700 dark:text-teal-400 capitalize">{d.category.replace(/_/g, ' ')}</div>
+          <div className="text-sm text-teal-700 dark:text-teal-400 capitalize">{d.category.replace(/_/g, ' ')}</div>
         </div>
       ),
     },
@@ -75,7 +75,7 @@ export const DraftsView: React.FC = () => {
       cell: (d) => (
         <div className="flex items-center justify-end gap-2">
           {d.category === 'gift_tax' ? (
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400" data-testid={`draft-readonly-${d.id}`}>
+            <span className="text-sm font-medium text-slate-500 dark:text-slate-400" data-testid={`draft-readonly-${d.id}`}>
               {isBn ? 'ঐতিহাসিক রেকর্ড' : 'Historical (Read-only)'}
             </span>
           ) : (
@@ -101,7 +101,7 @@ export const DraftsView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('drafts')}</h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
             </p>
           </div>
@@ -109,7 +109,7 @@ export const DraftsView: React.FC = () => {
         </div>
 
         {linkedDraftId && !linkedDraft && (
-          <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+          <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
             <span>{isBn ? `সংযুক্ত খসড়া (${linkedDraftId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা মুছে ফেলা হয়েছে।` : `Linked draft (${linkedDraftId}) is unavailable or does not belong to the active account.`}</span>
             <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{isBn ? 'বন্ধ করুন' : 'Dismiss'}</AppButton>
           </div>
@@ -137,7 +137,7 @@ export const DraftsView: React.FC = () => {
         }
       >
         {linkedDraft && (
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3 text-sm">
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono space-y-1">
               <div><strong>ID:</strong> {linkedDraft.id}</div>
               <div><strong>{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</strong> {linkedDraft.updatedAt}</div>

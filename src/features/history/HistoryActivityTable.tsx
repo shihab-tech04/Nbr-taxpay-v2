@@ -56,22 +56,22 @@ export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
 
       <div className="md:hidden space-y-3" data-testid="history-mobile-cards">
         {pagedData.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="p-6 text-center text-sm text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
             {isBn ? 'কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি।' : 'No payment records found.'}
           </div>
         ) : (
           pagedData.map((tx) => {
             const st = getTxStatusDisplay(tx.status, isBn);
             return (
-              <div key={tx.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+              <div key={tx.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-bold font-mono text-slate-900 dark:text-white break-all">{tx.transactionRef}</div>
-                    <div className="text-[11px] text-slate-500 font-mono break-all">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
+                    <div className="text-sm text-slate-500 font-mono break-all">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
                   </div>
                   <strong className="font-mono text-sm text-teal-700 dark:text-teal-400 shrink-0">৳ {tx.totalAmount.toLocaleString()}</strong>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-2 text-sm pt-1 border-t border-slate-100 dark:border-slate-800">
                   <div><span className="text-slate-500 block">{isBn ? 'করদাতা' : 'Payer'}</span><span className="font-medium">{tx.taxpayerName}</span></div>
                   <div><span className="text-slate-500 block">{isBn ? 'প্রাপক' : 'Beneficiary'}</span><span>{formatTxBeneficiarySummary(tx, isBn)}</span></div>
                   <div><span className="text-slate-500 block">{isBn ? 'কর খাত' : 'Tax Head'}</span><span>{formatTxHeadSummary(tx, isBn)}</span></div>

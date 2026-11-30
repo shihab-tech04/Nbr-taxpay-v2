@@ -98,7 +98,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
             <FileEdit className="text-teal-700" size={18} />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('followUpsTitle')}</h3>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {isBn
               ? `${t('correctionRequestsSummary')}: মোট ${corrections.length}টি আবেদন (${activeCount}টি পর্যালোচনাধীন)।`
               : `${t('correctionRequestsSummary')}: ${corrections.length} total request(s) · ${activeCount} pending administrative review.`}
@@ -113,14 +113,14 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
       {followUps.length > 0 && (
         <div data-testid="dashboard-follow-ups" className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           {followUps.map((row) => (
-            <div key={row.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs">
+            <div key={row.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-sm">
               <div className="space-y-0.5 min-w-0">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 text-[10px] font-semibold">
-                  {row.id.startsWith('guest-') ? <Link2 size={10} /> : row.id.startsWith('rep-') ? <ShieldAlert size={10} /> : row.id.startsWith('evt-') ? <Bell size={10} /> : <FileText size={10} />}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 text-sm font-semibold">
+                  {row.id.startsWith('guest-') ? <Link2 size={12} /> : row.id.startsWith('rep-') ? <ShieldAlert size={12} /> : row.id.startsWith('evt-') ? <Bell size={12} /> : <FileText size={12} />}
                   {isBn ? row.badgeBn : row.badgeEn}
                 </span>
                 <div className="font-bold text-slate-900 dark:text-white truncate">{row.title}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{row.subtitle}</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{row.subtitle}</div>
               </div>
               <AppButton actionType="primary" size="small" data-testid={row.testId} endIcon={<ArrowRight size={13} />} onClick={row.onContinue} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                 {t('continueAction')}

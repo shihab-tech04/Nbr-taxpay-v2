@@ -24,7 +24,9 @@ interface UseAllTaxChannelSubmitParams {
   receiptEmail: string;
   nbrNoticeRef: string;
   remarks: string;
+  activeDraftId?: string;
   addTransaction: DomainStateContextValue['addTransaction'];
+  deleteDraft?: DomainStateContextValue['deleteDraft'];
   setStep: (step: AllTaxStep) => void;
   setRowErrors: (errors: Record<string, HeadRowError>) => void;
   setFormBannerError: (msg: string) => void;
@@ -33,7 +35,7 @@ interface UseAllTaxChannelSubmitParams {
 export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   const {
     isBn, activeScope, isAuthenticated, headRows, payerAndRecipients,
-    receiptMobile, receiptEmail, nbrNoticeRef, remarks, addTransaction, setStep, setRowErrors, setFormBannerError,
+    receiptMobile, receiptEmail, nbrNoticeRef, remarks, activeDraftId, addTransaction, deleteDraft, setStep, setRowErrors, setFormBannerError,
   } = params;
   const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>(params.initialChannelMode);
   const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>(params.initialPaymentChannel);
@@ -94,7 +96,7 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
         paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
       }),
-      onSuccess: (tx) => { clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onSuccess: (tx) => { if (activeDraftId && deleteDraft) deleteDraft(activeDraftId); clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };

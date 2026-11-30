@@ -22,6 +22,7 @@ export interface TravelRouteState {
 
 export interface TravelSeedResolution {
   activeDraftId?: string;
+  activeDraftRevision?: number;
   passengers: ConfirmedPassenger[];
   details: TravelDetailsInput;
   receiptMobile: string;
@@ -73,16 +74,7 @@ export function resolveTravelRouteSeed(params: {
     if (!storedDraft || !storedDraft.travelDraft?.passengers?.length) {
       return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, hasRouteIntent: true, rejected: true, error: msg.routeStateRejected };
     }
-    return {
-      activeDraftId: storedDraft.id,
-      passengers: storedDraft.travelDraft.passengers.map((p) => ({
-        id: p.id, passportType: p.passportType, passportNumber: '', passportMasked: normalizeMaskedDisplay(p.passportMasked),
-        passengerName: p.passengerName, dob: p.dob, nationality: p.nationality, needsRevalidation: true,
-      })),
-      details: normalizeRecoveredDetails(storedDraft.travelDraft.travelMode, storedDraft.travelDraft.departurePort, storedDraft.travelDraft.destination, storedDraft.travelDraft.travelDate),
-      receiptMobile: storedDraft.travelDraft.contactMobile ?? '',
-      initialStage: 1, hasRouteIntent: true, rejected: false,
-    };
+    return mapStoredDraftToTravelSeed(storedDraft);
   }
 
   const storedTx = transactions.find(
@@ -98,6 +90,21 @@ export function resolveTravelRouteSeed(params: {
     })),
     details: normalizeRecoveredDetails(storedTx.travelDetails.travelMode, storedTx.travelDetails.departurePort, storedTx.travelDetails.destination, ''),
     receiptMobile: storedTx.travelDetails.contactMobile ?? '',
+    initialStage: 1, hasRouteIntent: true, rejected: false,
+  };
+}
+
+export function mapStoredDraftToTravelSeed(storedDraft: PaymentDraft): TravelSeedResolution {
+  const td = storedDraft.travelDraft;
+  return {
+    activeDraftId: storedDraft.id,
+    activeDraftRevision: storedDraft.revision ?? 1,
+    passengers: (td?.passengers ?? []).map((p) => ({
+      id: p.id, passportType: p.passportType, passportNumber: '', passportMasked: normalizeMaskedDisplay(p.passportMasked),
+      passengerName: p.passengerName, dob: p.dob, nationality: p.nationality, needsRevalidation: true,
+    })),
+    details: normalizeRecoveredDetails(td?.travelMode, td?.departurePort, td?.destination, td?.travelDate),
+    receiptMobile: td?.contactMobile ?? '',
     initialStage: 1, hasRouteIntent: true, rejected: false,
   };
 }

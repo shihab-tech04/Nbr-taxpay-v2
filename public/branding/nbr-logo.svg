@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="National Board of Revenue (NBR) Emblem">
+  <defs>
+    <linearGradient id="nbrRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c3d70" />
+      <stop offset="100%" stop-color="#0d6847" />
+    </linearGradient>
+    <linearGradient id="nbrGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2b824" />
+      <stop offset="100%" stop-color="#c88a12" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="url(#nbrRing)" stroke-width="3" />
+  <circle cx="32" cy="32" r="24.5" fill="#f4f7fc" stroke="url(#nbrGold)" stroke-width="1.5" stroke-dasharray="2.5 1.8" />
+  <path d="M32 14v28M20 22h24" stroke="#1c3d70" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="32" cy="14" r="2.6" fill="url(#nbrGold)" />
+  <path d="M16 32l4-10 4 10c0 2.5-1.8 4-4 4s-4-1.5-4-4zm24 0l4-10 4 10c0 2.5-1.8 4-4 4s-4-1.5-4-4z" fill="#0d6847" opacity="0.9" />
+  <rect x="21" y="42" width="22" height="4" rx="2" fill="#1c3d70" />
+  <path d="M18 49.5h28" stroke="url(#nbrGold)" stroke-width="2" stroke-linecap="round" />
+</svg>

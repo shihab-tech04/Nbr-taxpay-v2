@@ -42,12 +42,12 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
 
   return (
     <div className="taxpay-ledger-records rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-      <p className="taxpay-register-scroll-note hidden md:block px-4 py-2 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40" role="note">
+      <p className="taxpay-register-scroll-note hidden md:block px-4 py-2 text-sm text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40" role="note">
         {t('Scroll the ledger for additional source columns; event, credit and balance stay visible.', 'উৎসের অতিরিক্ত কলাম দেখতে লেজারটি পাশে স্ক্রল করুন; ঘটনা, ক্রেডিট ও ব্যালেন্স দেখা যাবে।')}
       </p>
       <div role="region" aria-label={t('Scrollable tax event ledger', 'স্ক্রলযোগ্য কর ঘটনার লেজার')} tabIndex={0} className="overflow-x-auto focus:outline-none">
-        <table data-testid="event-ledger-table" aria-label={t('Tax event ledger', 'কর ঘটনার লেজার')} className="taxpay-ledger-table hidden w-full min-w-[1040px] text-left text-xs md:table">
-          <thead className="bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+        <table data-testid="event-ledger-table" aria-label={t('Tax event ledger', 'কর ঘটনার লেজার')} className="taxpay-ledger-table hidden w-full min-w-[1040px] text-left text-sm md:table">
+          <thead className="bg-slate-50 dark:bg-slate-800 text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th scope="col" data-column-key="date" className="p-3 whitespace-nowrap">{t('Date / time', 'তারিখ / সময়')}</th>
               <th scope="col" data-column-key="event" className="p-3">{t('Event', 'ঘটনা')}</th>
@@ -71,8 +71,8 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
                   <AppButton actionType="secondary" surface="ghost" size="small" aria-label={t(`Details for ${e.title}`, `বিস্তারিত: ${e.title}`)} onClick={() => onSelectEvent(e)} className="!justify-start !text-left !px-0 !py-0 !normal-case">
                     <span className="block text-left">
                       <span className="font-semibold text-teal-800 dark:text-teal-300 underline-offset-2 hover:underline block">{e.title}</span>
-                      <span className="mt-0.5 block break-all text-[11px] font-normal text-slate-500">{e.code.replaceAll('_', ' ')}</span>
-                      <span className="mt-0.5 block break-all text-[11px] font-normal font-mono text-slate-500">{e.reference || '—'}</span>
+                      <span className="mt-0.5 block break-all text-sm font-normal text-slate-500">{e.code.replaceAll('_', ' ')}</span>
+                      <span className="mt-0.5 block break-all text-sm font-normal font-mono text-slate-500">{e.reference || '—'}</span>
                     </span>
                   </AppButton>
                 </td>
@@ -120,12 +120,12 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
 
       <ul className="taxpay-mobile-table-cards grid gap-2.5 p-3 md:hidden" aria-label={t('Tax event ledger', 'কর ঘটনার লেজার')}>
         {visible.map((e) => (
-          <li key={e.id} className="taxpay-mobile-table-card rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 text-xs space-y-2">
+          <li key={e.id} className="taxpay-mobile-table-card rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 text-sm space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <strong className="block text-sm text-slate-900 dark:text-white break-words">{e.title}</strong>
                 <span className="block text-slate-500">{formatLedgerDateTime(e.occurredAt, language)} · {e.assessmentYear} · {e.component}</span>
-                <span className="block break-all font-mono text-[11px] text-slate-500">{e.reference || e.taxEventId || e.id}</span>
+                <span className="block break-all font-mono text-sm text-slate-500">{e.reference || e.taxEventId || e.id}</span>
               </div>
               <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} aria-label={t(`Details for ${e.title}`, `বিস্তারিত: ${e.title}`)} onClick={() => onSelectEvent(e)}>
                 {t('Details', 'বিস্তারিত')}

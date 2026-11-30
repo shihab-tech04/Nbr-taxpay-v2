@@ -1,5 +1,6 @@
 import type { UserProfile } from '../types/tax';
 import { INITIAL_USER } from './mockData';
+import { V1_FIXTURE_ACCOUNT_SEEDS, V1_PRIMARY_NAMES_BN } from './v1AccountFixtures';
 
 export interface FirstLoginNotice {
   id: string;
@@ -24,6 +25,8 @@ export const ISOLATED_SECONDARY_USER: UserProfile = {
 export interface DirectoryRecord {
   userId: string;
   password: string;
+  nameBn: string;
+  v1CrosswalkTin?: string;
   profile: UserProfile;
   notices: FirstLoginNotice[];
 }
@@ -32,6 +35,8 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
   {
     userId: 'user1',
     password: 'user1',
+    nameBn: V1_PRIMARY_NAMES_BN.user1,
+    v1CrosswalkTin: INITIAL_USER.tin,
     profile: INITIAL_USER,
     notices: [
       {
@@ -55,6 +60,8 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
   {
     userId: 'user2',
     password: 'user2',
+    nameBn: V1_PRIMARY_NAMES_BN.user2,
+    v1CrosswalkTin: ISOLATED_SECONDARY_USER.tin,
     profile: ISOLATED_SECONDARY_USER,
     notices: [
       {
@@ -67,29 +74,31 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
       },
     ],
   },
-  ...Array.from({ length: 28 }, (_, index) => {
-    const n = index + 3;
-    const tinStr = String(882349102400 + n).padStart(12, '0');
+  ...V1_FIXTURE_ACCOUNT_SEEDS.map((seed) => {
+    const tinStr = String(882349102400 + seed.n).padStart(12, '0');
+    const typeLabel = seed.taxpayerType === 'Individual' ? '' : ` (${seed.taxpayerType})`;
     return {
-      userId: `user${n}`,
-      password: `user${n}`,
+      userId: `user${seed.n}`,
+      password: `user${seed.n}`,
+      nameBn: seed.nameBn,
+      v1CrosswalkTin: seed.v1CrosswalkTin,
       profile: {
         tin: tinStr,
-        name: `Citizen Taxpayer ${n}`,
-        circle: `Circle-${String(n).padStart(3, '0')}`,
-        zone: n % 2 === 0 ? 'Tax Zone-01, Dhaka' : 'Tax Zone-03, Chattogram',
-        email: `taxpayer${n}@sohojkor.gov.bd`,
-        phone: `+8801711${String(n).padStart(6, '0')}`,
+        name: seed.name,
+        circle: `Circle-${String(seed.n).padStart(3, '0')}${typeLabel}`,
+        zone: seed.zone,
+        email: seed.email,
+        phone: `+8801711${String(seed.n).padStart(6, '0')}`,
         registeredDate: '2024-01-15',
-        taxpayerType: 'Individual',
+        taxpayerType: seed.taxpayerType,
       } as UserProfile,
       notices: [
         {
-          id: `notice-user${n}-welcome`,
-          titleEn: `Account Notice ${n}`,
-          titleBn: `অ্যাকাউন্ট বিজ্ঞপ্তি ${n}`,
-          bodyEn: `Welcome approved taxpayer account user${n}.`,
-          bodyBn: `অনুমোদিত করদাতা অ্যাকাউন্ট user${n}-এ স্বাগতম।`,
+          id: `notice-user${seed.n}-welcome`,
+          titleEn: `${seed.name} · Account Notice`,
+          titleBn: `${seed.nameBn} · অ্যাকাউন্ট বিজ্ঞপ্তি`,
+          bodyEn: `Signed in under isolated demo identity ${seed.name} (user${seed.n}). No data from other sample profiles is merged.`,
+          bodyBn: `পৃথক ডেমো করদাতা ${seed.nameBn} (user${seed.n}) হিসেবে সাইন-ইন সম্পন্ন হয়েছে। অন্য কোনো প্রোফাইলের তথ্য যুক্ত হয়নি।`,
           issuedAt: '2026-11-27',
         },
       ],
@@ -105,6 +114,8 @@ function translateZoneToBn(zone: string): string {
       return 'কর অঞ্চল-০২, চট্টগ্রাম';
     case 'Tax Zone-03, Chattogram':
       return 'কর অঞ্চল-০৩, চট্টগ্রাম';
+    case 'Tax Zone-04, Dhaka':
+      return 'কর অঞ্চল-০৪, ঢাকা';
     case 'Tax Zone-05, Dhaka':
       return 'কর অঞ্চল-০৫, ঢাকা';
     default:
@@ -116,13 +127,15 @@ export function getAllApprovedAccounts(isBn = false) {
   return AUTHORIZED_DIRECTORY_RECORDS.map((r) => {
     const zoneBn = translateZoneToBn(r.profile.zone);
     const localizedZone = isBn ? zoneBn : r.profile.zone;
+    const displayName = isBn ? r.nameBn : r.profile.name;
+    const crosswalk = r.v1CrosswalkTin ?? '';
     return {
       value: r.userId,
-      label: `${r.userId} — ${r.profile.name} (${r.profile.tin})`,
+      label: `${r.userId} — ${displayName} (${r.profile.tin})`,
       code: r.profile.tin,
       secondary: isBn ? `সার্কেল: ${r.profile.circle} · ${zoneBn}` : `${r.profile.circle} · ${r.profile.zone}`,
       group: localizedZone,
-      keywords: `${r.userId} ${r.profile.name} ${r.profile.tin} ${r.profile.circle} ${r.profile.zone} ${zoneBn}`,
+      keywords: `${r.userId} ${r.profile.name} ${r.nameBn} ${r.profile.tin} ${crosswalk} ${r.profile.circle} ${r.profile.zone} ${zoneBn} ${r.profile.taxpayerType}`,
     };
   });
 }

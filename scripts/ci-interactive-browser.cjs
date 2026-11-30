@@ -753,13 +753,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByRole('alert').filter({ hasText: /Unknown TIN or User ID/i }).waitFor({ state: 'visible' });
 
-    // AUTH-D01..07: Check searchable bilingual account autocomplete finds user4 (882349102404) distinctly before selecting user1
-    await selectDemoAccount(page, '882349102404', /user4.*882349102404/i);
+    // AUTH-D01..07: Check searchable bilingual account autocomplete finds user30 & user4 (882349102404) distinctly before selecting user1
+    await selectDemoAccount(page, 'Meghna', /user30.*Meghna Packaging Ltd\..*882349102430/i);
+    assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user30');
+    await selectDemoAccount(page, '882349102404', /user4.*Tanvir Islam.*882349102404/i);
     assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user4');
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByTestId('login-masked-contacts').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('login-masked-contacts').innerText(), /\+880\*{10}/);
     assert.match(await page.getByTestId('login-masked-contacts').innerText(), /ra\*{11}@\*{4}\.\*{3}/);
+
+    // Typography check on /login helper/notice text >= 14px
+    const loginSubMinFont = await page.evaluate(() => {
+      const els = Array.from(document.querySelectorAll('main p, [role="status"], [role="alert"], form p'));
+      const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize)).filter((n) => Number.isFinite(n));
+      return sizes.length ? Math.min(...sizes) : 14;
+    });
+    assert.ok(loginSubMinFont >= 13.9, `Expected Login copy >= 14px, got ${loginSubMinFont}px`);
 
     await page.getByLabel(/^Password/i).fill('wrongpass');
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -775,6 +785,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForTimeout(900);
     assert.match(page.url(), /\/login/);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
+
+    // Editing OTP before 750ms cancels stale auto-verify timer cleanly
+    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP/i).fill('12345');
+    await page.waitForTimeout(850);
+    assert.match(page.url(), /\/login/);
 
     await page.getByRole('button', { name: /Resend OTP/i }).click();
     await page.getByTestId('otp-resent-status').waitFor({ state: 'visible' });
@@ -1163,15 +1179,84 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('tbody tr').count(), 3);
     await page.getByText('Beneficiary removed').waitFor({ state: 'visible' });
 
-    // US-013: Verify AllTax list filter on /all-taxes with saved beneficiaries
+    // US-013 & Filtered Select All: Check AllTax list filter + filtered Select All + Reset Filters without clobbering unfiltered beneficiaries
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('alltax-start-new-btn').click();
     await page.getByTestId('alltax-beneficiary-list-filter').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').click();
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
     await page.getByRole('option', { name: /Family/i }).click();
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').count(), 1);
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').count(), 0);
+    await page.getByTestId('facilitation-select-all-beneficiaries').getByRole('checkbox').click();
+    await page.getByTestId('alltax-beneficiary-reset-filters').click();
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').isChecked(), true);
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').getByRole('checkbox').isChecked(), true);
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
-    await page.getByRole('option', { name: /All Lists/i }).click();
+    await page.getByRole('option', { name: /Family/i }).click();
+    await page.getByTestId('facilitation-select-all-beneficiaries').getByRole('checkbox').click();
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').getByRole('checkbox').isChecked(), false);
+    await page.getByTestId('alltax-beneficiary-reset-filters').click();
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').isChecked(), true);
+
+    // US-181 + F-079/F-080: Save All-Tax draft with multiline EN/BN remarks -> verify Drafts detail modal -> resume -> trigger & resolve revision conflict -> submit payment & confirm consumed draft is deleted
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('head-amount-input-121').fill('4200');
+    const us181Multiline = 'US-181 Batch Note Line 1\nদ্বিতীয় লাইন বাংলা মন্তব্য';
+    await page.getByTestId('alltax-parent-remarks-input').fill(us181Multiline);
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await page.waitForURL('**/drafts');
+
+    const savedBatchDraftRow = page.locator('tbody tr').filter({ hasText: /advance tax - AY 2026-2027/i }).first();
+    await savedBatchDraftRow.waitFor({ state: 'visible' });
+    const draftIdForTest = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      const parsed = raw ? JSON.parse(raw) : { drafts: [] };
+      const match = (parsed.drafts || []).find((d) => String(d.remarks || '').includes('US-181 Batch Note Line 1'));
+      return match?.id || '';
+    });
+    assert.ok(draftIdForTest, 'Saved All-Tax draft ID must exist with multiline remarks');
+    await page.goto(`${baseUrl}/drafts?draftId=${encodeURIComponent(draftIdForTest)}`, { waitUntil: 'networkidle' });
+    assert.equal(await page.getByTestId('draft-detail-remarks').textContent(), us181Multiline);
+    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume/i }).click();
+    await page.waitForURL('**/all-taxes');
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), us181Multiline);
+
+    // Simulate concurrent draft edit in storage -> Save Draft triggers DraftConflictBanner -> explicit overwrite succeeds
+    await page.evaluate((did) => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      parsed.drafts = (parsed.drafts || []).map((d) =>
+        d.id === did ? { ...d, revision: (d.revision ?? 1) + 1, title: `${d.title} (Remote Tab)` } : d
+      );
+      window.localStorage.setItem('sohojkor_domain_acct_882349102384', JSON.stringify(parsed));
+    }, draftIdForTest);
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await page.getByTestId('draft-conflict-banner').waitFor({ state: 'visible' });
+    await page.getByTestId('draft-conflict-overwrite-btn').click();
+    await page.waitForURL('**/drafts');
+    await page.goto(`${baseUrl}/drafts?draftId=${encodeURIComponent(draftIdForTest)}`, { waitUntil: 'networkidle' });
+    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume/i }).click();
+    await page.waitForURL('**/all-taxes');
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), us181Multiline);
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    await page.locator('#receipt-modal').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
+
+    await page.goto(`${baseUrl}/drafts?draftId=${encodeURIComponent(draftIdForTest)}`, { waitUntil: 'networkidle' });
+    await page.getByTestId('drafts-ref-inaccessible').waitFor({ state: 'visible' });
+    await page.getByTestId('drafts-ref-inaccessible').getByRole('button', { name: /Dismiss/i }).click();
 
     await page.goto(`${baseUrl}/corrections`, { waitUntil: 'networkidle' });
     await page.locator('table').waitFor({ state: 'visible' });
@@ -1723,8 +1808,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
 
-    // 11. Public Content & Guidance + Home 2 V1 Parity: floating Help, Help 651/650 threshold, HelpCard 40px height, VerifyRecordDialog reset & returnTo, Slider2, EN/BN widths
+    // 11. Public Content & Guidance + Home 2 V1 Parity (including PR #1130 dual-logo header & revised desktop nav): floating Help, Help 651/650 threshold, HelpCard 40px height, VerifyRecordDialog reset & returnTo, Slider2, EN/BN widths
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-dual-logo').waitFor({ state: 'visible' });
+    const logoLoaded = await page.getByTestId('home2-nbr-logo').evaluate((el) => el.complete && el.naturalWidth > 0);
+    assert.equal(logoLoaded, true, 'PR #1130 NBR SVG logo must render with naturalWidth > 0');
+    await page.getByTestId('home2-sohojkor-logo').waitFor({ state: 'visible' });
+    const navText = await page.getByTestId('home2-desktop-nav').innerText();
+    assert.match(navText, /Home/);
+    assert.match(navText, /Pay Tax/);
+    assert.match(navText, /User guide/);
+    assert.match(navText, /Report/);
+    await page.getByTestId('home2-desktop-nav').getByRole('button', { name: /Pay Tax/i }).click();
+    await page.waitForURL('**/all-taxes');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     const floatingHelp = page.getByTestId('home2-floating-help');
     await floatingHelp.waitFor({ state: 'visible' });

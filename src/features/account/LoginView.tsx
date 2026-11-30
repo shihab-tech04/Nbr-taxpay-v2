@@ -24,20 +24,20 @@ export const LoginView: React.FC = () => {
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center mx-auto font-bold text-lg">সহ</div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{isBn ? 'করদাতা সাইন ইন' : 'Citizen Taxpayer Sign In'}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {isBn ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে সাইন ইন করুন' : 'Sign in using any of 30 approved accounts, password & OTP'}
           </p>
         </div>
 
         {flow.isAuthenticated && (
-          <div role="status" className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 rounded-lg text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+          <div role="status" className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 rounded-lg text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
             <span>{isBn ? `${flow.user.name} হিসেবে সাইন ইন করা আছে।` : `Signed in as ${flow.user.name}.`}</span>
             <AppButton type="button" actionType="secondary" size="small" startIcon={<LogOut size={14} />} onClick={flow.handleSignOut}>{t('signOut')}</AppButton>
           </div>
         )}
 
         {activeError && (
-          <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 rounded-lg text-xs text-rose-700 dark:text-rose-300">{activeError}</div>
+          <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 rounded-lg text-sm text-rose-700 dark:text-rose-300">{activeError}</div>
         )}
 
         {flow.step === 'tin' ? (
@@ -58,7 +58,7 @@ export const LoginView: React.FC = () => {
           />
         ) : (
           <form onSubmit={flow.handleOtpSubmit} noValidate className="space-y-4">
-            <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-lg text-xs text-teal-800 dark:text-teal-200 space-y-1">
+            <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-lg text-sm text-teal-800 dark:text-teal-200 space-y-1">
               <div>
                 {isBn
                   ? <>ওটিপি মাধ্যম <strong className="uppercase">{flow.channel}</strong> · <strong className="font-mono">{mask}</strong> (ডেমো: <span className="font-mono font-bold">111111</span> / <span className="font-mono font-bold">123456</span>)</>
@@ -87,7 +87,7 @@ export const LoginView: React.FC = () => {
               helperText={flow.otpError || t('otpHelperText')}
               slotProps={{ htmlInput: { autoComplete: 'one-time-code', className: 'text-center font-mono tracking-widest text-lg' } }}
             />
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-sm">
               <AppButton
                 type="button"
                 actionType="secondary"
@@ -105,7 +105,7 @@ export const LoginView: React.FC = () => {
               </AppButton>
             </div>
             <div className="flex gap-3">
-              <AppButton type="button" actionType="secondary" onClick={flow.handleBackToCredentials} sx={{ width: '33.333%', borderRadius: '12px', py: 1.5, fontSize: '0.75rem' }}>
+              <AppButton type="button" actionType="secondary" onClick={flow.handleBackToCredentials} sx={{ width: '33.333%', borderRadius: '12px', py: 1.5, fontSize: '0.875rem' }}>
                 {t('back')}
               </AppButton>
               <AppButton
@@ -124,9 +124,9 @@ export const LoginView: React.FC = () => {
           </form>
         )}
 
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-center text-xs text-slate-500">
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-            <ShieldAlert size={13} className="text-amber-600 shrink-0" />
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-center text-sm text-slate-500">
+          <div className="flex items-center justify-center gap-1.5 text-sm text-slate-500">
+            <ShieldAlert size={14} className="text-amber-600 shrink-0" />
             <span>{isBn ? 'ফ্রন্টএন্ড প্রিভিউ সিমুলেশন।' : 'Frontend preview simulation.'}</span>
           </div>
           <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate('/all-taxes')}>

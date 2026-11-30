@@ -80,7 +80,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         slotProps={{ htmlInput: { autoComplete: 'current-password' } }}
       />
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between text-sm">
         <span className="text-slate-500">{isBn ? 'আপনার তথ্য ভুলে গেছেন?' : 'Forgot your details?'}</span>
         <AppButton
           type="button"
@@ -101,7 +101,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         <div
           id="taxpayer-login-recovery"
           role="status"
-          className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
+          className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-200"
         >
           {isBn
             ? 'সকল ৩০টি অনুমোদিত ডেমো অ্যাকাউন্টের পাসওয়ার্ড তাদের ইউজার আইডির সমান (যেমন: user1 / user1)।'
@@ -112,7 +112,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       {lookupResult && (
         <div
           data-testid="login-masked-contacts"
-          className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2 text-xs"
+          className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2 text-sm"
         >
           <div className="font-semibold text-slate-700 dark:text-slate-200">{lookupResult.maskedNameHint}</div>
           <AppRadioGroup

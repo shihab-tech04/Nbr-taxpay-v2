@@ -6,9 +6,9 @@ import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
 import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
-import { reconcileScopedNotifications } from './domainNotifications';
+import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
-import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain } from './domainMutations';
+import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
 import { useSession } from './SessionContext';
@@ -111,10 +111,23 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return res.ok ? res.transaction : null;
   }, [claimWalkInTransactionDetailed]);
 
-  const saveDraft = useCallback((draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string) => {
-    if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated || draftData.category === 'gift_tax') return;
-    updateScoped((curr) => saveDraftInDomain(curr, draftData, activeScope, existingDraftId).next);
-  }, [activeScope, isAuthenticated, updateScoped]);
+  const saveDraft = useCallback((draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>, existingDraftId?: string, options?: SaveDraftOptions): SaveDraftResult => {
+    if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated || draftData.category === 'gift_tax') return { ok: false, saved: null, conflict: false };
+    const latestFromStorage = readScopedDomainData(activeScope);
+    const currBase = existingDraftId ? latestFromStorage : (sliceRef.current.scope === activeScope ? sliceRef.current.data : latestFromStorage);
+    const res = saveDraftInDomain(currBase, draftData, activeScope, existingDraftId, options);
+    if (!res.conflict && res.saved) {
+      writeScopedDomainData(activeScope, res.next);
+      const nextSlice = { scope: activeScope, data: res.next, corruptStorage: false };
+      sliceRef.current = nextSlice;
+      setSlice(nextSlice);
+    } else if (res.conflict && res.latestDraft) {
+      const synced = { scope: activeScope, data: latestFromStorage, corruptStorage: false };
+      sliceRef.current = synced;
+      setSlice(synced);
+    }
+    return { ok: res.ok, saved: res.saved, conflict: res.conflict, latestDraft: res.latestDraft };
+  }, [activeScope, isAuthenticated]);
 
   const deleteDraft = useCallback((id: string) => {
     if (isRestrictedOperationAllowed('draft_write')) updateScoped((curr) => ({ ...curr, drafts: curr.drafts.filter((item) => item.id !== id) }));
@@ -151,25 +164,16 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const markNotificationRead = useCallback((id: string) => {
     if (!isAuthenticated || !user.tin) return;
     const now = new Date().toISOString();
-    updateScoped((curr) => {
-      const reconciled = reconcileScopedNotifications(activeScope, curr, user.tin, user.name);
-      return { ...curr, notifications: reconciled.map((n) => (n.id === id && !n.readAt ? { ...n, readAt: now } : n)) };
-    });
+    updateScoped((curr) => markScopedNotificationRead(activeScope, curr, user.tin, user.name, id, now));
   }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
   const markAllNotificationsRead = useCallback(() => {
     if (!isAuthenticated || !user.tin) return;
     const now = new Date().toISOString();
-    updateScoped((curr) => {
-      const reconciled = reconcileScopedNotifications(activeScope, curr, user.tin, user.name);
-      return { ...curr, notifications: reconciled.map((n) => (n.readAt ? n : { ...n, readAt: now })) };
-    });
+    updateScoped((curr) => markAllScopedNotificationsRead(activeScope, curr, user.tin, user.name, now));
   }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
-  const notifications = useMemo(() => {
-    if (!isAuthenticated || !user.tin) return [];
-    return reconcileScopedNotifications(activeScope, currentData, user.tin, user.name);
-  }, [activeScope, currentData, isAuthenticated, user.name, user.tin]);
+  const notifications = useMemo(() => (isAuthenticated && user.tin ? reconcileScopedNotifications(activeScope, currentData, user.tin, user.name) : []), [activeScope, currentData, isAuthenticated, user.name, user.tin]);
 
   const unreadNotificationCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
   const unsolicitedReports = useMemo(() => (isAuthenticated ? (currentData.unsolicitedReports ?? []).filter((r) => r.recipientScope === activeScope) : []), [activeScope, currentData.unsolicitedReports, isAuthenticated]);
@@ -187,10 +191,6 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   return <DomainStateContext.Provider value={value}>{children}</DomainStateContext.Provider>;
 };
 // eslint-disable-next-line react-refresh/only-export-components
-export const useDomainState = (): DomainStateContextValue => {
-  const ctx = useContext(DomainStateContext);
-  if (!ctx) throw new Error('useDomainState must be used within a DomainStateProvider');
-  return ctx;
-};
+export const useDomainState = (): DomainStateContextValue => { const ctx = useContext(DomainStateContext); if (!ctx) throw new Error('useDomainState must be used within a DomainStateProvider'); return ctx; };
 // eslint-disable-next-line react-refresh/only-export-components
 export const useOptionalDomainState = (): DomainStateContextValue | undefined => useContext(DomainStateContext);

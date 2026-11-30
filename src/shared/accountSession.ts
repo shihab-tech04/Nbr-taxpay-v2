@@ -1,4 +1,5 @@
 import type { UserProfile } from '../types/tax';
+import { isValidSimulationTin } from '../design-system/forms/tinInputUtils';
 import {
   AUTHORIZED_DIRECTORY_RECORDS,
   getAllApprovedAccounts,
@@ -67,7 +68,7 @@ export const VALID_DEMO_OTPS = new Set(['123456', '111111']);
 
 export function resolveAccountStorageScope(isAuthenticated: boolean, tin?: string): string {
   const cleanTin = tin?.trim() ?? '';
-  if (!isAuthenticated || !/^\d{12,13}$/.test(cleanTin)) {
+  if (!isAuthenticated || !isValidSimulationTin(cleanTin, true)) {
     return 'walkin';
   }
   return `acct_${cleanTin}`;
@@ -76,8 +77,12 @@ export function resolveAccountStorageScope(isAuthenticated: boolean, tin?: strin
 export function lookupTinIdentity(rawIdentifier: string): TinLookupResult | null {
   const query = rawIdentifier.trim().toLowerCase();
   if (!query) return null;
+  const normalizedDigits = query.replace(/[\s-]+/g, '');
   const matched = DIRECTORY_RECORDS.find(
-    (entry) => entry.profile.tin === query || entry.userId.toLowerCase() === query
+    (entry) =>
+      entry.profile.tin === query ||
+      (isValidSimulationTin(normalizedDigits, true) && entry.profile.tin === normalizedDigits) ||
+      entry.userId.toLowerCase() === query
   );
   if (!matched) return null;
 

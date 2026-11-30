@@ -139,3 +139,13 @@ export function reconcileScopedNotifications(
 
   return sortNotificationsNewest(results);
 }
+
+export function markScopedNotificationRead(scope: string, curr: ScopedDomainData, userTin: string, userName: string, id: string, now: string): ScopedDomainData {
+  const reconciled = reconcileScopedNotifications(scope, curr, userTin, userName);
+  return { ...curr, notifications: reconciled.map((n) => (n.id === id && !n.readAt ? { ...n, readAt: now } : n)) };
+}
+
+export function markAllScopedNotificationsRead(scope: string, curr: ScopedDomainData, userTin: string, userName: string, now: string): ScopedDomainData {
+  const reconciled = reconcileScopedNotifications(scope, curr, userTin, userName);
+  return { ...curr, notifications: reconciled.map((n) => (n.readAt ? n : { ...n, readAt: now })) };
+}

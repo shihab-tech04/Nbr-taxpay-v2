@@ -27,7 +27,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       cell: (tx) => (
         <div>
           <div className="font-semibold text-slate-900 dark:text-white font-mono">{tx.transactionRef}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
+          <div className="text-sm text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
         </div>
       ),
     },
@@ -39,7 +39,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       cell: (tx) => (
         <div>
           <span className="font-medium text-slate-800 dark:text-slate-200 capitalize">{tx.category.replace(/_/g, ' ')}</span>
-          {tx.beneficiaryName && <div className="text-[11px] text-teal-600 dark:text-teal-400">{isBn ? 'প্রাপক' : 'For'}: {tx.beneficiaryName}</div>}
+          {tx.beneficiaryName && <div className="text-sm text-teal-600 dark:text-teal-400">{isBn ? 'প্রাপক' : 'For'}: {tx.beneficiaryName}</div>}
         </div>
       ),
     },
@@ -66,7 +66,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       cell: (tx) => {
         const st = getTxStatusDisplay(tx.status, isBn);
         return (
-          <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${st.isPending ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
+          <span className={`px-2 py-0.5 rounded border text-sm font-medium ${st.isPending ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
             {st.label}
           </span>
         );

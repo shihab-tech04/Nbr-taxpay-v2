@@ -63,15 +63,15 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
   const columns: AppColumn<ReceivedPaymentEntry>[] = [
     {
       key: 'ref', header: isBn ? 'রেফারেন্স ও চালান' : 'Reference & Challan', sortable: true, accessor: (e) => e.originalTransactionRef,
-      cell: (e) => <div><div className="font-bold font-mono text-slate-900 dark:text-white">{e.originalTransactionRef}</div><div className="text-[11px] font-mono text-slate-500">{e.challanNumber} · {e.paymentChannel}</div></div>,
+      cell: (e) => <div><div className="font-bold font-mono text-slate-900 dark:text-white">{e.originalTransactionRef}</div><div className="text-sm font-mono text-slate-500">{e.challanNumber} · {e.paymentChannel}</div></div>,
     },
     {
       key: 'payerName', header: isBn ? 'প্রদানকারী (Payer)' : 'Paid By (Payer)', sortable: true, accessor: (e) => e.payerName,
-      cell: (e) => <div className="text-xs"><div className="font-medium text-slate-900 dark:text-white">{e.payerName}</div><div className="text-[11px] font-mono text-slate-500">{e.payerTin}</div></div>,
+      cell: (e) => <div className="text-sm"><div className="font-medium text-slate-900 dark:text-white">{e.payerName}</div><div className="text-sm font-mono text-slate-500">{e.payerTin}</div></div>,
     },
     {
       key: 'head', header: isBn ? 'কর খাত ও বর্ষ' : 'Allocated Tax Head & AY',
-      cell: (e) => <div className="text-xs"><div>{isBn ? e.headSummaryBn : e.headSummaryEn}</div><div className="text-[11px] font-mono text-slate-500">{e.assessmentYears.join(', ')}</div></div>,
+      cell: (e) => <div className="text-sm"><div>{isBn ? e.headSummaryBn : e.headSummaryEn}</div><div className="text-sm font-mono text-slate-500">{e.assessmentYears.join(', ')}</div></div>,
     },
     {
       key: 'allocatedAmount', header: isBn ? 'প্রাপ্ত অংশ (টাকা)' : 'Your Allocation (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
@@ -79,7 +79,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ' : 'Date', sortable: true, accessor: (e) => e.createdAt,
-      cell: (e) => <span className="font-mono text-xs">{new Date(e.createdAt).toLocaleDateString()}</span>,
+      cell: (e) => <span className="font-mono text-sm">{new Date(e.createdAt).toLocaleDateString()}</span>,
     },
     {
       key: 'actions', header: t('actions'), align: 'right',
@@ -115,7 +115,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
 
   return (
     <div data-testid="received-payments-section" className="space-y-4">
-      <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200 flex items-center gap-2">
+      <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-sm text-teal-900 dark:text-teal-200 flex items-center gap-2">
         <ShieldCheck size={16} className="shrink-0 text-teal-700 dark:text-teal-400" />
         <span>{isBn ? `শুধুমাত্র আপনার টিআইএন (${userTin})-এর নিশ্চিতকৃত অংশ দেখানো হচ্ছে; অন্য করদাতার অংশ ও ব্যক্তিগত তালিকা গোপন রাখা হয়েছে।` : `Showing only confirmed allocations for your TIN (${userTin}). Unrelated batch recipients and payer private lists are excluded.`}</span>
       </div>
@@ -126,17 +126,17 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
 
       <div className="md:hidden space-y-3" data-testid="received-mobile-cards">
         {pagedData.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">{isBn ? 'আপনার টিআইএন-এ কোনো নিশ্চিত প্রাপ্ত পেমেন্ট পাওয়া যায়নি।' : 'No confirmed received allocations found for your TIN.'}</div>
+          <div className="p-6 text-center text-sm text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">{isBn ? 'আপনার টিআইএন-এ কোনো নিশ্চিত প্রাপ্ত পেমেন্ট পাওয়া যায়নি।' : 'No confirmed received allocations found for your TIN.'}</div>
         ) : (
           pagedData.map((e) => {
             const activeRep = findActiveReportForRef(reports, scope, e.originalTransactionRef);
             return (
-              <div key={e.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+              <div key={e.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <div><div className="font-bold font-mono">{e.originalTransactionRef}</div><div className="text-[11px] font-mono text-slate-500">{e.payerName} ({e.payerTin})</div></div>
+                  <div><div className="font-bold font-mono">{e.originalTransactionRef}</div><div className="text-sm font-mono text-slate-500">{e.payerName} ({e.payerTin})</div></div>
                   <strong className="font-mono text-sm text-teal-700 dark:text-teal-400">৳ {e.allocatedAmount.toLocaleString()}</strong>
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-300">{isBn ? e.headSummaryBn : e.headSummaryEn} · {e.assessmentYears.join(', ')}</div>
+                <div className="text-sm text-slate-600 dark:text-slate-300">{isBn ? e.headSummaryBn : e.headSummaryEn} · {e.assessmentYears.join(', ')}</div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
                   {isCertificateEligibleTransaction(e.redactedTransaction) && (
@@ -155,7 +155,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
           <h3 className="text-sm font-bold flex items-center gap-2 text-slate-900 dark:text-white"><ShieldAlert size={16} className="text-rose-600" /> {isBn ? 'অযাচিত পেমেন্ট প্রতিবেদন অনুসরণ' : 'Unsolicited Payment Reports & Follow-Up'}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {reports.map((rep) => (
-              <div key={rep.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+              <div key={rep.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm space-y-1">
                 <div className="flex items-center justify-between gap-2"><strong className="font-mono">{rep.ticketNumber}</strong><span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold">{getUnsolicitedStatusLabel(rep.status, isBn)}</span></div>
                 <div className="font-mono text-slate-600 dark:text-slate-300">{rep.originalTransactionRef} · {rep.payerName} (৳ {rep.allocatedAmount.toLocaleString()})</div>
                 <div className="font-medium text-rose-700 dark:text-rose-300">{getUnsolicitedReasonLabel(rep.reason, isBn)}</div>

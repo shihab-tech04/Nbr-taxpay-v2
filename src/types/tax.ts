@@ -11,6 +11,8 @@ export type {
 
 export type Language = 'en' | 'bn';
 
+export type TaxpayerType = 'Individual' | 'Company' | 'Firm';
+
 export interface UserProfile {
   tin: string;
   name: string;
@@ -19,7 +21,7 @@ export interface UserProfile {
   email: string;
   phone: string;
   registeredDate: string;
-  taxpayerType: 'Individual' | 'Company' | 'Firm';
+  taxpayerType: TaxpayerType;
 }
 
 export interface BeneficiaryList {
@@ -65,6 +67,7 @@ export interface TravelDraftSnapshot {
 }
 export interface PaymentDraft {
   id: string;
+  revision?: number;
   title: string;
   category: TaxHeadCategory;
   items: PaymentLineItem[];

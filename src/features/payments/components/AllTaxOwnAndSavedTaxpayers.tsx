@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Settings2, UserCheck } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Settings2, UserCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppSearchField, AppSelectField, maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
@@ -18,7 +18,7 @@ interface AllTaxOwnAndSavedTaxpayersProps {
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   onAddSelf: () => void;
   onToggleBeneficiary: (beneficiary: Beneficiary, checked: boolean) => void;
-  onToggleAllBeneficiaries: (checked: boolean) => void;
+  onToggleAllBeneficiaries: (checked: boolean, targets: readonly Beneficiary[]) => void;
   onRequestRemoveTaxpayer: (tin: string) => void;
   onManageBeneficiaries: () => void;
 }
@@ -48,8 +48,9 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
     });
   }, [benFilter, beneficiaries, listFilter, listNameById]);
 
-  const allSelected = beneficiaries.length > 0 && beneficiaries.every((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
-  const someSelected = beneficiaries.some((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
+  const hasActiveFilter = benFilter.trim() !== '' || listFilter !== 'all';
+  const allSelected = filteredBeneficiaries.length > 0 && filteredBeneficiaries.every((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
+  const someSelected = filteredBeneficiaries.some((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
 
   return (
     <div className="space-y-5">
@@ -80,10 +81,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         />
       </div>
 
-      <div
-        data-testid="alltax-saved-beneficiaries-card"
-        className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3"
-      >
+      <div data-testid="alltax-saved-beneficiaries-card" className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={17} className="text-[#2d5eac] dark:text-blue-300" />
@@ -98,18 +96,14 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 data-testid="facilitation-select-all-beneficiaries"
                 checked={allSelected}
                 indeterminate={!allSelected && someSelected}
-                onChange={(_, checked) => onToggleAllBeneficiaries(checked)}
+                disabled={filteredBeneficiaries.length === 0}
+                onChange={(_, checked) => onToggleAllBeneficiaries(checked, filteredBeneficiaries)}
                 label={<span className="text-sm font-semibold">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
               />
             )}
             <AppButton
-              data-testid="alltax-manage-beneficiary-btn"
-              actionType="secondary"
-              surface="outlined"
-              size="medium"
-              startIcon={<Settings2 size={15} />}
-              onClick={onManageBeneficiaries}
-              sx={{ minHeight: 38, px: 1.5, py: 0.5 }}
+              data-testid="alltax-manage-beneficiary-btn" actionType="secondary" surface="outlined" size="medium"
+              startIcon={<Settings2 size={15} />} onClick={onManageBeneficiaries} sx={{ minHeight: 38, px: 1.5, py: 0.5 }}
             >
               {isBn ? 'বেনিফিশিয়ারি পরিচালনা' : 'Manage Beneficiary'}
             </AppButton>
@@ -124,7 +118,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           </p>
         ) : (
           <>
-            <p className="text-xs text-[#5c6d84] dark:text-slate-400 m-0 pb-1">
+            <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0 pb-1">
               {isBn
                 ? 'তালিকা থেকে ১ জন (রিটার্নসহ কর) বা একাধিক (অন্যান্য কর) প্রাপক নির্বাচন করুন।'
                 : 'Choose from saved lists: single-select for Tax with Return, or multi-select for Other Tax.'}
@@ -152,6 +146,20 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 />
               )}
             </div>
+            {hasActiveFilter && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
+                <span>
+                  {isBn ? `প্রদর্শিত: ${filteredBeneficiaries.length} / ${beneficiaries.length}` : `Showing ${filteredBeneficiaries.length} of ${beneficiaries.length}`}
+                </span>
+                <AppButton
+                  type="button" actionType="secondary" surface="ghost" size="small"
+                  data-testid="alltax-beneficiary-reset-filters" startIcon={<RotateCcw size={14} />}
+                  onClick={() => { setBenFilter(''); setListFilter('all'); }}
+                >
+                  {isBn ? 'ফিল্টার রিসেট করুন' : 'Reset Filters'}
+                </AppButton>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {filteredBeneficiaries.map((b) => {
                 const tag = formatBeneficiaryDisplayTag(b, t);
@@ -162,10 +170,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 const checked = selectedTaxpayers.some((tp) => tp.tin === b.tin);
                 return (
                   <AppCheckbox
-                    size="medium"
-                    key={b.id}
-                    data-testid={`alltax-beneficiary-checkbox-${b.tin}`}
-                    checked={checked}
+                    size="medium" key={b.id} data-testid={`alltax-beneficiary-checkbox-${b.tin}`} checked={checked}
                     onChange={(_, c) => onToggleBeneficiary(b, c)}
                     label={<span className="text-sm font-medium">{label}</span>}
                   />

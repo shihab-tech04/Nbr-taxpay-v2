@@ -50,7 +50,7 @@ export const ProfileGroupCard: React.FC<ProfileGroupCardProps> = ({
       </div>
 
       {hideUnavailableRegistration && !hasVisible && (
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-500">
           {isBn ? 'যাচাইকৃত নিবন্ধনের তথ্য সংযুক্ত নেই।' : 'No verified registration details linked.'}
         </p>
       )}

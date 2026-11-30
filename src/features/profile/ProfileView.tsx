@@ -77,7 +77,7 @@ export const ProfileView: React.FC = () => {
                 <User className="text-teal-700 dark:text-teal-400" size={26} />
                 {isBn ? 'করদাতার প্রোফাইল (২৪ ক্ষেত্র)' : 'Taxpayer Profile (24 Fields)'}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 {isBn ? 'ইউআই প্রদর্শনীর জন্য ২৪-ক্ষেত্রের করদাতা প্রোফাইল।' : '24-field taxpayer profile structured per approved specification.'}
               </p>
             </div>
@@ -95,7 +95,7 @@ export const ProfileView: React.FC = () => {
           <div
             data-testid="registration-not-linked"
             role="status"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs"
+            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm"
           >
             <div className="flex items-start gap-2.5">
               <Link2Off size={16} className="text-teal-700 mt-0.5 shrink-0" />

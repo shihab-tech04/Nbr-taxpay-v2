@@ -1066,3 +1066,128 @@ test('R08: All 170 heads preserve unverified crosswalk, 142 reviewed refs match 
   assert.match(standaloneInfoBn, /আইনি তথ্য: 74 — রিটার্নের সঙ্গে কর/);
 });
 
+test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rendering, and F-079/F-080 draft revision conflict control', async () => {
+  const { ReceiptExportPaper } = await import('../../components/ReceiptExportPaper');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const { DraftsView } = await import('../drafts/DraftsView');
+  const { DraftConflictBanner } = await import('../../components/payments/DraftConflictBanner');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+
+  // US-133: 2026-2027 Pay Again auto-retains without extra AY confirmation, whereas 2025-2026 requires confirmation
+  const tx2026: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-2026-reuse',
+    transactionRef: 'SOHO-2026-CURR-AY',
+    ownerScope: 'acct_882349102384',
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027' }],
+  };
+  const reusedCurr = validateResumedOrReusedSeed({
+    reuseTx: tx2026, activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
+  });
+  assert.equal(reusedCurr.items[0].requiresAyConfirmation, undefined);
+
+  // US-181: Multiline EN/BN remarks (>20 chars) preserved verbatim across Preview, ReceiptExportPaper, CertificatePaper & Drafts detail
+  const multilineRemarks = 'Quarter 4 Invoice #INV-2026-8812\nদ্বিতীয় লাইন বাংলা মন্তব্য\nLine 3 Verified Ref';
+  const txWithRemarks: PaymentTransaction = {
+    ...tx2026,
+    remarks: multilineRemarks,
+    items: [{ ...tx2026.items[0], remarks: multilineRemarks }],
+  };
+  const cert = buildPaymentCertificateRecord(txWithRemarks)!;
+  assert.equal(cert.remarks, multilineRemarks);
+
+  const exportHtml = renderPaymentsWithProviders(
+    <ReceiptExportPaper transaction={txWithRemarks} paperRef={React.createRef()} />
+  );
+  assert.ok(exportHtml.includes('Quarter 4 Invoice #INV-2026-8812\nদ্বিতীয় লাইন বাংলা মন্তব্য\nLine 3 Verified Ref'));
+
+  const certPaperHtml = renderPaymentsWithProviders(<CertificatePaper cert={cert} />);
+  assert.match(certPaperHtml, /data-testid="certificate-payment-remarks"/);
+  assert.ok(certPaperHtml.includes('দ্বিতীয় লাইন বাংলা মন্তব্য'));
+
+  const previewRemarksHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep
+      isAuthenticated
+      hasConfirmedAccountMobile
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      payerName=""
+      payerPhone="01712345678"
+      payerEmail=""
+      remarks={multilineRemarks}
+      payerContactErrors={{}}
+      groupedBreakdown={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self', subtotal: 15000, items: txWithRemarks.items }]}
+      totalAmount={15000}
+      onChangePayerName={() => {}}
+      onChangePayerPhone={() => {}}
+      onChangePayerEmail={() => {}}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+      onBack={() => {}}
+      onProceedToChannel={() => {}}
+    />
+  );
+  assert.match(previewRemarksHtml, /data-testid="alltax-preview-remarks"/);
+  assert.ok(previewRemarksHtml.includes('দ্বিতীয় লাইন বাংলা মন্তব্য'));
+
+  const draftsHtml = renderPaymentsWithProviders(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/drafts']}>
+        <DraftsView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(draftsHtml, /Draft Title &amp; Category/);
+  assert.match(draftsHtml, /Resume saved tax filing drafts/);
+
+  // F-079/F-080: Draft optimistic concurrency detects stale revision conflict cleanly & supports force overwrite
+  const seed = getSeedForScope('acct_882349102384');
+  const firstDraft = seed.drafts[0];
+  const baseRev = firstDraft.revision ?? 1;
+  const updated1 = saveDraftInDomain(
+    seed,
+    { title: 'Updated Rev', category: firstDraft.category, beneficiaryTin: firstDraft.beneficiaryTin, remarks: multilineRemarks, items: firstDraft.items },
+    'acct_882349102384',
+    firstDraft.id,
+    { expectedRevision: baseRev }
+  );
+  assert.equal(updated1.ok, true);
+  assert.equal(updated1.conflict, false);
+  assert.equal(updated1.saved?.revision, baseRev + 1);
+  assert.equal(updated1.saved?.remarks, multilineRemarks);
+
+  // Stale writer still holding baseRev gets blocked with latestDraft
+  const staleAttempt = saveDraftInDomain(
+    updated1.next,
+    { title: 'Stale Overwrite Attempt', category: firstDraft.category, beneficiaryTin: firstDraft.beneficiaryTin, items: firstDraft.items },
+    'acct_882349102384',
+    firstDraft.id,
+    { expectedRevision: baseRev }
+  );
+  assert.equal(staleAttempt.ok, false);
+  assert.equal(staleAttempt.conflict, true);
+  assert.equal(staleAttempt.latestDraft?.title, 'Updated Rev');
+
+  const conflictBannerHtml = renderPaymentsWithProviders(
+    <DraftConflictBanner conflictDraft={staleAttempt.latestDraft ?? null} onReloadLatest={() => {}} onOverwrite={() => {}} onDismiss={() => {}} />
+  );
+  assert.match(conflictBannerHtml, /data-testid="draft-conflict-banner"/);
+  assert.match(conflictBannerHtml, /data-testid="draft-conflict-reload-btn"/);
+  assert.match(conflictBannerHtml, /data-testid="draft-conflict-overwrite-btn"/);
+
+  // Force overwrite resolves conflict and increments revision further
+  const forced = saveDraftInDomain(
+    updated1.next,
+    { title: 'Explicit Force Save', category: firstDraft.category, beneficiaryTin: firstDraft.beneficiaryTin, items: firstDraft.items },
+    'acct_882349102384',
+    firstDraft.id,
+    { expectedRevision: baseRev, forceOverwrite: true }
+  );
+  assert.equal(forced.ok, true);
+  assert.equal(forced.conflict, false);
+  assert.equal(forced.saved?.revision, baseRev + 2);
+});
+
+

@@ -1,5 +1,6 @@
 import type { GiftPartyRecord } from '../types/giftTax';
 import type { Beneficiary } from '../types/tax';
+import { isValidSimulationTin } from '../design-system/forms/tinInputUtils';
 import { lookupTinIdentity } from './accountSession';
 
 const SAMPLE_TAXPAYER_RECORDS: readonly GiftPartyRecord[] = [
@@ -44,7 +45,7 @@ export function buildSuggestedTinList(beneficiaries: readonly Beneficiary[] = []
   const ordered: string[] = [];
   for (const b of beneficiaries) {
     const clean = b.tin.trim();
-    if (/^\d{12}$/.test(clean) && !seen.has(clean)) {
+    if (isValidSimulationTin(clean, true) && !seen.has(clean)) {
       seen.add(clean);
       ordered.push(clean);
     }
@@ -63,7 +64,7 @@ export function lookupTaxpayerDirectoryRecord(
   beneficiaries: readonly Beneficiary[] = []
 ): GiftPartyRecord | null {
   const cleanTin = rawTin.trim();
-  if (!/^\d{12}$/.test(cleanTin)) return null;
+  if (!isValidSimulationTin(cleanTin, true)) return null;
   const acct = lookupTinIdentity(cleanTin);
   const sample = SAMPLE_TAXPAYER_RECORDS.find((p) => p.tin === cleanTin);
 

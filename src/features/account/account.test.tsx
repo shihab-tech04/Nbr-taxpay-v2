@@ -249,3 +249,28 @@ test('OTP challenge state machine enforces 750ms timings, single-flight lock, st
   assert.equal(state.invalidated, true);
 });
 
+test('All 30 directory accounts use authoritative V1 fixture names/emails with bilingual BN names and explicit 12/13-digit TIN reconciliation', async () => {
+  const { AUTHORIZED_DIRECTORY_RECORDS, getAllApprovedAccounts } = await import('../../shared/taxpayerAccountsDirectory');
+  const { isValidSimulationTin, normalizeSimulationTin } = await import('../../design-system/forms/tinInputUtils');
+  const { resolveAccountStorageScope } = await import('../../shared/accountSession');
+
+  for (const rec of AUTHORIZED_DIRECTORY_RECORDS) {
+    assert.doesNotMatch(rec.profile.name, /^Citizen Taxpayer \d+$/);
+    assert.doesNotMatch(rec.profile.email, /@sohojkor\.gov\.bd$/i);
+  }
+  assert.equal(lookupTinIdentity('user3')?.profile.name, 'Mrs. Fatema Begum');
+  assert.equal(lookupTinIdentity('user30')?.profile.name, 'Meghna Packaging Ltd.');
+
+  const bnOpts = getAllApprovedAccounts(true);
+  assert.ok(bnOpts.some((o) => o.label.includes('ফাতেমা বেগম')));
+  assert.ok(bnOpts.some((o) => o.keywords?.includes('992384102938')));
+
+  // 12- and 13-digit simulation identifier reconciliation
+  assert.equal(isValidSimulationTin('882349102384', false), true);
+  assert.equal(isValidSimulationTin('8823491023841', false), false);
+  assert.equal(isValidSimulationTin('8823491023841', true), true);
+  assert.equal(normalizeSimulationTin('8823-4910-2384-1'), '8823491023841');
+  assert.equal(resolveAccountStorageScope(true, '8823491023841'), 'acct_8823491023841');
+});
+
+

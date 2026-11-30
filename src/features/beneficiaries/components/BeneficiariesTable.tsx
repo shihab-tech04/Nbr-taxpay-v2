@@ -40,7 +40,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
         return (
           <div>
             <div className="font-bold text-slate-900 dark:text-white">{title}</div>
-            <div className="text-[11px] text-teal-700 dark:text-teal-400 font-mono">{b.tin}</div>
+            <div className="text-sm text-teal-700 dark:text-teal-400 font-mono">{b.tin}</div>
           </div>
         );
       },
@@ -51,7 +51,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       sortable: true,
       accessor: (b) => (b.listId ? listNameById.get(b.listId) ?? '' : ''),
       cell: (b) => (
-        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-medium">
+        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sm font-medium">
           {(b.listId && listNameById.get(b.listId)) || (isBn ? 'অনির্ধারিত' : 'Unassigned')}
         </span>
       ),
@@ -131,7 +131,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
         {pagedData.map((b) => {
           const displayName = formatBeneficiaryDisplayName(b, t);
           return (
-            <div key={b.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+            <div key={b.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
               <div className="flex justify-between items-start gap-2">
                 <div className="flex items-start gap-2">
                   <AppCheckbox label={<span className="sr-only">{`Select ${displayName}`}</span>} checked={selectedSet.has(b.id)} previewRestricted className="[&_.MuiFormControlLabel-root]:!mr-0" onChange={(e) => onToggleSelect(b.id, e.target.checked)} />

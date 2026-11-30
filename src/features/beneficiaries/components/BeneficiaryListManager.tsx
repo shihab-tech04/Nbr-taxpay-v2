@@ -85,7 +85,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
           </AppButton>
         )}
       </div>
-      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400" data-testid="beneficiary-list-count-status">
+      <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400" data-testid="beneficiary-list-count-status">
         <span>{isBn ? `তালিকা ব্যবহার: ${lists.length} / ${MAX_BENEFICIARY_LISTS}` : `Lists used: ${lists.length} / ${MAX_BENEFICIARY_LISTS}`}</span>
         {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">· {isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
       </div>
@@ -99,7 +99,7 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
             options={listOptions}
             onChange={(val) => { onSelectList(val || 'all'); setSubMode('select'); clearPanelInputs(); }}
           />
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
             <span>{isBn ? `তালিকা ব্যবহার: ${lists.length} / ${MAX_BENEFICIARY_LISTS}` : `Lists used: ${lists.length} / ${MAX_BENEFICIARY_LISTS}`}</span>
             {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">{isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
           </div>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
+import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -89,6 +90,12 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalAmount={summaryTotal}
         summaryTotalValidated={flow.hasValidatedTotal}
       >
+        <DraftConflictBanner
+          conflictDraft={flow.draftConflict}
+          onReloadLatest={flow.reloadLatestConflictDraft}
+          onOverwrite={flow.overwriteConflictDraft}
+          onDismiss={flow.dismissDraftConflict}
+        />
         {flow.step === 'stages' && flow.stage === 1 && (
           <TravelPassengerStep
             confirmedPassengers={flow.confirmedPassengers} draft={flow.draft} entryOpen={flow.entryOpen}

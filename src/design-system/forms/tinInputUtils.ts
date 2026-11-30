@@ -178,3 +178,14 @@ export function resolveTinDigitKeyAction(params: {
   }
   return { preventDefault: false };
 }
+
+export const SIMULATION_TIN_LENGTHS = [12, 13] as const;
+
+export function normalizeSimulationTin(raw: string, allow13Digit = true): string {
+  return sanitizeIdentifierDigits(raw, allow13Digit ? 13 : DEFAULT_TIN_LENGTH);
+}
+
+export function isValidSimulationTin(value: string, allow13Digit = true): boolean {
+  const trimmed = value.trim();
+  return allow13Digit ? /^\d{12,13}$/.test(trimmed) : /^\d{12}$/.test(trimmed);
+}

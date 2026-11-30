@@ -36,11 +36,11 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   const isBn = i18n.language === 'bn';
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleToggleAllBeneficiaries = (checked: boolean) => {
+  const handleToggleAllBeneficiaries = (checked: boolean, targets: readonly Beneficiary[] = beneficiaries) => {
     setErrorMsg('');
     if (checked) {
       const merged = [...selectedTaxpayers];
-      beneficiaries.forEach((b) => {
+      targets.forEach((b) => {
         if (!merged.some((tp) => tp.tin === b.tin)) {
           merged.push({ tin: b.tin, name: b.name.trim() || formatBeneficiaryDisplayTag(b, t), source: 'beneficiary', beneficiaryId: b.id });
         }
@@ -48,8 +48,9 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
       onChangeSelectedTaxpayers(merged);
       return;
     }
+    const targetTins = new Set(targets.map((b) => b.tin));
     const selectedBenTins = selectedTaxpayers
-      .filter((tp) => beneficiaries.some((b) => b.tin === tp.tin))
+      .filter((tp) => targetTins.has(tp.tin))
       .map((tp) => tp.tin);
     if (selectedBenTins.length === 0) return;
     if (onRequestRemoveTaxpayers) onRequestRemoveTaxpayers(selectedBenTins);

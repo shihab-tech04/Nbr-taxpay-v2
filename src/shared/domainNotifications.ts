@@ -8,4 +8,4 @@ export {
   prependScopedNotification,
   sortNotificationsNewest,
 } from './notificationBuilders';
-export { reconcileScopedNotifications } from './notificationReconcile';
+export { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications } from './notificationReconcile';

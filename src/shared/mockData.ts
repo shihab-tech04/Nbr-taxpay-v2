@@ -89,6 +89,7 @@ export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [
 export const INITIAL_DRAFTS: PaymentDraft[] = [
   {
     id: 'dr-1',
+    revision: 1,
     title: 'Advance Tax Q2',
     category: 'advance_tax',
     items: [

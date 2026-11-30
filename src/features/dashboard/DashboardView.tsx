@@ -69,11 +69,11 @@ export const DashboardView: React.FC = () => {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl font-bold">{user.name}</h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">
                   {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 TIN: <strong className="font-mono text-teal-700 dark:text-teal-400">{user.tin}</strong> · {user.circle} · {user.zone}
               </p>
             </div>
@@ -117,7 +117,7 @@ export const DashboardView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('recentActivity')}</h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-slate-500">
                 {isBn ? 'সাম্প্রতিক সম্পন্ন নমুনা কর চালান ও লেনদেন রেফারেন্স।' : 'Latest completed tax challans and transaction references.'}
               </p>
             </div>

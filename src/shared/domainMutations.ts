@@ -1,10 +1,12 @@
 import type { BeneficiaryList, CorrectionRequest, PaymentDraft } from '../types/tax';
 import { isTransactionCorrectionEligible } from './correctionLogic';
-import { buildCorrectionNotification, buildDraftNotification, prependScopedNotification } from './domainNotifications';
-import { createExperimentalBeneficiaryList, createExperimentalCorrection, createExperimentalDraft } from './mockLedgerAdapter';
+import { buildCorrectionNotification, prependScopedNotification } from './domainNotifications';
+import { saveDraftWithConcurrency, type SaveDraftOptions, type SaveDraftResult } from './draftConflictLogic';
+import { createExperimentalBeneficiaryList, createExperimentalCorrection } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 
 export { findTransactionByIdempotencyKey, recordTransactionIdempotently } from './domainIdempotency';
+export type { SaveDraftOptions, SaveDraftResult };
 export const MAX_BENEFICIARY_LISTS = 5;
 
 export function createListInDomain(
@@ -144,26 +146,9 @@ export function saveDraftInDomain(
   curr: ScopedDomainData,
   draftData: Omit<PaymentDraft, 'id' | 'updatedAt'>,
   activeScope: string,
-  existingDraftId?: string
-): { next: ScopedDomainData; saved: PaymentDraft | null } {
-  if (draftData.category === 'gift_tax') {
-    return { next: curr, saved: null };
-  }
-  const existing = existingDraftId ? curr.drafts.find((d) => d.id === existingDraftId) : undefined;
-  const saved: PaymentDraft = existing
-    ? { ...draftData, id: existing.id, updatedAt: new Date().toISOString().split('T')[0] }
-    : createExperimentalDraft(draftData);
-  const restDrafts = existing ? curr.drafts.filter((d) => d.id !== existing.id) : curr.drafts;
-  return {
-    saved,
-    next: {
-      ...curr,
-      drafts: [saved, ...restDrafts],
-      notifications:
-        activeScope !== 'walkin'
-          ? prependScopedNotification(curr.notifications, buildDraftNotification(activeScope, saved))
-          : curr.notifications,
-    },
-  };
+  existingDraftId?: string,
+  options?: SaveDraftOptions
+) {
+  return saveDraftWithConcurrency(curr, draftData, activeScope, existingDraftId, options);
 }
 

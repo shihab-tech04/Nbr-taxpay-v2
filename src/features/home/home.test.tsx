@@ -704,3 +704,65 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
   assert.equal(isRestrictedOperationAllowed('support_ticket_write', true), false);
   assert.equal(isRestrictedOperationAllowed('sign_in', false), true);
 });
+
+test('PR #1130: Home 2 dual-logo header renders NBR seal, CMS-backed Sohojkor logo fallback, and revised header navigation', async () => {
+  const {
+    buildFallbackBrandLogos,
+    fetchPublishedBrandLogos,
+    isLogoCmsConfigured,
+    parseCmsBrandLogoRows,
+    resolveSafeLogoUrl,
+  } = await import('./services/logoService');
+
+  resetBrandingHealthForTest();
+  assert.equal(isLogoCmsConfigured({ supabaseUrl: '', supabasePublishableKey: '' }), false);
+  const fallbackLogos = buildFallbackBrandLogos({ baseUrl: '/Nbr-taxpay-v2/' });
+  assert.equal(fallbackLogos.source, 'fallback');
+  assert.equal(fallbackLogos.nbrLogoUrl, '/Nbr-taxpay-v2/branding/nbr-logo.svg');
+  assert.equal(fallbackLogos.sohojkorLogoUrl, null);
+  assert.equal(resolveSafeLogoUrl('javascript:alert(1)'), null);
+  assert.equal(
+    resolveSafeLogoUrl('logos/sohojkor-brand.png', { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k' }),
+    'https://example.supabase.co/storage/v1/object/public/taxpay-banners/logos/sohojkor-brand.png'
+  );
+  assert.throws(() => parseCmsBrandLogoRows({ invalid: true }), /must be an array/i);
+
+  const liveBrand = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k', baseUrl: '/Nbr-taxpay-v2/' },
+    fetcher: async () =>
+      new Response(JSON.stringify([{ id: 'main', sohojkor_logo_path: 'logos/sohojkor.svg', wordmark_bn: 'সহজকর' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  });
+  assert.equal(liveBrand.source, 'cms');
+  assert.equal(liveBrand.sohojkorLogoUrl, 'https://example.supabase.co/storage/v1/object/public/taxpay-banners/logos/sohojkor.svg');
+
+  const http402Brand = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_k', baseUrl: '/Nbr-taxpay-v2/' },
+    fetcher: async () => new Response('Quota', { status: 402 }),
+  });
+  assert.equal(http402Brand.source, 'fallback');
+  assert.equal(brandingReadsAllowed(), false);
+  resetBrandingHealthForTest();
+
+  const desktopHtml = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en, language: 'en', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+    })
+  );
+  assert.match(desktopHtml, /data-testid="home2-dual-logo"/);
+  assert.match(desktopHtml, /data-testid="home2-nbr-logo"/);
+  assert.match(desktopHtml, /data-testid="home2-sohojkor-logo"/);
+  assert.match(desktopHtml, /data-testid="home2-desktop-nav"/);
+  assert.match(desktopHtml, /Pay Tax/);
+
+  const mobileHtml = renderHomeWithTheme(
+    React.createElement(HomeMobileLayout, {
+      c: homeCopy.bn, language: 'bn', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+    })
+  );
+  assert.match(mobileHtml, /data-testid="home2-nbr-logo"/);
+  assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
+});
+
