@@ -42,6 +42,14 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
         bodyBn: 'আপনি নাগরিক ফ্রন্টএন্ড প্রিভিউ দেখছেন। প্রতিটি সম্পন্ন লেনদেনের জন্য সম্মিলিত পেমেন্ট সনদ উপলব্ধ।',
         issuedAt: '2026-11-27',
       },
+      {
+        id: 'notice-ay2526-review',
+        titleEn: 'Verify Assessment Year & Contacts',
+        titleBn: 'কর বর্ষ ও যোগাযোগ যাচাই করুন',
+        bodyEn: 'Review your masked TIN profile and confirm beneficiary details before previewing any tax challan.',
+        bodyBn: 'যেকোনো কর চালান প্রিভিউ করার আগে আপনার প্রোফাইল ও প্রাপকের তথ্য যাচাই করুন।',
+        issuedAt: '2026-11-27',
+      },
     ],
   },
   {
