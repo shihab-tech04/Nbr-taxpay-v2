@@ -122,7 +122,7 @@ const AllTaxFlowContent: React.FC = () => {
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} userTin={flow.user.tin} userName={flow.user.name}
             userCircle={flow.user.circle} userTaxpayerType={flow.user.taxpayerType}
-            automaticScope={flow.automaticScope} beneficiaries={flow.beneficiaries} selectedTaxpayers={flow.selectedTaxpayers}
+            automaticScope={flow.automaticScope} beneficiaries={flow.beneficiaries} beneficiaryLists={flow.beneficiaryLists} selectedTaxpayers={flow.selectedTaxpayers}
             onChangeSelectedTaxpayers={flow.setSelectedTaxpayers} onRequestRemoveTaxpayer={flow.requestRemoveTaxpayer}
             onRequestRemoveTaxpayers={flow.requestRemoveTaxpayers}
             onSaveNewBeneficiary={flow.addBeneficiary} onManageBeneficiaries={flow.goManageBeneficiaries} onNext={flow.handleProceedToHeads}

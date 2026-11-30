@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Settings2, UserCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppSearchField, maskTinForDisplay } from '../../../design-system/forms';
+import { AppSearchField, AppSelectField, maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
 import { formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
-import type { Beneficiary } from '../../../types/tax';
+import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import type { SelectedTaxpayerEntry } from '../allTaxRowLogic';
 
 interface AllTaxOwnAndSavedTaxpayersProps {
@@ -14,6 +14,7 @@ interface AllTaxOwnAndSavedTaxpayersProps {
   userCircle: string;
   userTaxpayerType: string;
   beneficiaries: readonly Beneficiary[];
+  beneficiaryLists?: readonly BeneficiaryList[];
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   onAddSelf: () => void;
   onToggleBeneficiary: (beneficiary: Beneficiary, checked: boolean) => void;
@@ -23,34 +24,29 @@ interface AllTaxOwnAndSavedTaxpayersProps {
 }
 
 export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProps> = ({
-  userTin,
-  userName,
-  userCircle,
-  userTaxpayerType,
-  beneficiaries,
-  selectedTaxpayers,
-  onAddSelf,
-  onToggleBeneficiary,
-  onToggleAllBeneficiaries,
-  onRequestRemoveTaxpayer,
-  onManageBeneficiaries,
+  userTin, userName, userCircle, userTaxpayerType, beneficiaries, beneficiaryLists = [],
+  selectedTaxpayers, onAddSelf, onToggleBeneficiary, onToggleAllBeneficiaries, onRequestRemoveTaxpayer, onManageBeneficiaries,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const [benFilter, setBenFilter] = useState('');
+  const [listFilter, setListFilter] = useState('all');
 
+  const listNameById = useMemo(() => new Map(beneficiaryLists.map((l) => [l.id, l.name])), [beneficiaryLists]);
   const isSelfSelected = selectedTaxpayers.some((tp) => tp.tin === userTin);
   const filteredBeneficiaries = useMemo(() => {
     const q = benFilter.trim().toLowerCase();
-    if (!q) return beneficiaries;
-    return beneficiaries.filter((b) =>
-      b.name.toLowerCase().includes(q) ||
-      b.relationship.toLowerCase().includes(q) ||
-      (b.relationshipNote?.toLowerCase().includes(q) ?? false) ||
-      maskTinForDisplay(b.tin).toLowerCase().includes(q) ||
-      b.tin.includes(q)
-    );
-  }, [benFilter, beneficiaries]);
+    return beneficiaries.filter((b) => {
+      if (listFilter !== 'all' && (b.listId ?? '') !== listFilter) return false;
+      if (!q) return true;
+      const listLabel = (b.listId ? listNameById.get(b.listId) ?? '' : '').toLowerCase();
+      return (
+        b.name.toLowerCase().includes(q) || b.relationship.toLowerCase().includes(q) ||
+        (b.relationshipNote?.toLowerCase().includes(q) ?? false) || listLabel.includes(q) ||
+        maskTinForDisplay(b.tin).toLowerCase().includes(q) || b.tin.includes(q)
+      );
+    });
+  }, [benFilter, beneficiaries, listFilter, listNameById]);
 
   const allSelected = beneficiaries.length > 0 && beneficiaries.every((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
   const someSelected = beneficiaries.some((b) => selectedTaxpayers.some((tp) => tp.tin === b.tin));
@@ -128,19 +124,41 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           </p>
         ) : (
           <>
-            {beneficiaries.length > 2 && (
+            <p className="text-xs text-[#5c6d84] dark:text-slate-400 m-0 pb-1">
+              {isBn
+                ? 'তালিকা থেকে ১ জন (রিটার্নসহ কর) বা একাধিক (অন্যান্য কর) প্রাপক নির্বাচন করুন।'
+                : 'Choose from saved lists: single-select for Tax with Return, or multi-select for Other Tax.'}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1.5">
               <AppSearchField
                 label={isBn ? 'বেনিফিশিয়ারি খুঁজুন' : 'Filter saved beneficiaries'}
                 value={benFilter}
                 onChange={(e) => setBenFilter(e.target.value)}
                 onClear={() => setBenFilter('')}
               />
-            )}
+              {beneficiaryLists.length > 0 && (
+                <AppSelectField
+                  label={isBn ? 'তালিকা অনুযায়ী ফিল্টার' : 'Filter by List'}
+                  value={listFilter}
+                  data-testid="alltax-beneficiary-list-filter"
+                  onChange={(e) => setListFilter(e.target.value)}
+                  options={[
+                    { value: 'all', label: `${t('allListsOption')} (${beneficiaries.length})` },
+                    ...beneficiaryLists.map((l) => ({
+                      value: l.id,
+                      label: `${l.name} (${beneficiaries.filter((b) => b.listId === l.id).length})`,
+                    })),
+                  ]}
+                />
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {filteredBeneficiaries.map((b) => {
                 const tag = formatBeneficiaryDisplayTag(b, t);
+                const listName = b.listId ? listNameById.get(b.listId) : undefined;
                 const masked = maskTinForDisplay(b.tin);
-                const label = b.name.trim() ? `${b.name.trim()} · ${tag} (${masked})` : `${tag} (${masked})`;
+                const prefix = b.name.trim() ? `${b.name.trim()} · ${tag}` : tag;
+                const label = `${prefix}${listName ? ` [${listName}]` : ''} (${masked})`;
                 const checked = selectedTaxpayers.some((tp) => tp.tin === b.tin);
                 return (
                   <AppCheckbox

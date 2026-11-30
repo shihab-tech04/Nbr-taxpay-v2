@@ -9,12 +9,12 @@ This document maintains the cumulative defect tracking and closure matrix for th
 - **Verification Gaps Closed**: `21`
 - **Open P0–P3 Defects**: `0`
 - **Implemented Fixes**: `21`
-- **Tested & Regression Verified**: `21` (Sandbox-verified co-with 376/376 timezone tests passing)
+- **Tested & Regression Verified**: `21` (Sandbox-verified co-with `101/101` × 4 timezones = `404/404` tests passing and `ci-interactive-browser.cjs` PASS)
 - **Ready for Independent Verification**: `19` (H2-D016 external backup and H2-D019 hosted verification remain `UNVERIFIED` until external evidence is provided)
 - **Independently Closed (ChatGPT Confirmed)**: `0 / 21` (Pending independent ChatGPT verification)
 - **Reopened**: `0`
 - **Approved Deferred**: `1` (`F-18` live Supabase SQL/RPC/API/Office integration frozen per `GEMINI.md` Rule 1)
-- **Closure Percentage**: `0%` (Independently closed applicable records / total applicable records × 100 = 0/21 until independent confirmation). Sandbox verified feature closure: `131/146` applicable UI features = `89.7%`.
+- **Closure Percentage**: `0%` (Independently closed applicable records / total applicable records × 100 = 0/21 until independent confirmation). Sandbox verified closure: `131/146` applicable features (`89.7%`), `119/123` UI-applicable stories (`96.7%`), `723` verified acceptance rows.
 - **Denominator Changes**: Expanded from 20 to 21 records with the addition of `H2-D021` (V1 PR #1117 R07 primary hero CTA alignment: `'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`).
 
 ---

@@ -1,4 +1,5 @@
 export {
+  getAllApprovedAccounts,
   getNoticesForTin,
   ISOLATED_SECONDARY_USER,
   lookupTinIdentity,

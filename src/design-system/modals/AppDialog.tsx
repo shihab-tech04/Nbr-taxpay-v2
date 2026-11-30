@@ -140,7 +140,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         ref={containerRef}
         tabIndex={-1}
         dividers={dividers}
-        sx={contentClassName === 'p-0' ? { p: 0 } : undefined}
+        sx={contentClassName === 'p-0' ? { p: 0 } : { '&.MuiDialogContent-root': { pt: 3 } }}
         className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain min-h-0 flex-1 focus:outline-none`}
       >
         {showDiscardPrompt && (

@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppNumberField, AppSelectField, AppTextField, validateTin } from '../../../design-system/forms';
 import { lookupTinIdentity } from '../../../shared/accountSession';
+import { lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, type BeneficiaryFormErrors } from '../beneficiaryLogic';
 
@@ -31,7 +32,14 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const tinMatch = validateTin(tin).valid ? lookupTinIdentity(tin) : null;
+  const tinValid = validateTin(tin).valid;
+  const acctMatch = tinValid ? lookupTinIdentity(tin) : null;
+  const dirMatch = !acctMatch && tinValid ? lookupTaxpayerDirectoryRecord(tin, []) : null;
+  const tinHint = acctMatch
+    ? acctMatch.maskedNameHint
+    : dirMatch
+      ? `${dirMatch.name.slice(0, 2)}**** (${dirMatch.classification})`
+      : null;
 
   return (
     <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
@@ -51,7 +59,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
           onChange={(e) => onChangeTin(e.target.value)}
           placeholder={t('tinPlaceholder')}
           error={Boolean(errors.tin)}
-          helperText={errors.tin || (tinMatch ? `${isBn ? 'ডিরেক্টরি তথ্য:' : 'Directory hint:'} ${tinMatch.maskedNameHint}` : t('tinHelperText'))}
+          helperText={errors.tin || (tinHint ? `${isBn ? 'ডিরেক্টরি তথ্য:' : 'Directory hint:'} ${tinHint}` : t('tinHelperText'))}
           required
         />
         <AppSelectField

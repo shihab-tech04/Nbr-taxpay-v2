@@ -97,10 +97,32 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
   }),
 ];
 
-export function getAllApprovedAccounts() {
-  return AUTHORIZED_DIRECTORY_RECORDS.map((r) => ({
-    value: r.userId,
-    label: `${r.userId} — ${r.profile.name} (${r.profile.tin})`,
-    group: r.profile.zone,
-  }));
+function translateZoneToBn(zone: string): string {
+  switch (zone) {
+    case 'Tax Zone-01, Dhaka':
+      return 'কর অঞ্চল-০১, ঢাকা';
+    case 'Tax Zone-02, Chattogram':
+      return 'কর অঞ্চল-০২, চট্টগ্রাম';
+    case 'Tax Zone-03, Chattogram':
+      return 'কর অঞ্চল-০৩, চট্টগ্রাম';
+    case 'Tax Zone-05, Dhaka':
+      return 'কর অঞ্চল-০৫, ঢাকা';
+    default:
+      return zone;
+  }
+}
+
+export function getAllApprovedAccounts(isBn = false) {
+  return AUTHORIZED_DIRECTORY_RECORDS.map((r) => {
+    const zoneBn = translateZoneToBn(r.profile.zone);
+    const localizedZone = isBn ? zoneBn : r.profile.zone;
+    return {
+      value: r.userId,
+      label: `${r.userId} — ${r.profile.name} (${r.profile.tin})`,
+      code: r.profile.tin,
+      secondary: isBn ? `সার্কেল: ${r.profile.circle} · ${zoneBn}` : `${r.profile.circle} · ${r.profile.zone}`,
+      group: localizedZone,
+      keywords: `${r.userId} ${r.profile.name} ${r.profile.tin} ${r.profile.circle} ${r.profile.zone} ${zoneBn}`,
+    };
+  });
 }

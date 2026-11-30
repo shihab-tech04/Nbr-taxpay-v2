@@ -125,3 +125,127 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
   assert.match(queuedHtml, /Payment Received from Karim Chowdhury/);
   assert.match(queuedHtml, />Acknowledge</);
 });
+
+test('All 30 demo accounts have strictly unique TINs/IDs/contacts, distinct scopes, and fail-closed cross-account profile isolation', async () => {
+  const { AUTHORIZED_DIRECTORY_RECORDS, getAllApprovedAccounts } = await import('../../shared/taxpayerAccountsDirectory');
+  const { matchAutocompleteOptions } = await import('../../design-system/forms/autocompleteUtils');
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+
+  assert.equal(AUTHORIZED_DIRECTORY_RECORDS.length, 30);
+  const userIds = AUTHORIZED_DIRECTORY_RECORDS.map((r) => r.userId);
+  const tins = AUTHORIZED_DIRECTORY_RECORDS.map((r) => r.profile.tin);
+  const phones = AUTHORIZED_DIRECTORY_RECORDS.map((r) => r.profile.phone);
+  const emails = AUTHORIZED_DIRECTORY_RECORDS.map((r) => r.profile.email);
+
+  assert.equal(new Set(userIds).size, 30);
+  assert.equal(new Set(tins).size, 30);
+  assert.equal(new Set(phones).size, 30);
+  assert.equal(new Set(emails).size, 30);
+
+  for (let i = 1; i <= 30; i += 1) {
+    const uid = `user${i}`;
+    const byId = lookupTinIdentity(uid);
+    assert.ok(byId, `Expected lookupTinIdentity('${uid}') to succeed`);
+    assert.match(byId.tin, /^\d{12}$/);
+    const byTin = lookupTinIdentity(byId.tin);
+    assert.equal(byTin?.userId, uid);
+    assert.ok(verifyDemoCredentials(uid, uid));
+  }
+
+  // P0: User4 must never collide with User1
+  const u1 = lookupTinIdentity('user1')!;
+  const u2 = lookupTinIdentity('user2')!;
+  const u4 = lookupTinIdentity('user4')!;
+  assert.equal(u1.tin, '882349102384');
+  assert.equal(u4.tin, '882349102404');
+  assert.notEqual(u4.tin, u1.tin);
+  assert.notEqual(resolveAccountStorageScope(true, u4.tin), resolveAccountStorageScope(true, u1.tin));
+  assert.notEqual(resolveAccountStorageScope(true, u4.tin), resolveAccountStorageScope(true, u2.tin));
+
+  // Cross-account profile isolation: User4 does not inherit User1's sample profile fields
+  const u1Profile = resolveTaxpayerProfile(u1.profile, true, false);
+  const u4Profile = resolveTaxpayerProfile(u4.profile, true, false);
+  assert.equal(u1Profile?.registrationNotLinked, false);
+  assert.equal(u4Profile?.registrationNotLinked, true);
+  assert.equal(u4Profile?.isSampleIdentity, false);
+  assert.equal(u4Profile?.profile.tin, u4.tin);
+  assert.equal(resolveTaxpayerProfile(u1.profile, true, true), null);
+
+  // Original User1 & User2 notice IDs, order, and content preserved
+  const u1Notices = getNoticesForTin(u1.tin);
+  assert.deepEqual(u1Notices.map((n) => n.id), ['notice-welcome-2026', 'notice-ay2526-review']);
+  assert.match(u1Notices[0].bodyEn, /Tax Credit Certificates require live NBR backend verification/);
+  const u2Notices = getNoticesForTin(u2.tin);
+  assert.deepEqual(u2Notices.map((n) => n.id), ['notice-tasnim-welcome']);
+  assert.match(u2Notices[0].bodyEn, /No data from other sample profiles is merged/);
+
+  // Searchable bilingual account autocomplete options (AUTH-D01)
+  const enOptions = getAllApprovedAccounts(false);
+  const bnOptions = getAllApprovedAccounts(true);
+  assert.equal(enOptions.length, 30);
+  assert.equal(bnOptions.length, 30);
+  assert.equal(matchAutocompleteOptions(enOptions, '882349102404')[0]?.value, 'user4');
+  assert.equal(matchAutocompleteOptions(enOptions, 'Tasnim')[0]?.value, 'user2');
+  assert.ok(matchAutocompleteOptions(bnOptions, 'চট্টগ্রাম').length >= 1);
+
+  await i18n.changeLanguage('bn');
+  const loginBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/login']}>
+            <LoginView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(loginBnHtml, /demo-account-autocomplete/);
+  assert.match(loginBnHtml, /৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট/);
+  await i18n.changeLanguage('en');
+});
+
+test('OTP challenge state machine enforces 750ms timings, single-flight lock, stale timer cancellation, and preview gate', async () => {
+  const {
+    createOtpChallengeState,
+    invalidateOtpChallenge,
+    OTP_AUTO_VERIFY_DELAY_MS,
+    OTP_CONTINUATION_DELAY_MS,
+    releaseOtpSingleFlightLock,
+    rotateOtpChallenge,
+    tryAcquireOtpSingleFlightLock,
+  } = await import('./otpChallengeLogic');
+
+  assert.equal(OTP_AUTO_VERIFY_DELAY_MS, 750);
+  assert.equal(OTP_CONTINUATION_DELAY_MS, 750);
+
+  let state = createOtpChallengeState();
+  // Cannot run before credential verification activates challengeId >= 1
+  assert.equal(tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: 0, previewAllowed: true }).acquired, false);
+
+  state = rotateOtpChallenge(state);
+  const firstId = state.challengeId;
+  assert.equal(firstId, 1);
+
+  // Preview mode blocked at execution boundary
+  assert.equal(tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: firstId, previewAllowed: false }).acquired, false);
+
+  // Single-flight lock: first acquires, concurrent duplicate call rejected
+  const firstLock = tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: firstId, previewAllowed: true });
+  assert.equal(firstLock.acquired, true);
+  state = firstLock.nextState;
+  const dupLock = tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: firstId, previewAllowed: true });
+  assert.equal(dupLock.acquired, false);
+
+  // Resend / OTP edit rotates challengeId so stale timer from firstId cannot fire
+  state = rotateOtpChallenge(releaseOtpSingleFlightLock(state));
+  assert.equal(tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: firstId, previewAllowed: true }).acquired, false);
+  const secondId = state.challengeId;
+  assert.equal(tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: secondId, previewAllowed: true }).acquired, true);
+
+  // Back / SignOut / Unmount invalidates active challenge so pending continuation timer aborts
+  state = invalidateOtpChallenge(state);
+  assert.equal(tryAcquireOtpSingleFlightLock({ state, expectedChallengeId: secondId, previewAllowed: true }).acquired, false);
+  assert.equal(state.invalidated, true);
+});
+

@@ -1,5 +1,11 @@
 import type { UserProfile } from '../types/tax';
-import { AUTHORIZED_DIRECTORY_RECORDS } from './taxpayerAccountsDirectory';
+import {
+  AUTHORIZED_DIRECTORY_RECORDS,
+  getAllApprovedAccounts,
+  ISOLATED_SECONDARY_USER,
+} from './taxpayerAccountsDirectory';
+
+export { getAllApprovedAccounts, ISOLATED_SECONDARY_USER };
 
 export type OtpDeliveryChannel = 'sms' | 'email';
 
@@ -52,17 +58,6 @@ export const WALKIN_GUEST_USER: UserProfile = {
   email: '',
   phone: '',
   registeredDate: '—',
-  taxpayerType: 'Individual',
-};
-
-export const ISOLATED_SECONDARY_USER: UserProfile = {
-  tin: '112233445566',
-  name: 'Tasnim Chowdhury',
-  circle: 'Circle-019',
-  zone: 'Tax Zone-02, Chattogram',
-  email: 'tasnim@chattogram.org',
-  phone: '+8801911223344',
-  registeredDate: '2024-02-11',
   taxpayerType: 'Individual',
 };
 

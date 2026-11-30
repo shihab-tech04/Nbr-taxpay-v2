@@ -328,3 +328,100 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
   assert.match(unnamedHeaderHtml, />551122334455</);
   assert.doesNotMatch(unnamedHeaderHtml, /TIN:\s*551122334455/);
 });
+
+test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog, AllTax list filter, and Dashboard metrics/isolation render cleanly', async () => {
+  const { BeneficiariesToolbar } = await import('./components/BeneficiariesToolbar');
+  const { BeneficiaryFormDialog } = await import('./components/BeneficiaryFormDialog');
+  const { AllTaxOwnAndSavedTaxpayers } = await import('../payments/components/AllTaxOwnAndSavedTaxpayers');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { DashboardCorrectionSummary } = await import('../dashboard/components/DashboardCorrectionSummary');
+  const { DashboardView } = await import('../dashboard/DashboardView');
+
+  const toolbarHtml = renderWithProviders(
+    <BeneficiariesToolbar
+      lists={INITIAL_BENEFICIARY_LISTS} beneficiaries={INITIAL_BENEFICIARIES}
+      selectedListId="all" selectedTagKey="rel:Mother" tagOptions={[{ value: 'rel:Mother', label: 'Mother' }]}
+      search="Fatema" onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}}
+      onDeleteList={() => false} onSelectTagKey={() => {}} onChangeSearch={() => {}} onResetAll={() => {}}
+    />
+  );
+  assert.match(toolbarHtml, /data-testid="beneficiaries-shared-toolbar"/);
+  assert.match(toolbarHtml, /data-testid="beneficiary-tag-filter"/);
+  assert.match(toolbarHtml, /data-testid="beneficiaries-reset-filters-btn"/);
+
+  const editDialogHtml = renderWithProviders(
+    <BeneficiaryFormDialog
+      open disablePortal editingTarget={INITIAL_BENEFICIARIES[0]} isDirty={false}
+      name={INITIAL_BENEFICIARIES[0].name} tin={INITIAL_BENEFICIARIES[0].tin}
+      relationship={INITIAL_BENEFICIARIES[0].relationship} relationshipNote=""
+      listId={INITIAL_BENEFICIARIES[0].listId ?? ''} lists={INITIAL_BENEFICIARY_LISTS} phone="" errors={{}}
+      onClose={() => {}} onRequestDelete={() => {}} onChangeName={() => {}} onChangeTin={() => {}}
+      onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}}
+      onChangePhone={() => {}} onSubmit={() => {}}
+    />
+  );
+  assert.match(editDialogHtml, /data-testid="edit-beneficiary-delete-btn"/);
+
+  const allTaxSavedHtml = renderWithProviders(
+    <AllTaxOwnAndSavedTaxpayers
+      userTin="882349102384" userName="Md. Rafiqul Islam" userCircle="Circle-042" userTaxpayerType="Individual"
+      beneficiaries={INITIAL_BENEFICIARIES} beneficiaryLists={INITIAL_BENEFICIARY_LISTS} selectedTaxpayers={[]}
+      onAddSelf={() => {}} onToggleBeneficiary={() => {}} onToggleAllBeneficiaries={() => {}}
+      onRequestRemoveTaxpayer={() => {}} onManageBeneficiaries={() => {}}
+    />
+  );
+  assert.match(allTaxSavedHtml, /data-testid="alltax-beneficiary-list-filter"/);
+  assert.match(allTaxSavedHtml, /single-select for Tax with Return, or multi-select for Other Tax/);
+  assert.doesNotMatch(allTaxSavedHtml, /\b(Excel|CSV|XLSX)\b/i);
+
+  // US-101/122: Signed-out DashboardView isolates private figures & Dashboard metrics/follow-ups localize cleanly
+  const signedOutDashHtml = renderWithProviders(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(signedOutDashHtml, /Sign in to view your account dashboard/);
+  assert.doesNotMatch(signedOutDashHtml, /SOHO-2026-98124|Md\. Rafiqul Islam/);
+
+  const metricsEnHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics totalPaid={31000} completedChallansCount={2} draftsCount={1} beneficiariesCount={4} />
+    </MemoryRouter>
+  );
+  assert.match(metricsEnHtml, /Across 2 sample challans/);
+  assert.match(metricsEnHtml, /Illustrative family and client records/);
+
+  await i18n.changeLanguage('bn');
+  const metricsBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <DashboardMetrics totalPaid={31000} completedChallansCount={2} draftsCount={1} beneficiariesCount={4} />
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(metricsBnHtml, /মোট 2টি সম্পন্ন নমুনা চালান/);
+  assert.match(metricsBnHtml, /সংরক্ষিত পরিবার ও ক্লায়েন্ট প্রাপক/);
+  await i18n.changeLanguage('en');
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const summaryHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardCorrectionSummary
+        corrections={user1Seed.corrections}
+        unsolicitedReports={user1Seed.unsolicitedReports}
+        accountEvents={user1Seed.accountEvents}
+        drafts={user1Seed.drafts}
+        eligibleWalkInTxs={[INITIAL_TRANSACTIONS[0]]}
+      />
+    </MemoryRouter>
+  );
+  assert.match(summaryHtml, /data-testid="dashboard-follow-ups"/);
+  assert.match(summaryHtml, /followup-continue-guest-/);
+  assert.match(summaryHtml, /followup-continue-corr-/);
+  assert.match(summaryHtml, /followup-continue-draft-/);
+});
+

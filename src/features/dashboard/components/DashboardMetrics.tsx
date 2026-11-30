@@ -16,7 +16,8 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
   draftsCount,
   beneficiariesCount,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
 
   return (
@@ -26,29 +27,37 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         <div className="text-3xl font-extrabold text-teal-700 dark:text-teal-400 font-mono">
           ৳ {totalPaid.toLocaleString()}
         </div>
-        <p className="text-[11px] text-slate-500">Across {completedChallansCount} sample challans</p>
+        <p className="text-[11px] text-slate-500">
+          {isBn ? `মোট ${completedChallansCount}টি সম্পন্ন নমুনা চালান` : `Across ${completedChallansCount} sample challans`}
+        </p>
       </div>
 
       <AppCardButton
         onClick={() => navigate('/drafts')}
-        className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+        className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+        sx={{ flexDirection: 'column', alignItems: 'flex-start' }}
       >
         <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">{t('activeDraftsCount')}</span>
         <div className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
           {draftsCount}
         </div>
-        <p className="text-[11px] text-slate-500">Pending payment drafts ready to complete</p>
+        <p className="text-[11px] text-slate-500">
+          {isBn ? 'সম্পন্ন করার জন্য অপেক্ষমাণ খসড়া' : 'Pending payment drafts ready to complete'}
+        </p>
       </AppCardButton>
 
       <AppCardButton
         onClick={() => navigate('/beneficiaries')}
-        className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+        className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+        sx={{ flexDirection: 'column', alignItems: 'flex-start' }}
       >
         <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">{t('beneficiariesCount')}</span>
         <div className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
           {beneficiariesCount}
         </div>
-        <p className="text-[11px] text-slate-500">Illustrative family and client records</p>
+        <p className="text-[11px] text-slate-500">
+          {isBn ? 'সংরক্ষিত পরিবার ও ক্লায়েন্ট প্রাপক' : 'Illustrative family and client records'}
+        </p>
       </AppCardButton>
     </div>
   );

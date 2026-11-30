@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, ShieldCheck, Users } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
-import type { Beneficiary } from '../../../types/tax';
+import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import type { SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import { AllTaxOwnAndSavedTaxpayers } from './AllTaxOwnAndSavedTaxpayers';
 import { AllTaxTinLookupCard } from './AllTaxTinLookupCard';
@@ -16,6 +16,7 @@ interface AllTaxTaxpayerStepProps {
   userTaxpayerType?: string;
   automaticScope: 'own' | 'facilitation';
   beneficiaries: readonly Beneficiary[];
+  beneficiaryLists?: readonly BeneficiaryList[];
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   onChangeSelectedTaxpayers: (next: SelectedTaxpayerEntry[]) => void;
   onRequestRemoveTaxpayer: (tin: string) => void;
@@ -28,7 +29,7 @@ interface AllTaxTaxpayerStepProps {
 
 export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   isAuthenticated, userTin, userName, userCircle = 'Circle-10', userTaxpayerType = 'Individual',
-  automaticScope, beneficiaries, selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer, onRequestRemoveTaxpayers,
+  automaticScope, beneficiaries, beneficiaryLists = [], selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer, onRequestRemoveTaxpayers,
   onSaveNewBeneficiary, onManageBeneficiaries, onNext, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
@@ -91,7 +92,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
       {isAuthenticated && (
         <AllTaxOwnAndSavedTaxpayers
           userTin={userTin} userName={userName} userCircle={userCircle} userTaxpayerType={userTaxpayerType}
-          beneficiaries={beneficiaries} selectedTaxpayers={selectedTaxpayers}
+          beneficiaries={beneficiaries} beneficiaryLists={beneficiaryLists} selectedTaxpayers={selectedTaxpayers}
           onAddSelf={() => { setErrorMsg(''); if (!selectedTaxpayers.some((tp) => tp.tin === userTin)) onChangeSelectedTaxpayers([{ tin: userTin, name: userName, source: 'self' }, ...selectedTaxpayers]); }}
           onToggleBeneficiary={handleToggleBeneficiary} onToggleAllBeneficiaries={handleToggleAllBeneficiaries}
           onRequestRemoveTaxpayer={onRequestRemoveTaxpayer} onManageBeneficiaries={onManageBeneficiaries}

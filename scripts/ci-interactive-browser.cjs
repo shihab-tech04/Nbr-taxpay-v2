@@ -58,6 +58,16 @@ async function assertFocusRestored(page, locator, label) {
   assert.equal(await locator.evaluate((el) => document.activeElement === el), true, `Focus did not return to ${label}`);
 }
 
+async function selectDemoAccount(page, query, optionMatch) {
+  const input = page.locator('#demo-account-autocomplete');
+  await input.waitFor({ state: 'visible' });
+  await input.click();
+  await input.fill(query);
+  const opt = page.locator('[role="option"]').filter({ hasText: optionMatch }).first();
+  await opt.waitFor({ state: 'visible', timeout: 5000 });
+  await opt.click();
+}
+
 async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
   const errors = [];
   const onPageError = (err) => errors.push(err.message);
@@ -743,7 +753,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByRole('alert').filter({ hasText: /Unknown TIN or User ID/i }).waitFor({ state: 'visible' });
 
-    await page.getByRole('button', { name: 'user1', exact: true }).click();
+    // AUTH-D01..07: Check searchable bilingual account autocomplete finds user4 (882349102404) distinctly before selecting user1
+    await selectDemoAccount(page, '882349102404', /user4.*882349102404/i);
+    assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user4');
+    await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByTestId('login-masked-contacts').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('login-masked-contacts').innerText(), /\+880\*{10}/);
     assert.match(await page.getByTestId('login-masked-contacts').innerText(), /ra\*{11}@\*{4}\.\*{3}/);
@@ -756,6 +769,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /Email/i }).click();
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
 
+    // OTP race check: entering 6 digits and clicking Back before 750ms must cancel stale continuation/auto-verify timers
+    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByRole('button', { name: /^Back$/i }).click();
+    await page.waitForTimeout(900);
+    assert.match(page.url(), /\/login/);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+
     await page.getByRole('button', { name: /Resend OTP/i }).click();
     await page.getByTestId('otp-resent-status').waitFor({ state: 'visible' });
     await page.getByLabel(/One-Time Password|OTP/i).fill('999999');
@@ -764,7 +784,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
     await page.getByRole('button', { name: /Verify & Sign In/i }).click();
-    await page.waitForURL('**/dashboard');
+    await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
 
     // F-083 & F-084: First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge & Next -> recipient notice 3 -> Acknowledge (persists across reload)
     const noticeDialog = page.locator('#first-login-notice-dialog');
@@ -1083,6 +1103,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Clear search/i }).click();
     assert.equal(await page.locator('tbody tr').count(), 4);
 
+    // US-125 & US-053: Relation/Tag filter in unified toolbar + Delete inside Edit dialog
+    await page.getByTestId('beneficiary-tag-filter').click();
+    await page.getByRole('option', { name: /^Mother$/i }).click();
+    assert.equal(await page.locator('tbody tr').count(), 1);
+    assert.match(await page.locator('tbody tr').first().innerText(), /Mrs\. Fatema Begum/);
+    await page.getByTestId('beneficiaries-reset-filters-btn').click();
+    assert.equal(await page.locator('tbody tr').count(), 4);
+
+    await page.getByRole('button', { name: 'Edit Mrs. Fatema Begum' }).click();
+    const editBenDialog = page.locator('#add-beneficiary-dialog');
+    await editBenDialog.waitFor({ state: 'visible' });
+    await editBenDialog.getByTestId('edit-beneficiary-delete-btn').waitFor({ state: 'visible' });
+    await editBenDialog.getByRole('button', { name: /Cancel/i }).click();
+    await editBenDialog.waitFor({ state: 'detached', timeout: 3000 });
+
     const addBenBtn = page.getByRole('button', { name: /Add New Beneficiary/i });
     await addBenBtn.click();
     const benDialog = page.locator('#add-beneficiary-dialog');
@@ -1127,6 +1162,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await confirmDialog.waitFor({ state: 'hidden', timeout: 3000 });
     assert.equal(await page.locator('tbody tr').count(), 3);
     await page.getByText('Beneficiary removed').waitFor({ state: 'visible' });
+
+    // US-013: Verify AllTax list filter on /all-taxes with saved beneficiaries
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-beneficiary-list-filter').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
+    await page.getByRole('option', { name: /Family/i }).click();
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').count(), 1);
+    await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
+    await page.getByRole('option', { name: /All Lists/i }).click();
 
     await page.goto(`${baseUrl}/corrections`, { waitUntil: 'networkidle' });
     await page.locator('table').waitFor({ state: 'visible' });
@@ -1609,7 +1654,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.getByRole('button', { name: /Continue with OTP/i }).isDisabled(), true);
     await page.getByRole('main').getByRole('button', { name: /Sign Out/i }).click();
 
-    await page.getByRole('button', { name: 'user2', exact: true }).click();
+    await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('111111');
     await page.getByRole('button', { name: /Verify & Sign In/i }).click();
@@ -1644,14 +1689,31 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.getByTestId('profile-field-tin').innerText(), /112\*{9}/);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
+    // P0: Sign into User4 and confirm complete TIN/profile/history isolation from User1 (882349102384)
     await page.locator('header button[aria-haspopup="menu"]').click();
     await page.getByRole('menuitem', { name: /Sign Out/i }).click();
-    await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'user1', exact: true }).click();
+    await page.goto(`${baseUrl}/login?returnTo=/profile`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user4', /user4.*882349102404/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
     await page.getByRole('button', { name: /Verify & Sign In/i }).click();
-    await page.waitForURL('**/dashboard');
+    await page.waitForURL((u) => u.pathname.endsWith('/profile'));
+    await noticeDialog.waitFor({ state: 'visible' });
+    await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
+    await page.getByTestId('registration-not-linked').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('profile-field-tin').innerText(), /882\*{9}/);
+    assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('tbody tr').count(), 0);
+
+    await page.locator('header button[aria-haspopup="menu"]').click();
+    await page.getByRole('menuitem', { name: /Sign Out/i }).click();
+    await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
 

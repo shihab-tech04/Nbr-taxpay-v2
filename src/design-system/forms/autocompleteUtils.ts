@@ -4,6 +4,7 @@ export interface AppAutocompleteOption {
   code?: string;
   group?: string;
   secondary?: string;
+  keywords?: string | readonly string[];
   disabled?: boolean;
 }
 
@@ -15,7 +16,8 @@ export function matchAutocompleteOptions(
   return options.filter((option) => {
     if (option.value === '') return false;
     if (!term) return true;
-    return [option.label, option.secondary, option.group, option.value, option.code].some((field) =>
+    const keywordsText = typeof option.keywords === 'string' ? option.keywords : option.keywords?.join(' ');
+    return [option.label, option.secondary, option.group, option.value, option.code, keywordsText].some((field) =>
       field?.toLocaleLowerCase().includes(term)
     );
   });

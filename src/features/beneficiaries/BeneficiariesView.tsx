@@ -3,23 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
-import { AppButton } from '../../design-system/buttons';
 import { AppToast } from '../../design-system/feedback';
-import { AppSearchField } from '../../design-system/forms';
-import { AppConfirmDialog, AppDialog } from '../../design-system/modals';
+import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { hasAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import {
-  formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, validateBeneficiaryInput,
+  formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey, validateBeneficiaryInput,
   type BeneficiaryFormErrors, type BeneficiaryTimelineEntry,
 } from './beneficiaryLogic';
 import { BeneficiariesHeader } from './components/BeneficiariesHeader';
 import { BeneficiariesTable } from './components/BeneficiariesTable';
+import { BeneficiariesToolbar } from './components/BeneficiariesToolbar';
 import { BeneficiaryBulkBar } from './components/BeneficiaryBulkBar';
-import { BeneficiaryForm } from './components/BeneficiaryForm';
-import { BeneficiaryListManager } from './components/BeneficiaryListManager';
+import { BeneficiaryFormDialog } from './components/BeneficiaryFormDialog';
 import { BeneficiaryTimelineDialog } from './components/BeneficiaryTimelineDialog';
 
 export const BeneficiariesView: React.FC = () => {
@@ -37,6 +35,7 @@ export const BeneficiariesView: React.FC = () => {
   const canReturnToPayment = Boolean((location.state as { fromAllTax?: boolean } | null)?.fromAllTax) || hasAllTaxRoundtripSnapshot(activeScope);
 
   const [selectedListId, setSelectedListId] = useState('all');
+  const [selectedTagKey, setSelectedTagKey] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingTarget, setEditingTarget] = useState<Beneficiary | null>(null);
@@ -55,9 +54,19 @@ export const BeneficiariesView: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const listNameById = new Map(beneficiaryLists.map((l) => [l.id, l.name.toLowerCase()]));
+  const tagOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of beneficiaries) {
+      const key = resolveBeneficiaryTagKey(b);
+      if (!map.has(key)) map.set(key, formatBeneficiaryDisplayTag(b, t));
+    }
+    return [...map.entries()].map(([value, label]) => ({ value, label }));
+  }, [beneficiaries, t]);
+
   const normalizedQuery = search.trim().toLowerCase();
   const filteredBeneficiaries = beneficiaries.filter((b) => {
     if (selectedListId !== 'all' && b.listId !== selectedListId) return false;
+    if (selectedTagKey !== 'all' && resolveBeneficiaryTagKey(b) !== selectedTagKey) return false;
     if (!normalizedQuery) return true;
     const tag = formatBeneficiaryDisplayTag(b, t).toLowerCase();
     const lName = b.listId ? listNameById.get(b.listId) ?? '' : '';
@@ -115,15 +124,15 @@ export const BeneficiariesView: React.FC = () => {
           onOpenCreate={openCreateModal}
         />
 
-        <BeneficiaryListManager
+        <BeneficiariesToolbar
           lists={beneficiaryLists} beneficiaries={beneficiaries} selectedListId={selectedListId}
+          selectedTagKey={selectedTagKey} tagOptions={tagOptions} search={search}
           onSelectList={(id) => { setSelectedListId(id); setSelectedIds([]); }}
           onCreateList={createBeneficiaryList} onRenameList={renameBeneficiaryList} onDeleteList={deleteBeneficiaryList}
+          onSelectTagKey={(tag) => { setSelectedTagKey(tag); setSelectedIds([]); }}
+          onChangeSearch={setSearch}
+          onResetAll={() => { setSelectedListId('all'); setSelectedTagKey('all'); setSearch(''); setSelectedIds([]); }}
         />
-
-        <div className="max-w-sm">
-          <AppSearchField label={isBn ? 'বেনিফিশিয়ারি খুঁজুন' : 'Search Beneficiaries'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'নাম, টিআইএন, ট্যাগ বা তালিকা লিখুন...' : 'Search by name, TIN, tag, or list...'} clearAriaLabel={t('clearSearch')} />
-        </div>
 
         <BeneficiaryBulkBar
           selectedCount={activeSelectedIds.length} lists={beneficiaryLists}
@@ -140,25 +149,17 @@ export const BeneficiariesView: React.FC = () => {
           }}
         />
 
-        <AppDialog
-          open={modalOpen} onClose={resetAndCloseModal} title={editingTarget ? (isBn ? 'বেনিফিশিয়ারি সম্পাদনা' : 'Edit Beneficiary') : t('addBeneficiary')}
-          maxWidth="md" responsiveBottomSheet isDirty={isDirty} id="add-beneficiary-dialog"
-          actions={<div className="flex justify-end gap-3 w-full"><AppButton type="button" actionType="secondary" size="small" onClick={resetAndCloseModal}>{t('cancel')}</AppButton><AppButton type="submit" form="beneficiary-form" actionType="primary" size="small" previewRestricted>{t('save')}</AppButton></div>}
-        >
-          <BeneficiaryForm
-            formId="beneficiary-form" name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}
-            listId={listId} lists={beneficiaryLists} phone={phone} errors={errors}
-            onChangeName={(v) => { setName(v); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }}
-            onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
-            onChangeRelationship={(nextRel) => {
-              setRelationship(nextRel);
-              if (nextRel !== 'Others') setRelationshipNote('');
-              setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined }));
-            }}
-            onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
-            onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onSubmit={handleSubmit}
-          />
-        </AppDialog>
+        <BeneficiaryFormDialog
+          open={modalOpen} editingTarget={editingTarget} isDirty={isDirty}
+          name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}
+          listId={listId} lists={beneficiaryLists} phone={phone} errors={errors}
+          onClose={resetAndCloseModal} onRequestDelete={(target) => { resetAndCloseModal(); setDeleteTarget(target); }}
+          onChangeName={(v) => { setName(v); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }}
+          onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
+          onChangeRelationship={(nextRel) => { setRelationship(nextRel); if (nextRel !== 'Others') setRelationshipNote(''); setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined })); }}
+          onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
+          onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onSubmit={handleSubmit}
+        />
 
         <BeneficiariesTable
           beneficiaries={filteredBeneficiaries} lists={beneficiaryLists} selectedIds={activeSelectedIds}

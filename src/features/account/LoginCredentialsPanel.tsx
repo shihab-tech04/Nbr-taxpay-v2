@@ -40,17 +40,20 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const accountOptions = React.useMemo(() => getAllApprovedAccounts(isBn), [isBn]);
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <AppAutocomplete
+        id="demo-account-autocomplete"
         label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট অনুসন্ধান ও নির্বাচন' : 'Search & Select Authorized Demo Account (30 Available)'}
-        value={identifier || null}
+        value={lookupResult?.userId ?? null}
+        previewRestricted
         onChange={(val) => {
           if (val) onFillDemo(val);
         }}
-        options={getAllApprovedAccounts()}
-        placeholder={isBn ? 'ইউজার আইডি, নাম বা টিআইএন দিয়ে খুঁজুন...' : 'Search by User ID, Name or TIN...'}
+        options={accountOptions}
+        placeholder={isBn ? 'ইউজার আইডি, নাম, অঞ্চল বা টিআইএন দিয়ে খুঁজুন...' : 'Search by User ID, Name, Zone or TIN...'}
       />
 
       <AppTextField
@@ -135,7 +138,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         disabled={isAuthenticated}
         endIcon={<ArrowRight size={16} />}
       >
-        Continue with OTP
+        {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
       </AppButton>
     </form>
   );

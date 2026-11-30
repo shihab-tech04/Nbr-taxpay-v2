@@ -70,13 +70,23 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const setIsAuthenticated = useCallback((val: boolean) => {
     if (val && !isRestrictedOperationAllowed('sign_in')) return;
-    setIsAuthenticatedState(val);
-    if (!val) setUserState(WALKIN_GUEST_USER);
+    if (!val) {
+      writeAppStorage('sohojkor_auth', 'false');
+      writeAppStorage('sohojkor_user', JSON.stringify(WALKIN_GUEST_USER));
+      setIsAuthenticatedState(false);
+      setUserState(WALKIN_GUEST_USER);
+      return;
+    }
+    setIsAuthenticatedState(true);
   }, []);
 
   const completeOtpSignIn = useCallback((profile: UserProfile) => {
     if (!isRestrictedOperationAllowed('sign_in')) return;
-    setUserState(profile);
+    const verified = lookupTinIdentity(profile.tin);
+    if (!verified) return;
+    writeAppStorage('sohojkor_user', JSON.stringify(verified.profile));
+    writeAppStorage('sohojkor_auth', 'true');
+    setUserState(verified.profile);
     setIsAuthenticatedState(true);
   }, []);
 
@@ -93,6 +103,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const signOutClean = useCallback(() => {
+    writeAppStorage('sohojkor_auth', 'false');
+    writeAppStorage('sohojkor_user', JSON.stringify(WALKIN_GUEST_USER));
     setIsAuthenticatedState(false);
     setUserState(WALKIN_GUEST_USER);
     // Keep per-account acknowledged notices persisted across logout and re-login.

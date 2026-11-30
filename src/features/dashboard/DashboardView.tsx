@@ -84,7 +84,7 @@ export const DashboardView: React.FC = () => {
               {t('profile') || 'View Profile'}
             </AppButton>
             <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => navigate('/all-taxes')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
-              New Tax Payment
+              {isBn ? 'নতুন কর পরিশোধ' : 'New Tax Payment'}
             </AppButton>
             <AppButton actionType="secondary" surface="soft" size="small" onClick={() => navigate('/beneficiaries')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
               {t('beneficiaries')}

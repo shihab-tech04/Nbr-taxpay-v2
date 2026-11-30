@@ -23,7 +23,7 @@ export function useAllTaxPaymentFlow() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { user, isAuthenticated, activeScope, beneficiaries, addBeneficiary, drafts, transactions, addTransaction, saveDraft } = useApp();
+  const { user, isAuthenticated, activeScope, beneficiaries, beneficiaryLists, addBeneficiary, drafts, transactions, addTransaction, saveDraft } = useApp();
 
   const [init] = useState(() => resolveInitialAllTaxState({
     routeState: (location.state ?? null) as AllTaxRouteState | null,
@@ -159,7 +159,7 @@ export function useAllTaxPaymentFlow() {
   };
 
   return {
-    user, isAuthenticated, beneficiaries, addBeneficiary, ownedAllTaxDrafts, frequentHeads, automaticScope, step, setStep,
+    user, isAuthenticated, beneficiaries, beneficiaryLists, addBeneficiary, ownedAllTaxDrafts, frequentHeads, automaticScope, step, setStep,
     selectedTaxpayers, setSelectedTaxpayers: applyTaxpayerUpdate, selectedTaxpayerTin, setSelectedTaxpayerTin, pendingRemoveTaxpayer,
     requestRemoveTaxpayer: (tin: string) => requestRemoveTaxpayers([tin]), requestRemoveTaxpayers,
     confirmRemoveTaxpayer: () => {
