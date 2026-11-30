@@ -394,7 +394,7 @@ test('F-155..F-159: Individual confirmation gating, medical referral without aut
   assert.equal(isTransactionCorrectionEligible(zeroTx, 'acct_882349102384', true), false);
 
   const zeroResultHtml = renderTravelWith(
-    <SharedPaymentResultStep transaction={zeroTx} isAuthenticated={false} onViewReceipt={() => {}} onViewCertificate={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+    <SharedPaymentResultStep transaction={zeroTx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
   );
   assert.match(zeroResultHtml, /Not Issued \(Zero-Tax Assessment\)/);
   assert.match(zeroResultHtml, /Not Applicable \(No Financial Settlement\)/);
@@ -479,7 +479,7 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   assert.equal(buildPaymentCertificateRecord(otcTx, true), null);
 
   const otcResultHtml = renderTravelWith(
-    <SharedPaymentResultStep transaction={otcTx} isAuthenticated onViewReceipt={() => {}} onViewCertificate={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+    <SharedPaymentResultStep transaction={otcTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
   );
   assert.match(otcResultHtml, /OTC Deposit Pending Confirmation/);
   assert.match(otcResultHtml, /View OTC Deposit Slip/);

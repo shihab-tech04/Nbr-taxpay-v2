@@ -16,6 +16,7 @@ import {
   isTransactionReconciled,
 } from '../../shared/certificateUtils';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
+import { ReceiptModal } from '../../components/ReceiptModal';
 import { TaxCreditCertificatesView } from './TaxCreditCertificatesView';
 
 test('buildPaymentCertificateRecord emits 1 combined certificate bound to tx originMode, ownerScope & reconciled total', () => {
@@ -89,8 +90,16 @@ test('buildCertificatePdfLines preserves Unicode/Bengali remarks and ৳ symbol 
   assert.match(text, /CERT-SOHO-2026-98124/);
 });
 
-test('PaymentCertificateDialog renders printable paper and TaxCreditCertificatesView isolates signed-out walk-in ledger', async () => {
+test('PaymentCertificateDialog renders universal certificate paper and TaxCreditCertificatesView isolates signed-out walk-in ledger', async () => {
   await i18n.changeLanguage('en');
+
+  const txWithContact = {
+    ...INITIAL_TRANSACTIONS[0],
+    receiptEmail: 'rafiqul@nbr.gov.bd',
+    receiptMobile: '01711223344',
+    nbrNoticeReference: 'NBR-2026-441',
+    remarks: 'Line 1 EN\nলাইন ২ বাংলা',
+  };
 
   const dialogHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -99,16 +108,30 @@ test('PaymentCertificateDialog renders printable paper and TaxCreditCertificates
           open
           disablePortal
           onClose={() => {}}
-          transaction={INITIAL_TRANSACTIONS[0]}
+          transaction={txWithContact}
           isAuthenticated
         />
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(dialogHtml, /Combined Payment Certificate \(Sample\)/);
+  assert.match(dialogHtml, /Sohojkor Payment Certificate/);
   assert.match(dialogHtml, /CERT-SOHO-2026-98124/);
   assert.match(dialogHtml, /data-testid="payment-certificate-paper"/);
+  assert.match(dialogHtml, /data-testid="universal-certificate-header"/);
+  assert.match(dialogHtml, /data-testid="payment-certificate-total"/);
+  assert.match(dialogHtml, /data-testid="payment-certificate-reference"/);
+  assert.match(dialogHtml, /data-testid="payment-certificate-allocation-table"/);
+  assert.match(dialogHtml, /data-testid="payment-certificate-mobile-lines"/);
+  assert.match(dialogHtml, /data-testid="receipt-payment-remarks"/);
+  assert.match(dialogHtml, /Line 1 EN\nলাইন ২ বাংলা/);
+  assert.match(dialogHtml, /Payment email/);
+  assert.match(dialogHtml, /rafiqul@nbr\.gov\.bd/);
+  assert.match(dialogHtml, /Economic code:/);
+  assert.match(dialogHtml, /data-testid="certificate-record-type"/);
+  assert.match(dialogHtml, /No official verification QR is issued for this sample\./);
   assert.match(dialogHtml, /Download PDF/);
+  assert.doesNotMatch(dialogHtml, /certificate-simulation-disclaimer/);
+  assert.doesNotMatch(dialogHtml, /View Receipt|View Sample Receipt/);
 
   const pageHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -126,6 +149,66 @@ test('PaymentCertificateDialog renders printable paper and TaxCreditCertificates
   assert.match(pageHtml, /Official Tax Credit Certificates Require Live NBR Verification/);
   // When signed out (walkin scope), sample Rafiqul transaction must NOT leak into /certificates!
   assert.doesNotMatch(pageHtml, /CERT-SOHO-2026-98124/);
+});
+
+test('ReceiptModal renders universal certificate directly for eligible payments and preserves non-certificate states', async () => {
+  await i18n.changeLanguage('en');
+
+  const renderModal = (node: React.ReactElement) =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={getTheme('light')}>{node}</ThemeProvider>
+      </I18nextProvider>
+    );
+
+  // 1. Eligible completed All-Tax payment opens directly as Universal Certificate without receipt switching
+  const completedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    receiptEmail: 'payer@nbr.gov.bd',
+    remarks: 'First line\nদ্বিতীয় লাইন',
+  };
+  const certModalHtml = renderModal(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={completedTx} isAuthenticated />
+  );
+  assert.match(certModalHtml, /data-testid="payment-certificate-paper"/);
+  assert.match(certModalHtml, /data-testid="universal-certificate-header"/);
+  assert.match(certModalHtml, /data-testid="certificate-record-type"/);
+  assert.match(certModalHtml, /payer@nbr\.gov\.bd/);
+  assert.match(certModalHtml, /First line\nদ্বিতীয় লাইন/);
+  assert.match(certModalHtml, /Download PDF/);
+  assert.doesNotMatch(certModalHtml, /certificate-simulation-disclaimer|View Receipt|View Sample Receipt/);
+
+  // 2. Beneficiary focusedRecipient renders allocation banner alongside CertificatePaper with highlighted TIN row
+  const focusedHtml = renderModal(
+    <ReceiptModal
+      open
+      disablePortal
+      onClose={() => {}}
+      transaction={completedTx}
+      isAuthenticated
+      focusedRecipient={{ tin: completedTx.taxpayerTin, name: completedTx.taxpayerName, allocatedAmount: completedTx.totalAmount }}
+    />
+  );
+  assert.match(focusedHtml, /data-testid="receipt-beneficiary-allocation-banner"/);
+  assert.match(focusedHtml, /data-testid="payment-certificate-paper"/);
+
+  // 3. Non-reconciled historical record renders neutral Payment details + unavailable status (no certificate paper)
+  const unreconciledTx = { ...completedTx, totalAmount: completedTx.totalAmount + 500 };
+  const unavailableHtml = renderModal(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={unreconciledTx} isAuthenticated />
+  );
+  assert.match(unavailableHtml, /Payment details/);
+  assert.match(unavailableHtml, /data-testid="certificate-unavailable-status"/);
+  assert.match(unavailableHtml, /A payment certificate is not available for this record\./);
+  assert.doesNotMatch(unavailableHtml, /data-testid="payment-certificate-paper"/);
+
+  // 4. Gift Tax preserves Gift-specific sample challan without emitting universal Payment Certificate paper
+  const giftTx = INITIAL_TRANSACTIONS.find((tx) => tx.category === 'gift_tax')!;
+  const giftHtml = renderModal(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={giftTx} isAuthenticated />
+  );
+  assert.match(giftHtml, /Gift Tax/);
+  assert.doesNotMatch(giftHtml, /data-testid="payment-certificate-paper"/);
 });
 
 test('certificate reconciliation sums individually rounded paisa and rejects unsafe amounts', () => {

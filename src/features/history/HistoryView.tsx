@@ -13,7 +13,6 @@ import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { formatChallanDisplay, formatChannelSummary, getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
-import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import { PaymentTransaction } from '../../types/tax';
 import { AppSearchField } from '../../design-system/forms';
@@ -45,7 +44,6 @@ export const HistoryView: React.FC = () => {
   const [activityKindFilter, setActivityKindFilter] = useState('all');
   const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean } | null>(null);
-  const [certTx, setCertTx] = useState<PaymentTransaction | null>(null);
   const [correctionTx, setCorrectionTx] = useState<PaymentTransaction | null>(null);
   const [savePayeeTx, setSavePayeeTx] = useState<PaymentTransaction | null>(null);
   const [dismissedRefParam, setDismissedRefParam] = useState('');
@@ -161,9 +159,9 @@ export const HistoryView: React.FC = () => {
         </div>
         {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
         {effectiveTab === 'mine' ? (
-          <HistoryActivityTable columns={columns} pagedData={pagedData} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} activeScope={activeScope} isAuthenticated={isAuthenticated} payerTin={user.tin} beneficiaries={beneficiaries} onViewReceipt={(tx) => setReceiptState({ tx })} onViewCertificate={setCertTx} onPayAgain={handlePayAgain} onSavePayee={setSavePayeeTx} onApplyCorrection={setCorrectionTx} />
+          <HistoryActivityTable columns={columns} pagedData={pagedData} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} activeScope={activeScope} isAuthenticated={isAuthenticated} payerTin={user.tin} beneficiaries={beneficiaries} onViewReceipt={(tx) => setReceiptState({ tx })} onPayAgain={handlePayAgain} onSavePayee={setSavePayeeTx} onApplyCorrection={setCorrectionTx} />
         ) : effectiveTab === 'received' ? (
-          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} onViewCertificate={setCertTx} autoReportRef={reportParam ? linkedRef : undefined} />
+          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} autoReportRef={reportParam ? linkedRef : undefined} />
         ) : effectiveTab === 'ledger' ? (
           <HistoryLedgerSection
             key={`${activeScope}-${ledgerSourceMode}`}
@@ -178,11 +176,10 @@ export const HistoryView: React.FC = () => {
             onExportToast={setToastMsg}
           />
         ) : (
-          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => setReceiptState({ tx, recipientMode })} onViewCertificate={setCertTx} />
+          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => setReceiptState({ tx, recipientMode })} />
         )}
       </div>
       <ReceiptModal open={Boolean(activeReceiptTx)} onClose={() => { setReceiptState(null); if (linkedRef) setDismissedRefParam(linkedRef); }} transaction={activeReceiptTx} recipientViewMode={Boolean(receiptState?.recipientMode || effectiveTab === 'received')} isAuthenticated={isAuthenticated} />
-      <PaymentCertificateDialog open={Boolean(certTx)} onClose={() => setCertTx(null)} transaction={certTx} isAuthenticated={isAuthenticated} />
       {isAuthenticated && <CorrectionRequestModal open={Boolean(correctionTx)} onClose={() => setCorrectionTx(null)} initialTransaction={correctionTx} />}
       <SaveBeneficiaryFromTxModal open={Boolean(savePayeeTx)} onClose={() => setSavePayeeTx(null)} transaction={savePayeeTx} payerTin={user.tin || savePayeeTx?.taxpayerTin || ''} beneficiaries={beneficiaries} lists={beneficiaryLists} onSaveBeneficiary={addBeneficiary} onSaved={(label) => setToastMsg(isBn ? `${label} বেনিফিশিয়ারি হিসেবে সংরক্ষিত হয়েছে` : `Saved ${label} to Beneficiaries`)} />
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />

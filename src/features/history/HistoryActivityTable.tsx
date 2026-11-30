@@ -23,7 +23,6 @@ interface HistoryActivityTableProps {
   payerTin?: string;
   beneficiaries?: readonly Beneficiary[];
   onViewReceipt: (tx: PaymentTransaction) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
   onPayAgain: (tx: PaymentTransaction) => void;
   onSavePayee?: (tx: PaymentTransaction) => void;
   onApplyCorrection: (tx: PaymentTransaction) => void;

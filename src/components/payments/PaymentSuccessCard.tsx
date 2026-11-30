@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, CheckCircle, Clock } from 'lucide-react';
+import { CheckCircle, Clock } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 
 interface PaymentSuccessCardProps {
@@ -10,7 +10,6 @@ interface PaymentSuccessCardProps {
   receiptButtonLabel?: string;
   details?: React.ReactNode;
   onViewReceipt: () => void;
-  onViewCertificate?: () => void;
   onReturnDashboard: () => void;
 }
 
@@ -21,7 +20,6 @@ export const PaymentSuccessCard: React.FC<PaymentSuccessCardProps> = ({
   receiptButtonLabel,
   details,
   onViewReceipt,
-  onViewCertificate,
   onReturnDashboard,
 }) => {
   const { i18n } = useTranslation();
@@ -55,19 +53,8 @@ export const PaymentSuccessCard: React.FC<PaymentSuccessCardProps> = ({
           onClick={onViewReceipt}
           sx={{ borderRadius: '12px', px: 3, py: 1.5, fontSize: '0.75rem' }}
         >
-          {receiptButtonLabel ?? (isBn ? 'নমুনা রসিদ দেখুন' : 'View Sample Receipt')}
+          {receiptButtonLabel ?? (isBn ? 'পেমেন্টের বিবরণ দেখুন' : 'View Payment Details')}
         </AppButton>
-        {onViewCertificate && (
-          <AppButton
-            actionType="secondary"
-            surface="soft"
-            startIcon={<Award size={15} />}
-            onClick={onViewCertificate}
-            sx={{ borderRadius: '12px', px: 3, py: 1.5, fontSize: '0.75rem' }}
-          >
-            {isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate'}
-          </AppButton>
-        )}
         <AppButton
           actionType="secondary"
           onClick={onReturnDashboard}

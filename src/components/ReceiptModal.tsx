@@ -102,12 +102,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     <>
       <AppDialog
         open={open} onClose={onClose} maxWidth="md" responsiveBottomSheet disablePortal={disablePortal} id="receipt-modal"
-        closeLabel={isBn ? 'রসিদ বন্ধ করুন' : 'Close receipt'}
+        closeLabel={cert ? (isBn ? 'পেমেন্ট সনদ বন্ধ করুন' : 'Close payment certificate') : (isBn ? 'বিস্তারিত বন্ধ করুন' : 'Close payment details')}
         title={
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}`}>{isPending ? <Clock size={24} /> : <CheckCircle size={24} />}</div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{cert && !zeroTax ? (isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate') : zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি' : 'Zero-Tax Assessment Summary — No Challan Issued') : isPending ? (isBn ? 'ওটিসি জমা স্লিপ — নিশ্চিতকরণের অপেক্ষায় (সম্পন্ন নয়)' : 'OTC Deposit Slip — Pending Confirmation (Not Completed)') : (isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment')}</h3>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{cert && !zeroTax ? (isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate') : zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি' : 'Zero-Tax Assessment Summary — No Challan Issued') : isPending ? (isBn ? 'ওটিসি জমা স্লিপ — নিশ্চিতকরণের অপেক্ষায় (সম্পন্ন নয়)' : 'OTC Deposit Slip — Pending Confirmation (Not Completed)') : transaction.category === 'gift_tax' ? (isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment') : (isBn ? 'পেমেন্টের বিবরণ' : 'Payment details')}</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p>
             </div>
           </div>
@@ -138,7 +138,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <div className="text-right font-mono"><div className="font-bold text-sm text-teal-700 dark:text-teal-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
             </div>
           )}
-          {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} /> : <>
+          {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} onCopySuccess={(id) => setToastMsg(isBn ? `${id} কপি হয়েছে` : `Copied ${id} to clipboard`)} /> : <>
+          {!isPending && transaction.category !== 'gift_tax' && (
+            <p role="status" data-testid="certificate-unavailable-status" className="text-sm text-slate-700 dark:text-slate-300 m-0">
+              {isBn ? 'এই রেকর্ডের জন্য পেমেন্ট সনদ পাওয়া যাচ্ছে না।' : 'A payment certificate is not available for this record.'}
+            </p>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm">
             <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</strong></div>

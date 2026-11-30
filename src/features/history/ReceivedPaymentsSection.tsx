@@ -20,7 +20,6 @@ interface ReceivedPaymentsSectionProps {
   filteredEntries?: readonly ReceivedPaymentEntry[];
   unsolicitedReports?: readonly UnsolicitedPaymentReport[];
   onViewReceipt: (tx: PaymentTransaction) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
   onReportUnsolicited?: (entry: ReceivedPaymentEntry) => void;
   autoReportRef?: string;
   onAutoReportConsumed?: () => void;

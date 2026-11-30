@@ -12,7 +12,6 @@ interface UnifiedActivitySectionProps {
   kindFilter: string;
   onChangeKindFilter: (next: string) => void;
   onViewReceipt: (tx: PaymentTransaction, recipientMode?: boolean) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
 }
 
 function getKindLabel(kind: UnifiedActivityKind, isBn: boolean): string {

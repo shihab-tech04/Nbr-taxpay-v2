@@ -64,7 +64,6 @@ export function useTravelTaxFlow() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(initState.completedTx);
   const [showReceipt, setShowReceipt] = useState(false);
-  const [certOpen, setCertOpen] = useState(false);
   const submitLockRef = useRef(initState.step === 'success' && Boolean(initState.completedTx));
 
   useEffect(() => {
@@ -166,7 +165,7 @@ export function useTravelTaxFlow() {
 
   const goDashboard = () => { clearTravelRecovery(activeScope); navigate(isAuthenticated ? '/dashboard' : '/'); };
   const resetWalkIn = () => {
-    clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false); setCertOpen(false);
+    clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
     setConfirmedPassengers([]); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());
     setDetailsState({ travelMode: 'Land', departurePort: '', destination: '', travelDate: '' }); setReceiptMobile(''); setChannelModeState(''); setPaymentChannelState('');
     setChannelError(''); setAcknowledged(false); setAckError(''); setRouteSeedError(''); setSubmitError(''); setStage(1); setStep('stages');
@@ -180,7 +179,7 @@ export function useTravelTaxFlow() {
     receiptMobile, setReceiptMobile, mobileError, setMobileError, submitError,
     channelMode, setChannelMode, paymentChannel, setPaymentChannel: (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); },
     channelError, acknowledged, setAcknowledged: (c: boolean) => { setAcknowledged(c); if (c) setAckError(''); }, ackError, isSubmitting,
-    completedTx, showReceipt, setShowReceipt, certOpen, setCertOpen, breakdown, hasValidatedTotal, handleCheckBdPassport,
+    completedTx, showReceipt, setShowReceipt, breakdown, hasValidatedTotal, handleCheckBdPassport,
     handleConfirmPassenger, handleEditConfirmed, handleProceedFromDetails, handleProceedFromPreview,
     handleConfirmChannelPayment: () => runFinalSubmission(paymentChannel || 'Zero-Tax'),
     handleOpenAddAnother: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(true); },

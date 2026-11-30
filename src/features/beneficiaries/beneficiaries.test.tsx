@@ -300,7 +300,7 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
     <BeneficiaryTimelineHeader
       beneficiary={INITIAL_BENEFICIARIES[0]} tagLabel="Mother" lists={INITIAL_BENEFICIARY_LISTS}
       totalEntries={entries.length} filteredTotalPaid={12500} allTotalPaid={12500} hasActiveFilters={false}
-      latestCompletedEntry={entries[0]} onViewReceipt={() => {}} onViewCertificate={() => {}}
+      latestCompletedEntry={entries[0]} onViewReceipt={() => {}}
     />
   );
   assert.match(tlHeaderHtml, /beneficiary-profile-summary/);
@@ -321,7 +321,7 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
       beneficiary={{ id: 'b-un', name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor', createdAt: '2026-01-01' }}
       tagLabel="Auditor" lists={INITIAL_BENEFICIARY_LISTS}
       totalEntries={0} filteredTotalPaid={0} allTotalPaid={0} hasActiveFilters={false}
-      latestCompletedEntry={null} onViewReceipt={() => {}} onViewCertificate={() => {}}
+      latestCompletedEntry={null} onViewReceipt={() => {}}
     />
   );
   assert.match(unnamedHeaderHtml, />Auditor</);

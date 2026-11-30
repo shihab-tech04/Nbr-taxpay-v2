@@ -636,8 +636,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinResult.waitFor({ state: 'visible' });
     const guestAllTaxRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
     assert.ok(guestAllTaxRefMatch, 'Completed walk-in All Tax should display transactionRef');
-    await walkinResult.getByRole('button', { name: /Challan Details & Print/i }).waitFor({ state: 'visible' });
-    await walkinResult.getByRole('button', { name: /View Payment Certificate/i }).waitFor({ state: 'visible' });
+    assert.equal(await walkinResult.getByRole('button', { name: /Challan Details & Print/i }).count(), 0);
+    assert.equal(await walkinResult.getByRole('button', { name: /View Receipt|View Sample Receipt/i }).count(), 0);
+    const walkinCertBtn = walkinResult.getByRole('button', { name: /View Payment Certificate/i });
+    await walkinCertBtn.waitFor({ state: 'visible' });
+    await walkinCertBtn.click();
+    const walkinCertDialog = page.locator('#receipt-modal');
+    await walkinCertDialog.waitFor({ state: 'visible' });
+    await walkinCertDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    await walkinCertDialog.getByTestId('universal-certificate-header').waitFor({ state: 'visible' });
+    await walkinCertDialog.getByTestId('certificate-record-type').waitFor({ state: 'visible' });
+    assert.equal(await walkinCertDialog.getByTestId('certificate-simulation-disclaimer').count(), 0);
+    assert.match(await walkinCertDialog.getByTestId('payment-certificate-total').innerText(), /৳/);
+    assert.equal(await walkinCertDialog.getByTestId('receipt-payment-remarks').textContent(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
+    assert.match(await walkinCertDialog.innerText(), /guest@nbr\.gov\.bd/);
+    await walkinCertDialog.getByRole('button', { name: /^Print$/i }).waitFor({ state: 'visible' });
+    await walkinCertDialog.getByRole('button', { name: /Download PDF/i }).waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await walkinCertDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, walkinCertBtn, 'walk-in All Tax View Payment Certificate');
     await walkinResult.getByRole('button', { name: /Continue without signing in/i }).click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     await walkinResult.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
@@ -867,21 +884,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByText(/প্রতি পৃষ্ঠায় সারি:/).waitFor({ state: 'visible' });
     await page.locator('header button[title*="Language"]').click();
 
-    const firstReceiptBtn = page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i });
-    await firstReceiptBtn.click();
+    const firstDetailsBtn = page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i });
+    await firstDetailsBtn.click();
     const receiptDialog = page.locator('#receipt-modal');
     await receiptDialog.waitFor({ state: 'visible' });
-    assert.match(await receiptDialog.innerText(), /Tax Head Allocations/);
-    const nestedCertBtn = receiptDialog.getByRole('button', { name: /^Certificate$/i });
-    if (await nestedCertBtn.count()) {
-      await nestedCertBtn.click();
-      const nestedCertDialog = page.locator('#payment-certificate-dialog');
-      await nestedCertDialog.waitFor({ state: 'visible' });
-      await page.keyboard.press('Escape');
-      await nestedCertDialog.waitFor({ state: 'detached', timeout: 3000 });
-      assert.equal(await receiptDialog.isVisible(), true);
-      await assertFocusRestored(page, nestedCertBtn, 'nested Certificate trigger inside Receipt');
-    }
+    await receiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.match(await receiptDialog.innerText(), /Recipients and payment allocations/);
+    assert.equal(await receiptDialog.getByRole('button', { name: /^Certificate$/i }).count(), 0);
+    assert.equal(await receiptDialog.getByRole('button', { name: /View Receipt|View Sample Receipt/i }).count(), 0);
     const nestedCorrBtn = receiptDialog.getByRole('button', { name: /Apply for Correction/i });
     if (await nestedCorrBtn.count()) {
       await nestedCorrBtn.click();
@@ -890,11 +900,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
       await page.keyboard.press('Escape');
       await nestedCorrDialog.waitFor({ state: 'detached', timeout: 3000 });
       assert.equal(await receiptDialog.isVisible(), true);
-      await assertFocusRestored(page, nestedCorrBtn, 'nested Correction trigger inside Receipt');
+      await assertFocusRestored(page, nestedCorrBtn, 'nested Correction trigger inside Certificate modal');
     }
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
-    await assertFocusRestored(page, firstReceiptBtn, 'History first row Receipt button');
+    await assertFocusRestored(page, firstDetailsBtn, 'History first row Details button');
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
@@ -902,8 +912,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.locator('tbody').innerText(), /8,500/);
     assert.equal(await page.getByText('SOHO-2026-66202').count(), 0);
     assert.equal(await page.getByText('Farhana Rahman').count(), 0);
-    await page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i }).click();
     await page.getByTestId('receipt-recipient-scope-banner').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.equal(await page.getByText('Farhana Rahman').count(), 0);
     await page.keyboard.press('Escape');
     await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
@@ -936,7 +947,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const payAgainReceipt = page.locator('#receipt-modal');
-    await payAgainReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await payAgainReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.match(await payAgainReceipt.getByTestId('payment-certificate-total').innerText(), /27,500/);
     await page.keyboard.press('Escape');
     await payAgainReceipt.waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
@@ -1022,7 +1034,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     const batchReceipt = page.locator('#receipt-modal');
-    await batchReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await batchReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.match(await batchReceipt.getByTestId('payment-certificate-total').innerText(), /10,000/);
     await page.keyboard.press('Escape');
     await batchReceipt.waitFor({ state: 'hidden', timeout: 3000 });
     await page.getByText(/Sample Payment Preview Recorded/i).waitFor({ state: 'visible' });
@@ -1062,8 +1075,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await advisorDialog.getByLabel(/Assessment Year/i).click();
     await page.getByRole('option', { name: '2026-2027' }).click();
     await advisorDialog.getByTestId('beneficiary-timeline-reset-filters').waitFor({ state: 'visible' });
-    await advisorDialog.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await advisorDialog.locator('tbody tr').first().getByRole('button', { name: /^Details$/i }).click();
     await page.getByTestId('receipt-beneficiary-allocation-banner').waitFor({ state: 'visible' });
+    await page.locator('#receipt-modal').getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('receipt-beneficiary-allocation-banner').innerText(), /4,000/);
     assert.match(await page.getByTestId('receipt-beneficiary-allocation-banner').innerText(), /10,000/);
     await page.keyboard.press('Escape');
@@ -1078,8 +1092,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.getByTestId('beneficiary-profile-summary').innerText(), /Mrs\. Fatema Begum · Mother/);
     assert.match(await page.getByTestId('beneficiary-profile-summary').innerText(), /12,500/);
     const timelineDialog = page.getByRole('dialog', { name: /Mrs\. Fatema Begum/i });
-    await timelineDialog.locator('tbody tr').first().getByRole('button', { name: /Receipt/i }).click();
+    await timelineDialog.locator('tbody tr').first().getByRole('button', { name: /^Details$/i }).click();
     await page.getByTestId('receipt-beneficiary-allocation-banner').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#receipt-modal').getByTestId('payment-certificate-paper').count(), 0);
     await page.keyboard.press('Escape');
     await page.getByTestId('receipt-beneficiary-allocation-banner').waitFor({ state: 'hidden', timeout: 3000 });
     await timelineDialog.getByRole('button', { name: /Close dialog/i }).click();
@@ -1376,7 +1391,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByTestId('confirm-channel-payment-btn').click();
-    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await travelReceiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     const multiReceiptText = await travelReceiptDialog.innerText();
     assert.match(multiReceiptText, /Md\. Rafiqul Islam/);
     assert.match(multiReceiptText, /Tanvir Ahmed/);
@@ -1386,6 +1401,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await viewTravelCertBtn.click();
     const multiCertDialog = page.getByRole('dialog', { name: /Payment Certificate/i });
     await multiCertDialog.waitFor({ state: 'visible' });
+    await multiCertDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     const multiCertText = await multiCertDialog.innerText();
     assert.match(multiCertText, /Md\. Rafiqul Islam/);
     assert.match(multiCertText, /Tanvir Ahmed/);
@@ -1434,7 +1450,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /Nagad/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByTestId('confirm-channel-payment-btn').click();
-    await travelReceiptDialog.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    await travelReceiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     const payAgainRef = (await travelReceiptDialog.innerText()).match(/SOHO-2026-\d+/)?.[0];
     assert.ok(payAgainRef && payAgainRef !== originalBenapoleRef, 'Pay Again must create a new immutable reference');
     await page.keyboard.press('Escape');
@@ -1526,8 +1542,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('history-reset-filters-btn').click();
 
     await page.getByTestId('history-tab-received').click();
-    const firstReceivedReceiptBtn = page.locator('tbody tr').first().getByRole('button', { name: /Receipt/i });
-    await firstReceivedReceiptBtn.click();
+    const firstReceivedDetailsBtn = page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i });
+    await firstReceivedDetailsBtn.click();
+    await page.locator('#receipt-modal').getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     const reportUnsolicitedBtn = page.getByTestId('receipt-report-unsolicited-btn');
     await reportUnsolicitedBtn.click();
     const unsolicitedDialog = page.locator('#unsolicited-report-dialog');
@@ -1542,10 +1559,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await unsolicitedDialog.getByTestId('unsolicited-report-status-card').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await unsolicitedDialog.waitFor({ state: 'detached', timeout: 3000 });
-    await assertFocusRestored(page, reportUnsolicitedBtn, 'nested Report Unsolicited trigger inside Receipt');
+    await assertFocusRestored(page, reportUnsolicitedBtn, 'nested Report Unsolicited trigger inside Certificate modal');
     await page.keyboard.press('Escape');
     await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
-    await assertFocusRestored(page, firstReceivedReceiptBtn, 'History Received first row Receipt button');
+    await assertFocusRestored(page, firstReceivedDetailsBtn, 'History Received first row Details button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
     // R11 + V1 2ebed7bd: Financial Ledger default (7 columns, pagination, User1 Simulation toggle) & Payment lifecycle (12 columns)
     await page.getByTestId('history-tab-ledger').click();
@@ -1745,7 +1762,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('[data-testid="payment-certificates-section"] tbody tr').first().getByRole('button', { name: /^View$/i }).click();
     const payCertDialog = page.locator('#payment-certificate-dialog');
     await payCertDialog.waitFor({ state: 'visible' });
-    assert.match(await payCertDialog.innerText(), /Combined Payment Certificate/);
+    assert.match(await payCertDialog.innerText(), /Sohojkor Payment Certificate/);
+    await payCertDialog.getByTestId('universal-certificate-header').waitFor({ state: 'visible' });
+    await payCertDialog.getByTestId('certificate-record-type').waitFor({ state: 'visible' });
+    assert.equal(await payCertDialog.getByTestId('certificate-simulation-disclaimer').count(), 0);
     await payCertDialog.getByRole('button', { name: /^Print$/i }).waitFor({ state: 'visible' });
     await payCertDialog.getByRole('button', { name: /Download PDF/i }).click();
     await page.getByText(/Downloaded CERT-/i).waitFor({ state: 'visible' });

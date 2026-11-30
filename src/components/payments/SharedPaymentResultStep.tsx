@@ -19,7 +19,6 @@ export interface SharedPaymentResultStepProps {
   isAuthenticated: boolean;
   uiVariant?: 'legacy' | 'v1';
   onViewReceipt: () => void;
-  onViewCertificate?: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;
   onReturnDashboard: () => void;
@@ -33,7 +32,6 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
         transaction={props.transaction}
         isAuthenticated={props.isAuthenticated}
         onViewReceipt={props.onViewReceipt}
-        onViewCertificate={props.onViewCertificate}
         onSignInToClaim={props.onSignInToClaim}
         onContinueWalkIn={props.onContinueWalkIn}
         onReturnDashboard={props.onReturnDashboard}
@@ -132,7 +130,6 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
         receiptButtonLabel={isPending ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip') : isCertificateEligibleTransaction(transaction) ? (zeroTax ? (isBn ? 'মূল্যায়ন বিবরণ দেখুন' : 'View Assessment Summary') : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')) : undefined}
         details={detailsBox}
         onViewReceipt={onViewReceipt}
-        onViewCertificate={undefined}
         onReturnDashboard={onReturnDashboard}
       />
     );

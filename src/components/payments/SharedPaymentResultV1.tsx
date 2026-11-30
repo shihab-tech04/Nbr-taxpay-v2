@@ -16,7 +16,6 @@ interface SharedPaymentResultV1Props {
   transaction: PaymentTransaction;
   isAuthenticated: boolean;
   onViewReceipt: () => void;
-  onViewCertificate?: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;
   onReturnDashboard: () => void;
@@ -62,8 +61,10 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
   const receiptLabel = zeroTax
     ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
     : isPending
-      ? (isBn ? 'View OTC Deposit Slip' : 'View OTC Deposit Slip')
-      : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print');
+      ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip')
+      : transaction.category === 'gift_tax'
+        ? (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')
+        : (isBn ? 'পেমেন্টের বিবরণ দেখুন' : 'View Payment Details');
 
   return (
     <section

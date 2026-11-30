@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ReceiptModal } from '../../components/ReceiptModal';
-import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { AppToast } from '../../design-system/feedback';
 import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
@@ -50,7 +49,6 @@ export const BeneficiariesView: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<Beneficiary | null>(null);
   const [timelineTarget, setTimelineTarget] = useState<Beneficiary | null>(null);
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } } | null>(null);
-  const [certTx, setCertTx] = useState<PaymentTransaction | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const listNameById = new Map(beneficiaryLists.map((l) => [l.id, l.name.toLowerCase()]));
@@ -176,10 +174,8 @@ export const BeneficiariesView: React.FC = () => {
         beneficiary={timelineTarget} lists={beneficiaryLists} transactions={transactions} ownerScope={activeScope}
         onClose={() => setTimelineTarget(null)}
         onViewReceipt={(tx, entry: BeneficiaryTimelineEntry) => setReceiptState({ tx, focusedRecipient: timelineTarget ? { tin: timelineTarget.tin, name: timelineTarget.name, allocatedAmount: entry.allocatedAmount } : undefined })}
-        onViewCertificate={(tx) => setCertTx(tx)}
       />
       <ReceiptModal open={Boolean(receiptState)} onClose={() => setReceiptState(null)} transaction={receiptState?.tx ?? null} focusedRecipient={receiptState?.focusedRecipient ?? null} isAuthenticated={isAuthenticated} />
-      <PaymentCertificateDialog open={Boolean(certTx)} onClose={() => setCertTx(null)} transaction={certTx} isAuthenticated={isAuthenticated} />
 
       <AppConfirmDialog
         open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} intent="destructive"

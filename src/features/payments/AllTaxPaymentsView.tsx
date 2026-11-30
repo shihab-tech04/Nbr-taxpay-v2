@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
-import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { maskTinForDisplay } from '../../design-system/forms';
@@ -30,7 +29,6 @@ const AllTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useAllTaxPaymentFlow();
-  const [certOpen, setCertOpen] = useState(false);
   const [entryShowDraftList, setEntryShowDraftList] = useState(false);
 
   const handleModalBack = () => {
@@ -174,7 +172,7 @@ const AllTaxFlowContent: React.FC = () => {
         {flow.step === 'success' && flow.completedTx && (
           <AllTaxResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
-            onViewReceipt={() => flow.setShowReceipt(true)} onViewCertificate={() => setCertOpen(true)}
+            onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
             onContinueWalkIn={flow.resetWalkIn} onReturnDashboard={flow.goDashboard}
           />
@@ -191,8 +189,7 @@ const AllTaxFlowContent: React.FC = () => {
         confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
       />
 
-      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-      <PaymentCertificateDialog disablePortal open={certOpen} onClose={() => setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
     </div>
   );
 };

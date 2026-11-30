@@ -122,7 +122,6 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
       searchQuery=""
       dateRange={{ from: '', to: '' }}
       onViewReceipt={() => {}}
-      onViewCertificate={() => {}}
     />
   );
   assert.match(unauthReceived, /Sign In to View Received Payments/);
@@ -452,7 +451,7 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
     <ReceivedPaymentsSection
       isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" searchQuery="" dateRange={{ from: '', to: '' }}
       filteredEntries={recEntries} unsolicitedReports={[createdRes.created]}
-      onViewReceipt={() => {}} onViewCertificate={() => {}} onReportUnsolicited={() => {}}
+      onViewReceipt={() => {}} onReportUnsolicited={() => {}}
     />
   );
   assert.match(followUpHtml, /unsolicited-reports-followup/);
@@ -547,7 +546,6 @@ test('F-086 & F-087: Unified Activity aggregates chronological self/other/receiv
         kindFilter="all"
         onChangeKindFilter={() => {}}
         onViewReceipt={() => {}}
-        onViewCertificate={() => {}}
       />
     </MemoryRouter>
   );

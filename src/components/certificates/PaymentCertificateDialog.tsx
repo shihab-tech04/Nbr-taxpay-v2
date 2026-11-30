@@ -62,8 +62,8 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
             <div className="min-w-0">
               <div className="text-base font-bold text-slate-900 dark:text-white truncate">
                 {zeroTax
-                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী (নমুনা)' : 'Zero-Tax Assessment Summary (Sample)')
-                  : (isBn ? 'সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Combined Payment Certificate (Sample)')}
+                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary')
+                  : (isBn ? 'সহজকর পেমেন্ট সনদ' : 'Sohojkor Payment Certificate')}
               </div>
               <div className="text-xs font-mono text-slate-500 font-normal">
                 {cert ? `${cert.certificateId} · ${cert.transactionRef}` : transaction.transactionRef}
@@ -83,7 +83,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
                   {isBn ? 'প্রিন্ট' : 'Print'}
                 </AppButton>
                 <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
-                  {isBn ? 'নমুনা পিডিএফ ডাউনলোড' : 'Download PDF'}
+                  {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
                 </AppButton>
               </div>
             )}

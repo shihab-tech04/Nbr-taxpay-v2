@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Phone, Tag } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
+import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import type { BeneficiaryTimelineEntry } from '../beneficiaryLogic';
 
 interface BeneficiaryTimelineHeaderProps {
@@ -15,7 +15,6 @@ interface BeneficiaryTimelineHeaderProps {
   hasActiveFilters: boolean;
   latestCompletedEntry: BeneficiaryTimelineEntry | null;
   onViewReceipt: (entry: BeneficiaryTimelineEntry) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
 }
 
 export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps> = ({

@@ -22,7 +22,6 @@ interface BeneficiaryTimelineDialogProps {
   ownerScope: string;
   onClose: () => void;
   onViewReceipt: (tx: PaymentTransaction, entry: BeneficiaryTimelineEntry) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
 }
 
 export const BeneficiaryTimelineDialog: React.FC<BeneficiaryTimelineDialogProps> = (props) => {
@@ -49,7 +48,7 @@ interface ContentProps extends Omit<BeneficiaryTimelineDialogProps, 'beneficiary
 }
 
 const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
-  beneficiary, tagLabel, lists = [], transactions, ownerScope, onViewReceipt, onViewCertificate,
+  beneficiary, tagLabel, lists = [], transactions, ownerScope, onViewReceipt,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -137,7 +136,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       <BeneficiaryTimelineHeader
         beneficiary={beneficiary} tagLabel={tagLabel} lists={lists} totalEntries={allEntries.length}
         filteredTotalPaid={filteredTotalPaid} allTotalPaid={allTotalPaid} hasActiveFilters={hasActiveFilters}
-        latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)} onViewCertificate={onViewCertificate}
+        latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)}
       />
 
       <BeneficiaryTimelineFilters
