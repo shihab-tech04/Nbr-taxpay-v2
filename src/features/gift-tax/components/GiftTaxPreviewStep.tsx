@@ -16,7 +16,6 @@ interface GiftTaxPreviewStepProps {
   relationship: GiftRelationship;
   relationshipTag: string;
   giftDate: string;
-  description: string;
   remarks: string;
   payer: GiftActualPayerInput;
   errors: GiftFormErrors;
@@ -92,6 +91,22 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
               <tr>
                 <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
                 <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">{formatYmdDisplay(p.giftDate, lang)}</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'করবর্ষ (AY)' : 'Assessment Year'}</th>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">2026-2027</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'অঞ্চল ও সার্কেল' : 'Zone & Circle'}</th>
+                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{isBn ? 'অঞ্চল ০৪, ঢাকা · সার্কেল ৮০' : 'Zone 04, Dhaka · Circle 80'}</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'অব্যাহতি সীমা' : 'Exempt Allowance'}</th>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">৳ 20,000</td>
+              </tr>
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'করযোগ্য পরিমাণ' : 'Taxable Amount'}</th>
+                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">৳ {formatGiftTaka(p.calculation.taxableAmount)}</td>
               </tr>
 
             </tbody>

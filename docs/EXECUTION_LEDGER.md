@@ -7,7 +7,7 @@
 4. **Public Guides, Legal & Content Maintenance (`F-139`–`F-143`)**: Centralized typed bilingual public content records covering 11 structured step-by-step user guides, searchable EN/BN FAQ co-with category filtering, glossary, verified NBR helpline & portal resources, and legal/privacy/terms demonstration pages co-with content integrity validation.
 
 ## Cumulative RESUME FROM HERE
-- **Current Milestone**: Gift Tax R05 Delta Completion (Removing Gift Description from entry and preview while preserving historical data and existing API compatibility).
+- **Current Milestone**: A2 Gift Tax Complete Implementation (Clean component interfaces without workarounds, collapsible tax slab breakdown in right-side summary, Assessment Year 2026-2027, Zone/Circle, Exemption allowance, and R10 recipient payment reporting form registration).
 - **Backend / Office / V1 Freeze**: Absolute backend/SQL/RPC/API/Office freeze (`GEMINI.md` Rule 1) intact. Excluded Nadia entirely.
 - **Next Downstream Milestone**: Batch A3 All Tax and Travel R06/R08 refinements.
 

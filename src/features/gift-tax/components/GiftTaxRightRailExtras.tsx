@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
-import { canUndoGiftPartyRemoval, getRelationshipLabel } from '../giftTaxLogic';
-import type { GiftPartyRecord, GiftRelationship, RemovedPartyUndoState } from '../giftTaxTypes';
+import { canUndoGiftPartyRemoval, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
+import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation, RemovedPartyUndoState } from '../giftTaxTypes';
 
 interface GiftTaxRightRailExtrasProps {
   stage?: 1 | 2 | 3;
@@ -13,6 +13,7 @@ interface GiftTaxRightRailExtrasProps {
   relationship: GiftRelationship | '';
   relationshipTag: string;
   undoParty: RemovedPartyUndoState | null;
+  calculation?: GiftTaxCalculation;
   onEditParty: (role: 'donor' | 'donee') => void;
   onRemoveParty: (role: 'donor' | 'donee') => void;
   onUndoRemove: () => void;
@@ -25,6 +26,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
   relationship,
   relationshipTag,
   undoParty,
+  calculation,
   onEditParty,
   onRemoveParty,
   onUndoRemove,
@@ -40,13 +42,34 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
 
   if (stage >= 2) {
     return (
-      <dl className="m-0 space-y-2 text-sm border-t border-[#dfe7f1] dark:border-slate-800 pt-3" data-testid="gift-tax-payment-summary-rows">
-        <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতা' : 'Donor'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donor?.name ?? '—'}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার টিআইএন' : 'Donor TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donor ? maskTinForDisplay(donor.tin) : '—'}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতা' : 'Donee'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donee?.name ?? '—'}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতার টিআইএন' : 'Donee TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donee ? maskTinForDisplay(donee.tin) : '—'}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</dt><dd className="m-0 font-semibold text-right text-[#63438e] dark:text-purple-300">{relText}</dd></div>
-      </dl>
+      <div className="space-y-3 pt-3 border-t border-[#dfe7f1] dark:border-slate-800" data-testid="gift-tax-payment-summary-rows">
+        <dl className="m-0 space-y-2 text-sm">
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতা' : 'Donor'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donor?.name ?? '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার টিআইএন' : 'Donor TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donor ? maskTinForDisplay(donor.tin) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতা' : 'Donee'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donee?.name ?? '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতার টিআইএন' : 'Donee TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donee ? maskTinForDisplay(donee.tin) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</dt><dd className="m-0 font-semibold text-right text-[#63438e] dark:text-purple-300">{relText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করবর্ষ (AY)' : 'Assessment Year'}</dt><dd className="m-0 font-mono font-semibold text-right text-[#17243c] dark:text-white">2026-2027</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অঞ্চল ও সার্কেল' : 'Zone & Circle'}</dt><dd className="m-0 text-right text-[#17243c] dark:text-white">{isBn ? 'অঞ্চল ০৪, ঢাকা · সার্কেল ৮০' : 'Zone 04, Dhaka · Circle 80'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অব্যাহতি সীমা' : 'Exempt Allowance'}</dt><dd className="m-0 font-mono text-right text-emerald-700 dark:text-emerald-400">৳ 20,000</dd></div>
+        </dl>
+
+        {calculation && calculation.brackets.length > 0 && (
+          <details className="p-2.5 rounded-lg bg-[#f0f4f9] dark:bg-slate-800 text-xs space-y-1.5" data-testid="gift-rail-slabs-details">
+            <summary className="font-semibold text-[#2c5ead] dark:text-blue-300 cursor-pointer select-none">
+              {isBn ? 'কর স্লাব ও ব্র্যাকেট বিস্তারিত' : 'Tax Slab Breakdown Details'}
+            </summary>
+            <div className="pt-2 space-y-1 font-mono divide-y divide-slate-200 dark:divide-slate-700">
+              {calculation.brackets.map((b) => (
+                <div key={b.id} className="pt-1 flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+                  <span>{isBn ? b.labelBn : b.labelEn}</span>
+                  <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
     );
   }
 

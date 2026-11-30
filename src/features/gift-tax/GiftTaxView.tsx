@@ -87,6 +87,7 @@ const GiftTaxFlowContent: React.FC = () => {
               relationship={flow.relationship}
               relationshipTag={flow.relationshipTag}
               undoParty={flow.undoParty}
+              calculation={flow.calculation}
               onEditParty={flow.handleEditParty}
               onRemoveParty={flow.handleRemoveParty}
               onUndoRemove={flow.handleUndoRemove}
@@ -137,10 +138,9 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'stages' && flow.stage === 2 && (
           <GiftTaxValuationStep
-            giftAmountInput={flow.giftAmountInput} description={flow.description} giftDate={flow.giftDate} remarks={flow.remarks}
+            giftAmountInput={flow.giftAmountInput} giftDate={flow.giftDate} remarks={flow.remarks}
             calculation={flow.calculation} errors={flow.errors} hideInlineFooter
             onChangeAmount={(v) => { flow.setGiftAmountInput(v); if (flow.errors.giftAmount) flow.setErrors((p) => ({ ...p, giftAmount: undefined })); }}
-            onChangeDescription={(v) => { flow.setDescription(v); if (flow.errors.description) flow.setErrors((p) => ({ ...p, description: undefined })); }}
             onChangeGiftDate={(v) => { flow.setGiftDate(v); if (flow.errors.giftDate) flow.setErrors((p) => ({ ...p, giftDate: undefined })); }}
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
             onBack={() => flow.setStage(1)} onNext={flow.handleProceedStage2}
@@ -150,7 +150,7 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'stages' && flow.stage === 3 && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxPreviewStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
-            giftDate={flow.giftDate} description={flow.description} remarks={flow.remarks} payer={flow.payer} errors={flow.errors} calculation={flow.calculation}
+            giftDate={flow.giftDate} remarks={flow.remarks} payer={flow.payer} errors={flow.errors} calculation={flow.calculation}
             submitError={flow.submitError} hideInlineFooter
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
             onChangePayerField={flow.updatePayerField}
@@ -162,7 +162,7 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'SIMULATED_NO_TAX' && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxSimulatedNoTaxView
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
-            giftDate={flow.giftDate} description={flow.description} remarks={flow.remarks} calculation={flow.calculation}
+            giftDate={flow.giftDate} remarks={flow.remarks} calculation={flow.calculation}
             onBackToPreview={() => { flow.setStep('stages'); flow.setStage(3); }}
             onStartAnother={flow.resetWalkIn}
             onClose={flow.goDashboard}

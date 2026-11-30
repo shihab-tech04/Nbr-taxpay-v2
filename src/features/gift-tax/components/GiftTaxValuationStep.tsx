@@ -9,14 +9,12 @@ import type { GiftFormErrors, GiftTaxCalculation } from '../giftTaxTypes';
 
 interface GiftTaxValuationStepProps {
   giftAmountInput: string;
-  description: string;
   giftDate: string;
   remarks: string;
   calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
   hideInlineFooter?: boolean;
   onChangeAmount: (val: string) => void;
-  onChangeDescription: (val: string) => void;
   onChangeGiftDate: (val: string) => void;
   onChangeRemarks: (val: string) => void;
   onBack: () => void;
@@ -24,16 +22,12 @@ interface GiftTaxValuationStepProps {
 }
 
 export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
-  giftAmountInput, description, giftDate, remarks, calculation, errors,
-  hideInlineFooter = false, onChangeAmount, onChangeDescription, onChangeGiftDate, onChangeRemarks,
+  giftAmountInput, giftDate, remarks, calculation, errors,
+  hideInlineFooter = false, onChangeAmount, onChangeGiftDate, onChangeRemarks,
   onBack, onNext,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const _d = description;
-  const _ocd = onChangeDescription;
-  void _d;
-  void _ocd;
   const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
 
   return (

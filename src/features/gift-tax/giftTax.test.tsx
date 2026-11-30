@@ -289,7 +289,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const calc = calculateGiftTaxAmount('520001');
   const stage2Html = await renderGift(
-    <GiftTaxValuationStep giftAmountInput="520001" description="" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeDescription={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />,
+    <GiftTaxValuationStep giftAmountInput="520001" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
   assert.match(stage2Html, /25,000\.10/);
@@ -297,7 +297,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
   const stage3PaidHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="  Raw gift  " remarks="Deed #1" payer={payer} errors={{}} calculation={calc} onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}} />,
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Deed #1" payer={payer} errors={{}} calculation={calc} onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}} />,
     'en'
   );
   assert.match(stage3PaidHtml, /gift-actual-payer-section/);
@@ -311,7 +311,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const zeroCalc = calculateGiftTaxAmount('18000');
   const stage3ZeroHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="Cash gift" remarks="Occasion" payer={payer} errors={{}} calculation={zeroCalc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />,
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Occasion" payer={payer} errors={{}} calculation={zeroCalc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />,
     'en'
   );
   assert.match(stage3ZeroHtml, /gift-zero-tax-notice/);
@@ -320,7 +320,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
   assert.match(stage3ZeroHtml, /Review Simulated No-Tax Summary/);
 
   const simNoTaxHtml = await renderGift(
-    <GiftTaxSimulatedNoTaxView donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" description="Small gift" remarks="" calculation={zeroCalc} onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}} />,
+    <GiftTaxSimulatedNoTaxView donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="" calculation={zeroCalc} onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}} />,
     'en'
   );
   assert.match(simNoTaxHtml, /gift-simulated-no-tax-view/);

@@ -12,7 +12,6 @@ interface GiftTaxSimulatedNoTaxViewProps {
   relationship: GiftRelationship;
   relationshipTag: string;
   giftDate: string;
-  description: string;
   remarks: string;
   calculation: GiftTaxCalculation;
   onBackToPreview: () => void;
@@ -26,7 +25,6 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
   relationship,
   relationshipTag,
   giftDate,
-  description,
   remarks,
   calculation,
   onBackToPreview,
@@ -36,8 +34,6 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
   const { i18n } = useTranslation();
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const isBn = lang === 'bn';
-  const _d = description;
-  void _d;
   const relSummary =
     relationship === 'Others' && relationshipTag.trim()
       ? `${getRelationshipLabel(relationship, lang)} · ${relationshipTag.trim()}`
