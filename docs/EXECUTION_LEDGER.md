@@ -29,6 +29,13 @@
   - Four-timezone unit & SSR test suites (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests passing per timezone (`376/376` total tests passing co-cleanly).
   - Production Pages subpath build (`--base=/Nbr-taxpay-v2/`) & `pages-smoke.cjs`: PASSED (`0` errors).
 
+## Release Recovery & Account Completion Report (Completed 2026-11-29)
+- **Scope**: Verified GitHub Pages production workflow (`citizen-pages.yml`) with subpath `/Nbr-taxpay-v2/`, `.nojekyll`, version.txt co-with `GITHUB_SHA`, 30 approved local accounts, reusable account selector, 6-digit OTP paste/auto-submit co-with 750ms manual fallback, loading, resend, retry, challenge reset, safe `returnTo`, account isolation, first-login acknowledgement, structured recipient reporting, dashboard parity, beneficiaries (max 5 lists), 24-field profile isolation, and robust test/build gates. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`376` TypeScript files, `357` implementation files all `<= 200` lines, `0` violations).
+  - Typecheck (`tsc --noEmit`), ESLint linting (`eslint .`), and compilation (`compile_applet`): PASSED co-cleanly (`0` errors, `0` warnings).
+  - Production subpath Vite build (`vite build --base=/Nbr-taxpay-v2/`) & Pages assets: PASSED (`0` errors).
+
 ## Final Home2 Release & Defect Closure Report (Completed 2026-11-29)
 - **Scope**: Completed Home2 release and defect closure under Master v3.2 standards, including V1 PR #1117 R07 primary hero CTA alignment (`'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`), corrected browser regression login matcher co-verified against `VerifyRecordDialog`, and recovery workflow verification co-validated across 5 event scenarios. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 
