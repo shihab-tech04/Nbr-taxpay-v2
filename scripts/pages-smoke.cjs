@@ -7,6 +7,14 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(vp);
+    // Home switches React layouts asynchronously after matchMedia changes.
+    if (routeLabel === 'home') {
+      await page.locator('[data-testid="home2-root"][data-viewport="mobile"]').waitFor({ state: 'visible' });
+    }
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     const metrics = await page.evaluate(() => {
       const vw = window.innerWidth;
       const docOverflow = document.documentElement.scrollWidth > vw;
@@ -16,13 +24,28 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && (rect.left < -1 || rect.right > vw + 1);
       }).length;
-      return { vw, docOverflow, headerOverflow, clippedControls };
+      const offenders = docOverflow || headerOverflow || clippedControls
+        ? Array.from(document.querySelectorAll('body *')).map(el => {
+            const rect = el.getBoundingClientRect();
+            return { tag: el.tagName, testId: el.getAttribute('data-testid'), className: el.getAttribute('class'),
+              left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width),
+              scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, overflowX: getComputedStyle(el).overflowX };
+          }).filter(el => el.width > 0 && (el.right > vw + 1 || el.left < -1)).slice(0, 40)
+        : [];
+      return { vw, docOverflow, headerOverflow, clippedControls, documentWidth: document.documentElement.scrollWidth,
+        homeViewport: document.querySelector('[data-testid="home2-root"]')?.getAttribute('data-viewport'), offenders };
     });
+    if (metrics.docOverflow || metrics.headerOverflow || metrics.clippedControls) {
+      console.error('Viewport diagnostics:', routeLabel, JSON.stringify(metrics));
+    }
     assert.equal(metrics.docOverflow, false, `${routeLabel} overflowX at ${vp.width}px`);
     assert.equal(metrics.headerOverflow, false, `${routeLabel} header overflow at ${vp.width}px`);
     assert.equal(metrics.clippedControls, 0, `${routeLabel} clipped header control at ${vp.width}px`);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+  if (routeLabel === 'home') {
+    await page.locator('[data-testid="home2-root"][data-viewport="desktop"]').waitFor({ state: 'visible' });
+  }
 }
 
 (async () => {
