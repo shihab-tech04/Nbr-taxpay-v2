@@ -24,7 +24,7 @@ export const INITIAL_ALL_TAX_ITEMS: PaymentLineItem[] = [
     assessmentYear: CURRENT_ASSESSMENT_YEAR,
     amount: 15000,
     category: DEFAULT_RETURN_HEAD.category,
-    remarks: 'Annual return submission',
+    remarks: '',
   },
 ];
 

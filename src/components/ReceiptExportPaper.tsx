@@ -45,7 +45,10 @@ export const ReceiptExportPaper: React.FC<ReceiptExportPaperProps> = ({ transact
             <div><span className="text-slate-500 block">{isBn ? 'দাতা (On Behalf Of)' : 'Donor (On Behalf Of)'}</span><strong>{transaction.giftDetails.onBehalfOfName} ({transaction.giftDetails.onBehalfOfTin})</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'গ্রহীতা (Through)' : 'Donee (Through)'}</span><strong>{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin}) · {transaction.giftDetails.relationshipTag}</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'দানের মূল্য ও তারিখ' : 'Gift Value & Date'}</span><strong className="font-mono">৳ {formatTakaAmount(transaction.giftDetails.giftValue)} · {transaction.giftDetails.giftDate}</strong></div>
-            <div><span className="text-slate-500 block">{t('giftDescription')}</span><strong className="whitespace-pre-wrap break-words">{transaction.giftDetails.description || '—'}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'দাতার অঞ্চল ও সার্কেল' : 'Donor Zone & Circle'}</span><strong>{transaction.giftDetails.donorZone?.trim() || (isBn ? 'যাচাইকৃত নয়' : 'Not verified')} · {transaction.giftDetails.donorCircle?.trim() || (isBn ? 'যাচাইকৃত নয়' : 'Not verified')}</strong></div>
+            {Boolean(transaction.giftDetails.description?.trim()) && (
+              <div><span className="text-slate-500 block">{t('giftDescription')}</span><strong className="whitespace-pre-wrap break-words">{transaction.giftDetails.description}</strong></div>
+            )}
           </div>
         )}
       </section>

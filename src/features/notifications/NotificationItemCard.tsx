@@ -86,7 +86,7 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
           <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             <span>{new Date(item.createdAt).toLocaleString()}</span>
             {item.headLabel && <span>{item.headLabel}</span>}
-            {item.assessmentYear && <span>AY {item.assessmentYear}</span>}
+            {item.assessmentYear && <span>{isBn ? `করবর্ষ ${item.assessmentYear}` : `Assessment Year (AY ${item.assessmentYear})`}</span>}
             {typeof item.amount === 'number' && <span>৳ {item.amount.toLocaleString()}</span>}
             {item.targetRef && <span>Ref: {item.targetRef}</span>}
           </div>

@@ -27,7 +27,11 @@ export interface GiftTaxBracketLine {
 export interface GiftTaxCalculation {
   giftAmount: number;
   allowance: number;
+  allowanceLimit: number;
+  actualExemptedAmount: number;
+  exemptionApplied: boolean;
   taxableAmount: number;
+  appliedRates: readonly number[];
   calculatedTax: number;
   brackets: GiftTaxBracketLine[];
 }
@@ -39,6 +43,7 @@ export interface GiftFormErrors {
   donee?: string;
   relationship?: string;
   relationshipTag?: string;
+  exemption?: string;
   giftAmount?: string;
   giftDate?: string;
   description?: string;

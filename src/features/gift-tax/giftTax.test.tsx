@@ -24,8 +24,11 @@ import { GiftTaxView } from './GiftTaxView';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
 import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
+import { GiftTaxRoleExemptionControls } from './components/GiftTaxRoleExemptionControls';
 import { GiftTaxSimulatedNoTaxView } from './components/GiftTaxSimulatedNoTaxView';
 import { GiftTaxValuationStep } from './components/GiftTaxValuationStep';
+import { giftTaxAssessmentYear, resolveGiftAssessmentYear } from './giftTaxDate';
+import { getGiftExemptionClaimError } from './giftTaxFlowStateHelpers';
 import { buildGiftTransactionPayload, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
 import {
   calculateGiftTaxAmount,
@@ -40,6 +43,7 @@ import {
 } from './giftTaxLogic';
 import { createInitialGiftPayer, validateGiftPayerDetails } from './giftTaxPayerValidation';
 import { resolveGiftSubmissionRecovery, validateGuestGiftRecovery } from './giftTaxRecoveryValidation';
+import { buildGiftExemptionConfirmationKey, evaluateGiftExemptionState, resolveDonorZoneCircleDisplay } from './giftTaxRelationshipEligibility';
 import { clearGiftSubmissionRecord, readGiftSubmissionRecord, writeGiftSubmissionRecord } from './giftTaxSubmissionStorage';
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
@@ -390,7 +394,7 @@ test('F-078: Gift Tax guest recovery restores SIMULATED_NO_TAX & payer fields wi
       donorTinInput: '', doneeTinInput: '', relationship: 'Mother', relationshipTag: 'Mother',
       giftAmountInput: '18000', giftDate: '2026-10-15', description: 'Guest gift', remarks: '',
       payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '',
-      assessmentYear: '2026-2027', ayConfirmed: true, channelMode: '', paymentChannel: '',
+      assessmentYear: '2027-28', ayConfirmed: true, channelMode: '', paymentChannel: '',
     });
     const restored = resolveGiftTaxRouteSeed({
       routeState: null, transactions: [], activeScope: 'walkin', isAuthenticated: false,
@@ -479,7 +483,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-stable-1', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
-      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Deed 1', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Deed 1', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     });
     assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true }).kind, 'retry_channel');
@@ -506,13 +510,13 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-inflight-9', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
-      giftDate: '2026-10-15', description: 'Gift', remarks: 'Orig', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Gift', remarks: 'Orig', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     });
     assert.throws(() => writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-new-key', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '620001',
-      giftDate: '2026-10-15', description: 'Gift', remarks: 'Changed', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Gift', remarks: 'Changed', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     }), /unresolved Gift Tax submission/i);
     // Retransitioning status on same key preserves original submitted fields unconditionally
@@ -520,7 +524,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
       idempotencyKey: 'gift-sub-inflight-9', status: 'retryable', stage: 3, step: 'channel',
       donor, donee, relationship: 'Father', relationshipTag: 'Father', giftAmountInput: '999999',
       giftDate: '2026-10-15', description: 'Mutated', remarks: 'Mutated', payer: { ...payer, payerName: 'Other' },
-      assessmentYear: '2026-2027', channelMode: 'NOW', paymentChannel: 'bKash',
+      assessmentYear: '2027-28', channelMode: 'NOW', paymentChannel: 'bKash',
     });
     const frozenRec = readGiftSubmissionRecord('acct_882349102384')!;
     assert.equal(frozenRec.giftAmountInput, '520001');
@@ -529,7 +533,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     assert.equal(frozenRec.payer.payerName, 'Md. Karim Uddin');
     assert.equal(frozenRec.paymentChannel, 'SonaliBank');
 
-    const baseForm = { donor, donee, relationship: 'Mother' as const, relationshipTag: 'Mother', giftAmountInput: '520001', giftDate: '2026-10-15', description: 'Gift', remarks: 'Orig', payer, channelMode: 'OTC' as const, paymentChannel: 'SonaliBank' as const, assessmentYear: '2026-2027' };
+    const baseForm = { donor, donee, relationship: 'Mother' as const, relationshipTag: 'Mother', giftAmountInput: '520001', giftDate: '2026-10-15', description: 'Gift', remarks: 'Orig', payer, channelMode: 'OTC' as const, paymentChannel: 'SonaliBank' as const, assessmentYear: '2027-28' };
     assert.equal(doesFormMatchGiftSubmissionRecord(baseForm, frozenRec), true);
     assert.equal(doesFormMatchGiftSubmissionRecord({ ...baseForm, giftAmountInput: '620001' }, frozenRec), false);
     assert.equal(doesFormMatchGiftSubmissionRecord({ ...baseForm, remarks: 'Edited' }, frozenRec), false);
@@ -563,7 +567,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-bad-cat', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
-      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Deed 1', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Deed 1', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     });
     assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true }).kind, 'rejected');
@@ -571,7 +575,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
     writeGiftSubmissionRecord('acct_882349102384', {
       idempotencyKey: 'gift-sub-stable-1', status: 'in_flight', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
-      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Wrong Remarks', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Plot gift', remarks: 'Wrong Remarks', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     });
     assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true }).kind, 'rejected');
@@ -612,7 +616,7 @@ test('G6A & G6C: Gift Tax durable idempotency, immutable submitted request, full
       walkInSessionId: sid1, stage: 3 as const, step: 'SIMULATED_NO_TAX' as const,
       donor, donee, donorTinInput: '', doneeTinInput: '', relationship: 'Mother' as const, relationshipTag: 'Mother',
       giftAmountInput: '520001', giftDate: '2026-10-15', description: '', remarks: '',
-      assessmentYear: '2026-2027', ayConfirmed: true, channelMode: '' as const, paymentChannel: '', updatedAt: new Date().toISOString(),
+      assessmentYear: '2027-28', ayConfirmed: true, channelMode: '' as const, paymentChannel: '', updatedAt: new Date().toISOString(),
     };
     assert.equal(validateGuestGiftRecovery(tamperedSim, '2026-11-28').valid, false);
     writeGuestGiftRecovery('walkin', tamperedSim);
@@ -712,7 +716,7 @@ test('P1 safeguards: storage failure fails closed, retry with same key persists 
     writeGiftSubmissionRecord('walkin', {
       idempotencyKey: 'gift-walkin-old-sess', status: 'retryable', stage: 3, step: 'channel',
       donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
-      giftDate: '2026-10-15', description: 'Gift', remarks: '', payer, assessmentYear: '2026-2027',
+      giftDate: '2026-10-15', description: 'Gift', remarks: '', payer, assessmentYear: '2027-28',
       channelMode: 'OTC', paymentChannel: 'SonaliBank',
     }, sid);
     assert.equal(readGiftSubmissionRecord('walkin')?.walkInSessionId, sid);
@@ -720,8 +724,202 @@ test('P1 safeguards: storage failure fails closed, retry with same key persists 
     assert.notEqual(sid2, sid);
     assert.equal(getActiveWalkInSessionId(), sid2);
     assert.equal(readGiftSubmissionRecord('walkin'), null);
+
+    // 4. Immutable legacy retry preserves explicit historical assessmentYear ('2026-2027')
+    const legacyPayload = buildGiftTransactionPayload({
+      donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftValue: 520001, giftDate: '2026-10-15',
+      description: 'Legacy jewelry gift', remarks: 'Hist 1', calculatedTax: 25000.1, payer, assessmentYear: '2026-2027',
+      channelMode: 'OTC', channel: 'SonaliBank', isAuthenticated: true, activeScope: 'acct_882349102384', idempotencyKey: 'gift-legacy-ay-retry',
+    });
+    const legacyRes = persistIdempotentTransaction({ txData: legacyPayload, activeScope: 'acct_882349102384', isAuthenticated: true, currentData: emptyData, inFlightMap });
+    writeGiftSubmissionRecord('acct_882349102384', {
+      idempotencyKey: 'gift-legacy-ay-retry', status: 'in_flight', stage: 3, step: 'channel',
+      donor, donee, relationship: 'Mother', relationshipTag: 'Mother', giftAmountInput: '520001',
+      giftDate: '2026-10-15', description: 'Legacy jewelry gift', remarks: 'Hist 1', payer, assessmentYear: '2026-2027',
+      channelMode: 'OTC', paymentChannel: 'SonaliBank',
+    });
+    assert.equal(resolveGiftSubmissionRecovery({ activeScope: 'acct_882349102384', isAuthenticated: true }).kind, 'completed');
+    assert.equal(legacyRes.tx.items[0].assessmentYear, '2026-2027');
   } finally {
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;
   }
 });
+
+test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, Role/Claim Exemption, collapsible slabs & R05 receipt rules', async () => {
+  // 1. Dynamic AY boundary projection (30 June / 1 July) & explicit legacy preservation
+  assert.equal(giftTaxAssessmentYear('2026-06-30'), '2026-27');
+  assert.equal(giftTaxAssessmentYear('2026-07-01'), '2027-28');
+  assert.equal(resolveGiftAssessmentYear('2026-2027', '2026-07-01'), '2026-2027');
+  assert.equal(resolveGiftAssessmentYear(undefined, '2026-06-30'), '2026-27');
+
+  // 2. Verified Donor Zone/Circle vs unverified Not verified fallback (never invented Zone 04 / Circle 80)
+  const verifiedDonor = lookupGiftTaxpayer('882349102384')!;
+  const unverifiedDonor = lookupGiftTaxpayer('992384102938')!;
+  assert.ok(verifiedDonor.zone && verifiedDonor.circle);
+  assert.equal(unverifiedDonor.zone, undefined);
+  assert.equal(unverifiedDonor.circle, undefined);
+  assert.deepEqual(resolveDonorZoneCircleDisplay(unverifiedDonor, false), {
+    zoneText: 'Not verified', zoneVerified: false, circleText: 'Not verified', circleVerified: false,
+  });
+  assert.deepEqual(resolveDonorZoneCircleDisplay(unverifiedDonor, true), {
+    zoneText: 'যাচাইকৃত নয়', zoneVerified: false, circleText: 'যাচাইকৃত নয়', circleVerified: false,
+  });
+
+  // 3. Opt-in Claim Exemption, full-sibling confirmation, key invalidation & integer-paisa exemption math
+  const motherNoClaim = evaluateGiftExemptionState({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Mother', relationshipTag: 'Mother',
+    declaredRole: 'donor', claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+  });
+  assert.equal(motherNoClaim.eligible, true);
+  assert.equal(motherNoClaim.exemptionApplied, false);
+
+  const motherKey = buildGiftExemptionConfirmationKey({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Mother', relationshipTag: 'Mother', declaredRole: 'donor',
+  });
+  const motherConfirmed = evaluateGiftExemptionState({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Mother', relationshipTag: 'Mother',
+    declaredRole: 'donor', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: motherKey,
+  });
+  assert.equal(motherConfirmed.exemptionApplied, true);
+
+  // Role or party/relationship/tag change invalidates confirmation cleanly
+  const roleChanged = evaluateGiftExemptionState({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Mother', relationshipTag: 'Mother',
+    declaredRole: 'facilitator', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: motherKey,
+  });
+  assert.equal(roleChanged.exemptionApplied, false);
+  assert.equal(roleChanged.staleConfirmation, true);
+
+  // Siblings requires fullSiblingConfirmed; Friends ineligible
+  const siblingKey = buildGiftExemptionConfirmationKey({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Siblings', relationshipTag: 'Siblings', declaredRole: 'donor',
+  });
+  const siblingMissingBlood = evaluateGiftExemptionState({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Siblings', relationshipTag: 'Siblings',
+    declaredRole: 'donor', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: siblingKey,
+  });
+  assert.equal(siblingMissingBlood.exemptionApplied, false);
+  assert.ok(getGiftExemptionClaimError(true, siblingMissingBlood, false, false));
+
+  const friendsClaim = evaluateGiftExemptionState({
+    donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Friends', relationshipTag: 'Friends',
+    declaredRole: 'donor', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+  });
+  assert.equal(friendsClaim.eligible, false);
+  assert.equal(friendsClaim.exemptionApplied, false);
+  assert.ok(getGiftExemptionClaimError(true, friendsClaim, false, false));
+
+  // Integer-paisa exempted vs allowance-only math
+  const exemptCalc = calculateGiftTaxAmount('520001', { exemptionApplied: true });
+  assert.equal(exemptCalc.allowanceLimit, 20000);
+  assert.equal(exemptCalc.actualExemptedAmount, 520001);
+  assert.equal(exemptCalc.taxableAmount, 0);
+  assert.equal(exemptCalc.calculatedTax, 0);
+  assert.deepEqual(exemptCalc.appliedRates, []);
+
+  const normalCalc = calculateGiftTaxAmount('520001', { exemptionApplied: false });
+  assert.equal(normalCalc.allowanceLimit, 20000);
+  assert.equal(normalCalc.actualExemptedAmount, 20000);
+  assert.equal(normalCalc.taxableAmount, 500001);
+  assert.equal(normalCalc.calculatedTax, 25000.1);
+  assert.deepEqual(normalCalc.appliedRates, [5, 10]);
+
+  // Facilitator role keeps donor attribution and independent actual payer intact
+  const facilitatorPayload = buildGiftTransactionPayload({
+    donor: unverifiedDonor, donee: verifiedDonor, relationship: 'Mother', relationshipTag: 'Mother',
+    declaredRole: 'facilitator', exemptionClaimed: false, exemptionEligible: true, exemptionConfirmed: false,
+    fullSiblingConfirmed: false, actualExemptedAmount: 20000, taxableAmount: 500001, appliedRates: [5, 10],
+    giftValue: 520001, giftDate: '2026-07-01', description: '', remarks: 'Facilitated gift',
+    calculatedTax: 25000.1, payer: { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' },
+    channelMode: 'NOW', channel: 'bKash', isAuthenticated: false, activeScope: 'walkin',
+  });
+  assert.equal(facilitatorPayload.giftDetails?.declaredRole, 'facilitator');
+  assert.equal(facilitatorPayload.giftDetails?.creditAttributionRole, 'donor');
+  assert.equal(facilitatorPayload.giftDetails?.onBehalfOfTin, unverifiedDonor.tin);
+  assert.equal(facilitatorPayload.items[0].assessmentYear, '2027-28');
+  assert.equal(facilitatorPayload.giftDetails?.description, '');
+
+  // 4. SSR checks: Role/Exemption UI, collapsible rail slabs, Not verified Zone/Circle, negative checks (no Zone 04/Circle 80/2026-2027/Gift Description)
+  const roleCtrlHtml = await renderGift(
+    <GiftTaxRoleExemptionControls
+      donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
+      declaredRole="facilitator" claimExemption fullSiblingConfirmed={false} exemptionConfirmChecked={false}
+      exemptionState={roleChanged}
+      onChangeDeclaredRole={() => {}} onToggleClaimExemption={() => {}} onToggleFullSibling={() => {}}
+      onToggleConfirmChecked={() => {}} onConfirmExemption={() => {}} onCancelExemption={() => {}}
+    />,
+    'en'
+  );
+  assert.match(roleCtrlHtml, /gift-role-exemption-controls/);
+  assert.match(roleCtrlHtml, /gift-declared-role/);
+  assert.match(roleCtrlHtml, /gift-claim-exemption-switch/);
+  assert.match(roleCtrlHtml, /gift-exemption-stale-alert/);
+
+  const stage2RailEn = await renderGift(
+    <GiftTaxRightRailExtras
+      stage={2} donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-07-01" declaredRole="facilitator" claimExemption={false} undoParty={null}
+      calculation={normalCalc} onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+    />,
+    'en'
+  );
+  assert.match(stage2RailEn, /gift-rail-slabs-details/);
+  assert.match(stage2RailEn, /gift-rail-donor-zone">Not verified/);
+  assert.match(stage2RailEn, /gift-rail-donor-circle">Not verified/);
+  assert.match(stage2RailEn, /2027-28/);
+  assert.doesNotMatch(stage2RailEn, /Zone 04|Circle 80|2026-2027/);
+
+  const stage2RailBn = await renderGift(
+    <GiftTaxRightRailExtras
+      stage={2} donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-06-30" declaredRole="donor" claimExemption undoParty={null}
+      calculation={exemptCalc} onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+    />,
+    'bn'
+  );
+  assert.match(stage2RailBn, /gift-rail-slabs-details/);
+  assert.match(stage2RailBn, /যাচাইকৃত নয়/);
+  assert.match(stage2RailBn, /2026-27/);
+  assert.doesNotMatch(stage2RailBn, /অঞ্চল ০৪|সার্কেল ৮০|2026-2027/);
+
+  const previewHtml = await renderGift(
+    <GiftTaxPreviewStep
+      donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-07-01" declaredRole="facilitator" claimExemption={false} remarks=""
+      payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }}
+      errors={{}} calculation={normalCalc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(previewHtml, /2027-28/);
+  assert.match(previewHtml, /Not verified/);
+  assert.match(previewHtml, /Facilitator/);
+  assert.doesNotMatch(previewHtml, /Zone 04|Circle 80|2026-2027|Gift Description/);
+
+  const simNoTaxHtml = await renderGift(
+    <GiftTaxSimulatedNoTaxView
+      donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-06-30" declaredRole="donor" remarks="" calculation={exemptCalc}
+      onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}}
+    />,
+    'en'
+  );
+  assert.match(simNoTaxHtml, /2026-27/);
+  assert.match(simNoTaxHtml, /Not verified/);
+  assert.doesNotMatch(simNoTaxHtml, /Zone 04|Circle 80|2026-2027|Gift Description/);
+
+  // 5. Receipt hides empty description on new submissions while keeping non-empty legacy descriptions visible
+  const newTx = createExperimentalTransaction(facilitatorPayload);
+  const newReceiptHtml = await renderGift(<ReceiptModal open disablePortal onClose={() => {}} transaction={newTx} isAuthenticated={false} />);
+  assert.doesNotMatch(newReceiptHtml, /receipt-gift-description/);
+  assert.match(newReceiptHtml, /Not verified/);
+  assert.match(newReceiptHtml, /Facilitator/);
+
+  const legacyTx = { ...newTx, giftDetails: { ...newTx.giftDetails!, description: 'Legacy jewelry gift', donorZone: 'Zone 01, Dhaka', donorCircle: 'Circle 05' } };
+  const legacyReceiptHtml = await renderGift(<ReceiptModal open disablePortal onClose={() => {}} transaction={legacyTx} isAuthenticated={false} />);
+  assert.match(legacyReceiptHtml, /receipt-gift-description/);
+  assert.match(legacyReceiptHtml, /Legacy jewelry gift/);
+  assert.match(legacyReceiptHtml, /Zone 01, Dhaka/);
+});
+

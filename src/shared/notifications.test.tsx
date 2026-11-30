@@ -221,12 +221,37 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(filterHtml, /notifications-filter-type/);
   assert.match(filterHtml, /notifications-reset-filters/);
 
-  // NotificationItemCard displays headLabel and targetRef
+  // NotificationItemCard displays headLabel and targetRef plus R09 Facilitated by & Assessment Year in EN & BN
   const recvCardHtml = renderWithProviders(
     <NotificationItemCard item={recvNotif} onMarkRead={() => {}} onOpenTarget={() => {}} />
   );
   assert.match(recvCardHtml, /\[64\] Advance Tax/);
   assert.match(recvCardHtml, /Ref: SOHO-2026-66201/);
+  assert.match(recvCardHtml, /Facilitated by/);
+  assert.match(recvCardHtml, /Assessment Year/);
+  assert.match(recvNotif.titleBn, /যার মাধ্যমে পরিশোধ করা হয়েছে/);
+  assert.match(recvNotif.bodyBn, /করবর্ষ/);
+
+  await i18n.changeLanguage('bn');
+  const recvCardBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <AppDateLocalizationProvider>
+          <NotificationItemCard item={recvNotif} onMarkRead={() => {}} onOpenTarget={() => {}} />
+        </AppDateLocalizationProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(recvCardBnHtml, /যার মাধ্যমে পরিশোধ করা হয়েছে/);
+  assert.match(recvCardBnHtml, /করবর্ষ/);
+  await i18n.changeLanguage('en');
+
+  const { FirstLoginNoticeDialog } = await import('../components/account/FirstLoginNoticeDialog');
+  const firstLoginRecvHtml = renderWithProviders(
+    <FirstLoginNoticeDialog notices={resumed} onAcknowledge={() => {}} disablePortal />
+  );
+  assert.match(firstLoginRecvHtml, /Facilitated by/);
+  assert.match(firstLoginRecvHtml, /Assessment Year/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {

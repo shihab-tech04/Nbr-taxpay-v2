@@ -7,11 +7,19 @@
 4. **Public Guides, Legal & Content Maintenance (`F-139`–`F-143`)**: Centralized typed bilingual public content records covering 11 structured step-by-step user guides, searchable EN/BN FAQ co-with category filtering, glossary, verified NBR helpline & portal resources, and legal/privacy/terms demonstration pages co-with content integrity validation.
 
 ## Cumulative RESUME FROM HERE
-- **Current Milestone**: A2 Gift Tax Complete Implementation (Clean component interfaces without workarounds, collapsible tax slab breakdown in right-side summary, Assessment Year 2026-2027, Zone/Circle, Exemption allowance, and R10 recipient payment reporting form registration).
+- **Completed Current Batch (A2 Gift Tax V1 Parity & Batch A3 `R06`/`R08`/`R09`)**:
+  - **Gift Tax V1 Parity (`R05`, `G1`–`G6`)**: Removed Gift Description from Stage 2, Stage 3 Final Preview, `SIMULATED_NO_TAX`, and Gift Tax guide (`description: ''` on new submissions, while preserving non-empty legacy descriptions on historical receipts via `ReceiptGiftAttributionBlock.tsx` / `ReceiptExportPaper.tsx`); added dynamic gift-date AY projection (`giftTaxDate.ts`: `2026-06-30` -> `'2026-27'`, `2026-07-01` -> `'2027-28'`, explicit historical/immutable attempts preserved via `resolveGiftAssessmentYear`); removed invented `'Zone 04, Dhaka · Circle 80'` everywhere in favor of verified account-profile Zone/Circle or separate bilingual `'Not verified'` / `'যাচাইকৃত নয়'` rows; implemented Declared Role (`donor` vs `facilitator`), opt-in Claim Exemption switch (`GiftTaxRoleExemptionControls.tsx` + `giftTaxRelationshipEligibility.ts`), eligibility + `fullSiblingConfirmed` declaration, matching confirmation key, cancellation & automatic invalidation on changed parties/relationship/tag/role, exact integer-paisa `allowanceLimit` vs `actualExemptedAmount`/`taxableAmount`/`appliedRates`, and collapsible `<details data-testid="gift-rail-slabs-details">` right-rail slab breakdown.
+  - **Batch A3 (`R06`, `R08`, `R09`)**: Removed redundant `'Section 173 · Income tax paid with return'` / `'ধারা ১৭৩ · রিটার্নের সাথে পরিশোধিত আয়কর'` (`allTaxCatalogue.ts`, `mockData.ts`) and `'Annual return submission'` default remarks (`allTaxLogic.ts`); added `TaxHeadLawTooltip.tsx` in `AllTaxHeadGroupAccordion.tsx` (`AppIconButton` + `role="note"` popover showing `V11Head` code & `UNVERIFIED` legal status without fabricated sections); added explicit bilingual `"Facilitated by"` / `"যার মাধ্যমে পরিশোধ করা হয়েছে"` and `"Assessment Year"` / `"করবর্ষ"` labels on received-payment notices (`notificationBuilders.ts`, `NotificationItemCard.tsx`, `FirstLoginNoticeDialog.tsx`).
+  - **Dead-Code Audit (`GEMINI.md` Rule 5)**: Removed confirmed dead i18n keys `giftDescriptionPlaceholder` and `giftDescriptionHelper` from `src/i18n/en.ts` and `src/i18n/bn.ts`, and removed hardcoded `CURRENT_GIFT_ASSESSMENT_YEAR` from `src/features/gift-tax/useGiftTaxFlow.ts`. Dormant `F-062` Excel import intentionally preserved untouched.
 - **Backend / Office / V1 Freeze**: Absolute backend/SQL/RPC/API/Office freeze (`GEMINI.md` Rule 1) intact. Excluded Nadia entirely.
-- **Next Downstream Milestone**: Batch A3 All Tax and Travel R06/R08 refinements.
 
 ---
+
+## Gift Tax V1 Parity & Batch A3 Closure Report (Completed 2026-11-29)
+- **Verification**:
+  - `npm run arch:check`: PASSED (`365` TypeScript files, `346` implementation files all `<= 200` lines, `0` violations).
+  - `npm run typecheck` (`tsc --noEmit`): PASSED (`0` errors).
+  - Four-timezone unit & SSR test suites (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `95/95` tests passing per timezone (`380/380` total passing).
 
 ## Sohojkor Citizen V2 — Evidence-Based Final Closure Report (Completed 2026-11-29)
 - **Scope**: Completed evidence-based final closure under Master v3.2 standards, restoring all historical execution records co-in ledger co-with cumulative sections, expanding `journeys.csv` to full 25 canonical core journeys (`J-01`–`J-25`), refining defect tracking matrix statuses (marking H2-D016 and H2-D019 as `UNVERIFIED` pending independent external evidence and setting verified independent closure to `0/21` pending ChatGPT confirmation), and verifying zero architecture violations co-with robust 4-timezone test suites (`376/376` passing). Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.

@@ -8,6 +8,7 @@ import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymen
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { useApp } from '../../shared/AppContext';
 import { buildSuggestedTinList } from '../../shared/taxpayerDirectory';
+import { getGiftStepLabel } from './giftTaxFlowStateHelpers';
 import { formatGiftTaka } from './giftTaxLogic';
 import { GiftTaxModalFooter } from './components/GiftTaxModalFooter';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
@@ -27,16 +28,7 @@ const GiftTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useGiftTaxFlow();
-
-  const bnStageDigits = ['০', '১', '২', '৩'][flow.stage] ?? String(flow.stage);
-  const stepLabel =
-    flow.step === 'SIMULATED_NO_TAX'
-      ? (isBn ? 'শূন্য-কর পর্যালোচনা' : 'Simulated No-Tax Review')
-      : flow.step === 'channel'
-        ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
-        : flow.step === 'success'
-          ? (isBn ? 'সম্পন্ন' : 'Complete')
-          : isBn ? `ধাপ ${bnStageDigits} / ৩` : `Stage ${flow.stage} of 3`;
+  const stepLabel = getGiftStepLabel(flow.step, flow.stage, isBn);
 
   const handleModalBack = () => {
     if (flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX') {
@@ -51,7 +43,7 @@ const GiftTaxFlowContent: React.FC = () => {
   const summaryLines = flow.stage >= 2 && flow.hasValidatedEstimate
     ? [
         { id: 'gift-value', label: isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value', meta: flow.giftDate || undefined, amountText: `৳ ${formatGiftTaka(flow.calculation.giftAmount)}` },
-        { id: 'gift-tax-est', label: isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax', meta: isBn ? 'অব্যাহতি: ৳ ২০,০০০' : 'Allowance: ৳ 20,000', amountText: `৳ ${formatGiftTaka(flow.calculation.calculatedTax)}` },
+        { id: 'gift-tax-est', label: isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax', meta: isBn ? `প্রকৃত অব্যাহতি: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}` : `Exempted: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}`, amountText: `৳ ${formatGiftTaka(flow.calculation.calculatedTax)}` },
       ]
     : [];
 
@@ -81,16 +73,10 @@ const GiftTaxFlowContent: React.FC = () => {
         summaryCustomContent={
           flow.step === 'stages' && flow.stage < 3 ? (
             <GiftTaxRightRailExtras
-              stage={flow.stage}
-              donor={flow.donor}
-              donee={flow.donee}
-              relationship={flow.relationship}
-              relationshipTag={flow.relationshipTag}
-              undoParty={flow.undoParty}
-              calculation={flow.calculation}
-              onEditParty={flow.handleEditParty}
-              onRemoveParty={flow.handleRemoveParty}
-              onUndoRemove={flow.handleUndoRemove}
+              stage={flow.stage} donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
+              giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption}
+              undoParty={flow.undoParty} calculation={flow.calculation}
+              onEditParty={flow.handleEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove}
             />
           ) : undefined
         }
@@ -102,13 +88,9 @@ const GiftTaxFlowContent: React.FC = () => {
         summaryFooterNote={t('giftTaxNonStatutoryDisclaimer')}
         footerActions={
           <GiftTaxModalFooter
-            step={flow.step}
-            stage={flow.stage}
-            isZeroTax={flow.calculation.calculatedTax === 0}
+            step={flow.step} stage={flow.stage} isZeroTax={flow.calculation.calculatedTax === 0}
             onBackStage={() => flow.setStage((flow.stage - 1) as 1 | 2)}
-            onProceedStage1={flow.handleProceedStage1}
-            onProceedStage2={flow.handleProceedStage2}
-            onProceedFromPreview={flow.handleProceedFromPreview}
+            onProceedStage1={flow.handleProceedStage1} onProceedStage2={flow.handleProceedStage2} onProceedFromPreview={flow.handleProceedFromPreview}
           />
         }
       >
@@ -138,11 +120,17 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'stages' && flow.stage === 2 && (
           <GiftTaxValuationStep
+            donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
+            declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} fullSiblingConfirmed={flow.fullSiblingConfirmed}
+            exemptionConfirmChecked={flow.exemptionConfirmChecked} exemptionState={flow.exemptionState}
             giftAmountInput={flow.giftAmountInput} giftDate={flow.giftDate} remarks={flow.remarks}
             calculation={flow.calculation} errors={flow.errors} hideInlineFooter
             onChangeAmount={(v) => { flow.setGiftAmountInput(v); if (flow.errors.giftAmount) flow.setErrors((p) => ({ ...p, giftAmount: undefined })); }}
             onChangeGiftDate={(v) => { flow.setGiftDate(v); if (flow.errors.giftDate) flow.setErrors((p) => ({ ...p, giftDate: undefined })); }}
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
+            onChangeDeclaredRole={flow.handleChangeDeclaredRole} onToggleClaimExemption={flow.handleToggleClaimExemption}
+            onToggleFullSibling={flow.handleToggleFullSibling} onToggleConfirmChecked={flow.setExemptionConfirmChecked}
+            onConfirmExemption={flow.handleConfirmExemption} onCancelExemption={flow.handleCancelExemption}
             onBack={() => flow.setStage(1)} onNext={flow.handleProceedStage2}
           />
         )}
@@ -150,7 +138,8 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'stages' && flow.stage === 3 && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxPreviewStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
-            giftDate={flow.giftDate} remarks={flow.remarks} payer={flow.payer} errors={flow.errors} calculation={flow.calculation}
+            giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption}
+            remarks={flow.remarks} payer={flow.payer} errors={flow.errors} calculation={flow.calculation}
             submitError={flow.submitError} hideInlineFooter
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
             onChangePayerField={flow.updatePayerField}
@@ -162,7 +151,8 @@ const GiftTaxFlowContent: React.FC = () => {
         {flow.step === 'SIMULATED_NO_TAX' && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxSimulatedNoTaxView
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
-            giftDate={flow.giftDate} remarks={flow.remarks} calculation={flow.calculation}
+            giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole}
+            remarks={flow.remarks} calculation={flow.calculation}
             onBackToPreview={() => { flow.setStep('stages'); flow.setStage(3); }}
             onStartAnother={flow.resetWalkIn}
             onClose={flow.goDashboard}

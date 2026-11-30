@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppTextArea, formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
+import { AppTextArea } from '../../../design-system/forms';
 import { amountInTakaWords } from '../../../components/payments/amountInWords';
-import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
+import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
 import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
+import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 import { GiftTaxPayerFieldsSection } from './GiftTaxPayerFieldsSection';
+import { GiftTaxPreviewTable } from './GiftTaxPreviewTable';
 
 interface GiftTaxPreviewStepProps {
   donor: GiftPartyRecord;
@@ -16,6 +18,9 @@ interface GiftTaxPreviewStepProps {
   relationship: GiftRelationship;
   relationshipTag: string;
   giftDate: string;
+  assessmentYear?: string;
+  declaredRole?: GiftDeclaredRole;
+  claimExemption?: boolean;
   remarks: string;
   payer: GiftActualPayerInput;
   errors: GiftFormErrors;
@@ -36,10 +41,6 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const isBn = lang === 'bn';
   const isZeroTax = p.calculation.calculatedTax === 0;
-  const relSummary =
-    p.relationship === 'Others' && p.relationshipTag.trim()
-      ? `${getRelationshipLabel(p.relationship, lang)} · ${p.relationshipTag.trim()}`
-      : getRelationshipLabel(p.relationship, lang);
   const taxWords = amountInTakaWords(p.calculation.calculatedTax, lang);
 
   return (
@@ -61,57 +62,17 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-            <tbody className="divide-y divide-[#e4eaf3] dark:divide-slate-800">
-              <tr>
-                <th className="w-[42%] px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
-                  {isBn ? 'দাতা (যার পক্ষে — চালানের ৩য় কলাম)' : 'Donor (On Behalf Of — challan column 3)'}
-                </th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
-                  {p.donor.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(p.donor.tin)})</span>
-                </td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
-                  {isBn ? 'গ্রহীতা (মাধ্যম — চালানের ২য় কলাম)' : 'Donee (Through — challan column 2)'}
-                </th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
-                  {p.donee.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(p.donee.tin)})</span>
-                </td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{relSummary}</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের পরিমাণ' : 'Gift amount'}</th>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">৳ {formatGiftTaka(p.calculation.giftAmount)}</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">{formatYmdDisplay(p.giftDate, lang)}</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'করবর্ষ (AY)' : 'Assessment Year'}</th>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">2026-2027</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'অঞ্চল ও সার্কেল' : 'Zone & Circle'}</th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{isBn ? 'অঞ্চল ০৪, ঢাকা · সার্কেল ৮০' : 'Zone 04, Dhaka · Circle 80'}</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'অব্যাহতি সীমা' : 'Exempt Allowance'}</th>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">৳ 20,000</td>
-              </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'করযোগ্য পরিমাণ' : 'Taxable Amount'}</th>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">৳ {formatGiftTaka(p.calculation.taxableAmount)}</td>
-              </tr>
-
-            </tbody>
-          </table>
-        </div>
+        <GiftTaxPreviewTable
+          donor={p.donor}
+          donee={p.donee}
+          relationship={p.relationship}
+          relationshipTag={p.relationshipTag}
+          giftDate={p.giftDate}
+          assessmentYear={p.assessmentYear}
+          declaredRole={p.declaredRole ?? 'donor'}
+          claimExemption={Boolean(p.claimExemption)}
+          calculation={p.calculation}
+        />
 
         <div className="px-4 py-3.5 bg-[#fafbfc] dark:bg-slate-800/40 border-t border-[#e2e7ec] dark:border-slate-800 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -162,9 +123,13 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
       {isZeroTax && (
         <Alert severity="info" data-testid="gift-zero-tax-notice">
-          {isBn
-            ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। শূন্য-কর পর্যালোচনায় কোনো সম্মতি, পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।'
-            : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.'}
+          {p.calculation.exemptionApplied
+            ? (isBn
+              ? `নিশ্চিতকৃত নিকট-পরিবার অব্যাহতি প্রয়োগ হওয়ায় প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ ৳ ${formatGiftTaka(p.calculation.actualExemptedAmount)} এবং প্রাক্কলিত কর ৳ ০। শূন্য-কর পর্যালোচনায় কোনো পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।`
+              : `Confirmed close-family exemption applied (actual exempted amount: ৳ ${formatGiftTaka(p.calculation.actualExemptedAmount)}; ৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.`)
+            : (isBn
+              ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। শূন্য-কর পর্যালোচনায় কোনো সম্মতি, পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।'
+              : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.')}
         </Alert>
       )}
 

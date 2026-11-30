@@ -4,8 +4,10 @@ import { findTransactionByIdempotencyKey } from '../../shared/domainIdempotency'
 import { clearGuestGiftRecovery, type GuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import { readDurableScopedDomainData } from '../../shared/scopedDomainStorage';
 import type { PaymentTransaction } from '../../types/tax';
+import { resolveGiftAssessmentYear } from './giftTaxDate';
 import { calculateGiftTaxAmount, isGiftRelationshipValid, validateGiftPartiesStep, validateGiftValuationStep } from './giftTaxLogic';
 import { validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPayerValidation';
+import { evaluateGiftExemptionState, type GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import { clearGiftSubmissionRecord, readGiftSubmissionRecord, writeGiftSubmissionRecord, type GiftSubmissionAttemptRecord } from './giftTaxSubmissionStorage';
 import type { GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
@@ -33,13 +35,20 @@ function extractPayerInput(src: { payerName?: string; payerMobile?: string; paye
 
 export function validateGiftSubmissionFields(params: {
   donor: GiftPartyRecord | null; donee: GiftPartyRecord | null; relationship: GiftRelationship | ''; relationshipTag: string;
+  declaredRole?: GiftDeclaredRole; claimExemption?: boolean; fullSiblingConfirmed?: boolean; exemptionConfirmationKey?: string;
   giftAmountInput: string; giftDate: string; description: string; remarks: string; payer: GiftActualPayerInput;
   channelMode: unknown; paymentChannel: unknown; isAuthenticated: boolean; activeUserTin?: string; todayYmd?: string;
 }): boolean {
   const { donor, donee, relationship, relationshipTag, giftAmountInput, giftDate, description, remarks, payer } = params;
   if (Object.keys(validateGiftPartiesStep({ donor, donee, relationship, relationshipTag }, 'en')).length > 0) return false;
   if (Object.keys(validateGiftValuationStep({ giftAmountInput, description, giftDate, remarks }, 'en', params.todayYmd ?? getDhakaTodayYmd())).length > 0) return false;
-  const calc = calculateGiftTaxAmount(giftAmountInput);
+  const ex = evaluateGiftExemptionState({
+    donorTin: donor?.tin, doneeTin: donee?.tin, relationship, relationshipTag,
+    declaredRole: params.declaredRole ?? 'donor', claimExemption: Boolean(params.claimExemption),
+    fullSiblingConfirmed: Boolean(params.fullSiblingConfirmed), exemptionConfirmationKey: params.exemptionConfirmationKey ?? '',
+  });
+  if (params.claimExemption && !ex.exemptionApplied) return false;
+  const calc = calculateGiftTaxAmount(giftAmountInput, { exemptionApplied: ex.exemptionApplied });
   if (calc.giftAmount <= 0 || calc.calculatedTax <= 0) return false;
   if (Object.keys(validateGiftPayerDetails(payer, { isAuthenticated: params.isAuthenticated, activeUserTin: params.activeUserTin, lang: 'en' })).length > 0) return false;
   return isValidChannelSelection(params.channelMode, params.paymentChannel);
@@ -54,28 +63,25 @@ export function doesTxMatchGiftSubmissionRecord(
   if (activeScope === 'walkin' && (!rec.walkInSessionId || tx.walkInSessionId !== rec.walkInSessionId)) return false;
   if (tx.idempotencyKey !== rec.idempotencyKey || !tx.giftDetails || !rec.donor || !rec.donee) return false;
   const gd = tx.giftDetails;
-  const calc = calculateGiftTaxAmount(rec.giftAmountInput);
+  const ex = evaluateGiftExemptionState({
+    donorTin: rec.donor.tin, doneeTin: rec.donee.tin, relationship: rec.relationship, relationshipTag: rec.relationshipTag,
+    declaredRole: rec.declaredRole ?? 'donor', claimExemption: Boolean(rec.claimExemption),
+    fullSiblingConfirmed: Boolean(rec.fullSiblingConfirmed), exemptionConfirmationKey: rec.exemptionConfirmationKey ?? '',
+  });
+  const calc = calculateGiftTaxAmount(rec.giftAmountInput, { exemptionApplied: ex.exemptionApplied });
   const expectedRelTag = rec.relationship === 'Others' ? (rec.relationshipTag.trim() || 'Others') : rec.relationship;
   const expectedRemarks = rec.remarks.length > 0 ? rec.remarks : undefined;
-  const expectedAy = rec.assessmentYear?.trim() || '2026-2027';
+  const expectedAy = resolveGiftAssessmentYear(rec.assessmentYear, rec.giftDate);
   return Boolean(
-    gd.donorTin === rec.donor.tin &&
-    gd.donorName === rec.donor.name &&
-    gd.doneeTin === rec.donee.tin &&
-    gd.doneeName === rec.donee.name &&
-    gd.giftDate === rec.giftDate &&
-    gd.relationship === rec.relationship &&
-    gd.relationshipTag === expectedRelTag &&
-    gd.description === rec.description &&
-    gd.remarks === expectedRemarks &&
-    gd.giftValue === calc.giftAmount &&
-    gd.estimatedTax === calc.calculatedTax &&
-    tx.totalAmount === calc.calculatedTax &&
-    tx.paymentChannel === rec.paymentChannel &&
-    tx.paymentChannelMode === rec.channelMode &&
+    gd.donorTin === rec.donor.tin && gd.donorName === rec.donor.name &&
+    gd.doneeTin === rec.donee.tin && gd.doneeName === rec.donee.name &&
+    gd.giftDate === rec.giftDate && gd.relationship === rec.relationship &&
+    gd.relationshipTag === expectedRelTag && gd.description === rec.description &&
+    gd.remarks === expectedRemarks && gd.giftValue === calc.giftAmount &&
+    gd.estimatedTax === calc.calculatedTax && tx.totalAmount === calc.calculatedTax &&
+    tx.paymentChannel === rec.paymentChannel && tx.paymentChannelMode === rec.channelMode &&
     tx.items[0]?.assessmentYear === expectedAy &&
-    gd.actualPayerName === rec.payer.payerName.trim() &&
-    gd.actualPayerMobile === rec.payer.payerMobile.trim() &&
+    gd.actualPayerName === rec.payer.payerName.trim() && gd.actualPayerMobile === rec.payer.payerMobile.trim() &&
     (gd.actualPayerEmail ?? '') === rec.payer.payerEmail.trim() &&
     (gd.actualPayerReference ?? '') === rec.payer.payerReference &&
     (gd.actualPayerTin ?? '') === rec.payer.payerTin.trim()
@@ -101,21 +107,30 @@ export function validateGuestGiftRecovery(raw: GuestGiftRecovery | null, todayYm
   } else if (rel && rel !== 'Others' && !isGiftRelationshipValid(rel, relTag)) {
     return { valid: false, reason: 'invalid_relationship' };
   }
+  const ex = evaluateGiftExemptionState({
+    donorTin: raw.donor?.tin, doneeTin: raw.donee?.tin, relationship: rel, relationshipTag: relTag,
+    declaredRole: raw.declaredRole ?? 'donor', claimExemption: Boolean(raw.claimExemption),
+    fullSiblingConfirmed: Boolean(raw.fullSiblingConfirmed), exemptionConfirmationKey: raw.exemptionConfirmationKey ?? '',
+  });
   if (raw.step === 'SIMULATED_NO_TAX') {
     if (raw.stage !== 3 || raw.channelMode !== '' || raw.paymentChannel !== '') return { valid: false, reason: 'invalid_no_tax_step' };
+    if (raw.claimExemption && !ex.exemptionApplied) return { valid: false, reason: 'invalid_exemption_claim' };
     if (Object.keys(validateGiftValuationStep({ giftAmountInput: raw.giftAmountInput, description: raw.description, giftDate: raw.giftDate, remarks: raw.remarks }, 'en', todayYmd)).length > 0) {
       return { valid: false, reason: 'invalid_no_tax_valuation' };
     }
-    const calc = calculateGiftTaxAmount(raw.giftAmountInput);
+    const calc = calculateGiftTaxAmount(raw.giftAmountInput, { exemptionApplied: ex.exemptionApplied });
     if (calc.giftAmount <= 0 || calc.calculatedTax !== 0) return { valid: false, reason: 'nonzero_simulated_tax' };
   } else if (raw.step === 'channel') {
     const ok = validateGiftSubmissionFields({
       donor: raw.donor, donee: raw.donee, relationship: rel, relationshipTag: relTag,
+      declaredRole: raw.declaredRole, claimExemption: raw.claimExemption,
+      fullSiblingConfirmed: raw.fullSiblingConfirmed, exemptionConfirmationKey: raw.exemptionConfirmationKey,
       giftAmountInput: raw.giftAmountInput, giftDate: raw.giftDate, description: raw.description, remarks: raw.remarks,
       payer: extractPayerInput(raw), channelMode: raw.channelMode, paymentChannel: raw.paymentChannel, isAuthenticated: false, todayYmd,
     });
     if (!ok || raw.stage !== 3) return { valid: false, reason: 'invalid_channel_recovery' };
   } else if (raw.stage === 3) {
+    if (raw.claimExemption && !ex.exemptionApplied) return { valid: false, reason: 'invalid_preview_exemption' };
     if (Object.keys(validateGiftValuationStep({ giftAmountInput: raw.giftAmountInput, description: raw.description, giftDate: raw.giftDate, remarks: raw.remarks }, 'en', todayYmd)).length > 0) {
       return { valid: false, reason: 'invalid_preview_valuation' };
     }
@@ -161,6 +176,8 @@ export function resolveGiftSubmissionRecovery(params: {
   }
   const ok = rec.step === 'channel' && Boolean(rec.channelMode && rec.paymentChannel) && validateGiftSubmissionFields({
     donor: rec.donor, donee: rec.donee, relationship: rec.relationship, relationshipTag: rec.relationshipTag,
+    declaredRole: rec.declaredRole, claimExemption: rec.claimExemption,
+    fullSiblingConfirmed: rec.fullSiblingConfirmed, exemptionConfirmationKey: rec.exemptionConfirmationKey,
     giftAmountInput: rec.giftAmountInput, giftDate: rec.giftDate, description: rec.description, remarks: rec.remarks,
     payer: rec.payer, channelMode: rec.channelMode, paymentChannel: rec.paymentChannel,
     isAuthenticated: params.isAuthenticated, activeUserTin: params.activeUserTin, todayYmd: params.todayYmd,

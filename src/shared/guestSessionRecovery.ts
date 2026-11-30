@@ -49,6 +49,8 @@ export interface GuestGiftPartyRecord {
   tin: string;
   name: string;
   classification?: string;
+  zone?: string;
+  circle?: string;
   relationship?: Beneficiary['relationship'];
   relationshipTag?: string;
 }
@@ -63,6 +65,10 @@ export interface GuestGiftRecovery {
   doneeTinInput: string;
   relationship: Beneficiary['relationship'] | '';
   relationshipTag: string;
+  declaredRole?: 'donor' | 'facilitator';
+  claimExemption?: boolean;
+  fullSiblingConfirmed?: boolean;
+  exemptionConfirmationKey?: string;
   giftAmountInput: string;
   giftDate: string;
   description: string;

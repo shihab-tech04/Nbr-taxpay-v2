@@ -19,6 +19,7 @@ import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromT
 import { PaymentCertificateDialog } from './certificates/PaymentCertificateDialog';
 import { CorrectionRequestModal } from './corrections/CorrectionRequestModal';
 import { UnsolicitedReportDialog } from './history/UnsolicitedReportDialog';
+import { ReceiptGiftAttributionBlock } from './payments/ReceiptGiftAttributionBlock';
 import { TravelManifestBlock } from './payments/TravelManifestBlock';
 import { formatBankRefDisplay, formatChallanDisplay, formatChannelSummary, formatTakaAmount, isZeroTaxRecord } from './payments/transactionDisplayUtils';
 
@@ -147,13 +148,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             {transaction.category === 'travel_tax' && <TravelManifestBlock travelDetails={transaction.travelDetails} totalAmount={transaction.totalAmount} testId="receipt-travel-summary" />}
           </div>
           {transaction.giftDetails ? (
-            <div data-testid="receipt-gift-attribution" className="p-3 bg-teal-50 dark:bg-teal-950/30 rounded-lg border border-teal-200 dark:border-teal-800 text-xs grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'ক্রেডিট ও পক্ষভুক্তি (দাতা / On Behalf Of)' : 'Credit Attribution & On Behalf Of (Donor)'}</span><span className="text-slate-700 dark:text-slate-300 font-mono">{transaction.giftDetails.onBehalfOfName} ({transaction.giftDetails.onBehalfOfTin})</span></div>
-              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'যার মাধ্যমে (গ্রহীতা / Through)' : 'Through (Donee & Relationship)'}</span><span className="text-slate-700 dark:text-slate-300 font-mono">{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin}) · {transaction.giftDetails.relationshipTag}</span></div>
-              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value'}</span><span className="font-mono">৳ {formatTakaAmount(transaction.giftDetails.giftValue)}</span></div>
-              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{t('giftDescription')}</span><span>{transaction.giftDetails.description || '—'}</span></div>
-              {transaction.giftDetails.remarks && <div className="sm:col-span-2" data-testid="receipt-gift-remarks"><span className="font-semibold text-teal-900 dark:text-teal-200 block">{t('giftRemarksOptional')}</span><span className="whitespace-pre-wrap break-words block">{transaction.giftDetails.remarks}</span></div>}
-            </div>
+            <ReceiptGiftAttributionBlock giftDetails={transaction.giftDetails} />
           ) : transaction.beneficiaryTin ? (
             <div className="p-3 bg-teal-50 dark:bg-teal-950/30 rounded-lg border border-teal-200 dark:border-teal-800 text-xs">
               <span className="font-semibold text-teal-900 dark:text-teal-200">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>

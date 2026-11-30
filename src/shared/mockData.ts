@@ -21,7 +21,7 @@ export const INITIAL_USER: UserProfile = {
 };
 
 export const TAX_HEADS: TaxHeadItem[] = [
-  { id: '125', code: '74', nameEn: 'Tax with return', nameBn: 'রিটার্নের সাথে পরিশোধিত কর', category: 'tax_with_return', descriptionEn: 'Section 173 · Income tax paid with return' },
+  { id: '125', code: '74', nameEn: 'Tax with return', nameBn: 'রিটার্নের সাথে পরিশোধিত কর', category: 'tax_with_return' },
   { id: '121', code: '64', nameEn: 'Advance Tax', nameBn: 'অগ্রিম আয়কর', category: 'advance_tax', descriptionEn: 'Advance payment of income tax in installments.' },
   { id: '145', code: '135', nameEn: 'Tax on notice of demand', nameBn: 'নোটিশের ভিত্তিতে কর দাবি পরিশোধ', category: 'assessed_demand', descriptionEn: 'Payment against an assessed tax demand notice.' },
   { id: '118', code: '57', nameEn: 'Penalty for no deduction', nameBn: 'উৎস কর কর্তনে ব্যর্থতায় জরিমানা', category: 'penalty', descriptionEn: 'Payment against an imposed statutory penalty.' },

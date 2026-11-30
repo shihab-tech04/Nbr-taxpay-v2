@@ -88,18 +88,18 @@ export const PAYMENT_USER_GUIDES: readonly UserGuideRecord[] = [
       { en: 'Distinct 12-digit TINs for Donor and Donee plus valid relationship selection.', bn: 'দাতা ও গ্রহীতার আলাদা ১২ ডিজিটের টিআইএন এবং বৈধ সম্পর্ক নির্বাচন।' },
     ],
     fields: [
-      { en: 'Stage 1: Donor TIN, Donee TIN, Relationship (or 1–80 char custom label for Others). Stage 2: Gift Value, Gift Date, Description (1–300), Remarks (0–300), AY. Stage 3: Acknowledgement & Channel.', bn: 'ধাপ ১: দাতা ও গ্রহীতার টিআইএন ও সম্পর্ক। ধাপ ২: দানের মূল্য, তারিখ, বিবরণ, মন্তব্য ও কর বর্ষ। ধাপ ৩: সম্মতি ও মাধ্যম।' },
+      { en: 'Stage 1: Donor TIN, Donee TIN, Relationship (or 1–80 char custom label for Others). Stage 2: Gift Value, Gift Date, Optional Remarks (up to 4,000 chars), Declared Role (Donor/Facilitator), opt-in Claim Exemption & matching confirmation, and gift-date Sample AY. Stage 3: Actual Payer fields, Acknowledgement & Channel.', bn: 'ধাপ ১: দাতা ও গ্রহীতার টিআইএন ও সম্পর্ক। ধাপ ২: দানের মূল্য, তারিখ, ঐচ্ছিক মন্তব্য, ঘোষিত ভূমিকা, ঐচ্ছিক অব্যাহতি দাবি ও নিশ্চিতকরণ এবং তারিখ-ভিত্তিক নমুনা কর বর্ষ। ধাপ ৩: প্রকৃত পেমেন্টকারীর তথ্য, সম্মতি ও মাধ্যম।' },
     ],
     validations: [
-      { en: 'Donor and Donee TINs must differ; Gift Date cannot exceed Dhaka today; minimum gift value is ৳1 (illustrative ৳20,000 exemption threshold).', bn: 'দাতা ও গ্রহীতার টিআইএন ভিন্ন হতে হবে; দানের তারিখ ঢাকার আজকের তারিখের বেশি হতে পারবে না; উদাহরণমূলক করমুক্ত সীমা ৳২০,০০০।' },
+      { en: 'Donor and Donee TINs must differ; Gift Date cannot exceed Dhaka today; minimum gift value is ৳1 (illustrative ৳20,000 basic allowance). Close-family exemption is opt-in, never automatic, and requires matching confirmation (plus full-sibling declaration for Siblings).', bn: 'দাতা ও গ্রহীতার টিআইএন ভিন্ন হতে হবে; দানের তারিখ ঢাকার আজকের তারিখের বেশি হতে পারবে না; উদাহরণমূলক মৌলিক ছাড় ৳২০,০০০। নিকট-পরিবার অব্যাহতি স্বয়ংক্রিয় নয়—নিজে সক্রিয় করে মিলিয়ে নিশ্চিত করতে হয়।' },
     ],
     steps: [
       { en: 'Look up and confirm Donor and Donee separately and select the relationship.', bn: 'পৃথকভাবে দাতা ও গ্রহীতার টিআইএন খুঁজে যোগ করুন এবং সম্পর্ক নির্বাচন করুন।' },
-      { en: 'Enter gift value, date, description, optional remarks, and confirm AY if non-current.', bn: 'দানের মূল্য, তারিখ, বিবরণ, মন্তব্য এবং প্রযোজ্য কর বর্ষ পূরণ করুন।' },
-      { en: 'Confirm Donor credit attribution acknowledgement on Preview, choose Pay Now or OTC, and submit.', bn: 'প্রিভিউতে দাতার ক্রেডিট সংক্রান্ত সম্মতি নিশ্চিত করে পেমেন্ট সম্পন্ন করুন।' },
+      { en: 'Enter gift value, gift date (projects Sample AY), optional remarks, Declared Role, and optional Claim Exemption confirmation.', bn: 'দানের মূল্য, তারিখ (নমুনা করবর্ষ নির্ধারণ করে), ঐচ্ছিক মন্তব্য, ঘোষিত ভূমিকা এবং প্রযোজ্য ক্ষেত্রে অব্যাহতি নিশ্চিতকরণ দিন।' },
+      { en: 'Verify Donor Zone/Circle (verified or Not verified), Actual Payer fields, and Donor credit attribution on Preview, choose Pay Now or OTC, and submit.', bn: 'প্রিভিউতে দাতার অঞ্চল/সার্কেল, প্রকৃত পরিশোধকারী ও ক্রেডিট সংক্রান্ত সম্মতি নিশ্চিত করে পেমেন্ট সম্পন্ন করুন।' },
     ],
     expectedResults: [
-      { en: 'Saves one Gift Tax sample record retaining typed giftDate, description, remarks, and Donor/Donee attribution.', bn: 'দানের তারিখ, বিবরণ, মন্তব্য ও দাতা-গ্রহীতা তথ্যসহ একটি দানকর রেকর্ড সংরক্ষিত হয়।' },
+      { en: 'Saves one Gift Tax sample record retaining giftDate, remarks, declaredRole, exemption metadata, and Donor/Donee attribution.', bn: 'দানের তারিখ, মন্তব্য, ঘোষিত ভূমিকা, অব্যাহতি তথ্য ও দাতা-গ্রহীতা তথ্যসহ একটি দানকর রেকর্ড সংরক্ষিত হয়।' },
     ],
     recovery: [
       { en: 'If a confirmed party is removed accidentally in Stage 1, use Undo Removal before switching TINs.', bn: 'ভুলবশত দাতা বা গ্রহীতা সরানো হলে Undo চেপে তাৎক্ষণিক ফিরিয়ে আনুন।' },

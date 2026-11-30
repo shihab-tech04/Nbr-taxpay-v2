@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
+import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { canUndoGiftPartyRemoval, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
+import { getGiftDeclaredRoleLabel, resolveDonorZoneCircleDisplay, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation, RemovedPartyUndoState } from '../giftTaxTypes';
 
 interface GiftTaxRightRailExtrasProps {
@@ -12,6 +14,10 @@ interface GiftTaxRightRailExtrasProps {
   donee: GiftPartyRecord | null;
   relationship: GiftRelationship | '';
   relationshipTag: string;
+  giftDate?: string;
+  assessmentYear?: string;
+  declaredRole?: GiftDeclaredRole;
+  claimExemption?: boolean;
   undoParty: RemovedPartyUndoState | null;
   calculation?: GiftTaxCalculation;
   onEditParty: (role: 'donor' | 'donee') => void;
@@ -25,6 +31,10 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
   donee,
   relationship,
   relationshipTag,
+  giftDate,
+  assessmentYear,
+  declaredRole = 'donor',
+  claimExemption = false,
   undoParty,
   calculation,
   onEditParty,
@@ -41,32 +51,53 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
     : '—';
 
   if (stage >= 2) {
+    const { zoneText, zoneVerified, circleText, circleVerified } = resolveDonorZoneCircleDisplay(donor, isBn);
+    const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate);
+    const ratesText = calculation && calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
+    const exText = calculation?.exemptionApplied
+      ? (isBn ? 'নিশ্চিতকৃত (প্রযোজ্য)' : 'Confirmed (Applied)')
+      : claimExemption
+        ? (isBn ? 'দাবিকৃত (অনিশ্চিত)' : 'Pending confirmation')
+        : (isBn ? 'দাবি করা হয়নি' : 'Not claimed');
+
     return (
       <div className="space-y-3 pt-3 border-t border-[#dfe7f1] dark:border-slate-800" data-testid="gift-tax-payment-summary-rows">
         <dl className="m-0 space-y-2 text-sm">
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতা' : 'Donor'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donor?.name ?? '—'}</dd></div>
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার টিআইএন' : 'Donor TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donor ? maskTinForDisplay(donor.tin) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার অঞ্চল' : 'Donor Zone'}</dt><dd className={`m-0 text-right ${zoneVerified ? 'text-[#17243c] dark:text-white' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-zone">{zoneText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার সার্কেল' : 'Donor Circle'}</dt><dd className={`m-0 text-right ${circleVerified ? 'text-[#17243c] dark:text-white' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-circle">{circleText}</dd></div>
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতা' : 'Donee'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white">{donee?.name ?? '—'}</dd></div>
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতার টিআইএন' : 'Donee TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donee ? maskTinForDisplay(donee.tin) : '—'}</dd></div>
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</dt><dd className="m-0 font-semibold text-right text-[#63438e] dark:text-purple-300">{relText}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করবর্ষ (AY)' : 'Assessment Year'}</dt><dd className="m-0 font-mono font-semibold text-right text-[#17243c] dark:text-white">2026-2027</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অঞ্চল ও সার্কেল' : 'Zone & Circle'}</dt><dd className="m-0 text-right text-[#17243c] dark:text-white">{isBn ? 'অঞ্চল ০৪, ঢাকা · সার্কেল ৮০' : 'Zone 04, Dhaka · Circle 80'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অব্যাহতি সীমা' : 'Exempt Allowance'}</dt><dd className="m-0 font-mono text-right text-emerald-700 dark:text-emerald-400">৳ 20,000</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ঘোষিত ভূমিকা' : 'Declared Role'}</dt><dd className="m-0 text-right text-[#17243c] dark:text-white" data-testid="gift-rail-declared-role">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'নমুনা করবর্ষ (AY)' : 'Sample AY'}</dt><dd className="m-0 font-mono font-semibold text-right text-[#17243c] dark:text-white" data-testid="gift-rail-ay">{resolvedAy}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption'}</dt><dd className="m-0 text-right font-semibold text-[#6c3e9e] dark:text-purple-300">{exText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'সীমা / প্রকৃত অব্যাহতি' : 'Limit / Exempted'}</dt><dd className="m-0 font-mono text-right text-emerald-700 dark:text-emerald-400">৳ 20,000 / ৳ {formatGiftTaka(calculation?.actualExemptedAmount ?? 0)}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করযোগ্য / প্রযোজ্য হার' : 'Taxable / Rates'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">৳ {formatGiftTaka(calculation?.taxableAmount ?? 0)} ({ratesText})</dd></div>
         </dl>
 
-        {calculation && calculation.brackets.length > 0 && (
+        {calculation && calculation.giftAmount > 0 && (
           <details className="p-2.5 rounded-lg bg-[#f0f4f9] dark:bg-slate-800 text-xs space-y-1.5" data-testid="gift-rail-slabs-details">
             <summary className="font-semibold text-[#2c5ead] dark:text-blue-300 cursor-pointer select-none">
               {isBn ? 'কর স্লাব ও ব্র্যাকেট বিস্তারিত' : 'Tax Slab Breakdown Details'}
             </summary>
-            <div className="pt-2 space-y-1 font-mono divide-y divide-slate-200 dark:divide-slate-700">
-              {calculation.brackets.map((b) => (
-                <div key={b.id} className="pt-1 flex justify-between gap-2 text-slate-700 dark:text-slate-300">
-                  <span>{isBn ? b.labelBn : b.labelEn}</span>
-                  <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
-                </div>
-              ))}
-            </div>
+            {calculation.brackets.length > 0 ? (
+              <div className="pt-2 space-y-1 font-mono divide-y divide-slate-200 dark:divide-slate-700">
+                {calculation.brackets.map((b) => (
+                  <div key={b.id} className="pt-1 flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+                    <span>{isBn ? b.labelBn : b.labelEn}</span>
+                    <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="pt-1.5 m-0 text-slate-600 dark:text-slate-300">
+                {calculation.exemptionApplied
+                  ? (isBn ? 'নিশ্চিতকৃত অব্যাহতির কারণে প্রযোজ্য করযোগ্য স্লাব শূন্য (৳ ০)।' : 'Taxable slab is ৳ 0 due to confirmed close-family exemption.')
+                  : (isBn ? 'দানের পরিমাণ ২০,০০০ টাকার মৌলিক ছাড় সীমার মধ্যে (৳ ০)।' : 'Gift amount is within the ৳ 20,000 basic allowance (৳ 0 tax).')}
+              </p>
+            )}
           </details>
         )}
       </div>

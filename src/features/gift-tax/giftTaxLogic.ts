@@ -18,14 +18,18 @@ const BRACKET_SCHEDULE = [
   { id: 'b4', cap: Number.POSITIVE_INFINITY, ratePct: 20, labelEn: 'Remainder @ 20%', labelBn: 'অবশিষ্ট অংশ @ ২০%' },
 ] as const;
 
-export function parseGiftAmount(input: string): number | null {
+export function parseGiftAmountMinor(input: string): number | null {
   const cleaned = input.replace(/,/g, '').trim();
   if (!cleaned || !/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
-  const amount = Number(cleaned);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const minor = Math.round(amount * 100);
+  const [wholeStr, fracStr = ''] = cleaned.split('.');
+  const minor = Number(wholeStr) * 100 + Number(fracStr.padEnd(2, '0'));
   if (!Number.isSafeInteger(minor) || minor <= 0) return null;
-  return amount;
+  return minor;
+}
+
+export function parseGiftAmount(input: string): number | null {
+  const minor = parseGiftAmountMinor(input);
+  return minor === null ? null : minor / 100;
 }
 
 export function formatGiftTaka(value: number): string {
@@ -59,12 +63,17 @@ export function canUndoGiftPartyRemoval(
   return { ok: true };
 }
 
-export function calculateGiftTaxAmount(giftAmountInput: string): GiftTaxCalculation {
-  const giftAmount = parseGiftAmount(giftAmountInput) ?? 0;
-  const giftMinor = Math.round(giftAmount * 100);
+export function calculateGiftTaxAmount(
+  giftAmountInput: string,
+  options?: { exemptionApplied?: boolean }
+): GiftTaxCalculation {
+  const giftMinor = parseGiftAmountMinor(giftAmountInput) ?? 0;
+  const giftAmount = giftMinor / 100;
   const exemptMinor = GIFT_EXEMPT_ALLOWANCE * 100;
   const allowanceMinor = giftMinor > 0 ? Math.min(giftMinor, exemptMinor) : 0;
-  const taxableMinor = Math.max(0, giftMinor - exemptMinor);
+  const exemptionApplied = Boolean(options?.exemptionApplied && giftMinor > 0);
+  const actualExemptedMinor = exemptionApplied ? giftMinor : allowanceMinor;
+  const taxableMinor = exemptionApplied ? 0 : Math.max(0, giftMinor - exemptMinor);
   let remainingMinor = taxableMinor;
   const brackets: GiftTaxBracketLine[] = [];
   let totalMinor = 0;
@@ -82,7 +91,17 @@ export function calculateGiftTaxAmount(giftAmountInput: string): GiftTaxCalculat
     remainingMinor -= sliceMinor;
   }
 
-  return { giftAmount, allowance: allowanceMinor / 100, taxableAmount: taxableMinor / 100, calculatedTax: totalMinor / 100, brackets };
+  return {
+    giftAmount,
+    allowance: allowanceMinor / 100,
+    allowanceLimit: GIFT_EXEMPT_ALLOWANCE,
+    actualExemptedAmount: actualExemptedMinor / 100,
+    exemptionApplied,
+    taxableAmount: taxableMinor / 100,
+    appliedRates: brackets.map((b) => Math.round(b.rate * 100)),
+    calculatedTax: totalMinor / 100,
+    brackets,
+  };
 }
 
 export function getRelationshipLabel(rel: GiftRelationship, lang: Language): string {
@@ -132,7 +151,7 @@ export function validateGiftPartiesStep(
 }
 
 export function validateGiftValuationStep(
-  input: { giftAmountInput: string; description: string; giftDate: string; remarks?: string },
+  input: { giftAmountInput: string; description?: string; giftDate: string; remarks?: string },
   lang: Language = 'en',
   todayYmd?: string
 ): GiftFormErrors {
@@ -154,7 +173,7 @@ export function validateGiftValuationStep(
           ? (isBn ? 'দানের তারিখ নির্বাচন করুন।' : 'Select the date of gift.')
           : (isBn ? 'বৈধ দানের তারিখ দিন।' : 'Enter a valid date (DD/MM/YYYY).');
   }
-  if (input.description.length > GIFT_MAX_DESCRIPTION_CHARS) {
+  if ((input.description ?? '').length > GIFT_MAX_DESCRIPTION_CHARS) {
     errors.description = isBn ? 'দানের বিবরণ সর্বোচ্চ ৫০০ অক্ষরের মধ্যে হতে হবে।' : 'Gift description cannot exceed 500 characters.';
   }
   if ((input.remarks ?? '').length > GIFT_MAX_REMARKS_UNITS) {

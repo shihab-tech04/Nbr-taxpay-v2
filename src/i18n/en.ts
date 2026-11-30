@@ -88,8 +88,6 @@ export const enTranslation = {
   selectPaymentChannel: 'Select Payment Channel',
   selectPaymentChannelHelper: 'Choose one payment method to preview with this challan.',
   passengerName: 'Passenger Name',
-  giftDescriptionPlaceholder: 'Describe the asset, property, or reason for the gift...',
-  giftDescriptionHelper: 'Provide clear particulars of the gift for challan records.',
   searchHistoryLabel: 'Search Payments',
   searchHistoryPlaceholder: 'Search ref, challan...',
   searchHistoryHelper: 'Filter by transaction reference, challan number, or category.',

@@ -12,6 +12,8 @@ export interface GiftPartyRecord {
   tin: string;
   name: string;
   classification?: string;
+  zone?: string;
+  circle?: string;
   relationship?: BeneficiaryRelationship;
   relationshipTag?: string;
 }
@@ -19,10 +21,21 @@ export interface GiftPartyRecord {
 export interface GiftDetails {
   donorTin: string;
   donorName: string;
+  donorZone?: string;
+  donorCircle?: string;
   doneeTin: string;
   doneeName: string;
   relationship: BeneficiaryRelationship;
   relationshipTag: string;
+  declaredRole?: 'donor' | 'facilitator';
+  exemptionClaimed?: boolean;
+  exemptionEligible?: boolean;
+  exemptionConfirmed?: boolean;
+  fullSiblingConfirmed?: boolean;
+  exemptAllowanceLimit?: number;
+  actualExemptedAmount?: number;
+  taxableAmount?: number;
+  appliedRates?: readonly number[];
   giftValue: number;
   giftDate: YmdDateString;
   description: string;
@@ -45,6 +58,10 @@ export interface GiftDraftSnapshot {
   donee: GiftPartyRecord | null;
   relationship?: BeneficiaryRelationship | '';
   relationshipTag?: string;
+  declaredRole?: 'donor' | 'facilitator';
+  claimExemption?: boolean;
+  fullSiblingConfirmed?: boolean;
+  exemptionConfirmationKey?: string;
   giftAmountInput: string;
   giftDate: string;
   description: string;

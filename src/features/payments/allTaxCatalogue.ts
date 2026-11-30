@@ -58,8 +58,6 @@ function toCatalogueHead(v11: V11Head): AllTaxCatalogueHead {
     nameBn: v11.bn ?? v11.en,
     category,
     isWithholding: v11.journey === 'WITHHOLDING',
-    descriptionEn: v11.id === 125 ? 'Section 173 · Income tax paid with return' : undefined,
-    descriptionBn: v11.id === 125 ? 'ধারা ১৭৩ · রিটার্নের সাথে পরিশোধিত আয়কর' : undefined,
     blocked,
     blockedReasonEn: v11.id === 5
       ? 'Historical section 19AAAAA was omitted in 2022; not available for new payments.'

@@ -94,8 +94,8 @@ import { AllTaxSummaryRail } from './components/AllTaxSummaryRail';
 import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
 import { getMethodsForChannelMode } from '../../components/payments/paymentChannels';
 
-function renderPaymentsWithProviders(node: React.ReactElement): string {
-  void i18n.changeLanguage('en');
+function renderPaymentsWithProviders(node: React.ReactElement, lang: 'en' | 'bn' = 'en'): string {
+  void i18n.changeLanguage(lang);
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme('light')}>
@@ -731,9 +731,19 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.doesNotMatch(headsHtml, /suggested-amount-/);
   assert.doesNotMatch(headsHtml, /payment-amount-suggestion-info/);
   assert.doesNotMatch(headsHtml, /head-remarks-input-/);
+  assert.doesNotMatch(headsHtml, /Section 173|ধারা ১৭৩|Annual return submission/);
+  assert.match(headsHtml, /head-law-tooltip-125/);
   assert.match(headsHtml, /168 available payment heads/);
   assert.doesNotMatch(headsHtml, /Save as Draft/);
   assert.doesNotMatch(headsHtml, /frequent-tax-heads/);
+
+  const headsBnHtml = renderPaymentsWithProviders(
+    <AllTaxHeadsStep isAuthenticated={false} userTin="" selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]} selectedTaxpayerTin="882349102384" frequentHeads={[]} searchQuery="" expandedGroups={['tax_with_return']} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('125')!, amountInput: '12750' })]} remarks="" remarksStatus={{ valid: true, charCount: 0, byteCount: 0 }} rowErrors={{}} formBannerError="" totalAmount={12750} hasValidatedTotal onChangeSelectedTaxpayerTin={() => {}} onChangeSearchQuery={() => {}} onChangeRemarks={() => {}} onToggleGroup={() => {}} onToggleHead={() => {}} onSelectAllHeads={() => {}} onSelectAllMatchingHeads={() => {}} onClearTaxpayerHeads={() => {}} onActivateFrequentHead={() => {}} onAddAyForHead={() => {}} onRemoveRow={() => {}} onUpdateRowAy={() => {}} onToggleRowAyConfirmed={() => {}} onUpdateRowAmount={() => {}} onBackToTaxpayers={() => {}} onSaveDraft={() => {}} onProceedToPreview={() => {}} />,
+    'bn'
+  );
+  assert.match(headsBnHtml, /head-law-tooltip-125/);
+  assert.doesNotMatch(headsBnHtml, /Section 173|ধারা ১৭৩|Annual return submission/);
+  void i18n.changeLanguage('en');
 
   const user1OwnSuggestionHtml = renderPaymentsWithProviders(
     <AllTaxHeadsStep isAuthenticated userTin="882349102384" selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]} selectedTaxpayerTin="882349102384" frequentHeads={[]} searchQuery="" expandedGroups={['advance_tax']} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('121')!, amountInput: '4500' })]} remarks="" remarksStatus={{ valid: true, charCount: 0, byteCount: 0 }} rowErrors={{}} formBannerError="" totalAmount={4500} hasValidatedTotal onChangeSelectedTaxpayerTin={() => {}} onChangeSearchQuery={() => {}} onChangeRemarks={() => {}} onToggleGroup={() => {}} onToggleHead={() => {}} onSelectAllHeads={() => {}} onSelectAllMatchingHeads={() => {}} onClearTaxpayerHeads={() => {}} onActivateFrequentHead={() => {}} onAddAyForHead={() => {}} onRemoveRow={() => {}} onUpdateRowAy={() => {}} onToggleRowAyConfirmed={() => {}} onUpdateRowAmount={() => {}} onBackToTaxpayers={() => {}} onSaveDraft={() => {}} onProceedToPreview={() => {}} />
@@ -833,10 +843,12 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(receiptHtml, /14,500/);
   assert.throws(() => createExperimentalTransaction({ ...giftTx, giftDate: '2026-02-30' }), /Invalid giftDate/);
   const calc = calculateGiftTaxAmount('500000');
-  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" description="Land gift" remarks="" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeDescription={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />);
+  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" remarks="" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />);
   assert.match(valHtml, /Illustrative Progressive Gift Tax Estimate/);
-  const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" description="Land gift" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} errors={{}} calculation={calc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />);
+  assert.doesNotMatch(valHtml, /gift-description-input|Gift Description/);
+  const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} errors={{}} calculation={calc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />);
   assert.match(gpHtml, /Estimated Gift Tax total \(Illustrative, Not Official\)/);
+  assert.doesNotMatch(gpHtml, /Gift Description/);
   assert.match(renderPaymentsWithProviders(<PaymentSuccessCard title="Sample" subtitle="Illustrative" onViewReceipt={() => {}} onReturnDashboard={() => {}} />), /View Sample Receipt/);
   assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
 

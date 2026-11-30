@@ -4,7 +4,9 @@ import { findTransactionByIdempotencyKey } from '../../shared/domainIdempotency'
 import { clearGuestGiftRecovery, writeGuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import { readDurableScopedDomainData } from '../../shared/scopedDomainStorage';
 import type { PaymentTransaction } from '../../types/tax';
+import { giftTaxAssessmentYear } from './giftTaxDate';
 import type { GiftActualPayerInput } from './giftTaxPayerValidation';
+import type { GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import type { GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
 const GIFT_SUBMISSION_PREFIX = 'sohojkor_gift_submission_v1_';
@@ -22,6 +24,10 @@ export interface GiftSubmissionAttemptRecord {
   donee: GiftPartyRecord | null;
   relationship: GiftRelationship | '';
   relationshipTag: string;
+  declaredRole?: GiftDeclaredRole;
+  claimExemption?: boolean;
+  fullSiblingConfirmed?: boolean;
+  exemptionConfirmationKey?: string;
   giftAmountInput: string;
   giftDate: string;
   description: string;
@@ -86,6 +92,8 @@ export function writeGiftSubmissionRecord(
   const immutableFields = existing && existing.status !== 'acknowledged'
     ? {
         donor: existing.donor, donee: existing.donee, relationship: existing.relationship, relationshipTag: existing.relationshipTag,
+        declaredRole: existing.declaredRole, claimExemption: existing.claimExemption,
+        fullSiblingConfirmed: existing.fullSiblingConfirmed, exemptionConfirmationKey: existing.exemptionConfirmationKey,
         giftAmountInput: existing.giftAmountInput, giftDate: existing.giftDate, description: existing.description, remarks: existing.remarks,
         payer: existing.payer, assessmentYear: existing.assessmentYear, channelMode: existing.channelMode, paymentChannel: existing.paymentChannel,
       }
@@ -100,16 +108,23 @@ export function writeGiftSubmissionRecord(
 export function doesFormMatchGiftSubmissionRecord(
   form: {
     donor: GiftPartyRecord | null; donee: GiftPartyRecord | null; relationship: GiftRelationship | ''; relationshipTag: string;
+    declaredRole?: GiftDeclaredRole; claimExemption?: boolean; fullSiblingConfirmed?: boolean; exemptionConfirmationKey?: string;
     giftAmountInput: string; giftDate: string; description: string; remarks: string; payer: GiftActualPayerInput;
     channelMode: PaymentChannelMode | ''; paymentChannel: ActivePaymentChannel | ''; assessmentYear: string;
   },
   rec: GiftSubmissionAttemptRecord
 ): boolean {
+  const formAy = form.assessmentYear?.trim() || giftTaxAssessmentYear(form.giftDate);
+  const recAy = rec.assessmentYear?.trim() || giftTaxAssessmentYear(rec.giftDate);
   return Boolean(
     form.donor && rec.donor && form.donee && rec.donee &&
     form.donor.tin === rec.donor.tin && form.donor.name === rec.donor.name &&
     form.donee.tin === rec.donee.tin && form.donee.name === rec.donee.name &&
     form.relationship === rec.relationship && form.relationshipTag.trim() === rec.relationshipTag.trim() &&
+    (form.declaredRole ?? 'donor') === (rec.declaredRole ?? 'donor') &&
+    Boolean(form.claimExemption) === Boolean(rec.claimExemption) &&
+    Boolean(form.fullSiblingConfirmed) === Boolean(rec.fullSiblingConfirmed) &&
+    (form.exemptionConfirmationKey ?? '') === (rec.exemptionConfirmationKey ?? '') &&
     form.giftAmountInput.trim() === rec.giftAmountInput.trim() && form.giftDate === rec.giftDate &&
     form.description === rec.description && form.remarks === rec.remarks &&
     form.payer.payerName.trim() === rec.payer.payerName.trim() &&
@@ -118,7 +133,7 @@ export function doesFormMatchGiftSubmissionRecord(
     form.payer.payerReference === rec.payer.payerReference &&
     form.payer.payerTin.trim() === rec.payer.payerTin.trim() &&
     form.channelMode === rec.channelMode && form.paymentChannel === rec.paymentChannel &&
-    (form.assessmentYear?.trim() || '2026-2027') === (rec.assessmentYear?.trim() || '2026-2027')
+    formAy === recAy
   );
 }
 
@@ -165,12 +180,14 @@ export function verifyRecordedGiftTransaction(tx: PaymentTransaction, activeScop
 export function syncGuestGiftDraftSnapshot(p: {
   activeScope: string; isAuthenticated: boolean; stage: 1 | 2 | 3; step: GiftFlowStep;
   donor: GiftPartyRecord | null; donee: GiftPartyRecord | null; donorTinInput: string; doneeTinInput: string;
-  relationship: GiftRelationship | ''; relationshipTag: string; giftAmountInput: string; giftDate: string;
+  relationship: GiftRelationship | ''; relationshipTag: string; declaredRole?: GiftDeclaredRole;
+  claimExemption?: boolean; fullSiblingConfirmed?: boolean; exemptionConfirmationKey?: string;
+  giftAmountInput: string; giftDate: string;
   description: string; remarks: string; payer: GiftActualPayerInput; channelMode: PaymentChannelMode | '';
   paymentChannel: ActivePaymentChannel | ''; assessmentYear: string;
 }): void {
   if (p.isAuthenticated || p.activeScope !== 'walkin') return;
-  const hasProgress = Boolean(p.donor || p.donee || p.donorTinInput || p.doneeTinInput || p.relationship || p.giftAmountInput || p.description || p.giftDate || p.remarks || p.payer.payerName || p.payer.payerMobile || p.payer.payerEmail || p.payer.payerReference || p.payer.payerTin);
+  const hasProgress = Boolean(p.donor || p.donee || p.donorTinInput || p.doneeTinInput || p.relationship || p.giftAmountInput || p.description || p.giftDate || p.remarks || p.claimExemption || p.payer.payerName || p.payer.payerMobile || p.payer.payerEmail || p.payer.payerReference || p.payer.payerTin);
   if (p.step === 'success' || !hasProgress) { clearGuestGiftRecovery(); return; }
-  writeGuestGiftRecovery(p.activeScope, { stage: p.stage, step: p.step, donor: p.donor, donee: p.donee, donorTinInput: p.donorTinInput, doneeTinInput: p.doneeTinInput, relationship: p.relationship, relationshipTag: p.relationshipTag, giftAmountInput: p.giftAmountInput, giftDate: p.giftDate, description: p.description, remarks: p.remarks, ...p.payer, assessmentYear: p.assessmentYear, ayConfirmed: true, channelMode: p.channelMode, paymentChannel: p.paymentChannel });
+  writeGuestGiftRecovery(p.activeScope, { stage: p.stage, step: p.step, donor: p.donor, donee: p.donee, donorTinInput: p.donorTinInput, doneeTinInput: p.doneeTinInput, relationship: p.relationship, relationshipTag: p.relationshipTag, declaredRole: p.declaredRole ?? 'donor', claimExemption: Boolean(p.claimExemption), fullSiblingConfirmed: Boolean(p.fullSiblingConfirmed), exemptionConfirmationKey: p.exemptionConfirmationKey ?? '', giftAmountInput: p.giftAmountInput, giftDate: p.giftDate, description: p.description, remarks: p.remarks, ...p.payer, assessmentYear: p.assessmentYear, ayConfirmed: true, channelMode: p.channelMode, paymentChannel: p.paymentChannel });
 }

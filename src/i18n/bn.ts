@@ -88,8 +88,6 @@ export const bnTranslation = {
   selectPaymentChannel: 'পেমেন্ট মাধ্যম নির্বাচন করুন',
   selectPaymentChannelHelper: 'এই চালানের প্রিভিউয়ের জন্য একটি পেমেন্ট মাধ্যম নির্বাচন করুন।',
   passengerName: 'যাত্রীর নাম',
-  giftDescriptionPlaceholder: 'দানের সম্পত্তি বা কারণ বিস্তারিত লিখুন...',
-  giftDescriptionHelper: 'চালানের রেকর্ডের জন্য দানের স্পষ্ট বিবরণ দিন।',
   searchHistoryLabel: 'পেমেন্ট অনুসন্ধান',
   searchHistoryPlaceholder: 'রেফারেন্স বা চালান নম্বর লিখুন...',
   searchHistoryHelper: 'লেনদেন রেফারেন্স, চালান নম্বর বা ধরন দিয়ে খুঁজুন।',

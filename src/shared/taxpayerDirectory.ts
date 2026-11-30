@@ -77,6 +77,8 @@ export function lookupTaxpayerDirectoryRecord(
       tin: cleanTin,
       name: ben.name.trim() || acct?.profile.name || sample?.name || relTag,
       classification: 'Saved Beneficiary',
+      ...(acct?.profile.zone ? { zone: acct.profile.zone } : {}),
+      ...(acct?.profile.circle ? { circle: acct.profile.circle } : {}),
       relationship: ben.relationship,
       relationshipTag: relTag,
     };
@@ -87,6 +89,8 @@ export function lookupTaxpayerDirectoryRecord(
       tin: acct.tin,
       name: acct.profile.name,
       classification: acct.profile.taxpayerType,
+      ...(acct.profile.zone ? { zone: acct.profile.zone } : {}),
+      ...(acct.profile.circle ? { circle: acct.profile.circle } : {}),
     };
   }
 

@@ -9,6 +9,7 @@ import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '
 import { sumAmountsInMinorUnits } from '../amountInWords';
 import { resolveSuggestionUserId } from '../paymentAmountSuggestions';
 import { AllTaxHeadRowEditor } from './AllTaxHeadRowEditor';
+import { TaxHeadLawTooltip } from './TaxHeadLawTooltip';
 
 interface AllTaxHeadGroupAccordionProps {
   group: AllTaxCategorySpec;
@@ -86,18 +87,23 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0 flex-1">
-                    <AppCheckbox
-                      size="medium"
-                      data-testid={`head-checkbox-${head.id}`}
-                      checked={checked}
-                      disabled={isBlocked}
-                      onChange={(_, c) => onToggleHead(head, c)}
-                      label={
-                        <span className="text-base font-semibold text-[#17243c] dark:text-white">
-                          <span className="font-mono text-[#2c5ead] dark:text-blue-300">[{head.code}]</span> {isBn ? head.nameBn : head.nameEn}
-                        </span>
-                      }
-                    />
+                    <div className="flex items-start gap-1.5">
+                      <AppCheckbox
+                        size="medium"
+                        data-testid={`head-checkbox-${head.id}`}
+                        checked={checked}
+                        disabled={isBlocked}
+                        onChange={(_, c) => onToggleHead(head, c)}
+                        label={
+                          <span className="text-base font-semibold text-[#17243c] dark:text-white">
+                            <span className="font-mono text-[#2c5ead] dark:text-blue-300">[{head.code}]</span> {isBn ? head.nameBn : head.nameEn}
+                          </span>
+                        }
+                      />
+                      <span className="pt-1 shrink-0">
+                        <TaxHeadLawTooltip head={head} isBn={isBn} />
+                      </span>
+                    </div>
                     {secondaryLabel && secondaryLabel !== (isBn ? head.nameBn : head.nameEn) && (
                       <p className="text-sm text-slate-600 dark:text-slate-400 pl-8 m-0">{secondaryLabel}</p>
                     )}

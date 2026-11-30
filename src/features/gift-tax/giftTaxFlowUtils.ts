@@ -3,35 +3,26 @@ import { resolveSubmittedTxStatus } from '../../components/payments/transactionD
 import { isValidYmd } from '../../design-system/forms';
 import { getActiveWalkInSessionId } from '../../shared/accountSession';
 import { clearGuestGiftRecovery, readGuestGiftRecovery } from '../../shared/guestSessionRecovery';
+import { lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
 import type { PaymentTransaction } from '../../types/tax';
+import { giftTaxAssessmentYear, resolveGiftAssessmentYear } from './giftTaxDate';
+import { GIFT_EXEMPT_ALLOWANCE } from './giftTaxLogic';
 import {
   GIFT_MAX_PAYER_EMAIL, GIFT_MAX_PAYER_REF, GIFT_PAYER_EMAIL_REGEX,
   GIFT_PAYER_MOBILE_REGEX, GIFT_PAYER_TIN_REGEX, type GiftActualPayerInput,
 } from './giftTaxPayerValidation';
 import { resolveGiftSubmissionRecovery, validateGuestGiftRecovery } from './giftTaxRecoveryValidation';
+import type { GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import { clearAcknowledgedGiftSubmission, createGiftIdempotencyKey } from './giftTaxSubmissionStorage';
 import type { GiftDetails, GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
-export const CURRENT_GIFT_ASSESSMENT_YEAR = '2026-2027';
-
 export function buildGiftTransactionPayload(params: {
-  donor: GiftPartyRecord;
-  donee: GiftPartyRecord;
-  relationship: GiftRelationship;
-  relationshipTag: string;
-  giftValue: number;
-  giftDate: string;
-  description: string;
-  remarks?: string;
-  calculatedTax: number;
-  payer: GiftActualPayerInput;
-  assessmentYear?: string;
-  channelMode: PaymentChannelMode;
-  channel: ActivePaymentChannel;
-  isAuthenticated: boolean;
-  activeScope: string;
-  walkInSessionId?: string;
-  idempotencyKey?: string;
+  donor: GiftPartyRecord; donee: GiftPartyRecord; relationship: GiftRelationship; relationshipTag: string;
+  giftValue: number; giftDate: string; description: string; remarks?: string; calculatedTax: number;
+  declaredRole?: GiftDeclaredRole; exemptionClaimed?: boolean; exemptionEligible?: boolean; exemptionConfirmed?: boolean;
+  fullSiblingConfirmed?: boolean; actualExemptedAmount?: number; taxableAmount?: number; appliedRates?: readonly number[];
+  payer: GiftActualPayerInput; assessmentYear?: string; channelMode: PaymentChannelMode; channel: ActivePaymentChannel;
+  isAuthenticated: boolean; activeScope: string; walkInSessionId?: string; idempotencyKey?: string;
 }): Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'> {
   if (!isValidYmd(params.giftDate)) {
     throw new Error(`Invalid giftDate "${params.giftDate}"; expected YYYY-MM-DD.`);
@@ -55,30 +46,30 @@ export function buildGiftTransactionPayload(params: {
   }
 
   const preservedRemarks = params.remarks !== undefined && params.remarks.length > 0 ? params.remarks : undefined;
-  const cleanTag = params.relationship === 'Others'
-    ? (params.relationshipTag.trim() || 'Others')
-    : params.relationship;
-  const ay = params.assessmentYear?.trim() || CURRENT_GIFT_ASSESSMENT_YEAR;
+  const cleanTag = params.relationship === 'Others' ? (params.relationshipTag.trim() || 'Others') : params.relationship;
+  const ay = resolveGiftAssessmentYear(params.assessmentYear, params.giftDate);
+  const donorZone = params.donor.zone?.trim() || undefined;
+  const donorCircle = params.donor.circle?.trim() || undefined;
 
   const giftDetails: GiftDetails = {
-    donorTin: params.donor.tin,
-    donorName: params.donor.name,
-    doneeTin: params.donee.tin,
-    doneeName: params.donee.name,
-    relationship: params.relationship,
-    relationshipTag: cleanTag,
-    giftValue: params.giftValue,
-    giftDate: params.giftDate,
-    description: params.description,
-    remarks: preservedRemarks,
-    estimatedTax: params.calculatedTax,
-    creditAttributionRole: 'donor',
-    throughName: params.donee.name,
-    throughTin: params.donee.tin,
-    onBehalfOfName: params.donor.name,
-    onBehalfOfTin: params.donor.tin,
-    actualPayerName: cleanPayerName,
-    actualPayerMobile: cleanPayerMobile,
+    donorTin: params.donor.tin, donorName: params.donor.name,
+    ...(donorZone ? { donorZone } : {}), ...(donorCircle ? { donorCircle } : {}),
+    doneeTin: params.donee.tin, doneeName: params.donee.name,
+    relationship: params.relationship, relationshipTag: cleanTag,
+    declaredRole: params.declaredRole ?? 'donor',
+    exemptionClaimed: Boolean(params.exemptionClaimed),
+    exemptionEligible: params.exemptionEligible,
+    exemptionConfirmed: Boolean(params.exemptionConfirmed),
+    fullSiblingConfirmed: Boolean(params.fullSiblingConfirmed),
+    exemptAllowanceLimit: GIFT_EXEMPT_ALLOWANCE,
+    actualExemptedAmount: params.actualExemptedAmount ?? Math.min(params.giftValue, GIFT_EXEMPT_ALLOWANCE),
+    taxableAmount: params.taxableAmount ?? Math.max(0, params.giftValue - GIFT_EXEMPT_ALLOWANCE),
+    ...(params.appliedRates ? { appliedRates: params.appliedRates } : {}),
+    giftValue: params.giftValue, giftDate: params.giftDate, description: params.description, remarks: preservedRemarks,
+    estimatedTax: params.calculatedTax, creditAttributionRole: 'donor',
+    throughName: params.donee.name, throughTin: params.donee.tin,
+    onBehalfOfName: params.donor.name, onBehalfOfTin: params.donor.tin,
+    actualPayerName: cleanPayerName, actualPayerMobile: cleanPayerMobile,
     ...(cleanPayerEmail ? { actualPayerEmail: cleanPayerEmail } : {}),
     ...(cleanPayerRef.length > 0 ? { actualPayerReference: cleanPayerRef } : {}),
     ...(cleanPayerTin ? { actualPayerTin: cleanPayerTin } : {}),
@@ -117,9 +108,11 @@ export function resolveGiftTaxRouteSeed(params: {
 }) {
   const emptySeed = (rejected: boolean) => ({
     rejected, donor: null, donee: null, donorTinInput: '', doneeTinInput: '',
-    relationship: '' as const, relationshipTag: '', giftAmountInput: '', giftDate: '',
+    relationship: '' as const, relationshipTag: '', declaredRole: 'donor' as GiftDeclaredRole,
+    claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+    giftAmountInput: '', giftDate: '',
     description: '', remarks: '', payer: null as GiftActualPayerInput | null,
-    assessmentYear: CURRENT_GIFT_ASSESSMENT_YEAR, stage: 1 as const, step: 'stages' as GiftFlowStep,
+    assessmentYear: giftTaxAssessmentYear(), stage: 1 as const, step: 'stages' as GiftFlowStep,
     channelMode: '' as const, paymentChannel: '' as const, idempotencyKey: createGiftIdempotencyKey(),
     completedTx: null as PaymentTransaction | null, hasUnresolvedSubmission: false,
     unresolvedRecord: null as ReturnType<typeof resolveGiftSubmissionRecovery> extends { kind: 'retry_channel'; record: infer R } ? R | null : never,
@@ -138,16 +131,16 @@ export function resolveGiftTaxRouteSeed(params: {
       const r = subRecovery.record;
       return {
         rejected: false, donor: r.donor, donee: r.donee, donorTinInput: '', doneeTinInput: '',
-        relationship: r.relationship, relationshipTag: r.relationshipTag, giftAmountInput: r.giftAmountInput,
-        giftDate: r.giftDate, description: r.description, remarks: r.remarks, payer: r.payer,
-        assessmentYear: r.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
-        stage: 3 as const,
-        step: (subRecovery.kind === 'completed' ? 'success' : 'channel') as GiftFlowStep,
+        relationship: r.relationship, relationshipTag: r.relationshipTag,
+        declaredRole: r.declaredRole ?? 'donor', claimExemption: Boolean(r.claimExemption),
+        fullSiblingConfirmed: Boolean(r.fullSiblingConfirmed), exemptionConfirmationKey: r.exemptionConfirmationKey ?? '',
+        giftAmountInput: r.giftAmountInput, giftDate: r.giftDate, description: r.description, remarks: r.remarks, payer: r.payer,
+        assessmentYear: resolveGiftAssessmentYear(r.assessmentYear, r.giftDate),
+        stage: 3 as const, step: (subRecovery.kind === 'completed' ? 'success' : 'channel') as GiftFlowStep,
         channelMode: r.channelMode, paymentChannel: r.paymentChannel, idempotencyKey: r.idempotencyKey,
         completedTx: subRecovery.kind === 'completed' ? subRecovery.tx : null,
         hasUnresolvedSubmission: subRecovery.kind === 'retry_channel',
-        unresolvedRecord: subRecovery.kind === 'retry_channel' ? r : null,
-        walkInSessionId: r.walkInSessionId,
+        unresolvedRecord: subRecovery.kind === 'retry_channel' ? r : null, walkInSessionId: r.walkInSessionId,
       };
     }
     const guestRecovered = !isAuthenticated && activeScope === 'walkin' ? readGuestGiftRecovery(activeScope) : null;
@@ -157,15 +150,16 @@ export function resolveGiftTaxRouteSeed(params: {
         rejected: false, donor: guestRecovered.donor, donee: guestRecovered.donee,
         donorTinInput: guestRecovered.donorTinInput, doneeTinInput: guestRecovered.doneeTinInput,
         relationship: (guestRecovered.relationship || '') as GiftRelationship | '', relationshipTag: guestRecovered.relationshipTag,
+        declaredRole: guestRecovered.declaredRole ?? 'donor', claimExemption: Boolean(guestRecovered.claimExemption),
+        fullSiblingConfirmed: Boolean(guestRecovered.fullSiblingConfirmed), exemptionConfirmationKey: guestRecovered.exemptionConfirmationKey ?? '',
         giftAmountInput: guestRecovered.giftAmountInput, giftDate: guestRecovered.giftDate,
         description: guestRecovered.description, remarks: guestRecovered.remarks,
         payer: { payerName: guestRecovered.payerName ?? '', payerMobile: guestRecovered.payerMobile ?? '', payerEmail: guestRecovered.payerEmail ?? '', payerReference: guestRecovered.payerReference ?? '', payerTin: guestRecovered.payerTin ?? '' },
-        assessmentYear: guestRecovered.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
+        assessmentYear: giftTaxAssessmentYear(guestRecovered.giftDate),
         stage: guestRecovered.stage, step: guestRecovered.step as GiftFlowStep,
         channelMode: (guestRecovered.channelMode || '') as '' | PaymentChannelMode,
         paymentChannel: (guestRecovered.paymentChannel || '') as '' | ActivePaymentChannel,
-        idempotencyKey: createGiftIdempotencyKey(),
-        completedTx: null, hasUnresolvedSubmission: false, unresolvedRecord: null, walkInSessionId: guestRecovered.walkInSessionId,
+        idempotencyKey: createGiftIdempotencyKey(), completedTx: null, hasUnresolvedSubmission: false, unresolvedRecord: null, walkInSessionId: guestRecovered.walkInSessionId,
       };
     }
     return emptySeed(false);
@@ -176,14 +170,20 @@ export function resolveGiftTaxRouteSeed(params: {
   const gd = tx.giftDetails;
   const rel = (gd?.relationship ?? '') as GiftRelationship | '';
   const relTag = gd?.relationshipTag ?? (rel && rel !== 'Others' ? rel : '');
+  const donorTin = gd?.donorTin ?? tx.taxpayerTin;
+  const donorVerified = lookupTaxpayerDirectoryRecord(donorTin);
+  const donorZone = gd?.donorZone ?? donorVerified?.zone;
+  const donorCircle = gd?.donorCircle ?? donorVerified?.circle;
+  const seededDate = gd?.giftDate ?? tx.giftDate ?? '';
   return {
     rejected: false,
-    donor: { tin: gd?.donorTin ?? tx.taxpayerTin, name: gd?.donorName ?? tx.taxpayerName },
+    donor: { tin: donorTin, name: gd?.donorName ?? tx.taxpayerName, ...(donorZone ? { zone: donorZone } : {}), ...(donorCircle ? { circle: donorCircle } : {}) },
     donee: tx.beneficiaryTin ? { tin: gd?.doneeTin ?? tx.beneficiaryTin, name: gd?.doneeName ?? (tx.beneficiaryName || 'Donee'), ...(rel ? { relationship: rel, relationshipTag: relTag } : {}) } : null,
     donorTinInput: '', doneeTinInput: '', relationship: rel, relationshipTag: relTag,
-    giftAmountInput: gd ? String(gd.giftValue) : '', giftDate: gd?.giftDate ?? tx.giftDate ?? '',
+    declaredRole: gd?.declaredRole ?? 'donor', claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+    giftAmountInput: gd ? String(gd.giftValue) : '', giftDate: seededDate,
     description: gd?.description ?? '', remarks: gd?.remarks ?? tx.remarks ?? '', payer: null,
-    assessmentYear: tx.items[0]?.assessmentYear || CURRENT_GIFT_ASSESSMENT_YEAR,
+    assessmentYear: giftTaxAssessmentYear(seededDate),
     stage: 1 as const, step: 'stages' as GiftFlowStep, channelMode: '' as const, paymentChannel: '' as const,
     idempotencyKey: createGiftIdempotencyKey(), completedTx: null, hasUnresolvedSubmission: false, unresolvedRecord: null, walkInSessionId: undefined,
   };
