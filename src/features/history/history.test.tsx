@@ -676,24 +676,41 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   const { LedgerSourceToggle } = await import('./LedgerSourceToggle');
 
   // Strict non-inferential Tax type resolution
-  assert.equal(taxTypeFromRecordedCategory('travel_tax', 'en'), 'Travel tax');
-  assert.equal(taxTypeFromRecordedCategory('gift_tax', 'en'), 'Gift tax');
-  assert.equal(taxTypeFromRecordedCategory('tax_with_return', 'en'), 'Tax with return');
+  assert.equal(taxTypeFromRecordedCategory('travel_tax', 'en'), 'Travel Tax');
+  assert.equal(taxTypeFromRecordedCategory('gift_tax', 'en'), 'Gift Tax');
+  assert.equal(taxTypeFromRecordedCategory('tax_with_return', 'en'), 'Income Tax');
   assert.equal(taxTypeFromRecordedCategory('other_tax', 'en'), undefined);
   assert.equal(taxTypeFromExplicitServiceLabel('all-taxes', 'en'), undefined);
   assert.equal(taxTypeFromExplicitServiceLabel('Travel Tax', 'bn'), 'ভ্রমণ কর');
+  for (const category of ['TAX_WITH_RETURN', 'ADVANCE_TAX', 'ASSESSED_DEMAND', 'PENALTY', 'SOURCE_TAX_DEPOSIT', 'APPELLATE_TRIBUNAL']) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), 'Income Tax');
+    assert.equal(taxTypeFromRecordedCategory(category, 'bn'), 'আয়কর');
+  }
+  for (const category of ['OTHER_TAX_PAYMENT', 'UNALLOCATED', 'Section 64', '__proto__', 'PENALTY_UNKNOWN', null]) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), undefined);
+  }
+  assert.equal(taxTypeFromExplicitServiceLabel('  Income Tax  ', 'bn'), 'আয়কর');
+  assert.equal(taxTypeFromExplicitServiceLabel('দানকর', 'en'), 'Gift Tax');
+  for (const label of ['Source tax deposit', 'Section 102', 'Tax with Return + Gift Tax', 'Bank', 'Penalty', 'Other tax', undefined]) {
+    assert.equal(taxTypeFromExplicitServiceLabel(label, 'en'), undefined);
+  }
 
   const mixedItems = [
     { headCode: '1141101', headNameEn: 'Salary Tax', headNameBn: 'বেতন', category: 'tax_with_return', assessmentYear: '2026-2027', amount: 5000 },
     { headCode: '1142101', headNameEn: 'Gift Tax', headNameBn: 'দান কর', category: 'gift_tax', assessmentYear: '2026-2027', amount: 2000 },
   ];
   assert.equal(resolveTransactionRecordedTaxType(mixedItems, 'tax_with_return', 'en'), undefined);
-  assert.equal(resolveTransactionRecordedTaxType([mixedItems[0]], 'tax_with_return', 'en'), 'Tax with return');
+  assert.equal(resolveTransactionRecordedTaxType([mixedItems[0]], 'tax_with_return', 'en'), 'Income Tax');
   assert.equal(resolveTransactionRecordedTaxType([{}], 'other_tax', 'en'), undefined);
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, { category: 'source_tax' }], 'other_tax', 'en'), 'Income Tax');
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, {}], 'advance_tax', 'en'), undefined);
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, { category: 'unallocated' }], 'advance_tax', 'en'), undefined);
 
   // Simulation dataset & 10-filter matrix
   const simEvents = buildUser1SimulationLedgerEvents('en');
   assert.equal(simEvents.length, 24);
+  assert.equal(simEvents.every(e => e.taxType === (e.effectMinor !== null ? 'Income Tax' : undefined)), true);
+  assert.equal(buildUser1SimulationLedgerEvents('bn').every(e => e.taxType === (e.effectMinor !== null ? 'আয়কর' : undefined)), true);
   assert.equal(simEvents.every((e) => e.simulationOnly === true && (e.effectMinor === null || e.status === 'SCENARIO_POSTED')), true);
   assert.equal(simEvents.filter((e) => e.effectMinor !== null).every((e) => isFinancialLedgerRowEligible(e, true, false)), true);
   assert.equal(simEvents.some((e) => isFinancialLedgerRowEligible(e, false, true)), false);
@@ -703,7 +720,7 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'corrections', sourceFilter: 'all', search: '' }).length >= 1, true);
   assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'refunds', sourceFilter: 'all', search: '' }).length, 1);
   assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'reversals', sourceFilter: 'all', search: '' }).length >= 1, true);
-  assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', taxTypeFilter: 'Tax with return' }).length >= 3, true);
+  assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', taxTypeFilter: 'Income Tax' }).length >= 3, true);
   assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', sourceFilter: 'all', search: '' }).every((e) => e.assessmentYear === '2025-2026'), true);
   assert.equal(matchesFinancialFilter(simEvents[0], 'liabilities'), true);
 
