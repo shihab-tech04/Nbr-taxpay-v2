@@ -775,12 +775,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     const recvPopupText = await noticeDialog.innerText();
     assert.match(recvPopupText, /Payment Received from Karim Chowdhury/);
+    assert.match(recvPopupText, /Facilitated by/i);
+    assert.match(recvPopupText, /Assessment Year/i);
     assert.match(recvPopupText, /SOHO-2026-66201/);
     assert.match(recvPopupText, /8,500/);
     assert.match(recvPopupText, /64/);
-    assert.match(recvPopupText, /AY 2026-2027/);
+    assert.match(recvPopupText, /2026-2027/);
+    assert.equal(await noticeDialog.getByRole('button', { name: /Apply for Correction/i }).count(), 0);
+    await noticeDialog.getByTestId('received-notice-report').waitFor({ state: 'visible' });
     assert.equal(/Tasnim|Farhana|18,500/.test(recvPopupText), false);
-    await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
+    await noticeDialog.getByTestId('received-notice-close').click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
@@ -1398,11 +1402,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await reportUnsolicitedBtn.click();
     const unsolicitedDialog = page.locator('#unsolicited-report-dialog');
     await unsolicitedDialog.waitFor({ state: 'visible' });
+    await unsolicitedDialog.getByTestId('received-payment-notice-details').waitFor({ state: 'visible' });
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByText(/Please select a reason/i).waitFor({ state: 'visible' });
     await unsolicitedDialog.getByLabel(/Reason for Report/i).click();
     await page.getByRole('option', { name: /Unauthorized use of my TIN/i }).click();
-    await unsolicitedDialog.getByLabel(/Report Details/i).fill('Unauthorized advance tax deposit submitted under my TIN.');
+    await unsolicitedDialog.getByLabel(/Additional details \(optional\)/i).fill('Unauthorized advance tax deposit submitted under my TIN.');
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByTestId('unsolicited-report-status-card').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
@@ -1412,6 +1417,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstReceivedReceiptBtn, 'History Received first row Receipt button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
+    // R11: Event-Based Tax Ledger tab, category filter, sticky columns, and lifecycle modal
+    await page.getByTestId('history-tab-ledger').click();
+    await page.getByTestId('event-ledger-section').waitFor({ state: 'visible' });
+    await page.getByTestId('event-ledger-table').waitFor({ state: 'visible' });
+    await page.getByTestId('ledger-cat-payment').click();
+    await page.locator('[data-testid="event-ledger-table"] tbody tr').first().getByRole('button', { name: /Details/i }).click();
+    await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'hidden', timeout: 3000 });
     await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
     await page.getByText(/Unsolicited Payment Reported/i).first().waitFor({ state: 'visible' });
     await page.getByTestId('notifications-list').getByRole('button', { name: /View Details/i }).first().click();
@@ -1594,11 +1608,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     const user2RecvText = await noticeDialog.innerText();
     assert.match(user2RecvText, /Payment Received from Karim Chowdhury/);
+    assert.match(user2RecvText, /Facilitated by/i);
     assert.match(user2RecvText, /SOHO-2026-66201/);
     assert.match(user2RecvText, /6,000/);
     assert.match(user2RecvText, /64/);
     assert.equal(/Rafiqul|Farhana|8,500/.test(user2RecvText), false);
-    await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
+    await noticeDialog.getByTestId('received-notice-close').click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
     // User2 isolation across Notifications and Unified Activity (no EXT-2026-11042 or User1 data)

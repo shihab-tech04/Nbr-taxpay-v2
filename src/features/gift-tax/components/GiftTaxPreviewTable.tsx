@@ -5,6 +5,7 @@ import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
 import {
   getGiftDeclaredRoleLabel,
+  getGiftExemptionStatusDisplay,
   resolveDonorZoneCircleDisplay,
   type GiftDeclaredRole,
 } from '../giftTaxRelationshipEligibility';
@@ -41,13 +42,9 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
       ? `${getRelationshipLabel(relationship, lang)} · ${relationshipTag.trim()}`
       : getRelationshipLabel(relationship, lang);
   const { zoneText, zoneVerified, circleText, circleVerified } = resolveDonorZoneCircleDisplay(donor, isBn);
-  const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate);
+  const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate) ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable');
   const ratesText = calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
-  const exemptionStatusText = calculation.exemptionApplied
-    ? (isBn ? 'দাবিকৃত ও নিশ্চিতকৃত (সম্পূর্ণ অব্যাহতি)' : 'Claimed & Confirmed (Exemption Applied)')
-    : claimExemption
-      ? (isBn ? 'দাবিকৃত (নিশ্চিতকরণ অসম্পূর্ণ)' : 'Claimed (Not Confirmed)')
-      : (isBn ? 'দাবি করা হয়নি (সাধারণ সীমা প্রযোজ্য)' : 'Not Claimed (Basic Allowance Only)');
+  const exemptionStatusText = getGiftExemptionStatusDisplay(claimExemption, calculation.exemptionApplied, isBn);
 
   return (
     <div className="overflow-x-auto">

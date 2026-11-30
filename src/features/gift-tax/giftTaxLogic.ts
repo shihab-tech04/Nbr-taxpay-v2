@@ -7,7 +7,7 @@ import type {
 import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
 export const GIFT_EXEMPT_ALLOWANCE = 20000;
-export const GIFT_MAX_DESCRIPTION_CHARS = 500;
+const GIFT_MAX_DESCRIPTION_CHARS = 500;
 export const GIFT_MAX_REMARKS_UNITS = 4000;
 export const GIFT_SUGGESTED_TINS: readonly string[] = DIRECTORY_SUGGESTED_TINS;
 
@@ -18,18 +18,20 @@ const BRACKET_SCHEDULE = [
   { id: 'b4', cap: Number.POSITIVE_INFINITY, ratePct: 20, labelEn: 'Remainder @ 20%', labelBn: 'অবশিষ্ট অংশ @ ২০%' },
 ] as const;
 
-export function parseGiftAmountMinor(input: string): number | null {
+const MAX_SAFE_MINOR_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+export function parseGiftAmountMinor(input: string): bigint | null {
   const cleaned = input.replace(/,/g, '').trim();
   if (!cleaned || !/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
   const [wholeStr, fracStr = ''] = cleaned.split('.');
-  const minor = Number(wholeStr) * 100 + Number(fracStr.padEnd(2, '0'));
-  if (!Number.isSafeInteger(minor) || minor <= 0) return null;
+  const minor = BigInt(wholeStr) * 100n + BigInt(fracStr.padEnd(2, '0'));
+  if (minor <= 0n || minor > MAX_SAFE_MINOR_BIGINT) return null;
   return minor;
 }
 
 export function parseGiftAmount(input: string): number | null {
   const minor = parseGiftAmountMinor(input);
-  return minor === null ? null : minor / 100;
+  return minor === null ? null : Number(minor) / 100;
 }
 
 export function formatGiftTaka(value: number): string {
@@ -67,25 +69,25 @@ export function calculateGiftTaxAmount(
   giftAmountInput: string,
   options?: { exemptionApplied?: boolean }
 ): GiftTaxCalculation {
-  const giftMinor = parseGiftAmountMinor(giftAmountInput) ?? 0;
-  const giftAmount = giftMinor / 100;
-  const exemptMinor = GIFT_EXEMPT_ALLOWANCE * 100;
-  const allowanceMinor = giftMinor > 0 ? Math.min(giftMinor, exemptMinor) : 0;
-  const exemptionApplied = Boolean(options?.exemptionApplied && giftMinor > 0);
+  const giftMinor = parseGiftAmountMinor(giftAmountInput) ?? 0n;
+  const giftAmount = Number(giftMinor) / 100;
+  const exemptMinor = BigInt(GIFT_EXEMPT_ALLOWANCE) * 100n;
+  const allowanceMinor = giftMinor > 0n ? (giftMinor < exemptMinor ? giftMinor : exemptMinor) : 0n;
+  const exemptionApplied = Boolean(options?.exemptionApplied && giftMinor > 0n);
   const actualExemptedMinor = exemptionApplied ? giftMinor : allowanceMinor;
-  const taxableMinor = exemptionApplied ? 0 : Math.max(0, giftMinor - exemptMinor);
+  const taxableMinor = exemptionApplied ? 0n : giftMinor > exemptMinor ? giftMinor - exemptMinor : 0n;
   let remainingMinor = taxableMinor;
   const brackets: GiftTaxBracketLine[] = [];
-  let totalMinor = 0;
+  let totalMinor = 0n;
 
   for (const tier of BRACKET_SCHEDULE) {
-    if (remainingMinor <= 0) break;
-    const capMinor = Number.isFinite(tier.cap) ? tier.cap * 100 : Number.POSITIVE_INFINITY;
-    const sliceMinor = Number.isFinite(capMinor) ? Math.min(remainingMinor, capMinor) : remainingMinor;
-    const taxMinor = Math.round((sliceMinor * tier.ratePct) / 100);
+    if (remainingMinor <= 0n) break;
+    const capMinor = Number.isFinite(tier.cap) ? BigInt(tier.cap) * 100n : null;
+    const sliceMinor = capMinor !== null && remainingMinor > capMinor ? capMinor : remainingMinor;
+    const taxMinor = (sliceMinor * BigInt(tier.ratePct) + 50n) / 100n;
     brackets.push({
       id: tier.id, labelEn: tier.labelEn, labelBn: tier.labelBn, rate: tier.ratePct / 100,
-      taxableSlice: sliceMinor / 100, taxAmount: taxMinor / 100,
+      taxableSlice: Number(sliceMinor) / 100, taxAmount: Number(taxMinor) / 100,
     });
     totalMinor += taxMinor;
     remainingMinor -= sliceMinor;
@@ -93,13 +95,13 @@ export function calculateGiftTaxAmount(
 
   return {
     giftAmount,
-    allowance: allowanceMinor / 100,
+    allowance: Number(allowanceMinor) / 100,
     allowanceLimit: GIFT_EXEMPT_ALLOWANCE,
-    actualExemptedAmount: actualExemptedMinor / 100,
+    actualExemptedAmount: Number(actualExemptedMinor) / 100,
     exemptionApplied,
-    taxableAmount: taxableMinor / 100,
+    taxableAmount: Number(taxableMinor) / 100,
     appliedRates: brackets.map((b) => Math.round(b.rate * 100)),
-    calculatedTax: totalMinor / 100,
+    calculatedTax: Number(totalMinor) / 100,
     brackets,
   };
 }

@@ -49,7 +49,7 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
       ? `${getRelationshipLabel(relationship, lang)} · ${relationshipTag.trim()}`
       : getRelationshipLabel(relationship, lang);
   const { zoneText, circleText } = resolveDonorZoneCircleDisplay(donor, isBn);
-  const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate);
+  const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate) ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable');
 
   return (
     <section data-testid="gift-simulated-no-tax-view" className="space-y-5">

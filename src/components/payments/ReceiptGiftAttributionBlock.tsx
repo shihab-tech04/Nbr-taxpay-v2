@@ -54,8 +54,10 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         <span className="text-slate-700 dark:text-slate-300">
           {roleLabel} ·{' '}
           {giftDetails.exemptionConfirmed
-            ? (isBn ? 'অব্যাহতি নিশ্চিতকৃত' : 'Exemption Confirmed')
-            : (isBn ? 'সাধারণ সীমা প্রযোজ্য' : 'Standard Allowance')}
+            ? (isBn ? 'শুধু নমুনার জন্য নিশ্চিত' : 'Confirmed for sample only')
+            : giftDetails.exemptionClaimed
+              ? (isBn ? 'দাবি করা হয়েছে — প্রয়োগ হয়নি' : 'Requested — not applied')
+              : (isBn ? 'দাবি করা হয়নি' : 'Not claimed')}
         </span>
       </div>
       <div>

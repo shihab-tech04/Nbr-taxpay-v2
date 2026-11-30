@@ -18,7 +18,10 @@ import { isTransactionReconciled } from '../../shared/certificateUtils';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { PaymentSuccessCard } from '../../components/payments/PaymentSuccessCard';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
+import { TaxHeadLawInfo } from '../../components/payments/TaxHeadLawInfo';
 import { formatBankRefDisplay, formatChallanDisplay, resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
+import { getPaymentHeadLawReference } from '../../shared/paymentHeadLawReferences';
+import { V11_SOURCE_HEADS } from './v11SourceHeads';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { calculateGiftTaxAmount, validateGiftPartiesStep, validateGiftValuationStep } from '../gift-tax/giftTaxLogic';
 import { GiftTaxPreviewStep } from '../gift-tax/components/GiftTaxPreviewStep';
@@ -979,3 +982,87 @@ test('F-016: Eligible guest payment discovery, explicit claim ownership, preserv
     else (globalThis as unknown as { window: unknown }).window = prevWindow;
   }
 });
+
+test('R08: All 170 heads preserve unverified crosswalk, 142 reviewed refs match ID+code with bdlaws URLs, #5/#150 unverified, and trigger stays outside checkbox label', () => {
+  const expected = [[8, '50', '86'], [10, '50B', '87'], [75, '53F', '102'], [121, '64', '154–155'], [122, '68A', '152'], [123, '68B', '153'], [125, '74', '173–174']] as const;
+  for (const [id, code, section] of expected) {
+    assert.equal(V11_SOURCE_HEADS.find((h) => h.id === id)?.codeEn, code);
+    const refEn = getPaymentHeadLawReference(id, code, 'en');
+    const refBn = getPaymentHeadLawReference(id, code, 'bn');
+    assert.equal(refEn?.section, section);
+    assert.match(refEn?.sourceUrl ?? '', /^https:\/\/bdlaws\.minlaw\.gov\.bd\//);
+    assert.ok(refEn?.description && refBn?.description);
+    assert.equal(getPaymentHeadLawReference(id, 'wrong-code', 'en'), null);
+  }
+  assert.equal(getPaymentHeadLawReference(121, '64', 'bn')?.section, '১৫৪–১৫৫');
+  assert.equal(getPaymentHeadLawReference(5, '19AAAAA', 'en'), null);
+  assert.equal(getPaymentHeadLawReference(150, '56(1)(28)', 'bn'), null);
+  assert.equal(getPaymentHeadLawReference(999, '64', 'en'), null);
+
+  assert.equal(V11_SOURCE_HEADS.length, 170);
+  let covered = 0;
+  for (const head of V11_SOURCE_HEADS) {
+    const en = getPaymentHeadLawReference(head.id, head.codeEn, 'en');
+    const bn = getPaymentHeadLawReference(head.id, head.codeEn, 'bn');
+    assert.equal(Boolean(en), Boolean(bn));
+    assert.equal(getPaymentHeadLawReference(head.id, `${head.codeEn}-invalid`, 'en'), null);
+    if (!en) continue;
+    covered += 1;
+    assert.notEqual(head.map, 'OWNER_REVIEW');
+    assert.equal(en.crosswalkStatus, 'UNVERIFIED');
+    assert.equal(bn?.crosswalkStatus, 'UNVERIFIED');
+    assert.match(en.sourceUrl, /^https:\/\/bdlaws\.minlaw\.gov\.bd\//);
+    assert.ok(en.section && en.title && en.description && bn?.section && bn.title && bn.description);
+  }
+  assert.equal(covered, 142);
+
+  const headsGroupHtml = renderPaymentsWithProviders(
+    <AllTaxHeadsStep
+      isAuthenticated={false}
+      userTin=""
+      selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]}
+      selectedTaxpayerTin="882349102384"
+      frequentHeads={[]}
+      searchQuery=""
+      expandedGroups={['tax_with_return']}
+      headRows={[]}
+      remarks=""
+      remarksStatus={{ valid: true, charCount: 0, byteCount: 0 }}
+      rowErrors={{}}
+      formBannerError=""
+      totalAmount={0}
+      hasValidatedTotal={false}
+      onChangeSelectedTaxpayerTin={() => {}}
+      onChangeSearchQuery={() => {}}
+      onChangeRemarks={() => {}}
+      onToggleGroup={() => {}}
+      onToggleHead={() => {}}
+      onSelectAllHeads={() => {}}
+      onSelectAllMatchingHeads={() => {}}
+      onClearTaxpayerHeads={() => {}}
+      onActivateFrequentHead={() => {}}
+      onAddAyForHead={() => {}}
+      onRemoveRow={() => {}}
+      onUpdateRowAy={() => {}}
+      onToggleRowAyConfirmed={() => {}}
+      onUpdateRowAmount={() => {}}
+      onBackToTaxpayers={() => {}}
+      onSaveDraft={() => {}}
+      onProceedToPreview={() => {}}
+    />,
+    'en'
+  );
+  assert.match(headsGroupHtml, /data-testid="payment-head-law-info"/);
+  assert.match(headsGroupHtml, /data-law-head-id="125"/);
+  const labelStart = headsGroupHtml.indexOf('head-checkbox-125');
+  const labelClose = headsGroupHtml.indexOf('</label>', labelStart);
+  const infoWrapperIdx = headsGroupHtml.indexOf('head-law-tooltip-125');
+  assert.ok(labelStart > -1 && labelClose > labelStart && infoWrapperIdx > labelClose);
+
+  const standaloneInfoBn = renderPaymentsWithProviders(
+    <TaxHeadLawInfo language="bn" headId={125} sourceCode="74" headName="রিটার্নের সঙ্গে কর" />,
+    'bn'
+  );
+  assert.match(standaloneInfoBn, /আইনি তথ্য: 74 — রিটার্নের সঙ্গে কর/);
+});
+

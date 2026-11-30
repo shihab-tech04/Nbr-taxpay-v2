@@ -26,10 +26,13 @@ import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
 import { GiftTaxRoleExemptionControls } from './components/GiftTaxRoleExemptionControls';
 import { GiftTaxSimulatedNoTaxView } from './components/GiftTaxSimulatedNoTaxView';
+import { GiftTaxPreviewTable } from './components/GiftTaxPreviewTable';
 import { GiftTaxValuationStep } from './components/GiftTaxValuationStep';
-import { giftTaxAssessmentYear, resolveGiftAssessmentYear } from './giftTaxDate';
+import { getGiftSampleAyLabel, giftTaxAssessmentYear, resolveGiftAssessmentYear } from './giftTaxDate';
 import { getGiftExemptionClaimError } from './giftTaxFlowStateHelpers';
+import { dispatchGiftSubmissionAttempt, resolveTargetGiftSnapshot } from './giftTaxFlowSubmit';
 import { buildGiftTransactionPayload, resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
+import { isValidGiftSubmissionRecordShape } from './giftTaxRecordShape';
 import {
   calculateGiftTaxAmount,
   canUndoGiftPartyRemoval,
@@ -753,12 +756,17 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
   assert.equal(resolveGiftAssessmentYear('2026-2027', '2026-07-01'), '2026-2027');
   assert.equal(resolveGiftAssessmentYear(undefined, '2026-06-30'), '2026-27');
 
-  // 2. Verified Donor Zone/Circle vs unverified Not verified fallback (never invented Zone 04 / Circle 80)
+  // 2. Local directory never fabricates Zone/Circle; explicit record values render while missing values show Not verified
   const verifiedDonor = lookupGiftTaxpayer('882349102384')!;
   const unverifiedDonor = lookupGiftTaxpayer('992384102938')!;
-  assert.ok(verifiedDonor.zone && verifiedDonor.circle);
+  assert.equal(verifiedDonor.zone, undefined);
+  assert.equal(verifiedDonor.circle, undefined);
   assert.equal(unverifiedDonor.zone, undefined);
   assert.equal(unverifiedDonor.circle, undefined);
+  assert.deepEqual(
+    resolveDonorZoneCircleDisplay({ ...verifiedDonor, zone: 'Tax Zone-05, Dhaka', circle: 'Circle-92' }, false),
+    { zoneText: 'Tax Zone-05, Dhaka', zoneVerified: true, circleText: 'Circle-92', circleVerified: true }
+  );
   assert.deepEqual(resolveDonorZoneCircleDisplay(unverifiedDonor, false), {
     zoneText: 'Not verified', zoneVerified: false, circleText: 'Not verified', circleVerified: false,
   });
@@ -766,7 +774,7 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
     zoneText: 'যাচাইকৃত নয়', zoneVerified: false, circleText: 'যাচাইকৃত নয়', circleVerified: false,
   });
 
-  // 3. Opt-in Claim Exemption, full-sibling confirmation, key invalidation & integer-paisa exemption math
+  // 3. Opt-in Claim Exemption, full-sibling confirmation, key invalidation & non-blocking Requested — not applied
   const motherNoClaim = evaluateGiftExemptionState({
     donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Mother', relationshipTag: 'Mother',
     declaredRole: 'donor', claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
@@ -791,7 +799,7 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
   assert.equal(roleChanged.exemptionApplied, false);
   assert.equal(roleChanged.staleConfirmation, true);
 
-  // Siblings requires fullSiblingConfirmed; Friends ineligible
+  // Siblings requires fullSiblingConfirmed; Friends ineligible — neither blocks standard 20k progression
   const siblingKey = buildGiftExemptionConfirmationKey({
     donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Siblings', relationshipTag: 'Siblings', declaredRole: 'donor',
   });
@@ -800,7 +808,7 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
     declaredRole: 'donor', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: siblingKey,
   });
   assert.equal(siblingMissingBlood.exemptionApplied, false);
-  assert.ok(getGiftExemptionClaimError(true, siblingMissingBlood, false, false));
+  assert.equal(getGiftExemptionClaimError(true, siblingMissingBlood, false, false), undefined);
 
   const friendsClaim = evaluateGiftExemptionState({
     donorTin: verifiedDonor.tin, doneeTin: unverifiedDonor.tin, relationship: 'Friends', relationshipTag: 'Friends',
@@ -808,7 +816,7 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
   });
   assert.equal(friendsClaim.eligible, false);
   assert.equal(friendsClaim.exemptionApplied, false);
-  assert.ok(getGiftExemptionClaimError(true, friendsClaim, false, false));
+  assert.equal(getGiftExemptionClaimError(true, friendsClaim, false, false), undefined);
 
   // Integer-paisa exempted vs allowance-only math
   const exemptCalc = calculateGiftTaxAmount('520001', { exemptionApplied: true });
@@ -921,5 +929,218 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
   assert.match(legacyReceiptHtml, /receipt-gift-description/);
   assert.match(legacyReceiptHtml, /Legacy jewelry gift/);
   assert.match(legacyReceiptHtml, /Zone 01, Dhaka/);
+});
+
+test('Gift Tax Hardening (GT-14..GT-22): storage failure isolation, v1/v2 tamper checks, null AY, BigInt precision & non-blocking exemption UI', async () => {
+  const donor = lookupGiftTaxpayer('882349102384')!;
+  const donee = lookupGiftTaxpayer('992384102938')!;
+
+  // GT-17: Empty/invalid date returns null (no today's-date default) and renders Unavailable
+  assert.equal(giftTaxAssessmentYear(''), null);
+  assert.equal(giftTaxAssessmentYear('not-a-date'), null);
+  assert.equal(resolveGiftAssessmentYear('', ''), null);
+  assert.match(getGiftSampleAyLabel('', 'en'), /Unavailable/);
+  assert.match(getGiftSampleAyLabel('', 'bn'), /উপলব্ধ নয়/);
+
+  // GT-19: BigInt half-up precision cleanly handles decimal paisa and very large gift values
+  const hugeCalc = calculateGiftTaxAmount('1000000000000', { exemptionApplied: false });
+  assert.equal(hugeCalc.giftAmount, 1000000000000);
+  assert.equal(hugeCalc.taxableAmount, 999999980000);
+  assert.ok(hugeCalc.calculatedTax > 0);
+  assert.equal(calculateGiftTaxAmount('520001.35', { exemptionApplied: false }).calculatedTax, 25000.14);
+
+  // GT-21: Requested — not applied label + Read law link render in UI and receipt without blocking
+  const unconfirmedFriendsCalc = calculateGiftTaxAmount('520001', { exemptionApplied: false });
+  const unconfirmedRoleHtml = await renderGift(
+    <GiftTaxRoleExemptionControls
+      donor={donor} donee={donee} relationship="Friends" relationshipTag="Friends"
+      declaredRole="donor" claimExemption fullSiblingConfirmed={false} exemptionConfirmChecked={false}
+      exemptionState={evaluateGiftExemptionState({
+        donorTin: donor.tin, doneeTin: donee.tin, relationship: 'Friends', relationshipTag: 'Friends',
+        declaredRole: 'donor', claimExemption: true, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+      })}
+      onChangeDeclaredRole={() => {}} onToggleClaimExemption={() => {}} onToggleFullSibling={() => {}}
+      onToggleConfirmChecked={() => {}} onConfirmExemption={() => {}} onCancelExemption={() => {}}
+    />,
+    'en'
+  );
+  assert.match(unconfirmedRoleHtml, /gift-exemption-law-link/);
+  assert.match(unconfirmedRoleHtml, /bdlaws\.minlaw\.gov\.bd\/act-print-743\/section-print-30416\.html/);
+  assert.match(unconfirmedRoleHtml, /standard estimate remains applicable/);
+
+  const unconfirmedPreviewHtml = await renderGift(
+    <GiftTaxPreviewTable
+      donor={donor} donee={donee} relationship="Friends" relationshipTag="Friends"
+      giftDate="2026-07-01" declaredRole="donor" claimExemption calculation={unconfirmedFriendsCalc}
+    />,
+    'en'
+  );
+  assert.match(unconfirmedPreviewHtml, /Requested — not applied/);
+
+  const reqNotAppliedTx = createExperimentalTransaction(buildGiftTransactionPayload({
+    donor, donee, relationship: 'Friends', relationshipTag: 'Friends',
+    declaredRole: 'donor', exemptionClaimed: true, exemptionEligible: false, exemptionConfirmed: false,
+    fullSiblingConfirmed: false, actualExemptedAmount: 20000, taxableAmount: 500001, appliedRates: [5, 10],
+    giftValue: 520001, giftDate: '2026-07-01', description: '', remarks: '', calculatedTax: 25000.1,
+    payer: { payerName: donor.name, payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: donor.tin },
+    channelMode: 'NOW', channel: 'bKash', isAuthenticated: false, activeScope: 'walkin',
+  }));
+  const reqNotAppliedReceiptHtml = await renderGift(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={reqNotAppliedTx} isAuthenticated={false} />
+  );
+  assert.match(reqNotAppliedReceiptHtml, /Requested — not applied/);
+
+  // GT-15: Missing or failing localStorage during dispatchGiftSubmissionAttempt unlocks lockRef & never calls addTransaction
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  let addTxCalls = 0;
+  let failureMessage = '';
+  const lockRef = { current: true };
+  const unresolvedRef = { current: null };
+  try {
+    (globalThis as unknown as { window: unknown }).window = {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => { throw new Error('QuotaExceededError'); },
+        removeItem: () => {},
+      },
+    };
+    dispatchGiftSubmissionAttempt({
+      lockRef,
+      targetSnap: {
+        schemaVersion: 2,
+        stage: 3,
+        step: 'channel',
+        idempotencyKey: 'GFT-FAIL-STORAGE',
+        status: 'in_flight',
+        donor,
+        donee,
+        relationship: 'Mother',
+        relationshipTag: 'Mother',
+        declaredRole: 'donor',
+        claimExemption: false,
+        fullSiblingConfirmed: false,
+        exemptionConfirmationKey: '',
+        giftAmountInput: '520001',
+        giftDate: '2026-07-01',
+        description: '',
+        remarks: '',
+        payer: { payerName: donor.name, payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: donor.tin },
+        assessmentYear: '2027-28',
+        channelMode: 'NOW',
+        paymentChannel: 'bKash',
+      },
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      isBn: false,
+      unresolvedAttemptRef: unresolvedRef,
+      addTransaction: () => {
+        addTxCalls += 1;
+        return reqNotAppliedTx;
+      },
+      reconcileWithLedger: () => false,
+      onSuccess: () => {},
+      onFailure: (msg) => { failureMessage = msg; },
+    });
+    assert.equal(addTxCalls, 0);
+    assert.equal(lockRef.current, false);
+    assert.match(failureMessage, /persist Gift Tax submission state/);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
+
+  // GT-16 + GT-22: Strict v2 record shape & recovery tamper rejection vs legacy v1 preservation & clearedExisting reset
+  const store = new Map<string, string>();
+  const storageApi = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+  };
+  const mockWin = {
+    localStorage: storageApi,
+    sessionStorage: storageApi,
+  };
+  const baseKey = 'GFT-HARDEN-1';
+  const validV2 = {
+    schemaVersion: 2 as const,
+    idempotencyKey: baseKey,
+    status: 'retryable' as const,
+    stage: 3 as const,
+    step: 'channel' as const,
+    ownerScope: 'walkin',
+    walkInSessionId: 'WALKIN-SESS-1',
+    donor,
+    donee,
+    relationship: 'Mother' as const,
+    relationshipTag: 'Mother',
+    declaredRole: 'facilitator' as const,
+    claimExemption: false,
+    fullSiblingConfirmed: false,
+    exemptionConfirmationKey: '',
+    giftAmountInput: '520001',
+    giftDate: '2026-07-01',
+    description: '',
+    remarks: 'Initial',
+    payer: { payerName: 'Karim', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' },
+    assessmentYear: '2027-28',
+    channelMode: 'NOW' as const,
+    paymentChannel: 'bKash' as const,
+    updatedAt: new Date().toISOString(),
+  };
+  assert.equal(isValidGiftSubmissionRecordShape(validV2, 'walkin'), true);
+  assert.equal(isValidGiftSubmissionRecordShape({ ...validV2, declaredRole: 'admin' }, 'walkin'), false);
+  assert.equal(isValidGiftSubmissionRecordShape({ ...validV2, ownerScope: 'other-user' }, 'walkin'), false);
+  assert.equal(isValidGiftSubmissionRecordShape({ ...validV2, donor: { tin: '123', name: 'Bad' } }, 'walkin'), false);
+  const { declaredRole: _omitRole, ...incompleteV2 } = validV2;
+  assert.equal(isValidGiftSubmissionRecordShape(incompleteV2, 'walkin'), false);
+  const { schemaVersion: _v1Omit, ...legacyV1 } = incompleteV2;
+  assert.equal(isValidGiftSubmissionRecordShape(legacyV1, 'walkin'), true);
+
+  const { rotateWalkInSessionId } = await import('../../shared/accountSession');
+  const prevW2 = (globalThis as unknown as { window?: unknown }).window;
+  try {
+    (globalThis as unknown as { window: unknown }).window = mockWin;
+    const activeSid = rotateWalkInSessionId();
+    const { ownerScope: _os, walkInSessionId: _ws, updatedAt: _ua, ...validV2Input } = validV2;
+    writeGiftSubmissionRecord('walkin', validV2Input, activeSid);
+    const rec = readGiftSubmissionRecord('walkin')!;
+    assert.ok(rec);
+
+    // Confirm tampered transaction metadata fails reconciliation on v2 record
+    const tamperedRoleTx = {
+      ...reqNotAppliedTx,
+      walkInSessionId: activeSid,
+      idempotencyKey: baseKey,
+      totalAmount: 25000.1,
+      giftDetails: { ...reqNotAppliedTx.giftDetails!, declaredRole: 'donor' as const },
+    };
+    storageApi.setItem('sohojkor_domain_walkin', JSON.stringify({ transactions: [tamperedRoleTx] }));
+    const recWithTx = resolveGiftSubmissionRecovery({ activeScope: 'walkin', isAuthenticated: false });
+    assert.equal(recWithTx.kind, 'rejected');
+
+    // GT-22: clearedExisting resets description and derives fresh AY
+    const resolvedChanged = resolveTargetGiftSnapshot({
+      existing: { ...rec, status: 'retryable' },
+      activeScope: 'walkin',
+      submissionKey: baseKey,
+      isBn: false,
+      formState: {
+        donor, donee, relationship: 'Father', relationshipTag: 'Father',
+        declaredRole: 'donor', claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
+        giftAmountInput: '600000', giftDate: '2026-06-30', description: 'Should Clear', remarks: 'Updated',
+        payer: { payerName: 'Karim', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' },
+        channelMode: 'NOW', paymentChannel: 'bKash', assessmentYear: '2027-28',
+      },
+    });
+    assert.equal(resolvedChanged.kind, 'ready');
+    if (resolvedChanged.kind === 'ready') {
+      assert.equal(resolvedChanged.clearedExisting, true);
+      assert.equal(resolvedChanged.snapshot.description, '');
+      assert.equal(resolvedChanged.snapshot.assessmentYear, '2026-27');
+    }
+  } finally {
+    if (prevW2 === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevW2;
+  }
 });
 

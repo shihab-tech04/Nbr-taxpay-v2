@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSelectField, AppTextArea } from '../../design-system/forms';
 import { AppDialog } from '../../design-system/modals';
+import { ReceivedPaymentNoticeDetails } from './ReceivedPaymentNoticeDetails';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import {
   findActiveReportForRef,
@@ -106,7 +107,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              {isBn ? 'অযাচিত পেমেন্ট প্রতিবেদন' : 'Report Unsolicited Payment'}
+              {isBn ? 'অপরিচিত বা অননুমোদিত পেমেন্ট প্রতিবেদন' : 'Report Unsolicited Payment'}
             </h3>
             <p className="text-xs font-mono text-slate-500">{entry.originalTransactionRef}</p>
           </div>
@@ -126,24 +127,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
       }
     >
       <div className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <span className="text-slate-500 block">{isBn ? 'মূল রেফারেন্স' : 'Original Reference'}</span>
-            <strong className="font-mono text-slate-900 dark:text-white">{entry.originalTransactionRef}</strong>
-          </div>
-          <div>
-            <span className="text-slate-500 block">{isBn ? 'প্রদানকারী (Payer)' : 'Paid By (Payer)'}</span>
-            <span className="font-medium text-slate-800 dark:text-slate-200">{entry.payerName} ({entry.payerTin})</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">{t('challanNumberLabel')}</span>
-            <span className="font-mono">{entry.challanNumber}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">{isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated Amount'}</span>
-            <strong className="font-mono text-teal-700 dark:text-teal-400">৳ {entry.allocatedAmount.toLocaleString()}</strong>
-          </div>
-        </div>
+        <ReceivedPaymentNoticeDetails entry={entry} isBn={isBn} variant="report" />
 
         {displayReport ? (
           <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs focus:outline-none">
@@ -161,7 +145,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
             <div className="text-slate-700 dark:text-slate-300">
               <strong>{isBn ? 'কারণ:' : 'Reason:'}</strong> {getUnsolicitedReasonLabel(displayReport.reason, isBn)}
             </div>
-            <p className="text-slate-600 dark:text-slate-400">{displayReport.details}</p>
+            {displayReport.details ? <p className="text-slate-600 dark:text-slate-400">{displayReport.details}</p> : null}
           </div>
         ) : (
           <form id="unsolicited-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -181,10 +165,11 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
               ]}
             />
             <AppTextArea
-              label={isBn ? 'বিস্তারিত বিবরণ' : 'Report Details'} value={details} rows={3} required error={Boolean(errors.details)}
-              helperText={errors.details || (isBn ? 'ন্যূনতম ১০ অক্ষর (সর্বোচ্চ ৫০০ অক্ষর)। মূল লেনদেন অপরিবর্তিত থাকবে।' : 'Required (10–500 characters). Original payer transaction remains unmodified.')}
+              label={isBn ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক)' : 'Additional details (optional)'} value={details} rows={3} error={Boolean(errors.details)}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              helperText={errors.details || `${details.length}/500 · ${isBn ? 'ঐচ্ছিক। মূল লেনদেন অপরিবর্তিত থাকবে।' : 'Optional. Original payer transaction remains unmodified.'}`}
               onChange={(e) => { setDetails(e.target.value); if (errors.details) setErrors((p) => ({ ...p, details: undefined })); }}
-              placeholder={isBn ? 'উদাহরণ: আমি এই করদাতাকে আমার টিআইএন-এ কোনো কর পরিশোধের অনুমতি দেইনি।' : 'Example: I did not authorize this taxpayer to make a payment under my TIN.'}
+              placeholder={isBn ? 'প্রাসঙ্গিক তথ্য দিন (ঐচ্ছিক)' : 'Provide any relevant information (optional)'}
             />
           </form>
         )}

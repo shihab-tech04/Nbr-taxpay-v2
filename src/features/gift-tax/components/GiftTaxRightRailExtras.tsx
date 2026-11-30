@@ -5,7 +5,7 @@ import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { canUndoGiftPartyRemoval, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
-import { getGiftDeclaredRoleLabel, resolveDonorZoneCircleDisplay, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
+import { getGiftDeclaredRoleLabel, getGiftExemptionStatusDisplay, resolveDonorZoneCircleDisplay, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation, RemovedPartyUndoState } from '../giftTaxTypes';
 
 interface GiftTaxRightRailExtrasProps {
@@ -52,13 +52,9 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
 
   if (stage >= 2) {
     const { zoneText, zoneVerified, circleText, circleVerified } = resolveDonorZoneCircleDisplay(donor, isBn);
-    const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate);
+    const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate) ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable');
     const ratesText = calculation && calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
-    const exText = calculation?.exemptionApplied
-      ? (isBn ? 'নিশ্চিতকৃত (প্রযোজ্য)' : 'Confirmed (Applied)')
-      : claimExemption
-        ? (isBn ? 'দাবিকৃত (অনিশ্চিত)' : 'Pending confirmation')
-        : (isBn ? 'দাবি করা হয়নি' : 'Not claimed');
+    const exText = getGiftExemptionStatusDisplay(claimExemption, Boolean(calculation?.exemptionApplied), isBn);
 
     return (
       <div className="space-y-3 pt-3 border-t border-[#dfe7f1] dark:border-slate-800" data-testid="gift-tax-payment-summary-rows">

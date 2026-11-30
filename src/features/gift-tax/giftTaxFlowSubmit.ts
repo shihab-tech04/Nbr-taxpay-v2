@@ -2,6 +2,7 @@ import type { MutableRefObject } from 'react';
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import type { PaymentTransaction } from '../../types/tax';
+import { giftTaxAssessmentYear } from './giftTaxDate';
 import { buildGiftAttemptSnapshot } from './giftTaxFlowStateHelpers';
 import { buildGiftTransactionPayload } from './giftTaxFlowUtils';
 import { calculateGiftTaxAmount } from './giftTaxLogic';
@@ -64,7 +65,12 @@ export function resolveTargetGiftSnapshot(params: {
   }
   const snapshot = existing && matchesExisting
     ? { ...existing, status: 'in_flight' as const }
-    : buildGiftAttemptSnapshot({ ...formState, idempotencyKey: nextKey });
+    : buildGiftAttemptSnapshot({
+        ...formState,
+        description: clearedExisting ? '' : formState.description,
+        assessmentYear: clearedExisting ? (giftTaxAssessmentYear(formState.giftDate) ?? '') : formState.assessmentYear,
+        idempotencyKey: nextKey,
+      });
   return { kind: 'ready', snapshot, clearedExisting, nextKey };
 }
 
@@ -96,13 +102,25 @@ export function dispatchGiftSubmissionAttempt(params: {
     exemptionApplied: snapExState.exemptionApplied,
   });
 
-  params.unresolvedAttemptRef.current = {
-    ...targetSnap,
-    ownerScope: activeScope,
-    ...(walkInSessionId ? { walkInSessionId } : {}),
-    updatedAt: new Date().toISOString(),
-  };
-  writeGiftSubmissionRecord(activeScope, targetSnap, walkInSessionId);
+  const previousAttempt = params.unresolvedAttemptRef.current;
+  try {
+    writeGiftSubmissionRecord(activeScope, targetSnap, walkInSessionId);
+    params.unresolvedAttemptRef.current = {
+      ...targetSnap,
+      ownerScope: activeScope,
+      ...(walkInSessionId ? { walkInSessionId } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch {
+    params.lockRef.current = false;
+    params.unresolvedAttemptRef.current = previousAttempt;
+    params.onFailure(
+      isBn
+        ? 'পেমেন্ট সুরক্ষিতভাবে সংরক্ষণ করা যায়নি। দয়া করে আবার চেষ্টা করুন।'
+        : 'Could not durably persist Gift Tax submission state before payment. Please verify browser storage and retry.'
+    );
+    return;
+  }
 
   executePaymentAttempt({
     lockRef: params.lockRef,
@@ -159,7 +177,11 @@ export function dispatchGiftSubmissionAttempt(params: {
         ...(walkInSessionId ? { walkInSessionId } : {}),
         updatedAt: new Date().toISOString(),
       };
-      writeGiftSubmissionRecord(activeScope, retrySnap, walkInSessionId);
+      try {
+        writeGiftSubmissionRecord(activeScope, retrySnap, walkInSessionId);
+      } catch {
+        // Retry state remains held in unresolvedAttemptRef cleanly without sticking lockRef
+      }
       params.onFailure(msg);
     },
   });

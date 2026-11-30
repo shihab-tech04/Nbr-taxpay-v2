@@ -157,3 +157,16 @@ export function resolveDonorZoneCircleDisplay(
     circleVerified: Boolean(circle),
   };
 }
+
+export const GIFT_RELATIONSHIP_LAW_URL = 'https://bdlaws.minlaw.gov.bd/act-print-743/section-print-30416.html';
+
+export function getGiftExemptionStatusDisplay(claimRequested: boolean, exemptionApplied: boolean, isBn: boolean): string {
+  if (exemptionApplied) {
+    return isBn ? 'শুধু নমুনার জন্য নিশ্চিত' : 'Confirmed for sample only';
+  }
+  if (claimRequested) {
+    return isBn ? 'দাবি করা হয়েছে — প্রয়োগ হয়নি' : 'Requested — not applied';
+  }
+  return isBn ? 'দাবি করা হয়নি' : 'Not claimed';
+}
+

@@ -7,3 +7,57 @@ body {
   font-family: 'Poppins', 'Noto Sans Bengali', sans-serif;
 }
 
+/* R11 Event-Based Tax Ledger: keep event (left) and credit/balance (right) visible across horizontal scroll */
+@media (min-width: 768px) {
+  .taxpay-ledger-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .taxpay-ledger-table :is(th, td)[data-column-key='event'] {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 184px;
+    max-width: 220px;
+    background-color: #ffffff;
+    box-shadow: inset -1px 0 0 #e2e8f0;
+  }
+  .taxpay-ledger-table :is(th, td)[data-column-key='credit'] {
+    position: sticky;
+    right: 128px;
+    z-index: 2;
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+    background-color: #ffffff;
+    box-shadow: inset 1px 0 0 #e2e8f0;
+  }
+  .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    background-color: #ffffff;
+    box-shadow: inset 1px 0 0 #e2e8f0;
+  }
+  .taxpay-ledger-table thead th[data-column-key='event'],
+  .taxpay-ledger-table thead th[data-column-key='credit'],
+  .taxpay-ledger-table thead th[data-column-key='balance'] {
+    z-index: 3;
+    background-color: #f8fafc;
+  }
+  .dark .taxpay-ledger-table :is(th, td)[data-column-key='event'],
+  .dark .taxpay-ledger-table :is(th, td)[data-column-key='credit'],
+  .dark .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
+    background-color: #0f172a;
+    box-shadow: inset 1px 0 0 #1e293b, inset -1px 0 0 #1e293b;
+  }
+  .dark .taxpay-ledger-table thead th[data-column-key='event'],
+  .dark .taxpay-ledger-table thead th[data-column-key='credit'],
+  .dark .taxpay-ledger-table thead th[data-column-key='balance'] {
+    background-color: #1e293b;
+  }
+}
+

@@ -384,10 +384,14 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
   const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
   const originalPayerTxSnapshot = JSON.stringify(user3Seed.transactions);
 
-  // Validation enforces reason and >= 10 chars details
-  const badForm = validateUnsolicitedReportForm({ originalTransactionRef: 'SOHO-2026-66201', reason: '', details: 'short' }, [], 'acct_882349102384', false);
-  assert.ok(badForm.reason);
-  assert.ok(badForm.details);
+  // Validation requires reason, allows optional 0-500 chars details, and rejects >500 chars
+  const emptyDetailsForm = validateUnsolicitedReportForm({ originalTransactionRef: 'SOHO-2026-66201', reason: 'unauthorized_tin_use', details: '   ' }, [], 'acct_882349102384', false);
+  assert.deepEqual(emptyDetailsForm, {});
+  const missingReasonForm = validateUnsolicitedReportForm({ originalTransactionRef: 'SOHO-2026-66201', reason: '', details: 'short' }, [], 'acct_882349102384', false);
+  assert.ok(missingReasonForm.reason);
+  assert.equal(missingReasonForm.details, undefined);
+  const tooLongForm = validateUnsolicitedReportForm({ originalTransactionRef: 'SOHO-2026-66201', reason: 'unknown_payer', details: 'x'.repeat(501) }, [], 'acct_882349102384', false);
+  assert.ok(tooLongForm.details);
 
   // Unauthorized / walkin and unknown ref fail closed
   const walkInRejected = appendUnsolicitedReportSafely(user1Seed, recEntries, { originalTransactionRef: 'SOHO-2026-66201', reason: 'unknown_payer', details: 'Unrecognized taxpayer allocation.' }, 'walkin', false, '');
@@ -395,13 +399,29 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
   const unownedRejected = appendUnsolicitedReportSafely(user1Seed, recEntries, { originalTransactionRef: 'SOHO-UNKNOWN-99', reason: 'unknown_payer', details: 'Unrecognized taxpayer allocation.' }, 'acct_882349102384', true, '882349102384');
   assert.equal(unownedRejected.errorCode, 'not_found');
 
-  // Valid creation persists report, generates notification, preserves payer tx
+  // Unsubmitted dialog displays R10 6 details + status and optional 0/500 details
+  const openFormHtml = renderHistory(
+    <UnsolicitedReportDialog open disablePortal onClose={() => {}} entry={recEntries[0]} recipientScope="acct_882349102384" existingReports={[]} onSubmitReport={() => null} />
+  );
+  assert.match(openFormHtml, /received-payment-notice-details/);
+  assert.match(openFormHtml, /Payment reference number/);
+  assert.match(openFormHtml, /Payment date and time/);
+  assert.match(openFormHtml, /Tax type/);
+  assert.match(openFormHtml, /Assessment Year/);
+  assert.match(openFormHtml, /Payment amount/);
+  assert.match(openFormHtml, /Facilitated by/);
+  assert.match(openFormHtml, /Payment status/);
+  assert.match(openFormHtml, /Additional details \(optional\)/);
+  assert.match(openFormHtml, /0\/500/);
+
+  // Valid creation persists report (even with empty optional details), generates notification, preserves payer tx
   const createdRes = appendUnsolicitedReportSafely(
     user1Seed, recEntries,
-    { originalTransactionRef: 'SOHO-2026-66201', reason: 'unauthorized_tin_use', details: 'I did not authorize this advance tax deposit under my TIN.' },
+    { originalTransactionRef: 'SOHO-2026-66201', reason: 'unauthorized_tin_use', details: '   ' },
     'acct_882349102384', true, '882349102384'
   );
   assert.ok(createdRes.created);
+  assert.equal(createdRes.created.details, '');
   assert.equal(createdRes.created.status, 'Reported');
   assert.equal(createdRes.next.unsolicitedReports.length, 1);
   assert.equal(createdRes.next.notifications[0].kind, 'unsolicited');
@@ -535,4 +555,111 @@ test('F-086 & F-087: Unified Activity aggregates chronological self/other/receiv
   assert.match(sectionHtml, /EXT-2026-11042/);
   assert.match(sectionHtml, /URPT-2026-5501/);
   assert.match(sectionHtml, /Continue/);
+});
+
+test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-inferred dhara, 6-category filtering, sticky table/cards, and lifecycle view', async () => {
+  const { getRecordedLedgerLawReference } = await import('../../shared/ledgerLawReferences');
+  const { filterLedgerEvents, projectCitizenLedgerEvents } = await import('./historyLedgerProjection');
+  const { buildPaymentLifecycleRecord, ledgerEventClass } = await import('./historyLedgerTypes');
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const { HistoryLedgerDetailDialog } = await import('./HistoryLedgerDetailDialog');
+
+  // Strict Act 2023 section resolution (rejects bare numbers and 1984 Ordinance)
+  assert.ok(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 102', 'en')?.sourceUrl.includes('bdlaws.minlaw.gov.bd'));
+  assert.ok(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 154–155', 'bn')?.section.includes('১৫৪'));
+  assert.equal(getRecordedLedgerLawReference('Section 102', 'en'), null);
+  assert.equal(getRecordedLedgerLawReference('Income Tax Ordinance, 1984 — Section 44', 'en'), null);
+  assert.equal(getRecordedLedgerLawReference('Section 64', 'en'), null);
+
+  assert.equal(ledgerEventClass('OPENING_LIABILITY'), 'liabilities');
+  assert.equal(ledgerEventClass('TDS_CREDIT_POSTED'), 'credits');
+  assert.equal(ledgerEventClass('PAYMENT_RECORDED'), 'payments');
+  assert.equal(ledgerEventClass('CORRECTION_REQUEST'), 'corrections');
+  assert.equal(ledgerEventClass('REFUND_INQUIRY'), 'refunds');
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+
+  const projected = projectCitizenLedgerEvents({
+    isAuthenticated: true,
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions,
+    receivedEntries: recEntries,
+    corrections: user1Seed.corrections,
+    unsolicitedReports: [],
+    accountEvents: user1Seed.accountEvents ?? [],
+    isBn: false,
+  });
+  assert.ok(projected.length >= 4);
+  assert.equal(projected.every((e) => e.dhara === undefined && e.effectMinor === null && e.balanceAfterMinor === null), true);
+  assert.doesNotMatch(JSON.stringify(projected), /Tasnim|Farhana|SOHO-2026-66202/);
+
+  const fixtureEvents = [
+    {
+      id: 'FIXTURE-RECORDED', occurredAt: '2026-07-01T10:00:00Z', code: 'PAYMENT_RECORDED',
+      title: 'Pending bank reconciliation', assessmentYear: '2026-2027', component: 'Advance Tax',
+      amountMinor: 500000, effectMinor: null, balanceAfterMinor: null, actor: 'Taxpayer',
+      source: 'Sohojkor · bKash', dhara: 'Section 64', creditEvidenceStatus: 'RECORDED_ONLY' as const,
+      reference: 'SOHO-REC-1', status: 'Pending',
+    },
+    {
+      id: 'FIXTURE-CREDIT', occurredAt: '2026-07-02T10:00:00Z', code: 'TDS_CREDIT_POSTED',
+      title: 'Salary withholding', assessmentYear: '2026-2027', component: 'Salary TDS',
+      amountMinor: null, effectMinor: -1234500, balanceAfterMinor: 250000, actor: 'NBR e-TDS',
+      source: 'e-TIN / External Registry', sourceCode: 'ETIN_EXTERNAL', dhara: 'Income Tax Act, 2023 — Section 102',
+      creditEvidenceStatus: 'OFFICIAL_POSTING' as const, reference: 'DEMO-ETDS-SAL-01', status: 'Posted',
+    },
+    {
+      id: 'FIXTURE-MISSING', occurredAt: '2026-07-03T10:00:00Z', code: 'OPENING_LIABILITY',
+      title: 'Opening liability', assessmentYear: '2025-2026', component: 'Assessment',
+      amountMinor: 1000000, effectMinor: 1000000, balanceAfterMinor: 1000000, actor: 'NBR Circle',
+      source: 'Imported Challan Feed', sourceCode: 'CHALLAN_PORTAL', reference: 'REF-LIAB-1', status: 'Verified',
+    },
+  ];
+  assert.equal(filterLedgerEvents(fixtureEvents, { year: 'all', category: 'credits', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(fixtureEvents, { year: '2026-2027', category: 'all', sourceFilter: 'SOHOJKOR', search: '' }).length, 1);
+
+  const ledgerHtml = renderHistory(
+    <HistoryLedgerSection events={fixtureEvents} transactions={user1Seed.transactions} language="en" financialBalanceVerified />
+  );
+  assert.match(ledgerHtml, /history-tab-ledger|event-tax-ledger/);
+  assert.match(ledgerHtml, /event-ledger-table/);
+  assert.match(ledgerHtml, /data-column-key="event"/);
+  assert.match(ledgerHtml, /data-column-key="credit"/);
+  assert.match(ledgerHtml, /data-column-key="balance"/);
+  assert.match(ledgerHtml, /12,345/);
+  assert.match(ledgerHtml, /Not verified/);
+  assert.match(ledgerHtml, /ledger-law-info/);
+
+  const historyTabHtml = renderHistory(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/history?tab=ledger']}>
+        <HistoryView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(historyTabHtml, /history-tab-ledger/);
+  assert.match(historyTabHtml, /event-tax-ledger/);
+
+  const txWithNotes = {
+    ...user1Seed.transactions[0],
+    items: [{ ...user1Seed.transactions[0].items[0], remarks: 'Line one note\nLine two note' }],
+  };
+  const lifecycle = buildPaymentLifecycleRecord(txWithNotes, 'en');
+  const lifecycleHtml = renderHistory(
+    <HistoryLedgerDetailDialog
+      selectedEvent={null}
+      selectedPayment={lifecycle}
+      language="en"
+      onCloseEvent={() => {}}
+      onClosePayment={() => {}}
+      disablePortal
+    />
+  );
+  assert.match(lifecycleHtml, /payment-lifecycle-details/);
+  assert.match(lifecycleHtml, /whitespace-pre-wrap break-words/);
+  assert.match(lifecycleHtml, /Line one note/);
 });

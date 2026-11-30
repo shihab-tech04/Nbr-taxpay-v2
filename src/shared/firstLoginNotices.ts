@@ -1,6 +1,7 @@
 import type { AppNotification } from '../types/tax';
 import type { FirstLoginNotice } from './accountSession';
 import { PUBLIC_PREVIEW } from './previewMode';
+import type { ReceivedPaymentEntry } from './receivedPaymentsLogic';
 
 export interface QueuedFirstLoginNotice extends FirstLoginNotice {
   notificationId?: string;
@@ -8,6 +9,7 @@ export interface QueuedFirstLoginNotice extends FirstLoginNotice {
   badgeEn?: string;
   badgeBn?: string;
   targetRoute?: string;
+  receivedEntry?: ReceivedPaymentEntry;
 }
 
 export function buildFirstLoginNoticeQueue(params: {
@@ -16,6 +18,7 @@ export function buildFirstLoginNoticeQueue(params: {
   staticNotices: readonly FirstLoginNotice[];
   acknowledgedIds: readonly string[];
   notifications: readonly AppNotification[];
+  receivedEntries?: readonly ReceivedPaymentEntry[];
   isPreview?: boolean;
 }): QueuedFirstLoginNotice[] {
   const {
@@ -24,6 +27,7 @@ export function buildFirstLoginNoticeQueue(params: {
     staticNotices,
     acknowledgedIds,
     notifications,
+    receivedEntries = [],
     isPreview = PUBLIC_PREVIEW,
   } = params;
 
@@ -58,6 +62,10 @@ export function buildFirstLoginNoticeQueue(params: {
 
   for (const n of backlogNotifications) {
     seenIds.add(n.id);
+    const matchedEntry =
+      n.kind === 'recipient' && n.targetRef
+        ? receivedEntries.find((entry) => entry.originalTransactionRef === n.targetRef)
+        : undefined;
     queue.push({
       id: n.id,
       notificationId: n.id,
@@ -70,6 +78,7 @@ export function buildFirstLoginNoticeQueue(params: {
       bodyBn: n.bodyBn,
       issuedAt: n.createdAt.slice(0, 10),
       targetRoute: n.targetRoute,
+      ...(matchedEntry ? { receivedEntry: matchedEntry } : {}),
     });
   }
 

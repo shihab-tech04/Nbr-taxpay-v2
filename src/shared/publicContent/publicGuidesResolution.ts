@@ -51,15 +51,15 @@ export const RESOLUTION_USER_GUIDES: readonly UserGuideRecord[] = [
       { en: 'Signed-in taxpayer session matching the target recipient TIN.', bn: 'প্রাপক টিআইএনের সাথে মিল থাকা সাইন-ইন অ্যাকাউন্ট প্রয়োজন।' },
     ],
     fields: [
-      { en: 'Recipient Allocation Receipt (own line only), Report Unsolicited Payment reason category, and 10–500 character explanation.', bn: 'প্রাপকের নিজস্ব বরাদ্দ রসিদ, অযাচিত পেমেন্টের কারণ ও ১০–৫০০ অক্ষরের বিস্তারিত বিবরণ।' },
+      { en: 'Recipient Allocation Receipt (own line only), Report Unsolicited Payment reason category, and optional additional details (up to 500 characters).', bn: 'প্রাপকের নিজস্ব বরাদ্দ রসিদ, অযাচিত পেমেন্টের কারণ ও ঐচ্ছিক অতিরিক্ত বিবরণ (সর্বোচ্চ ৫০০ অক্ষর)।' },
     ],
     validations: [
-      { en: 'Never exposes unrelated recipients in a combined batch; report details must be 10–500 chars and preserve original payer ledger.', bn: 'সম্মিলিত পেমেন্টের অন্য প্রাপকদের তথ্য গোপন থাকে; রিপোর্টের বিবরণ ১০–৫০০ অক্ষর হতে হবে।' },
+      { en: 'Never exposes unrelated recipients in a combined batch; optional details allow up to 500 chars and preserve original payer ledger.', bn: 'সম্মিলিত পেমেন্টের অন্য প্রাপকদের তথ্য গোপন থাকে; অতিরিক্ত বিবরণ ঐচ্ছিক (সর্বোচ্চ ৫০০ অক্ষর) ও মূল লেনদেন অপরিবর্তিত থাকে।' },
     ],
     steps: [
       { en: 'Open Payment History (/history) and switch to Received Payments.', bn: 'পেমেন্ট ইতিহাসে গিয়ে প্রাপ্ত পেমেন্ট (Received Payments) ট্যাবে যান।' },
       { en: 'View your Recipient Allocation Receipt or click Report Unsolicited Payment on any unexpected line.', bn: 'নিজস্ব বরাদ্দ রসিদ দেখুন অথবা অপরিচিত হলে Report Unsolicited Payment বোতামে ক্লিক করুন।' },
-      { en: 'Select a reason, describe the issue in 10–500 characters, submit, and monitor status in Unified Activity.', bn: 'কারণ নির্বাচন করে ১০–৫০০ অক্ষরের বিবরণসহ জমা দিন ও সমন্বিত কার্যক্রমে অবস্থা দেখুন।' },
+      { en: 'Select a reason, optionally add details (up to 500 characters), submit, and monitor status in Unified Activity.', bn: 'কারণ নির্বাচন করে প্রয়োজনীয় তথ্য (ঐচ্ছিক, সর্বোচ্চ ৫০০ অক্ষর) সহ জমা দিন ও সমন্বিত কার্যক্রমে অবস্থা দেখুন।' },
     ],
     expectedResults: [
       { en: 'Logs an unsolicited report case and surfaces it in Dashboard and Notifications without altering the payer receipt.', bn: 'দাতার মূল রসিদ পরিবর্তন না করেই অযাচিত পেমেন্ট রিপোর্ট নথিভুক্ত হয়।' },

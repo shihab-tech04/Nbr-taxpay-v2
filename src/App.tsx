@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Alert } from '@mui/material';
 import { PUBLIC_PREVIEW } from './shared/previewMode';
 import { AppProvider, useApp } from './shared/AppContext';
@@ -13,7 +13,8 @@ import { AppDateLocalizationProvider } from './design-system/dates';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
-import { buildFirstLoginNoticeQueue } from './shared/firstLoginNotices';
+import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
+import { getReceivedPaymentsForTin } from './shared/receivedPaymentsLogic';
 import { HomePage } from './features/home';
 import { LoginView } from './features/account/LoginView';
 import { DashboardView } from './features/dashboard/DashboardView';
@@ -44,6 +45,7 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
 
 const AppRoutes: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, isAuthenticated, activeScope, unseenNotices, acknowledgedNoticeIds, notifications, acknowledgeNotice, markNotificationRead } = useApp();
   const isHomeRoute = location.pathname === '/';
 
@@ -53,6 +55,11 @@ const AppRoutes: React.FC = () => {
     }
   }, [activeScope, location.pathname]);
 
+  const receivedEntries = React.useMemo(
+    () => (isAuthenticated && !PUBLIC_PREVIEW && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []),
+    [isAuthenticated, user.name, user.tin]
+  );
+
   const queuedNotices = React.useMemo(
     () =>
       buildFirstLoginNoticeQueue({
@@ -61,9 +68,10 @@ const AppRoutes: React.FC = () => {
         staticNotices: unseenNotices,
         acknowledgedIds: acknowledgedNoticeIds,
         notifications,
+        receivedEntries,
         isPreview: PUBLIC_PREVIEW,
       }),
-    [acknowledgedNoticeIds, isAuthenticated, notifications, unseenNotices, user.tin]
+    [acknowledgedNoticeIds, isAuthenticated, notifications, receivedEntries, unseenNotices, user.tin]
   );
 
   const handleAcknowledgeQueuedNotice = React.useCallback(
@@ -75,6 +83,16 @@ const AppRoutes: React.FC = () => {
       }
     },
     [acknowledgeNotice, markNotificationRead, queuedNotices]
+  );
+
+  const handleReportQueuedNotice = React.useCallback(
+    (notice: QueuedFirstLoginNotice) => {
+      handleAcknowledgeQueuedNotice(notice.id);
+      const base = notice.targetRoute || '/history?tab=received';
+      const sep = base.includes('?') ? '&' : '?';
+      navigate(`${base}${sep}report=1`);
+    },
+    [handleAcknowledgeQueuedNotice, navigate]
   );
 
   const previewBanner = PUBLIC_PREVIEW && (
@@ -126,7 +144,7 @@ const AppRoutes: React.FC = () => {
       </main>
       <Footer />
       {isAuthenticated && !PUBLIC_PREVIEW && (
-        <FirstLoginNoticeDialog notices={queuedNotices} onAcknowledge={handleAcknowledgeQueuedNotice} />
+        <FirstLoginNoticeDialog notices={queuedNotices} onAcknowledge={handleAcknowledgeQueuedNotice} onReportPayment={handleReportQueuedNotice} />
       )}
     </div>
   );

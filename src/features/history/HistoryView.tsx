@@ -24,9 +24,11 @@ import { useTableState, type AppColumn } from '../../design-system/tables';
 import { HistoryActivityTable } from './HistoryActivityTable';
 import { HistoryBanners } from './HistoryBanners';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
+import { HistoryLedgerSection } from './HistoryLedgerSection';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 import { UnifiedActivitySection } from './UnifiedActivitySection';
 import { buildHistoryCsv, buildHistoryFilterOptions, buildReceivedHistoryCsv, buildUnifiedActivityCsv, downloadCsvFile, filterHistoryTransactions, filterReceivedEntries, INITIAL_HISTORY_FILTERS, type HistoryFilterState } from './historyExport';
+import { projectCitizenLedgerEvents } from './historyLedgerProjection';
 import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary } from './historyLogic';
 
 export const HistoryView: React.FC = () => {
@@ -37,7 +39,8 @@ export const HistoryView: React.FC = () => {
   const { user, activeScope, transactions, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, beneficiaries, beneficiaryLists, addBeneficiary, isAuthenticated, claimWalkInTransactionDetailed } = useApp();
 
   const tabParam = searchParams.get('tab');
-  const [historyTab, setHistoryTab] = useState<'mine' | 'received' | 'activity'>(() => (tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : 'mine'));
+  const reportParam = searchParams.get('report') === '1';
+  const [historyTab, setHistoryTab] = useState<'mine' | 'received' | 'activity' | 'ledger'>(() => (tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : 'mine'));
   const [activityKindFilter, setActivityKindFilter] = useState('all');
   const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean } | null>(null);
@@ -63,13 +66,14 @@ export const HistoryView: React.FC = () => {
     return transactions.find((tx) => tx.transactionRef === linkedRef) ?? null;
   }, [historyTab, linkedRef, receivedEntries, tabParam, transactions]);
 
-  const effectiveTab: 'mine' | 'received' | 'activity' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : historyTab;
+  const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : historyTab;
   const activeFilters = useMemo<HistoryFilterState>(() => ({ ...filters, search: filters.search.trim() || linkedRef }), [filters, linkedRef]);
   const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t), [beneficiaries, isBn, receivedEntries, t, transactions]);
   const filtered = useMemo(() => filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, transactions]);
   const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, receivedEntries]);
   const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, unverifiedInquiries, user.name, user.tin]);
   const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, isBn }), [activeFilters.search, activityKindFilter, filters.assessmentYear, filters.dateRange, filters.status, isBn, unifiedItems]);
+  const ledgerEvents = useMemo(() => projectCitizenLedgerEvents({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, user.name, user.tin]);
 
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
@@ -120,7 +124,7 @@ export const HistoryView: React.FC = () => {
 
   const { sortState, handleSort, pagination, handlePageChange, handleRowsPerPageChange, pagedData, totalRows } = useTableState(filtered, { columns, initialSort: { columnKey: 'createdAt', direction: 'desc' }, initialRowsPerPage: 10 });
   const activeReceiptTx = receiptState?.tx || (linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
-  const switchTab = (next: 'mine' | 'received' | 'activity') => { setHistoryTab(next); if (tabParam) setSearchParams({}); };
+  const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => { setHistoryTab(next); if (tabParam) setSearchParams({}); };
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
 
   return (
@@ -140,6 +144,7 @@ export const HistoryView: React.FC = () => {
               ['mine', 'history-tab-mine', isBn ? `আমার পেমেন্ট (${transactions.length})` : `My Payments (${transactions.length})`],
               ['received', 'history-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
               ['activity', 'history-tab-activity', `${t('unifiedActivityTab')} (${unifiedItems.length})`],
+              ['ledger', 'history-tab-ledger', `${isBn ? 'কর লেজার' : 'Tax Ledger'} (${ledgerEvents.length})`],
             ] as const).map(([tabKey, testId, label]) =>
               effectiveTab === tabKey ? (
                 <AppButton key={tabKey} actionType="primary" size="small" data-testid={testId} onClick={() => switchTab(tabKey)}>{label}</AppButton>
@@ -150,11 +155,13 @@ export const HistoryView: React.FC = () => {
           </div>
           <ContextualGuideLink guide={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} />
         </div>
-        <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />
+        {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
         {effectiveTab === 'mine' ? (
           <HistoryActivityTable columns={columns} pagedData={pagedData} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} activeScope={activeScope} isAuthenticated={isAuthenticated} payerTin={user.tin} beneficiaries={beneficiaries} onViewReceipt={(tx) => setReceiptState({ tx })} onViewCertificate={setCertTx} onPayAgain={handlePayAgain} onSavePayee={setSavePayeeTx} onApplyCorrection={setCorrectionTx} />
         ) : effectiveTab === 'received' ? (
-          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} onViewCertificate={setCertTx} />
+          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} onViewCertificate={setCertTx} autoReportRef={reportParam ? linkedRef : undefined} />
+        ) : effectiveTab === 'ledger' ? (
+          <HistoryLedgerSection events={ledgerEvents} transactions={transactions} language={isBn ? 'bn' : 'en'} onExportToast={setToastMsg} />
         ) : (
           <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => setReceiptState({ tx, recipientMode })} onViewCertificate={setCertTx} />
         )}

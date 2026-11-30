@@ -246,12 +246,36 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(recvCardBnHtml, /করবর্ষ/);
   await i18n.changeLanguage('en');
 
+  const { getReceivedPaymentsForTin } = await import('./receivedPaymentsLogic');
+  const recEntries = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam', false);
+  const resumedStructured = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: staticNotices.slice(2),
+    acknowledgedIds: staticNotices.map((n) => n.id),
+    notifications: reconciled,
+    receivedEntries: recEntries,
+    isPreview: false,
+  });
+  assert.ok(resumedStructured[0].receivedEntry);
+
   const { FirstLoginNoticeDialog } = await import('../components/account/FirstLoginNoticeDialog');
   const firstLoginRecvHtml = renderWithProviders(
-    <FirstLoginNoticeDialog notices={resumed} onAcknowledge={() => {}} disablePortal />
+    <FirstLoginNoticeDialog notices={resumedStructured} onAcknowledge={() => {}} onReportPayment={() => {}} disablePortal />
   );
+  assert.match(firstLoginRecvHtml, /authenticated-received-payment-notice/);
+  assert.match(firstLoginRecvHtml, /received-payment-notice-details/);
   assert.match(firstLoginRecvHtml, /Facilitated by/);
+  assert.match(firstLoginRecvHtml, /Tax type/);
   assert.match(firstLoginRecvHtml, /Assessment Year/);
+  assert.match(firstLoginRecvHtml, /Payment amount/);
+  assert.match(firstLoginRecvHtml, /Payment reference number/);
+  assert.match(firstLoginRecvHtml, /Date and time/);
+  assert.match(firstLoginRecvHtml, /Payment status/);
+  assert.match(firstLoginRecvHtml, /Recorded payment only; settlement and tax credit are not confirmed\./);
+  assert.match(firstLoginRecvHtml, /received-notice-report/);
+  assert.match(firstLoginRecvHtml, /Report Payment/);
+  assert.doesNotMatch(firstLoginRecvHtml, /Apply for Correction/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {

@@ -6,7 +6,12 @@ import { AppButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioGroup, AppSwitch } from '../../../design-system/selection';
 import { getRelationshipLabel } from '../giftTaxLogic';
-import { getGiftDeclaredRoleLabel, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
+import {
+  GIFT_RELATIONSHIP_LAW_URL,
+  getGiftDeclaredRoleLabel,
+  type EvaluatedGiftExemptionState,
+  type GiftDeclaredRole,
+} from '../giftTaxRelationshipEligibility';
 import type { GiftPartyRecord, GiftRelationship } from '../giftTaxTypes';
 
 interface GiftTaxRoleExemptionControlsProps {
@@ -89,12 +94,25 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
 
         <div className="flex items-start gap-2 text-xs text-[#526880] dark:text-slate-300" data-testid="gift-exemption-eligibility-note">
           <Info size={15} className="shrink-0 mt-0.5 text-[#6c3e9e] dark:text-purple-300" />
-          <span>{isBn ? exemptionState.reasonBn : exemptionState.reasonEn}</span>
+          <span>
+            {isBn ? exemptionState.reasonBn : exemptionState.reasonEn}{' '}
+            <a
+              href={GIFT_RELATIONSHIP_LAW_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#2c5ead] dark:text-blue-300 underline hover:opacity-80"
+              data-testid="gift-exemption-law-link"
+            >
+              {isBn ? 'আইন দেখুন' : 'Read law'}
+            </a>
+          </span>
         </div>
 
         {claimExemption && !exemptionState.eligible && (
           <Alert severity="warning" data-testid="gift-exemption-ineligible-alert">
-            {isBn ? 'নির্বাচিত সম্পর্কটি নিকট-পরিবার অব্যাহতির জন্য প্রযোজ্য নয়। এগিয়ে যেতে উপরের "অব্যাহতি বাতিল করুন" বাটনে ক্লিক করুন।' : 'This relationship is ineligible for close-family exemption. Click "Cancel Exemption" above to proceed with standard calculation.'}
+            {isBn
+              ? 'নির্বাচিত সম্পর্কটি এই অব্যাহতি প্রতিষ্ঠা করে না। সাধারণ কর হিসাব (৳ ২০,০০০ মৌলিক ছাড়) প্রযোজ্য থাকবে।'
+              : 'The selected relationship does not establish this exemption. The standard estimate remains applicable.'}
           </Alert>
         )}
 

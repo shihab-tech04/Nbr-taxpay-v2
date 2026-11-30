@@ -106,10 +106,10 @@ export function validateUnsolicitedReportForm(
   }
 
   const len = input.details.trim().length;
-  if (len < 10 || len > 500) {
+  if (len > 500) {
     errors.details = isBn
-      ? 'বিস্তারিত বিবরণ ১০ থেকে ৫০০ অক্ষরের মধ্যে হতে হবে।'
-      : 'Please provide details between 10 and 500 characters.';
+      ? 'অতিরিক্ত বিবরণ সর্বোচ্চ ৫০০ অক্ষরের মধ্যে হতে হবে।'
+      : 'Additional details must be 500 characters or fewer.';
   }
 
   if (findActiveReportForRef(existingReports, recipientScope, input.originalTransactionRef)) {

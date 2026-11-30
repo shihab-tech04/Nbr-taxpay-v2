@@ -4,29 +4,17 @@ import type { Language } from '../../types/tax';
 import { validateGiftPartiesStep, validateGiftValuationStep } from './giftTaxLogic';
 import { validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPayerValidation';
 import type { EvaluatedGiftExemptionState, GiftDeclaredRole } from './giftTaxRelationshipEligibility';
+import { CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION } from './giftTaxRecordShape';
 import type { GiftSubmissionAttemptRecord } from './giftTaxSubmissionStorage';
 import type { GiftFlowStep, GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from './giftTaxTypes';
 
 export function getGiftExemptionClaimError(
-  claimExemption: boolean,
-  exemptionState: EvaluatedGiftExemptionState,
-  fullSiblingConfirmed: boolean,
-  isBn: boolean
+  _claimExemption: boolean,
+  _exemptionState: EvaluatedGiftExemptionState,
+  _fullSiblingConfirmed: boolean,
+  _isBn: boolean
 ): string | undefined {
-  if (!claimExemption || exemptionState.exemptionApplied) return undefined;
-  if (!exemptionState.eligible) {
-    return isBn
-      ? 'নির্বাচিত সম্পর্কটি দানকর অব্যাহতির যোগ্য নয়। এগিয়ে যেতে অব্যাহতি দাবি বাতিল করুন।'
-      : 'Selected relationship is not eligible for Gift Tax exemption. Cancel Claim Exemption to continue.';
-  }
-  if (exemptionState.requiresFullSiblingDeclaration && !fullSiblingConfirmed) {
-    return isBn
-      ? 'ভাই/বোন সম্পর্কের ক্ষেত্রে সহোদর ঘোষণা এবং অব্যাহতি নিশ্চিতকরণ সম্পন্ন করুন অথবা অব্যাহতি দাবি বাতিল করুন।'
-      : 'Confirm the full-sibling declaration and matching exemption claim, or cancel Claim Exemption to continue.';
-  }
-  return isBn
-    ? 'অব্যাহতি দাবিটি মিলিয়ে নিশ্চিত করুন অথবা এগিয়ে যেতে অব্যাহতি দাবি বাতিল করুন।'
-    : 'Complete matching exemption confirmation or cancel Claim Exemption to continue.';
+  return undefined;
 }
 
 export function buildGiftAttemptSnapshot(params: {
@@ -49,6 +37,7 @@ export function buildGiftAttemptSnapshot(params: {
   idempotencyKey: string;
 }): Omit<GiftSubmissionAttemptRecord, 'ownerScope' | 'walkInSessionId' | 'updatedAt'> {
   return {
+    schemaVersion: CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION,
     stage: 3,
     step: 'channel',
     donor: params.donor,
@@ -108,10 +97,6 @@ export function getGiftStepLabel(step: GiftFlowStep, stage: 1 | 2 | 3, isBn: boo
     return isBn ? 'সম্পন্ন' : 'Complete';
   }
   return isBn ? `ধাপ ${bnStageDigits} / ৩` : `Stage ${stage} of 3`;
-}
-
-export function getDhakaTodayForGift(_lang: Language): string {
-  return getDhakaTodayYmd();
 }
 
 export function validateGiftSubmissionInputs(params: {

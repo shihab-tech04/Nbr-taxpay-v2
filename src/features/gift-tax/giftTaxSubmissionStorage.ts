@@ -7,37 +7,16 @@ import type { PaymentTransaction } from '../../types/tax';
 import { giftTaxAssessmentYear } from './giftTaxDate';
 import type { GiftActualPayerInput } from './giftTaxPayerValidation';
 import type { GiftDeclaredRole } from './giftTaxRelationshipEligibility';
+import {
+  CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION,
+  isValidGiftSubmissionRecordShape,
+  type GiftSubmissionAttemptRecord,
+  type GiftSubmissionStatus,
+} from './giftTaxRecordShape';
 import type { GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
 
+export type { GiftSubmissionAttemptRecord, GiftSubmissionStatus };
 const GIFT_SUBMISSION_PREFIX = 'sohojkor_gift_submission_v1_';
-export type GiftSubmissionStatus = 'in_flight' | 'retryable' | 'acknowledged';
-
-export interface GiftSubmissionAttemptRecord {
-  ownerScope: string;
-  walkInSessionId?: string;
-  idempotencyKey: string;
-  status: GiftSubmissionStatus;
-  txRef?: string;
-  stage: 1 | 2 | 3;
-  step: GiftFlowStep;
-  donor: GiftPartyRecord | null;
-  donee: GiftPartyRecord | null;
-  relationship: GiftRelationship | '';
-  relationshipTag: string;
-  declaredRole?: GiftDeclaredRole;
-  claimExemption?: boolean;
-  fullSiblingConfirmed?: boolean;
-  exemptionConfirmationKey?: string;
-  giftAmountInput: string;
-  giftDate: string;
-  description: string;
-  remarks: string;
-  payer: GiftActualPayerInput;
-  assessmentYear: string;
-  channelMode: PaymentChannelMode | '';
-  paymentChannel: ActivePaymentChannel | '';
-  updatedAt: string;
-}
 
 function getSessionStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.sessionStorage : null; } catch { return null; }
@@ -65,12 +44,14 @@ export function readGiftSubmissionRecord(activeScope: string): GiftSubmissionAtt
   try {
     const raw = storage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as GiftSubmissionAttemptRecord;
-    if (!parsed || typeof parsed !== 'object' || parsed.ownerScope !== activeScope || typeof parsed.idempotencyKey !== 'string' || parsed.idempotencyKey.trim().length < 8 || (parsed.status !== 'in_flight' && parsed.status !== 'retryable' && parsed.status !== 'acknowledged')) {
-      storage.removeItem(key); return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidGiftSubmissionRecordShape(parsed, activeScope)) {
+      storage.removeItem(key);
+      return null;
     }
     if (activeScope === 'walkin' && (!parsed.walkInSessionId || parsed.walkInSessionId !== getActiveWalkInSessionId())) {
-      storage.removeItem(key); return null;
+      storage.removeItem(key);
+      return null;
     }
     return parsed;
   } catch { storage.removeItem(key); return null; }
@@ -81,9 +62,9 @@ export function writeGiftSubmissionRecord(
   record: Omit<GiftSubmissionAttemptRecord, 'ownerScope' | 'walkInSessionId' | 'updatedAt'>,
   walkInSessionIdOverride?: string
 ): void {
-  if (!activeScope) return;
+  if (!activeScope) throw new Error('Active taxpayer scope is required to persist Gift Tax submission.');
   const storage = getSessionStorage();
-  if (!storage) return;
+  if (!storage) throw new Error('Session storage is unavailable for Gift Tax submission durability.');
   const existing = readGiftSubmissionRecord(activeScope);
   if (existing && existing.status !== 'acknowledged' && existing.idempotencyKey !== record.idempotencyKey) {
     throw new Error('Cannot overwrite an unresolved Gift Tax submission with a new idempotency key.');
@@ -91,7 +72,8 @@ export function writeGiftSubmissionRecord(
   const walkInSid = activeScope === 'walkin' ? (existing?.walkInSessionId || walkInSessionIdOverride?.trim() || getActiveWalkInSessionId()) : undefined;
   const immutableFields = existing && existing.status !== 'acknowledged'
     ? {
-        donor: existing.donor, donee: existing.donee, relationship: existing.relationship, relationshipTag: existing.relationshipTag,
+        schemaVersion: existing.schemaVersion, donor: existing.donor, donee: existing.donee,
+        relationship: existing.relationship, relationshipTag: existing.relationshipTag,
         declaredRole: existing.declaredRole, claimExemption: existing.claimExemption,
         fullSiblingConfirmed: existing.fullSiblingConfirmed, exemptionConfirmationKey: existing.exemptionConfirmationKey,
         giftAmountInput: existing.giftAmountInput, giftDate: existing.giftDate, description: existing.description, remarks: existing.remarks,
@@ -99,10 +81,21 @@ export function writeGiftSubmissionRecord(
       }
     : {};
   const full: GiftSubmissionAttemptRecord = {
-    ...record, ...immutableFields, ownerScope: activeScope,
-    ...(walkInSid ? { walkInSessionId: walkInSid } : {}), updatedAt: new Date().toISOString(),
+    ...record,
+    schemaVersion: record.schemaVersion ?? CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION,
+    declaredRole: record.declaredRole ?? 'donor',
+    claimExemption: Boolean(record.claimExemption),
+    fullSiblingConfirmed: Boolean(record.fullSiblingConfirmed),
+    exemptionConfirmationKey: record.exemptionConfirmationKey ?? '',
+    ...immutableFields,
+    ownerScope: activeScope, ...(walkInSid ? { walkInSessionId: walkInSid } : {}), updatedAt: new Date().toISOString(),
   };
-  try { storage.setItem(getStorageKey(activeScope), JSON.stringify(full)); } catch { /* Ignore storage quota errors cleanly */ }
+  const key = getStorageKey(activeScope);
+  storage.setItem(key, JSON.stringify(full));
+  const verified = readGiftSubmissionRecord(activeScope);
+  if (!verified || verified.idempotencyKey !== full.idempotencyKey || verified.status !== full.status) {
+    throw new Error('Gift Tax submission storage readback verification failed.');
+  }
 }
 
 export function doesFormMatchGiftSubmissionRecord(
@@ -114,8 +107,8 @@ export function doesFormMatchGiftSubmissionRecord(
   },
   rec: GiftSubmissionAttemptRecord
 ): boolean {
-  const formAy = form.assessmentYear?.trim() || giftTaxAssessmentYear(form.giftDate);
-  const recAy = rec.assessmentYear?.trim() || giftTaxAssessmentYear(rec.giftDate);
+  const formAy = form.assessmentYear?.trim() || giftTaxAssessmentYear(form.giftDate) || '';
+  const recAy = rec.assessmentYear?.trim() || giftTaxAssessmentYear(rec.giftDate) || '';
   return Boolean(
     form.donor && rec.donor && form.donee && rec.donee &&
     form.donor.tin === rec.donor.tin && form.donor.name === rec.donor.name &&

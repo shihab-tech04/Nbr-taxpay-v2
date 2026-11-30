@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
@@ -23,16 +23,19 @@ interface ReceivedPaymentsSectionProps {
   onViewReceipt: (tx: PaymentTransaction) => void;
   onViewCertificate: (tx: PaymentTransaction) => void;
   onReportUnsolicited?: (entry: ReceivedPaymentEntry) => void;
+  autoReportRef?: string;
+  onAutoReportConsumed?: () => void;
 }
 
 export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = ({
-  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, unsolicitedReports, onViewReceipt, onViewCertificate, onReportUnsolicited,
+  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, unsolicitedReports, onViewReceipt, onViewCertificate, onReportUnsolicited, autoReportRef, onAutoReportConsumed,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const domainState = useOptionalDomainState();
   const [reportTarget, setReportTarget] = useState<ReceivedPaymentEntry | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const consumedAutoRef = useRef('');
   const scope = domainState?.activeScope ?? (isAuthenticated && userTin ? `acct_${userTin}` : 'walkin');
   const reports = domainState?.unsolicitedReports ?? unsolicitedReports ?? [];
 
@@ -46,6 +49,16 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
       return [entry.originalTransactionRef, entry.challanNumber, entry.payerName, entry.payerTin, isBn ? entry.headSummaryBn : entry.headSummaryEn, entry.assessmentYears.join(', ')].some((s) => s.toLowerCase().includes(q));
     });
   }, [dateRange, filteredEntries, isAuthenticated, isBn, searchQuery, userName, userTin]);
+
+  useEffect(() => {
+    if (!autoReportRef || !isAuthenticated || !domainState || consumedAutoRef.current === autoReportRef) return;
+    const match = fallbackFiltered.find((e) => e.originalTransactionRef === autoReportRef);
+    if (match) {
+      consumedAutoRef.current = autoReportRef;
+      setReportTarget(match);
+      onAutoReportConsumed?.();
+    }
+  }, [autoReportRef, domainState, fallbackFiltered, isAuthenticated, onAutoReportConsumed]);
 
   const columns: AppColumn<ReceivedPaymentEntry>[] = [
     {
