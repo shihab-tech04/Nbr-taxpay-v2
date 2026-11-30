@@ -1,5 +1,23 @@
 # Next task — Nbr-taxpay-v2
 
+## Latest WS04 independently verified checkpoint
+
+CURRENT WS04 INDEPENDENT ENGINEERING AND RELEASE CHECKPOINT — 30 November 2026 (Asia/Dhaka)
+This checkpoint supersedes older execution evidence, not any product specification or approved requirement.
+
+WHAT IS DONE
+- Main 187982e55ceae27c51a0b7488c9bb5bb8531798b; PR #7 latest engineering-tested candidate 047181ccaba466f7e900b7cb0ac9a1b1d20d981d. Exact run 46422319790, build job 141860490019 and recovery 141860490449 PASS. Locked install, architecture zero violations, TypeScript, lint, UTC/Asia-Dhaka/America-Los_Angeles/America-New_York each 112/112 = 448/448 tests, zero failures/skips, production build, compiled Pages smoke and full interactive browser regression PASS. Browser success logged 12:55:18 UTC. Compiled artifact 15378679141 (18,592,703 bytes), SHA256 f9c53cfa88c9073877db691ccffc7d5614c7e3b65580cd69a9a8b7b01f68c397; not deployed. Prior Login typography and beneficiary selector errors resolved; Save Draft translation restored by parallel Main. All prior assertions preserved.
+- Source reconciliation verified exact blob matches for 16 relevant files: WS01 lint and viewport diagnostics, WS02 certificate integer-paisa model/tests, WS03 V1 wrapping and geometry checks, latest Main ledger/modal/EN-BN/Login changes. Direct checkbox input/test-ID contract preserved; rejected competing unverified logo compression and unnecessary test-only wrappers. Preserve superseded PR histories. No independently competing merge.
+- Exact new Main external recovery PASS from artifact 15378363984, private Drive https://drive.google.com/file/d/1KfKfoI-NXsjEaYCBBqLFFXoQSPD9TCVT/view (19,454,923 bytes); downloaded archive SHA256 7702e572c32279184ffe9272541f97026bfa0b756d1bde77ff94c5c6b1e60d40, bundle SHA256 74eca2bdf910994a9ad79e2859a727f4c8c1093f224d6aad159e45ac25d8d9c2, exact restored ref 187982e55ceae27c51a0b7488c9bb5bb8531798b, 105 reachable commits and strict fsck PASS. Previous Main 0e3239bb external backup preserved; no regeneration unless baseline advances.
+- GitHub main branch reports protected=false, rulesets=[], protection endpoint 403 Resource not accessible by integration. No branch protection mutation action is available; do not bypass required protected merge. PR #7 remains unmerged; #4/#5/#6 remain open, coordination posted. Controlled deployment and exact hosted SHA/render UNVERIFIED. Latest Main push run 46421645408 cancelled. No LIVE claim.
+- Scope: 146/125 UI projection IDs, 25 journeys, 49 screens, 1,396 historical records, 252 delta definitions remain controlling. Latest Main's 146/125/813 prototype labels are NOT independent acceptance; separate independent status columns preserved. Complete paired visual, security and individual acceptance remain UNVERIFIED. V1, Office, SQL/API, production cutover and Nadia excluded/frozen.
+
+RESUME FROM HERE
+- Recheck current Main, PR #7 and exact head; this documentation-only update does not change tested application, scripts or workflow, but require exact latest CI and any applicable approvals before release. Enable/enforce required protected Main PR rules via authorized repository administration (not accessible from current integration). Verify actual protection; do not bypass. Complete remaining targeted visual/security gates, protected merge, controlled Pages deployment, hosted version.txt and rendered behavior. Reconcile #4/#5/#6 only after release and exact preservation; no duplicate independent merge. 
+- WS02 continue remaining functional cases and WS03 complete paired visual/accessibility requirements against stable integrated baseline, preserving exact ownership and shared components. Full 146/125/25/49 independent acceptance remains unfinished; do not mark complete from green CI. Same master and ledger retained; canonical Library raw-byte/version-safe replacement not available (parallel copies exist); no new duplicate Library record.
+
+---
+
 ## WS04 controlling independent checkpoint — 2026-11-30 (Asia/Dhaka)
 
 ### WHAT IS DONE

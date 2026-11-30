@@ -1,5 +1,16 @@
 # Sohojkor Citizen V2 — Cumulative Defect Tracking and Closure Matrix
 
+## Latest WS04 independently verified checkpoint
+
+## Current independent gate evidence — 30 November 2026
+
+- H2-D016: exact current Main 187982e5 independent external archive restoration PASS (see execution ledger).
+- H2-D009: current tested candidate 047181cc compiled Pages smoke 320/390px and interactive suite PASS; complete paired visual closure remains UNVERIFIED.
+- M4-WS04-01 and M4-WS04-02: 14px Login helper and filtered beneficiary selector regressions PASS within exact run 46422319790; no assertions weakened.
+- H2-D019 remains UNVERIFIED: no merge/deployment/hosted readback. Protected Main not established (protected=false; rulesets empty; protection endpoint 403). Do not claim zero unresolved frontend defects or full independent product acceptance.
+
+---
+
 ## WS04 independent release status — current checkpoint supersedes older sandbox claims
 
 - H2-D016: previous Main 0e3239bb backup PASS; new exact Main 187982e5 external recovery UNVERIFIED.
