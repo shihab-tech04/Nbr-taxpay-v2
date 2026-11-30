@@ -1183,21 +1183,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('alltax-start-new-btn').click();
     await page.getByTestId('alltax-beneficiary-list-filter').waitFor({ state: 'visible' });
-    await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').click();
+    await page.getByTestId('alltax-beneficiary-checkbox-112938475601').and(page.getByRole('checkbox')).click();
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
     await page.getByRole('option', { name: /Family/i }).click();
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').count(), 1);
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').count(), 0);
-    await page.getByTestId('facilitation-select-all-beneficiaries').getByRole('checkbox').click();
+    await page.getByTestId('facilitation-select-all-beneficiaries').and(page.getByRole('checkbox')).click();
     await page.getByTestId('alltax-beneficiary-reset-filters').click();
-    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').isChecked(), true);
-    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').getByRole('checkbox').isChecked(), true);
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').and(page.getByRole('checkbox')).isChecked(), true);
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').and(page.getByRole('checkbox')).isChecked(), true);
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
     await page.getByRole('option', { name: /Family/i }).click();
-    await page.getByTestId('facilitation-select-all-beneficiaries').getByRole('checkbox').click();
-    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').getByRole('checkbox').isChecked(), false);
+    await page.getByTestId('facilitation-select-all-beneficiaries').and(page.getByRole('checkbox')).click();
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').and(page.getByRole('checkbox')).isChecked(), false);
     await page.getByTestId('alltax-beneficiary-reset-filters').click();
-    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').getByRole('checkbox').isChecked(), true);
+    assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').and(page.getByRole('checkbox')).isChecked(), true);
 
     // US-181 + F-079/F-080: Save All-Tax draft with multiline EN/BN remarks -> verify Drafts detail modal -> resume -> trigger & resolve revision conflict -> submit payment & confirm consumed draft is deleted
     await page.getByTestId('alltax-continue-heads-btn').click();

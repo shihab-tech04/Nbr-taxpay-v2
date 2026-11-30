@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye, FileEdit, RotateCcw, UserPlus } from 'lucide-react';
+import { Eye, FileEdit, RotateCcw, UserPlus } from 'lucide-react';
 import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { formatChallanDisplay, getTxStatusDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
@@ -32,7 +31,7 @@ interface HistoryActivityTableProps {
 
 export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
   columns, pagedData, sortState, onSort, pagination, onPageChange, onRowsPerPageChange, totalRows,
-  activeScope, isAuthenticated, payerTin = '', beneficiaries = [], onViewReceipt, onViewCertificate, onPayAgain, onSavePayee, onApplyCorrection,
+  activeScope, isAuthenticated, payerTin = '', beneficiaries = [], onViewReceipt, onPayAgain, onSavePayee, onApplyCorrection,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -78,8 +77,7 @@ export const HistoryActivityTable: React.FC<HistoryActivityTableProps> = ({
                   <div><span className="text-slate-500 block">{t('assessmentYear')}</span><span className="font-mono">{formatTxAySummary(tx)} · <span className={st.isPending ? 'text-amber-700 dark:text-amber-300 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>{st.label}</span></span></div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(tx)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-                  {isCertificateEligibleTransaction(tx) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(tx)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+                  <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(tx)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
                   {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<RotateCcw size={13} />} onClick={() => onPayAgain(tx)}>{t('payAgain')}</AppButton>}
                   {tx.status === 'Completed' && onSavePayee && isAuthenticated && (!tx.ownerScope || tx.ownerScope === activeScope) && extractEligibleTxPayees(tx, payerTin || tx.taxpayerTin, beneficiaries).length > 0 && (
                     <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<UserPlus size={13} />} onClick={() => onSavePayee(tx)}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>

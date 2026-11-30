@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
-import { isCertificateEligibleTransaction } from '../../../shared/certificateUtils';
 import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
 import {
   formatBeneficiaryDisplayTag,
@@ -113,8 +112,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       key: 'actions', header: t('actions'), align: 'right',
       cell: (e) => (
         <div className="inline-flex gap-1.5">
-          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-          {isCertificateEligibleTransaction(e.transaction) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.transaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
         </div>
       ),
     },

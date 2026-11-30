@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { UnsolicitedReportDialog } from '../../components/history/UnsolicitedReportDialog';
 import { useOptionalDomainState } from '../../shared/DomainStateContext';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import { getReceivedPaymentsForTin, type ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { findActiveReportForRef, getUnsolicitedReasonLabel, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
 import type { PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
@@ -28,7 +27,7 @@ interface ReceivedPaymentsSectionProps {
 }
 
 export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = ({
-  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, unsolicitedReports, onViewReceipt, onViewCertificate, onReportUnsolicited, autoReportRef, onAutoReportConsumed,
+  isAuthenticated, userTin, userName, searchQuery, dateRange, filteredEntries, unsolicitedReports, onViewReceipt, onReportUnsolicited, autoReportRef, onAutoReportConsumed,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -87,10 +86,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
         const activeRep = findActiveReportForRef(reports, scope, e.originalTransactionRef);
         return (
           <div className="inline-flex flex-wrap gap-1.5 justify-end">
-            <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-            {isCertificateEligibleTransaction(e.redactedTransaction) && (
-              <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
-            )}
+            <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
             {(domainState || onReportUnsolicited) && (
               <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid={`report-unsolicited-${e.originalTransactionRef}`} startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>
                 {activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
@@ -138,10 +134,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
                 </div>
                 <div className="text-sm text-slate-600 dark:text-slate-300">{isBn ? e.headSummaryBn : e.headSummaryEn} · {e.assessmentYears.join(', ')}</div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-                  {isCertificateEligibleTransaction(e.redactedTransaction) && (
-                    <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.redactedTransaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>
-                  )}
+                  <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
                   {(domainState || onReportUnsolicited) && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>{activeRep ? getUnsolicitedStatusLabel(activeRep.status, isBn) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}</AppButton>}
                 </div>
               </div>

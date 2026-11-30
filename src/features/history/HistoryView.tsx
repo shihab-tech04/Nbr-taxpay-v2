@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Award, Eye, FileEdit, FileText, RotateCcw, UserPlus } from 'lucide-react';
+import { Eye, FileEdit, FileText, RotateCcw, UserPlus } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { extractEligibleTxPayees } from '../../shared/beneficiaryUtils';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../../shared/correctionLogic';
 import { getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
@@ -118,8 +117,7 @@ export const HistoryView: React.FC = () => {
       key: 'actions', header: t('actions'), align: 'right',
       cell: (tx) => (
         <div className="inline-flex flex-wrap items-center justify-end gap-1">
-          <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => setReceiptState({ tx })}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-          {isCertificateEligibleTransaction(tx) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={14} />} onClick={() => setCertTx(tx)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+          <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => setReceiptState({ tx })}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
           {tx.status === 'Completed' && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<RotateCcw size={14} />} onClick={() => handlePayAgain(tx)}>{t('payAgain')}</AppButton>}
           {tx.status === 'Completed' && isAuthenticated && (!tx.ownerScope || tx.ownerScope === activeScope) && extractEligibleTxPayees(tx, user.tin || tx.taxpayerTin, beneficiaries).length > 0 && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<UserPlus size={14} />} onClick={() => setSavePayeeTx(tx)}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>}
           {isTransactionCorrectionEligible(tx, activeScope, isAuthenticated) && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted startIcon={<FileEdit size={14} />} onClick={() => setCorrectionTx(tx)}>{t('applyForCorrection')}</AppButton>}

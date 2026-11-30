@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
+import { ArrowRight, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
@@ -26,7 +26,6 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
   transaction,
   isAuthenticated,
   onViewReceipt,
-  onViewCertificate,
   onSignInToClaim,
   onContinueWalkIn,
   onReturnDashboard,
@@ -127,13 +126,9 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
 
         <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
           <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
-            {isPending && isBn ? 'ওটিসি জমা স্লিপ দেখুন' : isPending ? 'View OTC Deposit Slip' : receiptLabel}
+            {isPending && isBn ? 'ওটিসি জমা স্লিপ দেখুন' : isPending ? 'View OTC Deposit Slip' : isCertificateEligibleTransaction(transaction) && !zeroTax ? (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate') : receiptLabel}
           </AppButton>
-          {!isPending && isCertificateEligibleTransaction(transaction) && onViewCertificate && (
-            <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate} sx={{ minHeight: 44, px: 2, borderRadius: '9px' }}>
-              {zeroTax ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary') : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
-            </AppButton>
-          )}
+
           {isAuthenticated && (
             <AppButton actionType="secondary" surface="outlined" onClick={onReturnDashboard} sx={{ minHeight: 44, px: 2, borderRadius: '9px', ml: 'auto' }}>
               {isBn ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to Dashboard'}

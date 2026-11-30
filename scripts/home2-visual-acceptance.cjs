@@ -48,6 +48,27 @@ async function runVisualAcceptance() {
       }
       assert.equal(metrics.guideHeight, 40, `Expected help card button height 40px at ${width}`);
 
+      if (width < 960) {
+        const header = await page.getByTestId('home-mobile-lang-switch').evaluate((switcher) => {
+          const header = switcher.closest('header');
+          const brand = header?.querySelector('[data-testid="home2-dual-logo"]');
+          const controls = switcher.parentElement;
+          if (!header || !brand || !controls) throw new Error('Mobile header elements missing');
+          const outer = header.getBoundingClientRect();
+          const logo = brand.getBoundingClientRect();
+          const actions = controls.getBoundingClientRect();
+          return {
+            wraps: getComputedStyle(header).flexWrap === 'wrap',
+            overlaps: logo.right > actions.left + 1 && actions.right > logo.left + 1 &&
+              logo.bottom > actions.top + 1 && actions.bottom > logo.top + 1,
+            inside: [logo, actions].every(rect => rect.left >= outer.left - 1 && rect.right <= outer.right + 1),
+          };
+        });
+        assert.equal(header.wraps, true, `V1 mobile header wrapping at ${width}`);
+        assert.equal(header.overlaps, false, `Mobile header logo/control overlap at ${width}`);
+        assert.equal(header.inside, true, `Mobile header content clipped at ${width}`);
+      }
+
       await page.screenshot({ path: path.join(artifactDir, `v2-viewport-${width}.png`) });
     }
 

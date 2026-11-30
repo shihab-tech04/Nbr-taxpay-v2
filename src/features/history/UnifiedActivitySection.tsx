@@ -1,11 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Award, Eye } from 'lucide-react';
+import { ArrowRight, Eye } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSelectField } from '../../design-system/forms';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction, UnifiedActivityItem, UnifiedActivityKind } from '../../types/tax';
 
 interface UnifiedActivitySectionProps {
@@ -29,7 +28,7 @@ function getKindLabel(kind: UnifiedActivityKind, isBn: boolean): string {
 }
 
 export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
-  items, kindFilter, onChangeKindFilter, onViewReceipt, onViewCertificate,
+  items, kindFilter, onChangeKindFilter, onViewReceipt,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -40,13 +39,8 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
       {item.sourceTransaction ? (
         <>
           <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(item.sourceTransaction!, item.recipientMode)}>
-            {isBn ? 'রসিদ' : 'Receipt'}
+            {isBn ? 'বিস্তারিত' : 'Details'}
           </AppButton>
-          {isCertificateEligibleTransaction(item.sourceTransaction) && (
-            <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(item.sourceTransaction!)}>
-              {isBn ? 'সনদ' : 'Certificate'}
-            </AppButton>
-          )}
         </>
       ) : (
         item.targetRoute && (
