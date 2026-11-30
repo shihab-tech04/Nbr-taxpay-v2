@@ -138,7 +138,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <div className="text-right font-mono"><div className="font-bold text-sm text-teal-700 dark:text-teal-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
             </div>
           )}
-          {cert ? <CertificatePaper cert={cert} paperRef={paperRef} /> : <>
+          {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} /> : <>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm">
             <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</strong></div>
             <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</strong></div>

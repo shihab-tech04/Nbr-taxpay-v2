@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
+import { CertificateAllocations } from './CertificateAllocations';
 import { useBrandLogos } from '../../features/home/hooks/useBrandLogos';
 import { AppIconButton } from '../../design-system/buttons';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
@@ -16,12 +17,14 @@ import {
 interface CertificatePaperProps {
   cert: PaymentCertificateRecord;
   paperRef?: React.Ref<HTMLElement>;
+  focusedTin?: string;
   onCopySuccess?: (refId: string) => void;
 }
 
 export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   cert,
   paperRef,
+  focusedTin,
   onCopySuccess,
 }) => {
   const { t, i18n } = useTranslation();
@@ -30,10 +33,6 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   const [logoFailed, setLogoFailed] = useState(false);
   const title = isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate';
   const amount = (value: number) => `৳ ${formatTakaAmount(value)}`;
-  const recipient = (item: PaymentCertificateRecord['items'][number]) => {
-    const passenger = cert.travelDetails?.passengers?.find(p => p.id === item.passengerId);
-    return { name: passenger?.passengerName || item.taxpayerName || cert.beneficiaryName || cert.taxpayerName || '—', tin: passenger ? passenger.taxpayerTin : item.taxpayerTin || cert.beneficiaryTin || cert.taxpayerTin, passport: passenger?.passportMasked };
-  };
   const [copyStatus, setCopyStatus] = useState<'idle' | 'done' | 'failed'>('idle');
   const zeroTax = isZeroTaxRecord({
     totalAmount: cert.totalAmount,
@@ -125,7 +124,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
         <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
         <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
-        <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও মাধ্যম' : 'Date & Channel'}</span><strong>{new Date(cert.createdAt).toLocaleDateString()} · {formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
+        <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও মাধ্যম' : 'Date & Channel'}</span><strong>{new Date(cert.createdAt).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB', { timeZone: 'Asia/Dhaka' })} · {formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
         <div><span className="text-slate-500 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-In Taxpayer')}</strong></div>
         <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin || 'Walk-In'}</strong></div>
         <div><span className="text-slate-500 block">{t('assessmentYear')}</span><strong className="font-mono">{cert.assessmentYears}</strong></div>
@@ -147,49 +146,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         )}
       </section>
 
-      <section>
-        <h3 className="mb-2 font-semibold">{isBn ? 'প্রাপক ও পেমেন্ট বরাদ্দ' : 'Recipients and payment allocations'}</h3>
-        <div data-pdf-scroll="true" data-testid="payment-certificate-allocation-table-wrap" className="hidden min-[651px]:block print:block border border-slate-200 rounded-lg overflow-x-auto">
-          <table data-testid="payment-certificate-allocation-table" className="w-full table-fixed border-collapse text-left break-words">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th scope="col" className="p-2 font-semibold">{isBn ? 'করদাতা / যাত্রী' : 'Taxpayer / passenger'}</th>
-                <th scope="col" className="p-2 font-semibold">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</th>
-                <th scope="col" className="p-2 font-semibold">{isBn ? 'করবর্ষ / যাত্রার তারিখ' : 'Assessment year / travel date'}</th>
-                <th scope="col" className="p-2 font-semibold text-right">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {cert.items.map((item, idx) => {
-                const r = recipient(item);
-                return <tr key={idx} data-testid="payment-certificate-line-row" className="break-inside-avoid">
-                  <td className="p-2 align-top"><strong>{r.name}</strong>{r.tin && <span className="block font-mono break-all text-xs">{r.tin}</span>}{r.passport && <span className="block text-xs">{r.passport}</span>}</td>
-                  <td className="p-2 align-top">{isBn ? item.headNameBn : item.headNameEn}<span className="block text-xs font-mono">{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words text-xs">{item.remarks}</p>}</td>
-                  <td className="p-2 align-top">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</td>
-                  <td className="p-2 align-top text-right font-mono font-semibold break-all">{amount(item.amount)}</td>
-                </tr>;
-              })}
-            </tbody>
-            <tfoot className="bg-teal-50 border-t border-slate-200 font-bold">
-              <tr><th scope="row" colSpan={3} className="p-2 text-right">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-2 text-right font-mono break-all">{amount(cert.totalAmount)}</td></tr>
-            </tfoot>
-          </table>
-        </div>
-        <div data-testid="payment-certificate-mobile-lines" className="min-[651px]:hidden print:hidden rounded-lg border border-slate-200 overflow-hidden">
-          {cert.items.map((item, idx) => {
-            const r = recipient(item);
-            return <article key={idx} data-testid="payment-certificate-line-card" className="border-b border-slate-200 px-3 py-3 break-inside-avoid">
-              <strong className="block break-words">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-xs">{r.tin}</span>}{r.passport && <span className="block text-xs">{r.passport}</span>}
-              <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-medium">{isBn ? item.headNameBn : item.headNameEn}<span className="block font-mono">{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
-                <div><dt className="text-slate-700">{isBn ? 'করবর্ষ / যাত্রার তারিখ' : 'Assessment year / travel date'}</dt><dd className="mt-1 font-medium">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</dd></div>
-                <div className="text-right"><dt className="text-slate-700">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</dt><dd className="mt-1 font-bold font-mono break-all">{amount(item.amount)}</dd></div>
-              </dl>
-            </article>;
-          })}
-          <div className="flex items-center justify-between gap-3 bg-teal-50 px-3 py-3 font-bold"><span>{isBn ? 'মোট অর্থ' : 'Total amount'}</span><span className="font-mono break-all">{amount(cert.totalAmount)}</span></div>
-        </div>
-      </section>
+      <CertificateAllocations cert={cert} isBn={isBn} focusedTin={focusedTin} />
 
       {Boolean(cert.remarks) && (
         <section className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
