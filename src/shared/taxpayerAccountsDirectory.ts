@@ -38,8 +38,8 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
         id: 'notice-welcome-2026',
         titleEn: 'First-Login Account Notice',
         titleBn: 'প্রথম লগইন অ্যাকাউন্ট বিজ্ঞপ্তি',
-        bodyEn: 'You are viewing the citizen frontend preview. Combined Payment Certificates are available per completed transaction.',
-        bodyBn: 'আপনি নাগরিক ফ্রন্টএন্ড প্রিভিউ দেখছেন। প্রতিটি সম্পন্ন লেনদেনের জন্য সম্মিলিত পেমেন্ট সনদ উপলব্ধ।',
+        bodyEn: 'You are viewing the citizen frontend preview. Combined Payment Certificates are available per completed transaction; Tax Credit Certificates require live NBR backend verification.',
+        bodyBn: 'আপনি নাগরিক ফ্রন্টএন্ড প্রিভিউ দেখছেন। প্রতিটি সম্পন্ন লেনদেনের জন্য সম্মিলিত পেমেন্ট সনদ উপলব্ধ; কর রেয়াত সনদের জন্য এনবিআর ব্যাকএন্ড যাচাই প্রয়োজন।',
         issuedAt: '2026-11-27',
       },
       {
@@ -61,15 +61,15 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
         id: 'notice-tasnim-welcome',
         titleEn: 'Chattogram Zone Notice',
         titleBn: 'চট্টগ্রাম অঞ্চল বিজ্ঞপ্তি',
-        bodyEn: 'Signed in under isolated taxpayer identity Tasnim Chowdhury.',
-        bodyBn: 'পৃথক করদাতা তাসনিম চৌধুরী হিসেবে সাইন-ইন সম্পন্ন হয়েছে।',
+        bodyEn: 'Signed in under isolated taxpayer identity Tasnim Chowdhury. No data from other sample profiles is merged.',
+        bodyBn: 'পৃথক করদাতা তাসনিম চৌধুরী হিসেবে সাইন-ইন সম্পন্ন হয়েছে। অন্য কোনো প্রোফাইলের তথ্য যুক্ত হয়নি।',
         issuedAt: '2026-11-27',
       },
     ],
   },
   ...Array.from({ length: 28 }, (_, index) => {
     const n = index + 3;
-    const tinStr = String(882349102380 + n).padStart(12, '0');
+    const tinStr = String(882349102400 + n).padStart(12, '0');
     return {
       userId: `user${n}`,
       password: `user${n}`,
@@ -101,8 +101,6 @@ export function getAllApprovedAccounts() {
   return AUTHORIZED_DIRECTORY_RECORDS.map((r) => ({
     value: r.userId,
     label: `${r.userId} — ${r.profile.name} (${r.profile.tin})`,
-    userId: r.userId,
-    name: r.profile.name,
-    tin: r.profile.tin,
+    group: r.profile.zone,
   }));
 }

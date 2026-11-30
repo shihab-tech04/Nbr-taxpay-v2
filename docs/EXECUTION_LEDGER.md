@@ -29,6 +29,13 @@
   - Four-timezone unit & SSR test suites (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests passing per timezone (`376/376` total tests passing co-cleanly).
   - Production Pages subpath build (`--base=/Nbr-taxpay-v2/`) & `pages-smoke.cjs`: PASSED (`0` errors).
 
+## Immediate Functional Implementation Report (Completed 2026-11-29)
+- **Scope**: Fixed User4/User1 TIN collision by starting generated TINs at `882349102400+n`, implemented searchable bilingual account autocomplete (`AppAutocomplete`), restored full V1 original User1/User2 first-login notice content, enforced preview restrictions and single-flight submission locks, and verified complete test suite (`98/98` test suites passing). Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`377` TypeScript files, `358` implementation files all `<= 200` lines, `0` violations).
+  - Typecheck (`tsc --noEmit`), ESLint linting (`eslint .`), and compilation (`compile_applet`): PASSED co-cleanly (`0` errors, `0` warnings).
+  - Complete test suite (`98/98` test suites passing co-cleanly).
+
 ## Functional Delivery Batch Report (Completed 2026-11-29)
 - **Scope**: Restored original User1 first-login static notices (`notice-welcome-2026` and `notice-ay2526-review`) to satisfy account and notification test assertions (`account.test.tsx`, `notifications.test.tsx`), co-with authoritative 30 approved local accounts, searchable 30-account selector, 750ms OTP fallback, submission lock, and complete test suite coverage (`98/98` test suites passing). Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **Verification**:

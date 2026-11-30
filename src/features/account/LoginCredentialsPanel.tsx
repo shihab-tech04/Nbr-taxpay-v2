@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, HelpCircle } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { AppPasswordField, AppSelectField, AppTextField } from '../../design-system/forms';
+import { AppAutocomplete, AppPasswordField, AppTextField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
 import { getAllApprovedAccounts } from '../../shared/taxpayerAccountsDirectory';
 import type { OtpDeliveryChannel, TinLookupResult } from './accountAdapter';
@@ -43,11 +43,14 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <AppSelectField
-        label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট নির্বাচন করুন' : 'Select Authorized Demo Account (30 Available)'}
-        value={identifier}
-        onChange={(e) => onFillDemo(String(e.target.value))}
+      <AppAutocomplete
+        label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট অনুসন্ধান ও নির্বাচন' : 'Search & Select Authorized Demo Account (30 Available)'}
+        value={identifier || null}
+        onChange={(val) => {
+          if (val) onFillDemo(val);
+        }}
         options={getAllApprovedAccounts()}
+        placeholder={isBn ? 'ইউজার আইডি, নাম বা টিআইএন দিয়ে খুঁজুন...' : 'Search by User ID, Name or TIN...'}
       />
 
       <AppTextField
