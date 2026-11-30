@@ -91,7 +91,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             borderColor: 'divider',
           })}
         >
-          {isBn ? 'রসিদ' : 'Receipt'}
+          {isBn ? 'বিস্তারিত' : 'Details'}
         </AppButton>
       ),
     },
