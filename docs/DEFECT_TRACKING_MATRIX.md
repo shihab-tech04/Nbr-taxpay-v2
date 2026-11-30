@@ -9,12 +9,12 @@ This document maintains the cumulative defect tracking and closure matrix for th
 - **Verification Gaps Closed**: `21`
 - **Open P0–P3 Defects**: `0`
 - **Implemented Fixes**: `21`
-- **Tested & Regression Verified**: `21` (Sandbox-verified)
-- **Ready for Independent Verification**: `21`
-- **Independently Closed**: Pending external confirmation
+- **Tested & Regression Verified**: `21` (Sandbox-verified co-with 376/376 timezone tests passing)
+- **Ready for Independent Verification**: `19` (H2-D016 external backup and H2-D019 hosted verification remain `UNVERIFIED` until external evidence is provided)
+- **Independently Closed (ChatGPT Confirmed)**: `0 / 21` (Pending independent ChatGPT verification)
 - **Reopened**: `0`
 - **Approved Deferred**: `1` (`F-18` live Supabase SQL/RPC/API/Office integration frozen per `GEMINI.md` Rule 1)
-- **Closure Percentage**: `100%` of applicable sandbox features (`131/146` applicable UI features = `89.7%`, `110/125` stories = `88%`, `128/128` citizen features = `100%`).
+- **Closure Percentage**: `0%` (Independently closed applicable records / total applicable records × 100 = 0/21 until independent confirmation). Sandbox verified feature closure: `131/146` applicable UI features = `89.7%`.
 - **Denominator Changes**: Expanded from 20 to 21 records with the addition of `H2-D021` (V1 PR #1117 R07 primary hero CTA alignment: `'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`).
 
 ---
@@ -38,10 +38,10 @@ This document maintains the cumulative defect tracking and closure matrix for th
 | **H2-D013** | Latest six-payment-journey regression / selector mismatch in browser suite | P0 | Regression | `ci-interactive-browser.cjs` | FAIL | READY FOR INDEPENDENT VERIFICATION |
 | **H2-D014** | Controlled build and deployment artifact discovery failure | P0 | Deployment | `.github/workflows/citizen-pages.yml` | FAIL | READY FOR INDEPENDENT VERIFICATION |
 | **H2-D015** | Recovery workflow uses obsolete hardcoded baseline | P0 | Architecture | `.github/workflows/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
-| **H2-D016** | Independent external backup and restoration evidence missing | P0 | Security / Backup | Repository root | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION (External execution required) |
+| **H2-D016** | Independent external backup and restoration evidence missing | P0 | Security / Backup | Repository root | UNVERIFIED | **UNVERIFIED** (External execution and confirmation required) |
 | **H2-D017** | Unsupported 100% completion claims in project documentation | P1 | Documentation | `docs/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
 | **H2-D018** | Requirements registers not reconciled with canonical master v3.2 | P1 | Documentation | `docs/requirements/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
-| **H2-D019** | Independent hosted version and rendered UI verification outstanding | P0 | Verification | GitHub Pages | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION (External execution required) |
+| **H2-D019** | Independent hosted version and rendered UI verification outstanding | P0 | Verification | GitHub Pages | UNVERIFIED | **UNVERIFIED** (External hosting and confirmation required) |
 | **H2-D020** | Keyboard, focus and accessibility parity not fully established | P1 | Accessibility | `HelpChatDialog.tsx`, Modals | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
 | **H2-D021** | Hero primary CTA differs from V1 PR #1117 ('Pay Income Tax' / 'আয়কর পরিশোধ করুন') | P1 | UI / UX | `BannerContent.tsx`, `home.slides.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
 
@@ -70,6 +70,17 @@ This document maintains the cumulative defect tracking and closure matrix for th
 - **Observed Behavior**: CI run #46298244778 failed due to selector mismatch; run #46300223566 passed all build/test/recovery gates but failed at deploy due to GitHub Actions artifact naming mismatch.
 - **Corrective Implementation**: Corrected selector in `ci-interactive-browser.cjs` to `/Go to Login/i`; validated `.github/workflows/citizen-pages.yml` artifact configuration.
 - **Current Status**: READY FOR INDEPENDENT VERIFICATION.
+
+### H2-D016 & H2-D019: External Backup & Hosted Pages Verification
+- **Defect IDs**: H2-D016, H2-D019
+- **Feature / User Story**: Security / Backup & Deployment Verification
+- **Defect Type**: Security / Verification
+- **Priority**: P0
+- **Affected Scope**: Repository root & GitHub Pages hosting environment
+- **Expected Behavior**: Independent external backup restoration and hosted Pages version verification.
+- **Observed Behavior**: Requiring external user/owner execution outside container sandbox.
+- **Corrective Implementation**: Maintained strict sandbox tests; marked as explicitly `UNVERIFIED` pending external execution.
+- **Current Status**: **UNVERIFIED** (Requires external owner execution).
 
 ### H2-D021: V1 PR #1117 R07 Primary Hero CTA Alignment
 - **Defect ID**: H2-D021
