@@ -39,8 +39,11 @@ export function isTransactionReconciled(tx: PaymentTransaction): boolean {
   const allowZero = tx.category === 'travel_tax';
   if (allowZero ? tx.totalAmount < 0 : tx.totalAmount <= 0) return false;
   if (tx.items.some((i) => !Number.isFinite(i.amount) || i.amount < 0)) return false;
-  const itemsTotal = tx.items.reduce((sum, item) => sum + item.amount, 0);
-  return Math.round(itemsTotal * 100) === Math.round(tx.totalAmount * 100);
+  const totalMinor = Math.round(tx.totalAmount * 100);
+  const itemAmountsMinor = tx.items.map((item) => Math.round(item.amount * 100));
+  if (!Number.isSafeInteger(totalMinor) || itemAmountsMinor.some((amount) => !Number.isSafeInteger(amount))) return false;
+  const itemsTotalMinor = itemAmountsMinor.reduce((sum, amount) => sum + amount, 0);
+  return Number.isSafeInteger(itemsTotalMinor) && itemsTotalMinor === totalMinor;
 }
 
 export function buildPaymentCertificateRecord(

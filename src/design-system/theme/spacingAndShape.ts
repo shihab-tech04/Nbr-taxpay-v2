@@ -4,7 +4,7 @@ export const FORM_TOKENS = {
   borderRadius: 8,
   fontSizeInput: '0.875rem',
   fontSizeLabel: '0.875rem',
-  fontSizeHelper: '0.75rem',
+  fontSizeHelper: '0.875rem',
   paddingX: 14,
   paddingYSmall: 8.5,
   paddingYMedium: 12,

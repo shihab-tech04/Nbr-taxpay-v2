@@ -91,16 +91,15 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {beneficiaries.length > 0 && (
-              <span data-testid="facilitation-select-all-beneficiaries" className="inline-flex">
-                <AppCheckbox
-                  size="medium"
-                  checked={allSelected}
-                  indeterminate={!allSelected && someSelected}
-                  disabled={filteredBeneficiaries.length === 0}
-                  onChange={(_, checked) => onToggleAllBeneficiaries(checked, filteredBeneficiaries)}
-                  label={<span className="text-sm font-semibold">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
-                />
-              </span>
+              <AppCheckbox
+                size="medium"
+                data-testid="facilitation-select-all-beneficiaries"
+                checked={allSelected}
+                indeterminate={!allSelected && someSelected}
+                disabled={filteredBeneficiaries.length === 0}
+                onChange={(_, checked) => onToggleAllBeneficiaries(checked, filteredBeneficiaries)}
+                label={<span className="text-sm font-semibold">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
+              />
             )}
             <AppButton
               data-testid="alltax-manage-beneficiary-btn" actionType="secondary" surface="outlined" size="medium"
@@ -170,13 +169,11 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 const label = `${prefix}${listName ? ` [${listName}]` : ''} (${masked})`;
                 const checked = selectedTaxpayers.some((tp) => tp.tin === b.tin);
                 return (
-                  <span key={b.id} data-testid={`alltax-beneficiary-checkbox-${b.tin}`} className="inline-flex">
-                    <AppCheckbox
-                      size="medium" checked={checked}
-                      onChange={(_, c) => onToggleBeneficiary(b, c)}
-                      label={<span className="text-sm font-medium">{label}</span>}
-                    />
-                  </span>
+                  <AppCheckbox
+                    size="medium" key={b.id} data-testid={`alltax-beneficiary-checkbox-${b.tin}`} checked={checked}
+                    onChange={(_, c) => onToggleBeneficiary(b, c)}
+                    label={<span className="text-sm font-medium">{label}</span>}
+                  />
                 );
               })}
             </div>
