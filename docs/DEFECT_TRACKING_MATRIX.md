@@ -4,10 +4,10 @@ This document maintains the cumulative defect tracking and closure matrix for th
 
 ## Cumulative Defect Summary Dashboard
 
-- **Total Tracked Defect Records**: `21` (`H2-D001` through `H2-D021`) + Master v4 simulation-ledger & lint cleanup (`M4-D001` unused import, `M4-D002` inferred simulation `dhara`, `M4-D003` ledger owner/mode filter reset)
+- **Total Tracked Defect Records**: `21` (`H2-D001` through `H2-D021`) + Master v4 (`M4-D001`–`M4-D003`) + Cycle 02 parity records (`C2-D001` certificate A4 PDF/Print parity & footer cleanup, `C2-D002` desktop certificate 3-column header grid placement, `C2-D003` sub-14px typography cleanup across certificate/ledger/shared table primitives, `C2-D004` PR `#10` 3-service tax type classification & posted-effect simulation filtering, `C2-D005` TL-09/TL-12/TL-28 Tax Ledger wrapping, timezone-safe sorting & loading/error/retry/external-source notices, `C2-D006` 320/375/390px mobile header overflow verification)
 - **Open External Verification / Release Gates**: `2` (`H2-D016` external Git backup/restore, `H2-D019` hosted GitHub Pages live SHA verification)
 - **Open Code / UI P0–P3 Defects in Sandbox**: `0`
-- **Implemented & Sandbox Regression-Verified**: `19 / 21` `H2-D*` + `3 / 3` `M4-D*` (all `111/111` × 4 timezones = `444/444` test executions passing, `arch:check` `0` violations, `tsc`/`compile`/`lint` `0` errors)
+- **Implemented & Sandbox Regression-Verified**: `19 / 21` `H2-D*` + `3 / 3` `M4-D*` + `6 / 6` `C2-D*` (all `115/115` × 4 timezones = `460/460` test executions passing, `arch:check` `0` violations across `403` TS files, `tsc`/`compile`/`lint` `0` errors, live Chromium visual verification `0` console errors & `0` sub-14px table/certificate text)
 - **Independently Closed (ChatGPT Confirmed)**: `0 / 21` (Pending independent ChatGPT verification after external Git/Pages push)
 - **Approved Deferred**: `1` (`F-18` live Supabase SQL/RPC/API/Office integration frozen per `GEMINI.md` Rule 1)
 - **Sandbox Register Reconciliation (Master v4 §8 Denominators)**: `146 / 146` UI features (`127` Direct + `19` Shared UI projections), `125 / 125` UI stories (`115` Direct + `10` Shared UI projections), `813` UI-applicable acceptance rows (`0 PARTIAL_UI_ONLY`, `363 DEFERRED_SQL_API_ONLY`, `180 EXCLUDED_OFFICE_ONLY`, `40 DEFERRED_PROPOSAL` = `1,396`). Independent ChatGPT closure remains `0%` (`0 / 21`) until external repository verification.

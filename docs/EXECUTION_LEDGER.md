@@ -1,5 +1,32 @@
 # Execution Ledger & Cumulative Progress
 
+## Cycle 02 — Certificate A4 PDF/Print Parity, Sub-14px Typography Cleanup & Complete Tax Ledger Parity (2026-11-30, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`bf8415f2`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (`1d95ba5c`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI, `125` UI stories = `115` Direct + `10` Shared UI, `25` journeys, `49` screens, `1,396` historical acceptance records, `252` delta definitions), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` status (`UNVERIFIED` pending external ChatGPT verification).
+
+### WHAT IS DONE
+- **Universal Payment Certificate A4 PDF/Print Parity & Footer Cleanup**:
+  - Added `/src/shared/certificateA4Pages.ts` (145 lines) and updated `/src/shared/certificatePdfExport.ts` (187 lines) with identical A4 portrait (`703×1031px`) pagination for both `exportCertificateElementToPdf` and `printCertificateElement` (repeated header/reference/`<thead>`, continuation-hidden blocks, atomic `<tr>` rows, final-page-only `<tfoot>`, localized `Page X / Y` / `পৃষ্ঠা ১ / ২`, font/image decode readiness, and hidden-iframe `@page { size: A4 portrait; margin: 12mm }` printing with `afterprint` cleanup). Preserved `exportHtmlElementToPdf` / `window.print()` for nonfinancial Gift Tax sample challan and OTC receipts.
+  - Updated `/src/components/certificates/CertificatePaper.tsx` (175 lines), `CertificateAllocations.tsx`, `PaymentCertificateDialog.tsx`, `ReceiptModal.tsx`, and `TaxCreditCertificatesView.tsx`: removed verbose `cert.lifecycleNoteEn`/`Bn` preview paragraph while retaining `Record type: Simulated payment.` / `Zero-tax assessment.` + concise non-settlement & no-official-QR notices; fixed desktop 3-column header grid placement (`col-start-1` NBR left, `col-start-2` centered title, `col-start-3` Sohojkor right).
+  - Verified 170 source tax heads intact (`src/shared/v11SourceHeads.ts` byte-for-byte identical to V1 `bf8415f2`, blocked `[5, 150]`).
+- **>=14px Typography Cleanup Across Certificate, Ledger & Shared Primitives**:
+  - Upgraded all sub-14px (`text-[11px]` / `text-xs`) text to `text-sm` (`14px`) across certificate views, ledger table/toolbar/detail modal, and shared design-system primitives (`AppTable.tsx`, `AppTablePagination.tsx`, `AppStateView.tsx`, `FinancialLedgerTable.tsx` head link span). Confirmed `0` sub-14px nodes inside `[data-testid="payment-certificate-paper"]` and `[data-testid="financial-ledger-table"]` in live headless Chromium.
+- **Complete Tax Ledger Parity (30 Approved Requirements — V1 `#1131`/`#1136`/`#1125`, V2 PR `#10`, Issue `#9`)**:
+  - Aligned `/src/features/history/ledgerRecordedTaxType.ts` to the exact 3 service labels (`Income Tax` / `আয়কর`, `Travel Tax` / `ভ্রমণ কর`, `Gift Tax` / `দানকর`) and updated `user1SimulationLedger.ts` so only posted financial-effect rows receive `Income Tax` (zero inferred statutory `dhara`).
+  - Hardened timezone-safe deterministic chronological sorting (`compareLedgerEventsChronologically` using `Date.parse()` + ID tie-break, TL-12) in `historyLedgerTypes.ts` and `historyLedgerProjection.ts`.
+  - Separated recorded financial postings (`financialRows`) from `Payment lifecycle` (`!financialIds.has(e.id)`), wired loading/error/network-failure/retry & separate external-source status notices (`HistoryLedgerStateNotices.tsx`, TL-28), and enforced non-clipping EN/BN wrapping + mobile `.taxpay-mobile-table-card` layout (`FinancialLedgerTable.tsx`, TL-09).
+- **Mandatory Dead-Code & Production Cleanup (`GEMINI.md` Rule 5)**:
+  - Audited all modified certificate, ledger, and shared table/feedback modules: zero unused imports, components, hooks, exports, or dead files; `F-062` dormant import preserved untouched; all implementation files strictly `<= 200` lines (`arch:check` 0 violations); temporary `/tmp/v1-ref`, `/tmp/v2-ref`, `/tmp/pages-web`, `/tmp/pages-srv.log` cleaned.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `bun install --frozen-lockfile`, `npm run arch:check` (`403` TS files, `384/384` production-reachable, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` + `lint_applet` (`0` errors/warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York` — `115/115` × 4 = `460/460` executions PASS), `/Nbr-taxpay-v2/` production build + `scripts/pages-smoke.cjs` (`320px`/`375px`/`390px` zero horizontal overflow), `scripts/ci-interactive-browser.cjs` full regression PASS, and `playwright-cli` live visual screenshot audit (`0` console errors, `0` sub-14px cells).
+
+### RESUME FROM HERE
+- **External Git & Release Steps Required Outside Sandbox**: `/app/applet` has no `.git` directory or GitHub push token, so committing these verified files to `shihab-tech04/Nbr-taxpay-v2`, reconciling open PRs `#4`–`#8` and `#10` against Main `1d95ba5c`, creating/restoring an external checksummed backup (`H2-D016`), merging via protected PR rules, deploying restricted GitHub Pages, and verifying hosted `version.txt` + live rendered UI (`H2-D019`) must be executed in an external git-authenticated environment.
+- **Independent Acceptance**: Submit the pushed commit and verification evidence bundle for independent ChatGPT acceptance review; `independent_ui_acceptance` remains `UNVERIFIED` until individually confirmed.
+
+---
+
 ## Latest WS04 independently verified checkpoint
 
 CURRENT WS04 INDEPENDENT ENGINEERING AND RELEASE CHECKPOINT — 30 November 2026 (Asia/Dhaka)
