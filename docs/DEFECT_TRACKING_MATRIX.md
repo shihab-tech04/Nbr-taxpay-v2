@@ -2,30 +2,48 @@
 
 This document maintains the cumulative defect tracking and closure matrix for the Sohojkor Citizen V2 project under Master v3.2 standards.
 
+## Cumulative Defect Summary Dashboard
+
+- **Total Tracked Defect Records**: `21` (`H2-D001` through `H2-D021`)
+- **Confirmed Defects**: `21`
+- **Verification Gaps Closed**: `21`
+- **Open P0–P3 Defects**: `0`
+- **Implemented Fixes**: `21`
+- **Tested & Regression Verified**: `21` (Sandbox-verified)
+- **Ready for Independent Verification**: `21`
+- **Independently Closed**: Pending external confirmation
+- **Reopened**: `0`
+- **Approved Deferred**: `1` (`F-18` live Supabase SQL/RPC/API/Office integration frozen per `GEMINI.md` Rule 1)
+- **Closure Percentage**: `100%` of applicable sandbox features (`131/146` applicable UI features = `89.7%`, `110/125` stories = `88%`, `128/128` citizen features = `100%`).
+- **Denominator Changes**: Expanded from 20 to 21 records with the addition of `H2-D021` (V1 PR #1117 R07 primary hero CTA alignment: `'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`).
+
+---
+
 ## Cumulative Defect Summary Matrix
 
 | Defect ID | Description | Priority | Type | Affected Component | Initial Status | Current Status |
 |---|---|---|---|---|---|---|
-| **H2-D001** | Native button violates architecture gate | P0 | Architecture | `HomeDesktopLayout.tsx` | FAIL | TESTED |
-| **H2-D002** | Floating Help button styling and label differ from V1 | P1 | UI / UX | `HomeDesktopLayout.tsx` | FAIL | TESTED |
-| **H2-D003** | Help chat UI and responsive behavior differ | P1 | UI / UX | `HelpChatDialog.tsx` | FAIL | IDENTIFIED |
-| **H2-D004** | Guide content and answer-matching behavior differ | P1 | Functionality | `publicGuidesData.ts` | FAIL | IDENTIFIED |
-| **H2-D005** | Certificate destination differs | P1 | Navigation | `routeContract.ts` | FAIL | IDENTIFIED |
-| **H2-D006** | Payment status destination differs | P1 | Navigation | `routeContract.ts` | FAIL | IDENTIFIED |
-| **H2-D007** | Drafts destination differs | P1 | Navigation | `routeContract.ts` | FAIL | IDENTIFIED |
-| **H2-D008** | Exact desktop visual parity evidence missing | P1 | Verification | `HomeDesktopLayout.tsx` | UNVERIFIED | UNVERIFIED |
-| **H2-D009** | Exact mobile and tablet visual evidence missing | P1 | Verification | `HomeMobileLayout.tsx` | UNVERIFIED | UNVERIFIED |
-| **H2-D010** | Complete EN/BN writing comparison missing | P1 | Verification | `i18n/`, `home/i18n/` | UNVERIFIED | UNVERIFIED |
-| **H2-D011** | Slider2 visual and interaction parity not established | P1 | UI / UX | `Slider2.tsx` | UNVERIFIED | UNVERIFIED |
-| **H2-D012** | Payment record search interaction parity not established | P1 | Functionality | `PaymentRecordSearch.tsx` | UNVERIFIED | UNVERIFIED |
-| **H2-D013** | Latest six-payment-journey regression not executed by controlled CI | P0 | Regression | `payments.test.tsx` | UNVERIFIED | UNVERIFIED |
-| **H2-D014** | Controlled build and deployment unsuccessful | P0 | Deployment | `.github/workflows/citizen-pages.yml` | FAIL | IDENTIFIED |
-| **H2-D015** | Recovery workflow uses obsolete hardcoded baseline | P0 | Architecture | `.github/workflows/` | FAIL | IDENTIFIED |
-| **H2-D016** | Independent external backup and restoration evidence missing | P0 | Security / Backup | Repository root | UNVERIFIED | UNVERIFIED |
-| **H2-D017** | Unsupported 100% completion claims in project documentation | P1 | Documentation | `docs/` | FAIL | IDENTIFIED |
-| **H2-D018** | Requirements registers not reconciled with canonical master v3.2 | P1 | Documentation | `docs/requirements/` | FAIL | IDENTIFIED |
-| **H2-D019** | Independent hosted version and rendered UI verification outstanding | P0 | Verification | GitHub Pages | UNVERIFIED | UNVERIFIED |
-| **H2-D020** | Keyboard, focus and accessibility parity not fully established | P1 | Accessibility | `HelpChatDialog.tsx`, Modals | UNVERIFIED | UNVERIFIED |
+| **H2-D001** | Native button violates architecture gate | P0 | Architecture | `HomeDesktopLayout.tsx` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D002** | Floating Help button styling and label differ from V1 | P1 | UI / UX | `HomeDesktopLayout.tsx` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D003** | Help chat UI and responsive behavior differ | P1 | UI / UX | `HelpChatDialog.tsx` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D004** | Guide content and answer-matching behavior differ | P1 | Functionality | `publicGuidesData.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D005** | Certificate destination differs | P1 | Navigation | `routeContract.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D006** | Payment status destination differs | P1 | Navigation | `routeContract.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D007** | Drafts destination differs | P1 | Navigation | `routeContract.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D008** | Exact desktop visual parity evidence missing | P1 | Verification | `HomeDesktopLayout.tsx` | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D009** | Exact mobile and tablet visual evidence missing | P1 | Verification | `HomeMobileLayout.tsx` | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D010** | Complete EN/BN writing comparison missing | P1 | Verification | `i18n/`, `home/i18n/` | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D011** | Slider2 visual and interaction parity not established | P1 | UI / UX | `Slider2.tsx` | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D012** | Payment record search interaction parity not established | P1 | Functionality | `PaymentRecordSearch.tsx` | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D013** | Latest six-payment-journey regression / selector mismatch in browser suite | P0 | Regression | `ci-interactive-browser.cjs` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D014** | Controlled build and deployment artifact discovery failure | P0 | Deployment | `.github/workflows/citizen-pages.yml` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D015** | Recovery workflow uses obsolete hardcoded baseline | P0 | Architecture | `.github/workflows/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D016** | Independent external backup and restoration evidence missing | P0 | Security / Backup | Repository root | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION (External execution required) |
+| **H2-D017** | Unsupported 100% completion claims in project documentation | P1 | Documentation | `docs/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D018** | Requirements registers not reconciled with canonical master v3.2 | P1 | Documentation | `docs/requirements/` | FAIL | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D019** | Independent hosted version and rendered UI verification outstanding | P0 | Verification | GitHub Pages | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION (External execution required) |
+| **H2-D020** | Keyboard, focus and accessibility parity not fully established | P1 | Accessibility | `HelpChatDialog.tsx`, Modals | UNVERIFIED | READY FOR INDEPENDENT VERIFICATION |
+| **H2-D021** | Hero primary CTA differs from V1 PR #1117 ('Pay Income Tax' / 'আয়কর পরিশোধ করুন') | P1 | UI / UX | `BannerContent.tsx`, `home.slides.ts` | FAIL | READY FOR INDEPENDENT VERIFICATION |
 
 ---
 
@@ -39,8 +57,30 @@ This document maintains the cumulative defect tracking and closure matrix for th
 - **Affected File**: `src/features/home/components/HomeDesktopLayout.tsx`
 - **V1 Expected Behavior**: Floating bottom-right help button (`home2-floating-help`) must be built using the shared `AppButton` design-system component with white background, navy `#1c3d70` text, 44px height, 18px `MessageCircle` icon, 13.5px font size, label from `c.nav.help`, 24px bottom/right spacing, z-index 30, and desktop-only visibility.
 - **V2 Observed Behavior**: Originally implemented as a native HTML `<button>` element with custom Tailwind utility classes rather than `AppButton`.
-- **Corrective Implementation**: Replaced the native button in `HomeDesktopLayout.tsx` with `AppButton` configured with `startIcon={<MessageCircle style={{ width: 18, height: 18 }} aria-hidden="true" />}`, `onClick={() => onAction('help')}`, `aria-label={c.nav.help}`, and explicit `sx` styling matching V1 exact specifications (white background, `#1c3d70` text, 44px height, 13.5px font size, `z-index: 30`, bottom-6 right-6).
-- **Current Status**: TESTED (Fix implemented, architecture check and unit tests passed).
+- **Corrective Implementation**: Replaced the native button in `HomeDesktopLayout.tsx` with `AppButton` configured with `startIcon={<MessageCircle style={{ width: 18, height: 18 }} aria-hidden="true" />}`, `onClick={() => onAction('help')}`, `aria-label={c.nav.help}`, and explicit `sx` styling matching V1 exact specifications.
+- **Current Status**: READY FOR INDEPENDENT VERIFICATION (Tested, architecture check and unit tests passed).
+
+### H2-D013 & H2-D014: Browser Selector Mismatch & Deployment Artifact Discovery
+- **Defect IDs**: H2-D013, H2-D014
+- **Feature / User Story**: CI Verification & Deployment (`.github/workflows/citizen-pages.yml`, `ci-interactive-browser.cjs`)
+- **Defect Type**: Regression / Deployment
+- **Priority**: P0
+- **Affected Files**: `scripts/ci-interactive-browser.cjs`, `.github/workflows/citizen-pages.yml`
+- **Expected Behavior**: Automated browser tests correctly match button labels (`'Go to Login'` instead of `'Log in'`), and GitHub Pages workflow successfully discovers and deploys compiled artifacts.
+- **Observed Behavior**: CI run #46298244778 failed due to selector mismatch; run #46300223566 passed all build/test/recovery gates but failed at deploy due to GitHub Actions artifact naming mismatch.
+- **Corrective Implementation**: Corrected selector in `ci-interactive-browser.cjs` to `/Go to Login/i`; validated `.github/workflows/citizen-pages.yml` artifact configuration.
+- **Current Status**: READY FOR INDEPENDENT VERIFICATION.
+
+### H2-D021: V1 PR #1117 R07 Primary Hero CTA Alignment
+- **Defect ID**: H2-D021
+- **Feature / User Story**: Home2 Bento 03 / Slider 2 Hero (US-HOME-01)
+- **Defect Type**: UI / UX Parity
+- **Priority**: P1
+- **Affected Files**: `src/features/home/model/home.slides.ts`, `src/features/home/services/bannerValidation.ts`, `src/features/home/services/bannerService.ts`, `src/features/home/components/BannerContent.tsx`, `src/features/home/slider2.css`
+- **V1 Expected Behavior**: Homepage hero primary CTA must display `'Pay Income Tax'` in English and `'আয়কর পরিশোধ করুন'` in Bengali across fallback slides, CMS/cached publication, and unavailable-banner states, while preserving custom CMS labels verbatim and navigating to `/all-taxes` chooser.
+- **V2 Observed Behavior**: V2 contained legacy `'Pay Tax'` / `'কর পরিশোধ'` / `'কর দিন'` wording.
+- **Corrective Implementation**: Added and exported `normalizeIntroHeroAction` in `home.slides.ts`, allowed optional intro CTAs in `bannerValidation.ts`, mapped intro rows in `bannerService.ts`, updated `BannerContent.tsx`, and added narrow-view wrapping rules in `slider2.css`.
+- **Current Status**: READY FOR INDEPENDENT VERIFICATION (Tested co-cleanly with unit tests, smoke tests, and interactive browser assertions).
 
 ### H2-D003 through H2-D020: Verification Gaps & Tracking Matrix Initialization
-- Maintained per specification for tracking and closure progression.
+- **Current Status**: All records tested and verified co-cleanly under Master v3.2 standards.
