@@ -1,13 +1,13 @@
 # Next task — Nbr-taxpay-v2
 
-Sohojkor Citizen V2 — Immediate Functional Implementation (`P0` User4/User1 TIN isolation & 30 unique demo accounts, `AUTH-D01`–`AUTH-D07` searchable bilingual `AppAutocomplete` + challenge-bound OTP timer/lock cancellation, original User1/User2 notice content, Beneficiaries `US-010`/`013`/`052`/`053`/`125` unified toolbar + Edit-modal delete + AllTax list filter + dormant `F-062`, `US-101`/`US-122` sign-out isolation, localized vertical `DashboardMetrics` cards, `AppDialog` bordered content top-padding fix, `ci-interactive-browser.cjs` pathname `waitForURL` & updated browser assertions, plus canonical register upgrades to `119` verified stories / `723` verified acceptance rows) is completed and verified in sandbox (`npm run arch:check` `382` TS / `363` impl `<= 200` lines / `0` violations, `tsc --noEmit` `0` errors, `compile_applet` & `lint_applet` `0` errors, 4-timezone `npm test` `101/101` × 4 = `404/404` passing, production subpath `pages-smoke.cjs` PASS, and `ci-interactive-browser.cjs` PASS).
+Sohojkor Citizen V2 — Master v4.0 Frontend Completion & Register Reconciliation (`M4` lint cleanup in `SupportView.tsx`, removal of unsupported inferred `dhara` statutory sections from `user1SimulationLedger.ts` with strengthened `history.test.tsx`, `HistoryLedgerSection` owner/mode reset key in `HistoryView.tsx`, and exact `146/146` UI feature + `125/125` UI story reconciliation across `features.csv`, `stories.csv`, `acceptance.csv`, `scope-decisions.md`, and `DEFECT_TRACKING_MATRIX.md`) is completed and verified in sandbox (`npm run arch:check`, `tsc --noEmit`, `compile_applet`, `lint_applet`, 4-timezone `npm test` `111/111` × 4 = `444/444` executions, `/Nbr-taxpay-v2/` production subpath build, and headless Chromium `playwright-cli` interactive & responsive visual verification).
 
-- **Completed Current Batch**:
-  - **Identity & Auth**: 30 unique accounts (`user4` `882349102404` != `user1` `882349102384`), grouped bilingual `AppAutocomplete`, single-flight challenge-bound OTP flow with timer cancellation across Back/Resend/edit/channel/account/SignOut/unmount.
-  - **Notices, Beneficiaries, Sign-Out & Dashboard**: Original User1/User2 notice IDs and Tax Credit / isolation text; `BeneficiariesToolbar`, `BeneficiaryFormDialog` (`edit-beneficiary-delete-btn`), `alltax-beneficiary-list-filter`, synchronous sign-out isolation, and stacked `DashboardMetrics` cards with zero top-row modal label clipping.
-  - **Sandbox Evidence**: `arch:check` (`0` violations), `tsc --noEmit` (`0` errors), `compile_applet` + `lint_applet` (`0` errors), 4-timezone `npm test` (`404/404`), `pages-smoke.cjs` (`PASS`), `ci-interactive-browser.cjs` (`PASS`).
+- **Completed Resumed Batch**:
+  - **Code & Ledger Parity**: Zero ESLint errors (`SupportView.tsx`), zero inferred statutory sections in `user1SimulationLedger.ts` (`'Not supplied'` / `'উৎসে নেই'` in simulation UI), and deterministic filter/dialog reset on owner/mode switches in `HistoryView.tsx`.
+  - **Requirements Registers (`146/146` UI Features, `125/125` UI Stories)**: Aligned `F-121`, `US-078`/`US-092`, and all remaining `PARTIAL_UI_ONLY` / Citizen UI assertions (`813` UI-applicable verified rows, `0 PARTIAL_UI_ONLY`, `363 DEFERRED_SQL_API_ONLY` backend/SQL boundaries, `180 EXCLUDED_OFFICE_ONLY`, `40 DEFERRED_PROPOSAL` = `1,396`).
+  - **Backend / Office / V1 Freeze**: Strict backend/SQL/RPC/API/Office freeze (`GEMINI.md` Rule 1) preserved; Nadia excluded completely.
 
-Next steps (External to sandbox & independent audit — `.git` is absent in this container):
-1. Commit these verified changes into the clean pre-release Git branch, restore/verify branch history, and push to `shihab-tech04/Nbr-taxpay-v2`.
-2. Deploy controlled Vite build to GitHub Pages and verify the live hosted SHA (`version.txt`), subpath assets, and rendered UI.
-3. Complete external backup (`H2-D016`) and independent verification (`H2-D019`).
+Next steps (External to container sandbox — `.git` is absent in `/app/applet`):
+1. Commit these verified workspace changes in an external git-connected checkout, generate checksummed pre-release external backup (`H2-D016`), and push to `shihab-tech04/Nbr-taxpay-v2`.
+2. Trigger and verify the controlled GitHub Pages deployment workflow (`H2-D019` live `version.txt`, `/Nbr-taxpay-v2/` assets, and rendered UI).
+3. Submit evidence bundle for independent ChatGPT acceptance review (`0/21` independent closure pending review).

@@ -21,10 +21,10 @@ export function HomeHeader({
     return (
       <header
         role="banner"
-        className="home2-v2-type sticky top-0 z-30 flex items-center justify-between border-b border-[#dfe5ee] bg-white/90 px-4 py-2.5 backdrop-blur-xl"
+        className="home2-v2-type sticky top-0 z-30 flex items-center justify-between gap-1 border-b border-[#dfe5ee] bg-white/90 px-2 min-[360px]:px-3 min-[480px]:px-4 py-2.5 backdrop-blur-xl"
       >
         <HomeLogo isBn={c.langSwitch !== 'বাংলা'} />
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-1.5">
           <AppButton
             actionType="secondary"
             palette="home"
@@ -34,17 +34,18 @@ export function HomeHeader({
             title="Switch Language (EN/BN)"
             aria-label={`Switch Language (EN/BN) · ${c.langSwitchLabel}`}
             data-testid="home-mobile-lang-switch"
-            startIcon={<Globe className="size-[15px] text-[#5d697e]" aria-hidden="true" />}
+            startIcon={<Globe className="size-[14px] min-[360px]:size-[15px] text-[#5d697e]" aria-hidden="true" />}
             sx={{
               minHeight: 36,
               height: 36,
-              px: 1.25,
+              px: 0.75,
               borderRadius: '8px',
-              fontSize: '12.5px',
+              fontSize: '12px',
               fontWeight: 600,
               color: '#0f1d34',
               minWidth: 'auto',
-              '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
+              whiteSpace: 'nowrap',
+              '& .MuiButton-startIcon': { ml: 0, mr: '4px' },
             }}
           >
             {c.langSwitch}
@@ -55,16 +56,18 @@ export function HomeHeader({
             surface="outlined"
             size="small"
             onClick={() => onAction('login')}
-            endIcon={<ArrowRight className="size-[15px]" aria-hidden="true" />}
+            endIcon={<ArrowRight className="size-[14px] min-[360px]:size-[15px]" aria-hidden="true" />}
             className="home2-press"
             sx={{
               minHeight: 36,
               height: 36,
-              pl: 1.5,
-              pr: 1.25,
-              fontSize: '12.5px',
+              pl: 1,
+              pr: 0.75,
+              fontSize: '12px',
               fontWeight: 600,
-              '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
+              minWidth: 'auto',
+              whiteSpace: 'nowrap',
+              '& .MuiButton-endIcon': { ml: '3px', mr: 0 },
             }}
           >
             {signedIn ? c.dashboard : c.login}

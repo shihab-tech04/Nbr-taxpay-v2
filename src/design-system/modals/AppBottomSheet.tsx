@@ -86,7 +86,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         <div
           className={
             headerVariant === 'v1'
-              ? 'grid grid-cols-[minmax(44px,auto)_1fr_minmax(44px,auto)] items-center gap-2 px-4 py-2.5 border-b border-[#e2e6eb] dark:border-slate-800 shrink-0'
+              ? 'flex flex-wrap sm:grid sm:grid-cols-[minmax(44px,auto)_1fr_minmax(44px,auto)] items-center gap-2 px-4 py-2.5 border-b border-[#e2e6eb] dark:border-slate-800 shrink-0'
               : 'flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#e2e6eb] dark:border-slate-800 shrink-0'
           }
         >

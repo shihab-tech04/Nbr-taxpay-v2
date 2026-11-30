@@ -751,7 +751,23 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(simHtml, /table-pagination/);
   assert.match(simHtml, /Rows per page/);
   assert.match(simHtml, /Showing 1.* of 17 records/);
-  assert.match(simHtml, /ledger-law-info/);
+  assert.equal(simEvents.every((e) => e.dhara === undefined), true);
+  assert.doesNotMatch(simHtml, /ledger-law-info/);
+
+  const explicitDharaHtml = renderHistory(
+    <HistoryLedgerSection
+      events={[{
+        id: 'OFF-154', occurredAt: '2026-07-01T10:00:00Z', code: 'ADVANCE_TAX_POSTED',
+        title: 'Verified advance tax posting', assessmentYear: '2026-2027', taxType: 'Income tax', component: 'Advance income tax',
+        dhara: 'Income Tax Act, 2023 — Section 154–155', amountMinor: 500000, effectMinor: -500000, balanceAfterMinor: 0,
+        actor: 'NBR', source: 'Official Ledger', creditEvidenceStatus: 'OFFICIAL_POSTING', status: 'Posted',
+      }]}
+      language="en"
+      financialPresentation
+      financialBalanceVerified
+    />
+  );
+  assert.match(explicitDharaHtml, /ledger-law-info/);
 
   // Detail modal preserves simulation notice, Simulated posting label, and Tax type
   const detailHtml = renderHistory(
