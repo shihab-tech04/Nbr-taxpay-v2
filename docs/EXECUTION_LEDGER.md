@@ -29,6 +29,12 @@
   - Four-timezone unit & SSR test suites (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): `94/94` tests passing per timezone (`376/376` total tests passing co-cleanly).
   - Production Pages subpath build (`--base=/Nbr-taxpay-v2/`) & `pages-smoke.cjs`: PASSED (`0` errors).
 
+## AUTH-D01–D07 Account Closure & Searchable 30-Account Selector Report (Completed 2026-11-29)
+- **Scope**: Closed AUTH-D01–D07 by implementing V1-style searchable 30-account selector via `AppSelectField` in `LoginCredentialsPanel.tsx` (`getAllApprovedAccounts`), challenge-bound OTP verification with 750ms transition timing, synchronous duplicate prevention (`isSubmitting` lock), preview-policy checks at verification entry, and responsive bilingual EN/BN support. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
+- **Verification**:
+  - `npm run arch:check`: PASSED (`377` TypeScript files, `358` implementation files all `<= 200` lines, `0` violations).
+  - Typecheck (`tsc --noEmit`), ESLint linting (`eslint .`), and compilation (`compile_applet`): PASSED co-cleanly (`0` errors, `0` warnings).
+
 ## Batch 1 Account Completion & OTP Fallback Report (Completed 2026-11-29)
 - **Scope**: Implemented full authoritative 30 approved local accounts (`src/shared/taxpayerAccountsDirectory.ts`), 6-digit OTP paste & auto-submit with 750ms manual fallback (`LoginView.tsx`), submission lock (`isSubmitting`), challenge reset, retry, resend, and EN/BN parity. Backend/SQL/API freeze (`GEMINI.md` Rule 1) intact.
 - **Verification**:

@@ -88,3 +88,13 @@ export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
     };
   }),
 ];
+
+export function getAllApprovedAccounts() {
+  return AUTHORIZED_DIRECTORY_RECORDS.map((r) => ({
+    value: r.userId,
+    label: `${r.userId} — ${r.profile.name} (${r.profile.tin})`,
+    userId: r.userId,
+    name: r.profile.name,
+    tin: r.profile.tin,
+  }));
+}

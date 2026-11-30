@@ -2,8 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, HelpCircle } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { AppPasswordField, AppTextField } from '../../design-system/forms';
+import { AppPasswordField, AppSelectField, AppTextField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
+import { getAllApprovedAccounts } from '../../shared/taxpayerAccountsDirectory';
 import type { OtpDeliveryChannel, TinLookupResult } from './accountAdapter';
 
 interface LoginCredentialsPanelProps {
@@ -42,22 +43,18 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5 text-[11px] text-slate-500">
-        <span>{isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট:' : '30 Approved Demo Accounts:'}</span>
-        <div className="flex flex-wrap items-center gap-1">
-          {['user1', 'user2', 'user3', 'user5', 'user10', 'user15', 'user20', 'user25', 'user30'].map((uid) => (
-            <AppButton key={uid} type="button" actionType="secondary" surface="soft" geometry="compact" size="small" onClick={() => onFillDemo(uid)}>
-              {uid}
-            </AppButton>
-          ))}
-        </div>
-      </div>
+      <AppSelectField
+        label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট নির্বাচন করুন' : 'Select Authorized Demo Account (30 Available)'}
+        value={identifier}
+        onChange={(e) => onFillDemo(String(e.target.value))}
+        options={getAllApprovedAccounts()}
+      />
 
       <AppTextField
         label={isBn ? 'টিআইএন বা ইউজার আইডি' : 'TIN or User ID'}
         value={identifier}
         onChange={(e) => onChangeIdentifier(e.target.value)}
-        placeholder={isBn ? 'যেমন: user1 থেকে user30' : 'e.g., user1 to user30 or TIN'}
+        placeholder={isBn ? 'যেমন: user1 বা টিআইএন' : 'e.g., user1 or TIN'}
         required
         error={Boolean(fieldError)}
         helperText={
@@ -101,8 +98,8 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
         >
           {isBn
-            ? 'বর্তমান user1 এবং user2 অ্যাকাউন্টের পাসওয়ার্ড তাদের ইউজার আইডির সমান।'
-            : 'For the current user1 and user2 demo accounts, the password is the same as the User ID.'}
+            ? 'সকল ৩০টি অনুমোদিত ডেমো অ্যাকাউন্টের পাসওয়ার্ড তাদের ইউজার আইডির সমান (যেমন: user1 / user1)।'
+            : 'For all 30 authorized demo accounts, the password matches the User ID (e.g., user1 / user1).'}
         </div>
       )}
 
