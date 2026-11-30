@@ -30,13 +30,14 @@ import { buildHistoryCsv, buildHistoryFilterOptions, buildReceivedHistoryCsv, bu
 import { projectCitizenLedgerEvents } from './historyLedgerProjection';
 import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary } from './historyLogic';
 import { buildUser1SimulationLedgerEvents } from './user1SimulationLedger';
+import { useHistoryLedgerLifecycle } from './useHistoryLedgerLifecycle';
 
 export const HistoryView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, activeScope, transactions, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, beneficiaries, beneficiaryLists, addBeneficiary, isAuthenticated, claimWalkInTransactionDetailed } = useApp();
+  const { user, activeScope, transactions, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, beneficiaries, beneficiaryLists, addBeneficiary, isAuthenticated, claimWalkInTransactionDetailed, notificationsError, retryLoadNotifications } = useApp();
 
   const tabParam = searchParams.get('tab');
   const reportParam = searchParams.get('report') === '1';
@@ -77,6 +78,7 @@ export const HistoryView: React.FC = () => {
   const canUseSimulation = isAuthenticated && activeScope === 'acct_882349102384';
   const simulationMode = canUseSimulation && ledgerSourceMode === 'simulation';
   const simulationEvents = useMemo(() => (simulationMode ? buildUser1SimulationLedgerEvents(isBn ? 'bn' : 'en') : []), [isBn, simulationMode]);
+  const ledgerLifecycle = useHistoryLedgerLifecycle({ activeScope, isAuthenticated, simulationMode, notificationsError, retryLoadNotifications, isBn });
 
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
@@ -164,7 +166,7 @@ export const HistoryView: React.FC = () => {
           <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} autoReportRef={reportParam ? linkedRef : undefined} />
         ) : effectiveTab === 'ledger' ? (
           <HistoryLedgerSection
-            key={`${activeScope}-${ledgerSourceMode}`}
+            key={`${activeScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`}
             events={simulationMode ? simulationEvents : ledgerEvents}
             transactions={simulationMode ? [] : transactions}
             language={isBn ? 'bn' : 'en'}
@@ -173,6 +175,10 @@ export const HistoryView: React.FC = () => {
             showRecordedScenarioBalance={simulationMode}
             showExternalSources={!simulationMode}
             simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined}
+            loadState={ledgerLifecycle.loadState}
+            errorMessage={ledgerLifecycle.errorMessage}
+            externalState={ledgerLifecycle.externalState}
+            onRetry={ledgerLifecycle.handleRetry}
             onExportToast={setToastMsg}
           />
         ) : (

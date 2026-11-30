@@ -1307,3 +1307,47 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
     else (globalThis as unknown as { window: unknown }).window = prevWin;
   }
 });
+
+test('Cycle 03 (#1143 M-07): formatSourceHeadSection renders Sec. UI prefix without altering raw codes or verifiedAct2023Section', async () => {
+  const { formatSourceHeadSection, getVerifiedHeadReferences, V11_SOURCE_HEADS } = await import('../../shared/v11SourceHeads');
+  const { AllTaxHeadGroupAccordion } = await import('./components/AllTaxHeadGroupAccordion');
+  const { AllTaxFrequentShortcuts } = await import('./components/AllTaxFrequentShortcuts');
+  const { ALL_TAX_CATEGORIES } = await import('../../shared/allTaxCatalogue');
+
+  assert.equal(formatSourceHeadSection('74'), 'Sec. 74');
+  assert.equal(formatSourceHeadSection('52(1)(a)'), 'Sec. 52(1)(a)');
+  assert.equal(formatSourceHeadSection(undefined), '—');
+  assert.equal(V11_SOURCE_HEADS[0].codeEn, '16A');
+  assert.equal(getVerifiedHeadReferences(V11_SOURCE_HEADS[0]).verifiedAct2023Section, null);
+
+  const returnGroup = ALL_TAX_CATEGORIES.find((g) => g.id === 'tax_with_return')!;
+  const returnHead = TAX_HEADS.find((h) => h.id === '125')!;
+  assert.equal(returnGroup.titleEn, 'Tax with Return');
+
+  const accordionHtml = renderPaymentsWithProviders(
+    <AllTaxHeadGroupAccordion
+      group={returnGroup}
+      heads={[returnHead]}
+      expanded
+      activeTaxpayerTin="882349102384"
+      allRows={[]}
+      rowErrors={{}}
+      onToggleGroup={() => {}}
+      onToggleHead={() => {}}
+      onAddAyForHead={() => {}}
+      onRemoveRow={() => {}}
+      onUpdateRowAy={() => {}}
+      onToggleRowAyConfirmed={() => {}}
+      onUpdateRowAmount={() => {}}
+    />,
+    'en'
+  );
+  assert.match(accordionHtml, /Tax with Return/);
+  assert.match(accordionHtml, /Sec\. 74/);
+
+  const shortcutHtml = renderPaymentsWithProviders(
+    <AllTaxFrequentShortcuts heads={[returnHead]} onSelect={() => {}} />,
+    'en'
+  );
+  assert.match(shortcutHtml, /Sec\. 74/);
+});

@@ -1212,3 +1212,89 @@ test('Gift Tax Hardening (GT-14..GT-22): storage failure isolation, v1/v2 tamper
   );
   assert.match(roleHtml, /data-testid="gift-exemption-info-btn"/);
 });
+
+test('Cycle 03 (#1129 & #1137): Gift Tax role-first Donor lock, collapsible Schedule 3 slab breakdown, conditional journey, and EN/BN Sample Gift Tax certificate', async () => {
+  const { buildOwnGiftDonor, isOwnGiftDonorLocked } = await import('./giftTaxFlowStateHelpers');
+  const { deriveGiftTaxJourney } = await import('./giftTaxJourney');
+  const { GiftTaxSlabBreakdown } = await import('./components/GiftTaxSlabBreakdown');
+  const { GiftTaxSampleDocument } = await import('./components/GiftTaxSampleDocument');
+  const { GiftTaxPartiesStep } = await import('./components/GiftTaxPartiesStep');
+
+  const ownDonor = buildOwnGiftDonor({ tin: '882349102384', name: 'Md. Rafiqul Islam', taxpayerType: 'Individual', zone: 'Tax Zone 04, Dhaka', circle: 'Circle-080' });
+  assert.ok(ownDonor);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: true, declaredRole: 'donor', userTin: '882349102384', donor: ownDonor }), true);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: true, declaredRole: 'facilitator', userTin: '882349102384', donor: ownDonor }), false);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: false, declaredRole: 'donor', userTin: '', donor: ownDonor }), false);
+
+  const lockedStage1Html = await renderGift(
+    <GiftTaxPartiesStep
+      donor={ownDonor} donee={null} ownDonorLocked declaredRole="donor"
+      donorTinInput="" doneeTinInput="" donorLookupResult={null} doneeLookupResult={null}
+      donorLookupError="" doneeLookupError="" relationship="" relationshipTag="" undoParty={null} errors={{}}
+      onChangeDeclaredRole={() => {}} onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}}
+      onSearchDonor={() => {}} onSearchDonee={() => {}} onAddDonor={() => {}} onAddDonee={() => {}}
+      onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+      onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onNext={() => {}}
+    />,
+    'en'
+  );
+  assert.match(lockedStage1Html, /data-testid="gift-declared-role"|Declared Role/);
+  assert.match(lockedStage1Html, /gift-change-role-donor-btn/);
+  assert.doesNotMatch(lockedStage1Html, /gift-edit-donor-btn/);
+
+  // Journey helper omits payer step when zero-tax or authorized payer is prefilled
+  assert.deepEqual(deriveGiftTaxJourney(0, false)?.stages, ['parties', 'gift', 'preview']);
+  assert.equal(deriveGiftTaxJourney(0, false)?.previewAction, 'generate-certificate');
+  assert.deepEqual(deriveGiftTaxJourney(2500010, false)?.stages, ['parties', 'gift', 'payer', 'preview']);
+  assert.deepEqual(deriveGiftTaxJourney(2500010, true)?.stages, ['parties', 'gift', 'preview']);
+  assert.equal(deriveGiftTaxJourney(-1, true), null);
+
+  // Schedule (section 3) 4-tier breakdown renders collapsible details cleanly in EN and BN
+  const calc = calculateGiftTaxAmount('520001', { exemptionApplied: false });
+  const slabEnHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calc} language="en" />, 'en');
+  assert.match(slabEnHtml, /data-testid="gift-tax-slab-breakdown"/);
+  assert.match(slabEnHtml, /data-testid="gift-tax-annual-assumption"/);
+  assert.match(slabEnHtml, /data-testid="gift-tax-breakdown-totals"/);
+  assert.match(slabEnHtml, /5%.*10%.*15%.*20%/);
+
+  const calcExempt = calculateGiftTaxAmount('520001', { exemptionApplied: true });
+  const slabExemptHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calcExempt} language="en" />, 'en');
+  assert.match(slabExemptHtml, /data-testid="gift-tax-slab-exempt-rate"/);
+
+  const slabBnHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calc} language="bn" />, 'bn');
+  assert.match(slabBnHtml, /দানকর আইন, ১৯৯০/);
+
+  // Sample Gift Tax certificate renders distinctly (zero official QR, nonfinancial disclosure, Page 1 / 1) in EN and BN
+  const donee = lookupGiftTaxpayer('992384102938')!;
+  const sampleEnHtml = await renderGift(
+    <GiftTaxSampleDocument
+      language="en" kind="zero-review" donor={ownDonor!} donee={donee}
+      relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10"
+      assessmentYear="2026-27" declaredRole="donor" claimExemption={false}
+      remarks="Zero-tax sample note" calculation={calculateGiftTaxAmount('18000', { exemptionApplied: false })}
+      onBack={() => {}}
+    />,
+    'en'
+  );
+  assert.match(sampleEnHtml, /data-testid="gift-tax-sample-certificate"/);
+  assert.match(sampleEnHtml, /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
+  assert.match(sampleEnHtml, /No official verification QR is issued for this sample\./);
+  assert.match(sampleEnHtml, /Download sample/);
+  assert.match(sampleEnHtml, /Print sample/);
+  assert.match(sampleEnHtml, /Page 1 \/ 1/);
+  assert.doesNotMatch(sampleEnHtml, /text-\[11px\]|text-xs/);
+
+  const sampleBnHtml = await renderGift(
+    <GiftTaxSampleDocument
+      language="bn" kind="payment-review" donor={ownDonor!} donee={donee}
+      relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10"
+      assessmentYear="2026-27" declaredRole="donor" claimExemption={false}
+      remarks="নমুনা মন্তব্য" calculation={calc} sampleReference="SOHO-2026-991001"
+      onBack={() => {}}
+    />,
+    'bn'
+  );
+  assert.match(sampleBnHtml, /নমুনা দানকর সনদ/);
+  assert.match(sampleBnHtml, /SOHO-2026-991001/);
+  assert.match(sampleBnHtml, /পৃষ্ঠা ১ \/ ১/);
+});

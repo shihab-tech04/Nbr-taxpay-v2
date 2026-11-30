@@ -8,6 +8,7 @@ import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPa
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
+import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
 import { AllTaxEntryStep } from './components/AllTaxEntryStep';
 import { AllTaxHeadsStep } from './components/AllTaxHeadsStep';
@@ -42,7 +43,7 @@ const AllTaxFlowContent: React.FC = () => {
 
   const summaryLines = flow.validItems.map((item, idx) => ({
     id: `${item.headId}-${item.taxpayerTin ?? idx}-${item.assessmentYear}`,
-    label: `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`,
+    label: `${formatSourceHeadSection(item.headCode)} — ${isBn ? item.headNameBn : item.headNameEn}`,
     meta: `AY ${item.assessmentYear}${item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${maskTinForDisplay(item.taxpayerTin)})` : ''}`,
     amountText: `৳ ${item.amount.toLocaleString()}`,
   }));

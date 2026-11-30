@@ -88,11 +88,13 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       </section>
 
       {!isZeroTax && (
-        <GiftTaxPayerFieldsSection
-          payer={p.payer}
-          errors={p.errors}
-          onChange={p.onChangePayerField}
-        />
+        <div data-testid="gift-tax-payer-stage">
+          <GiftTaxPayerFieldsSection
+            payer={p.payer}
+            errors={p.errors}
+            onChange={p.onChangePayerField}
+          />
+        </div>
       )}
 
       <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden" data-testid="gift-preview-remarks-section">
@@ -101,7 +103,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             {isBn ? 'পেমেন্টের মন্তব্য / ইনভয়েস রেফারেন্স' : 'Payment Remarks / Invoice Reference'}{' '}
             <span className="font-normal text-[#566982] dark:text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span>
           </label>
-          <span className="text-xs font-mono text-[#566982] dark:text-slate-400">{p.remarks.length}/{GIFT_MAX_REMARKS_UNITS}</span>
+          <span className="text-sm font-mono text-[#566982] dark:text-slate-400">{p.remarks.length}/{GIFT_MAX_REMARKS_UNITS}</span>
         </div>
         <div className="p-4 space-y-1.5">
           <AppTextArea

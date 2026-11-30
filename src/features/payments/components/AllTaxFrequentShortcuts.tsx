@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
 import type { TaxHeadItem } from '../../../types/tax';
+import { formatSourceHeadSection } from '../../../shared/v11SourceHeads';
 
 interface AllTaxFrequentShortcutsProps {
   heads: readonly TaxHeadItem[];
@@ -34,7 +35,7 @@ export const AllTaxFrequentShortcuts: React.FC<AllTaxFrequentShortcutsProps> = (
             sx={{ minHeight: 44, px: 1.5, py: 0.75, borderRadius: '8px', border: '1px solid #cedded', alignItems: 'center', gap: 1, flexShrink: 0 }}
           >
             <span className="min-w-0 truncate">
-              <span className="font-mono text-[#466487] dark:text-slate-400 mr-1">[{head.code}]</span>
+              <span className="font-mono text-[#466487] dark:text-slate-400 mr-1">{formatSourceHeadSection(head.code)}</span>
               {isBn ? head.nameBn : head.nameEn}
             </span>
             <ChevronRight size={15} className="shrink-0" aria-hidden="true" />

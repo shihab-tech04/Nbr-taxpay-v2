@@ -158,7 +158,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       <CertificateAllocations cert={cert} isBn={isBn} focusedTin={focusedTin} />
 
       {Boolean(cert.remarks) && (
-        <section data-testid="certificate-payment-remarks" className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+        <section data-testid="certificate-payment-remarks" data-certificate-continuation-hide="true" className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
           <div className="font-semibold text-slate-800">{isBn ? 'পেমেন্টের মন্তব্য' : 'Payment remarks'}</div>
           <p data-testid="receipt-payment-remarks" className="whitespace-pre-wrap break-words text-slate-700 m-0">{cert.remarks}</p>
         </section>

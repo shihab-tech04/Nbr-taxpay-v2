@@ -266,3 +266,55 @@ test('universal certificate removes verbose preview paragraph, enforces >=14px t
   );
   assert.doesNotMatch(pageHtml, /text-\[11px\]|text-xs/);
 });
+
+test('Cycle 03: strict A4 certificate export rejects missing DOM without fallback and #1137 result labels align across payment types', async () => {
+  await i18n.changeLanguage('en');
+  const { exportCertificateElementToPdf } = await import('../../shared/certificatePdfExport');
+  const { SharedPaymentResultV1 } = await import('../../components/payments/SharedPaymentResultV1');
+  const { PaymentCertificateDialog } = await import('../../components/certificates/PaymentCertificateDialog');
+  const { INITIAL_TRANSACTIONS } = await import('../../shared/mockData');
+
+  const cert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], true)!;
+  // Strictly fails closed without falling back to exportHtmlElementToPdf when DOM paper element is absent
+  assert.equal(await exportCertificateElementToPdf(cert, null, 'certificate'), false);
+
+  // Page-2 continuation hides remarks and amount card cleanly via data-certificate-continuation-hide
+  const dialogHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={{ ...INITIAL_TRANSACTIONS[0], remarks: 'Keep only on page 1' }} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(dialogHtml, /data-certificate-continuation-hide="true"/);
+
+  const giftTx = INITIAL_TRANSACTIONS.find((tx) => tx.category === 'gift_tax')!;
+  const giftResHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <SharedPaymentResultV1 transaction={giftTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(giftResHtml, /View sample certificate/);
+
+  const nonCertTx = { ...INITIAL_TRANSACTIONS[0], totalAmount: INITIAL_TRANSACTIONS[0].totalAmount + 1 };
+  const nonCertResHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <SharedPaymentResultV1 transaction={nonCertTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(nonCertResHtml, /View Payment Details/);
+
+  const travelZeroTx = { ...INITIAL_TRANSACTIONS[0], category: 'travel_tax' as const, totalAmount: 0, paymentChannel: 'Zero-Tax' as const, items: [{ ...INITIAL_TRANSACTIONS[0].items[0], amount: 0 }] };
+  const travelZeroHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <SharedPaymentResultV1 transaction={travelZeroTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(travelZeroHtml, /Assessment Summary &amp; Print/);
+});

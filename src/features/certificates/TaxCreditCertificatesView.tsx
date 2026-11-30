@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Award, Download, Eye, ShieldCheck } from 'lucide-react';
@@ -24,7 +24,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [exportCert, setExportCert] = useState<PaymentCertificateRecord | null>(null);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{ msg: string; severity: 'success' | 'error' } | null>(null);
   const offscreenPaperRef = useRef<HTMLElement>(null);
 
   const txByCertId = useMemo(
@@ -40,16 +40,20 @@ export const TaxCreditCertificatesView: React.FC = () => {
     [transactions, isAuthenticated, activeScope]
   );
 
-  const handleRowDownload = (cert: PaymentCertificateRecord) => {
-    setExportCert(cert);
-    requestAnimationFrame(() => {
-      void exportCertificateElementToPdf(cert, offscreenPaperRef.current, 'certificate').then((ok) => {
-        if (ok) {
-          setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
-        }
-      });
+  useEffect(() => {
+    if (!exportCert) return;
+    let cancelled = false;
+    void exportCertificateElementToPdf(exportCert, offscreenPaperRef.current, 'certificate').then((ok) => {
+      if (cancelled) return;
+      setToastState(ok
+        ? { msg: isBn ? `${exportCert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${exportCert.certificateId}.pdf`, severity: 'success' }
+        : { msg: isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.', severity: 'error' });
+      setExportCert(null);
     });
-  };
+    return () => { cancelled = true; };
+  }, [exportCert, isBn]);
+
+  const handleRowDownload = (cert: PaymentCertificateRecord) => { setToastState(null); setExportCert(cert); };
 
   const columns: AppColumn<PaymentCertificateRecord>[] = [
     {
@@ -180,7 +184,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
         </div>
       )}
       <PaymentCertificateDialog open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} transaction={selectedTx} isAuthenticated={isAuthenticated} />
-      <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
+      <AppToast open={Boolean(toastState)} onClose={() => setToastState(null)} message={toastState?.msg ?? null} severity={toastState?.severity ?? 'success'} />
     </div>
   );
 };

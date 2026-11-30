@@ -140,7 +140,7 @@ export async function exportCertificateElementToPdf(
     pdf.save(fileName);
     return true;
   } catch {
-    return exportHtmlElementToPdf({ paperElement, fileName, title });
+    return false;
   }
 }
 

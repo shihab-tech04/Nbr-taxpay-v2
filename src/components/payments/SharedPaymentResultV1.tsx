@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
+import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
 import {
   formatBankRefDisplay,
@@ -58,13 +58,16 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
     ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
     : 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
 
-  const receiptLabel = zeroTax
-    ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
-    : isPending
-      ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip')
-      : transaction.category === 'gift_tax'
-        ? (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')
-        : (isBn ? 'পেমেন্টের বিবরণ দেখুন' : 'View Payment Details');
+  const hasCertificate = Boolean(buildPaymentCertificateRecord(transaction, isAuthenticated));
+  const receiptLabel = isPending
+    ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip')
+    : zeroTax
+      ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
+      : hasCertificate
+        ? (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')
+        : transaction.category === 'gift_tax'
+          ? (isBn ? 'নমুনা সনদ দেখুন' : 'View sample certificate')
+          : (isBn ? 'পেমেন্টের বিবরণ দেখুন' : 'View Payment Details');
 
   return (
     <section
@@ -127,7 +130,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
 
         <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
           <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
-            {isPending && isBn ? 'ওটিসি জমা স্লিপ দেখুন' : isPending ? 'View OTC Deposit Slip' : isCertificateEligibleTransaction(transaction) && !zeroTax ? (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate') : receiptLabel}
+            {receiptLabel}
           </AppButton>
 
           {isAuthenticated && (

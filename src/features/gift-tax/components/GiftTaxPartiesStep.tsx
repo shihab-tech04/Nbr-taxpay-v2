@@ -4,13 +4,17 @@ import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
 import { GIFT_SUGGESTED_TINS, canUndoGiftPartyRemoval, getGroupedGiftRelationshipOptions, isGiftRelationshipValid } from '../giftTaxLogic';
+import { evaluateGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, RemovedPartyUndoState } from '../giftTaxTypes';
+import { GiftTaxRoleExemptionControls } from './GiftTaxRoleExemptionControls';
 
 interface GiftTaxPartiesStepProps {
   donor: GiftPartyRecord | null;
   donee: GiftPartyRecord | null;
   editingDonor?: boolean;
   editingDonee?: boolean;
+  ownDonorLocked?: boolean;
+  declaredRole?: GiftDeclaredRole;
   donorTinInput: string;
   doneeTinInput: string;
   donorLookupResult: GiftPartyRecord | null;
@@ -23,6 +27,7 @@ interface GiftTaxPartiesStepProps {
   errors: GiftFormErrors;
   suggestedTins?: readonly string[];
   hideInlineFooter?: boolean;
+  onChangeDeclaredRole?: (role: GiftDeclaredRole) => void;
   onChangeDonorTin: (val: string) => void;
   onChangeDoneeTin: (val: string) => void;
   onSearchDonor: () => void;
@@ -58,6 +63,26 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
 
   return (
     <div className="space-y-5" data-testid="gift-stage-1">
+      {p.onChangeDeclaredRole && (
+        <GiftTaxRoleExemptionControls
+          mode="role"
+          donor={p.donor}
+          donee={p.donee}
+          relationship={p.relationship}
+          relationshipTag={p.relationshipTag}
+          declaredRole={p.declaredRole ?? 'donor'}
+          claimExemption={false}
+          fullSiblingConfirmed={false}
+          exemptionConfirmChecked={false}
+          exemptionState={evaluateGiftExemptionState({ relationship: p.relationship, relationshipTag: p.relationshipTag, declaredRole: p.declaredRole ?? 'donor', claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '' })}
+          onChangeDeclaredRole={p.onChangeDeclaredRole}
+          onToggleClaimExemption={() => {}}
+          onToggleFullSibling={() => {}}
+          onToggleConfirmChecked={() => {}}
+          onConfirmExemption={() => {}}
+          onCancelExemption={() => {}}
+        />
+      )}
       {p.undoParty && (
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 text-sm">
           <span>{!undoCheck.ok ? (isBn ? `পূর্বাবস্থায় ফেরানো যাবে না: ${p.undoParty.party.name}-এর টিআইএন অন্য পক্ষে ব্যবহৃত হচ্ছে।` : `Cannot undo ${p.undoParty.party.name}: TIN is already confirmed on the other party.`) : (isBn ? `${p.undoParty.party.name} সরানো হয়েছে` : `Removed ${p.undoParty.party.name}`)}</span>
@@ -77,7 +102,13 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         {donorConfirmedHidden ? (
           <div className="p-3.5 rounded-xl bg-[#f7faff] dark:bg-slate-800/70 border border-[#cedded] dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
             <span className="text-[#22354d] dark:text-slate-200">{isBn ? 'যোগ করা হয়েছে। ডান পাশের দাতা কার্ডে তথ্য দেখুন।' : 'Already added. See the Donor card in the payment summary.'}</span>
-            <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donor')} data-testid="gift-edit-donor-btn">{isBn ? 'দাতা সম্পাদনা' : 'Edit Donor'}</AppButton>
+            {p.ownDonorLocked && p.onChangeDeclaredRole ? (
+              <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onChangeDeclaredRole?.('facilitator')} data-testid="gift-change-role-donor-btn">
+                {isBn ? 'ভূমিকা পরিবর্তন করুন' : 'Change role'}
+              </AppButton>
+            ) : (
+              <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donor')} data-testid="gift-edit-donor-btn">{isBn ? 'দাতা সম্পাদনা' : 'Edit Donor'}</AppButton>
+            )}
           </div>
         ) : (
           <>
@@ -130,6 +161,10 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
           </>
         )}
       </section>
+
+      <p className="text-sm text-[#526880] dark:text-slate-400 m-0">
+        {isBn ? 'শুধু নমুনা অনুসন্ধান — এনবিআর যাচাইকৃত পরিচয় নয়।' : 'Sample lookup only — not an NBR verified identity.'}
+      </p>
 
       {!p.hideInlineFooter && (
         <div className="flex flex-wrap justify-end items-center gap-3 pt-2">

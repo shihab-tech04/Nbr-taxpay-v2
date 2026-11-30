@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import type { TaxpayerGroupedSummary } from '../allTaxRowLogic';
+import { formatSourceHeadSection } from '../../../shared/v11SourceHeads';
 import { amountInTakaWords } from '../amountInWords';
 
 interface AllTaxPreviewTableProps {
@@ -71,7 +72,7 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
                 <div key={`${item.headId}-${item.assessmentYear}-${idx}`} className="px-4 py-3 flex items-start justify-between gap-3 text-sm">
                   <div className="min-w-0 space-y-0.5">
                     <div className="text-sm font-semibold text-[#17243c] dark:text-white break-words">
-                      <span className="font-mono text-[#506176] dark:text-slate-400 mr-1">[{item.headCode}]</span>
+                      <span className="font-mono text-[#506176] dark:text-slate-400 mr-1">{formatSourceHeadSection(item.headCode)}</span>
                       {isBn ? item.headNameBn : item.headNameEn}
                     </div>
                     <div className="text-sm font-mono text-[#68788e] dark:text-slate-400">AY {item.assessmentYear}</div>

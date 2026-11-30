@@ -962,4 +962,36 @@ test('TL-09, TL-12, TL-28 (V1 #1136): Chronological timezone/tie sorting, long b
   assert.match(extErrorHtml, /আবার চেষ্টা করুন/);
 });
 
+test('Cycle 03: resolveHistoryLedgerLifecycle connects real corrupt-storage & retry states without fabricated APIs', async () => {
+  const { resolveHistoryLedgerLifecycle } = await import('./useHistoryLedgerLifecycle');
+  const cleanReady = resolveHistoryLedgerLifecycle({
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    simulationMode: false,
+    storageCorrupt: false,
+    isBn: false,
+  });
+  assert.equal(cleanReady.loadState, 'ready');
+  assert.equal(cleanReady.externalState, 'unavailable');
+  assert.equal(cleanReady.errorMessage, undefined);
 
+  const simReady = resolveHistoryLedgerLifecycle({
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    simulationMode: true,
+    storageCorrupt: true,
+    isBn: false,
+  });
+  assert.equal(simReady.loadState, 'ready');
+  assert.equal(simReady.externalState, 'ready');
+
+  const corruptErr = resolveHistoryLedgerLifecycle({
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    simulationMode: false,
+    storageCorrupt: true,
+    isBn: false,
+  });
+  assert.equal(corruptErr.loadState, 'error');
+  assert.match(corruptErr.errorMessage ?? '', /Retry/);
+});

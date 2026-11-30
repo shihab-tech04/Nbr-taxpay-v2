@@ -4,6 +4,7 @@ import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { ALL_TAX_CATEGORIES } from '../../../shared/allTaxCatalogue';
+import { formatSourceHeadSection } from '../../../shared/v11SourceHeads';
 import { MAX_COMBINED_ALLOCATIONS } from '../allTaxLogic';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import { amountInTakaWords, sumAmountsInMinorUnits } from '../amountInWords';
@@ -99,7 +100,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
                   return (
                     <div key={row.rowId} className="flex items-center justify-between gap-2 text-sm">
                       <span className="text-slate-700 dark:text-slate-300 truncate">
-                        [{row.headCode}] {isBn ? row.headNameBn : row.headNameEn} · AY {row.assessmentYear}
+                        {formatSourceHeadSection(row.headCode)} — {isBn ? row.headNameBn : row.headNameEn} · AY {row.assessmentYear}
                       </span>
                       <span className={`font-mono font-semibold shrink-0 ${amt !== null ? 'text-slate-900 dark:text-white' : 'text-amber-700 dark:text-amber-400'}`}>
                         {amt !== null ? `৳ ${amt.toLocaleString()}` : (isBn ? 'অসম্পূর্ণ' : 'Pending')}

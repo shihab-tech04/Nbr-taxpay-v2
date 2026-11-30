@@ -309,27 +309,27 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.ok(walkinGiftRef, 'Completed walk-in Gift Tax should show transactionRef');
     const walkInAfterGift = await readScopedLedgerStats(page, 'walkin');
     assert.equal(walkInAfterGift.txCount, walkInBeforeZeroGift.txCount + 1);
-    assert.equal(await walkinGiftResult.getByRole('button', { name: /Certificate/i }).count(), 0);
+    assert.equal(await walkinGiftResult.getByRole('button', { name: /View Payment Certificate/i }).count(), 0);
     // G6A: Reload on completed Gift result resolves to the exact same immutable tx without creating a duplicate
     await page.reload({ waitUntil: 'networkidle' });
     await walkinGiftResult.waitFor({ state: 'visible' });
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
     assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInAfterGift.txCount);
-    const challanBtn = walkinGiftResult.getByRole('button', { name: /Challan Details & Print/i });
-    await challanBtn.click();
-    const walkinGiftReceipt = page.locator('#receipt-modal');
-    await walkinGiftReceipt.getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
-    assert.equal(await walkinGiftReceipt.getByRole('button', { name: /^Certificate$/i }).count(), 0);
-    assert.equal(await walkinGiftReceipt.getByRole('button', { name: /Download Challan PDF/i }).isDisabled(), false);
-    assert.match(await walkinGiftReceipt.innerText(), /Md\. Karim Uddin/);
-    assert.match(await walkinGiftReceipt.innerText(), /01711223344/);
-    assert.match(await walkinGiftReceipt.getByTestId('receipt-gift-date').innerText(), /2026-04-10/);
-    assert.match(await walkinGiftReceipt.getByTestId('receipt-gift-remarks').innerText(), /Deed #441/);
+    const sampleCertBtn = walkinGiftResult.getByRole('button', { name: /View sample certificate/i });
+    await sampleCertBtn.click();
+    const walkinSampleCert = page.getByTestId('gift-tax-sample-certificate');
+    await walkinSampleCert.waitFor({ state: 'visible' });
+    assert.match(await walkinSampleCert.innerText(), /Sample Gift Tax certificate/);
+    assert.match(await walkinSampleCert.getByTestId('gift-tax-sample-disclosure').innerText(), /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
+    assert.match(await walkinSampleCert.innerText(), /No official verification QR is issued for this sample\./);
+    assert.match(await walkinSampleCert.innerText(), /10 Apr 2026/);
+    assert.match(await walkinSampleCert.innerText(), /Deed #441/);
+    assert.equal(await walkinSampleCert.getByRole('button', { name: /Download sample/i }).isDisabled(), false);
+    assert.equal(await walkinSampleCert.getByRole('button', { name: /Print sample/i }).isDisabled(), false);
 
     await page.keyboard.press('Escape');
-    await walkinGiftReceipt.waitFor({ state: 'detached', timeout: 3000 });
-    await page.getByTestId('receipt-gift-attribution').waitFor({ state: 'hidden', timeout: 3000 });
-    await assertFocusRestored(page, challanBtn, 'walk-in Gift Challan Details & Print');
+    await walkinSampleCert.waitFor({ state: 'detached', timeout: 3000 });
+    await assertFocusRestored(page, sampleCertBtn, 'walk-in Gift View sample certificate');
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
 
     // 4B. Travel Tax route (walk-in, F-041-F-044, F-144-F-154): guest entry, BD lookup/uncatalogued/medical block, Foreign nationality/format/age>=130, Land 16 ports <-> free-text Water reset, remove cancel recovery, Dhaka date, Stage 3 confirm & Back preservation, Certificate + Zero-Tax
@@ -1459,9 +1459,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Return to Dashboard/i }).click();
     await page.waitForURL('**/dashboard');
 
-    // F-136, G6A, G6B, G6C: Signed-in Gift Tax prioritizes saved beneficiaries, allows 0-tax review without ledger writes, accepts third-party 12-digit payer TIN, and enforces reload idempotency
+    // F-136, G6A, G6B, G6C: Signed-in Gift Tax locks own Donor while role is Donor, unlocks on Facilitator switch, prioritizes saved beneficiaries, allows 0-tax review + sample cert without ledger writes, accepts third-party 12-digit payer TIN, and enforces reload idempotency
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
     const user1BeforeGift = await readScopedLedgerStats(page, 'acct_882349102384');
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-change-role-donor-btn').click();
     await page.getByTestId('gift-donor-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     assert.match(await page.locator('main').innerText(), /Saved Beneficiary/);
@@ -1472,6 +1474,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Search Donee TIN/i }).click();
     await page.getByTestId('gift-add-donee-btn').click();
     await page.getByTestId('gift-stage1-next-btn').click();
+    await page.getByTestId('gift-tax-slab-breakdown').waitFor({ state: 'attached' });
     await page.getByTestId('gift-amount-input').fill('18000');
     const signedGiftDate = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
     await signedGiftDate.locator('[role="spinbutton"]').first().click();
@@ -1479,6 +1482,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-tax-sample-certificate-action').click();
+    await page.getByTestId('gift-tax-sample-certificate').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('gift-tax-sample-disclosure').innerText(), /SIMULATION ONLY/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('gift-tax-sample-certificate').waitFor({ state: 'detached', timeout: 3000 });
     assert.deepEqual(await readScopedLedgerStats(page, 'acct_882349102384'), user1BeforeGift);
     await page.getByTestId('gift-no-tax-back-btn').click();
     await page.getByTestId('gift-edit-valuation-btn').click();
@@ -1492,8 +1500,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
-    await page.locator('[role="dialog"][aria-labelledby="receipt-modal-title"]').getByText('Sample challan — not valid for payment').waitFor({ state: 'visible' });
+    const signedGiftResult = page.getByTestId('signedin-payment-result');
+    await signedGiftResult.waitFor({ state: 'visible' });
+    await signedGiftResult.getByRole('button', { name: /View sample certificate/i }).click();
+    await page.getByTestId('gift-tax-sample-certificate').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
+    await page.getByTestId('gift-tax-sample-certificate').waitFor({ state: 'detached', timeout: 3000 });
     const signedGiftStats = await readScopedLedgerStats(page, 'acct_882349102384');
     assert.equal(signedGiftStats.txCount, user1BeforeGift.txCount + 1);
     assert.equal(signedGiftStats.notifCount, user1BeforeGift.notifCount + 1);

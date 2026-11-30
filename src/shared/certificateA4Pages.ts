@@ -11,28 +11,63 @@ function decodeImages(root: ParentNode): Promise<void[]> {
   );
 }
 
+function measureCloneHeight(clone: HTMLElement): number {
+  return Math.max(Math.ceil(clone.getBoundingClientRect().height), clone.scrollHeight);
+}
+
+function compactA4Clone(clone: HTMLElement): void {
+  Object.assign(clone.style, {
+    width: `${A4_CONTENT_WIDTH_PX}px`,
+    maxWidth: `${A4_CONTENT_WIDTH_PX}px`,
+    minWidth: `${A4_CONTENT_WIDTH_PX}px`,
+    boxSizing: 'border-box',
+    margin: '0',
+    padding: '14px 16px',
+    height: 'auto',
+    overflow: 'visible',
+    fontSize: '12px',
+    lineHeight: '1.35',
+  });
+
+  clone.querySelectorAll<HTMLElement>(':scope > *').forEach((child, idx) => {
+    child.style.marginTop = idx === 0 ? '0' : '8px';
+    child.style.marginBottom = '0';
+  });
+
+  const header = clone.querySelector<HTMLElement>('[data-testid="universal-certificate-header"]');
+  if (header) {
+    header.style.paddingBottom = '8px';
+    header.querySelectorAll<HTMLElement>('img').forEach((img) => {
+      img.style.maxHeight = '40px';
+    });
+    const heading = header.querySelector<HTMLElement>('h3');
+    if (heading) heading.style.fontSize = '18px';
+  }
+
+  clone.querySelectorAll<HTMLElement>('section, footer').forEach((block) => {
+    if (block.tagName === 'SECTION') {
+      block.style.padding = block.querySelector('table') ? '0' : '8px 10px';
+      block.style.gap = '6px 10px';
+    } else {
+      block.style.paddingTop = '8px';
+      block.style.fontSize = '11.5px';
+      block.style.lineHeight = '1.35';
+    }
+  });
+}
+
 /**
- * Paginate the reconciled CertificatePaper DOM into portrait A4 pages.
- * Every page repeats the formal header, certificate reference, table headings,
- * and footer. Only the final page keeps the table total row (`tfoot`).
- * Allocation rows move atomically without mid-row slicing.
+ * Paginate CertificatePaper DOM into portrait A4 pages with repeated headers,
+ * repeated table headings, final-page tfoot, and atomic row movement.
  */
 export async function withCertificatePages<T>(
   paper: HTMLElement,
   consume: (pages: HTMLElement[]) => Promise<T>
 ): Promise<T> {
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
-
-  const sourceTable = paper.querySelector<HTMLTableElement>(
-    '[data-testid="payment-certificate-allocation-table"]'
-  );
-  const sourceBody = sourceTable?.querySelector<HTMLTableSectionElement>('tbody');
-  const sourceRows = sourceBody ? Array.from(sourceBody.rows) : [];
-  if (!sourceRows.length) {
-    throw new Error('Payment certificate has no allocations');
-  }
+  if (document.fonts?.ready) await document.fonts.ready;
+  const sourceTable = paper.querySelector<HTMLTableElement>('[data-testid="payment-certificate-allocation-table"]');
+  const sourceRows = sourceTable?.tBodies[0] ? Array.from(sourceTable.tBodies[0].rows) : [];
+  if (!sourceRows.length) throw new Error('Payment certificate has no allocations');
 
   const lang = paper.lang === 'bn' ? 'bn' : 'en';
   const host = document.createElement('div');
@@ -41,91 +76,73 @@ export async function withCertificatePages<T>(
   host.setAttribute('aria-hidden', 'true');
   host.inert = true;
   Object.assign(host.style, {
-    position: 'absolute',
-    left: '0',
-    top: '0',
-    width: `${A4_CONTENT_WIDTH_PX}px`,
-    zIndex: '-2147483647',
-    pointerEvents: 'none',
-    backgroundColor: '#ffffff',
+    position: 'absolute', left: '0', top: '0', width: `${A4_CONTENT_WIDTH_PX}px`,
+    zIndex: '-2147483647', pointerEvents: 'none', backgroundColor: '#ffffff',
   });
   document.body.append(host);
-
   const pages: HTMLElement[] = [];
 
   try {
     const createPage = async (first: boolean) => {
       const clone = paper.cloneNode(true) as HTMLElement;
-      Object.assign(clone.style, {
-        width: `${A4_CONTENT_WIDTH_PX}px`,
-        maxWidth: `${A4_CONTENT_WIDTH_PX}px`,
-        minWidth: `${A4_CONTENT_WIDTH_PX}px`,
-        boxSizing: 'border-box',
-        margin: '0',
-        height: 'auto',
-        overflow: 'visible',
-      });
-
-      clone
-        .querySelectorAll('.no-print, [data-testid="payment-certificate-mobile-lines"]')
-        .forEach((node) => node.remove());
-
-      const tableWrap = clone.querySelector<HTMLElement>(
-        '[data-testid="payment-certificate-allocation-table-wrap"]'
-      );
+      clone.querySelectorAll('.no-print, [data-testid="payment-certificate-mobile-lines"]').forEach((n) => n.remove());
+      const tableWrap = clone.querySelector<HTMLElement>('[data-testid="payment-certificate-allocation-table-wrap"]');
       if (tableWrap) {
         tableWrap.classList.remove('hidden');
-        tableWrap.style.display = 'block';
-        tableWrap.style.overflow = 'visible';
-        tableWrap.style.maxWidth = 'none';
+        Object.assign(tableWrap.style, { display: 'block', overflow: 'visible', maxWidth: 'none' });
       }
+      if (!first) clone.querySelectorAll('[data-certificate-continuation-hide="true"]').forEach((n) => n.remove());
+      compactA4Clone(clone);
 
-      const table = clone.querySelector<HTMLTableElement>(
-        '[data-testid="payment-certificate-allocation-table"]'
-      );
+      const table = clone.querySelector<HTMLTableElement>('[data-testid="payment-certificate-allocation-table"]');
       if (table) {
-        table.style.minWidth = '0';
-        table.style.width = '100%';
+        Object.assign(table.style, { minWidth: '0', width: '100%', fontSize: '12px' });
         table.querySelectorAll<HTMLElement>('th, td').forEach((cell) => {
-          cell.style.minWidth = '0';
-          cell.style.whiteSpace = 'normal';
-          cell.style.overflowWrap = 'anywhere';
+          Object.assign(cell.style, { minWidth: '0', padding: '5px 8px', lineHeight: '1.35', whiteSpace: 'normal', overflowWrap: 'anywhere' });
         });
       }
-
-      if (!first) {
-        clone
-          .querySelectorAll('[data-certificate-continuation-hide="true"]')
-          .forEach((node) => node.remove());
-      }
-
       const body = table?.querySelector<HTMLTableSectionElement>('tbody');
-      if (!body) {
-        throw new Error('Payment certificate allocation table is not ready');
-      }
+      if (!body) throw new Error('Payment certificate allocation table is not ready');
       body.replaceChildren();
 
       const pageCounter = document.createElement('p');
-      pageCounter.className = 'payment-certificate-document__page-number text-right text-sm font-mono text-slate-600 pt-2';
+      pageCounter.className = 'payment-certificate-document__page-number text-right text-sm font-mono text-slate-600 pt-1.5 m-0';
+      pageCounter.style.fontSize = '12px';
       pageCounter.textContent = lang === 'bn' ? 'পৃষ্ঠা ০০ / ০০' : 'Page 00 / 00';
       clone.append(pageCounter);
-
       host.append(clone);
       await decodeImages(clone);
       pages.push(clone);
-      return { clone, body };
+      return { clone, body, first };
     };
 
     let current = await createPage(true);
     for (const row of sourceRows) {
       const copy = row.cloneNode(true) as HTMLTableRowElement;
       current.body.append(copy);
-      const height = current.clone.getBoundingClientRect().height;
-      if (height > A4_CONTENT_HEIGHT_PX && current.body.rows.length > 1) {
-        copy.remove();
-        current.clone.querySelector('table tfoot')?.remove();
-        current = await createPage(false);
-        current.body.append(copy);
+      if (measureCloneHeight(current.clone) > A4_CONTENT_HEIGHT_PX) {
+        if (current.body.rows.length > 1) {
+          copy.remove();
+          current.clone.querySelector('table tfoot')?.remove();
+          current = await createPage(false);
+          current.body.append(copy);
+          if (measureCloneHeight(current.clone) > A4_CONTENT_HEIGHT_PX) {
+            throw new Error('Payment certificate allocation row exceeds printable A4 height');
+          }
+        } else if (current.first) {
+          copy.remove();
+          current.clone.querySelector('table')?.closest('section')?.remove();
+          if (measureCloneHeight(current.clone) > A4_CONTENT_HEIGHT_PX) {
+            throw new Error('Payment certificate header and metadata exceed printable A4 height');
+          }
+          current = await createPage(false);
+          current.body.append(copy);
+          if (measureCloneHeight(current.clone) > A4_CONTENT_HEIGHT_PX) {
+            throw new Error('Payment certificate allocation row exceeds printable A4 height');
+          }
+        } else {
+          throw new Error('Payment certificate allocation row exceeds printable A4 height');
+        }
       }
     }
 
