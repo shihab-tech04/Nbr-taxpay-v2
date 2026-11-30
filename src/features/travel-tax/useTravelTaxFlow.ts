@@ -10,7 +10,7 @@ import { executePaymentAttempt } from '../../components/payments/paymentSubmissi
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
 import type { PaymentTransaction } from '../../types/tax';
-import { calculateTravelBreakdown, lookupBdPassport, validateBdPassportFormat, validatePassengerDraft, validateTravelDetails } from './travelTaxLogic';
+import { calculateTravelBreakdown, lookupBdPassport, maxPassportLength, validateBdPassportFormat, validatePassengerDraft, validateTravelDetails } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { getTravelTaxMsg } from './travelTaxMessages';
 import { buildConfirmedPassenger, buildTravelDraftPayload, buildTravelTransactionPayload, emptyDraftPassenger, mapStoredDraftToTravelSeed, reconcileTravelRecoveryDraft, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
@@ -96,7 +96,7 @@ export function useTravelTaxFlow() {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
     const errs = validatePassengerDraft(draft, confirmedPassengers, editingId, getDhakaTodayYmd(), lang);
     if (Object.keys(errs).length > 0) { setPassengerErrors(errs); return; }
-    const confirmed = buildConfirmedPassenger(draft, editingId, sanitizePassport(draft.passportNumber, 12));
+    const confirmed = buildConfirmedPassenger(draft, editingId, sanitizePassport(draft.passportNumber, maxPassportLength(draft.passportType)));
     setConfirmedPassengers((prev) => (editingId ? prev.map((p) => (p.id === editingId ? confirmed : p)) : [...prev, confirmed]));
     if (editingId) setPassengerConfirmations((prev) => ({ ...prev, [editingId]: false }));
     setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(false);

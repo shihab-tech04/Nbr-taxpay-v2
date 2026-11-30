@@ -11,6 +11,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { VERIFIED_NBR_HELPLINE, VERIFIED_NBR_PORTAL_URL } from '../../shared/publicContent';
 import type { SupportTicket } from '../../types/tax';
 import { PublicGuidanceNav } from './components/PublicGuidanceNav';
+import { PublicIncidentReportDialog } from './components/PublicIncidentReportDialog';
 import { SupportContextBanner } from './components/SupportContextBanner';
 import { SupportFaqList } from './components/SupportFaqList';
 import { SupportTicketForm } from './components/SupportTicketForm';
@@ -28,11 +29,9 @@ export const SupportView: React.FC = () => {
   const isBn = i18n.language === 'bn';
 
   const [subject, setSubject] = useState('');
-  const [category, setCategory] = useState<SupportCategory>(
-    contract === 'incident' ? 'Technical' : 'Payment Issue'
-  );
+  const [category, setCategory] = useState<SupportCategory>('Payment Issue');
   const [message, setMessage] = useState('');
-  const [showModal, setShowModal] = useState(() => !PUBLIC_PREVIEW && contract === 'incident');
+  const [showModal, setShowModal] = useState(() => contract === 'incident');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ subject?: string; message?: string }>({});
 
@@ -85,7 +84,7 @@ export const SupportView: React.FC = () => {
           <AppButton
             actionType="primary"
             size="small"
-            previewRestricted
+            previewRestricted={contract !== 'incident'}
             startIcon={<Plus size={16} />}
             onClick={() => setShowModal(true)}
             sx={{ borderRadius: '12px', px: 2, py: 1.25 }}
@@ -147,43 +146,47 @@ export const SupportView: React.FC = () => {
         <SupportFaqList />
       </div>
 
-      <AppDialog
-        open={showModal}
-        onClose={resetAndClose}
-        title={modalTitle}
-        maxWidth="md"
-        responsiveBottomSheet
-        isDirty={isDirty}
-        id="support-ticket-dialog"
-        actions={
-          <div className="flex justify-end gap-3 w-full">
-            <AppButton type="button" actionType="secondary" size="small" onClick={resetAndClose}>
-              {t('cancel')}
-            </AppButton>
-            <AppButton type="submit" form="support-ticket-form" actionType="primary" size="small" previewRestricted>
-              {t('save')}
-            </AppButton>
-          </div>
-        }
-      >
-        <SupportTicketForm
-          formId="support-ticket-form"
-          subject={subject}
-          category={category}
-          message={message}
-          errors={errors}
-          onChangeSubject={(val) => {
-            setSubject(val);
-            if (errors.subject) setErrors((p) => ({ ...p, subject: undefined }));
-          }}
-          onChangeCategory={setCategory}
-          onChangeMessage={(val) => {
-            setMessage(val);
-            if (errors.message) setErrors((p) => ({ ...p, message: undefined }));
-          }}
-          onSubmit={handleSubmit}
-        />
-      </AppDialog>
+      {contract === 'incident' ? (
+        <PublicIncidentReportDialog open={showModal} onClose={() => setShowModal(false)} />
+      ) : (
+        <AppDialog
+          open={showModal}
+          onClose={resetAndClose}
+          title={modalTitle}
+          maxWidth="md"
+          responsiveBottomSheet
+          isDirty={isDirty}
+          id="support-ticket-dialog"
+          actions={
+            <div className="flex justify-end gap-3 w-full">
+              <AppButton type="button" actionType="secondary" size="small" onClick={resetAndClose}>
+                {t('cancel')}
+              </AppButton>
+              <AppButton type="submit" form="support-ticket-form" actionType="primary" size="small" previewRestricted>
+                {t('save')}
+              </AppButton>
+            </div>
+          }
+        >
+          <SupportTicketForm
+            formId="support-ticket-form"
+            subject={subject}
+            category={category}
+            message={message}
+            errors={errors}
+            onChangeSubject={(val) => {
+              setSubject(val);
+              if (errors.subject) setErrors((p) => ({ ...p, subject: undefined }));
+            }}
+            onChangeCategory={setCategory}
+            onChangeMessage={(val) => {
+              setMessage(val);
+              if (errors.message) setErrors((p) => ({ ...p, message: undefined }));
+            }}
+            onSubmit={handleSubmit}
+          />
+        </AppDialog>
+      )}
 
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
     </div>

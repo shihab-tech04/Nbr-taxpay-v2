@@ -98,3 +98,42 @@ export function isValidGiftSubmissionRecordShape(
   }
   return true;
 }
+
+function arePartiesEqual(a: GiftPartyRecord | null, b: GiftPartyRecord | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.tin === b.tin && a.name === b.name && (a.zone ?? '') === (b.zone ?? '') && (a.circle ?? '') === (b.circle ?? '');
+}
+
+export function areGiftSubmissionSnapshotsEqual(a: GiftSubmissionAttemptRecord, b: GiftSubmissionAttemptRecord): boolean {
+  return (
+    (a.schemaVersion ?? 1) === (b.schemaVersion ?? 1) &&
+    a.ownerScope === b.ownerScope &&
+    (a.walkInSessionId ?? '') === (b.walkInSessionId ?? '') &&
+    a.idempotencyKey === b.idempotencyKey &&
+    a.status === b.status &&
+    (a.txRef ?? '') === (b.txRef ?? '') &&
+    a.stage === b.stage &&
+    a.step === b.step &&
+    arePartiesEqual(a.donor, b.donor) &&
+    arePartiesEqual(a.donee, b.donee) &&
+    a.relationship === b.relationship &&
+    a.relationshipTag === b.relationshipTag &&
+    (a.declaredRole ?? 'donor') === (b.declaredRole ?? 'donor') &&
+    Boolean(a.claimExemption) === Boolean(b.claimExemption) &&
+    Boolean(a.fullSiblingConfirmed) === Boolean(b.fullSiblingConfirmed) &&
+    (a.exemptionConfirmationKey ?? '') === (b.exemptionConfirmationKey ?? '') &&
+    a.giftAmountInput === b.giftAmountInput &&
+    a.giftDate === b.giftDate &&
+    a.description === b.description &&
+    a.remarks === b.remarks &&
+    a.payer.payerName === b.payer.payerName &&
+    a.payer.payerMobile === b.payer.payerMobile &&
+    a.payer.payerEmail === b.payer.payerEmail &&
+    a.payer.payerReference === b.payer.payerReference &&
+    a.payer.payerTin === b.payer.payerTin &&
+    a.assessmentYear === b.assessmentYear &&
+    a.channelMode === b.channelMode &&
+    a.paymentChannel === b.paymentChannel
+  );
+}

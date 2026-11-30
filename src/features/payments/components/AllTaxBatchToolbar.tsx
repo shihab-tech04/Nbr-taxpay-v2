@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckSquare, Eraser, Filter } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { ALL_TAX_ACTIVE_HEAD_COUNT } from '../allTaxCatalogue';
+import { ALL_TAX_ACTIVE_HEAD_COUNT } from '../../../shared/allTaxCatalogue';
 import { MAX_COMBINED_ALLOCATIONS } from '../allTaxLogic';
 
 interface AllTaxBatchToolbarProps {

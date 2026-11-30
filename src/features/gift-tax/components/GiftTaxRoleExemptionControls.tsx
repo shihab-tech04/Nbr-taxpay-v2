@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
-import { CheckCircle2, Info, ShieldCheck, XCircle } from 'lucide-react';
-import { AppButton } from '../../../design-system/buttons';
+import { CheckCircle2, HelpCircle, Info, ShieldCheck, XCircle } from 'lucide-react';
+import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioGroup, AppSwitch } from '../../../design-system/selection';
 import { getRelationshipLabel } from '../giftTaxLogic';
@@ -41,6 +41,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
   const { i18n } = useTranslation();
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const isBn = lang === 'bn';
+  const [exemptionInfoOpen, setExemptionInfoOpen] = useState(false);
   const relLabel = relationship
     ? relationship === 'Others' && relationshipTag.trim()
       ? `${getRelationshipLabel(relationship, lang)} (${relationshipTag.trim()})`
@@ -77,20 +78,40 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
 
       <div className="p-4 rounded-xl border border-[#dfd4ee] dark:border-purple-900/60 bg-[#fbf9fe] dark:bg-purple-950/20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <AppSwitch
-            id="gift-claim-exemption-switch"
-            data-testid="gift-claim-exemption-switch"
-            checked={claimExemption}
-            onChange={(_, c) => onToggleClaimExemption(c)}
-            label={isBn ? 'নিকট-পরিবার অব্যাহতি দাবি করুন (ঐচ্ছিক)' : 'Claim Close-Family Exemption (Opt-In)'}
-            description={isBn ? 'সম্পর্ক নির্বাচন করলেই স্বয়ংক্রিয়ভাবে অব্যাহতি প্রযোজ্য হয় না—প্রযোজ্য ক্ষেত্রে নিজে সক্রিয় করে নিশ্চিত করুন।' : 'Never applied automatically from relationship selection—toggle on and explicitly confirm when applicable.'}
-          />
+          <div className="flex items-start gap-1.5">
+            <AppSwitch
+              id="gift-claim-exemption-switch"
+              data-testid="gift-claim-exemption-switch"
+              checked={claimExemption}
+              onChange={(_, c) => onToggleClaimExemption(c)}
+              label={isBn ? 'নিকট-পরিবার অব্যাহতি দাবি করুন (ঐচ্ছিক)' : 'Claim Close-Family Exemption (Opt-In)'}
+              description={isBn ? 'সম্পর্ক নির্বাচন করলেই স্বয়ংক্রিয়ভাবে অব্যাহতি প্রযোজ্য হয় না—প্রযোজ্য ক্ষেত্রে নিজে সক্রিয় করে নিশ্চিত করুন।' : 'Never applied automatically from relationship selection—toggle on and explicitly confirm when applicable.'}
+            />
+            <AppIconButton
+              size="small"
+              data-testid="gift-exemption-info-btn"
+              aria-label={isBn ? 'অব্যাহতি সংক্রান্ত তথ্য দেখুন' : 'Exemption eligibility details'}
+              aria-expanded={exemptionInfoOpen}
+              onClick={() => setExemptionInfoOpen((prev) => !prev)}
+            >
+              <HelpCircle size={16} />
+            </AppIconButton>
+          </div>
           {claimExemption && (
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<XCircle size={14} />} onClick={onCancelExemption} data-testid="gift-cancel-exemption-btn">
               {isBn ? 'অব্যাহতি বাতিল করুন' : 'Cancel Exemption'}
             </AppButton>
           )}
         </div>
+
+        {exemptionInfoOpen && (
+          <div data-testid="gift-exemption-info-panel" className="p-3 rounded-lg border border-[#d6c8eb] dark:border-purple-800 bg-white dark:bg-slate-900 text-xs text-[#3b4d66] dark:text-slate-300 space-y-1">
+            <p className="font-semibold text-[#17243c] dark:text-white m-0">{isBn ? 'দান কর আইন, ১৯৯০ (ধারা ৪) অব্যাহতি নির্দেশিকা' : 'Gift Tax Act, 1990 (Section 4) Exemption Guide'}</p>
+            <p className="m-0">
+              {isBn ? 'কেবল নিকটাত্মীয় (স্বামী/স্ত্রী, মাতা, পিতা, সন্তান বা সহোদর ভাই/বোন) ঐচ্ছিক ঘোষণা নিশ্চিত করলে শূন্য-কর প্রিভিউ প্রযোজ্য হয়।' : 'Opt-in zero-tax review applies only after deliberate confirmation for spouse, parents, children, or full-blood siblings.'}
+            </p>
+          </div>
+        )}
 
         <div className="flex items-start gap-2 text-xs text-[#526880] dark:text-slate-300" data-testid="gift-exemption-eligibility-note">
           <Info size={15} className="shrink-0 mt-0.5 text-[#6c3e9e] dark:text-purple-300" />

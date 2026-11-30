@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../design-system/forms';
-import { ALL_TAX_CATEGORIES } from '../allTaxCatalogue';
+import { ALL_TAX_CATEGORIES } from '../../../shared/allTaxCatalogue';
 import { MAX_COMBINED_ALLOCATIONS } from '../allTaxLogic';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import { amountInTakaWords, sumAmountsInMinorUnits } from '../amountInWords';

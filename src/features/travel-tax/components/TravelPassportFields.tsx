@@ -103,10 +103,10 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
           label={t('passportNumber')}
           value={draft.passportNumber}
           previewRestricted
-          onChange={(e) => onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 12) })}
+          onChange={(e) => onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 20) })}
           placeholder="e.g., US991122"
           error={Boolean(errors.passport)}
-          helperText={errors.passport || (isBn ? 'অন্তত ১টি সংখ্যাসহ ৬–১২ অক্ষরের বিদেশি পাসপোর্ট নম্বর' : '6–12 alphanumeric characters with at least one digit')}
+          helperText={errors.passport || (isBn ? 'অন্তত ১টি সংখ্যাসহ ৬–২০ অক্ষরের বিদেশি পাসপোর্ট নম্বর' : '6–20 alphanumeric characters with at least one digit')}
           required
         />
         <AppTextField label={isBn ? 'পাসপোর্টে উল্লেখিত নাম' : 'Passport Name'} value={draft.passengerName} previewRestricted onChange={(e) => onChangeDraft({ ...draft, passengerName: e.target.value })} error={Boolean(errors.passengerName)} helperText={errors.passengerName} required />

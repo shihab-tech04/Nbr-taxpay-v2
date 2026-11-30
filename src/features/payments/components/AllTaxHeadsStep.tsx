@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Layers } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppSearchField } from '../../../design-system/forms';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
-import { filterTaxHeadGroups } from '../allTaxCatalogue';
+import { filterTaxHeadGroups } from '../../../shared/allTaxCatalogue';
 import type { AllTaxHeadRow, HeadRowError, SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import type { FocusHeadRequest } from '../useAllTaxHeadActions';
 import { AllTaxBatchToolbar } from './AllTaxBatchToolbar';

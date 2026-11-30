@@ -1,6 +1,6 @@
 import { validateCurrencyAmount } from '../../design-system/forms';
 import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory, TaxHeadItem } from '../../types/tax';
-import { ALL_TAX_CATEGORY_SET, findEligibleAllTaxHead } from './allTaxCatalogue';
+import { ALL_TAX_CATEGORY_SET, findEligibleAllTaxHead } from '../../shared/allTaxCatalogue';
 
 export const CURRENT_ASSESSMENT_YEAR = '2026-2027';
 export const ASSESSMENT_YEAR_OPTIONS = ['2026-2027', '2025-2026', '2024-2025'] as const;

@@ -285,4 +285,15 @@ test('All 30 directory accounts use authoritative V1 fixture names/emails with b
   assert.equal(resolveAccountStorageScope(true, '8823491023841'), 'acct_8823491023841');
 });
 
+test('OTP single-flight lock rejects duplicate submit without clearing active challenge timer', async () => {
+  const { createOtpChallengeState, rotateOtpChallenge, tryAcquireOtpSingleFlightLock } = await import('./otpChallengeLogic');
+  const timers = rotateOtpChallenge(createOtpChallengeState());
+  const acquired = tryAcquireOtpSingleFlightLock({ state: timers, expectedChallengeId: timers.challengeId, previewAllowed: true });
+  assert.equal(acquired.acquired, true);
+  const dup = tryAcquireOtpSingleFlightLock({ state: acquired.nextState, expectedChallengeId: timers.challengeId, previewAllowed: true });
+  assert.equal(dup.acquired, false);
+  assert.equal(dup.nextState.challengeId, timers.challengeId);
+  assert.equal(dup.nextState.inFlight, true);
+  assert.equal(dup.nextState.invalidated, false);
+});
 

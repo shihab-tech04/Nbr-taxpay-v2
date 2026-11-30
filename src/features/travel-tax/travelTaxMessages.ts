@@ -7,7 +7,7 @@ const EN_MESSAGES = {
   invalidBdPassport:
     'Enter a valid Bangladeshi passport format (e.g., A0123456 / EF1234567) or labeled sample ID (TEST123456).',
   invalidForeignPassport:
-    'Enter a valid foreign passport number (6–12 alphanumeric characters including at least one digit).',
+    'Enter a valid foreign passport number (6–20 alphanumeric characters including at least one digit).',
   maskedPassportRejected:
     'Masked passport values cannot be verified. Enter the full passport number and reconfirm.',
   duplicatePassport: 'Duplicate passport number: this passenger is already confirmed.',
@@ -45,7 +45,7 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
   invalidBdPassport:
     'সঠিক বাংলাদেশি পাসপোর্ট ফরম্যাট (যেমন: A0123456 / EF1234567) অথবা নমুনা আইডি (TEST123456) লিখুন।',
   invalidForeignPassport:
-    'অন্তত একটি সংখ্যাসহ ৬–১২ অক্ষরের বৈধ বিদেশি পাসপোর্ট নম্বর লিখুন।',
+    'অন্তত একটি সংখ্যাসহ ৬–২০ অক্ষরের বৈধ বিদেশি পাসপোর্ট নম্বর লিখুন।',
   maskedPassportRejected:
     'মাস্ক করা পাসপোর্ট নম্বর যাচাইকৃত হিসেবে গণ্য হয় না। সম্পূর্ণ পাসপোর্ট নম্বর লিখে পুনরায় নিশ্চিত করুন।',
   duplicatePassport: 'ডুপ্লিকেট পাসপোর্ট নম্বর: এই যাত্রী ইতিমধ্যে নিশ্চিত করা হয়েছে।',

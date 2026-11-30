@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { AppCheckbox } from '../../../design-system/selection';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
-import type { AllTaxCategorySpec } from '../allTaxCatalogue';
+import type { AllTaxCategorySpec } from '../../../shared/allTaxCatalogue';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '../allTaxRowLogic';
 import { sumAmountsInMinorUnits } from '../amountInWords';
 import { resolveSuggestionUserId } from '../paymentAmountSuggestions';

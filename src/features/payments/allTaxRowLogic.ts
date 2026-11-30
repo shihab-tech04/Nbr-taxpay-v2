@@ -1,6 +1,6 @@
 import { validateBangladeshPhone, validateCurrencyAmount } from '../../design-system/forms';
 import type { PaymentLineItem, TaxHeadCategory, TaxHeadItem } from '../../types/tax';
-import { findEligibleAllTaxHead } from './allTaxCatalogue';
+import { findEligibleAllTaxHead } from '../../shared/allTaxCatalogue';
 import {
   CURRENT_ASSESSMENT_YEAR,
   validateAndBuildTaxItem,

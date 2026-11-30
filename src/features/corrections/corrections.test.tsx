@@ -287,3 +287,102 @@ test('Corrections views and modals enforce account authentication and render cle
   assert.match(dashSummaryHtml, /Continue/);
   assert.match(dashSummaryHtml, /View Correction Requests/);
 });
+
+test('Correction validation accepts eligible ALL_TAX_CATALOGUE heads, blocks ineligible/tampered payloads, and modal renders No-change defaults', async () => {
+  const { ALL_TAX_CATALOGUE } = await import('../../shared/allTaxCatalogue');
+  const extraEligible = ALL_TAX_CATALOGUE.find((h) => !TAX_HEADS.some((t) => String(t.id) === h.id || t.code === h.code) && !h.blocked);
+  const blockedHead = ALL_TAX_CATALOGUE.find((h) => h.blocked);
+  assert.ok(extraEligible, 'Expected eligible catalogue head outside core TAX_HEADS');
+  assert.ok(blockedHead, 'Expected blocked head in ALL_TAX_CATALOGUE');
+
+  const tx = INITIAL_TRANSACTIONS[0];
+  const validExtra = validateVerifiedCorrection({
+    transaction: tx,
+    trustedTransactions: [tx],
+    allocationIndex: 0,
+    currentCircle: tx.circle || 'Circle-042',
+    proposedAssessmentYear: tx.items[0].assessmentYear,
+    proposedCircle: '',
+    proposedHeadId: extraEligible.id,
+    reason: 'Correcting payment head using eligible full catalogue head.',
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    existingCorrections: [],
+  });
+  assert.equal(validExtra.ok, true);
+  if (validExtra.ok) {
+    assert.equal(validExtra.payload.proposedHeadCode, extraEligible.code);
+    assert.equal(validExtra.payload.proposedHeadName, extraEligible.nameEn);
+  }
+
+  const blockedAttempt = validateVerifiedCorrection({
+    transaction: tx,
+    trustedTransactions: [tx],
+    allocationIndex: 0,
+    currentCircle: tx.circle || 'Circle-042',
+    proposedAssessmentYear: tx.items[0].assessmentYear,
+    proposedCircle: '',
+    proposedHeadId: blockedHead.id,
+    reason: 'Attempting submission to blocked historical head.',
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    existingCorrections: [],
+  });
+  assert.equal(blockedAttempt.ok, false);
+  if (!blockedAttempt.ok) assert.equal(blockedAttempt.code, 'invalid_head');
+
+  const emptySeed: ScopedDomainData = {
+    beneficiaryLists: [], beneficiaries: [], drafts: [], transactions: [tx],
+    corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
+  };
+  const rejectedTamper = appendVerifiedCorrectionSafely(
+    emptySeed,
+    {
+      transactionId: tx.id,
+      transactionRef: tx.transactionRef,
+      challanNumber: tx.challanNumber,
+      allocationIndex: 0,
+      currentAssessmentYear: tx.items[0].assessmentYear,
+      proposedAssessmentYear: tx.items[0].assessmentYear,
+      currentCircle: tx.circle || 'Circle-042',
+      proposedCircle: tx.circle || 'Circle-042',
+      currentHeadCode: tx.items[0].headCode,
+      currentHeadName: tx.items[0].headNameEn,
+      proposedHeadCode: blockedHead.code,
+      proposedHeadName: blockedHead.nameEn,
+      reason: 'Tampered direct mutation attempt.',
+      description: 'Tampered direct mutation attempt.',
+    },
+    'acct_882349102384',
+    true
+  );
+  assert.equal(rejectedTamper.created, null);
+
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const localMap = new Map<string, string>([
+    ['sohojkor_auth', 'true'],
+    ['sohojkor_user', JSON.stringify(INITIAL_USER)],
+  ]);
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    const modalWithEmptyDefaults = renderWithProviders(
+      <MemoryRouter>
+        <AppProvider>
+          <CorrectionRequestModal open disablePortal onClose={() => {}} initialTransaction={tx} />
+        </AppProvider>
+      </MemoryRouter>
+    );
+    assert.match(modalWithEmptyDefaults, /No change \(keep/);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
+});
+

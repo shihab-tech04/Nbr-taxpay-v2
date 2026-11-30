@@ -424,5 +424,102 @@ test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog,
   assert.match(summaryHtml, /followup-continue-guest-/);
   assert.match(summaryHtml, /followup-continue-corr-/);
   assert.match(summaryHtml, /followup-continue-draft-/);
+
+  // §24.16: AY-scoped dashboard metrics separate self, others, and received totals in integer paisa
+  const {
+    collectDashboardAssessmentYears,
+    computeDashboardMetricsForYear,
+    normalizeAssessmentYear,
+  } = await import('../dashboard/dashboardMetricsLogic');
+  assert.equal(normalizeAssessmentYear('2026–27'), '2026-2027');
+
+  const years = collectDashboardAssessmentYears(user1Seed.transactions, [], 'acct_882349102384');
+  assert.ok(years.includes('2026-2027'));
+
+  const mixedAyTxs = [
+    {
+      ...user1Seed.transactions[0],
+      id: 'tx-dash-self',
+      status: 'Completed' as const,
+      ownerScope: 'acct_882349102384',
+      taxpayerTin: '882349102384',
+      beneficiaryTin: undefined,
+      items: [{ ...user1Seed.transactions[0].items[0], assessmentYear: '2026-27', taxpayerTin: '882349102384', amount: 12000 }],
+      totalAmount: 12000,
+    },
+    {
+      ...user1Seed.transactions[0],
+      id: 'tx-dash-other',
+      status: 'Completed' as const,
+      ownerScope: 'acct_882349102384',
+      taxpayerTin: '882349102384',
+      beneficiaryTin: '992384102938',
+      items: [{ ...user1Seed.transactions[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '992384102938', amount: 5500 }],
+      totalAmount: 5500,
+    },
+    {
+      ...user1Seed.transactions[0],
+      id: 'tx-dash-pending',
+      status: 'Pending' as const,
+      ownerScope: 'acct_882349102384',
+      items: [{ ...user1Seed.transactions[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '882349102384', amount: 99999 }],
+      totalAmount: 99999,
+    },
+  ];
+  const calc = computeDashboardMetricsForYear({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: mixedAyTxs,
+    receivedEntries: [
+      {
+        id: 'recv-dash-1',
+        paymentChannel: 'bKash',
+        originalTransactionRef: 'SOHO-RECV-DASH',
+        challanNumber: 'NBR-CHL-RECV-DASH',
+        payerTin: '445566778899',
+        payerName: 'Karim',
+        recipientTin: '882349102384',
+        allocatedAmount: 8500,
+        headSummaryEn: 'Advance Tax',
+        headSummaryBn: 'অগ্রিম কর',
+        assessmentYears: ['2026-2027'],
+        createdAt: '2026-08-01T10:00:00Z',
+        redactedTransaction: {
+          ...mixedAyTxs[0],
+          items: [{ ...mixedAyTxs[0].items[0], assessmentYear: '2026-2027', amount: 8500 }],
+        },
+      },
+    ],
+    selectedYear: '2026-2027',
+  });
+  assert.equal(calc.totalPaid, 17500);
+  assert.equal(calc.selfPaid, 12000);
+  assert.equal(calc.paidForOthers, 5500);
+  assert.equal(calc.receivedTotal, 8500);
+  assert.equal(calc.completedChallansCount, 2);
+
+  const scopedMetricsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics
+        totalPaid={17500}
+        completedChallansCount={2}
+        draftsCount={1}
+        beneficiariesCount={4}
+        correctionsCount={2}
+        selectedYear="2026-2027"
+        availableYears={['2026-2027', '2025-2026']}
+        onYearChange={() => {}}
+        selfPaid={12000}
+        paidForOthers={5500}
+        receivedTotal={8500}
+      />
+    </MemoryRouter>
+  );
+  assert.match(scopedMetricsHtml, /Payments at a glance/);
+  assert.match(scopedMetricsHtml, /application activity, not confirmed tax credits/);
+  assert.match(scopedMetricsHtml, /data-testid="dashboard-ay-select"/);
+  assert.match(scopedMetricsHtml, /Self: ৳ 12,000/);
+  assert.match(scopedMetricsHtml, /Received separately: ৳ 8,500/);
+  assert.match(scopedMetricsHtml, /data-testid="metric-correction-requests"/);
 });
 

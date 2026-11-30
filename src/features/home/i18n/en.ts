@@ -73,7 +73,12 @@ export const en: HomeCopy = {
     history: {
       title: 'Payment History',
       body: 'Past payments, tax years and receipts.',
-      taxYear: 'Tax year',
+      listHeader: 'Each record includes',
+      items: [
+        { title: 'Date & amount', body: 'Every payment you have made' },
+        { title: 'Tax year & type', body: 'Grouped for easy reference' },
+        { title: 'Official receipt', body: 'Valid proof of payment' },
+      ],
     },
     certs: {
       title: 'Tax Certificates',
@@ -127,5 +132,4 @@ export const en: HomeCopy = {
     viewHistory: 'Open Payment History',
     goToLogin: 'Go to Login',
   },
-  taxYears: ['2025–26', '2024–25', '2023–24', '2022–23'],
 };

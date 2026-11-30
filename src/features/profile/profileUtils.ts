@@ -79,7 +79,7 @@ export function resolveTaxpayerProfile(
       tinType: user.taxpayerType || '—',
       taxesCircle: user.circle || '—',
       registeredOn: user.registeredDate || '—',
-      lastLoginAt: 'Active session',
+      lastLoginAt: '—',
       taxpayerStatus: user.taxpayerType || '—',
       tinSubtype: '—',
       userType: '—',

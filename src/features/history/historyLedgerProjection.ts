@@ -4,8 +4,7 @@ import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { getUnsolicitedReasonLabel } from '../../shared/unsolicitedReportsLogic';
 import { escapeCsvCell } from './historyExport';
 import { ledgerEventClass, matchesFinancialFilter, type FinancialLedgerFilter, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
-import { resolveTransactionRecordedTaxType } from './ledgerRecordedTaxType';
-import { projectTransactionEvents } from './historyTxProjection';
+import { projectReceivedAllocationEvents, projectTransactionEvents } from './historyTxProjection';
 
 export interface LedgerFilterInput {
   year: string;
@@ -32,7 +31,6 @@ export function projectCitizenLedgerEvents(params: {
   isBn: boolean;
 }): TaxAccountEvent[] {
   const { isAuthenticated, activeScope, userTin, userName, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn } = params;
-  const lang = isBn ? 'bn' : 'en';
   const events: TaxAccountEvent[] = [];
   const seen = new Set<string>();
   const pushUnique = (evt: TaxAccountEvent) => { if (!seen.has(evt.id)) { seen.add(evt.id); events.push(evt); } };
@@ -43,25 +41,9 @@ export function projectCitizenLedgerEvents(params: {
 
   if (isAuthenticated && /^\d{12,13}$/.test(userTin.trim())) {
     for (const entry of receivedEntries) {
-      if (entry.recipientTin !== userTin.trim()) continue;
-      pushUnique({
-        id: `evt-recv-${entry.originalTransactionRef}-${entry.recipientTin}`,
-        occurredAt: entry.createdAt,
-        code: 'RECIPIENT_ALLOCATION_RECORDED',
-        title: isBn ? `প্রাপ্ত বরাদ্দ (${entry.payerName})` : `Received allocation (${entry.payerName})`,
-        assessmentYear: entry.assessmentYears.join(', ') || '—',
-        taxType: resolveTransactionRecordedTaxType(entry.redactedTransaction.items, entry.redactedTransaction.category, lang),
-        component: isBn ? entry.headSummaryBn : entry.headSummaryEn,
-        amountMinor: Math.round(entry.allocatedAmount * 100),
-        effectMinor: null,
-        balanceAfterMinor: null,
-        actor: entry.payerName,
-        source: 'Sohojkor · Recipient Allocation',
-        creditEvidenceStatus: 'RECORDED_ONLY',
-        challanNo: entry.challanNumber || undefined,
-        reference: entry.originalTransactionRef,
-        status: entry.redactedTransaction.status,
-      });
+      if (entry.recipientTin === userTin.trim()) {
+        projectReceivedAllocationEvents(entry, isBn, pushUnique);
+      }
     }
 
     for (const cor of corrections) {

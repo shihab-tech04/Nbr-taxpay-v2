@@ -628,5 +628,53 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   assert.equal(deletedTravelDraft.activeDraftId, undefined);
   assert.equal(deletedTravelDraft.activeDraftRevision, undefined);
   assert.match(deletedTravelDraft.error ?? '', /previously active Travel Tax draft was removed/i);
-});
 
+  // Foreign passport supports 6-20 alphanumeric chars with >=1 digit; BD remains 12 max
+  const { maxPassportLength } = await import('./travelTaxLogic');
+  assert.equal(maxPassportLength('Foreign'), 20);
+  assert.equal(maxPassportLength('BD'), 12);
+
+  const foreign18Err = validatePassengerDraft(
+    { id: 'f18', passportType: 'Foreign', passportNumber: 'US1234567890123456', passengerName: 'Alice Doe', dob: '1990-01-01', nationality: 'United States', bdChecked: false, medicalAssessment: false },
+    [],
+    null
+  );
+  assert.equal(foreign18Err.passport, undefined);
+
+  const foreign21Err = validatePassengerDraft(
+    { id: 'f21', passportType: 'Foreign', passportNumber: 'US1234567890123456789', passengerName: 'Alice Doe', dob: '1990-01-01', nationality: 'United States', bdChecked: false, medicalAssessment: false },
+    [],
+    null
+  );
+  assert.ok(foreign21Err.passport);
+
+  const bd14Err = validatePassengerDraft(
+    { id: 'bd14', passportType: 'BD', passportNumber: 'A1234567890123', passengerName: 'Tariq Hasan', dob: '1990-01-01', nationality: '', bdChecked: true, medicalAssessment: false },
+    [],
+    null
+  );
+  assert.ok(bd14Err.passport);
+
+  // N61: Adding secondary passenger displays "Cancel adding" instead of generic "Cancel"
+  const addingHtml = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[{ id: 'c1', passportType: 'BD', passportNumber: 'EB1234567', passportMasked: '••••4567', passengerName: 'Tariq', dob: '1990-01-01' }]}
+      draft={{ id: 'd2', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      entryOpen
+      editingId={null}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onEditConfirmed={() => {}}
+      onRemoveConfirmed={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(addingHtml, /data-testid="cancel-adding-passenger-btn"/);
+  assert.match(addingHtml, /Cancel adding/);
+});

@@ -141,3 +141,48 @@ test('ProfileView renders signed-out auth gate without leaking sample taxpayer d
   assert.doesNotMatch(html, /Rafiqul/);
   assert.doesNotMatch(html, /882349102384/);
 });
+
+test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds masked 24-field export text, and renders download button & error alert', async () => {
+  const { ThemeProvider } = await import('@mui/material/styles');
+  const { getTheme } = await import('../../design-system/theme');
+  const { buildProfileDownloadText } = await import('./profileDownload');
+  const { ProfileSummaryCard } = await import('./components/ProfileSummaryCard');
+
+  const secondary: UserProfile = {
+    tin: '112233445566',
+    name: 'Tasnim Chowdhury',
+    circle: 'Circle-019',
+    zone: 'Tax Zone-02, Chattogram',
+    email: 'tasnim@chattogram.org',
+    phone: '+8801911223344',
+    registeredDate: '2024-02-11',
+    taxpayerType: 'Individual',
+  };
+  const resolved = resolveTaxpayerProfile(secondary, true, false)!;
+  assert.equal(resolved.profile.lastLoginAt, '—');
+
+  const exportEn = buildProfileDownloadText(SAMPLE_TAXPAYER_PROFILE_24, 'en');
+  assert.match(exportEn, /882\*{9}/);
+  assert.doesNotMatch(exportEn, /882349102384/);
+  assert.doesNotMatch(exportEn, /rafiqul\.islam@example\.com/);
+
+  await i18n.changeLanguage('en');
+  const summaryHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ProfileSummaryCard
+          profile={SAMPLE_TAXPAYER_PROFILE_24}
+          summaryFields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'summary')}
+          isSampleIdentity
+          onPrintCertificate={() => {}}
+          onDownloadProfile={() => {}}
+          downloadError="Unable to download profile document. Please try again."
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(summaryHtml, /data-testid="profile-download-btn"/);
+  assert.match(summaryHtml, /Download profile/);
+  assert.match(summaryHtml, /data-testid="profile-download-error"/);
+});
+

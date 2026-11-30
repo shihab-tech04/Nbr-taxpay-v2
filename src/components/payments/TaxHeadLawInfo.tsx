@@ -4,7 +4,7 @@ import { Info } from 'lucide-react';
 import { AppIconButton } from '../../design-system/buttons';
 import type { Language } from '../../types/tax';
 import { getRecordedLedgerLawReference } from '../../shared/ledgerLawReferences';
-import { getPaymentHeadLawReference } from '../../shared/paymentHeadLawReferences';
+import { getPaymentHeadLawClassification } from '../../shared/paymentHeadLawReferences';
 
 type Props = {
   language: Language;
@@ -30,9 +30,13 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
   const touchClose = useRef(false);
   const [open, setOpen] = useState(false);
   const bn = language === 'bn';
-  const reference = isLedger
-    ? getRecordedLedgerLawReference(props.ledgerSection!, language)
-    : getPaymentHeadLawReference(props.headId!, props.sourceCode!, language);
+  const classification = isLedger
+    ? (() => {
+        const ref = getRecordedLedgerLawReference(props.ledgerSection!, language);
+        return ref ? ({ status: 'reference' as const, ...ref }) : null;
+      })()
+    : getPaymentHeadLawClassification(props.headId!, props.sourceCode!, language);
+  const reference = classification?.status === 'reference' ? classification : null;
 
   const clearClose = useCallback(() => {
     if (timer.current !== undefined) window.clearTimeout(timer.current);
@@ -115,6 +119,12 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
     };
   }, [open, id, isLedger, close]);
 
+  const lawStatusAttr =
+    classification?.status === 'reference' ? 'reference-verified'
+      : classification?.status === 'historical_only' ? 'historical-only'
+        : classification?.status === 'owner_review' ? 'owner-review'
+          : 'unverified';
+
   return (
     <>
       <AppIconButton
@@ -143,36 +153,35 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
           id={id}
           role="tooltip"
           data-testid={isLedger ? 'ledger-law-tooltip' : 'payment-head-law-tooltip'}
-          data-law-status={reference ? 'reference-verified' : 'unverified'}
+          data-law-status={lawStatusAttr}
           data-law-crosswalk="unverified"
-          data-law-source={reference?.sourceUrl}
+          data-law-source={classification && 'sourceUrl' in classification ? classification.sourceUrl : undefined}
           className="block rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-left text-xs font-normal leading-relaxed text-slate-700 dark:text-slate-200 shadow-lg"
           style={{ position: 'fixed', zIndex: 3000, visibility: 'hidden', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto' }}
           onPointerEnter={clearClose}
           onPointerLeave={scheduleClose}
         >
           <strong className="block text-sm text-[#17243c] dark:text-white">{bn ? 'আইনি তথ্য' : 'Law information'}</strong>
-          <span className="mt-1 block">
-            {isLedger ? (bn ? 'উৎসে নথিভুক্ত ধারা: ' : 'Recorded section: ') : (bn ? 'মূল খাতের কোড: ' : 'Source head code: ')}
-            {label}
-          </span>
+          <span className="mt-1 block">{isLedger ? (bn ? 'উৎসে নথিভুক্ত ধারা: ' : 'Recorded section: ') : (bn ? 'মূল খাতের কোড: ' : 'Source head code: ')}{label}</span>
           {reference ? (
             <>
-              <strong className="mt-2 block text-[#17243c] dark:text-white">
-                {bn ? 'আয়কর আইন, ২০২৩ — ধারা ' : 'Income Tax Act, 2023 — Section '}
-                {reference.section}
-              </strong>
+              <strong className="mt-2 block text-[#17243c] dark:text-white">{bn ? 'আয়কর আইন, ২০২৩ — ধারা ' : 'Income Tax Act, 2023 — Section '}{reference.section}</strong>
               <strong className="block">{reference.title}</strong>
               <span className="mt-1 block">{reference.description}</span>
               <span className="mt-2 block">
                 {isLedger
                   ? (bn ? 'উৎস: বাংলাদেশ কোড। নথিভুক্ত ধারার আইনি তথ্য; পেমেন্টের প্রযোজ্যতা বা কর ক্রেডিটের প্রমাণ নয়। ' : 'Source: Laws of Bangladesh. Statutory information for the recorded reference; not proof of payment applicability or tax credit. ')
                   : (bn ? 'উৎস: বাংলাদেশ কোড (৩০ নভেম্বর ২০২৬)। এটি সংশ্লিষ্ট আইনের তথ্য, অনুমোদিত এনবিআর খাত-ম্যাপিং নয়। করদাতার ক্ষেত্রে প্রযোজ্যতা পৃথকভাবে যাচাই করুন। ' : 'Source: Laws of Bangladesh (30 November 2026). Related statutory provision, not an approved NBR head mapping. Confirm taxpayer applicability separately. ')}
-                <a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2c5ead] dark:text-blue-300 underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>
-                  {bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}
-                </a>
+                <a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2c5ead] dark:text-blue-300 underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
               </span>
             </>
+          ) : classification?.status === 'historical_only' ? (
+            <>
+              <strong className="mt-2 block text-[#17243c] dark:text-white">{classification.itoSection}</strong>
+              <span className="mt-1 block">{classification.description}</span>
+              <a href={classification.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-[#2c5ead] dark:text-blue-300 underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
+            </>
+          ) : classification?.status === 'owner_review' ? (<span className="mt-2 block">{classification.description}</span>
           ) : (
             <span className="mt-2 block">
               {isLedger

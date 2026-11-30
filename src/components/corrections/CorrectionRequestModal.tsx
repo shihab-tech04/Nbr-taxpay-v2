@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle } from 'lucide-react';
 import type { CorrectionRequest, PaymentTransaction } from '../../types/tax';
+import { ALL_TAX_CATALOGUE } from '../../shared/allTaxCatalogue';
 import { useApp } from '../../shared/AppContext';
 import { TAX_HEADS } from '../../shared/mockData';
 import { CORRECTION_ASSESSMENT_YEARS, deriveActualCurrentCircle, isTransactionCorrectionEligible, validateVerifiedCorrection } from '../../shared/correctionLogic';
@@ -47,6 +48,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
   const [reason, setReason] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedTicket, setSubmittedTicket] = useState<CorrectionRequest | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
 
   const effectiveProposedAy = proposedAy || currentAy;
@@ -62,6 +64,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
 
   const resetForm = () => {
     submitLockRef.current = false;
+    setIsSubmitting(false);
     setSelectedTxId('');
     setAllocationIndexStr('');
     resetProposedFields();
@@ -73,7 +76,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (submitLockRef.current || submittedTicket) return;
+    if (submitLockRef.current || submittedTicket || isSubmitting) return;
     const res = validateVerifiedCorrection({
       transaction: activeTx, trustedTransactions: transactions, allocationIndex: resolvedAllocationIndex, currentCircle,
       proposedAssessmentYear: effectiveProposedAy, proposedCircle, proposedHeadId: effectiveProposedHeadId, reason,
@@ -81,12 +84,15 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
     });
     if (!res.ok) { setFormError(res.error); return; }
     submitLockRef.current = true;
+    setIsSubmitting(true);
     const created = addCorrection(res.payload);
     if (!created) {
       submitLockRef.current = false;
+      setIsSubmitting(false);
       setFormError(isBn ? 'আবেদন জমা দেওয়া যায়নি। সেশন বা পূর্ববর্তী সক্রিয় আবেদন যাচাই করুন।' : 'Could not submit correction request. Verify account session and pending requests.');
       return;
     }
+    setIsSubmitting(false);
     setFormError(null);
     setSubmittedTicket(created);
   };
@@ -94,8 +100,25 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
   const ayOptions = useMemo(() => {
     const base = [...CORRECTION_ASSESSMENT_YEARS] as string[];
     if (currentAy && !base.includes(currentAy)) base.unshift(currentAy);
-    return base.map((ay) => ({ value: ay, label: ay }));
-  }, [currentAy]);
+    return [
+      { value: '', label: isBn ? `পরিবর্তন নেই (${currentAy || '—'})` : `No change (keep ${currentAy || 'current'})` },
+      ...base.map((ay) => ({ value: ay, label: ay })),
+    ];
+  }, [currentAy, isBn]);
+
+  const headOptions = useMemo(() => {
+    const seenCodes = new Set<string>();
+    const combined = [...TAX_HEADS, ...ALL_TAX_CATALOGUE.filter((h) => !h.blocked)];
+    const items = combined.filter((h) => {
+      if (seenCodes.has(h.code)) return false;
+      seenCodes.add(h.code);
+      return true;
+    });
+    return [
+      { value: '', label: isBn ? `পরিবর্তন নেই (${currentItem?.headCode || '—'})` : `No change (keep ${currentItem?.headCode || 'current'})` },
+      ...items.map((h) => ({ value: h.id, label: `[${h.code}] ${isBn ? h.nameBn : h.nameEn}` })),
+    ];
+  }, [currentItem?.headCode, isBn]);
 
   return (
     <AppDialog
@@ -109,8 +132,8 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
           </div>
         ) : (
           <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={handleClose}>{t('cancel')}</AppButton>
-            <AppButton actionType="primary" size="small" previewRestricted disabled={!activeTx || (isMultiAllocation && !currentItem)} onClick={() => handleSubmit()}>{t('submit')}</AppButton>
+            <AppButton actionType="secondary" size="small" disabled={isSubmitting} onClick={handleClose}>{t('cancel')}</AppButton>
+            <AppButton actionType="primary" size="small" previewRestricted disabled={isSubmitting || !activeTx || (isMultiAllocation && !currentItem)} onClick={() => handleSubmit()}>{t('submit')}</AppButton>
           </div>
         )
       }
@@ -152,17 +175,14 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
                 <div><span className="text-slate-500 block">{isBn ? 'বর্তমান কর খাত' : 'Current Payment Head'}</span><strong>[{currentItem.headCode}] {isBn ? currentItem.headNameBn : currentItem.headNameEn}</strong></div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <AppSelectField label={isBn ? 'প্রস্তাবিত কর বর্ষ' : 'Proposed Assessment Year'} value={effectiveProposedAy} onChange={(e) => { setProposedAy(String(e.target.value)); setFormError(null); }} options={ayOptions} />
-                <AppTextField label={isBn ? 'প্রস্তাবিত সার্কেল' : 'Proposed Tax Circle'} value={proposedCircle} placeholder={currentCircle || (isBn ? 'যেমন: Circle-118 (Dhaka)' : 'e.g., Circle-118 (Dhaka)')} onChange={(e) => { setProposedCircle(e.target.value); setFormError(null); }} slotProps={{ htmlInput: { maxLength: 60 } }} />
+                <AppSelectField label={isBn ? 'প্রস্তাবিত কর বর্ষ' : 'Proposed Assessment Year'} value={proposedAy} onChange={(e) => { setProposedAy(String(e.target.value)); setFormError(null); }} options={ayOptions} />
+                <AppTextField label={isBn ? 'প্রস্তাবিত সার্কেল' : 'Proposed Tax Circle'} value={proposedCircle} placeholder={currentCircle || (isBn ? 'পরিবর্তন নেই — যেমন: Circle-118 (Dhaka)' : 'No change — e.g., Circle-118 (Dhaka)')} onChange={(e) => { setProposedCircle(e.target.value); setFormError(null); }} slotProps={{ htmlInput: { maxLength: 60 } }} />
               </div>
               <AppSelectField
                 label={isBn ? 'প্রস্তাবিত কর খাত' : 'Proposed Payment Head'}
-                value={effectiveProposedHeadId}
+                value={proposedHeadId}
                 onChange={(e) => { setProposedHeadId(String(e.target.value)); setFormError(null); }}
-                options={[
-                  ...(!TAX_HEADS.some((h) => h.id === currentHeadId) && currentItem ? [{ value: currentItem.headId, label: `[${currentItem.headCode}] ${isBn ? currentItem.headNameBn : currentItem.headNameEn}` }] : []),
-                  ...TAX_HEADS.map((h) => ({ value: h.id, label: `[${h.code}] ${isBn ? h.nameBn : h.nameEn}` })),
-                ]}
+                options={headOptions}
               />
               <AppTextArea label={isBn ? 'সংশোধনের কারণ (কমপক্ষে ১০ অক্ষর)' : 'Reason for Correction (min 10 chars)'} value={reason} onChange={(e) => { setReason(e.target.value); if (formError) setFormError(null); }} rows={3} required placeholder={isBn ? 'কেন এই পরিবর্তন প্রয়োজন তা স্পষ্টভাবে লিখুন...' : 'Explain clearly why this assessment year, circle, or tax head adjustment is requested...'} helperText={isBn ? `${reason.trim().length}/১০+ অক্ষর` : `${reason.trim().length} characters (minimum 10 required)`} />
             </>

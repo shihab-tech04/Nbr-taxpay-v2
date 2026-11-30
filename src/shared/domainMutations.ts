@@ -1,7 +1,9 @@
 import type { BeneficiaryList, CorrectionRequest, PaymentDraft } from '../types/tax';
-import { isTransactionCorrectionEligible } from './correctionLogic';
+import { ALL_TAX_CATALOGUE } from './allTaxCatalogue';
+import { deriveActualCurrentCircle, validateVerifiedCorrection } from './correctionLogic';
 import { buildCorrectionNotification, prependScopedNotification } from './domainNotifications';
 import { saveDraftWithConcurrency, type SaveDraftOptions, type SaveDraftResult } from './draftConflictLogic';
+import { TAX_HEADS } from './mockData';
 import { createExperimentalBeneficiaryList, createExperimentalCorrection } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 
@@ -102,33 +104,33 @@ export function appendVerifiedCorrectionSafely(
   const tx = curr.transactions.find(
     (item) => item.id === cData.transactionId || (Boolean(cData.challanNumber) && item.challanNumber === cData.challanNumber)
   );
-  if (!isTransactionCorrectionEligible(tx, activeScope, isAuthenticated) || !tx) {
+  const idx = cData.allocationIndex ?? (tx && tx.items.length === 1 ? 0 : null);
+  const currentItem = tx && idx !== null && Number.isInteger(idx) ? tx.items[idx] : undefined;
+  const matchedHeadId =
+    !cData.proposedHeadCode || (currentItem && cData.proposedHeadCode === currentItem.headCode)
+      ? (currentItem?.headId ?? '')
+      : TAX_HEADS.find((h) => h.code === cData.proposedHeadCode)?.id ??
+        ALL_TAX_CATALOGUE.find((h) => !h.blocked && h.code === cData.proposedHeadCode)?.id ??
+        '__invalid_head__';
+  const check = validateVerifiedCorrection({
+    transaction: tx,
+    trustedTransactions: curr.transactions,
+    allocationIndex: idx,
+    currentCircle: deriveActualCurrentCircle({ transaction: tx, allocationIndex: idx }),
+    proposedAssessmentYear: cData.proposedAssessmentYear ?? '',
+    proposedCircle: cData.proposedCircle ?? '',
+    proposedHeadId: matchedHeadId,
+    reason: (cData.description ?? cData.reason ?? '').trim(),
+    activeScope,
+    isAuthenticated,
+    existingCorrections: curr.corrections,
+  });
+  if (!check.ok) {
     return { next: curr, created: null };
   }
-  const idx = cData.allocationIndex ?? (tx.items.length === 1 ? 0 : -1);
-  if (!Number.isInteger(idx) || idx < 0 || idx >= tx.items.length) {
-    return { next: curr, created: null };
-  }
-  const hasActiveDuplicate = curr.corrections.some(
-    (c) =>
-      (c.status === 'Submitted' || c.status === 'Under Review') &&
-      ((Boolean(tx.challanNumber) && c.challanNumber === tx.challanNumber) || c.transactionId === tx.id) &&
-      (c.allocationIndex ?? 0) === idx &&
-      (!c.ownerScope || c.ownerScope === activeScope)
-  );
-  if (hasActiveDuplicate) {
-    return { next: curr, created: null };
-  }
-  const created =
-    prepared ??
-    createExperimentalCorrection({
-      ...cData,
-      ownerScope: activeScope,
-      transactionId: tx.id,
-      transactionRef: tx.transactionRef,
-      challanNumber: tx.challanNumber,
-      allocationIndex: idx,
-    });
+  const created = prepared
+    ? { ...prepared, ...check.payload }
+    : createExperimentalCorrection(check.payload);
   return {
     created,
     next: {

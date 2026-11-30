@@ -3,6 +3,7 @@ import { sanitizePassport } from '../../design-system/forms';
 import { normalizeBdMobile } from '../../shared/accountSession';
 import {
   calculateTravelBreakdown,
+  maxPassportLength,
   validateBdPassportFormat,
   validateForeignPassportFormat,
   validateTravelDetails,
@@ -61,7 +62,7 @@ export function validateTravelSubmission(params: {
   }
   const seen = new Set<string>();
   for (const p of params.passengers) {
-    const clean = sanitizePassport(p.passportNumber, 12);
+    const clean = sanitizePassport(p.passportNumber, maxPassportLength(p.passportType));
     const validFmt = p.passportType === 'BD'
       ? validateBdPassportFormat(clean)
       : validateForeignPassportFormat(clean);

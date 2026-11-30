@@ -21,7 +21,7 @@ import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymen
 import { TaxHeadLawInfo } from '../../components/payments/TaxHeadLawInfo';
 import { formatBankRefDisplay, formatChallanDisplay, resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
 import { getPaymentHeadLawReference } from '../../shared/paymentHeadLawReferences';
-import { V11_SOURCE_HEADS } from './v11SourceHeads';
+import { V11_SOURCE_HEADS } from '../../shared/v11SourceHeads';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { calculateGiftTaxAmount, validateGiftPartiesStep, validateGiftValuationStep } from '../gift-tax/giftTaxLogic';
 import { GiftTaxPreviewStep } from '../gift-tax/components/GiftTaxPreviewStep';
@@ -45,7 +45,7 @@ import {
   ALL_TAX_CATEGORIES,
   filterTaxHeadGroups,
   findEligibleAllTaxHead,
-} from './allTaxCatalogue';
+} from '../../shared/allTaxCatalogue';
 import {
   CURRENT_ASSESSMENT_YEAR, deriveAutomaticPaymentScope, deriveParentCategory,
   INITIAL_ALL_TAX_ITEMS, MAX_COMBINED_ALLOCATIONS, MAX_PAYMENT_REMARKS_BYTES,
@@ -983,8 +983,9 @@ test('F-016: Eligible guest payment discovery, explicit claim ownership, preserv
   }
 });
 
-test('R08: All 170 heads preserve unverified crosswalk, 142 reviewed refs match ID+code with bdlaws URLs, #5/#150 unverified, and trigger stays outside checkbox label', () => {
-  const expected = [[8, '50', '86'], [10, '50B', '87'], [75, '53F', '102'], [121, '64', '154–155'], [122, '68A', '152'], [123, '68B', '153'], [125, '74', '173–174']] as const;
+test('R08: All 170 heads preserve unverified crosswalk, 164 active refs match ID+code with bdlaws URLs, 4 historical_only + 2 owner_review classified, and trigger stays outside checkbox label', async () => {
+  const { getPaymentHeadLawClassification } = await import('../../shared/paymentHeadLawReferences');
+  const expected = [[8, '50', '86'], [10, '50B', '87'], [75, '53F', '102'], [121, '64', '154–155'], [122, '68A', '152'], [123, '68B', '153'], [125, '74', '173–174'], [4, '19AAAA', '1st Schedule (Part 3)'], [51, '52M', '95'], [124, '73A', '162']] as const;
   for (const [id, code, section] of expected) {
     assert.equal(V11_SOURCE_HEADS.find((h) => h.id === id)?.codeEn, code);
     const refEn = getPaymentHeadLawReference(id, code, 'en');
@@ -1014,7 +1015,18 @@ test('R08: All 170 heads preserve unverified crosswalk, 142 reviewed refs match 
     assert.match(en.sourceUrl, /^https:\/\/bdlaws\.minlaw\.gov\.bd\//);
     assert.ok(en.section && en.title && en.description && bn?.section && bn.title && bn.description);
   }
-  assert.equal(covered, 142);
+  assert.equal(covered, 164);
+
+  for (const [histId, histCode] of [[1, '16A'], [2, '16F'], [3, '16G'], [61, '53AA']] as const) {
+    assert.equal(getPaymentHeadLawReference(histId, histCode, 'en'), null);
+    const cls = getPaymentHeadLawClassification(histId, histCode, 'en');
+    assert.equal(cls?.status, 'historical_only');
+  }
+  const cls61 = getPaymentHeadLawClassification(61, '53AA', 'en');
+  assert.ok(cls61?.status === 'historical_only' && cls61.description.includes('98'));
+  for (const [revId, revCode] of [[5, '19AAAAA'], [150, '56(1)(28)']] as const) {
+    assert.equal(getPaymentHeadLawClassification(revId, revCode, 'en')?.status, 'owner_review');
+  }
 
   const headsGroupHtml = renderPaymentsWithProviders(
     <AllTaxHeadsStep
@@ -1064,6 +1076,7 @@ test('R08: All 170 heads preserve unverified crosswalk, 142 reviewed refs match 
     'bn'
   );
   assert.match(standaloneInfoBn, /আইনি তথ্য: 74 — রিটার্নের সঙ্গে কর/);
+  assert.equal(getPaymentHeadLawClassification(125, '74', 'en')?.status, 'reference');
 });
 
 test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rendering, and F-079/F-080 draft revision conflict control', async () => {

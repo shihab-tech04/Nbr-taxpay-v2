@@ -1,5 +1,5 @@
 import type { PaymentDraft, PaymentLineItem, PaymentTransaction } from '../../types/tax';
-import { findEligibleAllTaxHead } from './allTaxCatalogue';
+import { findEligibleAllTaxHead } from '../../shared/allTaxCatalogue';
 import { ALLOWED_ASSESSMENT_YEARS, CURRENT_ASSESSMENT_YEAR, validateCombinedLineAddition, type AllTaxDraftItem } from './allTaxLogic';
 import { sumAmountsInMinorUnits } from './amountInWords';
 

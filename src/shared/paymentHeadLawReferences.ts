@@ -91,8 +91,14 @@ const relatedGroups = [
   {"heads":[[146,"137"]],"section":"275","titleEn":"Default in payment of tax","titleBn":"কর পরিশোধে খেলাপ","descriptionEn":"This provision concerns penalties arising from default in payment of tax.","descriptionBn":"কর পরিশোধে খেলাপের ফলে উদ্ভূত জরিমানার বিধান।","sourceUrl":"https://bdlaws.minlaw.gov.bd/act-1429/act-part-print-555.html"},
   {"heads":[[147,"158"]],"section":"291","titleEn":"Appeal to the Taxes Appellate Tribunal","titleBn":"কর আপিল ট্রাইব্যুনালে আপিল","descriptionEn":"The provision addresses appeals to the Taxes Appellate Tribunal and applicable filing conditions.","descriptionBn":"কর আপিল ট্রাইব্যুনালে আপিল ও প্রযোজ্য দাখিলের শর্ত সম্পর্কিত বিধান।","sourceUrl":"https://bdlaws.minlaw.gov.bd/act-print-1429.html"}
 ] as const;
+import { EXTRA_RELATED_GROUPS } from './paymentHeadLawRelatedExtra';
+import { HISTORICAL_ONLY_HEADS, OWNER_REVIEW_HEADS } from './paymentHeadLawStatusMeta';
+
 const relatedReferences = new Map<number, LawReference>();
 for (const {heads, ...provision} of relatedGroups) {
+  for (const [id,sourceCode] of heads) relatedReferences.set(id, {...provision, sourceCode});
+}
+for (const {heads, ...provision} of EXTRA_RELATED_GROUPS) {
   for (const [id,sourceCode] of heads) relatedReferences.set(id, {...provision, sourceCode});
 }
 const banglaDigits = (value: string) => value.replace(/[0-9]/g, digit => '০১২৩৪৫৬৭৮৯'[Number(digit)]);
@@ -107,4 +113,34 @@ export function getPaymentHeadLawReference(headId:number, sourceCode:string, lan
     sourceUrl: reference.sourceUrl,
     crosswalkStatus: 'UNVERIFIED' as const,
   });
+}
+
+export type PaymentHeadLawClassification =
+  | Readonly<{ status: 'reference'; section: string; title: string; description: string; sourceUrl: string; crosswalkStatus: 'UNVERIFIED' }>
+  | Readonly<{ status: 'historical_only'; itoSection: string; description: string; sourceUrl: string; crosswalkStatus: 'UNVERIFIED' }>
+  | Readonly<{ status: 'owner_review'; description: string; crosswalkStatus: 'UNVERIFIED' }>;
+
+export function getPaymentHeadLawClassification(headId: number, sourceCode: string, language: Language): PaymentHeadLawClassification | null {
+  const ref = getPaymentHeadLawReference(headId, sourceCode, language);
+  if (ref) return Object.freeze({ status: 'reference' as const, ...ref });
+  const bn = language === 'bn';
+  const hist = HISTORICAL_ONLY_HEADS[headId];
+  if (hist && hist.sourceCode === sourceCode) {
+    return Object.freeze({
+      status: 'historical_only' as const,
+      itoSection: hist.itoSection,
+      description: bn ? hist.repealedContextBn : hist.repealedContextEn,
+      sourceUrl: hist.sourceUrl,
+      crosswalkStatus: 'UNVERIFIED' as const,
+    });
+  }
+  const ownerRev = OWNER_REVIEW_HEADS[headId];
+  if (ownerRev && ownerRev.sourceCode === sourceCode) {
+    return Object.freeze({
+      status: 'owner_review' as const,
+      description: bn ? ownerRev.reasonBn : ownerRev.reasonEn,
+      crosswalkStatus: 'UNVERIFIED' as const,
+    });
+  }
+  return null;
 }

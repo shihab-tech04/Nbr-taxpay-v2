@@ -8,6 +8,7 @@ import { giftTaxAssessmentYear } from './giftTaxDate';
 import type { GiftActualPayerInput } from './giftTaxPayerValidation';
 import type { GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import {
+  areGiftSubmissionSnapshotsEqual,
   CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION,
   isValidGiftSubmissionRecordShape,
   type GiftSubmissionAttemptRecord,
@@ -93,7 +94,7 @@ export function writeGiftSubmissionRecord(
   const key = getStorageKey(activeScope);
   storage.setItem(key, JSON.stringify(full));
   const verified = readGiftSubmissionRecord(activeScope);
-  if (!verified || verified.idempotencyKey !== full.idempotencyKey || verified.status !== full.status) {
+  if (!verified || !areGiftSubmissionSnapshotsEqual(verified, full)) {
     throw new Error('Gift Tax submission storage readback verification failed.');
   }
 }

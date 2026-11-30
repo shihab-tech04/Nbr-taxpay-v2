@@ -1,4 +1,5 @@
 import type { CorrectionRequest, Language, PaymentTransaction } from '../types/tax';
+import { ALL_TAX_CATALOGUE } from './allTaxCatalogue';
 import { lookupTinIdentity } from './accountSession';
 import { TAX_HEADS } from './mockData';
 
@@ -78,8 +79,12 @@ export function validateVerifiedCorrection(input: VerifiedCorrectionInput): Veri
   if (!item) {
     return { ok: false, code: 'invalid_allocation', error: isBn ? 'একটি বৈধ কর খাত বরাদ্দ নির্বাচন করুন।' : 'Please select a valid payment allocation item.' };
   }
-  const matchedHead = TAX_HEADS.find((h) => h.id === input.proposedHeadId);
-  const proposedHead = matchedHead ?? (input.proposedHeadId === item.headId
+  const catalogHead = ALL_TAX_CATALOGUE.find((h) => h.id === input.proposedHeadId || h.code === input.proposedHeadId);
+  if (catalogHead?.blocked) {
+    return { ok: false, code: 'invalid_head', error: isBn ? 'নির্বাচিত কর খাতটি বর্তমানে সংশোধনের জন্য অনুমোদিত নয়।' : 'The selected payment head is not eligible for correction.' };
+  }
+  const matchedHead = TAX_HEADS.find((h) => h.id === input.proposedHeadId) ?? (catalogHead && !catalogHead.blocked ? catalogHead : undefined);
+  const proposedHead = matchedHead ?? (!input.proposedHeadId || input.proposedHeadId === item.headId
     ? { code: item.headCode, nameEn: item.headNameEn, nameBn: item.headNameBn }
     : undefined);
   if (!proposedHead) {
@@ -99,12 +104,11 @@ export function validateVerifiedCorrection(input: VerifiedCorrectionInput): Veri
   if (cleanReason.length < 10 || cleanReason.length > 1000) {
     return { ok: false, code: 'reason_length', error: isBn ? 'সংশোধনের কারণ কমপক্ষে ১০ অক্ষরের (সর্বোচ্চ ১,০০০) হতে হবে।' : 'Reason for correction must be between 10 and 1,000 characters.' };
   }
-  const duplicate = input.existingCorrections.some(
-    (c) =>
-      ACTIVE_CORRECTION_STATUSES.has(c.status) &&
-      ((Boolean(tx.challanNumber) && c.challanNumber === tx.challanNumber) || c.transactionId === tx.id) &&
-      (c.allocationIndex ?? 0) === resolvedIndex &&
-      (!c.ownerScope || c.ownerScope === input.activeScope)
+  const duplicate = input.existingCorrections.some((c) =>
+    ACTIVE_CORRECTION_STATUSES.has(c.status) &&
+    ((Boolean(tx.challanNumber) && c.challanNumber === tx.challanNumber) || c.transactionId === tx.id) &&
+    (c.allocationIndex ?? 0) === resolvedIndex &&
+    (!c.ownerScope || c.ownerScope === input.activeScope)
   );
   if (duplicate) {
     return { ok: false, code: 'duplicate', error: isBn ? 'এই চালান ও বরাদ্দের জন্য একটি সক্রিয় সংশোধন আবেদন ইতিমধ্যেই জমা রয়েছে।' : 'An active correction request is already pending for this challan and allocation.' };
@@ -175,9 +179,7 @@ export function validateUnverifiedInquiry(input: {
     errors.evidenceNote = isBn ? 'প্রমাণ নোট সর্বোচ্চ ২,০০০ অক্ষরের মধ্যে হতে হবে।' : 'Optional evidence note cannot exceed 2,000 characters.';
   }
 
-  return Object.keys(errors).length > 0
-    ? { ok: false, errors }
-    : { ok: true, normalized: { originalReference, reason, requestedOutcome, evidenceNote } };
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, normalized: { originalReference, reason, requestedOutcome, evidenceNote } };
 }
 
 export function formatCorrectionChanges(c: CorrectionRequest, isBn = false): string {

@@ -12,19 +12,20 @@ export function projectTransactionEvents(
   const lang = isBn ? 'bn' : 'en';
   const channel = tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel;
 
-  const ayMap = new Map<string, { amount: number; heads: string[]; items: typeof tx.items }>();
+  const ayMap = new Map<string, { amountMinor: number; heads: string[]; items: typeof tx.items }>();
   for (const item of tx.items) {
-    const ay = item.assessmentYear || '—';
-    const existing = ayMap.get(ay) || { amount: 0, heads: [], items: [] };
-    existing.amount += item.amount;
+    const ay = item.assessmentYear?.trim() || '—';
+    const existing = ayMap.get(ay) || { amountMinor: 0, heads: [], items: [] };
+    existing.amountMinor += Math.round(item.amount * 100);
     existing.items.push(item);
     const headLabel = `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`;
     if (!existing.heads.includes(headLabel)) existing.heads.push(headLabel);
     ayMap.set(ay, existing);
   }
 
-  const totalFromItems = Array.from(ayMap.values()).reduce((sum, v) => sum + v.amount, 0);
-  const useAySplit = ayMap.size > 0 && Math.abs(totalFromItems - tx.totalAmount) < 0.01;
+  const totalItemsMinor = Array.from(ayMap.values()).reduce((sum, v) => sum + v.amountMinor, 0);
+  const txTotalMinor = Math.round(tx.totalAmount * 100);
+  const useAySplit = ayMap.size > 0 && totalItemsMinor === txTotalMinor;
 
   if (useAySplit) {
     for (const [ay, data] of ayMap.entries()) {
@@ -37,7 +38,7 @@ export function projectTransactionEvents(
         assessmentYear: ay,
         taxType: resolveTransactionRecordedTaxType(data.items, tx.category, lang),
         component: data.heads.join(', ') || tx.category,
-        amountMinor: Math.round(data.amount * 100),
+        amountMinor: data.amountMinor,
         effectMinor: null,
         balanceAfterMinor: null,
         actor: tx.taxpayerName || (isBn ? 'করদাতা' : 'Taxpayer'),
@@ -53,17 +54,18 @@ export function projectTransactionEvents(
     }
   } else {
     const heads = tx.items.map((i) => `[${i.headCode}] ${isBn ? i.headNameBn : i.headNameEn}`).join(', ');
-    const years = [...new Set(tx.items.map((i) => i.assessmentYear).filter(Boolean))].join(', ') || '—';
+    const uniqueYears = [...new Set(tx.items.map((i) => i.assessmentYear?.trim()).filter(Boolean))];
+    const singleOrUnallocatedYear = uniqueYears.length === 1 ? uniqueYears[0] : '—';
     const note = tx.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
     pushUnique({
       id: `evt-tx-${tx.id}`,
       occurredAt: tx.createdAt,
       code: tx.status === 'Pending' ? 'PAYMENT_PENDING_CONFIRMATION' : 'PAYMENT_RECORDED',
       title: isBn ? `পেমেন্ট রেকর্ড (${tx.transactionRef})` : `Payment recorded (${tx.transactionRef})`,
-      assessmentYear: years,
+      assessmentYear: singleOrUnallocatedYear,
       taxType: resolveTransactionRecordedTaxType(tx.items, tx.category, lang),
       component: heads || tx.category,
-      amountMinor: Math.round(tx.totalAmount * 100),
+      amountMinor: txTotalMinor,
       effectMinor: null,
       balanceAfterMinor: null,
       actor: tx.taxpayerName || (isBn ? 'করদাতা' : 'Taxpayer'),
@@ -75,6 +77,79 @@ export function projectTransactionEvents(
       reference: tx.transactionRef,
       status: tx.status,
       reason: note || undefined,
+    });
+  }
+}
+
+export function projectReceivedAllocationEvents(
+  entry: {
+    originalTransactionRef: string;
+    payerName: string;
+    recipientTin: string;
+    allocatedAmount: number;
+    headSummaryEn: string;
+    headSummaryBn: string;
+    assessmentYears: string[];
+    createdAt: string;
+    challanNumber: string;
+    redactedTransaction: PaymentTransaction;
+  },
+  isBn: boolean,
+  pushUnique: (evt: TaxAccountEvent) => void
+): void {
+  const lang = isBn ? 'bn' : 'en';
+  const ayMap = new Map<string, { amountMinor: number; heads: string[]; items: typeof entry.redactedTransaction.items }>();
+  for (const item of entry.redactedTransaction.items) {
+    const ay = item.assessmentYear?.trim() || '—';
+    const bucket = ayMap.get(ay) || { amountMinor: 0, heads: [], items: [] };
+    bucket.amountMinor += Math.round(item.amount * 100);
+    bucket.items.push(item);
+    const headLabel = `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`;
+    if (!bucket.heads.includes(headLabel)) bucket.heads.push(headLabel);
+    ayMap.set(ay, bucket);
+  }
+  const totalItemsMinor = Array.from(ayMap.values()).reduce((sum, b) => sum + b.amountMinor, 0);
+  const allocMinor = Math.round(entry.allocatedAmount * 100);
+  if (ayMap.size > 0 && totalItemsMinor === allocMinor) {
+    for (const [ay, data] of ayMap.entries()) {
+      pushUnique({
+        id: `evt-recv-${entry.originalTransactionRef}-${entry.recipientTin}-${ay}`,
+        occurredAt: entry.createdAt,
+        code: 'RECIPIENT_ALLOCATION_RECORDED',
+        title: isBn ? `প্রাপ্ত বরাদ্দ (${entry.payerName})` : `Received allocation (${entry.payerName})`,
+        assessmentYear: ay,
+        taxType: resolveTransactionRecordedTaxType(data.items, entry.redactedTransaction.category, lang),
+        component: data.heads.join(', ') || (isBn ? entry.headSummaryBn : entry.headSummaryEn),
+        amountMinor: data.amountMinor,
+        effectMinor: null,
+        balanceAfterMinor: null,
+        actor: entry.payerName,
+        source: 'Sohojkor · Recipient Allocation',
+        creditEvidenceStatus: 'RECORDED_ONLY',
+        challanNo: entry.challanNumber || undefined,
+        reference: entry.originalTransactionRef,
+        status: entry.redactedTransaction.status,
+      });
+    }
+  } else {
+    const singleOrFallbackYear = entry.assessmentYears.length === 1 ? entry.assessmentYears[0] : '—';
+    pushUnique({
+      id: `evt-recv-${entry.originalTransactionRef}-${entry.recipientTin}`,
+      occurredAt: entry.createdAt,
+      code: 'RECIPIENT_ALLOCATION_RECORDED',
+      title: isBn ? `প্রাপ্ত বরাদ্দ (${entry.payerName})` : `Received allocation (${entry.payerName})`,
+      assessmentYear: singleOrFallbackYear,
+      taxType: resolveTransactionRecordedTaxType(entry.redactedTransaction.items, entry.redactedTransaction.category, lang),
+      component: isBn ? entry.headSummaryBn : entry.headSummaryEn,
+      amountMinor: allocMinor,
+      effectMinor: null,
+      balanceAfterMinor: null,
+      actor: entry.payerName,
+      source: 'Sohojkor · Recipient Allocation',
+      creditEvidenceStatus: 'RECORDED_ONLY',
+      challanNo: entry.challanNumber || undefined,
+      reference: entry.originalTransactionRef,
+      status: entry.redactedTransaction.status,
     });
   }
 }

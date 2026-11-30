@@ -52,7 +52,7 @@ export function VerifyRecordDialog({
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
-    if (!isAuthenticated && !PUBLIC_PREVIEW && receiptMobile.length !== 11) {
+    if (!isAuthenticated && !PUBLIC_PREVIEW && !/^01\d{9}$/.test(receiptMobile)) {
       setNeedsMobile(true);
       setOutcome(null);
       return;
@@ -123,7 +123,7 @@ export function VerifyRecordDialog({
               ? 'অতিথি রসিদের জন্য ১১ সংখ্যার নম্বর; যাচাইকৃত অ্যাকাউন্টের মালিক শুধু রেফারেন্স দিয়ে খুঁজতে পারবেন।'
               : 'Required for guest receipts (11 digits); signed-in owners can check their own session records.'
           }
-          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 11, 'data-testid': 'verify-modal-mobile' } }}
+          slotProps={{ htmlInput: { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', maxLength: 11, 'data-testid': 'verify-modal-mobile' } }}
         />
 
         <AppButton

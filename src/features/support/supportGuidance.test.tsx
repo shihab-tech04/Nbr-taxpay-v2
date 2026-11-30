@@ -185,3 +185,75 @@ test('SSR markup renders EN/BN & Light/Dark for Guides, FAQ/Glossary, Resources,
   }
   void i18n.changeLanguage('en');
 });
+
+test('R10 & S07/N64: Unsolicited report reasons match V1 wording and Public Incident intake enforces validation, preview unavailability, and idempotent test adapter', async () => {
+  const { UNSOLICITED_REPORT_REASONS } = await import('../../shared/unsolicitedReportsLogic');
+  assert.deepEqual(
+    UNSOLICITED_REPORT_REASONS.map((r) => r.labelEn),
+    [
+      'I do not recognize this payment.',
+      'I did not authorize this payment.',
+      'The payment details are incorrect.',
+      'Other reason.',
+    ]
+  );
+
+  const {
+    clearIsolatedIncidentStoreForTest,
+    createIncidentRequestKey,
+    submitPublicIncidentReport,
+    validatePublicIncidentInput,
+  } = await import('./publicIncidentReportLogic');
+  const { PublicIncidentReportDialog } = await import('./components/PublicIncidentReportDialog');
+
+  assert.ok(validatePublicIncidentInput({ category: 'payment', details: 'short' }, false).details);
+  assert.ok(validatePublicIncidentInput({ category: 'payment', details: 'x'.repeat(501) }, false).details);
+  assert.deepEqual(validatePublicIncidentInput({ category: 'security', details: 'Unexpected link shown on lookup screen.' }, false), {});
+
+  const key = createIncidentRequestKey();
+  const previewRes = submitPublicIncidentReport({
+    category: 'payment',
+    details: 'Preview check for honest unavailability.',
+    requestKey: key,
+    isPreview: true,
+    isBn: false,
+  });
+  assert.equal(previewRes.status, 'unavailable');
+
+  clearIsolatedIncidentStoreForTest();
+  const retryErr = submitPublicIncidentReport({
+    category: 'reference',
+    details: 'Simulated timeout before retry.',
+    requestKey: key,
+    isPreview: false,
+    simulateOutcome: 'timeout',
+  });
+  assert.equal(retryErr.status, 'retryable_error');
+
+  const firstOk = submitPublicIncidentReport({
+    category: 'reference',
+    details: 'Receipt ref SOHO-2026-99999 not appearing cleanly.',
+    requestKey: key,
+    isPreview: false,
+  });
+  const secondDup = submitPublicIncidentReport({
+    category: 'reference',
+    details: 'Receipt ref SOHO-2026-99999 not appearing cleanly.',
+    requestKey: key,
+    isPreview: false,
+  });
+  assert.equal(firstOk.status, 'submitted');
+  assert.equal(secondDup.status, 'submitted');
+  if (firstOk.status === 'submitted' && secondDup.status === 'submitted') {
+    assert.equal(firstOk.record.trackingReference, secondDup.record.trackingReference);
+    assert.equal(firstOk.record.provenance, 'LOCAL_SYNTHETIC_ADAPTER');
+    assert.equal(firstOk.record.officialPersisted, false);
+  }
+
+  const incidentHtml = renderWithProviders(
+    React.createElement(PublicIncidentReportDialog, { open: true, onClose: () => {}, disablePortal: true }),
+    '/support?contract=incident'
+  );
+  assert.match(incidentHtml, /public-incident-unavailable|incident-category-select/);
+});
+

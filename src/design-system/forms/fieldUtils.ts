@@ -134,6 +134,6 @@ export function sanitizePassport(value: string, maxLength = 12): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, maxLength);
 }
 
-export function validatePassport(passport: string): boolean {
-  return /^[A-Z0-9]{6,12}$/.test(passport.trim().toUpperCase());
+export function validatePassport(passport: string, maxLength = 12): boolean {
+  return new RegExp(`^[A-Z0-9]{6,${maxLength}}$`).test(passport.trim().toUpperCase());
 }

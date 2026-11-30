@@ -51,7 +51,6 @@ export function useLoginOtpFlow() {
 
   const executeOtpVerification = useCallback(
     (codeToVerify: string, expectedChallengeId: number, creds?: { identifier: string; password: string }) => {
-      cancelPendingTimers();
       if (!mountedRef.current) return;
 
       const attempt = tryAcquireOtpSingleFlightLock({
@@ -61,6 +60,7 @@ export function useLoginOtpFlow() {
       });
       if (!attempt.acquired) return;
 
+      cancelPendingTimers();
       challengeRef.current = attempt.nextState;
       setIsSubmitting(true);
 
@@ -153,7 +153,6 @@ export function useLoginOtpFlow() {
   const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isRestrictedOperationAllowed('sign_in')) return;
-    cancelPendingTimers();
     executeOtpVerification(otp, challengeRef.current.challengeId);
   };
 

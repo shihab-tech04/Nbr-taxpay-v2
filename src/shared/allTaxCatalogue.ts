@@ -1,4 +1,4 @@
-import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
+import type { TaxHeadCategory, TaxHeadItem } from '../types/tax';
 import { isV11HeadReviewBlocked, V11_SOURCE_HEADS, type V11Head } from './v11SourceHeads';
 
 export interface AllTaxCategorySpec {

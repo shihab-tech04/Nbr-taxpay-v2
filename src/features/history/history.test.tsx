@@ -770,3 +770,93 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(detailHtml, /Tax type/);
 });
 
+test('R11 & #1127: Exact integer-paisa transaction/received projection, penalty/adjustment/date ledger filters, and expanded Act 2023 law sections', async () => {
+  const { getRecordedLedgerLawReference } = await import('../../shared/ledgerLawReferences');
+  const { filterLedgerEvents } = await import('./historyLedgerProjection');
+  const { projectTransactionEvents, projectReceivedAllocationEvents } = await import('./historyTxProjection');
+  const { INITIAL_TRANSACTIONS } = await import('../../shared/mockData');
+
+  // Exact integer-paisa AY split (no float drift) vs mismatched multi-year fallback -> '—'
+  const splitTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-paisa-split',
+    transactionRef: 'SOHO-PAISA-1',
+    ownerScope: 'acct_882349102384',
+    totalAmount: 100.3,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2025-2026', amount: 50.1 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027', amount: 50.2 },
+    ],
+  };
+  const splitOut: import('./historyLedgerTypes').TaxAccountEvent[] = [];
+  projectTransactionEvents(splitTx, 'acct_882349102384', false, (e) => splitOut.push(e));
+  assert.equal(splitOut.length, 2);
+  assert.equal(splitOut[0].amountMinor, 5010);
+  assert.equal(splitOut[1].amountMinor, 5020);
+
+  const unresolvedMultiYear = { ...splitTx, id: 'tx-unresolved-multi', totalAmount: 999 };
+  const unresolvedOut: import('./historyLedgerTypes').TaxAccountEvent[] = [];
+  projectTransactionEvents(unresolvedMultiYear, 'acct_882349102384', false, (e) => unresolvedOut.push(e));
+  assert.equal(unresolvedOut.length, 1);
+  assert.equal(unresolvedOut[0].assessmentYear, '—');
+
+  // Per-AY RECIPIENT_ALLOCATION_RECORDED projection
+  const recvOut: import('./historyLedgerTypes').TaxAccountEvent[] = [];
+  projectReceivedAllocationEvents(
+    {
+      originalTransactionRef: 'SOHO-RECV-MULTI',
+      payerName: 'Karim',
+      recipientTin: '882349102384',
+      allocatedAmount: 300,
+      headSummaryEn: 'Advance Tax',
+      headSummaryBn: 'অগ্রিম কর',
+      assessmentYears: ['2025-2026', '2026-2027'],
+      createdAt: '2026-08-01T10:00:00Z',
+      challanNumber: 'NBR-CHL-RECV-1',
+      redactedTransaction: {
+        ...splitTx,
+        items: [
+          { ...splitTx.items[0], assessmentYear: '2025-2026', amount: 100 },
+          { ...splitTx.items[0], assessmentYear: '2026-2027', amount: 200 },
+        ],
+      },
+    },
+    false,
+    (e) => recvOut.push(e)
+  );
+  assert.equal(recvOut.length, 2);
+  assert.equal(recvOut[0].id, 'evt-recv-SOHO-RECV-MULTI-882349102384-2025-2026');
+  assert.equal(recvOut[1].id, 'evt-recv-SOHO-RECV-MULTI-882349102384-2026-2027');
+
+  // Expanded explicit Act 2023 law sections (#1127)
+  assert.ok(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 89', 'en')?.sourceUrl.includes('bdlaws.minlaw.gov.bd'));
+  assert.ok(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 119', 'en'));
+  assert.ok(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 266', 'bn'));
+
+  // Penalty, adjustment, and date-range bounds filtering
+  const eventsForFilter = [
+    {
+      id: 'E-PEN', occurredAt: '2026-08-10T10:00:00Z', code: 'PENALTY_LEVIED',
+      title: 'Delay penalty', assessmentYear: '2026-2027', component: 'Penalty',
+      amountMinor: 50000, effectMinor: 50000, balanceAfterMinor: 50000, actor: 'NBR',
+      source: 'NBR Assessment', creditEvidenceStatus: 'OFFICIAL_POSTING' as const, status: 'Posted',
+    },
+    {
+      id: 'E-ADJ', occurredAt: '2026-09-10T10:00:00Z', code: 'TAX_ADJUSTMENT',
+      title: 'Tax adjustment', assessmentYear: '2026-2027', component: 'Adjustment',
+      amountMinor: 20000, effectMinor: 20000, balanceAfterMinor: 70000, actor: 'NBR',
+      source: 'NBR Assessment', creditEvidenceStatus: 'OFFICIAL_POSTING' as const, status: 'Posted',
+    },
+    {
+      id: 'E-REV', occurredAt: '2026-10-05T10:00:00Z', code: 'CREDIT_REVERSAL',
+      title: 'Credit reversal', assessmentYear: '2026-2027', component: 'Reversal',
+      amountMinor: 10000, effectMinor: -10000, balanceAfterMinor: 60000, actor: 'NBR',
+      source: 'NBR Assessment', creditEvidenceStatus: 'OFFICIAL_POSTING' as const, status: 'Posted',
+    },
+  ];
+  assert.equal(filterLedgerEvents(eventsForFilter, { year: 'all', category: 'all', financialCategory: 'penalties', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(eventsForFilter, { year: 'all', category: 'all', financialCategory: 'adjustments', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(eventsForFilter, { year: 'all', category: 'all', financialCategory: 'reversals', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(eventsForFilter, { year: 'all', category: 'all', sourceFilter: 'all', search: '', fromDate: '2026-09-01', toDate: '2026-09-30' }).length, 1);
+});
+

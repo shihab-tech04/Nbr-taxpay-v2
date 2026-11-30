@@ -1142,5 +1142,73 @@ test('Gift Tax Hardening (GT-14..GT-22): storage failure isolation, v1/v2 tamper
     if (prevW2 === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevW2;
   }
-});
 
+  // GT-23: Field-by-field snapshot equality catches subtle mismatch on readback
+  const { areGiftSubmissionSnapshotsEqual } = await import('./giftTaxRecordShape');
+  const snapA = {
+    schemaVersion: 2 as const,
+    idempotencyKey: 'GFT-SNAP-1',
+    status: 'retryable' as const,
+    stage: 3 as const,
+    step: 'channel' as const,
+    ownerScope: 'walkin',
+    walkInSessionId: 'WS-1',
+    donor,
+    donee,
+    relationship: 'Mother' as const,
+    relationshipTag: 'Mother',
+    declaredRole: 'donor' as const,
+    claimExemption: false,
+    fullSiblingConfirmed: false,
+    exemptionConfirmationKey: '',
+    giftAmountInput: '600000',
+    giftDate: '2026-07-01',
+    description: 'Support',
+    remarks: '',
+    payer: { payerName: 'Karim', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' },
+    assessmentYear: '2027-28',
+    channelMode: 'NOW' as const,
+    paymentChannel: 'bKash' as const,
+    updatedAt: '2026-07-01T10:00:00Z',
+  };
+  assert.equal(areGiftSubmissionSnapshotsEqual(snapA, { ...snapA }), true);
+  assert.equal(areGiftSubmissionSnapshotsEqual(snapA, { ...snapA, remarks: 'Changed' }), false);
+  assert.equal(areGiftSubmissionSnapshotsEqual(snapA, { ...snapA, donor: { ...donor, tin: '999999999999' } }), false);
+
+  // GT-24: Exemption info icon button renders inline guidance control
+  const roleHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <GiftTaxRoleExemptionControls
+          donor={donor}
+          donee={donee}
+          relationship="Spouse"
+          relationshipTag="Spouse"
+          declaredRole="donor"
+          claimExemption={false}
+          fullSiblingConfirmed={false}
+          exemptionConfirmChecked={false}
+          exemptionState={{
+            eligible: true,
+            requiresFullSiblingDeclaration: false,
+            claimRequested: false,
+            fullSiblingConfirmed: false,
+            expectedConfirmationKey: 'Spouse::donor::882349102384::992384102938',
+            confirmationMatches: false,
+            staleConfirmation: false,
+            exemptionApplied: false,
+            reasonEn: 'Eligible spouse exemption',
+            reasonBn: 'যোগ্য',
+          }}
+          onChangeDeclaredRole={() => {}}
+          onToggleClaimExemption={() => {}}
+          onToggleFullSibling={() => {}}
+          onToggleConfirmChecked={() => {}}
+          onConfirmExemption={() => {}}
+          onCancelExemption={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(roleHtml, /data-testid="gift-exemption-info-btn"/);
+});

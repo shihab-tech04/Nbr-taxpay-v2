@@ -101,7 +101,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-4">
           <Tabs
             value={draft.passportType}
-            onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false })}
+            onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}
             aria-label="Passport Nationality Type"
           >
             <Tab value="BD" label={isBn ? 'বাংলাদেশি পাসপোর্ট' : 'Bangladeshi'} />
@@ -116,7 +116,11 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
           />
 
           <div className="flex flex-wrap justify-end gap-2 pt-2">
-            {confirmedPassengers.length > 0 && <AppButton type="button" actionType="secondary" size="small" onClick={onCancelEntry}>{t('cancel')}</AppButton>}
+            {confirmedPassengers.length > 0 && (
+              <AppButton type="button" actionType="secondary" size="small" data-testid={editingId ? 'cancel-edit-passenger-btn' : 'cancel-adding-passenger-btn'} onClick={onCancelEntry}>
+                {editingId ? t('cancel') : (isBn ? 'যোগ করা বাতিল করুন' : 'Cancel adding')}
+              </AppButton>
+            )}
             <AppButton type="button" actionType="primary" size="small" previewRestricted disabled={draft.medicalAssessment} startIcon={<CheckCircle2 size={15} />} onClick={onConfirmPassenger}>
               {editingId ? (isBn ? 'যাত্রী হালনাগাদ ও নিশ্চিত' : 'Update & Confirm Passenger') : (isBn ? 'যাত্রী নিশ্চিত করুন' : 'Confirm Passenger')}
             </AppButton>

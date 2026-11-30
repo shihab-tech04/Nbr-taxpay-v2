@@ -779,3 +779,39 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
   assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
 });
 
+test('3dfa4c28: PaymentHistoryCard renders V1 informational rows without Download icons & VerifyRecordDialog enforces numeric tel guest mobile field', async () => {
+  const { PaymentHistoryCard } = await import('./components/PaymentHistoryCard');
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    for (const variant of ['desktop', 'mobile'] as const) {
+      const cardHtml = renderHomeWithTheme(
+        React.createElement(PaymentHistoryCard, { c, variant, onAction: () => {} })
+      );
+      const normalizedCardText = cardHtml.replace(/&amp;/g, '&');
+      assert.ok(normalizedCardText.includes(c.features.history.listHeader));
+      assert.ok(normalizedCardText.includes(c.features.history.items[0].title));
+      assert.ok(normalizedCardText.includes(c.features.history.items[2].title));
+      assert.doesNotMatch(cardHtml, /lucide-download/);
+    }
+  }
+
+  const verifyHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(VerifyRecordDialog, {
+        open: true,
+        onClose: () => {},
+        verifyIntent: 'status',
+        c: homeCopy.en,
+        language: 'en',
+        onNavigate: () => {},
+        disablePortal: true,
+      })
+    )
+  );
+  assert.match(verifyHtml, /data-testid="verify-modal-mobile"/);
+  assert.match(verifyHtml, /type="tel"/);
+  assert.match(verifyHtml, /inputmode="numeric"/i);
+  assert.match(verifyHtml, /autocomplete="tel-national"/i);
+});

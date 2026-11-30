@@ -118,7 +118,12 @@ export interface HomeCopy {
       chips: readonly [string, string, string];
       steps: readonly [string, string, string];
     };
-    history: { title: string; body: string; taxYear: string };
+    history: {
+      title: string;
+      body: string;
+      listHeader: string;
+      items: readonly { title: string; body: string }[];
+    };
     certs: { title: string; body: string; short: string };
     corrections: { title: string; body: string; short: string };
     again: { title: string; body: string; short: string };
@@ -152,7 +157,6 @@ export interface HomeCopy {
     viewHistory: string;
     goToLogin: string;
   };
-  taxYears: readonly [string, string, string, string];
 }
 
 export interface HomeViewProps {

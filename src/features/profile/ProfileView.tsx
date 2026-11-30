@@ -9,6 +9,7 @@ import { useSession } from '../../shared/SessionContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { PROFILE_24_FIELD_MANIFEST, type ProfileGroupKey } from './profileTypes';
 import { resolveTaxpayerProfile } from './profileUtils';
+import { triggerProfileDownload } from './profileDownload';
 import { ProfileSummaryCard } from './components/ProfileSummaryCard';
 import { ProfileGroupCard } from './components/ProfileGroupCard';
 import { ProfileCertificateDialog } from './components/ProfileCertificateDialog';
@@ -21,6 +22,7 @@ export const ProfileView: React.FC = () => {
   const { user, isAuthenticated } = useSession();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [showCertModal, setShowCertModal] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
 
@@ -64,6 +66,16 @@ export const ProfileView: React.FC = () => {
     setToastMessage(isBn ? `${fieldLabel} কপি হয়েছে` : `Copied ${fieldLabel} to clipboard`);
   };
 
+  const handleDownloadProfile = () => {
+    const res = triggerProfileDownload(profile, isBn ? 'bn' : 'en');
+    if (res.ok) {
+      setDownloadError(null);
+      setToastMessage(isBn ? 'প্রোফাইল ডাউনলোড হয়েছে' : 'Profile downloaded');
+    } else {
+      setDownloadError(res.error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-12">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -89,6 +101,8 @@ export const ProfileView: React.FC = () => {
           summaryFields={byGroup('summary')}
           isSampleIdentity={isSampleIdentity}
           onPrintCertificate={() => setShowCertModal(true)}
+          onDownloadProfile={handleDownloadProfile}
+          downloadError={downloadError}
         />
 
         {registrationNotLinked && (

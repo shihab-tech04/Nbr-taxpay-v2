@@ -15,24 +15,24 @@ export const UNSOLICITED_REPORT_REASONS: readonly {
   labelBn: string;
 }[] = [
   {
-    value: 'unauthorized_tin_use',
-    labelEn: 'Unauthorized use of my TIN',
-    labelBn: 'আমার টিআইএন-এর অননুমোদিত ব্যবহার',
+    value: 'unknown_payer',
+    labelEn: 'I do not recognize this payment.',
+    labelBn: 'আমি এই পেমেন্টটি চিনতে পারছি না।',
   },
   {
-    value: 'unknown_payer',
-    labelEn: 'Unrecognized or unknown payer',
-    labelBn: 'অপরিচিত বা অজানা প্রদানকারী',
+    value: 'unauthorized_tin_use',
+    labelEn: 'I did not authorize this payment.',
+    labelBn: 'আমি এই পেমেন্টের অনুমোদন দেইনি।',
   },
   {
     value: 'wrong_allocation_amount',
-    labelEn: 'Incorrect allocation amount or tax head',
-    labelBn: 'ভুল বরাদ্দকৃত অর্থ বা কর খাত',
+    labelEn: 'The payment details are incorrect.',
+    labelBn: 'পেমেন্টের বিবরণ সঠিক নয়।',
   },
   {
     value: 'unrecognized_purpose',
-    labelEn: 'Unrecognized transaction or tax purpose',
-    labelBn: 'অপরিচিত লেনদেন বা করের উদ্দেশ্য',
+    labelEn: 'Other reason.',
+    labelBn: 'অন্যান্য কারণ।',
   },
 ];
 

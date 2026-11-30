@@ -10,6 +10,9 @@ import {
 const ILLUSTRATIVE_ADULT_RATE = 1000;
 const MAX_TRAVEL_PASSENGER_AGE = 129;
 export { getPortsForMode, isPortValidForMode, resolvePortForModeSwitch };
+export function maxPassportLength(type: 'BD' | 'Foreign'): number {
+  return type === 'Foreign' ? 20 : 12;
+}
 
 export function isMaskedPassportValue(rawPassport: string): boolean {
   return /[•*]/.test(rawPassport);
@@ -23,8 +26,8 @@ export function validateBdPassportFormat(rawPassport: string): boolean {
 
 export function validateForeignPassportFormat(rawPassport: string): boolean {
   if (isMaskedPassportValue(rawPassport)) return false;
-  const clean = sanitizePassport(rawPassport, 12);
-  return validatePassport(clean) && /\d/.test(clean);
+  const clean = rawPassport.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return validatePassport(clean, 20) && /\d/.test(clean);
 }
 
 export function lookupBdPassport(rawPassport: string): SamplePassportEntry | null {
@@ -43,7 +46,7 @@ export function getBdPassportSuggestions(query: string): readonly SamplePassport
 }
 
 export function maskPassport(rawPassport: string): string {
-  const clean = sanitizePassport(rawPassport, 12);
+  const clean = sanitizePassport(rawPassport, 20);
   if (!clean || clean.length <= 4) return '••••';
   return `••••${clean.slice(-4)}`;
 }
@@ -72,7 +75,7 @@ export function calculateTravelBreakdown(
   }
   const items: Array<ConfirmedPassenger & { ageOnTravelDate: number; amount: number }> = [];
   for (const p of passengers) {
-    const cleanNum = sanitizePassport(p.passportNumber, 12);
+    const cleanNum = sanitizePassport(p.passportNumber, maxPassportLength(p.passportType));
     const age = calcAgeOnDate(p.dob, travelDate);
     const validFmt = p.passportType === 'BD' ? validateBdPassportFormat(cleanNum) : validateForeignPassportFormat(cleanNum);
     if (age === null || p.needsRevalidation || !validFmt) {
@@ -95,11 +98,15 @@ export function validatePassengerDraft(
   if (draft.medicalAssessment) { errors.medical = msg.medicalBlock; return errors; }
   if (isMaskedPassportValue(draft.passportNumber)) { errors.passport = msg.maskedPassportRejected; return errors; }
 
-  const cleanPassport = sanitizePassport(draft.passportNumber, 12);
-  const validFormat = draft.passportType === 'BD' ? validateBdPassportFormat(cleanPassport) : validateForeignPassportFormat(cleanPassport);
+  const maxLen = maxPassportLength(draft.passportType);
+  const rawAlnum = draft.passportNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const cleanPassport = sanitizePassport(draft.passportNumber, maxLen);
+  const validFormat = draft.passportType === 'BD'
+    ? validateBdPassportFormat(rawAlnum)
+    : validateForeignPassportFormat(rawAlnum);
   if (!validFormat) {
     errors.passport = draft.passportType === 'BD' ? msg.invalidBdPassport : msg.invalidForeignPassport;
-  } else if (confirmedPassengers.some((p) => p.id !== editingId && sanitizePassport(p.passportNumber, 12) === cleanPassport)) {
+  } else if (confirmedPassengers.some((p) => p.id !== editingId && sanitizePassport(p.passportNumber, maxPassportLength(p.passportType)) === cleanPassport)) {
     errors.passport = msg.duplicatePassport;
   }
 

@@ -2,7 +2,7 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { TaxHeadCategory, TaxHeadItem } from '../../types/tax';
 import { applyBatchHeadSelection, clearTaxpayerHeadSelections } from './allTaxBatchSelection';
-import { filterTaxHeadGroups, getAllEligibleTaxHeads } from './allTaxCatalogue';
+import { filterTaxHeadGroups, getAllEligibleTaxHeads } from '../../shared/allTaxCatalogue';
 import { ASSESSMENT_YEAR_OPTIONS, CURRENT_ASSESSMENT_YEAR, fitsCombinedAllocationCapacity, MAX_COMBINED_ALLOCATIONS } from './allTaxLogic';
 import { createHeadRow, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { resolveInitialSuggestionAmount, resolveUpdatedAyAmount } from './paymentAmountSuggestions';

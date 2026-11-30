@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../shared/AppContext';
+import { getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ArrowRight, Award, Bell, LogIn, Plus, User } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
@@ -12,16 +13,46 @@ import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardCorrectionSummary } from './components/DashboardCorrectionSummary';
 import { RecentPaymentsTable } from './components/RecentPaymentsTable';
+import {
+  collectDashboardAssessmentYears,
+  computeDashboardMetricsForYear,
+  DEFAULT_DASHBOARD_AY,
+} from './dashboardMetricsLogic';
 
 export const DashboardView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const { user, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, unreadNotificationCount } = useApp();
+  const { user, activeScope, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, unreadNotificationCount } = useApp();
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
+  const [selectedAy, setSelectedAy] = useState<string>(DEFAULT_DASHBOARD_AY);
+
   const eligibleWalkInTxs = useMemo(
     () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions) : []),
     [isAuthenticated, transactions, user.phone, user.tin]
+  );
+
+  const receivedEntries = useMemo(
+    () => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []),
+    [isAuthenticated, user.name, user.tin]
+  );
+
+  const availableYears = useMemo(
+    () => collectDashboardAssessmentYears(transactions, receivedEntries, activeScope),
+    [activeScope, receivedEntries, transactions]
+  );
+
+  const activeAy = availableYears.includes(selectedAy) ? selectedAy : availableYears[0] || DEFAULT_DASHBOARD_AY;
+  const yearMetrics = useMemo(
+    () =>
+      computeDashboardMetricsForYear({
+        activeScope,
+        userTin: user.tin,
+        transactions,
+        receivedEntries,
+        selectedYear: activeAy,
+      }),
+    [activeAy, activeScope, receivedEntries, transactions, user.tin]
   );
 
   if (!isAuthenticated) {
@@ -54,9 +85,7 @@ export const DashboardView: React.FC = () => {
     );
   }
 
-  const totalPaid = transactions
-    .filter((tx) => tx.status === 'Completed')
-    .reduce((sum, tx) => sum + tx.totalAmount, 0);
+  const nonGiftDraftsCount = drafts.filter((d) => d.category !== 'gift_tax').length;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
@@ -99,10 +128,17 @@ export const DashboardView: React.FC = () => {
         </div>
 
         <DashboardMetrics
-          totalPaid={totalPaid}
-          completedChallansCount={transactions.filter((tx) => tx.status === 'Completed').length}
-          draftsCount={drafts.length}
+          totalPaid={yearMetrics.totalPaid}
+          completedChallansCount={yearMetrics.completedChallansCount}
+          draftsCount={nonGiftDraftsCount}
           beneficiariesCount={beneficiaries.length}
+          correctionsCount={corrections.length}
+          selectedYear={yearMetrics.selectedYear}
+          availableYears={availableYears}
+          onYearChange={setSelectedAy}
+          selfPaid={yearMetrics.selfPaid}
+          paidForOthers={yearMetrics.paidForOthers}
+          receivedTotal={yearMetrics.receivedTotal}
         />
 
         <DashboardCorrectionSummary

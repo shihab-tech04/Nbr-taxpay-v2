@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { ProfileFieldMeta, TaxpayerProfile24 } from '../profileTypes';
 
@@ -9,6 +9,8 @@ interface ProfileSummaryCardProps {
   summaryFields: readonly ProfileFieldMeta[];
   isSampleIdentity: boolean;
   onPrintCertificate: () => void;
+  onDownloadProfile?: () => void;
+  downloadError?: string | null;
 }
 
 export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
@@ -16,6 +18,8 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
   summaryFields,
   isSampleIdentity,
   onPrintCertificate,
+  onDownloadProfile,
+  downloadError,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -50,7 +54,20 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          {onDownloadProfile && (
+            <AppButton
+              actionType="secondary"
+              surface="outlined"
+              size="small"
+              data-testid="profile-download-btn"
+              startIcon={<Download size={16} />}
+              onClick={onDownloadProfile}
+              className="w-full sm:w-auto"
+            >
+              {isBn ? 'প্রোফাইল ডাউনলোড' : 'Download profile'}
+            </AppButton>
+          )}
           <AppButton
             actionType="primary"
             size="small"
@@ -62,6 +79,21 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
           </AppButton>
         </div>
       </div>
+
+      {downloadError && (
+        <div
+          role="alert"
+          data-testid="profile-download-error"
+          className="p-3 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-sm text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3"
+        >
+          <span>{downloadError}</span>
+          {onDownloadProfile && (
+            <AppButton actionType="secondary" surface="outlined" size="small" onClick={onDownloadProfile}>
+              {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
+            </AppButton>
+          )}
+        </div>
+      )}
 
       {/* Embedded Account & Registration Summary (sole location for these 4 fields) */}
       <div
