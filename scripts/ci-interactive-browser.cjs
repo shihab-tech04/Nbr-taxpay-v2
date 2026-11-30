@@ -1419,10 +1419,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
     // R11: Event-Based Tax Ledger tab, category filter, sticky columns, and lifecycle modal
     await page.getByTestId('history-tab-ledger').click();
-    await page.getByTestId('event-ledger-section').waitFor({ state: 'visible' });
-    await page.getByTestId('event-ledger-table').waitFor({ state: 'visible' });
-    await page.getByTestId('ledger-cat-payment').click();
-    await page.locator('[data-testid="event-ledger-table"] tbody tr').first().getByRole('button', { name: /Details/i }).click();
+    const eventLedger = page.getByTestId('event-tax-ledger');
+    await eventLedger.waitFor({ state: 'visible' });
+    const ledgerTable = eventLedger.getByTestId('event-ledger-table');
+    await ledgerTable.waitFor({ state: 'visible' });
+    const paymentCategory = eventLedger.getByRole('button', { name: 'Payment lifecycle', exact: true });
+    await paymentCategory.click();
+    assert.equal(await paymentCategory.getAttribute('aria-pressed'), 'true');
+    const recordedPayment = ledgerTable.getByRole('button', { name: /Details for Payment recorded \(/i }).first();
+    await recordedPayment.waitFor({ state: 'visible' });
+    await recordedPayment.click();
+    const eventDetails = page.getByTestId('tax-event-details');
+    await eventDetails.waitFor({ state: 'visible' });
+    assert.match(await eventDetails.innerText(), /Not verified by this record/);
+    await eventDetails.getByRole('button', { name: 'Open payment', exact: true }).click();
+    await eventDetails.waitFor({ state: 'detached' });
     await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'hidden', timeout: 3000 });
