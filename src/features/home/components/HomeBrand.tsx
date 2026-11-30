@@ -2,7 +2,7 @@ import React, { useState, type ReactNode } from 'react';
 import { useBrandLogos } from '../hooks/useBrandLogos';
 
 export function HomeSohojkorLogo({
-  className = 'block h-9 w-[78px] shrink-0 object-contain object-left min-[960px]:h-12 min-[960px]:w-[128px]',
+  className = 'block h-5 w-[38px] min-[360px]:h-7 min-[360px]:w-[52px] min-[480px]:h-8 min-[480px]:w-[70px] shrink-0 object-contain object-left min-[960px]:h-12 min-[960px]:w-[128px]',
   testId = 'home2-sohojkor-logo',
 }: {
   className?: string;
@@ -39,7 +39,11 @@ export function HomeLogo({
 
   return (
     <div
-      className={size === 'lg' ? 'flex min-w-0 max-w-full shrink-0 items-center gap-2 min-[960px]:gap-3' : 'flex min-w-0 max-w-full shrink-0 items-center gap-2'}
+      className={
+        size === 'lg'
+          ? 'flex min-w-0 max-w-full shrink-0 items-center gap-2 min-[960px]:gap-3'
+          : 'flex min-w-0 max-w-full shrink-0 items-center gap-1 min-[360px]:gap-1.5 min-[480px]:gap-2'
+      }
       data-testid="home2-dual-logo"
       data-logo-source={brand.source}
     >
@@ -49,12 +53,12 @@ export function HomeLogo({
         width={793}
         height={157}
         data-testid="home2-nbr-logo"
-        className="block h-auto w-[150px] shrink-0 object-contain min-[960px]:w-[202px]"
+        className="block h-auto w-[72px] min-[360px]:w-[100px] min-[480px]:w-[136px] shrink-0 object-contain min-[960px]:w-[202px]"
       />
       <span
         data-testid="home2-brand-divider"
         aria-hidden="true"
-        className="h-8 w-px shrink-0 bg-[#dfe5ee] min-[960px]:h-10"
+        className="h-5 min-[360px]:h-6 min-[480px]:h-8 w-px shrink-0 bg-[#dfe5ee] min-[960px]:h-10"
       />
       <HomeSohojkorLogo />
     </div>

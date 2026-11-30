@@ -68,6 +68,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
             ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা যেকোনো অনুমোদিত ডেমো ইউজার আইডি (user1 - user30) লিখুন।'
             : 'Enter an approved 12-digit TIN or any authorized demo User ID (user1 - user30).'
         }
+        sx={{ '& .MuiFormHelperText-root': { fontSize: '0.875rem' } }}
         slotProps={{ htmlInput: { autoComplete: 'username' } }}
       />
 

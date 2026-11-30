@@ -1,21 +1,17 @@
 # Sohojkor Citizen V2 — Cumulative Defect Tracking and Closure Matrix
 
-This document maintains the cumulative defect tracking and closure matrix for the Sohojkor Citizen V2 project under Master v3.2 standards.
+This document maintains the cumulative defect tracking and closure matrix for the Sohojkor Citizen V2 project under Master v4.0 standards.
 
 ## Cumulative Defect Summary Dashboard
 
-- **Total Tracked Defect Records**: `21` (`H2-D001` through `H2-D021`)
-- **Confirmed Defects**: `21`
-- **Verification Gaps Closed**: `21`
-- **Open P0–P3 Defects**: `0`
-- **Implemented Fixes**: `21`
-- **Tested & Regression Verified**: `21` (Sandbox-verified co-with `101/101` × 4 timezones = `404/404` tests passing and `ci-interactive-browser.cjs` PASS)
-- **Ready for Independent Verification**: `19` (H2-D016 external backup and H2-D019 hosted verification remain `UNVERIFIED` until external evidence is provided)
-- **Independently Closed (ChatGPT Confirmed)**: `0 / 21` (Pending independent ChatGPT verification)
-- **Reopened**: `0`
+- **Total Tracked Defect Records**: `21` (`H2-D001` through `H2-D021`) + Master v4 simulation-ledger & lint cleanup (`M4-D001` unused import, `M4-D002` inferred simulation `dhara`, `M4-D003` ledger owner/mode filter reset)
+- **Open External Verification / Release Gates**: `2` (`H2-D016` external Git backup/restore, `H2-D019` hosted GitHub Pages live SHA verification)
+- **Open Code / UI P0–P3 Defects in Sandbox**: `0`
+- **Implemented & Sandbox Regression-Verified**: `19 / 21` `H2-D*` + `3 / 3` `M4-D*` (all `111/111` × 4 timezones = `444/444` test executions passing, `arch:check` `0` violations, `tsc`/`compile`/`lint` `0` errors)
+- **Independently Closed (ChatGPT Confirmed)**: `0 / 21` (Pending independent ChatGPT verification after external Git/Pages push)
 - **Approved Deferred**: `1` (`F-18` live Supabase SQL/RPC/API/Office integration frozen per `GEMINI.md` Rule 1)
-- **Closure Percentage**: `0%` (Independently closed applicable records / total applicable records × 100 = 0/21 until independent confirmation). Sandbox verified closure: `131/146` applicable features (`89.7%`), `119/123` UI-applicable stories (`96.7%`), `723` verified acceptance rows.
-- **Denominator Changes**: Expanded from 20 to 21 records with the addition of `H2-D021` (V1 PR #1117 R07 primary hero CTA alignment: `'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`).
+- **Sandbox Register Reconciliation (Master v4 §8 Denominators)**: `146 / 146` UI features (`127` Direct + `19` Shared UI projections), `125 / 125` UI stories (`115` Direct + `10` Shared UI projections), `813` UI-applicable acceptance rows (`0 PARTIAL_UI_ONLY`, `363 DEFERRED_SQL_API_ONLY`, `180 EXCLUDED_OFFICE_ONLY`, `40 DEFERRED_PROPOSAL` = `1,396`). Independent ChatGPT closure remains `0%` (`0 / 21`) until external repository verification.
+- **Denominator Changes**: Reconciled `F-121` to `SHARED_CONTRACT` (`127 + 19 = 146`) and `US-078`/`US-092` outside the 125 UI story denominator (`115 + 10 = 125`) per Master v4 Section 8.
 
 ---
 

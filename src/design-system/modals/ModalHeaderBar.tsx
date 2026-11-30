@@ -32,7 +32,7 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
   if (headerVariant === 'v1') {
     return (
       <>
-        <div className="flex items-center justify-start">
+        <div className={`order-1 flex items-center justify-start ${onBack ? '' : 'hidden sm:flex'}`}>
           {onBack ? (
             <AppIconButton
               size="small"
@@ -43,16 +43,16 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
               <ArrowLeft size={18} />
             </AppIconButton>
           ) : (
-            <span className={`w-[44px] h-[44px] ${isSheet ? 'inline-block' : 'hidden sm:inline-block'}`} aria-hidden="true" />
+            <span className="w-[44px] h-[44px] hidden sm:inline-block" aria-hidden="true" />
           )}
         </div>
-        <div className="min-w-0 text-center">
+        <div className="order-3 sm:order-2 w-full sm:w-auto min-w-0 text-left sm:text-center pt-1 sm:pt-0">
           <div id={isSheet ? titleId : undefined} className="text-base sm:text-lg font-bold text-[#17243c] dark:text-white break-words">
             {title}
           </div>
-          {subtitle && <p className="text-sm text-[#5c6d84] dark:text-slate-400 mt-0.5 mb-0">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-[#5c6d84] dark:text-slate-400 mt-0.5 mb-0 break-words">{subtitle}</p>}
         </div>
-        <div className="flex items-center justify-end gap-1.5 shrink-0">
+        <div className="order-2 sm:order-3 ml-auto sm:ml-0 flex items-center justify-end gap-1.5 shrink-0">
           {headerActions}
           {showClose && (
             <AppIconButton

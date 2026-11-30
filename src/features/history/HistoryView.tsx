@@ -168,6 +168,7 @@ export const HistoryView: React.FC = () => {
           <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx) => setReceiptState({ tx, recipientMode: true })} onViewCertificate={setCertTx} autoReportRef={reportParam ? linkedRef : undefined} />
         ) : effectiveTab === 'ledger' ? (
           <HistoryLedgerSection
+            key={`${activeScope}-${ledgerSourceMode}`}
             events={simulationMode ? simulationEvents : ledgerEvents}
             transactions={simulationMode ? [] : transactions}
             language={isBn ? 'bn' : 'en'}

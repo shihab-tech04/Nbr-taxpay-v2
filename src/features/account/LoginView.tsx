@@ -85,6 +85,7 @@ export const LoginView: React.FC = () => {
               required
               error={Boolean(flow.otpError)}
               helperText={flow.otpError || t('otpHelperText')}
+              sx={{ '& .MuiFormHelperText-root': { fontSize: '0.875rem' } }}
               slotProps={{ htmlInput: { autoComplete: 'one-time-code', className: 'text-center font-mono tracking-widest text-lg' } }}
             />
             <div className="flex items-center justify-between text-sm">
