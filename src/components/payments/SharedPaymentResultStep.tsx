@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
+import { ArrowRight, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
@@ -44,7 +44,6 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
     transaction,
     isAuthenticated,
     onViewReceipt,
-    onViewCertificate,
     onSignInToClaim,
     onContinueWalkIn,
     onReturnDashboard,
@@ -130,10 +129,10 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
               ? (isBn ? 'কাউন্টারে জমা দেওয়ার স্লিপ সংরক্ষিত হয়েছে — ব্যাংক নিশ্চিতকরণের আগে এটি সম্পন্ন পেমেন্ট নয়।' : 'Over-the-Counter (OTC) deposit slip recorded as Pending — NOT a completed payment until bank confirmation.')
               : (isBn ? 'কেবল প্রোটোটাইপ প্রদর্শনী রেকর্ড — কোনো আসল টাকা বা সরকারি এনবিআর লেনদেন সম্পন্ন হয়নি।' : 'Illustrative prototype record only — no real payment or official NBR gateway verification occurred.')
         }
-        receiptButtonLabel={isPending ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip') : undefined}
+        receiptButtonLabel={isPending ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip') : isCertificateEligibleTransaction(transaction) ? (zeroTax ? (isBn ? 'মূল্যায়ন বিবরণ দেখুন' : 'View Assessment Summary') : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')) : undefined}
         details={detailsBox}
         onViewReceipt={onViewReceipt}
-        onViewCertificate={!isPending && isCertificateEligibleTransaction(transaction) ? onViewCertificate : undefined}
+        onViewCertificate={undefined}
         onReturnDashboard={onReturnDashboard}
       />
     );
@@ -166,15 +165,9 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
             ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
             : isPending
               ? (isBn ? 'ওটিসি স্লিপ ও প্রিন্ট' : 'OTC Deposit Slip & Print')
-              : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')}
+              : isCertificateEligibleTransaction(transaction) ? (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate') : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print')}
         </AppButton>
-        {!isPending && isCertificateEligibleTransaction(transaction) && onViewCertificate && (
-          <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate}>
-            {zeroTax
-              ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary')
-              : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
-          </AppButton>
-        )}
+
         <AppButton actionType="secondary" surface="outlined" startIcon={<LogIn size={15} />} onClick={onSignInToClaim}>
           {isBn ? 'অ্যাকাউন্টে যুক্ত করতে সাইন ইন করুন' : 'Sign in to Claim Payment'}
         </AppButton>

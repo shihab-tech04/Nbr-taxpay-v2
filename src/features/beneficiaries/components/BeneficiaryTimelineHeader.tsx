@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye, Phone, Tag } from 'lucide-react';
+import { Eye, Phone, Tag } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { isCertificateEligibleTransaction } from '../../../shared/certificateUtils';
 import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
 import type { BeneficiaryTimelineEntry } from '../beneficiaryLogic';
 
@@ -29,7 +28,6 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
   hasActiveFilters,
   latestCompletedEntry,
   onViewReceipt,
-  onViewCertificate,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -87,19 +85,8 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
               startIcon={<Eye size={13} />}
               onClick={() => onViewReceipt(latestCompletedEntry)}
             >
-              {isBn ? 'সর্বশেষ রসিদ' : 'Latest Receipt'}
+              {isBn ? 'সর্বশেষ বিস্তারিত' : 'Latest details'}
             </AppButton>
-            {isCertificateEligibleTransaction(latestCompletedEntry.transaction) && (
-              <AppButton
-                actionType="secondary"
-                surface="soft"
-                size="small"
-                startIcon={<Award size={13} />}
-                onClick={() => onViewCertificate(latestCompletedEntry.transaction)}
-              >
-                {isBn ? 'সর্বশেষ সনদ' : 'Latest Certificate'}
-              </AppButton>
-            )}
           </div>
         </div>
       )}
