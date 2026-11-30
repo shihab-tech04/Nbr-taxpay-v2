@@ -774,7 +774,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await noticeDialog.innerText(), /Verify Assessment Year/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     const recvPopupText = await noticeDialog.innerText();
-    assert.match(recvPopupText, /Payment Received from Karim Chowdhury/);
+    assert.match(recvPopupText, /Payment Received.*Facilitated by Karim Chowdhury/);
     assert.match(recvPopupText, /Facilitated by/i);
     assert.match(recvPopupText, /Assessment Year/i);
     assert.match(recvPopupText, /SOHO-2026-66201/);
@@ -1607,7 +1607,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await noticeDialog.innerText(), /Chattogram Zone Notice/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     const user2RecvText = await noticeDialog.innerText();
-    assert.match(user2RecvText, /Payment Received from Karim Chowdhury/);
+    assert.match(user2RecvText, /Payment Received.*Facilitated by Karim Chowdhury/);
     assert.match(user2RecvText, /Facilitated by/i);
     assert.match(user2RecvText, /SOHO-2026-66201/);
     assert.match(user2RecvText, /6,000/);
