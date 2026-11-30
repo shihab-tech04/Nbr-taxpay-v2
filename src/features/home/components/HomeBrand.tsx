@@ -39,7 +39,7 @@ export function HomeLogo({
 
   return (
     <div
-      className={size === 'lg' ? 'flex min-w-0 max-w-full shrink-0 items-center gap-2 min-[960px]:gap-3' : 'flex min-w-0 max-w-full shrink-0 items-center gap-2'}
+      className={size === 'lg' ? 'flex min-w-0 max-w-full shrink-0 items-center gap-2 min-[960px]:gap-3' : 'flex min-w-0 max-w-full flex-1 items-center gap-2'}
       data-testid="home2-dual-logo"
       data-logo-source={brand.source}
     >
@@ -49,14 +49,14 @@ export function HomeLogo({
         width={793}
         height={157}
         data-testid="home2-nbr-logo"
-        className="block h-auto w-[150px] shrink-0 object-contain min-[960px]:w-[202px]"
+        className={size === 'lg' ? 'block h-auto w-[150px] shrink-0 object-contain min-[960px]:w-[202px]' : 'block h-auto w-[150px] min-w-0 shrink object-contain'}
       />
       <span
         data-testid="home2-brand-divider"
         aria-hidden="true"
         className="h-8 w-px shrink-0 bg-[#dfe5ee] min-[960px]:h-10"
       />
-      <HomeSohojkorLogo />
+      <HomeSohojkorLogo className={size === 'lg' ? undefined : 'block h-9 w-[78px] min-w-0 shrink object-contain object-left'} />
     </div>
   );
 }
