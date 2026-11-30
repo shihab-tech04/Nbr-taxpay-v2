@@ -1,5 +1,5 @@
 import type { UserProfile } from '../types/tax';
-import { INITIAL_USER } from './mockData';
+import { AUTHORIZED_DIRECTORY_RECORDS } from './taxpayerAccountsDirectory';
 
 export type OtpDeliveryChannel = 'sms' | 'email';
 
@@ -20,13 +20,6 @@ export interface TinLookupResult {
   maskedSms: string;
   maskedEmail: string;
   profile: UserProfile;
-}
-
-interface DirectoryRecord {
-  userId: string;
-  password: string;
-  profile: UserProfile;
-  notices: FirstLoginNotice[];
 }
 
 export function maskFirstThreeDigits(value: string, minDigits = 6): string {
@@ -73,52 +66,7 @@ export const ISOLATED_SECONDARY_USER: UserProfile = {
   taxpayerType: 'Individual',
 };
 
-const DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
-  {
-    userId: 'user1',
-    password: 'user1',
-    profile: INITIAL_USER,
-    notices: [
-      {
-        id: 'notice-welcome-2026',
-        titleEn: 'First-Login Account Notice',
-        titleBn: 'প্রথম লগইন অ্যাকাউন্ট বিজ্ঞপ্তি',
-        bodyEn:
-          'You are viewing the citizen frontend preview. Combined Payment Certificates are available per completed transaction; Tax Credit Certificates require live NBR backend verification.',
-        bodyBn:
-          'আপনি নাগরিক ফ্রন্টএন্ড প্রিভিউ দেখছেন। প্রতিটি সম্পন্ন লেনদেনের জন্য সম্মিলিত পেমেন্ট সনদ উপলব্ধ; কর রেয়াত সনদের জন্য এনবিআর ব্যাকএন্ড যাচাই প্রয়োজন।',
-        issuedAt: '2026-11-27',
-      },
-      {
-        id: 'notice-ay2526-review',
-        titleEn: 'Verify Assessment Year & Contacts',
-        titleBn: 'কর বর্ষ ও যোগাযোগ যাচাই করুন',
-        bodyEn:
-          'Review your masked TIN profile and confirm beneficiary details before previewing any tax challan.',
-        bodyBn:
-          'যেকোনো কর চালান প্রিভিউ করার আগে আপনার প্রোফাইল ও প্রাপকের তথ্য যাচাই করুন।',
-        issuedAt: '2026-11-27',
-      },
-    ],
-  },
-  {
-    userId: 'user2',
-    password: 'user2',
-    profile: ISOLATED_SECONDARY_USER,
-    notices: [
-      {
-        id: 'notice-tasnim-welcome',
-        titleEn: 'Chattogram Zone Notice',
-        titleBn: 'চট্টগ্রাম অঞ্চল বিজ্ঞপ্তি',
-        bodyEn:
-          'Signed in under isolated taxpayer identity Tasnim Chowdhury. No data from other sample profiles is merged.',
-        bodyBn:
-          'পৃথক করদাতা তাসনিম চৌধুরী হিসেবে সাইন-ইন সম্পন্ন হয়েছে। অন্য কোনো প্রোফাইলের তথ্য যুক্ত হয়নি।',
-        issuedAt: '2026-11-27',
-      },
-    ],
-  },
-];
+const DIRECTORY_RECORDS = AUTHORIZED_DIRECTORY_RECORDS;
 
 export const VALID_DEMO_OTPS = new Set(['123456', '111111']);
 

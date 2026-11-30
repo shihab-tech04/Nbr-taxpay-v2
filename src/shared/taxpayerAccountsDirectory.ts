@@ -1,0 +1,90 @@
+import type { UserProfile } from '../types/tax';
+import { INITIAL_USER } from './mockData';
+
+export interface FirstLoginNotice {
+  id: string;
+  titleEn: string;
+  titleBn: string;
+  bodyEn: string;
+  bodyBn: string;
+  issuedAt: string;
+}
+
+export const ISOLATED_SECONDARY_USER: UserProfile = {
+  tin: '112233445566',
+  name: 'Tasnim Chowdhury',
+  circle: 'Circle-019',
+  zone: 'Tax Zone-02, Chattogram',
+  email: 'tasnim@chattogram.org',
+  phone: '+8801911223344',
+  registeredDate: '2024-02-11',
+  taxpayerType: 'Individual',
+};
+
+export interface DirectoryRecord {
+  userId: string;
+  password: string;
+  profile: UserProfile;
+  notices: FirstLoginNotice[];
+}
+
+export const AUTHORIZED_DIRECTORY_RECORDS: readonly DirectoryRecord[] = [
+  {
+    userId: 'user1',
+    password: 'user1',
+    profile: INITIAL_USER,
+    notices: [
+      {
+        id: 'notice-welcome-2026',
+        titleEn: 'First-Login Account Notice',
+        titleBn: 'প্রথম লগইন অ্যাকাউন্ট বিজ্ঞপ্তি',
+        bodyEn: 'You are viewing the citizen frontend preview. Combined Payment Certificates are available per completed transaction.',
+        bodyBn: 'আপনি নাগরিক ফ্রন্টএন্ড প্রিভিউ দেখছেন। প্রতিটি সম্পন্ন লেনদেনের জন্য সম্মিলিত পেমেন্ট সনদ উপলব্ধ।',
+        issuedAt: '2026-11-27',
+      },
+    ],
+  },
+  {
+    userId: 'user2',
+    password: 'user2',
+    profile: ISOLATED_SECONDARY_USER,
+    notices: [
+      {
+        id: 'notice-tasnim-welcome',
+        titleEn: 'Chattogram Zone Notice',
+        titleBn: 'চট্টগ্রাম অঞ্চল বিজ্ঞপ্তি',
+        bodyEn: 'Signed in under isolated taxpayer identity Tasnim Chowdhury.',
+        bodyBn: 'পৃথক করদাতা তাসনিম চৌধুরী হিসেবে সাইন-ইন সম্পন্ন হয়েছে।',
+        issuedAt: '2026-11-27',
+      },
+    ],
+  },
+  ...Array.from({ length: 28 }, (_, index) => {
+    const n = index + 3;
+    const tinStr = String(882349102380 + n).padStart(12, '0');
+    return {
+      userId: `user${n}`,
+      password: `user${n}`,
+      profile: {
+        tin: tinStr,
+        name: `Citizen Taxpayer ${n}`,
+        circle: `Circle-${String(n).padStart(3, '0')}`,
+        zone: n % 2 === 0 ? 'Tax Zone-01, Dhaka' : 'Tax Zone-03, Chattogram',
+        email: `taxpayer${n}@sohojkor.gov.bd`,
+        phone: `+8801711${String(n).padStart(6, '0')}`,
+        registeredDate: '2024-01-15',
+        taxpayerType: 'Individual',
+      } as UserProfile,
+      notices: [
+        {
+          id: `notice-user${n}-welcome`,
+          titleEn: `Account Notice ${n}`,
+          titleBn: `অ্যাকাউন্ট বিজ্ঞপ্তি ${n}`,
+          bodyEn: `Welcome approved taxpayer account user${n}.`,
+          bodyBn: `অনুমোদিত করদাতা অ্যাকাউন্ট user${n}-এ স্বাগতম।`,
+          issuedAt: '2026-11-27',
+        },
+      ],
+    };
+  }),
+];

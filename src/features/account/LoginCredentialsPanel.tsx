@@ -42,15 +42,14 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span>{isBn ? 'দ্রুত ডেমো অ্যাকাউন্ট:' : 'Demo accounts:'}</span>
-        <div className="flex items-center gap-1.5">
-          <AppButton type="button" actionType="secondary" surface="soft" geometry="compact" size="small" onClick={() => onFillDemo('user1')}>
-            user1
-          </AppButton>
-          <AppButton type="button" actionType="secondary" surface="soft" geometry="compact" size="small" onClick={() => onFillDemo('user2')}>
-            user2
-          </AppButton>
+      <div className="flex flex-col gap-1.5 text-[11px] text-slate-500">
+        <span>{isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট:' : '30 Approved Demo Accounts:'}</span>
+        <div className="flex flex-wrap items-center gap-1">
+          {['user1', 'user2', 'user3', 'user5', 'user10', 'user15', 'user20', 'user25', 'user30'].map((uid) => (
+            <AppButton key={uid} type="button" actionType="secondary" surface="soft" geometry="compact" size="small" onClick={() => onFillDemo(uid)}>
+              {uid}
+            </AppButton>
+          ))}
         </div>
       </div>
 
@@ -58,13 +57,13 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         label={isBn ? 'টিআইএন বা ইউজার আইডি' : 'TIN or User ID'}
         value={identifier}
         onChange={(e) => onChangeIdentifier(e.target.value)}
-        placeholder={isBn ? 'যেমন: user1 বা 882349102384' : 'e.g., user1 or 882349102384'}
+        placeholder={isBn ? 'যেমন: user1 থেকে user30' : 'e.g., user1 to user30 or TIN'}
         required
         error={Boolean(fieldError)}
         helperText={
           isBn
-            ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা ডেমো ইউজার আইডি (user1 / user2) লিখুন।'
-            : 'Enter an approved 12-digit TIN or demo User ID (user1 / user2).'
+            ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা যেকোনো অনুমোদিত ডেমো ইউজার আইডি (user1 - user30) লিখুন।'
+            : 'Enter an approved 12-digit TIN or any authorized demo User ID (user1 - user30).'
         }
         slotProps={{ htmlInput: { autoComplete: 'username' } }}
       />
