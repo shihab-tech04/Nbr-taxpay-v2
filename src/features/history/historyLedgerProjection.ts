@@ -3,7 +3,7 @@ import { isDateWithinInclusiveRange } from '../../design-system/dates/dateUtils'
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { getUnsolicitedReasonLabel } from '../../shared/unsolicitedReportsLogic';
 import { escapeCsvCell } from './historyExport';
-import { ledgerEventClass, matchesFinancialFilter, type FinancialLedgerFilter, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
+import { compareLedgerEventsChronologically, ledgerEventClass, matchesFinancialFilter, type FinancialLedgerFilter, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
 import { projectReceivedAllocationEvents, projectTransactionEvents } from './historyTxProjection';
 
 export interface LedgerFilterInput {
@@ -111,7 +111,7 @@ export function projectCitizenLedgerEvents(params: {
     }
   }
 
-  return events.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id));
+  return events.sort(compareLedgerEventsChronologically);
 }
 
 export function filterLedgerEvents(events: readonly TaxAccountEvent[], filter: LedgerFilterInput): TaxAccountEvent[] {
@@ -136,7 +136,7 @@ export function filterLedgerEvents(events: readonly TaxAccountEvent[], filter: L
       const haystack = `${e.title} ${e.taxType ?? ''} ${e.reference ?? ''} ${e.taxEventId ?? ''} ${e.id} ${e.component} ${e.source} ${e.dhara ?? ''} ${e.challanNo ?? ''}`;
       return haystack.toLocaleLowerCase().includes(q);
     })
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id));
+    .sort(compareLedgerEventsChronologically);
 }
 
 export function buildLedgerCsv(events: readonly TaxAccountEvent[]): string {

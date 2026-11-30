@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 async function assertNoMobileNavbarOverflow(page, routeLabel) {
   for (const vp of [
     { width: 320, height: 568 },
+    { width: 375, height: 812 },
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(vp);

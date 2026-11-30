@@ -52,7 +52,7 @@ export const AppStateView: React.FC<AppStateViewProps> = ({
           {title}
         </h3>
         {description && (
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">
             {description}
           </p>
         )}

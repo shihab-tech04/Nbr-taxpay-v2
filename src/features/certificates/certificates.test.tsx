@@ -227,3 +227,42 @@ test('certificate reconciliation sums individually rounded paisa and rejects uns
   assert.equal(isTransactionReconciled({ ...make([0], 0), category: 'travel_tax' }), true);
   assert.equal(isTransactionReconciled(make([0], 0)), false);
 });
+
+test('universal certificate removes verbose preview paragraph, enforces >=14px text, and exports shared A4 PDF/Print helpers', async () => {
+  await i18n.changeLanguage('en');
+  const { exportCertificateElementToPdf, printCertificateElement } = await import('../../shared/certificatePdfExport');
+  const { withCertificatePages } = await import('../../shared/certificateA4Pages');
+  assert.equal(typeof exportCertificateElementToPdf, 'function');
+  assert.equal(typeof printCertificateElement, 'function');
+  assert.equal(typeof withCertificatePages, 'function');
+
+  const tx = INITIAL_TRANSACTIONS[0];
+  const dialogHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(dialogHtml, /Record type: Simulated payment\./);
+  assert.match(dialogHtml, /This is not a government tax-credit certificate or proof of bank or Treasury settlement\./);
+  assert.match(dialogHtml, /No official verification QR is issued for this sample\./);
+  // Verbose preview paragraph removed
+  assert.doesNotMatch(dialogHtml, /Signed-in UI Preview:/);
+  assert.doesNotMatch(dialogHtml, /Walk-In UI Preview:/);
+  // Minimum 14px typography enforced
+  assert.doesNotMatch(dialogHtml, /text-\[11px\]|text-xs/);
+
+  const pageHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/certificates']}>
+            <TaxCreditCertificatesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(pageHtml, /text-\[11px\]|text-xs/);
+});

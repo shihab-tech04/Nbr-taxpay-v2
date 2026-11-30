@@ -5,6 +5,7 @@ async function assertMobileNavbar(page, routeLabel) {
   try {
     for (const vp of [
       { width: 320, height: 568 },
+      { width: 375, height: 812 },
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(vp);
@@ -1576,12 +1577,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await eventLedger.getByTestId('simulation-ledger-notice').waitFor({ state: 'visible' });
     const financialTable = eventLedger.getByTestId('financial-ledger-table');
     await financialTable.waitFor({ state: 'visible' });
+    assert.equal(await financialTable.locator('thead th').count(), 7);
+    assert.equal((await financialTable.locator('tbody tr').first().locator('[data-column-key="taxType"]').innerText()).trim(), 'Income Tax');
+    // Payment lifecycle in simulation strictly separates the 7 non-financial events from the 17 financial postings
+    await eventLedger.getByTestId('ledger-filter-payments').click();
+    await eventLedger.getByTestId('event-ledger-table').waitFor({ state: 'visible' });
+    assert.equal(await eventLedger.getByTestId('event-ledger-table').locator('tbody tr').count(), 7);
+    await eventLedger.getByTestId('ledger-filter-all').click();
+    await financialTable.waitFor({ state: 'visible' });
+    assert.equal(await financialTable.locator('tbody tr').count(), 10);
     const simFirstHeadBtn = financialTable.locator('tbody tr').first().getByRole('button', { name: /Details for /i });
     await simFirstHeadBtn.click();
     const simDetails = page.getByTestId('tax-event-details');
     await simDetails.waitFor({ state: 'visible' });
     assert.match(await simDetails.innerText(), /Simulation only — no official financial effect\./);
     assert.match(await simDetails.innerText(), /Simulated posting/);
+    assert.match(await simDetails.innerText(), /Income Tax/);
     await page.keyboard.press('Escape');
     await simDetails.waitFor({ state: 'detached' });
 

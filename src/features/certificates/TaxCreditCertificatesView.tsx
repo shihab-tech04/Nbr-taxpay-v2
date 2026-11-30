@@ -60,7 +60,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
       cell: (c) => (
         <div>
           <div className="font-mono font-bold text-slate-900 dark:text-white">{c.certificateId}</div>
-          <div className="text-[11px] font-mono text-slate-500">
+          <div className="text-sm font-mono text-slate-500">
             {formatChallanDisplay(c.challanNumber, isZeroTaxRecord({ totalAmount: c.totalAmount, paymentChannel: c.paymentChannel }), isBn)}
           </div>
         </div>
@@ -114,7 +114,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
                 <Award className="text-teal-700 dark:text-teal-400" size={28} />
                 {isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-slate-500">
                 {isBn
                   ? 'কর রেয়াত সনদ এবং প্রতিটি সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ পৃথকভাবে সংরক্ষিত।'
                   : 'Tax Credit Certificates and Combined Transaction Payment Certificates are kept strictly separate.'}
@@ -153,7 +153,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               {isAuthenticated
                 ? isBn ? 'সাইন-ইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Signed-in session mode: view, print, or download combined sample payment certificates.'
                 : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'}

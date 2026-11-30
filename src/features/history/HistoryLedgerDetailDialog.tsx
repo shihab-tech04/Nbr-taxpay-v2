@@ -25,8 +25,8 @@ interface HistoryLedgerDetailDialogProps {
 
 const FactItem: React.FC<{ title: string; value: React.ReactNode }> = ({ title, value }) => (
   <div className="min-w-0">
-    <dt className="text-xs text-slate-500 dark:text-slate-400">{title}</dt>
-    <dd className="mt-0.5 break-words text-xs font-medium text-slate-900 dark:text-white">{value || '—'}</dd>
+    <dt className="text-sm text-slate-500 dark:text-slate-400">{title}</dt>
+    <dd className="mt-0.5 break-words text-sm font-medium text-slate-900 dark:text-white">{value || '—'}</dd>
   </div>
 );
 
@@ -72,7 +72,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           title={selectedEvent.title}
           actions={<AppButton actionType="primary" size="small" onClick={onCloseEvent}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >
-          <section className="space-y-4 text-xs" data-testid="tax-event-details">
+          <section className="space-y-4 text-sm" data-testid="tax-event-details">
             <div className="flex items-center gap-2 text-slate-500"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
             {selectedEvent.simulationOnly && simulationPresentation && (
               <p role="note" className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 font-medium text-amber-900 dark:text-amber-200">
@@ -146,7 +146,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           title={t('Payment details', 'পেমেন্টের বিবরণ')}
           actions={<AppButton actionType="primary" size="small" onClick={onClosePayment}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >
-          <div className="space-y-4 text-xs" data-testid="payment-lifecycle-details">
+          <div className="space-y-4 text-sm" data-testid="payment-lifecycle-details">
             <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-slate-500">{t('Payment record', 'পেমেন্ট রেকর্ড')}</p>

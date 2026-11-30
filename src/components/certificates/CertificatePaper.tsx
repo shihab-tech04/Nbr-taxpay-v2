@@ -83,15 +83,15 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
     >
       <header className="space-y-3 border-b border-slate-200 pb-4" data-testid="universal-certificate-header">
         <div className="grid grid-cols-2 items-center gap-3 min-[651px]:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)] min-[651px]:items-start">
-          <img src={brand.nbrLogoUrl} alt={isBn ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'} width={793} height={157} className="block w-full h-auto object-contain bg-white" />
-          <div className="col-span-2 row-start-2 min-w-0 text-center break-words min-[651px]:col-span-1 min-[651px]:row-start-1">
+          <img src={brand.nbrLogoUrl} alt={isBn ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'} width={793} height={157} className="col-start-1 row-start-1 block w-full max-h-[52px] h-auto object-contain object-left bg-white" />
+          <div className="col-span-2 row-start-2 min-w-0 text-center break-words min-[651px]:col-span-1 min-[651px]:col-start-2 min-[651px]:row-start-1">
             <h3 className="text-[clamp(18px,2.4vw,24px)] font-bold leading-tight">{zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary') : title}</h3>
             <p className="mt-1 text-sm">{cert.travelDetails ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax') : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment')}</p>
             <p className="text-sm">{t('assessmentYear')}: {cert.assessmentYears}</p>
           </div>
-          <img src={logoFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl} onError={() => setLogoFailed(true)} alt={isBn ? 'সহজকর' : 'Sohojkor'} className="col-start-2 row-start-1 block w-full max-h-[52px] h-auto object-contain bg-white min-[651px]:col-start-3" />
+          <img src={logoFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl} onError={() => setLogoFailed(true)} alt={isBn ? 'সহজকর' : 'Sohojkor'} className="col-start-2 row-start-1 block w-full max-h-[52px] h-auto object-contain object-right bg-white min-[651px]:col-start-3" />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-lg p-3">
+        <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-lg p-3">
           <span className="font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</span>
           <strong data-testid="payment-certificate-total" className="text-xl font-bold font-mono break-all">{amount(cert.totalAmount)}</strong>
         </div>
@@ -111,7 +111,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
               {copyStatus === 'done' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
             </AppIconButton>
             {copyStatus === 'failed' && (
-              <span role="alert" className="text-[11px] text-rose-600">
+              <span role="alert" className="text-sm text-rose-600">
                 {isBn ? 'কপি করা যায়নি।' : 'Copy failed.'}
               </span>
             )}
@@ -121,7 +121,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         <div><span className="block text-slate-700">{isBn ? 'পেমেন্ট রেফারেন্স' : 'Payment reference'}</span><strong className="font-mono break-all">{cert.transactionRef}</strong></div>
         <div><span className="block text-slate-700">{isBn ? 'পেমেন্টের তারিখ' : 'Payment date'}</span><strong>{Number.isFinite(Date.parse(cert.createdAt)) ? new Intl.DateTimeFormat(isBn ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(cert.createdAt)) : '—'}</strong></div>
       </section>
-      <section className="grid grid-cols-1 sm:grid-cols-2 min-[651px]:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <section data-certificate-continuation-hide="true" className="grid grid-cols-1 sm:grid-cols-2 min-[651px]:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
         <div><span className="text-slate-600 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
         <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
         <div><span className="text-slate-600 block">{isBn ? 'পেমেন্ট পদ্ধতি' : 'Payment method'}</span><strong>{formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
@@ -164,9 +164,8 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         </section>
       )}
 
-      <footer data-testid="certificate-lifecycle-note" className="border-t border-slate-200 pt-3 space-y-1.5 text-xs leading-relaxed text-slate-700">
+      <footer data-testid="certificate-lifecycle-note" className="border-t border-slate-200 pt-3 space-y-1.5 text-sm leading-relaxed text-slate-700">
         <p data-testid="certificate-record-type">{zeroTax ? (isBn ? 'রেকর্ডের ধরন: শূন্য-কর মূল্যায়ন।' : 'Record type: Zero-tax assessment.') : (isBn ? 'রেকর্ডের ধরন: নমুনা পেমেন্ট।' : 'Record type: Simulated payment.')}</p>
-        <p>{isBn ? cert.lifecycleNoteBn : cert.lifecycleNoteEn}</p>
         <p>{isBn ? 'এটি সরকারি কর-ক্রেডিট সনদ বা ব্যাংক/ট্রেজারি নিষ্পত্তির প্রমাণ নয়।' : 'This is not a government tax-credit certificate or proof of bank or Treasury settlement.'}</p>
         <p>{isBn ? 'এই নমুনার জন্য কোনো সরকারি যাচাইকরণ কিউআর কোড ইস্যু করা হয় না।' : 'No official verification QR is issued for this sample.'}</p>
         <p className="font-mono break-all">{cert.certificateId}</p>

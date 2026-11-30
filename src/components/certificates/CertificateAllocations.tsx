@@ -28,8 +28,8 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
               {cert.items.map((item, idx) => {
                 const r = recipient(item);
                 return <tr key={idx} data-testid="payment-certificate-line-row" className={r.tin && r.tin === focusedTin ? "break-inside-avoid bg-teal-50" : "break-inside-avoid"}>
-                  <td className="p-2 align-top"><strong>{r.name}</strong>{r.tin && <span className="block font-mono break-all text-xs">{r.tin}</span>}{r.passport && <span className="block text-xs">{r.passport}</span>}</td>
-                  <td className="p-2 align-top">{isBn ? item.headNameBn : item.headNameEn}<span className="block text-xs font-mono">{isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words text-xs">{item.remarks}</p>}</td>
+                  <td className="p-2 align-top"><strong>{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{r.passport}</span>}</td>
+                  <td className="p-2 align-top">{isBn ? item.headNameBn : item.headNameEn}<span className="block text-sm font-mono">{isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words text-sm">{item.remarks}</p>}</td>
                   <td className="p-2 align-top">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</td>
                   <td className="p-2 align-top text-right font-mono font-semibold break-all">{amount(item.amount)}</td>
                 </tr>;
@@ -44,8 +44,8 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
           {cert.items.map((item, idx) => {
             const r = recipient(item);
             return <article key={idx} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-teal-50" : ""}`}>
-              <strong className="block break-words">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-xs">{r.tin}</span>}{r.passport && <span className="block text-xs">{r.passport}</span>}
-              <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <strong className="block break-words">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{r.passport}</span>}
+              <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
                 <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-medium">{isBn ? item.headNameBn : item.headNameEn}<span className="block font-mono">{isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
                 <div><dt className="text-slate-700">{isBn ? 'করবর্ষ / যাত্রার তারিখ' : 'Assessment year / travel date'}</dt><dd className="mt-1 font-medium">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</dd></div>
                 <div className="text-right"><dt className="text-slate-700">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</dt><dd className="mt-1 font-bold font-mono break-all">{amount(item.amount)}</dd></div>

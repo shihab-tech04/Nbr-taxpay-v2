@@ -8,7 +8,7 @@ import { AppToast } from '../design-system/feedback';
 import { AppTable, useTableState, type AppColumn } from '../design-system/tables';
 import { AppDialog } from '../design-system/modals';
 import { extractEligibleTxPayees } from '../shared/beneficiaryUtils';
-import { exportCertificateElementToPdf, exportHtmlElementToPdf } from '../shared/certificatePdfExport';
+import { exportCertificateElementToPdf, exportHtmlElementToPdf, printCertificateElement } from '../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord, isTransactionReconciled } from '../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../shared/correctionLogic';
 import { useOptionalDomainState } from '../shared/DomainStateContext';
@@ -97,6 +97,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     if (await exportHtmlElementToPdf({ paperElement: paperRef.current, fileName: `Payment-receipt-${filePrefix}.pdf`, title: `Sohojkor Sample Challan Receipt ${filePrefix}` })) setToastMsg(isBn ? `${filePrefix}.pdf ডাউনলোড হয়েছে` : `Downloaded ${filePrefix}.pdf`);
     else setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export receipt PDF. Please retry.');
   };
+  const handlePrint = async () => {
+    setExportError(null);
+    if (!cert) { window.print(); return; }
+    if (!(await printCertificateElement(cert, paperRef.current))) setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
+  };
 
   return (
     <>
@@ -123,7 +128,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   {activeUnsolicitedReport ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
                 </AppButton>
               )}
-              <AppButton actionType="secondary" size="small" onClick={() => window.print()} startIcon={<Printer size={16} />}>{cert ? (isBn ? 'প্রিন্ট' : 'Print') : t('printChallan')}</AppButton>
+              <AppButton actionType="secondary" size="small" onClick={() => void handlePrint()} startIcon={<Printer size={16} />}>{cert ? (isBn ? 'প্রিন্ট' : 'Print') : t('printChallan')}</AppButton>
               <AppButton actionType="primary" size="small" disabled={!canExportReceiptPdf} onClick={() => void handleDownloadPdf()} startIcon={<Download size={16} />}>{cert ? (isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF') : t('downloadChallan')}</AppButton>
             </div>
           </div>

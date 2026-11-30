@@ -45,7 +45,7 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
     <nav
       aria-label={ariaLabel ?? (bn ? 'সারণি পৃষ্ঠা বিভাজন' : 'Table pagination')}
       data-testid={dataTestId}
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-3 text-xs text-slate-600 dark:text-slate-300"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-3 text-sm text-slate-600 dark:text-slate-300"
     >
       <p className="tabular-nums" role="status" aria-live="polite">
         {totalItems === 0

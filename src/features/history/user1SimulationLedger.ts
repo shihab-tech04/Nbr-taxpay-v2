@@ -127,7 +127,7 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
         title: item.title,
         assessmentYear: item.year,
         component: tr(compLabel[0], compLabel[1]),
-        taxType: effect !== null || item.kind === 'income' ? taxTypeFromRecordedCategory(item.kind === 'travel' ? 'travel_tax' : 'tax_with_return', language) : undefined,
+        taxType: effect !== null ? taxTypeFromRecordedCategory('tax_with_return', language) : undefined,
         amountMinor: item.amount * 100,
         effectMinor: effect,
         balanceAfterMinor: effect !== null ? running : null,
