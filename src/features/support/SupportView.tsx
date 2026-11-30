@@ -6,7 +6,6 @@ import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { AppToast } from '../../design-system/feedback';
 import { useApp } from '../../shared/AppContext';
-import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { VERIFIED_NBR_HELPLINE, VERIFIED_NBR_PORTAL_URL } from '../../shared/publicContent';
 import type { SupportTicket } from '../../types/tax';

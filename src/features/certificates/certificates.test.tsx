@@ -13,6 +13,7 @@ import {
   buildCertificatePdfLines,
   buildPaymentCertificateRecord,
   buildSamplePdfBytes,
+  isTransactionReconciled,
 } from '../../shared/certificateUtils';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { TaxCreditCertificatesView } from './TaxCreditCertificatesView';
@@ -125,4 +126,21 @@ test('PaymentCertificateDialog renders printable paper and TaxCreditCertificates
   assert.match(pageHtml, /Official Tax Credit Certificates Require Live NBR Verification/);
   // When signed out (walkin scope), sample Rafiqul transaction must NOT leak into /certificates!
   assert.doesNotMatch(pageHtml, /CERT-SOHO-2026-98124/);
+});
+
+test('certificate reconciliation sums individually rounded paisa and rejects unsafe amounts', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const make = (amounts: number[], totalAmount: number) => ({
+    ...tx,
+    totalAmount,
+    items: amounts.map((amount) => ({ ...tx.items[0], amount })),
+  });
+  assert.equal(isTransactionReconciled(make([0.1, 0.2], 0.3)), true);
+  assert.equal(isTransactionReconciled(make([0.004, 0.004], 0.01)), false);
+  assert.equal(buildPaymentCertificateRecord(make([0.004, 0.004], 0.01), true), null);
+  assert.equal(isTransactionReconciled(make([100, 200], 299.99)), false);
+  assert.equal(isTransactionReconciled(make([Number.MAX_SAFE_INTEGER], Number.MAX_SAFE_INTEGER)), false);
+  assert.equal(isTransactionReconciled(make([Number.NaN], 1)), false);
+  assert.equal(isTransactionReconciled({ ...make([0], 0), category: 'travel_tax' }), true);
+  assert.equal(isTransactionReconciled(make([0], 0)), false);
 });

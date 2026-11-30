@@ -21,10 +21,10 @@ export function HomeHeader({
     return (
       <header
         role="banner"
-        className="home2-v2-type sticky top-0 z-30 flex items-center justify-between border-b border-[#dfe5ee] bg-white/90 px-4 py-2.5 backdrop-blur-xl"
+        className="home2-v2-type sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#dfe5ee] bg-white/90 px-4 py-2.5 backdrop-blur-xl"
       >
         <HomeLogo isBn={c.langSwitch !== 'বাংলা'} />
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <AppButton
             actionType="secondary"
             palette="home"

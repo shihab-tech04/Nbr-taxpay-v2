@@ -1,5 +1,12 @@
 # Sohojkor Citizen V2 — Cumulative Defect Tracking and Closure Matrix
 
+## WS04 controlling independent checkpoint — 2026-11-30
+
+- H2-D016: exact Main 0e3239bb independent external recovery PASS (Drive copy, SHA256, restore and strict fsck); evidence in execution ledger. Re-backup if baseline changes.
+- H2-D009: FAIL — 320px homepage overflow, run 46417793516 job 141844824032; correction candidate pending combined browser acceptance. Other mobile parity evidence remains unverified.
+- H2-D019: UNVERIFIED — hosted SHA and rendered acceptance not established.
+- All other 18 tracked records retain historical ready-for-verification dispositions; individual independent acceptance remains unverified. Do not interpret sandbox counts or historical zero-open-defect claims as current release evidence. Independent closure: 1/21 for this baseline; one evidenced failing record; 19 other records not independently closed. Scope: 146 features and 125 stories; 131 and 117 in-scope historical prototype labels, not PASS.
+
 This document maintains the cumulative defect tracking and closure matrix for the Sohojkor Citizen V2 project under Master v3.2 standards.
 
 ## Cumulative Defect Summary Dashboard
