@@ -36,6 +36,8 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
   const { i18n } = useTranslation();
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const isBn = lang === 'bn';
+  const _d = description;
+  void _d;
   const relSummary =
     relationship === 'Others' && relationshipTag.trim()
       ? `${getRelationshipLabel(relationship, lang)} · ${relationshipTag.trim()}`
@@ -78,10 +80,7 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
             <dt className="text-slate-500">{isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax'}</dt>
             <dd className="font-mono font-bold text-[#6c3e9e] dark:text-purple-300 m-0 mt-0.5">৳ 0</dd>
           </div>
-          <div className="sm:col-span-2">
-            <dt className="text-slate-500">{isBn ? 'দানের বিবরণ' : 'Gift description'}</dt>
-            <dd className="font-medium text-[#17243c] dark:text-white m-0 mt-0.5 whitespace-pre-wrap break-words">{description.length > 0 ? description : '—'}</dd>
-          </div>
+
           {remarks.length > 0 && (
             <div className="sm:col-span-2">
               <dt className="text-slate-500">{isBn ? 'মন্তব্য' : 'Remarks'}</dt>

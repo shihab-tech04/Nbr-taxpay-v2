@@ -93,10 +93,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
                 <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
                 <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">{formatYmdDisplay(p.giftDate, lang)}</td>
               </tr>
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের বিবরণ' : 'Gift description'}</th>
-                <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white whitespace-pre-wrap break-words">{p.description.length > 0 ? p.description : '—'}</td>
-              </tr>
+
             </tbody>
           </table>
         </div>

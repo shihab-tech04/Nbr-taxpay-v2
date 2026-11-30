@@ -7,9 +7,9 @@
 4. **Public Guides, Legal & Content Maintenance (`F-139`–`F-143`)**: Centralized typed bilingual public content records covering 11 structured step-by-step user guides, searchable EN/BN FAQ co-with category filtering, glossary, verified NBR helpline & portal resources, and legal/privacy/terms demonstration pages co-with content integrity validation.
 
 ## Cumulative RESUME FROM HERE
-- **Current Milestone**: Home2 Final Evidence-Based Closure (Master v3.2 standards co-with 25 core journeys co-in `journeys.csv`, 21 tracked defect records co-in `DEFECT_TRACKING_MATRIX.md co-with 0/21 independently closed pending ChatGPT confirmation`, and rigorous release verification co-with 4-timezone test suites co-at 376/376 tests passing).
-- **Backend / Office / V1 Freeze**: Absolute backend/SQL/RPC/API/Office freeze (`GEMINI.md` Rule 1) intact; `F-18` SQL integration deferred to subsequent milestones. Excluded Nadia entirely.
-- **Next Downstream Milestone**: Approved Gift Tax delta including R05 preview/date/result/sample receipt and R08 informational law-reference tooltips roadmap registration.
+- **Current Milestone**: Gift Tax R05 Delta Completion (Removing Gift Description from entry and preview while preserving historical data and existing API compatibility).
+- **Backend / Office / V1 Freeze**: Absolute backend/SQL/RPC/API/Office freeze (`GEMINI.md` Rule 1) intact. Excluded Nadia entirely.
+- **Next Downstream Milestone**: Batch A3 All Tax and Travel R06/R08 refinements.
 
 ---
 

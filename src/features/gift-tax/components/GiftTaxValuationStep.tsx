@@ -4,7 +4,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_DESCRIPTION_CHARS, GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
+import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
 import type { GiftFormErrors, GiftTaxCalculation } from '../giftTaxTypes';
 
 interface GiftTaxValuationStepProps {
@@ -30,6 +30,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const _d = description;
+  const _ocd = onChangeDescription;
+  void _d;
+  void _ocd;
   const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
 
   return (
@@ -79,20 +83,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           testId="gift-date-input"
         />
 
-        <div className="sm:col-span-2">
-          <AppTextField
-            id="gift-tax-description"
-            label={isBn ? 'দানের বিবরণ (ঐচ্ছিক)' : 'Gift description (optional)'}
-            value={description}
-            fullWidth
-            sx={fieldSx}
-            onChange={(e) => onChangeDescription(e.target.value)}
-            placeholder={isBn ? 'দানের বিবরণ লিখুন' : 'Enter gift details'}
-            error={Boolean(errors.description)}
-            helperText={errors.description || `${description.length}/${GIFT_MAX_DESCRIPTION_CHARS}`}
-            slotProps={{ htmlInput: { maxLength: GIFT_MAX_DESCRIPTION_CHARS, 'data-testid': 'gift-description-input' } }}
-          />
-        </div>
+
 
         <div className="sm:col-span-2">
           <AppTextArea
