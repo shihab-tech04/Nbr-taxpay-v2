@@ -2,129 +2,156 @@ import type { Language } from '../../types/tax';
 import type { TaxAccountEvent } from './historyLedgerTypes';
 import { taxTypeFromRecordedCategory } from './ledgerRecordedTaxType';
 
+type Kind = 'income' | 'tds' | 'ait' | 'travel' | 'refund' | 'adjustment';
+type State = 'POSTED' | 'PENDING' | 'FAILED' | 'REVERSED' | 'DISPUTED' | 'REQUESTED';
+
+interface RawRecord {
+  id: string;
+  year: string;
+  date: string;
+  kind: Kind;
+  amount: number;
+  state: State;
+  title: string;
+  detail: string;
+  channel: string;
+  ref: string;
+  challan?: string;
+  beneficiaryTin?: string;
+}
+
+const TAX_YEARS = [
+  { year: '2025-2026', liability: 180000 },
+  { year: '2024-2025', liability: 125000 },
+  { year: '2023-2024', liability: 90000 },
+] as const;
+
+const RAW_EVENTS: readonly RawRecord[] = [
+  { id: 'U1-001', year: '2025-2026', date: '2025-09-30', kind: 'tds', amount: 27000, state: 'POSTED', title: 'Salary withholding', detail: 'Salary withholding entry', channel: 'Employer channel (unverified)', ref: 'DEMO-ETDS-SAL-01' },
+  { id: 'U1-002', year: '2025-2026', date: '2025-12-14', kind: 'ait', amount: 20000, state: 'POSTED', title: 'Advance income tax', detail: 'Advance-tax allocation entry', channel: 'Bank channel (unverified)', ref: 'DEMO-AIT-01', challan: 'DEMO-CH-AIT-01' },
+  { id: 'U1-003', year: '2025-2026', date: '2026-01-18', kind: 'tds', amount: 9000, state: 'POSTED', title: 'Bank interest withholding', detail: 'Bank withholding entry', channel: 'Bank channel (unverified)', ref: 'DEMO-ETDS-BANK-02' },
+  { id: 'U1-004', year: '2025-2026', date: '2026-03-15', kind: 'ait', amount: 12000, state: 'POSTED', title: 'Additional advance tax', detail: 'Advance-tax allocation entry', channel: 'Bank channel (unverified)', ref: 'DEMO-AIT-02', challan: 'DEMO-CH-AIT-02' },
+  { id: 'U1-005', year: '2025-2026', date: '2026-03-29', kind: 'tds', amount: 12000, state: 'POSTED', title: 'Professional fee withholding', detail: 'Professional fee withholding entry', channel: 'Deductor channel (unverified)', ref: 'DEMO-ETDS-PRO-03' },
+  { id: 'U1-006', year: '2025-2026', date: '2026-04-08', kind: 'travel', amount: 6500, state: 'POSTED', title: 'Travel tax payment', detail: 'Separate travel-tax category; not an income-tax credit', channel: 'Card channel (unverified)', ref: 'DEMO-TRAVEL-01', challan: 'DEMO-CH-TRAVEL-01', beneficiaryTin: '888888888888' },
+  { id: 'U1-007', year: '2025-2026', date: '2026-06-21', kind: 'income', amount: 30000, state: 'POSTED', title: 'Tax with return — part 1', detail: 'Payment status and ledger allocation', channel: 'Bank transfer channel (unverified)', ref: 'DEMO-PAY-01', challan: 'DEMO-CH-INC-01', beneficiaryTin: '222222222222' },
+  { id: 'U1-008', year: '2025-2026', date: '2026-09-14', kind: 'income', amount: 45000, state: 'POSTED', title: 'Tax with return — part 2', detail: 'Payment status and linked ledger entry', channel: 'Mobile banking channel (unverified)', ref: 'DEMO-PAY-02', challan: 'DEMO-CH-INC-02', beneficiaryTin: '909000000011' },
+  { id: 'U1-009', year: '2025-2026', date: '2026-10-12', kind: 'income', amount: 14000, state: 'PENDING', title: 'Pending bank reconciliation', detail: 'No settlement or ledger credit assigned', channel: 'Internet banking channel (unverified)', ref: 'DEMO-PAY-PEND-01' },
+  { id: 'U1-010', year: '2025-2026', date: '2026-09-23', kind: 'income', amount: 9000, state: 'FAILED', title: 'Failed payment attempt', detail: 'Gateway failure — no settlement', channel: 'Card channel (unverified)', ref: 'DEMO-PAY-FAIL-01' },
+  { id: 'U1-011', year: '2025-2026', date: '2026-05-04', kind: 'income', amount: 5000, state: 'REVERSED', title: 'Reversed attempted payment', detail: 'Reversed payment, excluded from credits', channel: 'Mobile banking channel (unverified)', ref: 'DEMO-PAY-REV-01' },
+  { id: 'U1-012', year: '2025-2026', date: '2026-09-28', kind: 'tds', amount: 7000, state: 'DISPUTED', title: 'Unmatched withholding candidate', detail: 'Ownership not established; excluded from recognized credits', channel: 'Unmatched deductor', ref: 'DEMO-ETDS-DISPUTED' },
+  { id: 'U1-013', year: '2025-2026', date: '2026-10-02', kind: 'refund', amount: 10000, state: 'REQUESTED', title: 'Refund inquiry', detail: 'Not approved and not disbursed; not deducted from liability', channel: 'Request channel (unverified)', ref: 'DEMO-REFUND-01' },
+  { id: 'U1-014', year: '2025-2026', date: '2026-10-06', kind: 'adjustment', amount: 3000, state: 'REQUESTED', title: 'Credit reassignment inquiry', detail: 'Under review; no posting or adjustment of balances', channel: 'Review channel (unverified)', ref: 'DEMO-ADJ-01' },
+  { id: 'U1-101', year: '2024-2025', date: '2024-09-10', kind: 'tds', amount: 25000, state: 'POSTED', title: 'Salary withholding', detail: 'Withholding record', channel: 'Employer channel (unverified)', ref: 'DEMO-ETDS-24-01' },
+  { id: 'U1-102', year: '2024-2025', date: '2024-11-30', kind: 'ait', amount: 20000, state: 'POSTED', title: 'Advance income tax', detail: 'Advance-tax allocation', channel: 'Bank channel (unverified)', ref: 'DEMO-AIT-24-01', challan: 'DEMO-CH-24-AIT' },
+  { id: 'U1-103', year: '2024-2025', date: '2025-06-25', kind: 'income', amount: 40000, state: 'POSTED', title: 'Tax payment part 1', detail: 'Payment amount', channel: 'Bank channel (unverified)', ref: 'DEMO-PAY-24-01', challan: 'DEMO-CH-24-01' },
+  { id: 'U1-104', year: '2024-2025', date: '2025-09-10', kind: 'income', amount: 30000, state: 'POSTED', title: 'Tax payment part 2', detail: 'Payment amount', channel: 'Bank channel (unverified)', ref: 'DEMO-PAY-24-02', challan: 'DEMO-CH-24-02' },
+  { id: 'U1-201', year: '2023-2024', date: '2023-09-12', kind: 'tds', amount: 30000, state: 'POSTED', title: 'Salary withholding', detail: 'Withholding record', channel: 'Employer channel (unverified)', ref: 'DEMO-ETDS-23-01' },
+  { id: 'U1-202', year: '2023-2024', date: '2024-01-20', kind: 'ait', amount: 15000, state: 'POSTED', title: 'Advance tax', detail: 'Advance-tax allocation', channel: 'Bank channel (unverified)', ref: 'DEMO-AIT-23-01', challan: 'DEMO-CH-23-AIT' },
+  { id: 'U1-203', year: '2023-2024', date: '2024-08-20', kind: 'income', amount: 45000, state: 'POSTED', title: 'Tax with return', detail: 'Historical payment record', channel: 'Bank channel (unverified)', ref: 'DEMO-PAY-23-01', challan: 'DEMO-CH-23-01' },
+];
+
+const LABELS: Record<Kind, [string, string]> = {
+  income: ['Income tax', 'আয়কর'],
+  tds: ['TDS / withholding', 'উৎসে কর'],
+  ait: ['Advance income tax', 'অগ্রিম আয়কর'],
+  travel: ['Travel tax', 'ভ্রমণ কর'],
+  refund: ['Refund inquiry', 'ফেরত অনুসন্ধান'],
+  adjustment: ['Adjustment inquiry', 'সমন্বয় অনুসন্ধান'],
+};
+
+const STATE_LABELS: Record<State, [string, string]> = {
+  POSTED: ['Recorded', 'রেকর্ড হয়েছে'],
+  PENDING: ['Awaiting reconciliation', 'সমন্বয়ের অপেক্ষায়'],
+  FAILED: ['Payment failed', 'পেমেন্ট ব্যর্থ'],
+  REVERSED: ['Reversed', 'ফেরত/রিভার্স হয়েছে'],
+  DISPUTED: ['Unmatched / disputed', 'অমিল/বিরোধপূর্ণ'],
+  REQUESTED: ['Requested only', 'শুধু আবেদন করা হয়েছে'],
+};
+
+function resolveDhara(kind: Kind): string {
+  if (kind === 'tds') return 'Income Tax Act, 2023 — Section 102';
+  if (kind === 'ait') return 'Income Tax Act, 2023 — Section 154–155';
+  return 'Income Tax Act, 2023 — Section 173–174';
+}
+
 export function buildUser1SimulationLedgerEvents(language: Language): TaxAccountEvent[] {
   const bn = language === 'bn';
-  const t = (en: string, b: string) => (bn ? b : en);
-  const type = (cat: string) => taxTypeFromRecordedCategory(cat, language);
+  const tr = (en: string, b: string) => (bn ? b : en);
 
-  return [
-    {
-      id: 'sim-u1-12', occurredAt: '2026-10-18T11:20:00Z', code: 'CONFIRMED_PAYMENT_POSTED',
-      title: t('Simulated Q2 Advance Tax posting', 'সিমুলেটেড ২য় কিস্তি অগ্রিম কর পোস্টিং'),
-      assessmentYear: '2026-2027', taxType: type('ADVANCE_TAX'),
-      component: t('64 — Advance Tax Q2 Instalment', '৬৪ — অগ্রিম আয়কর ২য় কিস্তি'),
-      amountMinor: 1500000, effectMinor: -1500000, balanceAfterMinor: 1850000,
-      actor: 'NBR Scenario Ledger', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 154–155',
-      reference: 'SIM-2026-Q2-64', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-11', occurredAt: '2026-09-12T10:00:00Z', code: 'TDS_CREDIT_POSTED',
-      title: t('Simulated bank profit TDS posting', 'সিমুলেটেড ব্যাংক মুনাফা টিডিএস পোস্টিং'),
-      assessmentYear: '2026-2027', taxType: type('SOURCE_TAX_DEPOSIT'),
-      component: t('53F — Deposit Interest Withholding', '৫৩এফ — আমানতের মুনাফা উৎস কর'),
-      amountMinor: 420000, effectMinor: -420000, balanceAfterMinor: 3350000,
-      actor: 'NBR e-TDS Simulation', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 102',
-      reference: 'SIM-ETDS-102-09', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-10', occurredAt: '2026-08-24T14:30:00Z', code: 'ADJUSTMENT_POSTED',
-      title: t('Simulated circle instalment adjustment', 'সিমুলেটেড সার্কেল কিস্তি সমন্বয়'),
-      assessmentYear: '2026-2027', taxType: type('ADVANCE_TAX'),
-      component: t('64 — Prior Carry-Forward Adjustment', '৬৪ — পূর্ববর্তী জের সমন্বয়'),
-      amountMinor: 250000, effectMinor: -250000, balanceAfterMinor: 3770000,
-      actor: 'Tax Circle-112 (Simulation)', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 154–155',
-      reference: 'SIM-ADJ-2026-01', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-09', occurredAt: '2026-07-05T09:15:00Z', code: 'OPENING_LIABILITY',
-      title: t('Simulated AY 2026-2027 projected demand', 'সিমুলেটেড করবর্ষ ২০২৬-২০২৭ প্রাক্কলিত দায়'),
-      assessmentYear: '2026-2027', taxType: type('ADVANCE_TAX'),
-      component: t('64 — Quarterly Advance Tax Assessment', '৬৪ — ত্রৈমাসিক অগ্রিম কর নির্ধারণ'),
-      amountMinor: 4020000, effectMinor: 4020000, balanceAfterMinor: 4020000,
-      actor: 'DCT Circle-112 (Simulation)', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 154–155',
-      reference: 'SIM-DEM-2627-01', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-08', occurredAt: '2026-05-18T16:10:00Z', code: 'PAYMENT_REVERSAL',
-      title: t('Simulated dishonoured cheque reversal', 'সিমুলেটেড অমর্যাদাকৃত চেক প্রত্যাবর্তন'),
-      assessmentYear: '2025-2026', taxType: type('ASSESSED_DEMAND'),
-      component: t('135 — Reversed Clearing Entry', '১৩৫ — ক্লিয়ারিং প্রত্যাবর্তন এন্ট্রি'),
-      amountMinor: 300000, effectMinor: 300000, balanceAfterMinor: 0,
-      actor: 'Treasury Clearing (Simulation)', source: 'User1 Simulation Journal',
-      reference: 'SIM-REV-2526-01', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-07', occurredAt: '2026-04-29T12:00:00Z', code: 'CORRECTION_POSTED',
-      title: t('Simulated AY challan head correction', 'সিমুলেটেড চালান খাত সংশোধন'),
-      assessmentYear: '2025-2026', taxType: type('TAX_WITH_RETURN'),
-      component: t('74 — Return Assessment Correction', '৭৪ — রিটার্ন নির্ধারণ সংশোধন'),
-      amountMinor: 300000, effectMinor: -300000, balanceAfterMinor: -300000,
-      actor: 'Tax Circle-112 (Simulation)', source: 'User1 Simulation Journal',
+  return TAX_YEARS.flatMap((assessment) => {
+    let running = assessment.liability * 100;
+    const opening: TaxAccountEvent = {
+      id: 'OPEN-' + assessment.year,
+      occurredAt: assessment.year.slice(0, 4) + '-07-01T00:00:00Z',
+      code: 'LIABILITY_CREATED',
+      title: tr('Opening liability', 'প্রাথমিক করদায়'),
+      assessmentYear: assessment.year,
+      component: tr('Income tax', 'আয়কর'),
+      taxType: taxTypeFromRecordedCategory('tax_with_return', language),
       dhara: 'Income Tax Act, 2023 — Section 173–174',
-      reference: 'SIM-COR-2526-07', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-06', occurredAt: '2026-04-10T11:30:00Z', code: 'CONFIRMED_PAYMENT_POSTED',
-      title: t('Simulated return filing payment posting', 'সিমুলেটেড রিটার্ন কর পরিশোধ পোস্টিং'),
-      assessmentYear: '2025-2026', taxType: type('TAX_WITH_RETURN'),
-      component: t('74 — Tax with Return', '৭৪ — রিটার্নের সাথে পরিশোধিত কর'),
-      amountMinor: 2500000, effectMinor: -2500000, balanceAfterMinor: 0,
-      actor: 'bKash Treasury Simulation', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 173–174',
-      reference: 'SIM-PAY-98124', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-05', occurredAt: '2026-03-04T15:40:00Z', code: 'PENALTY_IMPOSED',
-      title: t('Simulated late return surcharge & penalty', 'সিমুলেটেড বিলম্ব রিটার্ন জরিমানা'),
-      assessmentYear: '2025-2026', taxType: type('PENALTY'),
-      component: t('57 — Statutory Delay Penalty', '৫৭ — বিধিবদ্ধ বিলম্ব জরিমানা'),
-      amountMinor: 500000, effectMinor: 500000, balanceAfterMinor: 2500000,
-      actor: 'DCT Circle-112 (Simulation)', source: 'User1 Simulation Journal',
-      dhara: 'Section 57',
-      reference: 'SIM-PEN-2526-05', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-04', occurredAt: '2026-01-19T09:45:00Z', code: 'OPENING_LIABILITY',
-      title: t('Simulated AY 2025-2026 return demand', 'সিমুলেটেড করবর্ষ ২০২৫-২০২৬ রিটার্ন দায়'),
-      assessmentYear: '2025-2026', taxType: type('TAX_WITH_RETURN'),
-      component: t('74 — Computed Annual Return Liability', '৭৪ — বার্ষিক রিটার্ন করদায়'),
-      amountMinor: 2000000, effectMinor: 2000000, balanceAfterMinor: 2000000,
-      actor: 'DCT Circle-112 (Simulation)', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 173–174',
-      reference: 'SIM-LIAB-2526-04', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-03', occurredAt: '2025-09-10T10:30:00Z', code: 'REFUND_ISSUED',
-      title: t('Simulated excess TDS refund credit', 'সিমুলেটেড অতিরিক্ত টিডিএস ফেরত'),
-      assessmentYear: '2024-2025', taxType: type('TAX_WITH_RETURN'),
-      component: t('74 — Excess Assessment Refund', '৭৪ — অতিরিক্ত কর ফেরত'),
-      amountMinor: 200000, effectMinor: 200000, balanceAfterMinor: 0,
-      actor: 'NBR Refund Cell (Simulation)', source: 'User1 Simulation Journal',
-      reference: 'SIM-REF-2425-03', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-02', occurredAt: '2025-04-15T13:05:00Z', code: 'CONFIRMED_PAYMENT_POSTED',
-      title: t('Simulated AY 2024-2025 challan settlement', 'সিমুলেটেড করবর্ষ ২০২৪-২০২৫ চালান নিষ্পত্তি'),
-      assessmentYear: '2024-2025', taxType: type('ADVANCE_TAX'),
-      component: t('64 — Advance Tax Settlement', '৬৪ — অগ্রিম কর নিষ্পত্তি'),
-      amountMinor: 1800000, effectMinor: -1800000, balanceAfterMinor: -200000,
-      actor: 'Sonali Bank Simulation', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 154–155',
-      reference: 'SIM-PAY-2425-02', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-    {
-      id: 'sim-u1-01', occurredAt: '2024-11-22T10:00:00Z', code: 'OPENING_LIABILITY',
-      title: t('Simulated AY 2024-2025 opening liability', 'সিমুলেটেড করবর্ষ ২০২৪-২০২৫ প্রারম্ভিক দায়'),
-      assessmentYear: '2024-2025', taxType: type('TAX_WITH_RETURN'),
-      component: t('74 — Prior Year Opening Balance', '৭৪ — পূর্ববর্তী বর্ষের প্রারম্ভিক দায়'),
-      amountMinor: 1600000, effectMinor: 1600000, balanceAfterMinor: 1600000,
-      actor: 'DCT Circle-112 (Simulation)', source: 'User1 Simulation Journal',
-      dhara: 'Income Tax Act, 2023 — Section 173–174',
-      reference: 'SIM-OPEN-2425-01', status: 'SCENARIO_POSTED', simulationOnly: true,
-    },
-  ];
+      amountMinor: running,
+      effectMinor: running,
+      balanceAfterMinor: running,
+      actor: 'System',
+      source: 'Account scenario',
+      taxEventId: 'OPEN-' + assessment.year,
+      reference: 'LIABILITY-' + assessment.year,
+      status: 'SCENARIO_POSTED',
+      reason: tr('Opening assessment-year liability.', 'করবর্ষের প্রাথমিক দায়।'),
+      simulationOnly: true,
+    };
+
+    const lines = RAW_EVENTS.filter((item) => item.year === assessment.year).sort(
+      (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
+    );
+
+    const entries = lines.map((item) => {
+      const accepted = item.state === 'POSTED' && ['tds', 'ait', 'income'].includes(item.kind);
+      const effect = accepted ? -item.amount * 100 : null;
+      if (effect !== null) running += effect;
+
+      const code =
+        item.kind === 'tds'
+          ? 'TDS_' + item.state
+          : item.kind === 'ait'
+            ? 'ADVANCE_TAX_' + item.state
+            : item.kind === 'refund'
+              ? 'REFUND_' + item.state
+              : item.kind === 'adjustment'
+                ? 'CORRECTION_' + item.state
+                : item.kind === 'travel'
+                  ? 'TRAVEL_TAX_' + item.state
+                  : 'PAYMENT_' + item.state;
+
+      const compLabel = LABELS[item.kind];
+      const stateLabel = STATE_LABELS[item.state];
+      const statusVal = accepted ? 'SCENARIO_POSTED' : tr(stateLabel[0], stateLabel[1]);
+
+      return {
+        id: item.id,
+        occurredAt: item.date + 'T00:00:00Z',
+        code,
+        title: item.title,
+        assessmentYear: item.year,
+        component: tr(compLabel[0], compLabel[1]),
+        taxType: effect !== null || item.kind === 'income' ? taxTypeFromRecordedCategory(item.kind === 'travel' ? 'travel_tax' : 'tax_with_return', language) : undefined,
+        dhara: ['tds', 'ait', 'income'].includes(item.kind) ? resolveDhara(item.kind) : undefined,
+        amountMinor: item.amount * 100,
+        effectMinor: effect,
+        balanceAfterMinor: effect !== null ? running : null,
+        actor: 'System',
+        source: item.channel,
+        taxEventId: item.id,
+        paymentId: undefined,
+        challanNo: item.challan,
+        reference: item.ref,
+        status: statusVal,
+        reason: item.detail,
+        linkedReferences: [item.ref, ...(item.challan ? [item.challan] : [])],
+        simulationOnly: true,
+      } satisfies TaxAccountEvent;
+    });
+
+    return [opening, ...entries];
+  });
 }

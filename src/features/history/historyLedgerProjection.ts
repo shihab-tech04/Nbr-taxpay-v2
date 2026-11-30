@@ -5,6 +5,7 @@ import { getUnsolicitedReasonLabel } from '../../shared/unsolicitedReportsLogic'
 import { escapeCsvCell } from './historyExport';
 import { ledgerEventClass, matchesFinancialFilter, type FinancialLedgerFilter, type LedgerEventCategory, type TaxAccountEvent } from './historyLedgerTypes';
 import { resolveTransactionRecordedTaxType } from './ledgerRecordedTaxType';
+import { projectTransactionEvents } from './historyTxProjection';
 
 export interface LedgerFilterInput {
   year: string;
@@ -37,32 +38,7 @@ export function projectCitizenLedgerEvents(params: {
   const pushUnique = (evt: TaxAccountEvent) => { if (!seen.has(evt.id)) { seen.add(evt.id); events.push(evt); } };
 
   for (const tx of transactions) {
-    if (tx.ownerScope && tx.ownerScope !== activeScope) continue;
-    const channel = tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel;
-    const heads = tx.items.map((i) => `[${i.headCode}] ${isBn ? i.headNameBn : i.headNameEn}`).join(', ');
-    const years = [...new Set(tx.items.map((i) => i.assessmentYear).filter(Boolean))].join(', ') || '—';
-    const note = tx.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
-    pushUnique({
-      id: `evt-tx-${tx.id}`,
-      occurredAt: tx.createdAt,
-      code: tx.status === 'Pending' ? 'PAYMENT_PENDING_CONFIRMATION' : 'PAYMENT_RECORDED',
-      title: isBn ? `পেমেন্ট রেকর্ড (${tx.transactionRef})` : `Payment recorded (${tx.transactionRef})`,
-      assessmentYear: years,
-      taxType: resolveTransactionRecordedTaxType(tx.items, tx.category, lang),
-      component: heads || tx.category,
-      amountMinor: Math.round(tx.totalAmount * 100),
-      effectMinor: null,
-      balanceAfterMinor: null,
-      actor: tx.taxpayerName || (isBn ? 'করদাতা' : 'Taxpayer'),
-      source: `Sohojkor · ${channel}`,
-      creditEvidenceStatus: 'RECORDED_ONLY',
-      taxEventId: tx.id,
-      paymentId: tx.id,
-      challanNo: tx.challanNumber || undefined,
-      reference: tx.transactionRef,
-      status: tx.status,
-      reason: note || undefined,
-    });
+    projectTransactionEvents(tx, activeScope, isBn, pushUnique);
   }
 
   if (isAuthenticated && /^\d{12,13}$/.test(userTin.trim())) {

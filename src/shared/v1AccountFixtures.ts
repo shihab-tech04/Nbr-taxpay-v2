@@ -18,8 +18,8 @@ export const V1_PRIMARY_NAMES_BN: Record<string, string> = {
 };
 
 export const V1_PRIMARY_CROSSWALKS: Record<string, { v1Tin: string; v1NameEn: string; v1NameBn: string; v1Role: string; taxCircle: string }> = {
-  user1: { v1Tin: '1111111111111', v1NameEn: 'Karim Ahmed', v1NameBn: 'করিম আহমেদ', v1Role: 'TAXPAYER_INDIVIDUAL', taxCircle: 'circle-1' },
-  user2: { v1Tin: '2222222222222', v1NameEn: 'Rahim Traders', v1NameBn: 'রহিম ট্রেডার্স', v1Role: 'TAXPAYER_CORPORATE', taxCircle: 'circle-2' },
+  user1: { v1Tin: '1111111111111', v1NameEn: 'Md. Arif Rahman', v1NameBn: 'মো. আরিফ রহমান', v1Role: 'TAXPAYER_INDIVIDUAL', taxCircle: 'circle-1' },
+  user2: { v1Tin: '2222222222222', v1NameEn: 'Meghna Trading Ltd.', v1NameBn: 'মেঘনা ট্রেডিং লিমিটেড', v1Role: 'TAXPAYER_CORPORATE', taxCircle: 'circle-2' },
 };
 
 const NAMED_V1_SEEDS: readonly V1FixtureAccountSeed[] = [

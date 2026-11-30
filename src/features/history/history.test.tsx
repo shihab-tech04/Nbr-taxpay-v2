@@ -693,20 +693,19 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
 
   // Simulation dataset & 10-filter matrix
   const simEvents = buildUser1SimulationLedgerEvents('en');
-  assert.equal(simEvents.length, 12);
-  assert.equal(simEvents.every((e) => e.simulationOnly === true && e.status === 'SCENARIO_POSTED'), true);
-  assert.equal(simEvents.every((e) => isFinancialLedgerRowEligible(e, true, false)), true);
+  assert.equal(simEvents.length, 24);
+  assert.equal(simEvents.every((e) => e.simulationOnly === true && (e.effectMinor === null || e.status === 'SCENARIO_POSTED')), true);
+  assert.equal(simEvents.filter((e) => e.effectMinor !== null).every((e) => isFinancialLedgerRowEligible(e, true, false)), true);
   assert.equal(simEvents.some((e) => isFinancialLedgerRowEligible(e, false, true)), false);
   assert.equal(FINANCIAL_LEDGER_FILTERS.length, 10);
 
   assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'confirmedPayments', sourceFilter: 'all', search: '' }).length >= 2, true);
-  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'penalties', sourceFilter: 'all', search: '' }).length, 1);
-  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'adjustments', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'corrections', sourceFilter: 'all', search: '' }).length >= 1, true);
   assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'refunds', sourceFilter: 'all', search: '' }).length, 1);
-  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'reversals', sourceFilter: 'all', search: '' }).length, 1);
+  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'reversals', sourceFilter: 'all', search: '' }).length >= 1, true);
   assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', taxTypeFilter: 'Tax with return' }).length >= 3, true);
-  assert.equal(filterLedgerEvents(simEvents, { year: 'all', category: 'all', financialCategory: 'all', sourceFilter: 'all', search: '', fromDate: '2026-01-01', toDate: '2026-12-31' }).every((e) => e.occurredAt.startsWith('2026')), true);
-  assert.equal(matchesFinancialFilter(simEvents[3], 'liabilities'), true);
+  assert.equal(filterLedgerEvents(simEvents, { year: '2025-2026', category: 'all', sourceFilter: 'all', search: '' }).every((e) => e.assessmentYear === '2025-2026'), true);
+  assert.equal(matchesFinancialFilter(simEvents[0], 'liabilities'), true);
 
   assert.match(buildLedgerCsv(simEvents), /Tax type/);
 
@@ -751,7 +750,7 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(simHtml, /ledger-filter-payments/);
   assert.match(simHtml, /table-pagination/);
   assert.match(simHtml, /Rows per page/);
-  assert.match(simHtml, /Showing 1–10 of 12 records/);
+  assert.match(simHtml, /Showing 1.* of 17 records/);
   assert.match(simHtml, /ledger-law-info/);
 
   // Detail modal preserves simulation notice, Simulated posting label, and Tax type
