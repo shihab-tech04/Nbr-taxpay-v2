@@ -68,12 +68,6 @@ const STATE_LABELS: Record<State, [string, string]> = {
   REQUESTED: ['Requested only', 'শুধু আবেদন করা হয়েছে'],
 };
 
-function resolveDhara(kind: Kind): string {
-  if (kind === 'tds') return 'Income Tax Act, 2023 — Section 102';
-  if (kind === 'ait') return 'Income Tax Act, 2023 — Section 154–155';
-  return 'Income Tax Act, 2023 — Section 173–174';
-}
-
 export function buildUser1SimulationLedgerEvents(language: Language): TaxAccountEvent[] {
   const bn = language === 'bn';
   const tr = (en: string, b: string) => (bn ? b : en);
@@ -88,7 +82,6 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
       assessmentYear: assessment.year,
       component: tr('Income tax', 'আয়কর'),
       taxType: taxTypeFromRecordedCategory('tax_with_return', language),
-      dhara: 'Income Tax Act, 2023 — Section 173–174',
       amountMinor: running,
       effectMinor: running,
       balanceAfterMinor: running,
@@ -135,7 +128,6 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
         assessmentYear: item.year,
         component: tr(compLabel[0], compLabel[1]),
         taxType: effect !== null || item.kind === 'income' ? taxTypeFromRecordedCategory(item.kind === 'travel' ? 'travel_tax' : 'tax_with_return', language) : undefined,
-        dhara: ['tds', 'ait', 'income'].includes(item.kind) ? resolveDhara(item.kind) : undefined,
         amountMinor: item.amount * 100,
         effectMinor: effect,
         balanceAfterMinor: effect !== null ? running : null,

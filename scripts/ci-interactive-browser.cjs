@@ -1536,7 +1536,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByText(/Please select a reason/i).waitFor({ state: 'visible' });
     await unsolicitedDialog.getByLabel(/Reason for Report/i).click();
-    await page.getByRole('option', { name: /Unauthorized use of my TIN/i }).click();
+    await page.getByRole('option', { name: /I did not authorize this payment\./i }).click();
     await unsolicitedDialog.getByLabel(/Additional details \(optional\)/i).fill('Unauthorized advance tax deposit submitted under my TIN.');
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByTestId('unsolicited-report-status-card').waitFor({ state: 'visible' });
