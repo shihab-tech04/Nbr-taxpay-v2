@@ -1,15 +1,17 @@
-## Cycle 06–08 (Batch 03) — Travel Tax, Account Login & Profile Parity, Dashboard 1300px Width & >=14px Typography Upgrades (2026-11-30, Sandbox Verified)
+## Cycles 06–10 (Batch 03 Closure + Batch 04 Implementation) — Travel Tax, Account/Profile, Dashboard, Beneficiaries, Drafts, Pay Again, Payments & Activity, Notifications, Reports & Corrections (2026-11-30, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` · V2 `shihab-tech04/Nbr-taxpay-v2`.  
 **Scope & Governance**: Preserves Master v4 denominators (`146` UI features, `125` UI stories, `25` journeys, `49` screens), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1) intact.
 
 ### WHAT IS DONE
-- **Travel Tax, Login, Profile & Dashboard Parity (Cycles 06–08)**:
-  - Completed Travel Tax multi-passenger confirmed journeys, land/water ports, age-based calculation, and medical referral guidance.
-  - Hardened account login, 30 searchable demo accounts, OTP single-flight locks, and secure returnTo redirects.
-  - Upgraded Dashboard max-width to `1300px`, enforced minimum `14px` (`text-sm`) typography across Batch 03 components (`DashboardMetrics`, `ProfileCertificateDialog`, `MaskedProfileValue`, etc.), and added Sample e-TIN certificate download capabilities.
+- **Cycles 06–10 Implementation & Parity**:
+  - **Cycle 06 (Travel Tax)**: Signed-in & walk-in multi-passenger journeys, land/water ports, age-based calculations, medical referral guidance, preview, channel checkout, receipt/certificate parity, and draft recovery.
+  - **Cycle 07 (Login, Accounts & Profile)**: 30 authoritative demo accounts, searchable autocomplete, TIN/name/zone search, OTP single-flight locks, returnTo redirects, session isolation, and 24-field profile parity with masked TIN/phone/email and Sample e-TIN Certificate download/print.
+  - **Cycle 08 (Dashboard)**: 1300px max-width layout, summary cards, assessment year filtering, follow-up actions, recent payments table, and received payments integration.
+  - **Cycle 09 (Beneficiaries, Drafts & Pay Again)**: Complete beneficiary list management (max 5 lists), relationship tags, save/resume draft workflow with revision conflict handling, and Pay Again item cloning.
+  - **Cycle 10 (Payments & Activity, Notifications & Corrections)**: Unified activity feed, Gmail-style unread/read notifications with account isolation, and taxpayer-side correction request lifecycle.
 - **Verification**:
-  - `arch:check`, `typecheck`, `compile_applet`, `lint_applet`, and 4-timezone `npm test` suites all PASSED successfully with zero errors or warnings.
+  - Architecture checks (`arch:check` 0 violations), TypeScript typecheck (`tsc --noEmit`), compilation (`compile_applet`), linter (`lint_applet`), and 4-timezone test suites (`119/119` tests passing per timezone) all PASSED successfully.
 
 ---
 
