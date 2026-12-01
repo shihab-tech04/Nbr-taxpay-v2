@@ -46,9 +46,9 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const consumedAutoRef = useRef('');
   const scope = domainState?.activeScope ?? (isAuthenticated && userTin ? `acct_${userTin}` : 'walkin');
-  const reports = domainState?.unsolicitedReports ?? unsolicitedReports ?? [];
-  const notifications = domainState?.notifications ?? [];
-  const corrections = domainState?.corrections ?? [];
+  const reports = useMemo(() => domainState?.unsolicitedReports ?? unsolicitedReports ?? [], [domainState?.unsolicitedReports, unsolicitedReports]);
+  const notifications = useMemo(() => domainState?.notifications ?? [], [domainState?.notifications]);
+  const corrections = useMemo(() => domainState?.corrections ?? [], [domainState?.corrections]);
 
   const fallbackFiltered = useMemo(() => {
     if (filteredEntries) return [...filteredEntries];
