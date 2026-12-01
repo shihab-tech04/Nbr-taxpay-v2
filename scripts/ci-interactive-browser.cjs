@@ -2259,15 +2259,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL(`${baseUrl}/`);
     await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
 
-    const directNotFoundPage = await page.context().newPage();
-    try {
-      await directNotFoundPage.goto(`${baseUrl}/missing-path-direct`, { waitUntil: 'networkidle' });
-      await directNotFoundPage.getByTestId('route-not-found').waitFor({ state: 'visible' });
-      await directNotFoundPage.getByRole('button', { name: /Go Back|পেছনে যান/i }).click();
-      await directNotFoundPage.waitForURL(`${baseUrl}/`);
-      await directNotFoundPage.getByTestId('home2-reference').waitFor({ state: 'visible' });
-    } finally {
-      await directNotFoundPage.close();
+    const browserInstance = page.context().browser();
+    if (browserInstance) {
+      const directCtx = await browserInstance.newContext();
+      const directNotFoundPage = await directCtx.newPage();
+      try {
+        await directNotFoundPage.goto(`${baseUrl}/missing-path-direct`, { waitUntil: 'networkidle' });
+        await directNotFoundPage.getByTestId('route-not-found').waitFor({ state: 'visible' });
+        await directNotFoundPage.getByRole('button', { name: /Go Back|পেছনে যান/i }).click();
+        await directNotFoundPage.waitForURL(`${baseUrl}/`);
+        await directNotFoundPage.getByTestId('home2-reference').waitFor({ state: 'visible' });
+      } finally {
+        await directCtx.close();
+      }
     }
 
     // PR #1171: Signed-out inner page navbar & footer brand links navigate to Homepage 2
