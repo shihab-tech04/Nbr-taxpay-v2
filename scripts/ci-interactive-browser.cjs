@@ -841,10 +841,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
 
-    // 7. Signed-in User1 History (isolated from walk-in records), inclusive date bounds, sort, Receipt modal, Pay Again
+    // 7. Signed-in User1 History (isolated from walk-in records), Batch 06 unified 8-col table, collapsible filters, inclusive date bounds, sort, Receipt modal actions (Save Payee, Pay Again, Correction)
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const initialRows = await page.locator('tbody tr').count();
     assert.equal(initialRows, 2);
+    const historyHeadText = await page.locator('thead').innerText();
+    for (const col of ['Reference', 'Facilitated by', 'Assessment Year', 'Tax Type', 'Your Allocation', 'Date & Time', 'Status', 'Actions']) {
+      assert.ok(historyHeadText.includes(col), `Expected unified table header "${col}" in: ${historyHeadText}`);
+    }
+    const historyBodyText = await page.locator('tbody').innerText();
+    assert.match(historyBodyText, /882\*{9}|992\*{9}/);
+    assert.equal(historyBodyText.includes('992384102938'), false);
+    assert.equal(await page.locator('tbody tr').first().locator('button').count(), 1);
+    assert.equal(await page.locator('tbody tr').nth(1).locator('button').count(), 1);
+
+    const toggleFiltersBtn = page.getByTestId('toggle-filters-btn');
+    assert.equal(await toggleFiltersBtn.getAttribute('aria-expanded'), 'false');
+    await toggleFiltersBtn.click();
+    assert.equal(await toggleFiltersBtn.getAttribute('aria-expanded'), 'true');
+    await page.getByTestId('history-filters-panel').waitFor({ state: 'visible' });
 
     const historyGroups = page.locator('main [role="group"]');
     await historyGroups.nth(0).locator('[role="spinbutton"]').first().click();
@@ -872,7 +887,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     await calendar.waitFor({ state: 'hidden', timeout: 2000 });
 
-    const amountHeaderBtn = page.locator('thead th', { hasText: /Amount \(BDT\)/i }).locator('[role="button"]');
+    const amountHeaderBtn = page.locator('thead th', { hasText: /Your Allocation/i }).locator('[role="button"]');
     await amountHeaderBtn.click(); // asc: 12,500 first
     assert.match(await page.locator('tbody tr').first().innerText(), /SOHO-2026-88342/);
     await amountHeaderBtn.click(); // desc: 25,000 first
@@ -907,27 +922,53 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
-    assert.match(await page.locator('tbody').innerText(), /SOHO-2026-66201/);
-    assert.match(await page.locator('tbody').innerText(), /8,500/);
+    const receivedRow = page.locator('tbody tr').first();
+    assert.equal(await receivedRow.locator('button').count(), 1);
+    const receivedBodyText = await page.locator('tbody').innerText();
+    assert.match(receivedBodyText, /SOHO-2026-66201/);
+    assert.match(receivedBodyText, /8,500/);
+    assert.match(receivedBodyText, /445\*{9}/);
+    assert.equal(receivedBodyText.includes('445566778899'), false);
+    assert.equal(/\bUnread\b|\bRead\b/.test(receivedBodyText), false);
+    assert.equal(await page.getByText(/Read Status/i).count(), 0);
     assert.equal(await page.getByText('SOHO-2026-66202').count(), 0);
     assert.equal(await page.getByText('Farhana Rahman').count(), 0);
-    await page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i }).click();
+    await receivedRow.getByRole('button', { name: /^Details$/i }).click();
     await page.getByTestId('receipt-recipient-scope-banner').waitFor({ state: 'visible' });
     await page.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.equal(await page.getByText('Farhana Rahman').count(), 0);
+    const toggleReadBtn = page.getByTestId('receipt-toggle-read-btn');
+    await toggleReadBtn.waitFor({ state: 'visible' });
+    assert.match(await toggleReadBtn.innerText(), /Mark as Unread/i);
+    await toggleReadBtn.click();
+    assert.match(await toggleReadBtn.innerText(), /Mark as Read/i);
     await page.keyboard.press('Escape');
     await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await receivedRow.getAttribute('data-unread'), 'true');
+    // Re-opening Details automatically marks the record read again (Gmail-style behavior)
+    await receivedRow.getByRole('button', { name: /^Details$/i }).click();
+    await page.getByTestId('receipt-toggle-read-btn').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('receipt-toggle-read-btn').innerText(), /Mark as Unread/i);
+    await page.keyboard.press('Escape');
+    await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await receivedRow.getAttribute('data-unread'), 'false');
     await page.getByTestId('history-tab-mine').click();
 
-    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-88342' }).getByRole('button', { name: /Save Payee/i }).click();
+    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-88342' }).getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('receipt-save-payee-btn').click();
     const savePayeeDialog = page.locator('#save-payee-from-history-dialog');
     await savePayeeDialog.waitFor({ state: 'visible' });
     assert.match(await savePayeeDialog.innerText(), /already saved in your Beneficiaries list/i);
     await savePayeeDialog.getByRole('button', { name: /Cancel/i }).click();
     await savePayeeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
 
-    // F-072 & F-073: Pay Again clones editable lines, preserves original amount (25000), requires explicit non-current AY reconfirmation, submits new payment, preserves original SOHO-2026-98124
-    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /Pay Again/i }).click();
+    // F-072 & F-073: Pay Again (inside Details modal) clones editable lines, preserves original amount (25000), requires explicit non-current AY reconfirmation, submits new payment, preserves original SOHO-2026-98124
+    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('receipt-pay-again-btn').click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '25000');
@@ -1042,7 +1083,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const batchRow = page.locator('tbody tr').filter({ hasText: '10,000' }).first();
     await batchRow.waitFor({ state: 'visible' });
-    await batchRow.getByRole('button', { name: /Save Payee/i }).click();
+    assert.match(await batchRow.innerText(), /\+1 more/);
+    assert.equal(await batchRow.locator('button').count(), 1);
+    await batchRow.getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('receipt-save-payee-btn').click();
     const historySaveDialog = page.locator('#save-payee-from-history-dialog');
     await historySaveDialog.waitFor({ state: 'visible' });
     await historySaveDialog.getByLabel(/Name \(Optional\)/i).fill('');
@@ -1052,6 +1097,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await historySaveDialog.getByLabel(/Custom Relationship Tag/i).fill('Tax Advisor');
     await historySaveDialog.getByRole('button', { name: /Save Beneficiary/i }).click();
     await historySaveDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
 
     // 8. Signed-in Beneficiaries (F-055-F-063, F-134, F-067-F-070), List CRUD, Reload Persistence, Corrections, & Drafts Resume
     await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
@@ -1411,12 +1458,20 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const pendingTravelRow = page.locator('tbody tr').filter({ hasText: /Mongla River Jetty/i }).first();
     assert.match(await pendingTravelRow.innerText(), /Pending/i);
-    assert.equal(await pendingTravelRow.getByRole('button', { name: /Pay Again/i }).count(), 0);
+    assert.equal(await pendingTravelRow.locator('button').count(), 1);
+    await pendingTravelRow.getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    assert.equal(await receiptDialog.getByTestId('receipt-pay-again-btn').count(), 0);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+
     const completedTravelRow = page.locator('tbody tr').filter({ hasText: /Benapole/i }).first();
     assert.match(await completedTravelRow.innerText(), /Completed/i);
     const originalBenapoleRef = (await completedTravelRow.innerText()).match(/SOHO-2026-\d+/)?.[0];
     assert.ok(originalBenapoleRef);
-    await completedTravelRow.getByRole('button', { name: /Pay Again/i }).click();
+    await completedTravelRow.getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('receipt-pay-again-btn').click();
     await page.waitForURL('**/travel-tax');
     await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
@@ -1515,6 +1570,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // F-065, F-074 & F-094: Live UI History filtering across Search, Date, Tax Head, AY, Beneficiary, Relationship/Tag, Status + CSV export + Unsolicited Report & Notification
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     await page.getByTestId('history-filters-bar').waitFor({ state: 'visible' });
+    await page.getByTestId('toggle-filters-btn').click();
+    await page.getByTestId('history-filters-panel').waitFor({ state: 'visible' });
     assert.ok(await page.locator('tbody tr').filter({ hasText: originalBenapoleRef }).count() >= 1);
     assert.ok(await page.locator('tbody tr').filter({ hasText: payAgainRef }).count() >= 1);
 
@@ -1713,8 +1770,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /View Details/i }).click();
     await page.waitForURL('**/corrections?ticketId=cor-1');
 
-    // F-087: Dashboard Follow-ups (correction, unsolicited report, verified event, draft) & Continue routing
+    // F-087 + Batch 06: Dashboard Follow-ups & unified My Payments / Received Payments tabs
     await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    const dashUnified = page.getByTestId('dashboard-unified-payments');
+    await dashUnified.waitFor({ state: 'visible' });
+    assert.equal(await dashUnified.locator('tbody tr').first().locator('button').count(), 1);
+    await page.getByTestId('dashboard-tab-received').click();
+    assert.match(await dashUnified.locator('tbody').innerText(), /SOHO-2026-66201/);
+    assert.match(await dashUnified.locator('tbody').innerText(), /445\*{9}/);
+    await page.getByTestId('dashboard-tab-mine').click();
     const followUps = page.getByTestId('dashboard-follow-ups');
     await followUps.waitFor({ state: 'visible' });
     assert.match(await followUps.innerText(), /CORR-2026-881920/);

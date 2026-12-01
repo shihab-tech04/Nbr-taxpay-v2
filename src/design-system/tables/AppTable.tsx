@@ -31,6 +31,8 @@ export interface AppTableProps<T> {
   onRetry?: () => void;
   retryLabel?: string;
   className?: string;
+  getRowClassName?: (row: T, index: number) => string;
+  getRowProps?: (row: T, index: number) => Record<string, string | boolean | undefined>;
 }
 
 export function AppTable<T>({
@@ -50,6 +52,8 @@ export function AppTable<T>({
   onRetry,
   retryLabel,
   className = '',
+  getRowClassName,
+  getRowProps,
 }: AppTableProps<T>) {
   const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -127,7 +131,8 @@ export function AppTable<T>({
               data.map((row, idx) => (
                 <TableRow
                   key={keyExtractor(row, idx)}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  {...(getRowProps?.(row, idx) ?? {})}
+                  className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${getRowClassName?.(row, idx) ?? ''}`}
                 >
                   {columns.map((col) => {
                     const align = col.align ?? 'left';

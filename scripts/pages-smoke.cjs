@@ -86,9 +86,9 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     await page.goto(base + '#/history', { waitUntil: 'networkidle' });
     await page.locator('main h1').first().waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId('date-range-clear').isDisabled(), true);
-    assert.equal(await page.getByTestId('date-range-from').isDisabled(), true);
-    assert.equal(await page.getByTestId('date-range-to').isDisabled(), true);
+    assert.equal(await page.getByTestId('toggle-filters-btn').isDisabled(), true);
+    assert.equal(await page.getByTestId('history-export-btn').isDisabled(), true);
+    assert.equal(await page.locator('main input').first().isDisabled(), true);
     await assertNoMobileNavbarOverflow(page, 'history-en');
 
     // Switch header locale EN -> BN on mobile and verify no Navbar clipping/overflow

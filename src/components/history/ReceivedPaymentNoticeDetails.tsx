@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
 
 interface ReceivedPaymentNoticeDetailsProps {
   entry: ReceivedPaymentEntry;
@@ -33,18 +34,19 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
   const taxType = isBn ? entry.headSummaryBn : entry.headSummaryEn;
   const assessmentYear = entry.assessmentYears.join(', ') || '—';
   const amountText = `৳ ${entry.allocatedAmount.toLocaleString()}`;
-  const facilitatedBy = entry.payerName ? `${entry.payerName} (${entry.payerTin})` : entry.payerTin;
+  const maskedTin = maskTinForDisplay(entry.payerTin);
+  const facilitatedBy = entry.payerName ? `${entry.payerName} (${maskedTin})` : maskedTin;
   const statusText = getNoticePaymentStatus(entry, isBn);
 
   if (variant === 'report') {
     return (
       <div className="space-y-2" data-testid="received-payment-notice-details">
-        <dl className="divide-y divide-slate-200 dark:divide-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+        <dl className="divide-y divide-slate-200 dark:divide-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
           <div className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-2">
             <dt className="text-slate-500">{isBn ? 'পেমেন্ট রেফারেন্স নম্বর' : 'Payment reference number'}</dt>
             <dd className="font-mono font-semibold text-slate-900 dark:text-white break-all">
               {entry.originalTransactionRef}
-              {entry.challanNumber ? <span className="block text-[11px] font-normal text-slate-500">{entry.challanNumber}</span> : null}
+              {entry.challanNumber ? <span className="block text-sm font-normal text-slate-500">{entry.challanNumber}</span> : null}
             </dd>
           </div>
           <div className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-2">
@@ -68,7 +70,7 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
             <dd className="font-medium text-slate-800 dark:text-slate-200">{facilitatedBy}</dd>
           </div>
         </dl>
-        <p className="text-xs text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           <strong>{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}:</strong> {statusText}
         </p>
       </div>
@@ -78,7 +80,7 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
   return (
     <dl
       data-testid="received-payment-notice-details"
-      className="grid grid-cols-1 gap-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-xs sm:grid-cols-2"
+      className="grid grid-cols-1 gap-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-sm sm:grid-cols-2"
     >
       <div><dt className="text-slate-500">{isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}</dt><dd className="font-medium text-slate-900 dark:text-white">{facilitatedBy}</dd></div>
       <div><dt className="text-slate-500">{isBn ? 'করের ধরন' : 'Tax type'}</dt><dd className="text-slate-800 dark:text-slate-200">{taxType}</dd></div>

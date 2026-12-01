@@ -1,11 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { PaymentTransaction, PaymentLineItem } from '../types/tax';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Clock, Download, FileEdit, Printer, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
-import { AppButton } from '../design-system/buttons';
+import { CheckCircle, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { isValidYmd } from '../design-system/dates/dateUtils';
 import { AppToast } from '../design-system/feedback';
-import { AppTable, useTableState, type AppColumn } from '../design-system/tables';
+import { AppTable, useTableState } from '../design-system/tables';
 import { AppDialog } from '../design-system/modals';
 import { extractEligibleTxPayees } from '../shared/beneficiaryUtils';
 import { exportCertificateElementToPdf, exportHtmlElementToPdf, printCertificateElement } from '../shared/certificatePdfExport';
@@ -13,8 +12,9 @@ import { buildPaymentCertificateRecord, isTransactionReconciled } from '../share
 import { isTransactionCorrectionEligible } from '../shared/correctionLogic';
 import { useOptionalDomainState } from '../shared/DomainStateContext';
 import { findActiveReportForRef } from '../shared/unsolicitedReportsLogic';
-import type { ReceivedPaymentEntry } from '../shared/receivedPaymentsLogic';
 import { ReceiptExportPaper } from './ReceiptExportPaper';
+import { ReceiptModalActions } from './ReceiptModalActions';
+import { buildReceiptLineColumns, buildRecipientReportEntry } from './receiptModalUtils';
 import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromTxModal';
 import { CertificatePaper } from './certificates/CertificatePaper';
 import { CorrectionRequestModal } from './corrections/CorrectionRequestModal';
@@ -32,10 +32,14 @@ interface ReceiptModalProps {
   focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } | null;
   recipientViewMode?: boolean;
   onReportUnsolicited?: () => void;
+  onPayAgain?: (tx: PaymentTransaction) => void;
+  isRecordRead?: boolean;
+  onToggleRead?: () => void;
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
-  open, onClose, transaction, isAuthenticated = false, disablePortal = false, focusedRecipient = null, recipientViewMode = false, onReportUnsolicited,
+  open, onClose, transaction, isAuthenticated = false, disablePortal = false, focusedRecipient = null,
+  recipientViewMode = false, onReportUnsolicited, onPayAgain, isRecordRead, onToggleRead,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -47,24 +51,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [exportError, setExportError] = useState<string | null>(null);
   const paperRef = useRef<HTMLElement>(null);
 
-  const columns: AppColumn<PaymentLineItem>[] = [
-    {
-      key: 'headNameEn', header: isBn ? 'কর খাতের কোড ও নাম' : 'Tax Head Code & Name', sortable: true, accessor: (item) => (isBn ? item.headNameBn : item.headNameEn),
-      cell: (item) => {
-        const isFocused = Boolean(focusedRecipient && item.taxpayerTin?.trim() === focusedRecipient.tin.trim());
-        return (
-          <div className={isFocused ? 'border-l-2 border-teal-600 pl-2' : undefined}>
-            <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
-            <div className="text-sm text-slate-500 font-mono">{isBn ? 'কোড' : 'Code'}: {item.headCode}{item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}</div>
-            {item.remarks && <div className="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words mt-0.5">{item.remarks}</div>}
-          </div>
-        );
-      },
-    },
-    { key: 'assessmentYear', header: t('assessmentYear'), sortable: true, accessor: (item) => item.assessmentYear, cell: (item) => <span className="font-mono">{item.assessmentYear}</span> },
-    { key: 'amount', header: t('amountBdt'), align: 'right', sortable: true, accessor: (item) => item.amount, cell: (item) => <span className="font-semibold font-mono">৳ {formatTakaAmount(item.amount)}</span> },
-  ];
-
+  const columns = buildReceiptLineColumns({ isBn, t, focusedRecipient });
   const { sortState, handleSort, sortedData } = useTableState(transaction?.items ?? [], { columns, initialSort: { columnKey: 'headNameEn', direction: 'asc' } });
   if (!transaction) return null;
 
@@ -78,12 +65,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     ? extractEligibleTxPayees(transaction, transaction.taxpayerTin, domainState.beneficiaries)
     : [];
   const activeUnsolicitedReport = recipientViewMode && domainState ? findActiveReportForRef(domainState.unsolicitedReports, scope, transaction.transactionRef) : undefined;
-  const recipientReportEntry: ReceivedPaymentEntry | null = recipientViewMode && isAuthenticated ? {
-    id: `rec-${transaction.id}`, originalTransactionRef: transaction.transactionRef, challanNumber: transaction.challanNumber, createdAt: transaction.createdAt,
-    payerTin: transaction.taxpayerTin, payerName: transaction.taxpayerName, recipientTin: focusedRecipient?.tin ?? (scope.startsWith('acct_') ? scope.slice(5) : ''),
-    paymentChannel: transaction.paymentChannel, allocatedAmount: focusedRecipient?.allocatedAmount ?? transaction.totalAmount,
-    headSummaryEn: transaction.items[0]?.headNameEn ?? '', headSummaryBn: transaction.items[0]?.headNameBn ?? '', assessmentYears: Array.from(new Set(transaction.items.map((i) => i.assessmentYear))), redactedTransaction: transaction,
-  } : null;
+  const matchedRecipientNotif = recipientViewMode && domainState
+    ? domainState.notifications.find((n) => n.kind === 'recipient' && n.targetRef === transaction.transactionRef)
+    : undefined;
+  const resolvedIsRead = isRecordRead !== undefined ? isRecordRead : Boolean(matchedRecipientNotif?.readAt);
+  const resolvedToggleRead = onToggleRead ?? (matchedRecipientNotif && domainState ? () => domainState.toggleNotificationRead(matchedRecipientNotif.id) : undefined);
+  const recipientReportEntry = recipientViewMode && isAuthenticated ? buildRecipientReportEntry({ transaction, scope, focusedRecipient }) : null;
 
   const handleDownloadPdf = async () => {
     if (!canExportReceiptPdf) { setExportError(isBn ? 'অসমন্বিত বা অপেক্ষমাণ লেনদেনের পিডিএফ তৈরি সম্ভব নয়।' : 'Receipt PDF unavailable for unreconciled or pending records.'); return; }
@@ -118,20 +105,26 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
         }
         actions={
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={onClose}>{t('back')}</AppButton>
-            <div className="flex flex-wrap gap-2">
-              {payeeCandidates.length > 0 && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setSavePayeeOpen(true)} startIcon={<UserPlus size={16} />}>{isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}</AppButton>}
-              {correctionEligible && <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted onClick={() => setCorrOpen(true)} startIcon={<FileEdit size={16} />}>{t('applyForCorrection')}</AppButton>}
-              {recipientViewMode && isAuthenticated && (domainState || onReportUnsolicited) && (
-                <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid="receipt-report-unsolicited-btn" onClick={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }} startIcon={<ShieldAlert size={16} />}>
-                  {activeUnsolicitedReport ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`) : (isBn ? 'অযাচিত প্রতিবেদন' : 'Report Unsolicited')}
-                </AppButton>
-              )}
-              <AppButton actionType="secondary" size="small" onClick={() => void handlePrint()} startIcon={<Printer size={16} />}>{cert ? (isBn ? 'প্রিন্ট' : 'Print') : t('printChallan')}</AppButton>
-              <AppButton actionType="primary" size="small" disabled={!canExportReceiptPdf} onClick={() => void handleDownloadPdf()} startIcon={<Download size={16} />}>{cert ? (isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF') : t('downloadChallan')}</AppButton>
-            </div>
-          </div>
+          <ReceiptModalActions
+            transaction={transaction}
+            hasCertificate={Boolean(cert)}
+            canExportReceiptPdf={canExportReceiptPdf}
+            isAuthenticated={isAuthenticated}
+            recipientViewMode={recipientViewMode}
+            hasPayeeCandidates={payeeCandidates.length > 0}
+            correctionEligible={correctionEligible}
+            canReportPayment={Boolean(domainState || onReportUnsolicited)}
+            activeUnsolicitedReport={activeUnsolicitedReport}
+            isRecordRead={resolvedIsRead}
+            onToggleRead={resolvedToggleRead}
+            onPayAgain={onPayAgain}
+            onOpenSavePayee={() => setSavePayeeOpen(true)}
+            onOpenCorrection={() => setCorrOpen(true)}
+            onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
+            onPrint={() => void handlePrint()}
+            onDownloadPdf={() => void handleDownloadPdf()}
+            onClose={onClose}
+          />
         }
       >
         <div className="space-y-6">

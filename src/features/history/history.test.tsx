@@ -17,7 +17,7 @@ import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { SaveBeneficiaryFromTxModal } from '../../components/beneficiaries/SaveBeneficiaryFromTxModal';
 import { HistoryView } from './HistoryView';
-import { matchesHistorySearch } from './historyLogic';
+import { matchesHistorySearch } from './historyExport';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 
 function renderHistory(node: React.ReactElement): string {
@@ -143,10 +143,16 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
       onViewReceipt={() => {}}
     />
   );
-  assert.match(authReceivedHtml, /Facilitator Name/);
+  assert.match(authReceivedHtml, /Facilitated by/);
+  assert.match(authReceivedHtml, /Your Allocation/);
+  assert.match(authReceivedHtml, /Date &amp; Time/);
+  assert.match(authReceivedHtml, /445\*{9}/);
+  assert.doesNotMatch(authReceivedHtml, /445566778899/);
   assert.doesNotMatch(authReceivedHtml, /Paid By \(Payer\)/);
-  assert.match(authReceivedHtml, /data-testid="recipient-register-status-actions"/);
-  assert.match(authReceivedHtml, /data-testid="recipient-register-payment-status"/);
+  assert.match(authReceivedHtml, /data-unread="true"/);
+  assert.doesNotMatch(authReceivedHtml, />Unread<|>Read</);
+  assert.match(authReceivedHtml, />Details</);
+  assert.doesNotMatch(authReceivedHtml, />Report Payment</);
   const redactedReceiptHtml = renderHistory(
     <ReceiptModal
       open
@@ -387,7 +393,46 @@ test('F-065: History filters support tax head, AY, beneficiary, relationship/tag
     </AppProvider>
   );
   assert.match(barHtml, /history-filters-bar/);
-  assert.match(barHtml, /history-filter-tag/);
+  assert.match(barHtml, /data-testid="toggle-filters-btn"/);
+  assert.match(barHtml, /aria-expanded="false"/);
+
+  const { PaymentFiltersBar } = await import('../../components/payments/PaymentFiltersBar');
+  const expandedMineBar = renderHistory(
+    <PaymentFiltersBar
+      filters={INITIAL_HISTORY_FILTERS}
+      taxHeadOptions={opts.taxHeads}
+      ayOptions={opts.assessmentYears}
+      beneficiaryOptions={opts.beneficiaries}
+      relationshipTagOptions={opts.relationshipTags}
+      filteredCount={dataset.length}
+      isReceivedTab={false}
+      defaultExpanded
+      onChange={() => {}}
+      onReset={() => {}}
+      onExportCsv={() => {}}
+    />
+  );
+  assert.match(expandedMineBar, /history-filter-tag/);
+  assert.match(expandedMineBar, /history-filter-status/);
+
+  const expandedReceivedBar = renderHistory(
+    <PaymentFiltersBar
+      filters={INITIAL_HISTORY_FILTERS}
+      taxHeadOptions={opts.taxHeads}
+      ayOptions={opts.assessmentYears}
+      beneficiaryOptions={opts.beneficiaries}
+      relationshipTagOptions={opts.relationshipTags}
+      filteredCount={recEntries.length}
+      isReceivedTab
+      defaultExpanded
+      onChange={() => {}}
+      onReset={() => {}}
+      onExportCsv={() => {}}
+    />
+  );
+  assert.match(expandedReceivedBar, /history-filter-tag/);
+  assert.doesNotMatch(expandedReceivedBar, /history-filter-status/);
+  assert.doesNotMatch(expandedReceivedBar, /Read Status/i);
 });
 
 test('F-094: Unsolicited payment reporting validates, prevents active duplicates, emits notification, and renders UI follow-up', async () => {
@@ -466,7 +511,7 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
     <ReceivedPaymentsSection
       isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" searchQuery="" dateRange={{ from: '', to: '' }}
       filteredEntries={recEntries} unsolicitedReports={[createdRes.created]}
-      onViewReceipt={() => {}} onReportUnsolicited={() => {}}
+      onViewReceipt={() => {}}
     />
   );
   assert.match(followUpHtml, /unsolicited-reports-followup/);
@@ -1009,4 +1054,142 @@ test('Cycle 03: resolveHistoryLedgerLifecycle connects real corrupt-storage & re
   });
   assert.equal(corruptErr.loadState, 'error');
   assert.match(corruptErr.errorMessage ?? '', /Retry/);
+});
+
+test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes ownership/TDS/external/corrections, supports Gmail unread + modal actions, and preserves distinct Financial Ledger', async () => {
+  const { maskTinForDisplay } = await import('../../shared/tinDisplay');
+  const { buildMyPaymentRows, buildReceivedPaymentRows, formatCorrectionStatusBadge, formatMultiTaxpayerSummary } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const { RecentPaymentsTable } = await import('../dashboard/components/RecentPaymentsTable');
+  const { INITIAL_CORRECTIONS } = await import('../../shared/mockData');
+
+  // TIN masking (presentation-only)
+  assert.equal(maskTinForDisplay('882349102384'), '882*********');
+  assert.equal(maskTinForDisplay('12345'), '123**');
+  assert.equal(maskTinForDisplay(''), '');
+
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const combinedBatchTx = user3Seed.transactions[0]; // 3 recipients: Rafiqul, Tasnim, Farhana
+  const tdsTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-tds-1',
+    transactionRef: 'SOHO-TDS-9001',
+    category: 'source_tax' as const,
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], headCode: '1141103', headNameEn: 'Tax Deducted at Source (TDS)', headNameBn: 'উৎসে কর কর্তন', category: 'source_tax' as const }],
+  };
+  const claimedWalkInTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ext-1',
+    transactionRef: 'SOHO-EXT-9002',
+    originMode: 'walk_in' as const,
+    claimedAt: '2026-08-10T10:00:00Z',
+    claimedByTin: '882349102384',
+  };
+
+  const myRows = buildMyPaymentRows([INITIAL_TRANSACTIONS[0], INITIAL_TRANSACTIONS[1], combinedBatchTx, tdsTx, claimedWalkInTx], {
+    userTin: '882349102384',
+    corrections: INITIAL_CORRECTIONS,
+    isBn: false,
+  });
+
+  // Own payment + linked correction badge
+  assert.equal(myRows[0].ownershipKind, 'own');
+  assert.equal(myRows[0].allocationAmount, 25000);
+  assert.equal(myRows[0].correctionStatus, 'Under Review');
+  assert.equal(formatCorrectionStatusBadge(myRows[0].correctionStatus!, false), 'Correction: Under Review');
+  assert.equal(myRows[0].facilitatorTinMasked, '882*********');
+
+  // Facilitated payment (Gift Tax on behalf of Fatema Begum)
+  assert.equal(myRows[1].ownershipKind, 'facilitated');
+  const giftSummary = formatMultiTaxpayerSummary(myRows[1].taxpayers, false);
+  assert.match(giftSummary.primaryText, /Fatema Begum/);
+  assert.match(giftSummary.primaryText, /992\*{9}/);
+  assert.doesNotMatch(giftSummary.primaryText, /992384102938/);
+
+  // Combined allocation multi-taxpayer summary with +N more
+  assert.equal(myRows[2].ownershipKind, 'combined');
+  const combinedSummary = formatMultiTaxpayerSummary(myRows[2].taxpayers, false);
+  assert.equal(combinedSummary.moreLabel, '+2 more');
+  assert.doesNotMatch(combinedSummary.primaryText, /882349102384|112233445566|556677889900/);
+
+  // Automated deduction (TDS) and external/claimed source
+  assert.equal(myRows[3].ownershipKind, 'automated_deduction');
+  assert.match(myRows[3].ownershipLabel, /Automated deduction/i);
+  assert.equal(myRows[4].ownershipKind, 'external_source');
+  assert.match(myRows[4].ownershipLabel, /External \/ Claimed/i);
+
+  // Received payment rows link Gmail-style unread state to canonical recipient notification
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const unreadNotifId = 'notif-recv-SOHO-2026-66201-882349102384';
+  const unreadRows = buildReceivedPaymentRows(recEntries, {
+    scope: 'acct_882349102384',
+    notifications: [{ id: unreadNotifId, ownerScope: 'acct_882349102384', kind: 'recipient', titleEn: 'Received', titleBn: 'প্রাপ্ত', bodyEn: '', bodyBn: '', createdAt: '2026-07-18T10:00:00Z', targetRoute: '/history?tab=received', targetRef: 'SOHO-2026-66201' }],
+    reports: [],
+    corrections: [],
+    isBn: false,
+  });
+  assert.equal(unreadRows[0].isUnread, true);
+  assert.equal(unreadRows[0].notificationId, unreadNotifId);
+  assert.equal(unreadRows[0].facilitatorTinMasked, '445*********');
+
+  const readRows = buildReceivedPaymentRows(recEntries, {
+    scope: 'acct_882349102384',
+    notifications: [{ id: unreadNotifId, ownerScope: 'acct_882349102384', kind: 'recipient', titleEn: 'Received', titleBn: 'প্রাপ্ত', bodyEn: '', bodyBn: '', createdAt: '2026-07-18T10:00:00Z', readAt: '2026-07-19T00:00:00Z', targetRoute: '/history?tab=received', targetRef: 'SOHO-2026-66201' }],
+    reports: [],
+    corrections: [],
+    isBn: false,
+  });
+  assert.equal(readRows[0].isUnread, false);
+
+  // ReceiptModal hosts Mark as Unread / Mark as Read + Report Payment in recipient mode, and Pay Again in owner mode
+  const modalReadToggleHtml = renderHistory(
+    <ReceiptModal
+      open
+      disablePortal
+      recipientViewMode
+      isAuthenticated
+      isRecordRead
+      onToggleRead={() => {}}
+      onReportUnsolicited={() => {}}
+      onClose={() => {}}
+      transaction={recEntries[0].redactedTransaction}
+    />
+  );
+  assert.match(modalReadToggleHtml, /receipt-toggle-read-btn/);
+  assert.match(modalReadToggleHtml, /Mark as Unread/);
+  assert.match(modalReadToggleHtml, /receipt-report-unsolicited-btn/);
+
+  const modalOwnerHtml = renderHistory(
+    <ReceiptModal
+      open
+      disablePortal
+      isAuthenticated
+      onPayAgain={() => {}}
+      onClose={() => {}}
+      transaction={INITIAL_TRANSACTIONS[0]}
+    />
+  );
+  assert.match(modalOwnerHtml, /receipt-pay-again-btn/);
+
+  // Dashboard RecentPaymentsTable renders separate My Payments & Received Payments tabs with unified 8 columns and Details-only row action
+  const dashTableHtml = renderHistory(
+    <RecentPaymentsTable
+      transactions={INITIAL_TRANSACTIONS}
+      receivedEntries={recEntries}
+      corrections={INITIAL_CORRECTIONS}
+      beneficiaries={INITIAL_BENEFICIARIES}
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      isAuthenticated
+      onSelectTx={() => {}}
+    />
+  );
+  assert.match(dashTableHtml, /dashboard-tab-mine/);
+  assert.match(dashTableHtml, /dashboard-tab-received/);
+  assert.match(dashTableHtml, /toggle-filters-btn/);
+  for (const colHeader of ['Reference', 'Facilitated by', 'Assessment Year', 'Tax Type', 'Your Allocation', 'Date &amp; Time', 'Status', 'Actions']) {
+    assert.match(dashTableHtml, new RegExp(colHeader));
+  }
+  assert.match(dashTableHtml, /992\*{9}/);
+  assert.doesNotMatch(dashTableHtml, /992384102938/);
+  assert.doesNotMatch(dashTableHtml, />Pay Again<|>Save Payee<|>Apply for Correction</);
 });

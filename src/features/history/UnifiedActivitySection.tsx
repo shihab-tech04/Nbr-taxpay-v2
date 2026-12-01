@@ -5,6 +5,8 @@ import { ArrowRight, Eye } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSelectField } from '../../design-system/forms';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
+import { formatPaymentDateTime } from '../../components/payments/unifiedPaymentTableLogic';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
 import type { PaymentTransaction, UnifiedActivityItem, UnifiedActivityKind } from '../../types/tax';
 
 interface UnifiedActivitySectionProps {
@@ -36,11 +38,9 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
   const renderActions = (item: UnifiedActivityItem) => (
     <div className="inline-flex flex-wrap justify-end gap-1.5">
       {item.sourceTransaction ? (
-        <>
-          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(item.sourceTransaction!, item.recipientMode)}>
-            {isBn ? 'বিস্তারিত' : 'Details'}
-          </AppButton>
-        </>
+        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onViewReceipt(item.sourceTransaction!, item.recipientMode)}>
+          {isBn ? 'বিস্তারিত' : 'Details'}
+        </AppButton>
       ) : (
         item.targetRoute && (
           <AppButton actionType="primary" size="small" endIcon={<ArrowRight size={13} />} onClick={() => navigate(item.targetRoute!)}>
@@ -51,30 +51,37 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     </div>
   );
 
+  const maskCellTin = (raw: string) => raw.split(',').map((part) => maskTinForDisplay(part)).filter(Boolean).join(', ');
+
   const columns: AppColumn<UnifiedActivityItem>[] = [
     {
       key: 'kind', header: isBn ? 'কার্যক্রমের ধরন' : 'Role / Event', sortable: true, accessor: (i) => i.kind,
       cell: (i) => <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-semibold whitespace-nowrap">{getKindLabel(i.kind, isBn)}</span>,
     },
     {
-      key: 'originalRef', header: isBn ? 'মূল রেফারেন্স' : 'Original Reference', sortable: true, accessor: (i) => i.originalRef,
+      key: 'originalRef', header: isBn ? 'রেফারেন্স' : 'Reference', sortable: true, accessor: (i) => i.originalRef,
       cell: (i) => <div><div className="font-mono font-bold text-slate-900 dark:text-white">{i.originalRef}</div>{i.secondaryRef && <div className="text-sm font-mono text-slate-500">{i.secondaryRef}</div>}</div>,
     },
     {
-      key: 'payerName', header: isBn ? 'প্রদানকারী ও প্রাপক' : 'Payer → Recipient',
-      cell: (i) => <div className="text-sm"><div><strong>{i.payerName}</strong> <span className="font-mono text-slate-500">({i.payerTin})</span></div><div className="text-sm text-slate-600 dark:text-slate-300">→ {i.recipientName} <span className="font-mono">({i.recipientTin})</span></div></div>,
+      key: 'payerName', header: isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by',
+      cell: (i) => (
+        <div className="text-sm">
+          <div><strong>{i.payerName}</strong> <span className="font-mono text-slate-500">({maskCellTin(i.payerTin)})</span></div>
+          <div className="text-sm text-slate-600 dark:text-slate-300">→ {i.recipientName} <span className="font-mono">({maskCellTin(i.recipientTin)})</span></div>
+        </div>
+      ),
     },
     {
-      key: 'head', header: isBn ? 'বিবরণ ও বর্ষ' : 'Head / Summary',
+      key: 'head', header: isBn ? 'করের ধরন ও বর্ষ' : 'Tax Type & AY',
       cell: (i) => <div className="text-sm"><div>{isBn ? i.headSummaryBn : i.headSummaryEn}</div>{i.assessmentYear !== '—' && <div className="text-sm font-mono text-slate-500">AY {i.assessmentYear}</div>}</div>,
     },
     {
-      key: 'allocatedAmount', header: t('amountBdt'), align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
+      key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
       cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
     },
     {
-      key: 'createdAt', header: isBn ? 'তারিখ ও অবস্থা' : 'Date & Status', sortable: true, accessor: (i) => i.createdAt,
-      cell: (i) => <div className="text-sm"><div className="font-mono">{new Date(i.createdAt).toLocaleDateString()}</div><span className="text-sm font-medium text-teal-700 dark:text-teal-400">{i.status}</span></div>,
+      key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
+      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-teal-700 dark:text-teal-400">{i.status}</span></div></div>,
     },
     { key: 'actions', header: t('actions'), align: 'right', cell: renderActions },
   ];

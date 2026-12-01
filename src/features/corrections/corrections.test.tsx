@@ -23,7 +23,8 @@ import type { ScopedDomainData } from '../../shared/scopedDomainSeeds';
 import type { PaymentTransaction } from '../../types/tax';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import { DashboardCorrectionSummary } from '../dashboard/components/DashboardCorrectionSummary';
-import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary, matchesHistorySearch } from '../history/historyLogic';
+import { matchesHistorySearch } from '../../components/payments/paymentFilterLogic';
+import { buildMyPaymentRows } from '../../components/payments/unifiedPaymentTableLogic';
 import { CorrectionsView } from './CorrectionsView';
 
 function renderWithProviders(node: React.ReactElement): string {
@@ -184,9 +185,11 @@ test('Unverified inquiry regex boundary validation and history formatting helper
   }
 
   const giftTx = INITIAL_TRANSACTIONS[1];
-  assert.match(formatTxBeneficiarySummary(giftTx, false), /Fatema Begum/);
-  assert.match(formatTxHeadSummary(giftTx, false), /0130/);
-  assert.equal(formatTxAySummary(giftTx), '2025-2026');
+  const [giftRow] = buildMyPaymentRows([giftTx], { userTin: '882349102384', corrections: [], isBn: false });
+  assert.match(giftRow.taxpayers[0]?.name ?? '', /Fatema Begum/);
+  assert.equal(giftRow.taxpayers[0]?.tinMasked, '992*********');
+  assert.match(giftRow.headDetail, /0130/);
+  assert.equal(giftRow.assessmentYear, '2025-2026');
   assert.equal(matchesHistorySearch(giftTx, 'Fatema', false), true);
   assert.equal(matchesHistorySearch(giftTx, 'SOHO-2026-88342', false), true);
 });
