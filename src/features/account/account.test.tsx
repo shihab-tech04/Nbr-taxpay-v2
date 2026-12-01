@@ -97,23 +97,22 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
   assert.match(noticeHtml, /First-Login Account Notice/);
   assert.match(noticeHtml, /Acknowledge &amp; Next/);
 
-  const queuedHtml = renderToStaticMarkup(
+  const systemHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme('light')}>
         <FirstLoginNoticeDialog
           disablePortal
           notices={[
             {
-              id: 'notif-recv-1',
-              titleEn: 'Payment Received from Karim Chowdhury',
-              titleBn: 'পেমেন্ট প্রাপ্তি',
-              bodyEn: 'Allocated: ৳ 8,500 · Ref: SOHO-2026-66201',
-              bodyBn: 'বরাদ্দকৃত পরিমাণ: ৳ ৮,৫০০',
-              kind: 'recipient',
-              badgeEn: 'Received Payment Notice',
-              badgeBn: 'প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি',
-              issuedAt: '2026-07-18',
-              notificationId: 'notif-recv-1',
+              id: 'sys-1',
+              titleEn: 'Verified Jurisdiction Sync',
+              titleBn: 'যাচাইকৃত এখতিয়ার তথ্য',
+              bodyEn: 'Tax Zone-05 verified.',
+              bodyBn: 'কর অঞ্চল-০৫ যাচাইকৃত।',
+              kind: 'system',
+              badgeEn: 'Verified Account Event',
+              badgeBn: 'যাচাইকৃত অ্যাকাউন্ট তথ্য',
+              issuedAt: '2026-08-14',
             },
           ]}
           onAcknowledge={() => {}}
@@ -121,9 +120,41 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(queuedHtml, /Received Payment Notice/);
-  assert.match(queuedHtml, /Payment Received from Karim Chowdhury/);
-  assert.match(queuedHtml, />Acknowledge</);
+  assert.match(systemHtml, /Verified Account Event/);
+  assert.match(systemHtml, />Acknowledge</);
+
+  const recipientNotices = Array.from({ length: 5 }, (_, idx) => ({
+    id: `notif-recv-${idx + 1}`,
+    titleEn: `Payment Received from Karim Chowdhury #${idx + 1}`,
+    titleBn: 'পেমেন্ট প্রাপ্তি',
+    bodyEn: 'Allocated: ৳ 8,500 · Ref: SOHO-2026-66201',
+    bodyBn: 'বরাদ্দকৃত পরিমাণ: ৳ ৮,৫০০',
+    kind: 'recipient' as const,
+    badgeEn: 'Received Payment Notice',
+    badgeBn: 'প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি',
+    issuedAt: '2026-07-18',
+    notificationId: `notif-recv-${idx + 1}`,
+    isUnread: idx === 0,
+  }));
+  const queuedHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <FirstLoginNoticeDialog
+          disablePortal
+          notices={recipientNotices}
+          onAcknowledge={() => {}}
+          onReportPayment={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(queuedHtml, /received-notice-scroll-list/);
+  assert.match(queuedHtml, /Payment Received from Karim Chowdhury #1/);
+  assert.match(queuedHtml, /Payment Received from Karim Chowdhury #5/);
+  assert.match(queuedHtml, /received-notice-view-cert/);
+  assert.match(queuedHtml, /View Certificate/);
+  assert.match(queuedHtml, /Close notification/);
+  assert.doesNotMatch(queuedHtml, /received-notice-close/);
 });
 
 test('All 30 demo accounts have strictly unique TINs/IDs/contacts, distinct scopes, and fail-closed cross-account profile isolation', async () => {

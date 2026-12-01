@@ -123,7 +123,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
             onPrint={() => void handlePrint()}
             onDownloadPdf={() => void handleDownloadPdf()}
-            onClose={onClose}
           />
         }
       >

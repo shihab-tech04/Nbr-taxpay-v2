@@ -834,9 +834,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(recvPopupText, /64/);
     assert.match(recvPopupText, /2026-2027/);
     assert.equal(await noticeDialog.getByRole('button', { name: /Apply for Correction/i }).count(), 0);
+    assert.equal(await noticeDialog.getByTestId('received-notice-close').count(), 0);
+    await noticeDialog.getByTestId('received-notice-scroll-list').waitFor({ state: 'visible' });
+    assert.equal(await noticeDialog.getByTestId('received-notice-card').getAttribute('data-unread'), 'true');
     await noticeDialog.getByTestId('received-notice-report').waitFor({ state: 'visible' });
     assert.equal(/Tasnim|Farhana|18,500/.test(recvPopupText), false);
-    await noticeDialog.getByTestId('received-notice-close').click();
+    await noticeDialog.getByTestId('received-notice-view-cert').click();
+    await noticeDialog.getByTestId('received-notice-certificate-view').waitFor({ state: 'visible' });
+    await noticeDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.equal(await noticeDialog.getByRole('button', { name: /Apply for Correction/i }).count(), 0);
+    assert.match(await noticeDialog.getByTestId('received-notice-toggle-read').innerText(), /Mark as Unread/i);
+    await noticeDialog.getByTestId('received-notice-toggle-read').click();
+    assert.match(await noticeDialog.getByTestId('received-notice-toggle-read').innerText(), /Mark as Read/i);
+    await noticeDialog.getByTestId('received-notice-toggle-read').click();
+    assert.match(await noticeDialog.getByTestId('received-notice-toggle-read').innerText(), /Mark as Unread/i);
+    await noticeDialog.getByRole('button', { name: /Back to received payments/i }).click();
+    await noticeDialog.getByTestId('received-notice-scroll-list').waitFor({ state: 'visible' });
+    assert.equal(await noticeDialog.getByTestId('received-notice-card').getAttribute('data-unread'), 'false');
+    await noticeDialog.getByRole('button', { name: /Close notification/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
@@ -1151,10 +1166,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await timelineDialog.getByRole('button', { name: /Close dialog/i }).click();
     await page.getByTestId('beneficiary-profile-summary').waitFor({ state: 'hidden', timeout: 3000 });
 
-    // List CRUD + cancel stale input clear check
+    // List CRUD + 5-list cap check + cancel stale input clear check
     await page.getByTestId('beneficiary-filter-trigger').click();
     const listDialog = page.locator('#choose-beneficiary-list-dialog');
     await listDialog.waitFor({ state: 'visible' });
+    assert.match(await listDialog.innerText(), /Lists used: 5 \/ 5/);
+    assert.equal(await listDialog.getByRole('button', { name: /Create List/i }).isDisabled(), true);
+    await listDialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: /Other Contacts/i }).click();
+    await listDialog.getByRole('button', { name: /Delete List/i }).click();
+    await listDialog.getByRole('button', { name: /^Delete$/i }).click();
     await listDialog.getByRole('button', { name: /Create List/i }).click();
     await listDialog.getByLabel(/List Label/i).fill('Stale Cancel Draft');
     await listDialog.getByRole('button', { name: /Cancel/i }).click();
@@ -1167,6 +1188,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await listDialog.getByRole('button', { name: /^Save$/i }).click();
     await listDialog.getByRole('button', { name: /Delete List/i }).click();
     await listDialog.getByRole('button', { name: /^Delete$/i }).click();
+    await listDialog.getByRole('button', { name: /Create List/i }).click();
+    await listDialog.getByLabel(/List Label/i).fill('Other Contacts');
+    await listDialog.getByRole('button', { name: /^Save$/i }).click();
+    await listDialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: /All Lists/i }).click();
     await listDialog.getByRole('button', { name: /Done/i }).click();
     await listDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
@@ -1251,7 +1277,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('alltax-beneficiary-list-filter').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-beneficiary-checkbox-112938475601').and(page.getByRole('checkbox')).click();
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
-    await page.getByRole('option', { name: /Family/i }).click();
+    await page.getByRole('option', { name: /Parents & Siblings/i }).click();
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').count(), 1);
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').count(), 0);
     await page.getByTestId('facilitation-select-all-beneficiaries').and(page.getByRole('checkbox')).click();
@@ -1259,7 +1285,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-112938475601').and(page.getByRole('checkbox')).isChecked(), true);
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').and(page.getByRole('checkbox')).isChecked(), true);
     await page.getByTestId('alltax-beneficiary-list-filter').getByRole('combobox').click();
-    await page.getByRole('option', { name: /Family/i }).click();
+    await page.getByRole('option', { name: /Parents & Siblings/i }).click();
     await page.getByTestId('facilitation-select-all-beneficiaries').and(page.getByRole('checkbox')).click();
     assert.equal(await page.getByTestId('alltax-beneficiary-checkbox-992384102938').and(page.getByRole('checkbox')).isChecked(), false);
     await page.getByTestId('alltax-beneficiary-reset-filters').click();
@@ -1905,7 +1931,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(user2RecvText, /6,000/);
     assert.match(user2RecvText, /64/);
     assert.equal(/Rafiqul|Farhana|8,500/.test(user2RecvText), false);
-    await noticeDialog.getByTestId('received-notice-close').click();
+    await noticeDialog.getByTestId('received-notice-view-cert').waitFor({ state: 'visible' });
+    await noticeDialog.getByRole('button', { name: /Close notification/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
     // User2 isolation across Notifications and Unified Activity (no EXT-2026-11042 or User1 data)

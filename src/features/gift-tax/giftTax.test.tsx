@@ -303,6 +303,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     'en'
   );
   assert.match(stage2Html, /25,000\.10/);
+  assert.match(stage2Html, /Challan Remarks \(optional\)/);
   assert.doesNotMatch(stage2Html, /Save as Draft|Save Draft/);
 
   const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
@@ -311,6 +312,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     'en'
   );
   assert.match(stage3PaidHtml, /gift-actual-payer-section/);
+  assert.match(stage3PaidHtml, /Challan Remarks/);
   assert.match(stage3PaidHtml, /gift-payer-name-input/);
   assert.match(stage3PaidHtml, /gift-payer-mobile-input/);
   assert.match(stage3PaidHtml, /gift-payer-email-input/);

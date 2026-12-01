@@ -95,7 +95,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         />
         <div className="sm:col-span-2">
           <AppTextArea
-            id="gift-tax-remarks" label={isBn ? 'মন্তব্য (ঐচ্ছিক)' : 'Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
+            id="gift-tax-remarks" label={isBn ? 'চালানের মন্তব্য (ঐচ্ছিক)' : 'Challan Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
             onChange={(e) => onChangeRemarks(e.target.value)} placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
             error={Boolean(errors.remarks)} helperText={errors.remarks || `${getUnicodeCharCount(remarks)}/${GIFT_MAX_REMARKS_UNITS}`}
             slotProps={{ htmlInput: { 'data-testid': 'gift-remarks-input' } }}

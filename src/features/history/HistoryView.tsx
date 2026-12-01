@@ -113,7 +113,7 @@ export const HistoryView: React.FC = () => {
     setToastMsg(isBn ? `${count}টি রেকর্ডের সম্পূর্ণ ফিল্টার্ড CSV ডাউনলোড হয়েছে` : `Exported ${count} filtered record(s) to CSV`);
   };
 
-  const activeReceiptTx = receiptState?.tx || (linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
+  const activeReceiptTx = receiptState?.tx || (!reportParam && linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
   const activeRecipientMode = Boolean(receiptState?.recipientMode || (activeReceiptTx && effectiveTab === 'received'));
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
     ? notifications.find((n) => n.id === receiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))

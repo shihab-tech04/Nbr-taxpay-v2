@@ -25,7 +25,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   isAuthenticated,
   disablePortal = false,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
   const paperRef = useRef<HTMLElement>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -82,21 +82,16 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         }
         closeLabel={isBn ? 'সনদ বন্ধ করুন' : 'Close certificate'}
         actions={
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={onClose}>
-              {t('back')}
-            </AppButton>
-            {cert && (
-              <div className="flex items-center gap-2">
-                <AppButton actionType="secondary" size="small" startIcon={<Printer size={16} />} onClick={() => void handlePrint()}>
-                  {isBn ? 'প্রিন্ট' : 'Print'}
-                </AppButton>
-                <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
-                  {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
-                </AppButton>
-              </div>
-            )}
-          </div>
+          cert ? (
+            <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+              <AppButton actionType="secondary" size="small" startIcon={<Printer size={16} />} onClick={() => void handlePrint()}>
+                {isBn ? 'প্রিন্ট' : 'Print'}
+              </AppButton>
+              <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
+                {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
+              </AppButton>
+            </div>
+          ) : undefined
         }
       >
         {!cert ? (

@@ -64,7 +64,7 @@ export const USER1_NOTIFICATIONS: AppNotification[] = [
 ];
 
 export const SECONDARY_SEED: ScopedDomainData = {
-  beneficiaryLists: [{ id: 'list-sec-family', name: 'Family', createdAt: '2025-04-01' }],
+  beneficiaryLists: [{ id: 'list-sec-family', name: 'Parents & Siblings', createdAt: '2025-04-01' }],
   beneficiaries: [{
     id: 'b-sec-1', name: 'Karim Chowdhury', tin: '445566778899', relationship: 'Father',
     listId: 'list-sec-family', phone: '+8801911002233', createdAt: '2025-04-02',

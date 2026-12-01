@@ -114,7 +114,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden" data-testid="gift-preview-remarks-section">
         <div className="px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex items-center justify-between gap-2">
           <label htmlFor="gift-tax-final-remarks" className="text-sm font-bold text-[#17243c] dark:text-white">
-            {isBn ? 'পেমেন্টের মন্তব্য / ইনভয়েস রেফারেন্স' : 'Payment Remarks / Invoice Reference'}{' '}
+            {isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}{' '}
             <span className="font-normal text-[#566982] dark:text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span>
           </label>
           <span className="text-sm font-mono text-[#566982] dark:text-slate-400">{getUnicodeCharCount(p.remarks)}/{GIFT_MAX_REMARKS_UNITS}</span>

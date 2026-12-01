@@ -46,7 +46,10 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
 const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, activeScope, unseenNotices, acknowledgedNoticeIds, notifications, acknowledgeNotice, markNotificationRead } = useApp();
+  const {
+    user, isAuthenticated, activeScope, unseenNotices, acknowledgedNoticeIds, notifications,
+    acknowledgeNotices, markNotificationRead, toggleNotificationRead,
+  } = useApp();
   const isHomeRoute = location.pathname === '/';
 
   React.useEffect(() => {
@@ -74,15 +77,24 @@ const AppRoutes: React.FC = () => {
     [acknowledgedNoticeIds, isAuthenticated, notifications, receivedEntries, unseenNotices, user.tin]
   );
 
-  const handleAcknowledgeQueuedNotice = React.useCallback(
-    (noticeId: string) => {
-      acknowledgeNotice(noticeId);
-      const matched = queuedNotices.find((n) => n.id === noticeId);
-      if (matched?.notificationId) {
-        markNotificationRead(matched.notificationId);
+  const handleAcknowledgeManyNotices = React.useCallback(
+    (noticeIds: readonly string[], skipMarkReadIds: readonly string[] = []) => {
+      acknowledgeNotices(noticeIds);
+      const skipSet = new Set(skipMarkReadIds);
+      for (const id of noticeIds) {
+        if (skipSet.has(id)) continue;
+        const matched = queuedNotices.find((n) => n.id === id);
+        if (matched?.notificationId) {
+          markNotificationRead(matched.notificationId);
+        }
       }
     },
-    [acknowledgeNotice, markNotificationRead, queuedNotices]
+    [acknowledgeNotices, markNotificationRead, queuedNotices]
+  );
+
+  const handleAcknowledgeQueuedNotice = React.useCallback(
+    (noticeId: string) => handleAcknowledgeManyNotices([noticeId]),
+    [handleAcknowledgeManyNotices]
   );
 
   const handleReportQueuedNotice = React.useCallback(
@@ -144,7 +156,14 @@ const AppRoutes: React.FC = () => {
       </main>
       <Footer />
       {isAuthenticated && !PUBLIC_PREVIEW && (
-        <FirstLoginNoticeDialog notices={queuedNotices} onAcknowledge={handleAcknowledgeQueuedNotice} onReportPayment={handleReportQueuedNotice} />
+        <FirstLoginNoticeDialog
+          notices={queuedNotices}
+          onAcknowledge={handleAcknowledgeQueuedNotice}
+          onAcknowledgeMany={handleAcknowledgeManyNotices}
+          onMarkNotificationRead={markNotificationRead}
+          onToggleNotificationRead={toggleNotificationRead}
+          onReportPayment={handleReportQueuedNotice}
+        />
       )}
     </div>
   );

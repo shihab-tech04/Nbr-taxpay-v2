@@ -1,3 +1,28 @@
+## Execution 09 — Final Master Parity: Received-Payment Notification Modal, Certificate Viewer, 5 Beneficiary Lists, Read-Only Modal Cleanup & Gift Tax Remarks (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `f8b7ee2d02d762b8436baae95d7254aed35b51c3`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance: UNVERIFIED` tracking.
+
+### WHAT IS DONE
+- **Section 12 — Scrollable Received-Payment First-Login Modal & In-Modal Certificate Viewer**:
+  - Split `src/components/account/FirstLoginNoticeDialog.tsx` cleanly with `src/components/account/ReceivedPaymentNoticeModal.tsx`, `src/components/account/ReceivedNoticeListCard.tsx`, and `src/components/account/ReceivedNoticeCertificateView.tsx` (preserving pure props, `activeRecipientSnapshot` latch across read-state updates, `Mark as Unread` override tracking via `skipMarkReadIds`, top-left `Back to received payments` in `AppDialog` header, top-right `X` / `Escape` dismissal, and no redundant bottom `Close` button).
+  - Updated `src/shared/firstLoginNotices.ts` (`isUnread?: boolean`), `src/shared/SessionContext.tsx` (`acknowledgeNotices` batch helper), `src/App.tsx` (`handleAcknowledgeManyNotices`), `src/components/history/ReceivedPaymentNoticeDetails.tsx` (compact mobile 2-column grid for `variant="notice"` so single-card action buttons stay above fold on `390×844`), and `src/features/history/HistoryView.tsx` (`!reportParam` guard preventing simultaneous `ReceiptModal` popup when opening `UnsolicitedReportDialog` via `?report=1`).
+- **§02 Read-Only Modal Cleanup (`ReceiptModal` & `PaymentCertificateDialog`)**:
+  - Removed redundant bottom `Back` buttons from `src/components/ReceiptModalActions.tsx`, `src/components/ReceiptModal.tsx`, and `src/components/certificates/PaymentCertificateDialog.tsx` while keeping top-right `X` and `Escape` dismissal intact.
+- **5 Approved Beneficiary List Names (`D-10.04` / §08)**:
+  - Seeded the exact 5 approved lists (`Corporate Clients`, `Friends`, `Other Contacts`, `Parents & Siblings`, `Spouse & Children`) in `src/shared/mockData.ts` (`INITIAL_BENEFICIARY_LISTS`) and aligned `SECONDARY_SEED` in `src/shared/scopedAccountFixtures.ts` to `'Parents & Siblings'`.
+- **V1 Gift Tax Remarks Label Parity (`GiftTaxEntryModal.tsx:814,901`)**:
+  - Aligned Stage 2 (`src/features/gift-tax/components/GiftTaxValuationStep.tsx`) and Stage 3 (`src/features/gift-tax/components/GiftTaxPreviewStep.tsx`) remarks labels to `Challan Remarks (optional)` / `Challan Remarks` and Bengali equivalents (`চালানের মন্তব্য (ঐচ্ছিক)` / `চালানের মন্তব্য`).
+- **Tests Updated**:
+  - Updated `src/features/account/account.test.tsx`, `src/shared/notifications.test.tsx`, `src/features/beneficiaries/beneficiaries.test.tsx`, `src/features/certificates/certificates.test.tsx`, `src/features/gift-tax/giftTax.test.tsx`, and `scripts/ci-interactive-browser.cjs`.
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Removed unused `onClose` prop from `ReceiptModalActions.tsx`, removed unused `t` translation binding from `PaymentCertificateDialog.tsx`, and removed unused single-item `acknowledgeNotice` binding from `App.tsx`; verified zero orphaned exports, hooks, styles, or translation keys across all modified modules (`F-062` dormant import preserved untouched).
+
+### RESUME FROM HERE
+- External Git & release verification only: `/app/applet` contains no `.git` directory or GitHub credentials. Sync workspace changes into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `f8b7ee2d02d762b8436baae95d7254aed35b51c3`), push via protected PR workflow, verify CI and hosted GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
 ## Execution 08 — V1 `#1166` Home 2 Hero/HelpCard Parity & Citizen Domain Verification (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `34b2edba33d6425824faa2633a7869f864ed136b`).  

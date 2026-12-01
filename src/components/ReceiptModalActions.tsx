@@ -22,7 +22,6 @@ interface ReceiptModalActionsProps {
   onOpenReportPayment: () => void;
   onPrint: () => void;
   onDownloadPdf: () => void;
-  onClose: () => void;
 }
 
 export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
@@ -43,17 +42,13 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
   onOpenReportPayment,
   onPrint,
   onDownloadPdf,
-  onClose,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-      <AppButton actionType="secondary" size="small" onClick={onClose}>
-        {t('back')}
-      </AppButton>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+      <div className="flex flex-wrap justify-end gap-2">
         {!recipientViewMode && transaction.status === 'Completed' && onPayAgain && (
           <AppButton
             actionType="secondary"

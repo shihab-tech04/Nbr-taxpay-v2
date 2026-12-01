@@ -9,6 +9,7 @@ export interface QueuedFirstLoginNotice extends FirstLoginNotice {
   badgeEn?: string;
   badgeBn?: string;
   targetRoute?: string;
+  isUnread?: boolean;
   receivedEntry?: ReceivedPaymentEntry;
 }
 
@@ -78,6 +79,7 @@ export function buildFirstLoginNoticeQueue(params: {
       bodyBn: n.bodyBn,
       issuedAt: n.createdAt.slice(0, 10),
       targetRoute: n.targetRoute,
+      isUnread: !n.readAt,
       ...(matchedEntry ? { receivedEntry: matchedEntry } : {}),
     });
   }

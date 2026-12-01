@@ -260,10 +260,16 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.ok(resumedStructured[0].receivedEntry);
 
   const { FirstLoginNoticeDialog } = await import('../components/account/FirstLoginNoticeDialog');
+  const { ReceivedNoticeCertificateView, ReceivedNoticeCertificateActions } = await import('../components/account/ReceivedNoticeCertificateView');
+  const { buildPaymentCertificateRecord } = await import('./certificateUtils');
+
   const firstLoginRecvHtml = renderWithProviders(
     <FirstLoginNoticeDialog notices={resumedStructured} onAcknowledge={() => {}} onReportPayment={() => {}} disablePortal />
   );
   assert.match(firstLoginRecvHtml, /authenticated-received-payment-notice/);
+  assert.match(firstLoginRecvHtml, /received-notice-scroll-list/);
+  assert.match(firstLoginRecvHtml, /data-unread="true"/);
+  assert.doesNotMatch(firstLoginRecvHtml, />Unread<|>Read</);
   assert.match(firstLoginRecvHtml, /received-payment-notice-details/);
   assert.match(firstLoginRecvHtml, /Facilitated by/);
   assert.match(firstLoginRecvHtml, /Tax type/);
@@ -276,8 +282,45 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(firstLoginRecvHtml, /data-testid="received-notice-status"/);
   assert.match(firstLoginRecvHtml, /Recorded payment only; settlement and tax credit are not confirmed\./);
   assert.match(firstLoginRecvHtml, /received-notice-report/);
+  assert.match(firstLoginRecvHtml, /received-notice-view-cert/);
+  assert.match(firstLoginRecvHtml, /View Certificate/);
   assert.match(firstLoginRecvHtml, /Report Payment/);
+  assert.doesNotMatch(firstLoginRecvHtml, /received-notice-close/);
   assert.doesNotMatch(firstLoginRecvHtml, /Apply for Correction/);
+
+  const recvNotice = resumedStructured[0];
+  const recvCert = buildPaymentCertificateRecord(recvNotice.receivedEntry!.redactedTransaction, true);
+  assert.ok(recvCert);
+  const inModalCertHtml = renderWithProviders(
+    <>
+      <ReceivedNoticeCertificateView
+        notice={recvNotice}
+        cert={recvCert}
+        paperRef={{ current: null }}
+        exportError={null}
+        isBn={false}
+        onCopySuccess={() => {}}
+      />
+      <ReceivedNoticeCertificateActions
+        hasCertificate={Boolean(recvCert)}
+        isUnread={false}
+        isBn={false}
+        canToggleRead
+        onToggleRead={() => {}}
+        onPrint={() => {}}
+        onDownload={() => {}}
+        onReportPayment={() => {}}
+      />
+    </>
+  );
+  assert.match(inModalCertHtml, /received-notice-certificate-view/);
+  assert.match(inModalCertHtml, /payment-certificate-paper/);
+  assert.match(inModalCertHtml, /received-notice-toggle-read/);
+  assert.match(inModalCertHtml, /Mark as Unread/);
+  assert.match(inModalCertHtml, /received-notice-cert-report/);
+  assert.match(inModalCertHtml, /Print/);
+  assert.match(inModalCertHtml, /Download PDF/);
+  assert.doesNotMatch(inModalCertHtml, /Apply for Correction|Tasnim|Farhana|18,500/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {
