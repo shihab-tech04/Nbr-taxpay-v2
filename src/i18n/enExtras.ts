@@ -3,6 +3,7 @@ export const enExtras = {
   unreadNotifications: 'Unread',
   allNotifications: 'All',
   markAsRead: 'Mark as read',
+  markAsUnread: 'Mark as unread',
   markAllAsRead: 'Mark all as read',
   readBadge: 'Read',
   unreadBadge: 'Unread',

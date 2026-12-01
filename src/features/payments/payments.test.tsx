@@ -59,7 +59,7 @@ import {
   resolveInitialSuggestionAmount,
   resolveSuggestionUserId,
 } from './paymentAmountSuggestions';
-import { V11_GUEST_NOTICES, V11_GUEST_TINS, findV11GuestNotice, isV11GuestTin } from './v11GuestInput';
+import { V11_GUEST_NOTICES, V11_GUEST_TINS, findRestoredV11GuestNotice, findV11GuestNotice, isV11GuestTin } from './v11GuestInput';
 import {
   createHeadRow, draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer,
   validatePayerContactFields,
@@ -207,17 +207,14 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 
     taxpayerTins: ['123456789012'], items: [{ category: 'assessed_demand', taxpayerTin: '123456789012' }], isBn: false,
   });
   assert.ok(stage3Errs.phone && stage3Errs.payerName && stage3Errs.email && stage3Errs.guestPayerTin);
-  assert.equal(stage3Errs.nbrNoticeRef, 'Check the taxpayer TIN and payment reference.');
+  assert.equal(stage3Errs.nbrNoticeRef, undefined);
+  assert.equal(findRestoredV11GuestNotice('123456789012', 'PN-2026-000392', 'penalty')?.amount, 10000);
+  assert.equal(findRestoredV11GuestNotice('123456789012', 'DN-2026-001187', 'penalty'), null);
   assert.equal(validateStage3PayerDetails({
     isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Sample Payer', payerPhone: '01712345678', payerEmail: '',
     nbrNoticeRef: 'PN-2026-000392', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
     items: [{ category: 'penalty', taxpayerTin: '123456789012' }], isBn: false,
   }).nbrNoticeRef, undefined);
-  assert.equal(validateStage3PayerDetails({
-    isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Sample Payer', payerPhone: '01712345678', payerEmail: '',
-    nbrNoticeRef: 'DN-2026-001187', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
-    items: [{ category: 'penalty', taxpayerTin: '123456789012' }], isBn: true,
-  }).nbrNoticeRef, 'টিআইএন ও পেমেন্ট রেফারেন্স মিলিয়ে দেখুন।');
   assert.deepEqual(validateStage3PayerDetails({
     isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: '', payerPhone: '', payerEmail: 'a@b.com',
     nbrNoticeRef: '', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: true,
@@ -354,7 +351,9 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 
   assert.deepEqual(tiedFrequent.map((h) => h.id), ['8', '145']);
 
   assert.equal(shouldShowPreviewNoticeField([{ category: 'source_tax' }]), false);
-  assert.equal(shouldShowPreviewNoticeField([{ category: 'source_tax' }, { category: 'assessed_demand' }]), true);
+  assert.equal(shouldShowPreviewNoticeField([{ category: 'source_tax' }, { category: 'assessed_demand' }]), false);
+  assert.equal(findRestoredV11GuestNotice('123456789012', 'DN-2026-001187', 'assessed_demand')?.amount, 80000);
+  assert.equal(findRestoredV11GuestNotice('123456789012', 'PN-2026-000392', 'assessed_demand'), null);
   assert.equal(shouldShowPreviewEmailField({ isAuthenticated: true, isFacilitation: false, items: [{ category: 'source_tax' }] }), false);
   assert.equal(shouldShowPreviewEmailField({ isAuthenticated: true, isFacilitation: true, items: [{ category: 'source_tax' }] }), true);
   assert.deepEqual(validateStage3PayerDetails({
@@ -368,9 +367,9 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 
     items: [{ category: 'source_tax' }, { category: 'assessed_demand' }], isBn: false,
   }).nbrNoticeRef, undefined);
   assert.equal(validateStage3PayerDetails({
-    isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: '', payerPhone: '', payerEmail: '',
-    nbrNoticeRef: 'ANY-SIGNEDIN-REF', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
-    items: [{ category: 'source_tax' }, { category: 'assessed_demand' }], isBn: false,
+    isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: '', payerPhone: '01712345678', payerEmail: '',
+    nbrNoticeRef: 'LEGACY-UNMATCHED-REF', guestPayerTin: '', hasConfirmedGuestPayer: false, isFacilitation: false,
+    items: [{ category: 'assessed_demand', taxpayerTin: '123456789012' }], isBn: false,
   }).nbrNoticeRef, undefined);
 
   // V1 User1 suggested amount contract: 7 exact examples only for User1 own-account matching head+AY, never User2/guest/beneficiary/Pay Again
@@ -1361,4 +1360,102 @@ test('Cycle 03 (#1143 M-07): formatSourceHeadSection renders Sec. UI prefix with
     'en'
   );
   assert.match(shortcutHtml, /Sec\. 74/);
+});
+
+test('Batch 05: Unified previews display Tax Zone/Circle/AY, M-01 omits NBR notice input, and 450-char Unicode remarks boundary holds', async () => {
+  const { TravelTaxPreviewStep } = await import('../travel-tax/components/TravelTaxPreviewStep');
+  const { validatePaymentRemarks } = await import('./allTaxLogic');
+
+  assert.equal(validatePaymentRemarks('a'.repeat(450), false).valid, true);
+  assert.equal(validatePaymentRemarks('a'.repeat(451), false).valid, false);
+  assert.equal(validatePaymentRemarks('ক'.repeat(450), true).valid, true);
+  assert.equal(validatePaymentRemarks('ক'.repeat(451), true).valid, false);
+
+  const previewHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep
+      isAuthenticated
+      hasConfirmedAccountMobile
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      payerName="Md. Rafiqul Islam"
+      payerPhone="+8801712345678"
+      payerEmail=""
+      payerContactErrors={{}}
+      groupedBreakdown={[
+        {
+          tin: '882349102384',
+          name: 'Md. Rafiqul Islam',
+          source: 'self',
+          subtotal: 5000,
+          items: [
+            {
+              headId: '145',
+              headCode: '135',
+              headNameEn: 'Demand Payment',
+              headNameBn: 'দাবিকৃত কর',
+              category: 'assessed_demand',
+              assessmentYear: '2025-2026',
+              amount: 5000,
+              taxpayerTin: '882349102384',
+              taxpayerName: 'Md. Rafiqul Islam',
+            },
+          ],
+        },
+      ]}
+      totalAmount={5000}
+      onChangePayerName={() => {}}
+      onChangePayerPhone={() => {}}
+      onChangePayerEmail={() => {}}
+      onChangeNbrNoticeRef={() => {}}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+      onBack={() => {}}
+      onProceedToChannel={() => {}}
+    />,
+    'en'
+  );
+  assert.doesNotMatch(previewHtml, /alltax-nbr-notice-input/);
+  assert.match(previewHtml, /alltax-preview-jurisdiction-882349102384/);
+  assert.match(previewHtml, /Tax Zone:/);
+  assert.match(previewHtml, /Tax Circle:/);
+
+  const travelPreviewHtml = renderPaymentsWithProviders(
+    <TravelTaxPreviewStep
+      passengers={[
+        {
+          id: 'p1',
+          passportType: 'BD',
+          passportNumber: 'TEST123456',
+          passportMasked: '••••3456',
+          passengerName: 'Md. Rafiqul Islam',
+          dob: '1988-05-14',
+          ageOnTravelDate: 38,
+          amount: 1000,
+        },
+      ]}
+      details={{
+        travelMode: 'Land',
+        departurePort: 'Benapole',
+        destination: 'Kolkata',
+        travelDate: '2026-12-15',
+      }}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ p1: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(travelPreviewHtml, /travel-preview-jurisdiction/);
+  assert.match(travelPreviewHtml, /Tax Zone:/);
+  assert.match(travelPreviewHtml, /Tax Circle:/);
+  assert.match(travelPreviewHtml, /Assessment Year:/);
+  assert.match(travelPreviewHtml, /2026–27/);
+  assert.doesNotMatch(travelPreviewHtml, /text-xs|text-\[11px\]/);
 });

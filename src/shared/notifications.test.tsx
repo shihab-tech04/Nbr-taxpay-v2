@@ -427,3 +427,31 @@ test('N05: reconcileScopedNotifications deduplicates reference aliases, preserve
   assert.deepEqual(reconcileScopedNotifications(scope, pollutedSeed, '882349102384', 'Md. Rafiqul Islam', true), []);
 });
 
+test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read cleanly and NotificationItemCard renders Mark as unread on read items', async () => {
+  const { reconcileScopedNotifications, toggleScopedNotificationRead } = await import('./domainNotifications');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+
+  const scope = 'acct_882349102384';
+  const seed = getSeed(scope);
+  const initial = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const target = initial.find((n) => !n.readAt)!;
+  assert.ok(target);
+
+  const afterMarkRead = toggleScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-01T10:00:00Z');
+  const readNotif = afterMarkRead.notifications.find((n) => n.id === target.id)!;
+  assert.equal(readNotif.readAt, '2026-12-01T10:00:00Z');
+
+  const readCardHtml = renderWithProviders(
+    <NotificationItemCard item={readNotif} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(readCardHtml, /Mark as unread/);
+  assert.doesNotMatch(readCardHtml, /Mark as read/);
+
+  const afterMarkUnread = toggleScopedNotificationRead(scope, afterMarkRead, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-01T10:05:00Z');
+  const unreadAgain = afterMarkUnread.notifications.find((n) => n.id === target.id)!;
+  assert.equal(unreadAgain.readAt, undefined);
+
+  const afterReload = reconcileScopedNotifications(scope, afterMarkUnread, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(afterReload.find((n) => n.id === target.id)?.readAt, undefined);
+});
+

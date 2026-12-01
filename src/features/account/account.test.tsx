@@ -82,7 +82,7 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
   );
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
   assert.match(loginHtml, /TIN or User ID/);
-  assert.match(loginHtml, /Recover Account/);
+  assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);
   assert.match(loginHtml, /Continue as Walk-In Taxpayer/);
 

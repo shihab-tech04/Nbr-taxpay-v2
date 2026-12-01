@@ -106,8 +106,8 @@ export const LoginView: React.FC = () => {
               </AppButton>
             </div>
             <div className="flex gap-3">
-              <AppButton type="button" actionType="secondary" onClick={flow.handleBackToCredentials} sx={{ width: '33.333%', borderRadius: '12px', py: 1.5, fontSize: '0.875rem' }}>
-                {t('back')}
+              <AppButton type="button" actionType="secondary" onClick={flow.handleBackToCredentials} sx={{ width: '38%', borderRadius: '12px', py: 1.5, fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
+                {isBn ? 'সাইন ইন-এ ফিরুন' : 'Back to Login'}
               </AppButton>
               <AppButton
                 type="submit"

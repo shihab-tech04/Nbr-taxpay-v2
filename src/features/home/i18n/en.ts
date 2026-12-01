@@ -81,22 +81,22 @@ export const en: HomeCopy = {
       ],
     },
     certs: {
-      title: 'Tax Certificates',
+      title: 'Tax certificates',
       body: 'Find and download available tax certificates.',
       short: 'Find & download',
     },
     corrections: {
-      title: 'Corrections & Requests',
+      title: 'Corrections & requests',
       body: 'Request corrections and follow their progress.',
       short: 'Request & track',
     },
     again: {
-      title: 'Pay Again',
+      title: 'Pay again',
       body: 'Reuse and edit a previous payment.',
       short: 'Reuse & edit',
     },
     drafts: {
-      title: 'Saved Drafts',
+      title: 'Saved drafts',
       body: 'Save a payment and continue it later.',
       short: 'Continue later',
     },

@@ -10,7 +10,7 @@ import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState, type AllTaxRouteState, type AllTaxStep } from './allTaxFlowUtils';
 import { deriveAutomaticPaymentScope, deriveParentCategory, rankFrequentTaxHeads, validatePaymentRemarks } from './allTaxLogic';
-import { shouldShowPreviewEmailField, shouldShowPreviewNoticeField, validateStage3PayerDetails } from './allTaxPreviewValidation';
+import { shouldShowPreviewEmailField, validateStage3PayerDetails } from './allTaxPreviewValidation';
 import { draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed, type PendingTaxpayerRemoval } from './allTaxRowValidation';
 import { calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients, stripDraftItemFlags, validateResumedOrReusedSeed } from './allTaxSeedLogic';
@@ -68,11 +68,10 @@ export function useAllTaxPaymentFlow() {
 
   const remarksStatus = useMemo(() => validatePaymentRemarks(remarks, isBn), [remarks, isBn]);
   const showPreviewEmail = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation: automaticScope === 'facilitation', items: validItems });
-  const showPreviewNotice = shouldShowPreviewNoticeField(validItems);
   const channel = useAllTaxChannelSubmit({
     isBn, activeScope, isAuthenticated, initialChannelMode: init.initialChannelMode, initialPaymentChannel: init.initialPaymentChannel,
     headRows, payerAndRecipients, receiptMobile: payerState.payerPhone, receiptEmail: showPreviewEmail ? payerState.payerEmail : '',
-    nbrNoticeRef: showPreviewNotice ? payerState.nbrNoticeRef : '', remarks, activeDraftId: draftState.activeDraftId, addTransaction, deleteDraft, setStep, setRowErrors, setFormBannerError,
+    nbrNoticeRef: '', remarks, activeDraftId: draftState.activeDraftId, addTransaction, deleteDraft, setStep, setRowErrors, setFormBannerError,
   });
 
   useEffect(() => {
@@ -139,6 +138,7 @@ export function useAllTaxPaymentFlow() {
   };
 
   const handleProceedToChannel = () => {
+    if (!remarksStatus.valid && remarksStatus.error) { setFormBannerError(remarksStatus.error); setStep('heads'); return; }
     const errs = validateStage3PayerDetails({
       isAuthenticated, hasConfirmedAccountMobile: payerState.hasConfirmedAccountMobile, payerName: payerState.payerName,
       payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef,

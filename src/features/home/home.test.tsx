@@ -691,7 +691,7 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
       })
     )
   );
-  assert.match(verifyCertsHtml, /Tax Certificates/);
+  assert.match(verifyCertsHtml, /Tax certificates/);
   assert.match(verifyCertsHtml, /verify-modal-reference/);
 
   const helpCardHtml = renderHomeWithTheme(
@@ -779,6 +779,7 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
     })
   );
   assert.match(desktopHtml, /data-testid="home2-dual-logo"/);
+  assert.doesNotMatch(desktopHtml, /data-mobile-emblem="true"/);
   assert.match(desktopHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"/);
   assert.match(desktopHtml, /data-testid="home2-brand-divider"/);
   assert.match(desktopHtml, /data-testid="home2-sohojkor-logo"/);
@@ -791,7 +792,10 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
       c: homeCopy.bn, language: 'bn', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
     })
   );
-  assert.match(mobileHtml, /data-testid="home2-nbr-logo"/);
+  assert.match(mobileHtml, /data-mobile-emblem="true"/);
+  assert.match(mobileHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"[^>]*object-cover object-left/);
+  assert.match(mobileHtml, /size-\[34px\] max-\[350px\]:size-\[29px\]/);
+  assert.match(mobileHtml, /w-\[90px\] max-\[350px\]:w-\[79px\]/);
   assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
   assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
 });

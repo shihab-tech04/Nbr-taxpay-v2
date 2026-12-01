@@ -169,7 +169,7 @@ export const SharedPaymentResultStep: React.FC<SharedPaymentResultStepProps> = (
           {isBn ? 'অ্যাকাউন্টে যুক্ত করতে সাইন ইন করুন' : 'Sign in to Claim Payment'}
         </AppButton>
         <AppButton actionType="secondary" surface="ghost" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn}>
-          {isBn ? 'সাইন-ইন ছাড়া চালিয়ে যান' : 'Continue without signing in'}
+          {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}
         </AppButton>
       </div>
     </div>

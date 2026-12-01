@@ -1,12 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt, ShieldAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Mail, Receipt, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import type { AppNotification } from '../../types/tax';
 
 interface NotificationItemCardProps {
   item: AppNotification;
   onMarkRead: (id: string) => void;
+  onToggleRead?: (id: string) => void;
   onOpenTarget: (item: AppNotification) => void;
 }
 
@@ -24,6 +25,7 @@ function getKindLabel(kind: AppNotification['kind'], isBn: boolean): string {
 export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
   item,
   onMarkRead,
+  onToggleRead,
   onOpenTarget,
 }) => {
   const { t, i18n } = useTranslation();
@@ -94,15 +96,16 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        {isUnread && (
+        {(isUnread || onToggleRead) && (
           <AppButton
             actionType="secondary"
             surface="outlined"
             size="small"
-            startIcon={<Check size={14} />}
-            onClick={() => onMarkRead(item.id)}
+            data-testid={`notification-toggle-read-${item.id}`}
+            startIcon={isUnread ? <Check size={14} /> : <Mail size={14} />}
+            onClick={() => (onToggleRead ? onToggleRead(item.id) : onMarkRead(item.id))}
           >
-            {t('markAsRead')}
+            {isUnread ? t('markAsRead') : t('markAsUnread')}
           </AppButton>
         )}
         {item.targetRoute && (

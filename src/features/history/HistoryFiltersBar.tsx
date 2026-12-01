@@ -63,12 +63,12 @@ export const HistoryFiltersBar: React.FC<HistoryFiltersBarProps> = ({
           ]}
         />
         <AppSelectField
-          label={isReceivedTab ? (isBn ? 'প্রদানকারী (Payer)' : 'Paid By (Payer)') : (isBn ? 'প্রাপক / বেনিফিশিয়ারি' : 'Beneficiary / Party')}
+          label={isReceivedTab ? (isBn ? 'সহায়তাকারীর নাম' : 'Facilitator Name') : (isBn ? 'প্রাপক / বেনিফিশিয়ারি' : 'Beneficiary / Party')}
           value={filters.beneficiaryTin}
           data-testid="history-filter-beneficiary"
           onChange={(e) => onChange({ beneficiaryTin: String(e.target.value) })}
           options={[
-            { value: 'all', label: isReceivedTab ? (isBn ? 'সকল প্রদানকারী' : 'All Payers') : (isBn ? 'সকল পক্ষ' : 'All Parties') },
+            { value: 'all', label: isReceivedTab ? (isBn ? 'সকল সহায়তাকারী' : 'All Facilitators') : (isBn ? 'সকল পক্ষ' : 'All Parties') },
             ...(!isReceivedTab ? [{ value: '__self__', label: isBn ? 'শুধু নিজস্ব (কোনো প্রাপক নয়)' : 'Self Only (No Beneficiary)' }] : []),
             ...beneficiaryOptions,
           ]}

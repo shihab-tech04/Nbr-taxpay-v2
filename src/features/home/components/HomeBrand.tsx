@@ -65,6 +65,37 @@ export function HomeLogo({
   );
 }
 
+export function MobileHeaderBrand({ isBn = false }: { isBn?: boolean }) {
+  const brand = useBrandLogos();
+  const alt = isBn
+    ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ — National Board of Revenue, Bangladesh'
+    : 'National Board of Revenue, Bangladesh — জাতীয় রাজস্ব বোর্ড, বাংলাদেশ';
+
+  return (
+    <div
+      className="flex min-w-0 max-w-full shrink-0 items-center gap-[9px] max-[350px]:gap-[6px]"
+      data-testid="home2-dual-logo"
+      data-mobile-emblem="true"
+      data-logo-source={brand.source}
+    >
+      <img
+        src={brand.nbrLogoUrl}
+        alt={alt}
+        width={793}
+        height={157}
+        data-testid="home2-nbr-logo"
+        className="block size-[34px] max-[350px]:size-[29px] shrink-0 object-cover object-left"
+      />
+      <span
+        data-testid="home2-brand-divider"
+        aria-hidden="true"
+        className="h-[29px] w-px shrink-0 bg-[#dfe5ee]"
+      />
+      <HomeSohojkorLogo className="block h-9 w-[90px] max-[350px]:w-[79px] shrink-0 object-contain object-left" />
+    </div>
+  );
+}
+
 export function HomeTile({
   className = '',
   children,

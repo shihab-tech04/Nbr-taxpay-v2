@@ -7,7 +7,7 @@ import { clearGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction } from '../../types/tax';
 import type { AllTaxStep } from './allTaxFlowUtils';
-import { deriveParentCategory } from './allTaxLogic';
+import { deriveParentCategory, validatePaymentRemarks } from './allTaxLogic';
 import type { AllTaxHeadRow, HeadRowError } from './allTaxRowLogic';
 import { validateHeadRowsForProceed } from './allTaxRowValidation';
 import { calculateItemsTotal, stripDraftItemFlags } from './allTaxSeedLogic';
@@ -70,6 +70,8 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
 
   const handleConfirmPayment = () => {
     if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current) return;
+    const remarksCheck = validatePaymentRemarks(remarks, isBn);
+    if (!remarksCheck.valid && remarksCheck.error) { setFormBannerError(remarksCheck.error); setStep('heads'); return; }
     const check = validateHeadRowsForProceed(headRows, isBn);
     if (!check.valid) { setRowErrors(check.rowErrors); setFormBannerError(check.bannerError); setStep('heads'); return; }
     if (!isChannelMethodCompatible(channelMode, paymentChannel)) {

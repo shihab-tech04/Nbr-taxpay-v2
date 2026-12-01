@@ -1,3 +1,34 @@
+## Batch 05 (Cycles 11–13) — Functional Closure, V1 Feedback Synchronization (`29dfc7d5..58664aa4`) & Regression Closure (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`58664aa4`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `5fd3042acbdcade29c532ac746b877dff48ae334`; prior full CI/browser pass at `41ece29f`).  
+**Open V2 PRs Tracked (Not Merged in Sandbox)**: `#4` (`511a630a`), `#5` (`0d06493e`), `#6` (`161ffb96`), `#7` (`8686dc0c`), `#8` (`a1b3be40`), `#10` (`80463c7f`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI, `125` UI stories = `115` Direct + `10` Shared UI, `25` journeys, `49` screens, `1,396` historical acceptance records, `252` delta definitions), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` status (`UNVERIFIED` pending external ChatGPT verification).
+
+### WHAT IS DONE
+- **Home2 Mobile Branding & Copy (`B5-D001`, `B5-D002` — V1 `#1161`, `#1148`, `#1150`)**:
+  - Added `MobileHeaderBrand` in `src/features/home/components/HomeBrand.tsx` (cropped `34px`/`29px` NBR emblem with `data-mobile-emblem="true"`, `h-[29px]` divider, compact `90px`/`79px` Sohojkor logo) and wired it into `HomeHeader.tsx` on mobile (`flex-nowrap` when signed out, compact padding, `14px` `whitespace-nowrap` buttons), preserving desktop `HomeLogo` unchanged. Verified `vw=320, docScrollW=320, headerScrollW=320` in live Chromium.
+  - Updated `src/features/home/i18n/en.ts` sentence-case bento titles (`Tax certificates`, `Corrections & requests`, `Pay again`, `Saved drafts`), `LoginCredentialsPanel.tsx` (`Recover account`), `LoginView.tsx` OTP back button (`Back to Login` / `সাইন ইন-এ ফিরুন`), and `SharedPaymentResultV1.tsx` / `SharedPaymentResultStep.tsx` (`Continue without Login` / `লগইন ছাড়াই চালিয়ে যান`).
+- **All Tax & Travel Tax Unified Previews, M-01 Notice Removal & M-03 450-Char Remarks (`B5-D003`, `B5-D004`, `B5-D005` — V1 `#1144`, `#1145`, `#1151`, `#1155`, `#1157`)**:
+  - Removed obsolete NBR notice input on new entry in `allTaxPreviewValidation.ts` and `AllTaxPreviewStep.tsx` while adding `findRestoredV11GuestNotice` in `v11GuestInput.ts` to preserve archived draft notice restoration.
+  - Added `Tax Zone`, `Tax Circle`, and read-only taxpayer classification badge via `lookupTinIdentity` in `AllTaxPreviewTable.tsx` (`data-testid="alltax-preview-jurisdiction-<tin>"`) and `Tax Zone` / `Tax Circle` / `Assessment Year` (`>= 14px`) in `TravelTaxPreviewStep.tsx` (`data-testid="travel-preview-jurisdiction"`).
+  - Enforced 450-Unicode-character / 16,000-UTF-8-byte remarks validation at entry, edit, preview (`aria-invalid` in `AllTaxRemarksCard.tsx`), and submit (`useAllTaxPaymentFlow.ts`, `useAllTaxChannelSubmit.ts`) while keeping historical 4,000-character records intact.
+- **Facilitator Terminology, Gmail-Style Notifications & Simplified Profile (`B5-D006`, `B5-D007`, `B5-D008` — V1 `#1147`, `#1142`)**:
+  - Replaced `Paid By (Payer)` with `Facilitator Name` / `সহায়তাকারীর নাম` (`All Facilitators` / `সকল সহায়তাকারী`) in `ReceivedPaymentsSection.tsx` and `HistoryFiltersBar.tsx`.
+  - Added `toggleScopedNotificationRead` (`notificationReconcile.ts`, `domainNotifications.ts`), `toggleNotificationRead` (`domainContextTypes.ts`, `DomainStateContext.tsx`), `markAsUnread` i18n keys (`enExtras.ts`, `bnExtras.ts`), and Gmail-style `Mark as read` / `Mark as unread` button (`data-testid="notification-toggle-read-<id>"`) in `NotificationItemCard.tsx` and `NotificationsView.tsx`.
+  - Added `PROFILE_DISPLAY_SUMMARY_KEYS` / `PROFILE_DISPLAY_SUMMARY_FIELDS` (5-column summary including `Tax Zone`) in `profileTypes.ts`, updated `ProfileSummaryCard.tsx` (`md:grid-cols-5`), and simplified `ProfileView.tsx` to 21 displayed fields omitting standalone `Tax Jurisdiction` card (expanding `Contact & Addresses` to `lg:col-span-2` and aligning H1 to `Taxpayer Profile`), while preserving all 24 keys in `PROFILE_24_FIELD_MANIFEST` for source and export.
+  - Verified existing V2 parity for Gift Tax donor/facilitator relationship reconfirmation (`#1146`/`#1149`), `formatSourceHeadSection`, separated Payments & Activity vs Notifications, shared table filters/pagination, certificate-only eligible payment presentation, and read-only taxpayer classification.
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Removed confirmed unused `MapPin` import from `src/features/profile/ProfileView.tsx`.
+  - Removed obsolete new-entry NBR notice field JSX and validation error branch from `src/features/payments/components/AllTaxPreviewStep.tsx` and `src/features/payments/allTaxPreviewValidation.ts` (replaced with archived-draft-only `findRestoredV11GuestNotice` helper).
+  - Intentionally preserved dormant `F-062` Excel import untouched; verified `arch:check` `0` violations across `410` TS files (`391` implementation files all `<= 200` lines, `19` test files); cleared temporary `/tmp/v1-ref`, `/tmp/v2-ref`, `/tmp/pages-web`, and `.playwright-cli/` artifacts.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `npm run arch:check` (`410` TS files, `391` impl `<= 200` lines, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` (`0` errors), `lint_applet` (`0` errors, `0` warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York` — `121/121` × 4 = `484/484` executions PASS, `0` failures/skips), `/Nbr-taxpay-v2/` production subpath build + `scripts/pages-smoke.cjs` PASS, `scripts/ci-interactive-browser.cjs` full regression PASS, and live headless Chromium `playwright-cli` visual inspection PASS (`0` console errors, `0` warnings, `320px` single-row mobile header `scrollWidth=320`, 21-field simplified profile with 5-column `Tax Zone` summary, Gmail-style `Mark as read` -> `Mark as unread` live toggle).
+
+### RESUME FROM HERE
+- **External Git & Release Steps Required Outside Sandbox**: `/app/applet` has no `.git` directory or GitHub push credentials. Sync verified files into an external checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `5fd3042acbdcade29c532ac746b877dff48ae334`), reconcile open PRs `#4`–`#8` and `#10`, capture/verify a fresh external checksummed backup (`H2-D016`), push/merge via protected PR rules, verify GitHub CI and hosted GitHub Pages `version.txt` + rendered UI (`H2-D019`), and submit for independent ChatGPT acceptance review (`0/21` independent closure pending).
+
+---
+
 ## Cycles 06–10 (Batch 03 Closure + Batch 04 Implementation) — Travel Tax, Account/Profile, Dashboard, Beneficiaries, Drafts, Pay Again, Payments & Activity, Notifications, Reports & Corrections (2026-11-30, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` · V2 `shihab-tech04/Nbr-taxpay-v2`.  

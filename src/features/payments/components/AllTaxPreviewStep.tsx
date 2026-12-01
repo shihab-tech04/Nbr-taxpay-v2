@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField, maskTinForDisplay } from '../../../design-system/forms';
-import { shouldShowPreviewEmailField, shouldShowPreviewNoticeField } from '../allTaxPreviewValidation';
+import { shouldShowPreviewEmailField } from '../allTaxPreviewValidation';
 import type { PayerContactErrors, TaxpayerGroupedSummary } from '../allTaxRowLogic';
 import type { ConfirmedGuestPayer } from '../useAllTaxPayerState';
 import { AllTaxGuestPayerTinBox } from './AllTaxGuestPayerTinBox';
@@ -40,16 +40,15 @@ interface AllTaxPreviewStepProps {
 
 export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
   isAuthenticated, hasConfirmedAccountMobile = false, userTin, userName,
-  payerName, payerPhone, payerEmail, nbrNoticeRef = '', remarks = '', guestPayerTin = '', confirmedGuestPayer = null,
+  payerName, payerPhone, payerEmail, remarks = '', guestPayerTin = '', confirmedGuestPayer = null,
   isFacilitation = false, payerContactErrors, groupedBreakdown, totalAmount,
   onChangePayerName, onChangePayerPhone, onChangePayerEmail,
-  onChangeNbrNoticeRef, onChangeGuestPayerTin, onConfirmGuestPayer,
+  onChangeGuestPayerTin, onConfirmGuestPayer,
   onEditTaxpayers, onEditTaxpayerHeads, onBack, onProceedToChannel, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const allItems = groupedBreakdown.flatMap((g) => g.items);
-  const showNoticeField = shouldShowPreviewNoticeField(allItems);
   const showEmailField = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation, items: allItems });
   const maskedPayerTin = userTin ? maskTinForDisplay(userTin) : (isBn ? 'ওয়াক-ইন অতিথি' : 'Walk-In Guest');
   const displayPayerName = isAuthenticated ? userName : (confirmedGuestPayer?.name || payerName.trim() || userName);
@@ -122,20 +121,6 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
                 onChange={(e) => onChangePayerEmail(e.target.value)}
                 sx={fieldSx}
                 slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
-              />
-            )}
-
-            {showNoticeField && onChangeNbrNoticeRef && (
-              <AppTextField
-                label={isBn ? 'NBR নোটিশ / রেফারেন্স (ঐচ্ছিক)' : 'NBR notice / reference (optional)'}
-                value={nbrNoticeRef}
-                required={false}
-                error={Boolean(payerContactErrors.nbrNoticeRef)}
-                helperText={payerContactErrors.nbrNoticeRef || (isBn ? 'প্রযোজ্য হলে নোটিশ/রেফারেন্স নম্বর (যেমন: PN-2026-000392)।' : 'Optional notice/reference number if paying against an NBR notice (e.g., PN-2026-000392).')}
-                onChange={(e) => onChangeNbrNoticeRef(e.target.value)}
-                placeholder="PN-2026-000392"
-                sx={fieldSx}
-                slotProps={{ htmlInput: { 'data-testid': 'alltax-nbr-notice-input' } }}
               />
             )}
           </div>

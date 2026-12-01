@@ -47,16 +47,16 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
     <div data-testid="travel-stage-3" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <h2 className="text-lg font-bold">{isBn ? 'ধাপ ৩: চূড়ান্ত ভ্রমণ কর প্রিভিউ' : 'Stage 3: Final Travel Tax Preview'}</h2>
-        <span className="text-xs font-mono text-slate-500">
+        <span className="text-sm font-mono text-slate-500">
           {t('travelTaxYearLabel')}: {TRAVEL_TAX_YEAR} · {t('travelEconomicCodeLabel')}: {TRAVEL_TAX_ECONOMIC_CODE}
         </span>
       </div>
 
       {submitError && <Alert severity="error" data-testid="travel-presubmit-error">{submitError}</Alert>}
 
-      <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 text-xs">
+      <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <strong className="text-slate-900 dark:text-white">{isBn ? 'ভ্রমণের পথ ও তারিখ' : 'Route & Travel Date'}</strong>
+          <strong className="text-slate-900 dark:text-white">{isBn ? 'ভ্রমণের পথ, তারিখ ও কর তথ্য' : 'Route, Travel Date & Tax Details'}</strong>
           <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditDetails}>{t('edit')}</AppButton>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 font-mono text-slate-600 dark:text-slate-300">
@@ -65,15 +65,20 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
           <div>{isBn ? 'গন্তব্য:' : 'Destination:'} <strong>{details.destination}</strong></div>
           <div>{isBn ? 'তারিখ:' : 'Date:'} <strong>{details.travelDate}</strong></div>
         </div>
+        <div data-testid="travel-preview-jurisdiction" className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700 font-mono text-slate-600 dark:text-slate-300">
+          <div>{isBn ? 'কর অঞ্চল:' : 'Tax Zone:'} <strong>{isBn ? 'পাওয়া যায়নি' : 'Not available'}</strong></div>
+          <div>{isBn ? 'কর সার্কেল:' : 'Tax Circle:'} <strong>{isBn ? 'পাওয়া যায়নি' : 'Not available'}</strong></div>
+          <div>{isBn ? 'করবর্ষ:' : 'Assessment Year:'} <strong>{TRAVEL_TAX_YEAR}</strong></div>
+        </div>
       </div>
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <strong className="text-xs text-slate-700 dark:text-slate-200 block">
+            <strong className="text-sm text-slate-700 dark:text-slate-200 block">
               {isBn ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ' : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}
             </strong>
-            <span data-testid="individual-confirm-progress" className="text-[11px] text-slate-500 font-mono">
+            <span data-testid="individual-confirm-progress" className="text-sm text-slate-500 font-mono">
               {isBn ? `${confirmedCount} / ${passengers.length} জন নিশ্চিতকৃত` : `${confirmedCount} of ${passengers.length} confirmed`}
             </span>
           </div>
@@ -81,14 +86,14 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         </div>
 
         {passengers.map((p, idx) => (
-          <div key={p.id} className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 text-xs font-mono border border-slate-200/80 dark:border-slate-700">
+          <div key={p.id} className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 text-sm font-mono border border-slate-200/80 dark:border-slate-700">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <strong className="text-slate-900 dark:text-white block">#{idx + 1} {p.passengerName}</strong>
-                <div className="text-[11px] text-slate-500 break-words">
+                <div className="text-sm text-slate-500 break-words">
                   {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
                 </div>
-                <div className="text-[11px] text-teal-700 dark:text-teal-300">
+                <div className="text-sm text-teal-700 dark:text-teal-300">
                   {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
                 </div>
               </div>

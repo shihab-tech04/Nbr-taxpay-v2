@@ -51,5 +51,6 @@ export interface DomainStateContextValue {
   notificationsError: boolean;
   retryLoadNotifications: () => void;
   markNotificationRead: (id: string) => void;
+  toggleNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 }

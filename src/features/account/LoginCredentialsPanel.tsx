@@ -94,7 +94,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           onClick={onToggleRecovery}
           sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover Account'}
+          {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover account'}
         </AppButton>
       </div>
 

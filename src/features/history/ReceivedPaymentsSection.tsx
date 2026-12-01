@@ -64,7 +64,7 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
       cell: (e) => <div><div className="font-bold font-mono text-slate-900 dark:text-white">{e.originalTransactionRef}</div><div className="text-sm font-mono text-slate-500">{e.challanNumber} · {e.paymentChannel}</div></div>,
     },
     {
-      key: 'payerName', header: isBn ? 'প্রদানকারী (Payer)' : 'Paid By (Payer)', sortable: true, accessor: (e) => e.payerName,
+      key: 'payerName', header: isBn ? 'সহায়তাকারীর নাম' : 'Facilitator Name', sortable: true, accessor: (e) => e.payerName,
       cell: (e) => <div className="text-sm"><div className="font-medium text-slate-900 dark:text-white">{e.payerName}</div><div className="text-sm font-mono text-slate-500">{e.payerTin}</div></div>,
     },
     {
@@ -84,7 +84,10 @@ export const ReceivedPaymentsSection: React.FC<ReceivedPaymentsSectionProps> = (
       cell: (e) => {
         const activeRep = findActiveReportForRef(reports, scope, e.originalTransactionRef);
         return (
-          <div className="inline-flex flex-wrap gap-1.5 justify-end">
+          <div data-testid="recipient-register-status-actions" className="inline-flex flex-wrap items-center gap-1.5 justify-end">
+            <span data-testid="recipient-register-payment-status" className="px-2 py-0.5 rounded-full text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              {isBn ? 'সম্পন্ন' : 'Completed'}
+            </span>
             <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.redactedTransaction)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
             {(domainState || onReportUnsolicited) && (
               <AppButton actionType="secondary" surface="outlined" size="small" previewRestricted data-testid={`report-unsolicited-${e.originalTransactionRef}`} startIcon={<ShieldAlert size={13} />} onClick={() => { if (domainState) setReportTarget(e); else onReportUnsolicited?.(e); }}>

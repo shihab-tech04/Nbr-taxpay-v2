@@ -3,6 +3,7 @@ export const bnExtras = {
   unreadNotifications: 'অপঠিত',
   allNotifications: 'সকল',
   markAsRead: 'পঠিত হিসেবে চিহ্নিত করুন',
+  markAsUnread: 'অপঠিত হিসেবে চিহ্নিত করুন',
   markAllAsRead: 'সবগুলো পঠিত করুন',
   readBadge: 'পঠিত',
   unreadBadge: 'অপঠিত',

@@ -24,6 +24,7 @@ export const NotificationsView: React.FC = () => {
     notificationsError,
     retryLoadNotifications,
     markNotificationRead,
+    toggleNotificationRead,
     markAllNotificationsRead,
   } = useApp();
 
@@ -177,7 +178,13 @@ export const NotificationsView: React.FC = () => {
         ) : (
           <div className="space-y-3" data-testid="notifications-list">
             {filtered.map((item) => (
-              <NotificationItemCard key={item.id} item={item} onMarkRead={markNotificationRead} onOpenTarget={handleOpenTarget} />
+              <NotificationItemCard
+                key={item.id}
+                item={item}
+                onMarkRead={markNotificationRead}
+                onToggleRead={toggleNotificationRead}
+                onOpenTarget={handleOpenTarget}
+              />
             ))}
           </div>
         )}

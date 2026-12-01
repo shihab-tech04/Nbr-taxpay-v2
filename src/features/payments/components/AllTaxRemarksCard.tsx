@@ -65,7 +65,7 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
           '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
           '& .MuiInputLabel-root': { fontSize: '0.875rem' },
         }}
-        slotProps={{ htmlInput: { 'data-testid': 'alltax-parent-remarks-input' } }}
+        slotProps={{ htmlInput: { 'data-testid': 'alltax-parent-remarks-input', 'aria-invalid': !remarksStatus.valid || undefined } }}
       />
     </div>
   );

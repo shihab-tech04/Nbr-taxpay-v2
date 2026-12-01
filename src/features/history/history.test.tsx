@@ -132,6 +132,21 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
     '882349102384',
     'Md. Rafiqul Islam'
   );
+  const authReceivedHtml = renderHistory(
+    <ReceivedPaymentsSection
+      isAuthenticated
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      searchQuery=""
+      dateRange={{ from: '', to: '' }}
+      filteredEntries={receivedEntries}
+      onViewReceipt={() => {}}
+    />
+  );
+  assert.match(authReceivedHtml, /Facilitator Name/);
+  assert.doesNotMatch(authReceivedHtml, /Paid By \(Payer\)/);
+  assert.match(authReceivedHtml, /data-testid="recipient-register-status-actions"/);
+  assert.match(authReceivedHtml, /data-testid="recipient-register-payment-status"/);
   const redactedReceiptHtml = renderHistory(
     <ReceiptModal
       open

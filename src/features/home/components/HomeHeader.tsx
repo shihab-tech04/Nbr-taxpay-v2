@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Globe } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
-import { HomeLogo } from './HomeBrand';
+import { HomeLogo, MobileHeaderBrand } from './HomeBrand';
 
 export function HomeHeader({
   c,
@@ -21,10 +21,10 @@ export function HomeHeader({
     return (
       <header
         role="banner"
-        className="home2-v2-type sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#dfe5ee] bg-white/90 px-4 py-2.5 backdrop-blur-xl"
+        className={`home2-v2-type sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#dfe5ee] bg-white/90 px-3 py-3 backdrop-blur-xl max-[350px]:gap-[5px] max-[350px]:px-2 ${signedIn ? 'flex-wrap' : 'flex-nowrap'}`}
       >
-        <HomeLogo isBn={c.langSwitch !== 'বাংলা'} />
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <MobileHeaderBrand isBn={c.langSwitch !== 'বাংলা'} />
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 max-[350px]:gap-1">
           <AppButton
             actionType="secondary"
             palette="home"
@@ -38,13 +38,14 @@ export function HomeHeader({
             sx={{
               minHeight: 36,
               height: 36,
-              px: 1.25,
+              px: { xs: 1, sm: 1.25 },
               borderRadius: '8px',
-              fontSize: '12.5px',
+              fontSize: '14px',
               fontWeight: 600,
               color: '#0f1d34',
               minWidth: 'auto',
-              '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
+              whiteSpace: 'nowrap',
+              '& .MuiButton-startIcon': { ml: 0, mr: '5px' },
             }}
           >
             {c.langSwitch}
@@ -60,10 +61,12 @@ export function HomeHeader({
             sx={{
               minHeight: 36,
               height: 36,
-              pl: 1.5,
-              pr: 1.25,
-              fontSize: '12.5px',
+              pl: { xs: 1.25, sm: 1.5 },
+              pr: { xs: 1, sm: 1.25 },
+              fontSize: '14px',
               fontWeight: 600,
+              minWidth: 'auto',
+              whiteSpace: 'nowrap',
               '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
             }}
           >

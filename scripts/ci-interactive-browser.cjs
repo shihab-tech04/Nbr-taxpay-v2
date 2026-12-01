@@ -501,7 +501,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
     await page.getByRole('dialog', { name: /Payment Certificate/i }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    await walkinTravelResult.getByRole('button', { name: /Continue without signing in/i }).click();
+    await walkinTravelResult.getByRole('button', { name: /Continue without Login/i }).click();
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
 
     // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years): must not fabricate challan/settlement/tax credit
@@ -656,7 +656,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     await walkinCertDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, walkinCertBtn, 'walk-in All Tax View Payment Certificate');
-    await walkinResult.getByRole('button', { name: /Continue without signing in/i }).click();
+    await walkinResult.getByRole('button', { name: /Continue without Login/i }).click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     await walkinResult.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
 
@@ -692,11 +692,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('head-checkbox-145').click();
     await page.getByTestId('head-amount-input-145').fill('80000');
     await page.getByTestId('alltax-continue-preview-btn').click();
+    assert.equal(await page.getByTestId('alltax-nbr-notice-input').count(), 0);
+    assert.match(await page.getByTestId('alltax-preview-jurisdiction-123456789012').innerText(), /Tax Zone:.*Tax Circle:/);
     await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
-    await page.getByTestId('alltax-nbr-notice-input').fill('PN-2026-000392');
-    await page.getByTestId('alltax-preview-continue-btn').click();
-    await page.getByText('Check the taxpayer TIN and payment reference.').first().waitFor({ state: 'visible' });
-    await page.getByTestId('alltax-nbr-notice-input').fill('DN-2026-001187');
     await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByTestId('all-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
@@ -797,9 +795,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('radio', { name: /Email/i }).click();
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
 
-    // OTP race check: entering 6 digits and clicking Back before 750ms must cancel stale continuation/auto-verify timers
+    // OTP race check: entering 6 digits and clicking Back to Login before 750ms must cancel stale continuation/auto-verify timers
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByRole('button', { name: /^Back$/i }).click();
+    await page.getByRole('button', { name: /^Back to Login$/i }).click();
     await page.waitForTimeout(900);
     assert.match(page.url(), /\/login/);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -1706,6 +1704,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).click();
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).count(), 0);
+    await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as unread/i }).click();
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).count(), 1);
+    await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).click();
+    assert.equal(await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /Mark as read/i }).count(), 0);
 
     await page.getByTestId('notification-card-notif-user1-cor1').getByRole('button', { name: /View Details/i }).click();
     await page.waitForURL('**/corrections?ticketId=cor-1');
@@ -1742,10 +1745,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // 9. Signed-in 24-Field Profile parity & Certificates Unicode PDF export
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-    for (const key of ['taxpayerName', 'tin', 'tinType', 'taxesCircle', 'registeredOn', 'lastLoginAt', 'mobileNumber', 'emailAddress', 'taxOfficePhone', 'previousTin']) {
+    for (const key of ['taxpayerName', 'tin', 'tinType', 'taxesCircle', 'taxesZone', 'registeredOn', 'lastLoginAt', 'mobileNumber', 'emailAddress', 'taxOfficePhone', 'previousTin']) {
       await page.getByTestId(`profile-field-${key}`).waitFor({ state: 'visible' });
     }
-    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 24);
+    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 21);
+    assert.equal(await page.locator('[data-testid="profile-group-jurisdiction"]').count(), 0);
+    assert.equal(await page.locator('[data-testid="profile-summary-bar"] [data-testid="profile-field-taxesZone"]').count(), 1);
     assert.equal(await page.locator('[data-testid="profile-field-taxesCircle"]').count(), 1);
     assert.equal(await page.getByTestId('profile-field-taxesCircle').getAttribute('data-source'), 'certificate');
     assert.equal(await page.getByTestId('profile-field-taxpayerStatus').getAttribute('data-source'), 'certificate');
@@ -2076,10 +2081,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     await verifyDialog.waitFor({ state: 'hidden' });
 
-    // Reopen VerifyRecordDialog via Tax Certificates (signed-out) -> inputs reset + Go to Login targets /login?returnTo=/certificates
-    await page.getByRole('button', { name: /Tax Certificates/i }).click();
+    // Reopen VerifyRecordDialog via Tax certificates (signed-out) -> inputs reset + Go to Login targets /login?returnTo=/certificates
+    await page.getByRole('button', { name: /Tax certificates/i }).click();
     await verifyDialog.waitFor({ state: 'visible' });
-    assert.match(await verifyDialog.locator('#home2-verify-dialog-title').innerText(), /Tax Certificates/);
+    assert.match(await verifyDialog.locator('#home2-verify-dialog-title').innerText(), /Tax certificates/);
     assert.equal(await verifyDialog.getByTestId('verify-modal-reference').inputValue(), '');
     assert.equal(await verifyDialog.getByTestId('verify-modal-mobile').inputValue(), '');
     await verifyDialog.getByRole('button', { name: /Go to Login/i }).click();
