@@ -47,7 +47,7 @@ export const HistoryView: React.FC = () => {
     toggleNotificationRead, notificationsError, retryLoadNotifications,
   } = useApp();
 
-  const tabParam = searchParams.get('tab');
+  const tabParam = searchParams.get('tab') || searchParams.get('activityView');
   const reportParam = searchParams.get('report') === '1';
   const [historyTab, setHistoryTab] = useState<'mine' | 'received' | 'activity' | 'ledger'>(() => (tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : 'mine'));
   const [activityKindFilter, setActivityKindFilter] = useState('all');

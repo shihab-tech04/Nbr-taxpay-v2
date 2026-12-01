@@ -56,16 +56,12 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
   const badgeTone =
     accentTone === 'gift'
       ? 'bg-[#f6f0fc] dark:bg-purple-950/50 border-[#dfd4ee] dark:border-purple-800 text-[#63438e] dark:text-purple-200'
-      : accentTone === 'pay'
-        ? 'bg-[#eef4fc] dark:bg-blue-950/50 border-[#cedded] dark:border-blue-800 text-[#2358a5] dark:text-blue-200'
-        : 'bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200';
+      : 'bg-[#eef4fc] dark:bg-blue-950/50 border-[#cedded] dark:border-blue-800 text-[#2358a5] dark:text-blue-200';
 
   const totalTone =
     accentTone === 'gift'
       ? 'text-[#6c3e9e] dark:text-purple-300'
-      : accentTone === 'pay'
-        ? 'text-[#2358a5] dark:text-blue-300'
-        : 'text-teal-700 dark:text-teal-300';
+      : 'text-[#2358a5] dark:text-blue-300';
 
   return (
     <div className={v1Layout ? 'p-4 space-y-3.5 text-sm' : 'space-y-3 text-sm'}>

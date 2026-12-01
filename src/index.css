@@ -1,10 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --color-taxpay-primary: #2C5EAD;
+  --color-taxpay-dark: #1C3D70;
+  --color-taxpay-light: #EAF2FF;
+  --color-taxpay-primary-hover: #24549D;
+  --color-taxpay-primary-active: #1B427D;
+  --color-taxpay-secondary: #5CA8D8;
+  --color-taxpay-accent: #F4C95D;
+  --color-taxpay-background: #F8FAFC;
+  --color-taxpay-surface-subtle: #F7F9FC;
+  --color-taxpay-surface: #FFFFFF;
+  --color-taxpay-border: #DCE5F0;
+  --color-taxpay-text: #172033;
+  --color-taxpay-muted: #5F6B7A;
+  --color-taxpay-success: #10B981;
+  --color-taxpay-warning: #D97706;
+  --color-taxpay-error: #E11D48;
+  --citizen-primary: var(--color-taxpay-primary);
+  --citizen-primary-dark: var(--color-taxpay-dark);
+  --citizen-primary-light: var(--color-taxpay-light);
+  --citizen-border: var(--color-taxpay-border);
+  --citizen-text: var(--color-taxpay-text);
+  --citizen-muted: var(--color-taxpay-muted);
+  --citizen-surface: var(--color-taxpay-surface);
+  --citizen-bg: var(--color-taxpay-background);
+}
+
+html {
+  font-size: 16px;
+}
+
 body {
-  font-family: 'Poppins', 'Noto Sans Bengali', sans-serif;
+  font-family: 'Poppins', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 /* R11 Event-Based Tax Ledger: keep event (left) and credit/balance (right) visible across horizontal scroll */

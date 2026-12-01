@@ -1,3 +1,33 @@
+## Final Master Implementation — Design System Unification, Legacy Migration & A01–A15 Closure (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Audited V1 `ec5dd90157898a2db485549315b5557c2120675d`; latest observed V1 Main `c439dffc4f243e2260fd132004561b5afeb1701a`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Audited V2 `30e480f5b1554e4f819d94387aa83e9295f0317a`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance: UNVERIFIED` tracking. Note: external audit Markdown files (`Sohojkor_V2_Deep_Audit_2026-12-01.md` and `Sohojkor_V2_Source_Line_Audit_2026-12-01.md`) were not present in the container filesystem; all A01–A15 audit items specified in the master prompt were audited and resolved directly against V1 and V2 sources.
+
+### WHAT IS DONE
+- **Phase A — One Design System (A01, A06, A10, A15)**:
+  - Unified primary brand colors across `src/design-system/theme/palette.ts` and `src/design-system/theme/createAppTheme.ts` onto V1 citizen blue (`#2C5EAD` / `#2F55A4`, hover/navy `#1C3D70` / `#1E4484`, soft `#EAF2FF` / `#E6EDF8`), eliminating the `#0F766E` / `#0D9488` teal theme split while preserving semantic green (`confirm: #10B981` / `Completed` status), amber warning, rose error, and service accents (Travel `#087992`, Gift `#8251b4`).
+  - Removed the duplicate Google Fonts `@import` in `src/index.css`, exposed canonical `--color-taxpay-*` and `--citizen-*` CSS variables, added `'Noto Sans Bengali'` to `.home2-import-root` font stacks in `src/features/home/home2.css`, and raised sub-14px design-system tokens (`BUTTON_TOKENS.fontSizeSmall`, `SELECTION_TOKENS`, `secondaryButtonConfig.ts` pill buttons, and desktop `.public-help-panel` copy) to `0.875rem` (`14px`).
+- **Phase B — Unified Application Shell & Route Contract (A02, A09)**:
+  - Replaced the legacy green inner shell (`bg-teal-700` `"সহ"` square and dark-slate footer) in `src/components/Navbar.tsx`, `NavbarDesktopLinks.tsx`, `NavbarAccountMenu.tsx`, and `Footer.tsx` with the official NBR (`nbr-original-ws01.png`) + Sohojkor (`sohojkor-logo-v18.jpg`) dual-logo identity, citizen blue accents (`#2c5ead`), and white/citizen footer surface.
+  - Hardened `sanitizeReturnPath` in `src/shared/accountSession.ts` with an explicit `ELIGIBLE_RETURN_PATHS` allowlist and `ALLOWED_RETURN_QUERY_KEYS` (`claimRef`, `tab`, `ref`, `report`, `guide`, `contract`, `category`, `activityView`, `trackPayment`, `categoryFilter`, `monthFilter`, `reviewStatuses`), rejecting unknown routes and excluded Office paths (`/office`, `/admin`, `/nadia`) back to `/dashboard`.
+- **Phase C — Shared Modal & Payment Entry Architecture (A03, A04, A05)**:
+  - Refactored `src/features/home/components/dialogs/HomeDialogShell.tsx` to compose canonical `AppDialog` (`headerVariant="v1"`, `responsiveBottomSheet`, `dividers`).
+  - Restored header `onBack` (`Back to payment access`) and V1 service accent icon badges (`#087992` Travel Tax, `#8251b4` Gift Tax) in `src/features/home/components/dialogs/OtherTaxDialog.tsx`.
+  - Migrated `src/features/travel-tax/TravelTaxView.tsx` to `modalVariant="embedded"` / `'result'`, `accentTone="pay"`, `progressCurrent`/`progressTotal`, and `uiVariant="v1"` on `SharedPaymentChannelStep` & `SharedPaymentResultStep`.
+  - Consolidated `SharedPayTaxProgressiveModal.tsx`, `SharedPayTaxSummaryBody.tsx`, `SharedPaymentChannelStep.tsx`, and `SharedPaymentResultStep.tsx` onto canonical V1 presentation.
+  - Migrated `src/features/account/LoginView.tsx` to canonical V1 modal architecture (`AppDialog` with `id="citizen-login-modal"`, `headerVariant="v1"`, `responsiveBottomSheet`, title `"Login to your sohojkor account"`).
+- **Phase D — Tables & Functional Corrections (A07, A08, A13)**:
+  - Wired `<AppTablePagination>` into the mobile card view (`div.md:hidden`) of `src/components/payments/UnifiedPaymentTable.tsx` (`dataTestId="${mobileTestId}-pagination"`) so mobile viewports (`390px`) paginate across Dashboard, History, and Received Payments.
+  - Added `?activityView=received` query parameter support in `src/features/history/HistoryView.tsx` (V1 `#1164`) and `SAVED_TIN:<digits>` / embedded 12–13 digit recipient TIN masking in `src/shared/tinDisplay.ts`, `src/components/payments/unifiedPaymentHelpers.ts`, and `src/features/dashboard/dashboardMetricsLogic.ts` (V1 `#1172`).
+- **Phase F — Mandatory Production Dead-Code Cleanup (A11 / `GEMINI.md` Rule 5)**:
+  - Deleted obsolete `/src/components/payments/PaymentSuccessCard.tsx` and unused legacy branches in `SharedPaymentChannelStep.tsx` and `SharedPaymentResultStep.tsx`.
+  - Removed unreferenced screenshot PNGs (`Screenshot_2026-12-01_at_3.02.02_PM_611670f1.png`, `Screenshot_2026-12-01_at_3.02.59_PM_176cf679.png`) from `public/assets/aistudio/` and cleaned temporary `/tmp/refs`. Preserved dormant `F-062` import untouched; verified `arch:check` passes with `425` TS files (`406/406` production-reachable implementation files, `0` test-only warnings, `0` violations).
+
+### RESUME FROM HERE
+- Sync verified sandbox workspace into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `30e480f5b1554e4f819d94387aa83e9295f0317a`), push via protected PR workflow, verify GitHub Actions CI & deployed GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
 ## Execution 09 — Final Master Parity: Received-Payment Notification Modal, Certificate Viewer, 5 Beneficiary Lists, Read-Only Modal Cleanup & Gift Tax Remarks (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `f8b7ee2d02d762b8436baae95d7254aed35b51c3`).  

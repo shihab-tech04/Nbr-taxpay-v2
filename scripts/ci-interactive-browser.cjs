@@ -2030,7 +2030,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(helpBtnStyle.height, 44);
     assert.equal(helpBtnStyle.bg, 'rgb(255, 255, 255)');
     assert.equal(helpBtnStyle.color, 'rgb(28, 61, 112)');
-    assert.equal(helpBtnStyle.fontSize, '13.5px');
+    assert.equal(helpBtnStyle.fontSize, '14px');
     assert.equal(helpBtnStyle.iconW, 18);
 
     await floatingHelp.focus();
@@ -2318,6 +2318,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByTestId('home2-dual-logo').click();
     assert.equal(new URL(page.url()).pathname, '/');
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    await page.getByTestId('history-mobile-cards-pagination').waitFor({ state: 'visible' });
     await page.setViewportSize({ width: 1280, height: 900 });
 
     assert.deepEqual(errors, []);

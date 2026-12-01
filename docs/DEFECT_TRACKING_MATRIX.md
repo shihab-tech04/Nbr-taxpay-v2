@@ -91,3 +91,26 @@ This document maintains the cumulative defect tracking and closure matrix for th
 
 ### H2-D003 through H2-D020: Verification Gaps & Tracking Matrix Initialization
 - **Current Status**: All records tested and verified co-cleanly under Master v3.2 standards.
+
+---
+
+## Final Master Implementation Audit Defects (A01–A15)
+
+| Audit ID | Defect Summary | Affected Files | Disposition |
+|---|---|---|---|
+| **A01** | Split visual identity (`#0F766E` teal vs `#2F55A4`/`#2C5EAD` V1 citizen blue) | `src/design-system/theme/palette.ts`, `createAppTheme.ts`, `src/index.css` | **FIXED & VERIFIED** (Unified onto V1 citizen blue tokens) |
+| **A02** | Split application shell (legacy green `"সহ"` square & dark-slate footer on inner routes) | `src/components/Navbar.tsx`, `NavbarDesktopLinks.tsx`, `NavbarAccountMenu.tsx`, `Footer.tsx` | **FIXED & VERIFIED** (Official NBR + Sohojkor logos & citizen surface) |
+| **A03** | Split modal architecture (`HomeDialogShell` custom Dialog, `OtherTaxDialog` missing Back/accents, `TravelTaxView` legacy progressive modal) | `HomeDialogShell.tsx`, `OtherTaxDialog.tsx`, `TravelTaxView.tsx`, `SharedPayTaxProgressiveModal.tsx`, `SharedPaymentChannelStep.tsx`, `SharedPaymentResultStep.tsx` | **FIXED & VERIFIED** (Unified on `AppDialog` `v1` header/bottom-sheet & `v1` payment steps) |
+| **A04** | Full-page green login card instead of V1 modal login | `src/features/account/LoginView.tsx` | **FIXED & VERIFIED** (Rendered inside canonical `AppDialog` `citizen-login-modal`) |
+| **A05** | `OtherTaxDialog` missing header Back button and V1 service accent styling (`#087992` / `#8251b4`) | `src/features/home/components/dialogs/OtherTaxDialog.tsx` | **FIXED & VERIFIED** (Restored `onBack` and service accent icons) |
+| **A06** | Sub-14px typography rules in design-system tokens and desktop `.public-help-panel` | `spacingAndShape.ts`, `secondaryButtonConfig.ts`, `home2.css`, `Navbar.tsx`, `NavbarAccountMenu.tsx` | **FIXED & VERIFIED** (Enforced `0.875rem` / `14px` minimum) |
+| **A07** | Mobile pagination missing on `UnifiedPaymentTable` (`div.md:hidden`) | `src/components/payments/UnifiedPaymentTable.tsx` | **FIXED & VERIFIED** (Wired `<AppTablePagination>` to mobile cards) |
+| **A08** | Table foundation consistency across `UnifiedPaymentTable`, `HistoryLedgerTable`, and `FinancialLedgerTable` | `UnifiedPaymentTable.tsx`, `HistoryLedgerSection.tsx`, `HistoryView.tsx` | **FIXED & VERIFIED** (Unified pagination & `?activityView=received` support) |
+| **A09** | `returnTo` query parameter accepted unknown non-citizen routes | `src/shared/accountSession.ts`, `src/features/account/account.test.tsx` | **FIXED & VERIFIED** (`ELIGIBLE_RETURN_PATHS` allowlist enforced; `/office`, `/admin`, `/nadia` rejected) |
+| **A10** | Duplicate Google Fonts `@import` in `src/index.css` & missing `'Noto Sans Bengali'` in `home2.css` | `src/index.css`, `src/features/home/home2.css` | **FIXED & VERIFIED** (Single font import; Bengali font stack added) |
+| **A11** | Dead legacy code (`PaymentSuccessCard.tsx`, legacy step branches, unused `public/assets/aistudio/*.png`) | `PaymentSuccessCard.tsx` (deleted), `SharedPaymentChannelStep.tsx`, `SharedPaymentResultStep.tsx`, `public/assets/aistudio/` | **FIXED & VERIFIED** (`arch:check` 0 test-only warnings, 0 violations) |
+| **A12** | Browser & unit tests needed coverage for unified design system, returnTo allowlist, and mobile pagination | `buttons.test.tsx`, `account.test.tsx`, `home.test.tsx`, `history.test.tsx`, `ci-interactive-browser.cjs` | **FIXED & VERIFIED** (132 unit tests × 4 timezones + browser regression) |
+| **A13** | V1 `#1172` (`ec5dd90`) payer-history `SAVED_TIN:` external recipient TIN masking & allocation projection | `src/shared/tinDisplay.ts`, `unifiedPaymentHelpers.ts`, `dashboardMetricsLogic.ts` | **FIXED & VERIFIED** (`SAVED_TIN:` masked without losing recorded totals) |
+| **A14** | Honest separation of sandbox verification vs `independent_ui_acceptance` | `docs/EXECUTION_LEDGER.md`, `docs/DEFECT_TRACKING_MATRIX.md`, `docs/NEXT_TASK.md` | **FIXED & VERIFIED** (`independent_ui_acceptance: UNVERIFIED` maintained) |
+| **A15** | Consistent `"Login"` / `"Login to your sohojkor account"` terminology and `৳` currency formatting | `LoginView.tsx`, `NavbarAccountMenu.tsx`, `HomeHeader.tsx` | **FIXED & VERIFIED** |
+

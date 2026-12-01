@@ -76,7 +76,9 @@ export function computeDashboardMetricsForYear(params: {
 
       totalPaidMinor += minor;
       txMatched = true;
-      const recipientTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '').trim();
+      const recipientTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '')
+        .replace(/^SAVED_TIN:/i, '')
+        .trim();
       if (!recipientTin || recipientTin === cleanUserTin) {
         selfPaidMinor += minor;
       }

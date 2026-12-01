@@ -22,7 +22,7 @@ export const BUTTON_TOKENS = {
   pillRadius: 999,
   iconRadius: 8,
   cardRadius: 20,
-  fontSizeSmall: '0.75rem',
+  fontSizeSmall: '0.875rem',
   fontSizeMedium: '0.875rem',
   fontSizeLarge: '0.90625rem',
   paddingSmall: '6px 14px',
@@ -42,9 +42,9 @@ export const SELECTION_TOKENS = {
   cardPaddingMobile: '11px 12px',
   cardBorderRadius: 10,
   cardGap: 11,
-  labelFontSizeSmall: '0.8125rem',
+  labelFontSizeSmall: '0.875rem',
   labelFontSizeMedium: '0.875rem',
-  descriptionFontSize: '0.8125rem',
+  descriptionFontSize: '0.875rem',
   groupGap: 12,
 } as const;
 

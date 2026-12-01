@@ -37,21 +37,28 @@ export const Navbar: React.FC = () => {
         <Link
           to="/"
           data-testid="navbar-brand-link"
+          aria-label={language === 'bn' ? 'সহজকর হোম পেজ' : 'Sohojkor Home'}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           style={{ textDecoration: 'none', color: 'inherit' }}
-          className="flex items-center gap-2 min-w-0 shrink group"
+          className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[#2c5ead] focus-visible:outline-offset-2"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg bg-teal-700 flex items-center justify-center text-white font-bold shadow-sm transition-transform group-hover:scale-105">
-            সহ
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
-              Sohojkor · সহজকর
-            </span>
-            <span className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-wide uppercase truncate">
-              NBR Citizen Tax Portal
-            </span>
-          </div>
+          <img
+            src={`${import.meta.env?.BASE_URL || '/'}branding/nbr-original-ws01.png`}
+            alt={language === 'bn' ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'}
+            width={793}
+            height={157}
+            className="hidden min-[380px]:block size-[28px] sm:h-auto sm:w-[148px] shrink-0 object-cover sm:object-contain object-left"
+          />
+          <span aria-hidden="true" className="hidden min-[380px]:block h-7 sm:h-8 w-px shrink-0 bg-[#dfe5ee] dark:bg-slate-700" />
+          <img
+            src={`${import.meta.env?.BASE_URL || '/'}branding/published/sohojkor-logo-v18.jpg`}
+            alt="সহজকর — আমার করেই গড়ব স্বদেশ"
+            onError={(e) => {
+              const fallback = `${import.meta.env?.BASE_URL || '/'}branding/korbritto-brand-locked.svg`;
+              if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+            }}
+            className="block h-7 w-[72px] sm:h-10 sm:w-[104px] shrink-0 object-contain object-left rounded"
+          />
         </Link>
 
         <NavbarDesktopLinks currentPath={location.pathname} isAuthenticated={isAuthenticated} />
@@ -65,7 +72,7 @@ export const Navbar: React.FC = () => {
             title="Switch Language (EN/BN)"
             aria-label={language === 'en' ? 'Switch Language (EN/BN) — Bangla' : 'Switch Language (EN/BN) — English'}
             data-testid="navbar-lang-switch"
-            sx={{ minHeight: 30, minWidth: 0, px: { xs: 1, sm: 1.5 }, py: 0.5, borderRadius: '6px', fontSize: '0.75rem' }}
+            sx={{ minHeight: 36, minWidth: 0, px: { xs: 1.25, sm: 1.5 }, py: 0.5, borderRadius: '8px', fontSize: '0.875rem' }}
           >
             {language === 'en' ? 'বাংলা' : 'EN'}
           </AppButton>

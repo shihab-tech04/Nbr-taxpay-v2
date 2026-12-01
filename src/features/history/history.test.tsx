@@ -1237,7 +1237,24 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   assert.match(ownCombinedHtml, /Combined Tax/);
   assert.match(ownCombinedHtml, /112\*{9}/);
   assert.match(ownCombinedHtml, /\+1 more/);
+  assert.match(ownCombinedHtml, /history-mobile-cards-pagination/);
   assert.doesNotMatch(ownCombinedHtml, /112233445566|556677889900/);
+
+  // V1 #1172 (ec5dd90) SAVED_TIN:<digits> recipient reference masks raw TIN while preserving allocation totals
+  const savedTinTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-saved-tin-1',
+    transactionRef: 'SOHO-SAVED-901',
+    beneficiaryTin: 'SAVED_TIN:992384102938',
+    beneficiaryName: 'SAVED_TIN:992384102938',
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: 'SAVED_TIN:992384102938', taxpayerName: 'SAVED_TIN:992384102938' },
+    ],
+  };
+  const savedRows = buildMyPaymentRows([savedTinTx], { userTin: '882349102384', corrections: [], isBn: false });
+  assert.equal(savedRows[0].ownershipKind, 'facilitated');
+  assert.equal(savedRows[0].taxpayers[0].tinMasked, '992*********');
+  assert.doesNotMatch(JSON.stringify(savedRows[0].taxpayers[0].name), /992384102938/);
 
   const unreadCopy = [{ ...mixedRows[0], id: 'unread-row-1', isUnread: true, recipientMode: true }];
   const unreadHtml = renderHistory(<UnifiedPaymentTable rows={unreadCopy} onOpenDetails={() => {}} />);

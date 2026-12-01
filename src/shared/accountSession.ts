@@ -124,13 +124,71 @@ export function verifySimulationOtp(
   return { valid: true };
 }
 
+const ELIGIBLE_RETURN_PATHS = new Set([
+  '/',
+  '/dashboard',
+  '/profile',
+  '/all-taxes',
+  '/travel-tax',
+  '/gift-tax',
+  '/beneficiaries',
+  '/history',
+  '/drafts',
+  '/corrections',
+  '/certificates',
+  '/notifications',
+  '/support',
+  '/guides',
+  '/faq',
+  '/resources',
+  '/legal',
+  '/privacy',
+  '/terms',
+  '/security',
+]);
+
+const ALLOWED_RETURN_QUERY_KEYS = new Set([
+  'claimRef',
+  'tab',
+  'ref',
+  'report',
+  'guide',
+  'contract',
+  'category',
+  'activityView',
+  'trackPayment',
+  'categoryFilter',
+  'monthFilter',
+  'reviewStatuses',
+]);
+
 export function sanitizeReturnPath(rawReturnTo: string | null | undefined): string {
   if (!rawReturnTo) return '/dashboard';
   const trimmed = rawReturnTo.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('://') || trimmed.startsWith('/login')) {
+  if (
+    !trimmed.startsWith('/') ||
+    trimmed.startsWith('//') ||
+    trimmed.includes('://') ||
+    trimmed.includes('\\') ||
+    trimmed.startsWith('/login')
+  ) {
     return '/dashboard';
   }
-  return trimmed;
+  const [rawPath, rawQuery = ''] = trimmed.split('#')[0].split('?');
+  const normalizedPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+  if (!ELIGIBLE_RETURN_PATHS.has(normalizedPath)) {
+    return '/dashboard';
+  }
+  if (!rawQuery) return normalizedPath;
+  const incoming = new URLSearchParams(rawQuery);
+  const filtered = new URLSearchParams();
+  for (const [key, value] of incoming.entries()) {
+    if (ALLOWED_RETURN_QUERY_KEYS.has(key) && value.trim() && !/[:<>\\]/.test(value)) {
+      filtered.set(key, value.trim());
+    }
+  }
+  const qs = filtered.toString();
+  return qs ? `${normalizedPath}?${qs}` : normalizedPath;
 }
 
 export { getActiveWalkInSessionId, normalizeBdMobile, rotateWalkInSessionId } from './walkInSession';

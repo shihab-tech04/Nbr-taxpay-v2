@@ -72,12 +72,16 @@ const TravelTaxFlowContent: React.FC = () => {
       <SharedPayTaxProgressiveModal
         open
         disablePortal
+        modalVariant="embedded"
+        accentTone="pay"
+        progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
+        progressTotal={3}
         onClose={flow.goDashboard}
         onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.stage > 1) ? handleModalBack : undefined}
         isDirty={flow.step !== 'success' && flow.isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Ship className="text-teal-700" size={20} />}
+        icon={<Ship className="text-[#087992]" size={20} />}
         helpGuideId="travel-tax"
         title={t('travelTax')}
         subtitle={t('travelTaxModalSubtitle')}
@@ -146,6 +150,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
+            uiVariant="v1"
             testId="travel-tax-channel-step"
             channelMode={flow.channelMode}
             paymentChannel={flow.paymentChannel}
@@ -175,6 +180,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
+            uiVariant="v1"
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}

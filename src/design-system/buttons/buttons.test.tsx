@@ -226,4 +226,6 @@ test('AppIconButton, AppCardButton, and preview policy enforce accessibility and
     false
   );
   assert.equal(isActionBlockedByPreviewPolicy({ publicCapability: 'none' }, true), true);
+  assert.equal(getTheme('light').palette.primary.main, '#2C5EAD');
+  assert.notEqual(getTheme('light').palette.primary.main.toUpperCase(), '#0F766E');
 });

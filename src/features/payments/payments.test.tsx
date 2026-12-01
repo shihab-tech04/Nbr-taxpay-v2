@@ -16,7 +16,7 @@ import { readScopedDomainData, writeScopedDomainData } from '../../shared/scoped
 import { claimWalkInTransactionWithResult, listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { isTransactionReconciled } from '../../shared/certificateUtils';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
-import { PaymentSuccessCard } from '../../components/payments/PaymentSuccessCard';
+import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { TaxHeadLawInfo } from '../../components/payments/TaxHeadLawInfo';
 import { formatBankRefDisplay, formatChallanDisplay, resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
@@ -869,7 +869,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} errors={{}} calculation={calc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />);
   assert.match(gpHtml, /Estimated Gift Tax total \(Illustrative, Not Official\)/);
   assert.doesNotMatch(gpHtml, /Gift Description/);
-  assert.match(renderPaymentsWithProviders(<PaymentSuccessCard title="Sample" subtitle="Illustrative" onViewReceipt={() => {}} onReturnDashboard={() => {}} />), /View Payment Details/);
+  assert.match(renderPaymentsWithProviders(<SharedPaymentResultStep transaction={giftTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />), /View sample certificate|View Payment Certificate|View Payment Details/);
   assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
 
   // Shared payment regression: OTC resolves to Pending without challan/bankRef; Pay Now resolves to Completed

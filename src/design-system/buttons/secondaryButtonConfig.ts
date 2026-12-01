@@ -90,7 +90,7 @@ export function resolveSecondaryStyle(options: {
             minHeight: 44,
             pl: '14px',
             pr: '18px',
-            fontSize: '13.5px',
+            fontSize: '0.875rem',
             fontWeight: 600,
             boxShadow: colors.isLight ? colors.home.floatingShadow : 'none',
             '& .MuiButton-startIcon': {

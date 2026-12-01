@@ -61,13 +61,19 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
 
   assert.equal(sanitizeReturnPath('/profile'), '/profile');
   assert.equal(sanitizeReturnPath('/certificates'), '/certificates');
+  assert.equal(sanitizeReturnPath('/history?claimRef=SOHO-2026-98124'), '/history?claimRef=SOHO-2026-98124');
+  assert.equal(sanitizeReturnPath('/history?activityView=received'), '/history?activityView=received');
+  assert.equal(sanitizeReturnPath('/office'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/admin'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/nadia'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/unknown-route'), '/dashboard');
   assert.equal(sanitizeReturnPath('https://evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('//evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('/login'), '/dashboard');
   assert.equal(sanitizeReturnPath(null), '/dashboard');
 });
 
-test('LoginView starts unprefilled with password/recovery/walk-in and FirstLoginNoticeDialog queues notices', async () => {
+test('LoginView starts unprefilled with password/recovery/walk-in inside V1 modal and FirstLoginNoticeDialog queues notices', async () => {
   await i18n.changeLanguage('en');
   const loginHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -81,6 +87,8 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
     </I18nextProvider>
   );
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
+  assert.match(loginHtml, /citizen-login-modal/);
+  assert.match(loginHtml, /Login to your sohojkor account/);
   assert.match(loginHtml, /TIN or User ID/);
   assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);

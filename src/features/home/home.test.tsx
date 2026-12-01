@@ -602,6 +602,9 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
   );
   assert.match(otherTaxHtml, /Travel Tax/);
   assert.match(otherTaxHtml, /Gift Tax/);
+  assert.match(otherTaxHtml, /other-tax-travel-icon/);
+  assert.match(otherTaxHtml, /other-tax-gift-icon/);
+  assert.match(otherTaxHtml, /Back to payment access/);
   assert.doesNotMatch(otherTaxHtml, /Tax with Return/i);
 
   // RecordLookupDialog for service_unavailable never falsely reports "No record for"

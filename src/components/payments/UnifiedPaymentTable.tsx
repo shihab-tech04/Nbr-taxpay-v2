@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
+import { useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { AppTable, useTableState } from '../../design-system/tables';
+import { AppTable, AppTablePagination, useTableState } from '../../design-system/tables';
 import { buildUnifiedPaymentColumns } from './unifiedPaymentColumns';
 import { UnifiedPaymentMobileCard } from './UnifiedPaymentMobileCard';
 import type { UnifiedPaymentRow } from './unifiedPaymentTableLogic';
@@ -22,6 +23,8 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const isMobileViewport = useMediaQuery('(max-width:767.95px)', { noSsr: true });
+  const showMobilePagination = isMobileViewport || typeof window === 'undefined';
 
   const columns = useMemo(
     () => buildUnifiedPaymentColumns({ isBn, t, onOpenDetails }),
@@ -46,12 +49,12 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
           keyExtractor={(r) => r.id}
           sortState={sortState}
           onSort={handleSort}
-          pagination={pagination}
+          pagination={isMobileViewport ? undefined : pagination}
           onPageChange={handlePageChange}
           onRowsPerPageChange={handleRowsPerPageChange}
           totalRows={totalRows}
           emptyMessage={resolvedEmpty}
-          getRowClassName={(r) => (r.isUnread ? 'bg-teal-50/60 dark:bg-teal-950/30 font-semibold' : '')}
+          getRowClassName={(r) => (r.isUnread ? 'bg-[#eef4fc]/70 dark:bg-blue-950/30 font-semibold' : '')}
           getRowProps={(r) => ({ 'data-unread': r.isUnread ? 'true' : 'false' })}
         />
       </div>
@@ -62,7 +65,26 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
             {resolvedEmpty}
           </div>
         ) : (
-          pagedData.map((r) => <UnifiedPaymentMobileCard key={r.id} row={r} onOpenDetails={onOpenDetails} />)
+          <>
+            {pagedData.map((r) => (
+              <UnifiedPaymentMobileCard key={r.id} row={r} onOpenDetails={onOpenDetails} />
+            ))}
+            {showMobilePagination && (
+              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <AppTablePagination
+                  page={pagination.page + 1}
+                  pageSize={pagination.rowsPerPage}
+                  totalItems={totalRows}
+                  onPageChange={(nextPage) => handlePageChange(nextPage - 1)}
+                  onPageSizeChange={handleRowsPerPageChange}
+                  pageSizes={[5, 10, 20, 50]}
+                  alwaysShow
+                  language={isBn ? 'bn' : 'en'}
+                  dataTestId={`${mobileTestId}-pagination`}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

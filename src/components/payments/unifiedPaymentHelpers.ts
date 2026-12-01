@@ -67,8 +67,12 @@ export function formatMultiTaxpayerSummary(
 export function collectMaskedTransactionTaxpayers(tx: PaymentTransaction, isBn: boolean): MaskedTaxpayerIdentity[] {
   const seen = new Map<string, MaskedTaxpayerIdentity>();
   const push = (rawTin?: string, rawName?: string) => {
-    const cleanTin = (rawTin ?? '').trim();
-    const cleanName = (rawName ?? '').trim();
+    const rawTinTrimmed = (rawTin ?? '').trim();
+    const cleanTin = rawTinTrimmed.replace(/^SAVED_TIN:/i, '').trim();
+    const rawNameTrimmed = (rawName ?? '').trim();
+    const cleanName = /^SAVED_TIN:\d+$/i.test(rawNameTrimmed)
+      ? maskTinForDisplay(rawNameTrimmed)
+      : maskTinForDisplay(rawNameTrimmed) || rawNameTrimmed;
     const key = cleanTin || cleanName;
     if (!key || seen.has(key)) return;
     seen.set(key, {
