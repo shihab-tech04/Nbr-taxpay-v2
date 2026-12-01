@@ -2255,9 +2255,69 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('legal-document-legal').waitFor({ state: 'visible' });
     await page.goto(`${baseUrl}/missing-path-check`, { waitUntil: 'networkidle' });
     await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
+    await page.getByRole('link', { name: /Home Portal|হোম পেজ/i }).click();
+    await page.waitForURL(`${baseUrl}/`);
+    await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
+
+    const directNotFoundPage = await page.context().newPage();
+    try {
+      await directNotFoundPage.goto(`${baseUrl}/missing-path-direct`, { waitUntil: 'networkidle' });
+      await directNotFoundPage.getByTestId('route-not-found').waitFor({ state: 'visible' });
+      await directNotFoundPage.getByRole('button', { name: /Go Back|পেছনে যান/i }).click();
+      await directNotFoundPage.waitForURL(`${baseUrl}/`);
+      await directNotFoundPage.getByTestId('home2-reference').waitFor({ state: 'visible' });
+    } finally {
+      await directNotFoundPage.close();
+    }
+
+    // PR #1171: Signed-out inner page navbar & footer brand links navigate to Homepage 2
+    await page.goto(`${baseUrl}/support`, { waitUntil: 'networkidle' });
+    await page.getByTestId('navbar-brand-link').click();
+    await page.waitForURL(`${baseUrl}/`);
+    await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/support`, { waitUntil: 'networkidle' });
+    await page.getByTestId('footer-brand-link').click();
+    await page.waitForURL(`${baseUrl}/`);
+    await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
+
+    // Home 2 desktop & mobile header/footer logos keep canonical Homepage 2
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByTestId('home2-dual-logo').click();
+    assert.equal(new URL(page.url()).pathname, '/');
+    await page.getByTestId('home2-footer-logo').click();
+    assert.equal(new URL(page.url()).pathname, '/');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('home2-dual-logo').click();
+    assert.equal(new URL(page.url()).pathname, '/');
+    await page.getByTestId('home2-footer-logo').click();
+    assert.equal(new URL(page.url()).pathname, '/');
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Signed-in inner page navbar/footer brand links also return to Homepage 2 (not Dashboard / Home 1)
+    await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.waitForURL('**/dashboard');
+    await page.getByTestId('navbar-brand-link').click();
+    await page.waitForURL(`${baseUrl}/`);
+    await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await page.getByTestId('footer-brand-link').click();
+    await page.waitForURL(`${baseUrl}/`);
+    await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('home2-dual-logo').click();
+    assert.equal(new URL(page.url()).pathname, '/');
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021) PASS';
+    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171) PASS';
   } finally {
     page.off('pageerror', onPageError);
     page.off('console', onConsole);

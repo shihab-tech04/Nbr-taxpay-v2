@@ -862,3 +862,56 @@ test('Execution 07 (V1 #1159): Homepage bilingual certificate terminology matche
   assert.match(homeCopy.bn.features.secure.body, /পেমেন্ট রেকর্ড অনুসন্ধান/);
 });
 
+test('PR #1171: Home 2 header/footer logos, inner Navbar/Footer brand links, and AppErrorBoundary all anchor to Homepage 2', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { Navbar } = await import('../../components/Navbar');
+  const { Footer } = await import('../../components/Footer');
+  const { AppErrorBoundary } = await import('../../components/AppErrorBoundary');
+
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const desktopHtml = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: true, sliderPaused: true,
+      })
+    );
+    assert.match(desktopHtml, /<a[^>]*href="\/"[^>]*data-testid="home2-dual-logo"/);
+    assert.match(desktopHtml, /<a[^>]*href="\/"[^>]*><img[^>]*data-testid="home2-footer-logo"/);
+
+    const mobileHtml = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: true, sliderPaused: true,
+      })
+    );
+    assert.match(mobileHtml, /<a[^>]*href="\/"[^>]*data-testid="home2-dual-logo"/);
+    assert.match(mobileHtml, /<a[^>]*href="\/"[^>]*><img[^>]*data-testid="home2-footer-logo"/);
+  }
+
+  const innerShellHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/support'] },
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(Navbar),
+          React.createElement(Footer)
+        )
+      )
+    )
+  );
+  assert.match(innerShellHtml, /data-testid="navbar-brand-link"[^>]*href="\/"/);
+  assert.match(innerShellHtml, /data-testid="footer-brand-link"[^>]*href="\/"/);
+
+  assert.deepEqual(AppErrorBoundary.getDerivedStateFromError(), { hasError: true });
+  const boundaryInstance = new AppErrorBoundary({ children: React.createElement('div') });
+  boundaryInstance.state = { hasError: true };
+  const boundaryHtml = renderHomeWithTheme(boundaryInstance.render() as React.ReactElement);
+  assert.match(boundaryHtml, /data-testid="app-error-boundary"/);
+  assert.match(boundaryHtml, /Return to Homepage|হোম পেজে ফিরুন/);
+});
+
+

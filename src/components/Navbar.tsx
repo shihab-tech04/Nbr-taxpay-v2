@@ -36,6 +36,8 @@ export const Navbar: React.FC = () => {
       <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 2, md: 4 }, px: { xs: 1.5, sm: 2, md: 6 }, py: 1.5, minWidth: 0 }}>
         <Link
           to="/"
+          data-testid="navbar-brand-link"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           style={{ textDecoration: 'none', color: 'inherit' }}
           className="flex items-center gap-2 min-w-0 shrink group"
         >

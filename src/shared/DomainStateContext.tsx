@@ -1,10 +1,10 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnsolicitedPaymentReport, UnverifiedCorrectionInquiry } from '../types/tax';
 import type { DomainStateContextValue } from './domainContextTypes';
 import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
-import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
+import { hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
@@ -24,6 +24,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const sliceRef = useRef(slice);
   sliceRef.current = slice;
   const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
+  useEffect(() => subscribeScopedDomainSync(activeScope, (data, corruptStorage) => { const next = { scope: activeScope, data, corruptStorage }; sliceRef.current = next; setSlice(next); }), [activeScope]);
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
 

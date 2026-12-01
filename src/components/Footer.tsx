@@ -15,12 +15,17 @@ export const Footer: React.FC = () => {
     <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
         <div>
-          <div className="flex items-center gap-2 mb-4">
+          <Link
+            to="/"
+            data-testid="footer-brand-link"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="inline-flex items-center gap-2 mb-4 rounded-md hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-teal-400"
+          >
             <div className="w-8 h-8 rounded bg-teal-600 text-white flex items-center justify-center font-bold text-sm">
               সহ
             </div>
             <span className="text-white font-bold text-lg">Sohojkor · সহজকর</span>
-          </div>
+          </Link>
           <p className="text-xs leading-relaxed text-slate-400">
             {isBn
               ? 'পরীক্ষামূলক নাগরিক পোর্টাল ইউআই। এটি সরকারি কর সেবা নয়; কোনো প্রকৃত অর্থ প্রদান বা দাখিল হয় না।'

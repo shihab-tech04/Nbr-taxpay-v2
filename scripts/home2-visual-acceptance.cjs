@@ -59,12 +59,14 @@ async function runVisualAcceptance() {
           const actions = controls.getBoundingClientRect();
           return {
             wraps: getComputedStyle(header).flexWrap === 'wrap',
+            singleRowNonOverlapping: logo.right <= actions.left + 1,
             overlaps: logo.right > actions.left + 1 && actions.right > logo.left + 1 &&
               logo.bottom > actions.top + 1 && actions.bottom > logo.top + 1,
             inside: [logo, actions].every(rect => rect.left >= outer.left - 1 && rect.right <= outer.right + 1),
           };
         });
-        assert.equal(header.wraps, true, `V1 mobile header wrapping at ${width}`);
+        assert.equal(header.wraps, false, `V1 #1161 single-row signed-out mobile header at ${width}`);
+        assert.equal(header.singleRowNonOverlapping, true, `Mobile header single-row separation at ${width}`);
         assert.equal(header.overlaps, false, `Mobile header logo/control overlap at ${width}`);
         assert.equal(header.inside, true, `Mobile header content clipped at ${width}`);
       }

@@ -12,6 +12,7 @@ import { getTheme } from './design-system/theme';
 import { AppDateLocalizationProvider } from './design-system/dates';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
 import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
 import { getReceivedPaymentsForTin } from './shared/receivedPaymentsLogic';
@@ -37,7 +38,7 @@ import { TaxCreditCertificatesView } from './features/certificates/TaxCreditCert
 import { NotificationsView } from './features/notifications/NotificationsView';
 import './i18n/i18n';
 
-const Router = import.meta.env.BASE_URL === '/' ? BrowserRouter : HashRouter;
+const Router = import.meta.env?.BASE_URL === '/' ? BrowserRouter : HashRouter;
 
 const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
   <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">{view}</fieldset>
@@ -178,7 +179,9 @@ const AppContent: React.FC = () => {
       <CssBaseline />
       <AppDateLocalizationProvider>
         <Router>
-          <AppRoutes />
+          <AppErrorBoundary>
+            <AppRoutes />
+          </AppErrorBoundary>
         </Router>
       </AppDateLocalizationProvider>
     </ThemeProvider>

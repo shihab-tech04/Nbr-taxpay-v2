@@ -520,4 +520,65 @@ test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read c
   assert.equal(afterReload.find((n) => n.id === target.id)?.readAt, undefined);
 });
 
+test('PR #1170: subscribeScopedDomainSync reacts to matching scope storage updates and ignores unrelated keys', async () => {
+  const { subscribeScopedDomainSync } = await import('./scopedDomainStorage');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+  const prevWindow = globalThis.window;
+  const listeners = new Map<string, Set<(event: StorageEvent) => void>>();
+  const store = new Map<string, string>();
+  const scope = 'acct_882349102384';
+  const seed = getSeed(scope);
+  store.set(`sohojkor_domain_${scope}`, JSON.stringify({ ...seed, beneficiaries: [] }));
+
+  try {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, val: string) => store.set(key, val),
+        },
+        addEventListener: (type: string, fn: (event: StorageEvent) => void) => {
+          if (!listeners.has(type)) listeners.set(type, new Set());
+          listeners.get(type)!.add(fn);
+        },
+        removeEventListener: (type: string, fn: (event: StorageEvent) => void) => {
+          listeners.get(type)?.delete(fn);
+        },
+      },
+    });
+
+    const synced: Array<{ beneficiariesCount: number; corrupt: boolean }> = [];
+    const unsubscribe = subscribeScopedDomainSync(scope, (data, corrupt) => {
+      synced.push({ beneficiariesCount: data.beneficiaries.length, corrupt });
+    });
+
+    const emitStorage = (key: string | null) => {
+      for (const fn of listeners.get('storage') ?? []) {
+        fn({ key } as StorageEvent);
+      }
+    };
+
+    emitStorage('sohojkor_domain_acct_112233445566');
+    assert.equal(synced.length, 0);
+
+    emitStorage(`sohojkor_domain_${scope}`);
+    assert.equal(synced.length, 1);
+    assert.equal(synced[0].beneficiariesCount, 0);
+    assert.equal(synced[0].corrupt, false);
+
+    store.set(`sohojkor_domain_${scope}`, '{bad-json');
+    emitStorage(null);
+    assert.equal(synced.length, 2);
+    assert.equal(synced[1].corrupt, true);
+
+    unsubscribe();
+    emitStorage(`sohojkor_domain_${scope}`);
+    assert.equal(synced.length, 2);
+  } finally {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+  }
+});
+
+
 

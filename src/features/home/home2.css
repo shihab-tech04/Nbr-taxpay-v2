@@ -63,7 +63,7 @@
     padding-inline: 10px;
     gap: 4px;
   }
-  .home2-import-root header[role='banner'] > div:first-child {
+  .home2-import-root header[role='banner'] > :is(a, div):first-child {
     gap: 5px;
   }
   .home2-import-root header[role='banner'] > div:last-child {

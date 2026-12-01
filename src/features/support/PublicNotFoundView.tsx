@@ -1,14 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Home } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
+import { useAppNavigation } from '../../design-system/navigation';
 import { PublicGuidanceNav } from './components/PublicGuidanceNav';
 
 export const PublicNotFoundView: React.FC = () => {
   const { i18n } = useTranslation();
-  const navigate = useNavigate();
+  const { goBack } = useAppNavigation();
   const isBn = i18n.language === 'bn';
 
   return (
@@ -33,7 +33,7 @@ export const PublicNotFoundView: React.FC = () => {
                 surface="outlined"
                 size="small"
                 startIcon={<ArrowLeft size={14} />}
-                onClick={() => navigate(-1)}
+                onClick={() => goBack('/')}
               >
                 {isBn ? 'পেছনে যান' : 'Go Back'}
               </AppButton>

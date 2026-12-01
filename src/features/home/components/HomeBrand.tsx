@@ -25,12 +25,66 @@ export function HomeSohojkorLogo({
   );
 }
 
+function buildHomeHref(): string {
+  const base = import.meta.env?.BASE_URL || '/';
+  return base === '/' ? '/' : `${base}#/`;
+}
+
+export function Home2BrandLink({
+  children,
+  className,
+  testId,
+  isBn = false,
+  mobileEmblem,
+  logoSource,
+  onNavigateHome,
+}: {
+  children: ReactNode;
+  className: string;
+  testId?: string;
+  isBn?: boolean;
+  mobileEmblem?: boolean;
+  logoSource?: string;
+  onNavigateHome?: () => void;
+}) {
+  return (
+    <a
+      href={buildHomeHref()}
+      aria-label={isBn ? 'সহজকর হোম পেজ' : 'Sohojkor Home'}
+      data-testid={testId}
+      data-mobile-emblem={mobileEmblem ? 'true' : undefined}
+      data-logo-source={logoSource}
+      className={`${className} rounded-md focus-visible:outline-2 focus-visible:outline-[#2c5ead] focus-visible:outline-offset-2`}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return;
+        }
+        if (onNavigateHome) {
+          event.preventDefault();
+          onNavigateHome();
+        }
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
 export function HomeLogo({
   size = 'md',
   isBn = false,
+  onNavigateHome,
 }: {
   size?: 'md' | 'lg';
   isBn?: boolean;
+  onNavigateHome?: () => void;
 }) {
   const brand = useBrandLogos();
   const alt = isBn
@@ -38,14 +92,16 @@ export function HomeLogo({
     : 'National Board of Revenue, Bangladesh — জাতীয় রাজস্ব বোর্ড, বাংলাদেশ';
 
   return (
-    <div
+    <Home2BrandLink
       className={
         size === 'lg'
           ? 'flex min-w-0 max-w-full shrink-0 items-center gap-2 min-[960px]:gap-3'
           : 'flex min-w-0 max-w-full shrink-0 items-center gap-2'
       }
-      data-testid="home2-dual-logo"
-      data-logo-source={brand.source}
+      testId="home2-dual-logo"
+      isBn={isBn}
+      logoSource={brand.source}
+      onNavigateHome={onNavigateHome}
     >
       <img
         src={brand.nbrLogoUrl}
@@ -61,22 +117,30 @@ export function HomeLogo({
         className="h-8 w-px shrink-0 bg-[#dfe5ee] min-[960px]:h-10"
       />
       <HomeSohojkorLogo />
-    </div>
+    </Home2BrandLink>
   );
 }
 
-export function MobileHeaderBrand({ isBn = false }: { isBn?: boolean }) {
+export function MobileHeaderBrand({
+  isBn = false,
+  onNavigateHome,
+}: {
+  isBn?: boolean;
+  onNavigateHome?: () => void;
+}) {
   const brand = useBrandLogos();
   const alt = isBn
     ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ — National Board of Revenue, Bangladesh'
     : 'National Board of Revenue, Bangladesh — জাতীয় রাজস্ব বোর্ড, বাংলাদেশ';
 
   return (
-    <div
+    <Home2BrandLink
       className="flex min-w-0 max-w-full shrink-0 items-center gap-[9px] max-[350px]:gap-[6px]"
-      data-testid="home2-dual-logo"
-      data-mobile-emblem="true"
-      data-logo-source={brand.source}
+      testId="home2-dual-logo"
+      mobileEmblem
+      isBn={isBn}
+      logoSource={brand.source}
+      onNavigateHome={onNavigateHome}
     >
       <img
         src={brand.nbrLogoUrl}
@@ -92,7 +156,7 @@ export function MobileHeaderBrand({ isBn = false }: { isBn?: boolean }) {
         className="h-[29px] w-px shrink-0 bg-[#dfe5ee]"
       />
       <HomeSohojkorLogo className="block h-9 w-[90px] max-[350px]:w-[79px] shrink-0 object-contain object-left" />
-    </div>
+    </Home2BrandLink>
   );
 }
 

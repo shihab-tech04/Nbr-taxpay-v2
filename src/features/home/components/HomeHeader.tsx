@@ -23,7 +23,7 @@ export function HomeHeader({
         role="banner"
         className={`home2-v2-type sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#dfe5ee] bg-white/90 px-3 py-3 backdrop-blur-xl max-[350px]:gap-[5px] max-[350px]:px-2 ${signedIn ? 'flex-wrap' : 'flex-nowrap'}`}
       >
-        <MobileHeaderBrand isBn={c.langSwitch !== 'বাংলা'} />
+        <MobileHeaderBrand isBn={c.langSwitch !== 'বাংলা'} onNavigateHome={() => onAction('home')} />
         <div className="ml-auto flex shrink-0 items-center gap-1.5 max-[350px]:gap-1">
           <AppButton
             actionType="secondary"
@@ -83,7 +83,7 @@ export function HomeHeader({
       className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/90 backdrop-blur-xl"
     >
       <div className="mx-auto grid h-16 w-full max-w-[1240px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-8">
-        <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} />
+        <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} onNavigateHome={() => onAction('home')} />
         <div className="flex items-center gap-2 justify-self-end">
           <AppButton
             actionType="secondary"
