@@ -83,7 +83,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
       align: 'right',
       sortable: true,
       accessor: (c) => c.totalAmount,
-      cell: (c) => <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {c.totalAmount.toLocaleString()}</span>,
+      cell: (c) => <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {c.totalAmount.toLocaleString()}</span>,
     },
     {
       key: 'actions',
@@ -115,7 +115,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
             </AppButton>
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
-                <Award className="text-teal-700 dark:text-teal-400" size={28} />
+                <Award className="text-[#2c5ead] dark:text-blue-400" size={28} />
                 {isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
               </h1>
               <p className="text-sm text-slate-500">
@@ -137,7 +137,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
         <section data-testid="tax-credit-certificates-section" className="space-y-3">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldCheck className="text-teal-700" size={20} />
+            <ShieldCheck className="text-[#2c5ead] dark:text-blue-400" size={20} />
             {isBn ? 'কর রেয়াত সনদ (Tax Credit Certificates)' : 'Tax Credit Certificates'}
           </h2>
           <AppStateView

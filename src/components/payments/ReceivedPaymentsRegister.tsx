@@ -122,8 +122,8 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
 
   return (
     <div data-testid="received-payments-section" className="space-y-4">
-      <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-sm text-teal-900 dark:text-teal-200 flex items-center gap-2">
-        <ShieldCheck size={16} className="shrink-0 text-teal-700 dark:text-teal-400" />
+      <div className="p-3 rounded-xl bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm text-[#1c3d70] dark:text-blue-200 flex items-center gap-2">
+        <ShieldCheck size={16} className="shrink-0 text-[#2c5ead] dark:text-blue-400" />
         <span>
           {isBn
             ? `শুধুমাত্র আপনার টিআইএন (${maskedUserTin})-এর নিশ্চিতকৃত অংশ দেখানো হচ্ছে; অন্য করদাতার অংশ ও ব্যক্তিগত তালিকা গোপন রাখা হয়েছে।`

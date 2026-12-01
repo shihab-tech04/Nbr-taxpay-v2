@@ -128,11 +128,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       >
         <div className="space-y-6">
           {exportError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">{exportError}</div>}
-          {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-sm text-teal-900 dark:text-teal-200">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
+          {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm text-[#1c3d70] dark:text-blue-200">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
           {focusedRecipient && (
-            <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-sm flex flex-wrap items-center justify-between gap-2">
-              <div><span className="font-semibold text-teal-900 dark:text-teal-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${focusedRecipient.tin})` : focusedRecipient.tin}</span></div>
-              <div className="text-right font-mono"><div className="font-bold text-sm text-teal-700 dark:text-teal-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
+            <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm flex flex-wrap items-center justify-between gap-2">
+              <div><span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${focusedRecipient.tin})` : focusedRecipient.tin}</span></div>
+              <div className="text-right font-mono"><div className="font-bold text-sm text-[#2c5ead] dark:text-blue-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
             </div>
           )}
           {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} onCopySuccess={(id) => setToastMsg(isBn ? `${id} কপি হয়েছে` : `Copied ${id} to clipboard`)} /> : <>
@@ -147,7 +147,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{new Date(transaction.createdAt).toLocaleString()} · {transaction.status}</strong></div>
             <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.taxpayerTin || (transaction.originMode === 'signed_in' ? (isBn ? 'অপ্রদত্ত' : 'Not provided') : 'Walk-In')}</strong></div>
             <div><span className="text-slate-500 block">{transaction.giftDetails ? (isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer') : t('name')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{transaction.taxpayerName}</strong></div>
-            <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel'}</span><strong className="text-sm font-semibold text-teal-700 dark:text-teal-400">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
+            <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel'}</span><strong className="text-sm font-semibold text-[#2c5ead] dark:text-blue-400">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
             {transaction.receiptMobile && <div><span className="text-slate-500 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.receiptMobile}</strong></div>}
             {transaction.receiptEmail && <div><span className="text-slate-500 block">{isBn ? 'ইমেইল' : 'Payer Email'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm break-all">{transaction.receiptEmail}</strong></div>}
             {transaction.nbrNoticeReference && <div><span className="text-slate-500 block">{isBn ? 'রেফারেন্স' : 'Payer Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm break-words">{transaction.nbrNoticeReference}</strong></div>}
@@ -157,13 +157,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           {transaction.giftDetails ? (
             <ReceiptGiftAttributionBlock giftDetails={transaction.giftDetails} />
           ) : transaction.beneficiaryTin ? (
-            <div className="p-3 bg-teal-50 dark:bg-teal-950/30 rounded-lg border border-teal-200 dark:border-teal-800 text-sm">
-              <span className="font-semibold text-teal-900 dark:text-teal-200">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>
+            <div className="p-3 bg-[#eaf2ff] dark:bg-blue-950/30 rounded-lg border border-[#cfe0f8] dark:border-blue-800 text-sm">
+              <span className="font-semibold text-[#1c3d70] dark:text-blue-200">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>
               <span className="text-slate-700 dark:text-slate-300">{transaction.beneficiaryName} ({transaction.beneficiaryTin})</span>
             </div>
           ) : null}
           <div>
-            <div className="flex items-center justify-between mb-3"><h4 className="text-sm font-semibold text-slate-900 dark:text-white">{isBn ? 'কর খাত বিভাজন' : 'Tax Head Allocations'}</h4><span className="text-sm font-bold text-teal-700 dark:text-teal-400 font-mono">{isBn ? 'নমুনা মোট' : 'Sample Total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span></div>
+            <div className="flex items-center justify-between mb-3"><h4 className="text-sm font-semibold text-slate-900 dark:text-white">{isBn ? 'কর খাত বিভাজন' : 'Tax Head Allocations'}</h4><span className="text-sm font-bold text-[#2c5ead] dark:text-blue-400 font-mono">{isBn ? 'নমুনা মোট' : 'Sample Total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span></div>
             <AppTable<PaymentLineItem> columns={columns} data={sortedData} keyExtractor={(_, i) => String(i)} sortState={sortState} onSort={handleSort} />
           </div>
           {Boolean(transaction.remarks) && (

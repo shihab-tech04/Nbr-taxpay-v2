@@ -60,7 +60,7 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
 
   if (subMode === 'delete' && activeList) {
     return (
-      <div className="space-y-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 text-xs">
+      <div className="space-y-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 text-sm">
         {membersInActive > 0 ? (
           otherLists.length === 0 ? (
             <p role="alert" className="text-rose-700 dark:text-rose-300">

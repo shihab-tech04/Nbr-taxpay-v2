@@ -27,7 +27,7 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
       actions={<AppButton actionType="secondary" size="small" onClick={onClose}>{t('close')}</AppButton>}
     >
       {correction && (
-        <div className="space-y-4 text-xs" data-testid="correction-detail-body">
+        <div className="space-y-4 text-sm" data-testid="correction-detail-body">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
             <div><span className="text-slate-500 block">{t('correctionTicketLabel')}</span><strong className="font-mono">{correction.ticketNumber || correction.id}</strong></div>
             <div><span className="text-slate-500 block">{t('status')}</span><strong>{correction.status}</strong></div>
@@ -39,9 +39,9 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
 
           <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
             <div className="font-semibold text-slate-900 dark:text-white">{t('requestedChangesLabel')}</div>
-            <div className="text-teal-700 dark:text-teal-400 font-medium">{formatCorrectionChanges(correction, isBn)}</div>
+            <div className="text-[#2c5ead] dark:text-blue-400 font-medium">{formatCorrectionChanges(correction, isBn)}</div>
             {(correction.currentHeadCode || correction.proposedHeadCode) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-sm">
                 <div>
                   <span className="text-slate-500 block">{isBn ? 'বর্তমান তথ্য' : 'Current Values'}</span>
                   <div>AY: <span className="font-mono">{correction.currentAssessmentYear || '—'}</span></div>

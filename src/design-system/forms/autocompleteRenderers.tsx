@@ -32,13 +32,13 @@ export function renderAutocompleteOption(
       <span className="min-w-0 flex-1">
         <span className="block break-words whitespace-normal">{option.label}</span>
         {option.secondary && (
-          <span className="block text-xs text-slate-600 dark:text-slate-400 break-words whitespace-normal">
+          <span className="block text-sm text-slate-600 dark:text-slate-400 break-words whitespace-normal">
             {option.secondary}
           </span>
         )}
       </span>
       {selected && (
-        <Check size={16} className="shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+        <Check size={16} className="shrink-0 text-[#2c5ead] dark:text-blue-400" aria-hidden="true" />
       )}
     </li>
   );

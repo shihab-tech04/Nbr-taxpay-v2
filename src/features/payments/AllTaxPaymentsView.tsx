@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
-import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
@@ -72,7 +71,7 @@ const AllTaxFlowContent: React.FC = () => {
   ) : undefined;
 
   return (
-    <CitizenModalBackdrop>
+    <>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -193,6 +192,6 @@ const AllTaxFlowContent: React.FC = () => {
       />
 
       <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-    </CitizenModalBackdrop>
+    </>
   );
 };

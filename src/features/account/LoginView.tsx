@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogOut, RotateCw, ShieldAlert, UserCheck } from 'lucide-react';
-import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton } from '../../design-system/buttons';
@@ -21,7 +20,6 @@ export const LoginView: React.FC = () => {
     : '—';
 
   return (
-    <CitizenModalBackdrop>
       <AppDialog
         open
         disablePortal
@@ -30,7 +28,7 @@ export const LoginView: React.FC = () => {
         responsiveBottomSheet
         dividers
         maxWidth="sm"
-        title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে সাইন ইন করুন' : 'Login to your sohojkor account'}
+        title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account'}
         onBack={flow.step === 'otp' ? flow.handleBackToCredentials : () => flow.navigate('/')}
         backLabel={flow.step === 'otp' ? (isBn ? 'তথ্য পরিবর্তনে ফিরুন' : 'Return to credentials') : (isBn ? 'হোম পেজে ফিরুন' : 'Back to Home')}
         onClose={() => flow.navigate('/')}
@@ -121,7 +119,7 @@ export const LoginView: React.FC = () => {
               </div>
               <div className="flex gap-3">
                 <AppButton type="button" actionType="secondary" onClick={flow.handleBackToCredentials} sx={{ width: '38%', borderRadius: '12px', py: 1.5, fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
-                  {isBn ? 'সাইন ইন-এ ফিরুন' : 'Back to Login'}
+                  {isBn ? 'লগইনে ফিরুন' : 'Back to Login'}
                 </AppButton>
                 <AppButton
                   type="submit"
@@ -153,6 +151,5 @@ export const LoginView: React.FC = () => {
           </div>
         </div>
       </AppDialog>
-    </CitizenModalBackdrop>
   );
 };

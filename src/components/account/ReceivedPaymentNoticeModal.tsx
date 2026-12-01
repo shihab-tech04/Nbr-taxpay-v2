@@ -108,8 +108,8 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
         title={
           <div className="flex items-start gap-2.5">
             {activeCertNotice
-              ? <Award className="text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" size={20} />
-              : <Bell className="text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" size={20} />}
+              ? <Award className="text-[#2c5ead] dark:text-blue-400 shrink-0 mt-0.5" size={20} />
+              : <Bell className="text-[#2c5ead] dark:text-blue-400 shrink-0 mt-0.5" size={20} />}
             <span className="whitespace-normal break-words">
               {activeCertNotice ? (isBn ? 'প্রাপ্ত পেমেন্ট সনদ' : 'Received Payment Certificate') : listTitle}
             </span>
@@ -147,7 +147,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
             />
           ) : (
             <>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {isBn
                   ? 'আপনার যাচাইকৃত করদাতা প্রোফাইলে নথিভুক্ত পেমেন্টসমূহ নিচে দেখুন। সনদ দেখতে View Certificate-এ ক্লিক করুন বা অপরিচিত পেমেন্ট রিপোর্ট করুন।'
                   : 'Review payments recorded under your verified taxpayer profile. Select View Certificate to inspect details or Report Payment if unrecognized.'}
@@ -165,7 +165,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
                   />
                 ))}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 {isBn ? 'শুধু নথিভুক্ত পেমেন্ট; সরকারি নিষ্পত্তি বা কর ক্রেডিট নিশ্চিত নয়।' : 'Recorded payment only; settlement and tax credit are not confirmed.'}
               </p>
             </>

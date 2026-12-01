@@ -16,7 +16,9 @@ export function HomeDesktopLayout({
   onSearch,
   signedIn,
   sliderPaused,
+  isBackgroundBackdrop = false,
 }: HomeViewProps) {
+  const CenterTag = isBackgroundBackdrop ? 'div' : 'main';
   return (
     <div className="flex min-h-screen flex-col bg-[#f4f6fa]">
       <HomeHeader
@@ -27,7 +29,7 @@ export function HomeDesktopLayout({
         onAction={onAction}
       />
 
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-5 pb-14">
+      <CenterTag className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-5 pb-14">
         <section
           aria-label={c.heroTitle}
           className="grid grid-cols-[minmax(0,1fr)_clamp(320px,30vw,372px)] gap-3"
@@ -52,7 +54,7 @@ export function HomeDesktopLayout({
           signedIn={signedIn}
           onAction={onAction}
         />
-      </main>
+      </CenterTag>
 
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
 

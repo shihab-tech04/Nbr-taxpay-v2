@@ -65,13 +65,13 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
         >
           <header className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-4">
             <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-              <Scale className="text-teal-700 dark:text-teal-400 shrink-0" size={24} />
+              <Scale className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={24} />
               <span>{pickText(doc.title, isBn)}</span>
             </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {pickText(doc.summary, isBn)}
             </p>
-            <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+            <p className="text-sm font-mono text-slate-500 dark:text-slate-400">
               {isBn
                 ? `নীতিমালা সংস্করণ ${doc.version} · সর্বশেষ হালনাগাদ ${doc.lastUpdated}`
                 : `Policy v${doc.version} · Last updated ${doc.lastUpdated}`}
@@ -80,7 +80,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
 
           <div
             role="note"
-            className="p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200"
+            className="p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200"
           >
             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
             <p className="leading-relaxed">
@@ -96,7 +96,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   {pickText(clause.heading, isBn)}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {pickText(clause.body, isBn)}
                 </p>
               </section>
@@ -109,7 +109,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
                 {isBn ? 'প্রোটোটাইপ নমুনা বনাম সরকারি নিষ্পত্তি তুলনা' : 'Example Prototype Behavior vs Official Settlement'}
               </h2>
               <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-left text-sm border-collapse">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
                     <tr>
                       <th className="p-3 font-semibold border-b border-slate-200 dark:border-slate-800">{isBn ? 'বিষয়' : 'Area'}</th>

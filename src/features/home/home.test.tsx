@@ -917,4 +917,37 @@ test('PR #1171: Home 2 header/footer logos, inner Navbar/Footer brand links, and
   assert.match(boundaryHtml, /Return to Homepage|হোম পেজে ফিরুন/);
 });
 
+test('HomeDesktopLayout and HomeMobileLayout omit <main> landmark in isBackgroundBackdrop mode while preserving full Home2 content', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const desktopFull = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+      })
+    );
+    const desktopBackdrop = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
+      })
+    );
+    assert.match(desktopFull, /<main[\s>]/i);
+    assert.doesNotMatch(desktopBackdrop, /<main[\s>]/i);
+    assert.match(desktopBackdrop, /data-testid="home2-reference"/);
+
+    const mobileFull = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+      })
+    );
+    const mobileBackdrop = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
+      })
+    );
+    assert.match(mobileFull, /<main[\s>]/i);
+    assert.doesNotMatch(mobileBackdrop, /<main[\s>]/i);
+    assert.match(mobileBackdrop, /data-testid="home2-reference"/);
+  }
+});
+
 

@@ -26,13 +26,13 @@ export const TravelChannelReviewSummary: React.FC<TravelChannelReviewSummaryProp
   return (
     <div
       data-testid="travel-channel-review-summary"
-      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3 text-xs"
+      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
         <strong className="text-slate-900 dark:text-white">
           {isBn ? 'যাচাইকৃত ভ্রমণ কর সারসংক্ষেপ' : 'Confirmed Travel Tax Review Summary'}
         </strong>
-        <span className="font-mono text-teal-700 dark:text-teal-300 font-bold">
+        <span className="font-mono text-[#2c5ead] dark:text-blue-300 font-bold">
           {isBn ? 'মোট:' : 'Total:'} ৳ {totalAmount.toLocaleString()}
         </span>
       </div>
@@ -43,7 +43,7 @@ export const TravelChannelReviewSummary: React.FC<TravelChannelReviewSummaryProp
       </div>
       <div className="space-y-1 border-t border-slate-200 dark:border-slate-700 pt-2 font-mono">
         {passengers.map((p, idx) => (
-          <div key={p.id} className="flex flex-wrap justify-between gap-2 text-[11px]">
+          <div key={p.id} className="flex flex-wrap justify-between gap-2 text-sm">
             <span>
               #{idx + 1} {p.passengerName} ({p.passportMasked}) · {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
             </span>

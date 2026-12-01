@@ -16,7 +16,9 @@ export function HomeMobileLayout({
   onSearch,
   signedIn,
   sliderPaused,
+  isBackgroundBackdrop = false,
 }: HomeViewProps) {
+  const CenterTag = isBackgroundBackdrop ? 'div' : 'main';
   return (
     <div className="min-h-screen w-full bg-[#e6eaf1]">
       <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#f4f6fa] pb-24 shadow-[0_0_60px_-20px_rgba(15,29,52,0.25)]">
@@ -28,7 +30,7 @@ export function HomeMobileLayout({
           onAction={onAction}
         />
 
-        <main className="space-y-3 px-4 pt-3">
+        <CenterTag className="space-y-3 px-4 pt-3">
           <HomeTile>
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
           </HomeTile>
@@ -46,7 +48,7 @@ export function HomeMobileLayout({
             />
             <MobileQuickLinks c={c} onAction={onAction} />
           </div>
-        </main>
+        </CenterTag>
 
         <div className="px-4">
           <HomeFooter c={c} variant="mobile" onAction={onAction} />

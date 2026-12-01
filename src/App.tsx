@@ -44,6 +44,8 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
   <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">{view}</fieldset>
 ) : view;
 
+const HOME_MODAL_ROUTES = new Set(['/login', '/all-taxes', '/travel-tax', '/gift-tax']);
+
 const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -52,6 +54,8 @@ const AppRoutes: React.FC = () => {
     acknowledgeNotices, markNotificationRead, toggleNotificationRead,
   } = useApp();
   const isHomeRoute = location.pathname === '/';
+  const isHomeModalRoute = HOME_MODAL_ROUTES.has(location.pathname);
+  const isHome2Shell = isHomeRoute || isHomeModalRoute;
 
   React.useEffect(() => {
     if (location.pathname !== '/gift-tax') {
@@ -65,16 +69,10 @@ const AppRoutes: React.FC = () => {
   );
 
   const queuedNotices = React.useMemo(
-    () =>
-      buildFirstLoginNoticeQueue({
-        isAuthenticated,
-        userTin: user.tin,
-        staticNotices: unseenNotices,
-        acknowledgedIds: acknowledgedNoticeIds,
-        notifications,
-        receivedEntries,
-        isPreview: PUBLIC_PREVIEW,
-      }),
+    () => buildFirstLoginNoticeQueue({
+      isAuthenticated, userTin: user.tin, staticNotices: unseenNotices,
+      acknowledgedIds: acknowledgedNoticeIds, notifications, receivedEntries, isPreview: PUBLIC_PREVIEW,
+    }),
     [acknowledgedNoticeIds, isAuthenticated, notifications, receivedEntries, unseenNotices, user.tin]
   );
 
@@ -114,49 +112,45 @@ const AppRoutes: React.FC = () => {
     </Alert>
   );
 
-  if (isHomeRoute) {
-    return (
-      <div className="flex flex-col min-h-screen">
-        {previewBanner}
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-        </Routes>
-      </div>
-    );
-  }
+  const routesNode = (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={previewView(<LoginView />)} />
+      <Route path="/dashboard" element={previewView(<DashboardView />)} />
+      <Route path="/profile" element={previewView(<ProfileView />)} />
+      <Route path="/all-taxes" element={previewView(<AllTaxPaymentsView />)} />
+      <Route path="/travel-tax" element={previewView(<TravelTaxView />)} />
+      <Route path="/gift-tax" element={previewView(<GiftTaxView />)} />
+      <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
+      <Route path="/history" element={previewView(<HistoryView />)} />
+      <Route path="/drafts" element={previewView(<DraftsView />)} />
+      <Route path="/corrections" element={previewView(<CorrectionsView />)} />
+      <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
+      <Route path="/notifications" element={previewView(<NotificationsView />)} />
+      <Route path="/support" element={<SupportView />} />
+      <Route path="/guides" element={<PublicGuidesView />} />
+      <Route path="/faq" element={<PublicFaqGlossaryView />} />
+      <Route path="/resources" element={<PublicResourcesView />} />
+      <Route path="/legal" element={<PublicLegalView slug="legal" />} />
+      <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
+      <Route path="/terms" element={<PublicLegalView slug="terms" />} />
+      <Route path="/security" element={<PublicLegalView slug="security" />} />
+      <Route path="*" element={<PublicNotFoundView />} />
+    </Routes>
+  );
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navbar />
+      {!isHome2Shell && <Navbar />}
       {previewBanner}
-      <main className="flex-grow">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={previewView(<LoginView />)} />
-          <Route path="/dashboard" element={previewView(<DashboardView />)} />
-          <Route path="/profile" element={previewView(<ProfileView />)} />
-          <Route path="/all-taxes" element={previewView(<AllTaxPaymentsView />)} />
-          <Route path="/travel-tax" element={previewView(<TravelTaxView />)} />
-          <Route path="/gift-tax" element={previewView(<GiftTaxView />)} />
-          <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
-          <Route path="/history" element={previewView(<HistoryView />)} />
-          <Route path="/drafts" element={previewView(<DraftsView />)} />
-          <Route path="/corrections" element={previewView(<CorrectionsView />)} />
-          <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
-          <Route path="/notifications" element={previewView(<NotificationsView />)} />
-          <Route path="/support" element={<SupportView />} />
-          <Route path="/guides" element={<PublicGuidesView />} />
-          <Route path="/faq" element={<PublicFaqGlossaryView />} />
-          <Route path="/resources" element={<PublicResourcesView />} />
-          <Route path="/legal" element={<PublicLegalView slug="legal" />} />
-          <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
-          <Route path="/terms" element={<PublicLegalView slug="terms" />} />
-          <Route path="/security" element={<PublicLegalView slug="security" />} />
-          <Route path="*" element={<PublicNotFoundView />} />
-        </Routes>
-      </main>
-      <Footer />
-      {isAuthenticated && !PUBLIC_PREVIEW && (
+      {isHomeModalRoute && (
+        <div aria-hidden="true" inert data-testid="home2-modal-backdrop" className="pointer-events-none select-none">
+          <HomePage isBackgroundBackdrop />
+        </div>
+      )}
+      {isHomeRoute ? routesNode : <main className="flex-grow">{routesNode}</main>}
+      {!isHome2Shell && <Footer />}
+      {!isHomeRoute && isAuthenticated && !PUBLIC_PREVIEW && (
         <FirstLoginNoticeDialog
           notices={queuedNotices}
           onAcknowledge={handleAcknowledgeQueuedNotice}
@@ -189,9 +183,5 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
-  return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
-  );
+  return <AppProvider><AppContent /></AppProvider>;
 }

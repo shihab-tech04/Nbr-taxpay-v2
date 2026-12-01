@@ -167,4 +167,5 @@ export interface HomeViewProps {
   onSearch: (reference: string) => void;
   signedIn: boolean;
   sliderPaused: boolean;
+  isBackgroundBackdrop?: boolean;
 }

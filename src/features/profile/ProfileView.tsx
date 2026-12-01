@@ -86,7 +86,7 @@ export const ProfileView: React.FC = () => {
             </AppButton>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-                <User className="text-teal-700 dark:text-teal-400" size={26} />
+                <User className="text-[#2c5ead] dark:text-blue-400" size={26} />
                 {isBn ? 'করদাতার প্রোফাইল' : 'Taxpayer Profile'}
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -112,7 +112,7 @@ export const ProfileView: React.FC = () => {
             className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm"
           >
             <div className="flex items-start gap-2.5">
-              <Link2Off size={16} className="text-teal-700 mt-0.5 shrink-0" />
+              <Link2Off size={16} className="text-[#2c5ead] dark:text-blue-400 mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">
                   {isBn ? 'নিবন্ধনের রেকর্ড সংযুক্ত নেই' : 'Registration record not linked'}

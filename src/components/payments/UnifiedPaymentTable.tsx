@@ -77,7 +77,7 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
                   totalItems={totalRows}
                   onPageChange={(nextPage) => handlePageChange(nextPage - 1)}
                   onPageSizeChange={handleRowsPerPageChange}
-                  pageSizes={[5, 10, 20, 50]}
+                  pageSizes={[5, 10, 25, 50]}
                   alwaysShow
                   language={isBn ? 'bn' : 'en'}
                   dataTestId={`${mobileTestId}-pagination`}

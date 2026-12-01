@@ -63,6 +63,7 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
               value={safeSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value) || safeSize)}
               options={pageSizes.map((size) => ({ value: size, label: String(size) }))}
+              slotProps={{ select: { SelectDisplayProps: { 'aria-label': rowsLabel } } }}
             />
           </div>
         </div>

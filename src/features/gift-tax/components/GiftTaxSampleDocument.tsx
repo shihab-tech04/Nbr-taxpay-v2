@@ -105,7 +105,7 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
           setExportError(true);
         }
       };
-      frame.srcdoc = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><title>SIMULATION ONLY — Sample Gift Tax review</title><style>@page{size:A4 portrait;margin:12mm}body{font:14px/1.45 "Poppins","Noto Sans Bengali",sans-serif;color:#172033;margin:0}table{width:100%;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid #d4dce2;text-align:left}td:last-child,th:last-child{text-align:right}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}dt{color:#526880;font-size:13px}dd{margin:2px 0 0;font-weight:600}</style></head><body>${paper.outerHTML}</body></html>`;
+      frame.srcdoc = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><title>SIMULATION ONLY — Sample Gift Tax review</title><style>@page{size:A4 portrait;margin:12mm}body{font:14px/1.45 "Poppins","Noto Sans Bengali",sans-serif;color:#172033;margin:0}table{width:100%;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid #d4dce2;text-align:left}td:last-child,th:last-child{text-align:right}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}dt{color:#526880;font-size:14px}dd{margin:2px 0 0;font-weight:600}</style></head><body>${paper.outerHTML}</body></html>`;
       document.body.appendChild(frame);
       setExportError(false);
     } catch {

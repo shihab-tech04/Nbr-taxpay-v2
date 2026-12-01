@@ -70,7 +70,7 @@ export const AppTinSuggestionsPopper: React.FC<AppTinSuggestionsPopperProps> = (
       >
         <p
           role="presentation"
-          className="m-0 px-3 py-2 text-xs font-medium"
+          className="m-0 px-3 py-2 text-sm font-medium"
           style={{
             color: colors.text.secondary,
             borderBottom: `1px solid ${colors.tin.divider}`,
@@ -117,7 +117,7 @@ export const AppTinSuggestionsPopper: React.FC<AppTinSuggestionsPopperProps> = (
         {!options.length && (
           <p
             role="presentation"
-            className="m-0 px-3 py-2.5 text-xs"
+            className="m-0 px-3 py-2.5 text-sm"
             style={{ color: colors.error.main }}
           >
             {bn ? 'কোনো প্রস্তাবিত টিআইএন নেই।' : 'No matching suggested TIN.'}

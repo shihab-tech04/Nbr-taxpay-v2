@@ -23,7 +23,7 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
 }) => {
   const title = isBn ? notice.titleBn : notice.titleEn;
   const surfaceClass = isUnread
-    ? 'border-teal-200 dark:border-teal-800 bg-teal-50/65 dark:bg-teal-950/25'
+    ? 'border-[#cfe0f8] dark:border-blue-800 bg-[#eaf2ff]/70 dark:bg-blue-950/25'
     : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
 
   return (
@@ -36,7 +36,7 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
         <h3 className={`text-sm leading-snug text-slate-900 dark:text-white ${isUnread ? 'font-bold' : 'font-medium'}`}>
           {title}
         </h3>
-        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+        <span className="text-sm font-mono text-slate-500 dark:text-slate-400 shrink-0">
           {notice.issuedAt}
         </span>
       </div>

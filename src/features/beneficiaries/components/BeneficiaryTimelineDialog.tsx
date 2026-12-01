@@ -88,24 +88,24 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       cell: (e) => (
         <div>
           <div className="font-mono font-bold text-slate-900 dark:text-white">{e.transaction.transactionRef}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
+          <div className="text-sm text-slate-500 font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
         </div>
       ),
     },
-    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-xs">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
-    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-xs">{e.assessmentYears.join(', ') || '—'}</span> },
+    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-sm">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
+    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-sm">{e.assessmentYears.join(', ') || '—'}</span> },
     {
       key: 'allocatedAmount', header: isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
       cell: (e) => (
         <div className="text-right">
-          <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {e.allocatedAmount.toLocaleString()}</span>
-          {e.isCombinedBatch && <div className="text-[10px] font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
+          <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {e.allocatedAmount.toLocaleString()}</span>
+          {e.isCombinedBatch && <div className="text-sm font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
         </div>
       ),
     },
     {
       key: 'status', header: t('status'),
-      cell: (e) => <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${e.transaction.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{e.transaction.status}</span>,
+      cell: (e) => <span className={`text-sm font-semibold px-2 py-0.5 rounded ${e.transaction.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{e.transaction.status}</span>,
     },
     {
       key: 'actions', header: t('actions'), align: 'right',

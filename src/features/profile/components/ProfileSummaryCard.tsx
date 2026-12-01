@@ -28,7 +28,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-4 sm:gap-5">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-teal-700 text-white flex items-center justify-center font-bold text-2xl sm:text-3xl shadow-lg shrink-0">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-2xl sm:text-3xl shadow-lg shrink-0">
             {profile.taxpayerName.charAt(0)}
           </div>
           <div className="space-y-1">

@@ -89,7 +89,7 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
       }
     >
       {submitted ? (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs" data-testid="unverified-inquiry-confirmation">
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-sm" data-testid="unverified-inquiry-confirmation">
           <CheckCircle size={20} className="text-emerald-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <strong className="text-sm text-emerald-900 dark:text-emerald-200 block">{isBn ? 'অযাচাইকৃত অনুসন্ধান নথিভুক্ত হয়েছে' : 'Unverified Inquiry Logged'}</strong>
@@ -101,7 +101,7 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
             <Info size={16} className="shrink-0 mt-0.5" />
             <span>
               {isBn

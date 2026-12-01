@@ -67,7 +67,7 @@ export const CorrectionsView: React.FC = () => {
       key: 'reason', header: t('requestedChangesLabel'),
       cell: (c) => (
         <div className="text-sm">
-          <div className="font-medium text-teal-700 dark:text-teal-400">{formatCorrectionChanges(c, isBn)}</div>
+          <div className="font-medium text-[#2c5ead] dark:text-blue-400">{formatCorrectionChanges(c, isBn)}</div>
           <div className="text-sm text-slate-500 line-clamp-1">{c.description}</div>
         </div>
       ),
@@ -94,7 +94,7 @@ export const CorrectionsView: React.FC = () => {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('corrections')}</h1>
+            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('corrections')}</h1>
             <p className="text-sm text-slate-500">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export const CorrectionsView: React.FC = () => {
                     <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">{c.status}</span>
                   </div>
                   <div className="font-mono text-slate-500">{c.challanNumber} · {c.createdAt}</div>
-                  <div className="text-teal-700 dark:text-teal-400 font-medium">{formatCorrectionChanges(c, isBn)}</div>
+                  <div className="text-[#2c5ead] dark:text-blue-400 font-medium">{formatCorrectionChanges(c, isBn)}</div>
                   <AppButton actionType="secondary" size="small" fullWidth onClick={() => setSelectedCorrection(c)}>{t('viewDetailsLabel')}</AppButton>
                 </div>
               ))}

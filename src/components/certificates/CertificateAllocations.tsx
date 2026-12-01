@@ -27,7 +27,7 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
             <tbody className="divide-y divide-slate-200">
               {cert.items.map((item, idx) => {
                 const r = recipient(item);
-                return <tr key={idx} data-testid="payment-certificate-line-row" className={r.tin && r.tin === focusedTin ? "break-inside-avoid bg-teal-50" : "break-inside-avoid"}>
+                return <tr key={idx} data-testid="payment-certificate-line-row" className={r.tin && r.tin === focusedTin ? "break-inside-avoid bg-[#eaf2ff]" : "break-inside-avoid"}>
                   <td className="p-2 align-top"><strong>{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{r.passport}</span>}</td>
                   <td className="p-2 align-top">{isBn ? item.headNameBn : item.headNameEn}<span className="block text-sm font-mono">{isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words text-sm">{item.remarks}</p>}</td>
                   <td className="p-2 align-top">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</td>
@@ -35,7 +35,7 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
                 </tr>;
               })}
             </tbody>
-            <tfoot className="bg-teal-50 border-t border-slate-200 font-bold">
+            <tfoot className="bg-[#eaf2ff] border-t border-slate-200 font-bold">
               <tr><th scope="row" colSpan={3} className="p-2 text-right">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-2 text-right font-mono break-all">{amount(cert.totalAmount)}</td></tr>
             </tfoot>
           </table>
@@ -43,7 +43,7 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
         <div data-testid="payment-certificate-mobile-lines" className="min-[651px]:hidden print:hidden rounded-lg border border-slate-200 overflow-hidden">
           {cert.items.map((item, idx) => {
             const r = recipient(item);
-            return <article key={idx} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-teal-50" : ""}`}>
+            return <article key={idx} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-[#eaf2ff]" : ""}`}>
               <strong className="block break-words">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{r.passport}</span>}
               <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
                 <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-medium">{isBn ? item.headNameBn : item.headNameEn}<span className="block font-mono">{isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}{item.headCode}</span>{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
@@ -52,7 +52,7 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
               </dl>
             </article>;
           })}
-          <div className="flex items-center justify-between gap-3 bg-teal-50 px-3 py-3 font-bold"><span>{isBn ? 'মোট অর্থ' : 'Total amount'}</span><span className="font-mono break-all">{amount(cert.totalAmount)}</span></div>
+          <div className="flex items-center justify-between gap-3 bg-[#eaf2ff] px-3 py-3 font-bold"><span>{isBn ? 'মোট অর্থ' : 'Total amount'}</span><span className="font-mono break-all">{amount(cert.totalAmount)}</span></div>
         </div>
       </section>
   );

@@ -38,7 +38,7 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
       id="sample-etin-certificate-dialog"
       title={
         <div className="flex items-center gap-2.5">
-          <Award className="text-teal-700 dark:text-teal-400" size={20} />
+          <Award className="text-[#2c5ead] dark:text-blue-400" size={20} />
           <span>
             {isBn
               ? 'নমুনা ই-টিআইএন সনদ প্রিভিউ'

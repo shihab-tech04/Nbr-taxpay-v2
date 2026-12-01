@@ -109,7 +109,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               {isBn ? 'অপরিচিত বা অননুমোদিত পেমেন্ট প্রতিবেদন' : 'Report Unsolicited Payment'}
             </h3>
-            <p className="text-xs font-mono text-slate-500">{entry.originalTransactionRef}</p>
+            <p className="text-sm font-mono text-slate-500">{entry.originalTransactionRef}</p>
           </div>
         </div>
       }
@@ -130,7 +130,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
         <ReceivedPaymentNoticeDetails entry={entry} isBn={isBn} variant="report" />
 
         {displayReport ? (
-          <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs focus:outline-none">
+          <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-sm focus:outline-none">
             <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-200">
               <CheckCircle2 size={16} />
               <span>
@@ -150,7 +150,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
         ) : (
           <form id="unsolicited-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
             {errors.banner && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-sm text-rose-700 flex items-center gap-2">
                 <AlertTriangle size={15} className="shrink-0" />
                 <span>{errors.banner}</span>
               </div>

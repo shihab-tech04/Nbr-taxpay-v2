@@ -167,7 +167,7 @@ export const AppTinInput: React.FC<AppTinInputProps> = ({
       {helperText && (
         <p
           id={helperId}
-          className="m-0 text-xs leading-snug"
+          className="m-0 text-sm leading-snug"
           style={{ color: error ? colors.error.main : colors.text.secondary }}
         >
           {helperText}

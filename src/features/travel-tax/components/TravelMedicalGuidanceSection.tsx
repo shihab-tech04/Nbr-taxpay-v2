@@ -74,7 +74,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
           </AppButton>
         }
       >
-        <div data-testid="medical-referral-guidance" className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
+        <div data-testid="medical-referral-guidance" className="space-y-3 text-sm text-slate-700 dark:text-slate-300">
           <Alert severity="info">
             {isBn
               ? 'অনলাইনে কোনো অব্যাহতি বা শূন্য-কর অনুমোদন দেওয়া হয় না। আপনার পূরণকৃত যাত্রীর সকল তথ্য অপরিবর্তিত রয়েছে।'

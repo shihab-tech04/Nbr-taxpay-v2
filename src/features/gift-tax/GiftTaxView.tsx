@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Gift } from 'lucide-react';
-import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -42,7 +41,7 @@ const GiftTaxFlowContent: React.FC = () => {
   ] : [];
 
   return (
-    <CitizenModalBackdrop>
+    <>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -189,6 +188,6 @@ const GiftTaxFlowContent: React.FC = () => {
         claimExemption={flow.claimExemption} remarks={flow.remarks} calculation={flow.calculation}
         sampleReference={flow.completedTx?.transactionRef} onClose={() => flow.setShowReceipt(false)}
       />
-    </CitizenModalBackdrop>
+    </>
   );
 };

@@ -30,7 +30,9 @@ function useMediaQuery(query: string, serverFallback = true): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => serverFallback);
 }
 
-export const HomePage: React.FC = () => {
+export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
+  isBackgroundBackdrop = false,
+}) => {
   const {
     language,
     signedIn,
@@ -55,8 +57,10 @@ export const HomePage: React.FC = () => {
   const c = homeCopy[language];
 
   useEffect(() => {
-    document.title = c.meta.title;
-  }, [c.meta.title]);
+    if (!isBackgroundBackdrop) {
+      document.title = c.meta.title;
+    }
+  }, [c.meta.title, isBackgroundBackdrop]);
 
   const Layout = isDesktop ? HomeDesktopLayout : HomeMobileLayout;
 
@@ -76,25 +80,28 @@ export const HomePage: React.FC = () => {
           onAction={handleAction}
           onSearch={handleSearch}
           signedIn={signedIn}
-          sliderPaused={sliderPaused}
+          sliderPaused={sliderPaused || isBackgroundBackdrop}
+          isBackgroundBackdrop={isBackgroundBackdrop}
         />
       </div>
 
-      <HomeDialogs
-        c={c}
-        language={language}
-        otherTaxOpen={otherTaxOpen}
-        onCloseOtherTax={() => setOtherTaxOpen(false)}
-        helpOpen={helpOpen}
-        onCloseHelp={() => setHelpOpen(false)}
-        helpTriggerRef={helpTriggerRef}
-        verifyOpen={verifyOpen}
-        onCloseVerify={() => setVerifyOpen(false)}
-        verifyIntent={verifyIntent}
-        lookupOutcome={lookupOutcome}
-        onCloseLookup={() => setLookupOutcome(null)}
-        onNavigate={(path) => navigate(path)}
-      />
+      {!isBackgroundBackdrop && (
+        <HomeDialogs
+          c={c}
+          language={language}
+          otherTaxOpen={otherTaxOpen}
+          onCloseOtherTax={() => setOtherTaxOpen(false)}
+          helpOpen={helpOpen}
+          onCloseHelp={() => setHelpOpen(false)}
+          helpTriggerRef={helpTriggerRef}
+          verifyOpen={verifyOpen}
+          onCloseVerify={() => setVerifyOpen(false)}
+          verifyIntent={verifyIntent}
+          lookupOutcome={lookupOutcome}
+          onCloseLookup={() => setLookupOutcome(null)}
+          onNavigate={(path) => navigate(path)}
+        />
+      )}
     </div>
   );
 };

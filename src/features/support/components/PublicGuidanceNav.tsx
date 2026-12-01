@@ -33,7 +33,7 @@ export const PublicGuidanceNav: React.FC<PublicGuidanceNavProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
         <AppButton
           actionType="secondary"
           surface="outlined"
@@ -44,7 +44,7 @@ export const PublicGuidanceNav: React.FC<PublicGuidanceNavProps> = ({
         >
           {isBn ? 'পেছনে যান' : 'Back'}
         </AppButton>
-        <div data-testid="public-content-version-meta" className="font-mono text-[11px]">
+        <div data-testid="public-content-version-meta" className="font-mono text-sm">
           {isBn
             ? `সর্বশেষ হালনাগাদ: ${CONTENT_LAST_UPDATED} · সংস্করণ ${CONTENT_VERSION}`
             : `Last updated: ${CONTENT_LAST_UPDATED} · Version ${CONTENT_VERSION}`}

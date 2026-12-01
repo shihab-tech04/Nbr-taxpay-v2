@@ -96,11 +96,11 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
                 <div className="text-sm text-slate-500 break-words">
                   {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
                 </div>
-                <div className="text-sm text-teal-700 dark:text-teal-300">
+                <div className="text-sm text-[#2c5ead] dark:text-blue-300">
                   {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
                 </div>
               </div>
-              <strong className="shrink-0 text-teal-700 dark:text-teal-300 whitespace-nowrap">৳ {p.amount.toLocaleString()}</strong>
+              <strong className="shrink-0 text-[#2c5ead] dark:text-blue-300 whitespace-nowrap">৳ {p.amount.toLocaleString()}</strong>
             </div>
             <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700 font-sans">
               <AppCheckbox
@@ -119,9 +119,9 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         ))}
       </div>
 
-      <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 flex justify-between items-center gap-3">
+      <div className="p-4 bg-[#eaf2ff] dark:bg-blue-950/40 rounded-xl border border-[#cfe0f8] dark:border-blue-800 flex justify-between items-center gap-3">
         <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}</span>
-        <strong className="shrink-0 text-xl font-mono text-teal-700 dark:text-teal-300">৳ {totalAmount.toLocaleString()}</strong>
+        <strong className="shrink-0 text-xl font-mono text-[#2c5ead] dark:text-blue-300">৳ {totalAmount.toLocaleString()}</strong>
       </div>
 
       {totalAmount === 0 && (

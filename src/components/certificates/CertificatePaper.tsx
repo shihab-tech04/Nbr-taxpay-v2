@@ -91,7 +91,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
           </div>
           <img src={logoFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl} onError={() => setLogoFailed(true)} alt={isBn ? 'সহজকর' : 'Sohojkor'} className="col-start-2 row-start-1 block w-full max-h-[52px] h-auto object-contain object-right bg-white min-[651px]:col-start-3" />
         </div>
-        <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-lg p-3">
+        <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-[#eaf2ff] border border-[#cfe0f8] rounded-lg p-3">
           <span className="font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</span>
           <strong data-testid="payment-certificate-total" className="text-xl font-bold font-mono break-all">{amount(cert.totalAmount)}</strong>
         </div>

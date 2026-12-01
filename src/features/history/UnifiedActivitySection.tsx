@@ -77,11 +77,11 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
-      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
+      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
-      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-teal-700 dark:text-teal-400">{i.status}</span></div></div>,
+      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-[#2c5ead] dark:text-blue-400">{i.status}</span></div></div>,
     },
     { key: 'actions', header: t('actions'), align: 'right', cell: renderActions },
   ];
@@ -131,7 +131,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
             <div key={item.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
               <div className="flex items-start justify-between gap-2">
                 <div><span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-semibold">{getKindLabel(item.kind, isBn)}</span><div className="font-mono font-bold mt-1">{item.originalRef}</div></div>
-                {item.allocatedAmount !== null && <strong className="font-mono text-teal-700 dark:text-teal-400">৳ {item.allocatedAmount.toLocaleString()}</strong>}
+                {item.allocatedAmount !== null && <strong className="font-mono text-[#2c5ead] dark:text-blue-400">৳ {item.allocatedAmount.toLocaleString()}</strong>}
               </div>
               <div className="text-sm text-slate-600 dark:text-slate-300">{item.payerName} → {item.recipientName}</div>
               <div className="text-sm">{isBn ? item.headSummaryBn : item.headSummaryEn} · {item.status}</div>

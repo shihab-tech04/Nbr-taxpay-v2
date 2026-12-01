@@ -56,7 +56,7 @@ export function getAutocompleteComponents(
           },
         },
         groupLabel: {
-          fontSize: '0.75rem',
+          fontSize: '0.875rem',
           fontWeight: 700,
           letterSpacing: '0.04em',
           textTransform: 'uppercase',

@@ -2321,20 +2321,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const mobilePager = page.getByTestId('history-mobile-cards-pagination');
     await mobilePager.waitFor({ state: 'visible' });
-    await mobilePager.locator('select').selectOption('25');
-    assert.equal(await mobilePager.locator('select').inputValue(), '25');
-    await mobilePager.locator('select').selectOption('10');
-    assert.equal(await mobilePager.locator('select').inputValue(), '10');
+    await mobilePager.getByRole('combobox').click();
+    await page.getByRole('option', { name: '25', exact: true }).click();
+    assert.equal((await mobilePager.getByRole('combobox').innerText()).trim(), '25');
+    await mobilePager.getByRole('combobox').click();
+    await page.getByRole('option', { name: '10', exact: true }).click();
+    assert.equal((await mobilePager.getByRole('combobox').innerText()).trim(), '10');
     // Verify Details modal opens cleanly from mobile card
     await page.getByTestId('history-mobile-cards').getByRole('button', { name: /Details/i }).first().click();
     await page.getByRole('dialog').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
-    // Verify Home2 modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login
-    await page.setViewportSize({ width: 1280, height: 900 });
-    for (const modalRoute of ['/all-taxes', '/travel-tax', '/gift-tax', '/login']) {
-      await page.goto(`${baseUrl}${modalRoute}`, { waitUntil: 'networkidle' });
-      await page.getByTestId('home2-modal-backdrop').waitFor({ state: 'visible' });
+    // Verify real HomePage modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login on desktop and mobile
+    for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(vp);
+      for (const modalRoute of ['/all-taxes', '/travel-tax', '/gift-tax', '/login']) {
+        await page.goto(`${baseUrl}${modalRoute}`, { waitUntil: 'networkidle' });
+        const backdrop = page.getByTestId('home2-modal-backdrop');
+        await backdrop.waitFor({ state: 'visible' });
+        await backdrop.getByTestId('home2-root').waitFor({ state: 'visible' });
+        await backdrop.getByTestId('home2-reference').waitFor({ state: 'visible' });
+        const mainCount = await page.locator('main').count();
+        assert.equal(mainCount, 1, `${modalRoute} (${vp.width}px) must expose exactly one <main> landmark`);
+      }
     }
 
     assert.deepEqual(errors, []);

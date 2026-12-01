@@ -89,7 +89,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
   return (
     <AppDialog
       open={open} onClose={onClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
-      title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-teal-700 dark:text-teal-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
+      title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-[#2c5ead] dark:text-blue-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
       subtitle={isBn ? `রেফারেন্স: ${transaction.transactionRef}` : `Source Ref: ${transaction.transactionRef}`}
       actions={
         <div className="flex justify-end gap-2 w-full">
@@ -102,7 +102,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
     >
       <form id="save-payee-history-form" onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeCandidate?.alreadySaved && (
-          <div role="alert" className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <div role="alert" className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
             {isBn ? `টিআইএন ${activeCandidate.tin} ইতিমধ্যে আপনার বেনিফিশিয়ারি তালিকায় সংরক্ষিত আছে।` : `TIN ${activeCandidate.tin} is already saved in your Beneficiaries list (duplicate prevention).`}
           </div>
         )}

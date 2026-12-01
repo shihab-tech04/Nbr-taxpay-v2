@@ -55,7 +55,7 @@ export const SupportFaqList: React.FC<SupportFaqListProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('faqTitle')}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {isBn
               ? 'সহজ বাংলা ও ইংরেজিতে সাধারণ প্রশ্নোত্তর এবং সংশ্লিষ্ট সেবার লিংক।'
               : 'Plain-language bilingual answers linked directly to active citizen workflows.'}
@@ -125,7 +125,7 @@ export const SupportFaqList: React.FC<SupportFaqListProps> = ({
                   <span className="break-words text-slate-900 dark:text-white">{pickText(faq.question, isBn)}</span>
                 </AppButton>
                 {expanded && (
-                  <div id={panelId} className="space-y-2 pl-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  <div id={panelId} className="space-y-2 pl-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     <p className="break-words">{pickText(faq.answer, isBn)}</p>
                     {faq.relatedPath && faq.relatedLabel && (
                       <AppButton

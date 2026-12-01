@@ -22,9 +22,9 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Users className="text-teal-700" size={28} /> {t('beneficiaries')}
+          <Users className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('beneficiaries')}
         </h1>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-500">
           {isBn
             ? 'সহায়তাপ্রাপ্ত কর প্রদানের জন্য তালিকা ও প্রাপক পরিচালনা করুন।'
             : 'Organize beneficiary lists and manage TIN mappings for facilitated tax payments.'}

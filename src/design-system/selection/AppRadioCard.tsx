@@ -108,7 +108,7 @@ export const AppRadioCard: React.FC<AppRadioCardProps> = ({
             {title}
           </strong>
           {description && (
-            <small className="text-[13px] font-normal leading-snug text-slate-600 dark:text-slate-400">
+            <small className="text-sm font-normal leading-snug text-slate-600 dark:text-slate-400">
               {description}
             </small>
           )}

@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
-import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
@@ -69,7 +68,7 @@ const TravelTaxFlowContent: React.FC = () => {
   const summaryTotal = flow.completedTx?.totalAmount ?? (flow.hasValidatedTotal ? flow.breakdown.totalAmount : 0);
 
   return (
-    <CitizenModalBackdrop>
+    <>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -188,7 +187,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
       </SharedPayTaxProgressiveModal>
 
-      <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-    </CitizenModalBackdrop>
+      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+    </>
   );
 };
