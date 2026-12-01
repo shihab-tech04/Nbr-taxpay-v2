@@ -1,6 +1,19 @@
-# Execution Ledger & Cumulative Progress
+## Cycle 06–08 (Batch 03) — Travel Tax, Account Login & Profile Parity, Dashboard 1300px Width & >=14px Typography Upgrades (2026-11-30, Sandbox Verified)
 
-## Cycle 02 — Certificate A4 PDF/Print Parity, Sub-14px Typography Cleanup & Complete Tax Ledger Parity (2026-11-30, Sandbox Verified)
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` · V2 `shihab-tech04/Nbr-taxpay-v2`.  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features, `125` UI stories, `25` journeys, `49` screens), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1) intact.
+
+### WHAT IS DONE
+- **Travel Tax, Login, Profile & Dashboard Parity (Cycles 06–08)**:
+  - Completed Travel Tax multi-passenger confirmed journeys, land/water ports, age-based calculation, and medical referral guidance.
+  - Hardened account login, 30 searchable demo accounts, OTP single-flight locks, and secure returnTo redirects.
+  - Upgraded Dashboard max-width to `1300px`, enforced minimum `14px` (`text-sm`) typography across Batch 03 components (`DashboardMetrics`, `ProfileCertificateDialog`, `MaskedProfileValue`, etc.), and added Sample e-TIN certificate download capabilities.
+- **Verification**:
+  - `arch:check`, `typecheck`, `compile_applet`, `lint_applet`, and 4-timezone `npm test` suites all PASSED successfully with zero errors or warnings.
+
+---
+
+
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`bf8415f2`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (`1d95ba5c`).  
 **Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI, `125` UI stories = `115` Direct + `10` Shared UI, `25` journeys, `49` screens, `1,396` historical acceptance records, `252` delta definitions), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` status (`UNVERIFIED` pending external ChatGPT verification).
