@@ -1539,3 +1539,88 @@ test('Execution 07 (#1165): SignedInFacilitatorDetailsCard enforces owner-bound 
   assert.deepEqual(validateCombinedLineAddition([returnItem], otherTaxpayerAdvance), { ok: true });
 });
 
+test('Execution 08: Walk-in Save Draft prohibition, Draft revision conflict, Pay Again no-duplicate clone & single-flight submit lock', async () => {
+  const { AllTaxModalFooter } = await import('./components/AllTaxModalFooter');
+  const { TravelTaxModalFooter } = await import('../travel-tax/components/TravelTaxModalFooter');
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const { executePaymentAttempt } = await import('../../components/payments/paymentSubmission');
+
+  // Walk-in must NEVER render Save Draft in All Tax or Travel Tax footers
+  const guestAllTaxFooter = renderPaymentsWithProviders(
+    <AllTaxModalFooter step="heads" isAuthenticated={false} onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} />
+  );
+  assert.doesNotMatch(guestAllTaxFooter, /Save Draft|খসড়া সংরক্ষণ/);
+  const signedAllTaxFooter = renderPaymentsWithProviders(
+    <AllTaxModalFooter step="heads" isAuthenticated onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} />
+  );
+  assert.match(signedAllTaxFooter, /Save Draft/);
+
+  const guestTravelFooter = renderPaymentsWithProviders(
+    <TravelTaxModalFooter step="stages" stage={2} isAuthenticated={false} canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+  );
+  assert.doesNotMatch(guestTravelFooter, /Save Draft|Save as Draft/);
+
+  // Draft revision conflict detection & force overwrite
+  const seedDraft = {
+    id: 'draft-c1',
+    title: 'Advance Tax',
+    category: 'advance_tax' as const,
+    revision: 2,
+    updatedAt: '2026-11-20',
+    items: [INITIAL_ALL_TAX_ITEMS[0]],
+  };
+  const emptySeed = {
+    beneficiaryLists: [], beneficiaries: [], drafts: [seedDraft], transactions: [],
+    corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
+  };
+  const staleSave = saveDraftWithConcurrency(emptySeed, { ...seedDraft, title: 'Updated' }, 'acct_882349102384', 'draft-c1', { expectedRevision: 1 });
+  assert.equal(staleSave.ok, false);
+  assert.equal(staleSave.conflict, true);
+  const freshSave = saveDraftWithConcurrency(emptySeed, { ...seedDraft, title: 'Updated' }, 'acct_882349102384', 'draft-c1', { expectedRevision: 2 });
+  assert.equal(freshSave.ok, true);
+  assert.equal(freshSave.saved?.revision, 3);
+
+  // Pay Again clones source transaction without mutating/duplicating transactions list
+  const sourceTx = INITIAL_TRANSACTIONS[0];
+  const payAgainInit = resolveInitialAllTaxState({
+    routeState: { reuseTxRef: sourceTx.transactionRef },
+    drafts: [],
+    transactions: [sourceTx],
+    beneficiaries: INITIAL_BENEFICIARIES,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    isBn: false,
+    consumeRoundtrip: false,
+  });
+  assert.equal(payAgainInit.isPayAgain, true);
+  assert.equal(payAgainInit.initialStep, 'heads');
+  assert.equal(payAgainInit.initialRows.length, sourceTx.items.length);
+
+  // Single-flight payment attempt blocks overlapping duplicate submits and releases lock on failure for retry
+  const lockRef = { current: true };
+  let ranWhenLocked = false;
+  executePaymentAttempt({
+    lockRef,
+    fallbackError: 'Error',
+    run: () => { ranWhenLocked = true; return sourceTx; },
+    onSuccess: () => {},
+    onError: () => {},
+  });
+  assert.equal(ranWhenLocked, false);
+
+  lockRef.current = false;
+  let capturedErr = '';
+  executePaymentAttempt({
+    lockRef,
+    fallbackError: 'Failed',
+    run: () => { throw new Error('Simulated timeout'); },
+    onSuccess: () => {},
+    onError: (msg) => { capturedErr = msg; },
+  });
+  assert.equal(capturedErr, 'Simulated timeout');
+  assert.equal(lockRef.current, false);
+});
+

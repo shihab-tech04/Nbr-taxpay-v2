@@ -553,13 +553,14 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
       c: homeCopy.en,
       bannerStatus: 'unavailable',
       onPayTax: () => {},
+      onOtherTax: () => {},
       onRetry: () => {},
     })
   );
   assert.match(emptyUnavailableHtml, /Retry banner loading/);
   assert.match(emptyUnavailableHtml, /Pay and Manage Your Taxes Digitally/);
   assert.match(emptyUnavailableHtml, /Pay Income Tax/);
-  assert.doesNotMatch(emptyUnavailableHtml, /data-testid="home2-other"/);
+  assert.match(emptyUnavailableHtml, /data-testid="home2-other"/);
 
   const emptyUnavailableBnHtml = renderHomeWithTheme(
     React.createElement(BannerContent, {
@@ -569,12 +570,14 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
       c: homeCopy.bn,
       bannerStatus: 'unavailable',
       onPayTax: () => {},
+      onOtherTax: () => {},
       onRetry: () => {},
     })
   );
   assert.match(emptyUnavailableBnHtml, /ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন/);
   assert.match(emptyUnavailableBnHtml, /আয়কর পরিশোধ করুন/);
-  assert.doesNotMatch(emptyUnavailableBnHtml, /data-testid="home2-other"/);
+  assert.match(emptyUnavailableBnHtml, /অন্যান্য কর/);
+  assert.match(emptyUnavailableBnHtml, /data-testid="home2-other"/);
   assert.match(homeCopy.en.carousel.regionDescription, /Pay Income Tax/);
   assert.match(homeCopy.bn.carousel.regionDescription, /আয়কর পরিশোধ করুন/);
 
@@ -694,15 +697,19 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
   assert.match(verifyCertsHtml, /Tax certificates/);
   assert.match(verifyCertsHtml, /verify-modal-reference/);
 
-  const helpCardHtml = renderHomeWithTheme(
-    React.createElement(HelpCard, {
-      c: homeCopy.en,
-      variant: 'desktop',
-      onAction: () => {},
-    })
-  );
-  assert.match(helpCardHtml, /Other tax payments/);
-  assert.match(helpCardHtml, /data-testid="home2-other"/);
+  for (const lang of ['en', 'bn'] as const) {
+    const helpCardHtml = renderHomeWithTheme(
+      React.createElement(HelpCard, {
+        c: homeCopy[lang],
+        variant: 'desktop',
+        onAction: () => {},
+      })
+    );
+    assert.match(helpCardHtml, lang === 'en' ? /New to paying online\?/ : /অনলাইনে কর দেওয়া নতুন\?/);
+    assert.match(helpCardHtml, /data-testid="home2-card-guide-action"/);
+    assert.match(helpCardHtml, /data-testid="home2-card-chat-action"/);
+    assert.doesNotMatch(helpCardHtml, /data-testid="home2-other"/);
+  }
 
   const helpMenuHtml = renderHomeWithTheme(
     React.createElement(HomeHelpMenu, {

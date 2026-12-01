@@ -51,8 +51,8 @@ export const en: HomeCopy = {
     clear: 'Clear search',
   },
   help: {
-    title: 'Other tax payments',
-    body: 'Pay travel tax, gift tax and other applicable taxes.',
+    title: 'New to paying online?',
+    body: 'Our step-by-step guide walks you through your first payment.',
     guide: 'Read the guide',
     chat: 'Chat with us',
   },

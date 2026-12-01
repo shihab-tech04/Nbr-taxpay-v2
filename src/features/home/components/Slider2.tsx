@@ -98,6 +98,7 @@ export function Slider2({
           c={c}
           bannerStatus={bannerStatus}
           onPayTax={() => onAction('pay')}
+          onOtherTax={() => onAction('other')}
           onRetry={retryLoad}
         />
       </section>

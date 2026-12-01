@@ -272,8 +272,8 @@
     background: none;
   }
   .home2-import-root .home2-slider2__actions {
-    display: flex;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: 8px;
     margin-top: 16px;
     padding: 0;
@@ -285,14 +285,17 @@
   .home2-import-root .home2-slider2__actions button {
     width: 100%;
     min-height: 46px;
-    padding: 10px 16px;
-    font-size: 15px;
+    padding: 10px 12px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.25;
     border-radius: 14px;
-    gap: 8px;
+    gap: 6px;
     overflow-wrap: break-word;
     box-shadow: 0 10px 22px -10px rgba(47, 85, 164, 0.58);
+  }
+  .home2-import-root .home2-slider2__actions .home2-slider2__other {
+    box-shadow: 0 8px 18px -12px rgba(15, 29, 52, 0.25);
   }
   .home2-import-root .home2-slider2__controls {
     position: relative;
@@ -339,12 +342,19 @@
   .home2-import-root .home2-slider2__layer > picture {
     height: 188px;
   }
+  .home2-import-root .home2-slider2__actions {
+    gap: 6px;
+  }
   .home2-import-root .home2-slider2__actions button {
     min-height: 44px;
-    padding: 9px 12px;
-    font-size: 14px;
+    padding: 8px 9px;
+    font-size: 13.5px;
     line-height: 1.2;
-    gap: 6px;
+    gap: 5px;
+  }
+  .home2-import-root .home2-slider2__actions .MuiButton-startIcon {
+    margin-right: 4px;
+    margin-left: 0;
   }
 }
 

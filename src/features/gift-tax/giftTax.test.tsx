@@ -1404,3 +1404,157 @@ test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and si
   assert.match(signedInZeroHtml, /gift-zero-tax-notice/);
 });
 
+test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), refresh recovery, retry, cancel/edit recalculate & duplicate prevention', async () => {
+  const { GiftTaxSampleDocument } = await import('./components/GiftTaxSampleDocument');
+  const { readGiftSubmissionRecord, writeGiftSubmissionRecord, confirmNonRecordedAndClearRetryable, hasUnresolvedGiftSubmission, clearGiftSubmissionRecord } = await import('./giftTaxSubmissionStorage');
+  const ownDonor = { tin: '882349102384', name: 'Md. Rafiqul Islam', taxpayerType: 'Individual', zone: 'Tax Zone 04, Dhaka', circle: 'Circle-080' };
+  const otherDonor = { tin: '554487213600', name: 'Karim Uddin', taxpayerType: 'Individual', zone: 'Tax Zone 02, Dhaka', circle: 'Circle-018' };
+  const donee = lookupGiftTaxpayer('992384102938')!;
+  const zeroCalc = calculateGiftTaxAmount('18000', { exemptionApplied: false });
+  const posCalc = calculateGiftTaxAmount('2500000', { exemptionApplied: false });
+  const basePayer = { payerName: 'Md. Rafiqul Islam', payerMobile: '01712345678', payerEmail: 'rafiq@example.com', payerReference: '', payerTin: '882349102384' };
+
+  // 8 scenarios: 2 roles ('donor'|'facilitator') x 2 auth ('signed_in'|'walk_in') x 2 outcomes ('zero'|'positive')
+  const scenarios = [
+    { role: 'donor' as const, signedIn: true, positive: false },
+    { role: 'donor' as const, signedIn: true, positive: true },
+    { role: 'donor' as const, signedIn: false, positive: false },
+    { role: 'donor' as const, signedIn: false, positive: true },
+    { role: 'facilitator' as const, signedIn: true, positive: false },
+    { role: 'facilitator' as const, signedIn: true, positive: true },
+    { role: 'facilitator' as const, signedIn: false, positive: false },
+    { role: 'facilitator' as const, signedIn: false, positive: true },
+  ];
+  for (const s of scenarios) {
+    const activeDonor = s.signedIn && s.role === 'donor' ? ownDonor : otherDonor;
+    const html = await renderGift(
+      <GiftTaxPreviewStep
+        isAuthenticated={s.signedIn}
+        declaredRole={s.role}
+        accountUser={s.signedIn ? { name: ownDonor.name, tin: ownDonor.tin, phone: '01712345678', email: 'rafiq@example.com' } : undefined}
+        donor={activeDonor}
+        donee={donee}
+        relationship="Mother"
+        relationshipTag="Mother"
+        giftDate="2025-07-01"
+        remarks="Gift declaration"
+        payer={basePayer}
+        errors={{}}
+        calculation={s.positive ? posCalc : zeroCalc}
+        onChangePayerField={() => {}}
+        onEditParties={() => {}}
+        onEditValuation={() => {}}
+        onBack={() => {}}
+        onProceed={() => {}}
+      />,
+      'en'
+    );
+    if (!s.positive) {
+      assert.match(html, /gift-zero-tax-notice/);
+      assert.doesNotMatch(html, /signed-in-facilitator-details|gift-actual-payer-section/);
+    } else if (s.signedIn) {
+      assert.match(html, /signed-in-facilitator-details/);
+      assert.match(html, s.role === 'facilitator' ? /Facilitator Details/ : /Payer Details/);
+    } else {
+      assert.match(html, /gift-actual-payer-section/);
+    }
+    const certHtml = await renderGift(
+      <GiftTaxSampleDocument
+        language="bn"
+        kind={s.positive ? 'payment-review' : 'zero-review'}
+        donor={activeDonor}
+        donee={donee}
+        relationship="Mother"
+        relationshipTag="Mother"
+        giftDate="2025-07-01"
+        assessmentYear="2026-27"
+        declaredRole={s.role}
+        claimExemption={false}
+        remarks="নমুনা মন্তব্য"
+        calculation={s.positive ? posCalc : zeroCalc}
+        sampleReference={s.positive ? `SIM-GIFT-${s.role}` : undefined}
+        onBack={() => {}}
+      />,
+      'bn'
+    );
+    assert.match(certHtml, /gift-tax-sample-certificate/);
+    assert.match(certHtml, s.positive ? /Print sample|নমুনা প্রিন্ট/ : /SIMULATION ONLY|নমুনা/);
+  }
+
+  // Cancel / Edit & Recalculate across date boundary (2025-07-01 AY 2026-27 vs 2025-01-15 AY 2025-26)
+  assert.equal(giftTaxAssessmentYear('2025-07-01'), '2026-27');
+  assert.equal(giftTaxAssessmentYear('2025-01-15'), '2025-26');
+  const calcLow = calculateGiftTaxAmount('1800000', { exemptionApplied: false });
+  const calcHigh = calculateGiftTaxAmount('3500000', { exemptionApplied: false });
+  assert.ok(calcHigh.calculatedTax > calcLow.calculatedTax);
+
+  // Refresh recovery + retry + duplicate prevention via sessionStorage
+  const sessionMap = new Map<string, string>();
+  const localMap = new Map<string, string>();
+  const prevWin = (globalThis as unknown as { window?: unknown }).window;
+  (globalThis as unknown as { window: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+  };
+  try {
+    const scope = 'acct_882349102384';
+    const key = 'gift-sub-idem-801';
+    const baseSnap = {
+      schemaVersion: 2 as const,
+      idempotencyKey: key,
+      stage: 3 as const,
+      step: 'channel' as const,
+      status: 'retryable' as const,
+      donor: ownDonor,
+      donee,
+      relationship: 'Mother' as const,
+      relationshipTag: 'Mother',
+      declaredRole: 'donor' as const,
+      claimExemption: false,
+      fullSiblingConfirmed: false,
+      exemptionConfirmationKey: '',
+      giftAmountInput: '2500000',
+      giftDate: '2025-07-01',
+      description: '',
+      remarks: 'Sample',
+      payer: basePayer,
+      assessmentYear: '2026-27',
+      channelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+    };
+    writeGiftSubmissionRecord(scope, baseSnap);
+    assert.equal(hasUnresolvedGiftSubmission(scope), true);
+    const restored = readGiftSubmissionRecord(scope);
+    assert.equal(restored?.idempotencyKey, key);
+
+    // Retry with identical payload reuses original idempotency key without creating a new one
+    const sameRetry = resolveTargetGiftSnapshot({
+      existing: restored,
+      activeScope: scope,
+      submissionKey: 'gift-sub-new-ignored',
+      isBn: false,
+      formState: { ...baseSnap, donor: ownDonor, donee },
+    });
+    assert.equal(sameRetry.kind, 'ready');
+    if (sameRetry.kind === 'ready') assert.equal(sameRetry.snapshot.idempotencyKey, key);
+
+    // In-flight submission blocks conflicting second attempt (duplicate prevention)
+    clearGiftSubmissionRecord(scope);
+    writeGiftSubmissionRecord(scope, { ...baseSnap, status: 'in_flight' });
+    const blockedRetry = confirmNonRecordedAndClearRetryable(scope, key);
+    assert.deepEqual(blockedRetry, { status: 'blocked', reason: 'unresolved_in_flight' });
+    clearGiftSubmissionRecord(scope);
+  } finally {
+    if (prevWin === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWin;
+  }
+});
+

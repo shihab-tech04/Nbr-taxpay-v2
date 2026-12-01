@@ -2039,21 +2039,51 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     const metrics960 = await page.evaluate(() => {
       const heroEl = document.querySelector('[data-testid="home2-desktop-hero"]');
+      const payEl = document.querySelector('[data-testid="home2-pay"]');
       const otherEl = document.querySelector('[data-testid="home2-other"]');
+      const cardGuideEl = document.querySelector('[data-testid="home2-card-guide-action"]');
+      const cardChatEl = document.querySelector('[data-testid="home2-card-chat-action"]');
+      const heroRect = heroEl?.getBoundingClientRect();
+      const payRect = payEl?.getBoundingClientRect();
+      const otherRect = otherEl?.getBoundingClientRect();
       return {
-        otherH: Math.round(otherEl?.getBoundingClientRect().height || 0),
         otherInHero: Boolean(heroEl && otherEl && heroEl.contains(otherEl)),
+        cardGuideH: Math.round(cardGuideEl?.getBoundingClientRect().height || 0),
+        cardChatH: Math.round(cardChatEl?.getBoundingClientRect().height || 0),
+        cardGuideOverflow: cardGuideEl ? cardGuideEl.scrollWidth - cardGuideEl.clientWidth > 2 : true,
+        cardChatOverflow: cardChatEl ? cardChatEl.scrollWidth - cardChatEl.clientWidth > 2 : true,
+        sideBySideOk: Boolean(
+          heroRect && payRect && otherRect &&
+          otherRect.x >= payRect.x + payRect.width - 1 &&
+          Math.abs(otherRect.y - payRect.y) <= 2 &&
+          otherRect.y + otherRect.height <= heroRect.y + heroRect.height + 1
+        ),
         heroHeading: heroEl?.querySelector('h1 .home2-slider2__desktop-copy')?.textContent?.trim() || '',
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         bodyText: document.body.innerText,
       };
     });
-    assert.equal(metrics960.otherH, 40);
-    assert.equal(metrics960.otherInHero, false, 'Other Tax must be relocated out of hero into Other tax payments card');
+    assert.equal(metrics960.otherInHero, true, 'Other Tax must be rendered beside Pay Income Tax inside hero (#1166)');
+    assert.equal(metrics960.sideBySideOk, true, 'Pay Income Tax and Other Tax must sit side-by-side inside hero bounds');
+    assert.equal(metrics960.cardGuideH, 40);
+    assert.equal(metrics960.cardChatH, 40);
+    assert.equal(metrics960.cardGuideOverflow, false);
+    assert.equal(metrics960.cardChatOverflow, false);
     assert.equal(metrics960.heroHeading, 'Pay and Manage Your Taxes Digitally');
-    assert.match(metrics960.bodyText, /Other tax payments/);
+    assert.match(metrics960.bodyText, /New to paying online\?/);
     assert.match(metrics960.bodyText, /Payment certificate/);
     assert.equal(metrics960.overflow, 0);
+
+    // Help card Read the guide & Chat with us keyboard activation (#1166)
+    await page.getByTestId('home2-card-guide-action').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/support?contract=user_guide');
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-card-chat-action').focus();
+    await page.keyboard.press('Enter');
+    await helpDialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await helpDialog.waitFor({ state: 'hidden' });
 
     // Slider2 manual controls & keyboard navigation
     const sliderFrame = page.getByTestId('home2-desktop-hero');
@@ -2094,15 +2124,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await helpDialog.waitFor({ state: 'hidden' });
     assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
 
-    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + R07 hero CTA readability/no-clipping + Other tax card 40px height + Home1/Home3 exclusion
+    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + R07/#1166 hero CTA readability/no-clipping + Home1/Home3 exclusion
     for (const width of [959, 430, 390, 320]) {
       await page.setViewportSize({ width, height: 760 });
       await page.waitForTimeout(80);
       const mobileMetrics = await page.evaluate(() => {
         const payEl = document.querySelector('[data-testid="home2-pay"]');
         const otherEl = document.querySelector('[data-testid="home2-other"]');
+        const heroEl = document.querySelector('[data-testid="home2-desktop-hero"]');
         return {
-          otherH: Math.round(otherEl?.getBoundingClientRect().height || 0),
+          otherInHero: Boolean(heroEl && otherEl && heroEl.contains(otherEl)),
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           payText: payEl?.textContent?.trim() || '',
           otherText: otherEl?.textContent?.trim() || '',
@@ -2111,7 +2142,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
           bodyText: document.body.innerText,
         };
       });
-      assert.equal(mobileMetrics.otherH, 40, `Expected 40px Other Tax card button at ${width}px`);
+      assert.equal(mobileMetrics.otherInHero, true, `Expected Other Tax inside mobile hero at ${width}px`);
       assert.equal(mobileMetrics.overflow, 0, `Unexpected horizontal overflow at ${width}px`);
       assert.equal(mobileMetrics.payText, 'Pay Income Tax', `Expected R07 EN hero CTA at ${width}px`);
       assert.equal(mobileMetrics.otherText, 'Other Tax', `Expected Other Tax preserved at ${width}px`);
@@ -2129,17 +2160,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
         payText: payEl?.textContent?.trim() || '',
         otherText: otherEl?.textContent?.trim() || '',
         payOverflow: payEl ? payEl.scrollWidth - payEl.clientWidth > 2 : true,
+        otherOverflow: otherEl ? otherEl.scrollWidth - otherEl.clientWidth > 2 : true,
       };
     });
     assert.equal(bnHeroMetrics.overflow, 0);
     assert.equal(bnHeroMetrics.payText, 'আয়কর পরিশোধ করুন');
     assert.equal(bnHeroMetrics.otherText, 'অন্যান্য কর');
     assert.equal(bnHeroMetrics.payOverflow, false);
+    assert.equal(bnHeroMetrics.otherOverflow, false);
     await page.getByTestId('home-mobile-lang-switch').click();
 
-    // R07 hero CTA navigates cleanly to All Tax Payments chooser (/all-taxes)
+    // R07 hero CTA navigates cleanly to All Tax Payments chooser (/all-taxes) and Other Tax opens dialog
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-other').click();
+    await page.locator('[aria-labelledby="home2-other-tax-dialog-title"]').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
     await page.getByTestId('home2-pay').click();
     await page.waitForURL('**/all-taxes');
     await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });

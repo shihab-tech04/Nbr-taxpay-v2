@@ -1193,3 +1193,81 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
   assert.doesNotMatch(dashTableHtml, /992384102938/);
   assert.doesNotMatch(dashTableHtml, />Pay Again<|>Save Payee<|>Apply for Correction</);
 });
+
+test('Execution 08: Received Payments omits Read Status & Payment Status filters, renders Gmail unread rows without badges, handles mixed tax types & preserves separate Financial Ledger', async () => {
+  const { PaymentFiltersBar } = await import('../../components/payments/PaymentFiltersBar');
+  const { INITIAL_HISTORY_FILTERS } = await import('../../components/payments/paymentFilterLogic');
+  const { UnifiedPaymentTable } = await import('../../components/payments/UnifiedPaymentTable');
+  const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const { projectCitizenLedgerEvents } = await import('./historyLedgerProjection');
+
+  // Received Payments filters omit Status and omit any Read/Unread status filter
+  const recvFilterHtml = renderHistory(
+    <PaymentFiltersBar
+      filters={INITIAL_HISTORY_FILTERS}
+      taxHeadOptions={[{ value: '74', label: '[74] Tax with Return' }]}
+      ayOptions={[{ value: '2026-2027', label: '2026-2027' }]}
+      beneficiaryOptions={[]}
+      relationshipTagOptions={[]}
+      filteredCount={2}
+      isReceivedTab
+      onChange={() => {}}
+      onReset={() => {}}
+      onExportCsv={() => {}}
+    />
+  );
+  assert.doesNotMatch(recvFilterHtml, /Read Status|filter-status|Unread only/i);
+
+  // Mixed tax types (Income + Travel) summarize cleanly & mask all 12-digit TINs with ZERO visible Read/Unread badge
+  const mixedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-mixed-1',
+    transactionRef: 'SOHO-MIXED-808',
+    beneficiaryTin: '112233445566',
+    beneficiaryName: 'Sadia Afrin',
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'tax_with_return' as const, taxpayerTin: '112233445566', taxpayerName: 'Sadia Afrin' },
+      { ...INITIAL_TRANSACTIONS[0].items[0], headId: 'travel-1', headCode: '1141110', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', category: 'travel_tax' as const, taxpayerTin: '556677889900', taxpayerName: 'Tariqul Islam' },
+    ],
+  };
+  const mixedRows = buildMyPaymentRows([mixedTx], { userTin: '882349102384', corrections: [], isBn: false });
+  assert.equal(mixedRows[0].taxTypeLabel, 'Combined Tax');
+  const ownCombinedHtml = renderHistory(<UnifiedPaymentTable rows={[mixedRows[0]]} onOpenDetails={() => {}} />);
+  assert.match(ownCombinedHtml, /Combined Tax/);
+  assert.match(ownCombinedHtml, /112\*{9}/);
+  assert.match(ownCombinedHtml, /\+1 more/);
+  assert.doesNotMatch(ownCombinedHtml, /112233445566|556677889900/);
+
+  const unreadCopy = [{ ...mixedRows[0], id: 'unread-row-1', isUnread: true, recipientMode: true }];
+  const unreadHtml = renderHistory(<UnifiedPaymentTable rows={unreadCopy} onOpenDetails={() => {}} />);
+  assert.match(unreadHtml, /Combined Tax/);
+  assert.match(unreadHtml, /data-unread="true"/);
+  assert.doesNotMatch(unreadHtml, /\+1 more/);
+  assert.doesNotMatch(unreadHtml, /112233445566|556677889900/);
+  assert.doesNotMatch(unreadHtml, />Unread<|>Read<|>অপঠিত<|>পঠিত</);
+
+  // Financial Ledger preserves distinct running-balance columns separately from Activity/Payments tables
+  const events = projectCitizenLedgerEvents({
+    isAuthenticated: true,
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: INITIAL_TRANSACTIONS,
+    receivedEntries: [],
+    corrections: [],
+    unsolicitedReports: [],
+    accountEvents: [],
+    isBn: false,
+  });
+  const ledgerHtml = renderHistory(
+    <HistoryLedgerSection
+      events={events}
+      transactions={INITIAL_TRANSACTIONS}
+      language="en"
+      financialPresentation
+    />
+  );
+  assert.match(ledgerHtml, /Balance|Debit|Credit/i);
+  assert.doesNotMatch(ledgerHtml, /Your Allocation/);
+});

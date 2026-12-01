@@ -1,5 +1,5 @@
 import React from 'react';
-import { WalletCards } from 'lucide-react';
+import { ReceiptText, WalletCards } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { normalizeIntroHeroAction, normalizeIntroHeroHeading } from '../model/home.slides';
 import type { BannerLoadStatus, BannerSlide, HomeCopy, HomeLang } from '../model/home.types';
@@ -11,6 +11,7 @@ export function BannerContent({
   c,
   bannerStatus,
   onPayTax,
+  onOtherTax,
   onRetry,
 }: {
   slides: BannerSlide[];
@@ -19,6 +20,7 @@ export function BannerContent({
   c: HomeCopy;
   bannerStatus: BannerLoadStatus;
   onPayTax: () => void;
+  onOtherTax: () => void;
   onRetry: () => void;
 }) {
   const bn = language === 'bn';
@@ -72,6 +74,18 @@ export function BannerContent({
             startIcon={<WalletCards size={18} aria-hidden="true" />}
           >
             {primaryAction}
+          </AppButton>
+          <AppButton
+            actionType="secondary"
+            palette="home"
+            geometry="hero"
+            size="large"
+            data-testid="home2-other"
+            className="home2-slider2__other home2-press"
+            onClick={onOtherTax}
+            startIcon={<ReceiptText size={18} aria-hidden="true" />}
+          >
+            {c.otherTax}
           </AppButton>
         </div>
         {!hasSlides && bannerStatus === 'unavailable' && (

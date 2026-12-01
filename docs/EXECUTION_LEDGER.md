@@ -1,3 +1,22 @@
+## Execution 08 — V1 `#1166` Home 2 Hero/HelpCard Parity & Citizen Domain Verification (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `34b2edba33d6425824faa2633a7869f864ed136b`).  
+**Scope & Governance**: Preserves Master v4 denominators, strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` tracking.
+
+### WHAT IS DONE
+- **Priority E — Home 2 Hero & Right-Column HelpCard V1 `#1166` Parity (`8eefce9`)**:
+  - Restored Hero secondary CTA `Other Tax` / `অন্যান্য কর` (`data-testid="home2-other"`) side-by-side beside `Pay Income Tax` inside `.home2-slider2__actions` in `src/features/home/components/BannerContent.tsx` and `Slider2.tsx`, with balanced two-column grid responsive sizing (`@media (max-width: 959px)` & `@media (max-width: 360px)`) in `src/features/home/slider2.css`.
+  - Restored `src/features/home/components/HelpCard.tsx` and `src/features/home/i18n/{en,bn}.ts` (`New to paying online?` / `অনলাইনে কর দেওয়া নতুন?`) with two 40px action buttons (`home2-card-guide-action` and `home2-card-chat-action`).
+  - Updated `src/features/home/home.test.tsx` and `scripts/ci-interactive-browser.cjs` (960px side-by-side hero bounds, card button heights/keyboard Enter, and 959px/430px/390px/320px EN & BN zero-clipping/zero-overflow checks).
+- **Priorities A–D — Payment Lifecycles, Unified Tables, Gift Tax Matrix & Correction/Report Separation**:
+  - Verified and added regression coverage across `src/features/gift-tax/giftTax.test.tsx` (8-scenario donor/facilitator × signed-in/walk-in × zero/positive matrix, date-boundary recalculation `2025-07-01` `2026-27` vs `2025-01-15` `2025-26`, session recovery, retry idempotency, in-flight duplicate block), `src/features/payments/payments.test.tsx` (walk-in Save Draft prohibition, `saveDraftWithConcurrency` conflict, `Pay Again` cloning without duplication, `executePaymentAttempt` single-flight lock), `src/features/history/history.test.tsx` (Received Payments omitting Status/Read Status filters, mixed `Combined Tax` + masked TINs + `+1 more`, Gmail unread `data-unread="true"` without visible badges, distinct `HistoryLedgerSection`), and `src/features/corrections/corrections.test.tsx` (Citizen readback across all 4 statuses and strict `CorrectionRequest` vs `UnsolicitedPaymentReport` isolation).
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Audited `src/features/home/` (`BannerContent.tsx`, `HelpCard.tsx`, `Slider2.tsx`, `slider2.css`, `home2.css`, `i18n/en.ts`, `i18n/bn.ts`), `src/components/payments/`, `src/features/gift-tax/`, `src/features/history/`, and `src/features/corrections/`: confirmed zero orphaned CSS selectors, unused exports, or unused translation keys (`arch:check` `403/403` production-reachable implementation files, all `<= 200` lines, `0` violations; dormant `F-062` untouched). Cleared `/tmp/v1-ref`, `/tmp/pages-smoke-web`, and `.playwright-cli/` temporary artifacts.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `npm run arch:check` (`422` TS files, `403` impl `<= 200` lines, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` (`0` errors), `lint_applet` (`0` errors/warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `Pacific/Auckland` — `130/130` × 4 = `520/520` executions PASS), `/Nbr-taxpay-v2/` production subpath build + `scripts/pages-smoke.cjs` PASS, `scripts/ci-interactive-browser.cjs` PASS, and live Chromium `playwright-cli` visual screenshot audit (`1440×900` EN desktop, `390×844` EN mobile, `320×760` BN mobile — `0` console errors/warnings).
+
+---
+
 ## Batch 05 (Cycles 11–13) — Functional Closure, V1 Feedback Synchronization (`29dfc7d5..58664aa4`) & Regression Closure (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`58664aa4`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `5fd3042acbdcade29c532ac746b877dff48ae334`; prior full CI/browser pass at `41ece29f`).  
