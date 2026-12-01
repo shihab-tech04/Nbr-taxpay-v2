@@ -21,7 +21,6 @@ export interface SharedPaymentChannelStepProps {
   itemCount: number;
   itemCountLabel?: string;
   testId?: string;
-  uiVariant?: 'legacy' | 'v1';
   reviewSummary?: React.ReactNode;
   channelError?: string;
   requireAcknowledgement?: boolean;

@@ -12,7 +12,7 @@ export const bnTranslation = {
   drafts: 'ড্রাফট / খসড়া',
   corrections: 'সংশোধন আবেদন',
   support: 'সহায়তা ও সাহায্য',
-  signIn: 'প্রবেশ করুন / টিআইএন লগইন',
+  signIn: 'সাইন ইন',
   signOut: 'লগআউট',
   taxpayerTin: 'করদাতা টিআইএন (TIN)',
   assessmentYear: 'কর বর্ষ (Assessment Year)',

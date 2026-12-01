@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Gift } from 'lucide-react';
+import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -41,7 +42,7 @@ const GiftTaxFlowContent: React.FC = () => {
   ] : [];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
+    <CitizenModalBackdrop>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -157,7 +158,7 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
-            uiVariant="v1" testId="gift-tax-channel-step" channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
+            testId="gift-tax-channel-step" channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
             totalAmount={flow.calculation.calculatedTax} itemCount={1}
             itemCountLabel={isBn ? `দাতা ${flow.donor?.name ?? ''} (পক্ষে), গ্রহীতা ${flow.donee?.name ?? ''} (মাধ্যমে) ও পরিশোধকারী ${flow.payer.payerName.trim() || ''} — Pay Now বা OTC ও মাধ্যম নির্বাচন করুন।` : `Select Pay Now or OTC and an explicit method for Donor ${flow.donor?.name ?? ''} (On Behalf Of) via ${flow.donee?.name ?? ''} (Through), paid by ${flow.payer.payerName.trim() || 'Actual Payer'}.`}
             channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged}
@@ -171,7 +172,7 @@ const GiftTaxFlowContent: React.FC = () => {
 
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
-            uiVariant="v1" transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
+            transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
             onContinueWalkIn={flow.resetWalkIn} onReturnDashboard={flow.goDashboard}
@@ -188,6 +189,6 @@ const GiftTaxFlowContent: React.FC = () => {
         claimExemption={flow.claimExemption} remarks={flow.remarks} calculation={flow.calculation}
         sampleReference={flow.completedTx?.transactionRef} onClose={() => flow.setShowReceipt(false)}
       />
-    </div>
+    </CitizenModalBackdrop>
   );
 };

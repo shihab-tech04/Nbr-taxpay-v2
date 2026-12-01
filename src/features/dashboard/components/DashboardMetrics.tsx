@@ -69,13 +69,13 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         <AppCardButton
           data-testid="metric-completed-payments"
           onClick={() => navigate('/history')}
-          className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+          className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-[#2c5ead] transition-colors"
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}
         >
           <span className="text-sm text-slate-500 font-medium uppercase tracking-wider">
             {hasScopedOverview ? (isBn ? `মোট নথিভুক্ত (${selectedYear})` : `Total Recorded (${selectedYear})`) : t('totalPaidSummary')}
           </span>
-          <div className="text-3xl font-extrabold text-teal-700 dark:text-teal-400 font-mono">
+          <div className="text-3xl font-extrabold text-[#2c5ead] dark:text-blue-400 font-mono">
             ৳ {totalPaid.toLocaleString()}
           </div>
           <p className="text-sm text-slate-500">
@@ -85,7 +85,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
             <div className="pt-1 text-sm text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
               <div>{isBn ? 'নিজের জন্য' : 'Self'}: ৳ {selfPaid.toLocaleString()} · {isBn ? 'অন্যের জন্য' : 'Others'}: ৳ {paidForOthers.toLocaleString()}</div>
               {receivedTotal !== undefined && receivedTotal > 0 && (
-                <div className="text-teal-700 dark:text-teal-400">
+                <div className="text-[#2c5ead] dark:text-blue-400">
                   {isBn ? 'পৃথক প্রাপ্ত বরাদ্দ' : 'Received separately'}: ৳ {receivedTotal.toLocaleString()}
                 </div>
               )}
@@ -96,7 +96,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         <AppCardButton
           data-testid="metric-saved-drafts"
           onClick={() => navigate('/drafts')}
-          className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+          className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-[#2c5ead] transition-colors"
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}
         >
           <span className="text-sm text-slate-500 font-medium uppercase tracking-wider">{t('activeDraftsCount')}</span>
@@ -112,7 +112,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
           <AppCardButton
             data-testid="metric-correction-requests"
             onClick={() => navigate('/corrections')}
-            className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+            className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-[#2c5ead] transition-colors"
             sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}
           >
             <span className="text-sm text-slate-500 font-medium uppercase tracking-wider">
@@ -128,7 +128,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         ) : (
           <AppCardButton
             onClick={() => navigate('/beneficiaries')}
-            className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-teal-500 transition-colors"
+            className="flex-col items-start bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2 hover:border-[#2c5ead] transition-colors"
             sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}
           >
             <span className="text-sm text-slate-500 font-medium uppercase tracking-wider">{t('beneficiariesCount')}</span>

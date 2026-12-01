@@ -28,7 +28,7 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
       data-unread={row.isUnread ? 'true' : 'false'}
       className={`p-4 rounded-2xl border space-y-2.5 text-sm ${
         row.isUnread
-          ? 'bg-teal-50/60 dark:bg-teal-950/30 border-teal-300 dark:border-teal-800 font-semibold'
+          ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-300 dark:border-blue-800 font-semibold'
           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
       }`}
     >
@@ -37,7 +37,7 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
           <div className="font-bold font-mono text-slate-950 dark:text-white break-all">{row.reference}</div>
           <div className="text-sm text-slate-500 dark:text-slate-400 font-mono break-all">{row.challanSubtitle}</div>
         </div>
-        <strong className="font-mono text-sm text-teal-700 dark:text-teal-400 shrink-0">
+        <strong className="font-mono text-sm text-[#2c5ead] dark:text-blue-400 shrink-0">
           ৳ {formatTakaAmount(row.allocationAmount)}
         </strong>
       </div>
@@ -52,7 +52,7 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
             {row.facilitatorTinMasked ? ` (${row.facilitatorTinMasked})` : ''}
           </span>
           {!row.recipientMode && summary.moreLabel && (
-            <span className="ml-1 font-semibold text-teal-700 dark:text-teal-300">{summary.moreLabel}</span>
+            <span className="ml-1 font-semibold text-[#2c5ead] dark:text-blue-300">{summary.moreLabel}</span>
           )}
         </div>
         <div>

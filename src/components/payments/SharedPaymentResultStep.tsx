@@ -5,7 +5,6 @@ import { SharedPaymentResultV1 } from './SharedPaymentResultV1';
 export interface SharedPaymentResultStepProps {
   transaction: PaymentTransaction;
   isAuthenticated: boolean;
-  uiVariant?: 'legacy' | 'v1';
   onViewReceipt: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;

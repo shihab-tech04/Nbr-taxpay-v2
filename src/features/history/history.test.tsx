@@ -1287,4 +1287,18 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   );
   assert.match(ledgerHtml, /Balance|Debit|Credit/i);
   assert.doesNotMatch(ledgerHtml, /Your Allocation/);
+
+  // A07: Mobile pagination renders page 1 of 2 for 15 rows and shares pagination controls with desktop table
+  const fifteenRows = Array.from({ length: 15 }, (_, idx) => ({
+    ...mixedRows[0],
+    id: `mob-row-${idx + 1}`,
+    reference: `SOHO-MOB-${String(idx + 1).padStart(2, '0')}`,
+  }));
+  const pagedMobileHtml = renderHistory(<UnifiedPaymentTable rows={fifteenRows} onOpenDetails={() => {}} />);
+  assert.match(pagedMobileHtml, /history-mobile-cards-pagination/);
+  assert.match(pagedMobileHtml, /Showing 1.*10 of 15 records/);
+  assert.match(pagedMobileHtml, /SOHO-MOB-01/);
+  assert.match(pagedMobileHtml, /SOHO-MOB-10/);
+  assert.doesNotMatch(pagedMobileHtml, /SOHO-MOB-11/);
 });
+

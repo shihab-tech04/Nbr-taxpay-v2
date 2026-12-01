@@ -6,12 +6,11 @@ import {
   VERIFIED_NBR_HELPLINE,
   VERIFIED_NBR_PORTAL_URL,
 } from '../shared/publicContent';
+import { HomeSohojkorLogo } from '../features/home/components/HomeBrand';
 
 export const Footer: React.FC = () => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-
-  const baseUrl = import.meta.env?.BASE_URL || '/';
 
   return (
     <footer className="bg-white dark:bg-slate-900 text-[#3e4b62] dark:text-slate-400 py-10 border-t border-[#dfe5ee] dark:border-slate-800">
@@ -24,13 +23,8 @@ export const Footer: React.FC = () => {
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="inline-flex items-center gap-2.5 mb-3 rounded-md hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#2c5ead]"
           >
-            <img
-              src={`${baseUrl}branding/published/sohojkor-logo-v18.jpg`}
-              alt="সহজকর — আমার করেই গড়ব স্বদেশ"
-              onError={(e) => {
-                const fallback = `${baseUrl}branding/korbritto-brand-locked.svg`;
-                if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
-              }}
+            <HomeSohojkorLogo
+              testId="footer-sohojkor-logo"
               className="block h-10 w-auto object-contain rounded"
             />
           </Link>

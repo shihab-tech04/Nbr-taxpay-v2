@@ -33,8 +33,7 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         to="/login"
         sx={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: '0.875rem', px: { xs: 1.25, sm: 2 } }}
       >
-        <span className="sm:hidden">{bn ? 'লগইন' : 'Login'}</span>
-        <span className="hidden sm:inline">{t('signIn')}</span>
+        {t('signIn')}
       </AppButton>
     );
   }

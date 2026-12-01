@@ -91,7 +91,7 @@ export const DashboardView: React.FC = () => {
       <div className="max-w-[1300px] mx-auto space-y-8">
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-teal-700 text-white flex items-center justify-center font-bold text-2xl shadow-md">
+            <div className="w-16 h-16 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-2xl shadow-md">
               {user.name.charAt(0)}
             </div>
             <div>
@@ -102,7 +102,7 @@ export const DashboardView: React.FC = () => {
                 </span>
               </div>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                TIN: <strong className="font-mono text-teal-700 dark:text-teal-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone}
+                TIN: <strong className="font-mono text-[#2c5ead] dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone}
               </p>
             </div>
           </div>

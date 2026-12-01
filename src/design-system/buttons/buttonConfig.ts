@@ -63,7 +63,6 @@ function getGeometrySx(geometry: ButtonGeometry): Record<string, unknown> {
 
 function resolvePrimaryStyle(
   intent: ButtonIntent,
-  palette: ButtonPalette,
   geometrySx: Record<string, unknown>
 ): ResolvedButtonStyle {
   if (intent === 'destructive') {
@@ -85,26 +84,6 @@ function resolvePrimaryStyle(
       },
     };
   }
-  if (palette === 'home') {
-    return {
-      variant: 'contained',
-      color: 'primary',
-      sx: (theme) => {
-        const colors = getThemeColors(theme.palette.mode);
-        return {
-          bgcolor: colors.home.primary,
-          color: '#FFFFFF',
-          border: '1px solid transparent',
-          boxShadow: '0 12px 24px -12px rgba(47, 85, 164, 0.85)',
-          '&:hover': {
-            bgcolor: colors.home.primaryHover,
-            boxShadow: '0 12px 24px -12px rgba(47, 85, 164, 0.85)',
-          },
-          ...geometrySx,
-        };
-      },
-    };
-  }
   return {
     variant: 'contained',
     color: 'primary',
@@ -113,6 +92,7 @@ function resolvePrimaryStyle(
       return {
         bgcolor: colors.brand.main,
         color: '#FFFFFF',
+        border: '1px solid transparent',
         '&:hover': { bgcolor: colors.brand.hover },
         ...geometrySx,
       };
@@ -129,7 +109,7 @@ export function resolveButtonStyle(options: {
 }): ResolvedButtonStyle {
   const geometrySx = getGeometrySx(options.geometry);
   if (options.actionType === 'primary') {
-    return resolvePrimaryStyle(options.intent, options.palette, geometrySx);
+    return resolvePrimaryStyle(options.intent, geometrySx);
   }
   return resolveSecondaryStyle({ ...options, geometrySx });
 }

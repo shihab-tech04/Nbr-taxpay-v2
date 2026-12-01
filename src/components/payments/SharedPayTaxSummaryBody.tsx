@@ -14,7 +14,6 @@ import { formatTakaAmount } from './transactionDisplayUtils';
 
 interface SharedPayTaxSummaryBodyProps {
   accentTone: ProgressiveAccentTone;
-  v1Layout: boolean;
   summaryMetaBadges: readonly string[];
   summaryLines: readonly ProgressiveSummaryLine[];
   summaryEmptyText: string;
@@ -30,7 +29,6 @@ interface SharedPayTaxSummaryBodyProps {
 
 export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = ({
   accentTone,
-  v1Layout,
   summaryMetaBadges,
   summaryLines,
   summaryEmptyText,
@@ -49,7 +47,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
     ? `৳ ${formatTakaAmount(summaryTotalAmount)}`
     : (summaryPendingTotalText ?? t('pendingValidationLabel'));
   const totalWords =
-    v1Layout && showSummaryTotal && summaryTotalValidated && summaryTotalAmount > 0
+    showSummaryTotal && summaryTotalValidated && summaryTotalAmount > 0
       ? amountInTakaWords(summaryTotalAmount, isBn ? 'bn' : 'en')
       : null;
 
@@ -64,8 +62,8 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
       : 'text-[#2358a5] dark:text-blue-300';
 
   return (
-    <div className={v1Layout ? 'p-4 space-y-3.5 text-sm' : 'space-y-3 text-sm'}>
-      {v1Layout && showSummaryTotal && (
+    <div className="p-4 space-y-3.5 text-sm">
+      {showSummaryTotal && (
         <div className="space-y-1">
           <div className="text-sm text-[#586b84] dark:text-slate-400">{summaryTotalLabel}</div>
           <div
@@ -108,15 +106,6 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
             ))}
           </div>
         )
-      )}
-
-      {!v1Layout && (
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-          <span className="font-bold text-slate-700 dark:text-slate-200">{summaryTotalLabel}</span>
-          <strong data-testid="progressive-summary-total" className={`font-mono ${summaryTotalValidated ? `text-base ${totalTone}` : 'text-sm text-slate-500 dark:text-slate-400'}`}>
-            {totalDisplay}
-          </strong>
-        </div>
       )}
 
       {summaryFooterNote && (

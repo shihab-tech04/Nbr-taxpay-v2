@@ -64,7 +64,7 @@ export function HomeMobileNavigation({
       aria-label={c.nav.home}
       className="home2-v2-type fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#dfe5ee] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl"
     >
-      <div className="flex h-[58px] items-center justify-around">
+      <div className="flex min-h-[58px] items-center justify-around">
         <MobileNavItem icon={House} label={c.nav.home} active onClick={() => onAction('home')} />
         <MobileNavItem icon={Wallet} label={c.payTax} onClick={() => onAction('pay')} />
         <MobileNavItem

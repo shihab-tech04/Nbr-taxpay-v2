@@ -126,7 +126,7 @@ export const HistoryView: React.FC = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('history')}</h1>
+            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-[#2c5ead]" size={28} /> {t('history')}</h1>
             <p className="text-sm text-slate-500">{isBn ? 'ইউআই পর্যালোচনার জন্য নমুনা পেমেন্ট ও সমন্বিত কার্যকলাপ রেকর্ড।' : 'Sample payment, recipient, and unified chronological activity register.'}</p>
           </div>
           <div className="w-full md:w-80"><AppSearchField label={t('searchHistoryLabel')} value={filters.search} onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))} onClear={() => setFilters((p) => ({ ...p, search: '' }))} placeholder={t('searchHistoryPlaceholder')} helperText={t('searchHistoryHelper')} clearAriaLabel={t('clearSearch')} /></div>

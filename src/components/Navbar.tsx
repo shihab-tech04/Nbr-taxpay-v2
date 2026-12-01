@@ -8,11 +8,14 @@ import { useDomainState } from '../shared/DomainStateContext';
 import { AppButton, AppIconButton } from '../design-system/buttons';
 import { NavbarDesktopLinks } from './NavbarDesktopLinks';
 import { NavbarAccountMenu } from './NavbarAccountMenu';
+import { HomeSohojkorLogo } from '../features/home/components/HomeBrand';
+import { useBrandLogos } from '../features/home/hooks/useBrandLogos';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, signOutClean } = useSession();
   const { unreadNotificationCount } = useDomainState();
   const { language, setLanguage, themeMode, toggleTheme } = usePreferences();
+  const brand = useBrandLogos();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,20 +46,15 @@ export const Navbar: React.FC = () => {
           className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[#2c5ead] focus-visible:outline-offset-2"
         >
           <img
-            src={`${import.meta.env?.BASE_URL || '/'}branding/nbr-original-ws01.png`}
+            src={brand.nbrLogoUrl}
             alt={language === 'bn' ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'}
             width={793}
             height={157}
             className="hidden min-[380px]:block size-[28px] sm:h-auto sm:w-[148px] shrink-0 object-cover sm:object-contain object-left"
           />
           <span aria-hidden="true" className="hidden min-[380px]:block h-7 sm:h-8 w-px shrink-0 bg-[#dfe5ee] dark:bg-slate-700" />
-          <img
-            src={`${import.meta.env?.BASE_URL || '/'}branding/published/sohojkor-logo-v18.jpg`}
-            alt="সহজকর — আমার করেই গড়ব স্বদেশ"
-            onError={(e) => {
-              const fallback = `${import.meta.env?.BASE_URL || '/'}branding/korbritto-brand-locked.svg`;
-              if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
-            }}
+          <HomeSohojkorLogo
+            testId="navbar-sohojkor-logo"
             className="block h-7 w-[72px] sm:h-10 sm:w-[104px] shrink-0 object-contain object-left rounded"
           />
         </Link>

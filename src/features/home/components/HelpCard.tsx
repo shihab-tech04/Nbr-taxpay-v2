@@ -56,7 +56,7 @@ export function HelpCard({
             minWidth: 0,
             minHeight: 40,
             height: 40,
-            px: isMobile ? 1 : 1.5,
+            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: '#ffffff',
             color: '#0f1d34',
@@ -65,7 +65,7 @@ export function HelpCard({
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
+            '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
             '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
           }}
         >
@@ -84,7 +84,7 @@ export function HelpCard({
             minWidth: 0,
             minHeight: 40,
             height: 40,
-            px: isMobile ? 1 : 1.5,
+            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: 'rgba(255,255,255,0.5)',
             color: '#0f1d34',
@@ -93,7 +93,7 @@ export function HelpCard({
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-startIcon': { mr: '6px', ml: 0 },
+            '& .MuiButton-startIcon': { mr: '4px', ml: 0 },
             '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
           }}
         >

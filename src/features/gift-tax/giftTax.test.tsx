@@ -353,7 +353,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     channelMode: 'NOW', channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
   }));
   const resultHtml = await renderGift(
-    <SharedPaymentResultStep uiVariant="v1" transaction={tx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />,
+    <SharedPaymentResultStep transaction={tx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />,
     'en'
   );
   assert.match(resultHtml, /Md\. Karim Uddin/);

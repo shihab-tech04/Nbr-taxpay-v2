@@ -47,7 +47,7 @@ export function buildUnifiedPaymentColumns(params: {
             <div className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
               <span>{r.ownershipLabel}</span>
               {showTarget && summary.primaryText && (
-                <span data-testid={`multi-taxpayer-summary-${r.id}`} className="text-teal-700 dark:text-teal-300">
+                <span data-testid={`multi-taxpayer-summary-${r.id}`} className="text-[#2c5ead] dark:text-blue-300">
                   · {summary.primaryText}
                   {summary.moreLabel ? (
                     <span
@@ -92,7 +92,7 @@ export function buildUnifiedPaymentColumns(params: {
       accessor: (r) => r.allocationAmount,
       cell: (r) => (
         <div className="text-right">
-          <div className={`font-mono text-sm ${r.isUnread ? 'font-bold text-teal-800 dark:text-teal-300' : 'font-semibold text-teal-700 dark:text-teal-400'}`}>
+          <div className={`font-mono text-sm ${r.isUnread ? 'font-bold text-[#1c3d70] dark:text-blue-300' : 'font-semibold text-[#2c5ead] dark:text-blue-400'}`}>
             ৳ {formatTakaAmount(r.allocationAmount)}
           </div>
           {r.allocationSubtext && <div className="text-sm text-slate-500 dark:text-slate-400">{r.allocationSubtext}</div>}

@@ -1,3 +1,33 @@
+## Final Audit Remediation & Acceptance — Complete A01–A15 Source Remediation, Home2 Modal Backdrop, AppLedgerTableShell & CI `46698019230` Fix (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Latest observed V1 Main `67315f418cf4b080897481d8861e58ad1fab6781`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Latest V2 Main `bca103835304b30d14ac65a1a4e7c5e44f0dbf32`; Original audited baseline `30e480f5b1554e4f819d94387aa83e9295f0317a`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), original A01–A15 audit definitions, and separate `independent_ui_acceptance: UNVERIFIED` tracking.
+
+### WHAT IS DONE
+- **Section 1 — Restored Original Audit Definitions (A01–A15)**:
+  - Restored the original definitions of A01–A15 in `docs/DEFECT_TRACKING_MATRIX.md` alongside the audited baseline (`30e480f`), intermediate source review (`bca1038`: 3/15 corrected, 9/15 partial, 2/15 outstanding, 1/15 preview restriction preserved), and current sandbox remediation evidence without renumbering or redefining any requirement.
+- **Section 2 — Unified Application Shell, Shared Branding, Home2 Modal Backdrop & V1 `#1174`**:
+  - Consolidated `src/components/Navbar.tsx` and `src/components/Footer.tsx` onto `useBrandLogos` and `HomeSohojkorLogo` from `src/features/home/components/HomeBrand.tsx`.
+  - Created `src/components/CitizenModalBackdrop.tsx` (`data-testid="home2-modal-backdrop"`, `aria-hidden="true"`) rendering the Home2 bento backdrop behind `/login` (`LoginView.tsx`), `/all-taxes` (`AllTaxPaymentsView.tsx`), `/travel-tax` (`TravelTaxView.tsx`), and `/gift-tax` (`GiftTaxView.tsx`) while preserving direct links, `returnTo`, contextual Back, cancellation, browser history, refresh recovery, and account isolation.
+  - Ported V1 `#1174` (`67315f418cf4b080897481d8861e58ad1fab6781`) in `src/features/home/components/HomeMobileNavigation.tsx` (`min-h-[58px]` instead of `h-[58px]`).
+- **Section 3 — Complete Design-System Consolidation (A01, A10, A15 & CI `46698019230` Fix)**:
+  - Removed competing `palette === 'home'` vs `palette === 'brand'` primary button branches in `src/design-system/buttons/buttonConfig.ts`.
+  - Removed unnecessary `Hind Siliguri` and `Plus Jakarta Sans` font references from `index.html`, `src/index.css`, and `src/features/home/home2.css` while preserving `Poppins` and `Noto Sans Bengali`.
+  - Fixed CI workflow `46698019230` failure (`ci-interactive-browser.cjs:2097` `metrics960.cardGuideOverflow`) in `src/features/home/components/HelpCard.tsx` (`px: isMobile ? 1 : { xs: 1, xl: 1.5 }`).
+  - Normalized `"Login"` (`signIn: 'Login'` / `'সাইন ইন'`) across `src/i18n/en.ts`, `src/i18n/bn.ts`, and `src/components/NavbarAccountMenu.tsx`.
+  - Migrated remaining unauthorized `teal-*` interactive styling to citizen blue across `ContextualGuideLink.tsx`, `HistoryView.tsx`, `HistoryLedgerTable.tsx`, `FinancialLedgerTable.tsx`, `DashboardView.tsx`, `DashboardMetrics.tsx`, `UnifiedPaymentMobileCard.tsx`, and `unifiedPaymentColumns.tsx`.
+- **Section 4 — Complete Legacy Modal Removal (A03, A11)**:
+  - Removed `legacy` variant and `isLegacy` branches from `src/components/payments/SharedPayTaxProgressiveModal.tsx` and `v1Layout` from `src/components/payments/SharedPayTaxSummaryBody.tsx`.
+  - Removed unused `uiVariant` compatibility props from `SharedPaymentChannelV1.tsx`, `SharedPaymentResultStep.tsx`, and all callers (`AllTaxChannelStep.tsx`, `AllTaxResultStep.tsx`, `GiftTaxView.tsx`, `TravelTaxView.tsx`, `giftTax.test.tsx`).
+- **Section 5 — Complete Unified Tables (A07 & A08)**:
+  - Created `src/design-system/tables/AppLedgerTableShell.tsx` (exported from `src/design-system/tables/index.ts`) and refactored `src/features/history/HistoryLedgerTable.tsx` and `src/features/history/FinancialLedgerTable.tsx` onto it while preserving `.taxpay-ledger-table` sticky columns, running balances, and mobile cards.
+  - Added multi-page mobile pagination SSR test (`15` rows -> `1..10`) in `src/features/history/history.test.tsx` and interactive `390px` mobile page-size resize + Details dialog + `home2-modal-backdrop` assertions in `scripts/ci-interactive-browser.cjs`.
+
+### RESUME FROM HERE
+- Sync verified sandbox workspace into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `bca103835304b30d14ac65a1a4e7c5e44f0dbf32`), push via protected PR workflow, verify GitHub Actions CI & deployed GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
 ## Final Master Implementation — Design System Unification, Legacy Migration & A01–A15 Closure (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Audited V1 `ec5dd90157898a2db485549315b5557c2120675d`; latest observed V1 Main `c439dffc4f243e2260fd132004561b5afeb1701a`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Audited V2 `30e480f5b1554e4f819d94387aa83e9295f0317a`).  

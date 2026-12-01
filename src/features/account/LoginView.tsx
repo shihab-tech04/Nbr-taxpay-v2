@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogOut, RotateCw, ShieldAlert, UserCheck } from 'lucide-react';
+import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton } from '../../design-system/buttons';
@@ -20,7 +21,7 @@ export const LoginView: React.FC = () => {
     : '—';
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#f4f7fb] dark:bg-slate-950 flex items-center justify-center px-4 py-8">
+    <CitizenModalBackdrop>
       <AppDialog
         open
         disablePortal
@@ -152,6 +153,6 @@ export const LoginView: React.FC = () => {
           </div>
         </div>
       </AppDialog>
-    </div>
+    </CitizenModalBackdrop>
   );
 };

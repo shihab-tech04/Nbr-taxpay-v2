@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
+import { CitizenModalBackdrop } from '../../components/CitizenModalBackdrop';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
@@ -68,7 +69,7 @@ const TravelTaxFlowContent: React.FC = () => {
   const summaryTotal = flow.completedTx?.totalAmount ?? (flow.hasValidatedTotal ? flow.breakdown.totalAmount : 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
+    <CitizenModalBackdrop>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -150,7 +151,6 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'channel' && (
           <SharedPaymentChannelStep
-            uiVariant="v1"
             testId="travel-tax-channel-step"
             channelMode={flow.channelMode}
             paymentChannel={flow.paymentChannel}
@@ -180,7 +180,6 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
-            uiVariant="v1"
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
@@ -190,6 +189,6 @@ const TravelTaxFlowContent: React.FC = () => {
       </SharedPayTaxProgressiveModal>
 
       <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-    </div>
+    </CitizenModalBackdrop>
   );
 };

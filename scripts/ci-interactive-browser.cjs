@@ -2319,11 +2319,26 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('home2-dual-logo').click();
     assert.equal(new URL(page.url()).pathname, '/');
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
-    await page.getByTestId('history-mobile-cards-pagination').waitFor({ state: 'visible' });
+    const mobilePager = page.getByTestId('history-mobile-cards-pagination');
+    await mobilePager.waitFor({ state: 'visible' });
+    await mobilePager.locator('select').selectOption('25');
+    assert.equal(await mobilePager.locator('select').inputValue(), '25');
+    await mobilePager.locator('select').selectOption('10');
+    assert.equal(await mobilePager.locator('select').inputValue(), '10');
+    // Verify Details modal opens cleanly from mobile card
+    await page.getByTestId('history-mobile-cards').getByRole('button', { name: /Details/i }).first().click();
+    await page.getByRole('dialog').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+
+    // Verify Home2 modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login
     await page.setViewportSize({ width: 1280, height: 900 });
+    for (const modalRoute of ['/all-taxes', '/travel-tax', '/gift-tax', '/login']) {
+      await page.goto(`${baseUrl}${modalRoute}`, { waitUntil: 'networkidle' });
+      await page.getByTestId('home2-modal-backdrop').waitFor({ state: 'visible' });
+    }
 
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171) PASS';
+    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';
   } finally {
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
