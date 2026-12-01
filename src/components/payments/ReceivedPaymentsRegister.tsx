@@ -10,7 +10,11 @@ import { useOptionalDomainState } from '../../shared/DomainStateContext';
 import { getReceivedPaymentsForTin, type ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { getUnsolicitedReasonLabel, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
-import type { PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
+import type { AppNotification, CorrectionRequest, PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
+
+const EMPTY_REPORTS: readonly UnsolicitedPaymentReport[] = [];
+const EMPTY_NOTIFICATIONS: readonly AppNotification[] = [];
+const EMPTY_CORRECTIONS: readonly CorrectionRequest[] = [];
 
 export interface ReceivedPaymentsRegisterProps {
   isAuthenticated: boolean;
@@ -46,9 +50,9 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const consumedAutoRef = useRef('');
   const scope = domainState?.activeScope ?? (isAuthenticated && userTin ? `acct_${userTin}` : 'walkin');
-  const reports = domainState?.unsolicitedReports ?? unsolicitedReports ?? [];
-  const notifications = domainState?.notifications ?? [];
-  const corrections = domainState?.corrections ?? [];
+  const reports = domainState?.unsolicitedReports ?? unsolicitedReports ?? EMPTY_REPORTS;
+  const notifications = domainState?.notifications ?? EMPTY_NOTIFICATIONS;
+  const corrections = domainState?.corrections ?? EMPTY_CORRECTIONS;
 
   const fallbackFiltered = useMemo(() => {
     if (filteredEntries) return [...filteredEntries];

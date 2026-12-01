@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextArea } from '../../../design-system/forms';
 import { amountInTakaWords } from '../../../components/payments/amountInWords';
+import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
 import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
@@ -23,6 +24,8 @@ interface GiftTaxPreviewStepProps {
   claimExemption?: boolean;
   remarks: string;
   payer: GiftActualPayerInput;
+  isAuthenticated?: boolean;
+  accountUser?: { name: string; tin: string; phone: string; email: string };
   errors: GiftFormErrors;
   calculation: GiftTaxCalculation;
   submitError?: string;
@@ -89,11 +92,22 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
       {!isZeroTax && (
         <div data-testid="gift-tax-payer-stage">
-          <GiftTaxPayerFieldsSection
-            payer={p.payer}
-            errors={p.errors}
-            onChange={p.onChangePayerField}
-          />
+          {p.isAuthenticated && p.accountUser ? (
+            <SignedInFacilitatorDetailsCard
+              name={p.accountUser.name}
+              tin={p.accountUser.tin}
+              mobile={p.payer.payerMobile || p.accountUser.phone}
+              email={p.accountUser.email}
+              restoredPaymentEmail={p.payer.payerEmail}
+              facilitator={p.declaredRole === 'facilitator'}
+            />
+          ) : (
+            <GiftTaxPayerFieldsSection
+              payer={p.payer}
+              errors={p.errors}
+              onChange={p.onChangePayerField}
+            />
+          )}
         </div>
       )}
 

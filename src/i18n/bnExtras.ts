@@ -5,8 +5,6 @@ export const bnExtras = {
   markAsRead: 'পঠিত হিসেবে চিহ্নিত করুন',
   markAsUnread: 'অপঠিত হিসেবে চিহ্নিত করুন',
   markAllAsRead: 'সবগুলো পঠিত করুন',
-  readBadge: 'পঠিত',
-  unreadBadge: 'অপঠিত',
   openNotificationTarget: 'বিস্তারিত দেখুন',
   noNotificationsTitle: 'কোনো বিজ্ঞপ্তি নেই',
   noUnreadNotificationsTitle: 'সব বিজ্ঞপ্তি পঠিত',

@@ -1301,3 +1301,106 @@ test('Cycle 03 (#1129 & #1137): Gift Tax role-first Donor lock, collapsible Sche
   assert.match(sampleBnHtml, /SOHO-2026-991001/);
   assert.match(sampleBnHtml, /পৃষ্ঠা ১ \/ ১/);
 });
+
+test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and signed-in read-only facilitator/payer details parity', async () => {
+  const { linkedDonorRelationshipReset } = await import('./giftTaxJourney');
+  const ownDonor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
+  const otherDonor = { tin: '554487213600', name: 'Karim Uddin' };
+  const distinctDonee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+
+  // Switching back to Donor role with a different previous donor resets relationship and requires donee reconfirmation
+  assert.deepEqual(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, distinctDonee), { candidate: distinctDonee });
+  // If donee matched linked own TIN, candidate is cleared to null
+  assert.deepEqual(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, ownDonor), { candidate: null });
+  // Switching to facilitator or keeping same donor does not trigger reset
+  assert.equal(linkedDonorRelationshipReset('facilitator', ownDonor.tin, otherDonor.tin, distinctDonee), null);
+  assert.equal(linkedDonorRelationshipReset('donor', ownDonor.tin, ownDonor.tin, distinctDonee), null);
+  assert.equal(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, null), null);
+
+  const calc = calculateGiftTaxAmount('520001');
+  const zeroCalc = calculateGiftTaxAmount('18000');
+  const payer = { payerName: 'Md. Rafiqul Islam', payerMobile: '01712345678', payerEmail: 'rafiq@example.com', payerReference: '', payerTin: '882349102384' };
+
+  // Signed-in facilitator positive-payable preview uses Shared SignedInFacilitatorDetailsCard ("Facilitator Details")
+  const signedInFacHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="facilitator"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: 'rafiq@example.com' }}
+      donor={otherDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={calc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(signedInFacHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(signedInFacHtml, /Facilitator Details/);
+  assert.match(signedInFacHtml, /882\*{9}/);
+  assert.match(signedInFacHtml, /01712345678/);
+  assert.doesNotMatch(signedInFacHtml, /gift-payer-tin-input|gift-actual-payer-section/);
+  assert.doesNotMatch(signedInFacHtml, /Confirmed from your account profile/);
+
+  // Signed-in donor positive-payable preview uses "Payer Details"
+  const signedInDonorHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="donor"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: '' }}
+      donor={ownDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={calc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(signedInDonorHtml, /Payer Details/);
+  assert.match(signedInDonorHtml, /Not provided/);
+
+  // Signed-in zero-payable bypasses payer card cleanly
+  const signedInZeroHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="donor"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: 'rafiq@example.com' }}
+      donor={ownDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={zeroCalc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.doesNotMatch(signedInZeroHtml, /signed-in-facilitator-details/);
+  assert.match(signedInZeroHtml, /gift-zero-tax-notice/);
+});
+

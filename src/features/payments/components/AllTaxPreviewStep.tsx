@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField, maskTinForDisplay } from '../../../design-system/forms';
+import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { shouldShowPreviewEmailField } from '../allTaxPreviewValidation';
 import type { PayerContactErrors, TaxpayerGroupedSummary } from '../allTaxRowLogic';
 import type { ConfirmedGuestPayer } from '../useAllTaxPayerState';
@@ -14,6 +15,7 @@ interface AllTaxPreviewStepProps {
   hasConfirmedAccountMobile?: boolean;
   userTin: string;
   userName: string;
+  accountEmail?: string;
   payerName: string;
   payerPhone: string;
   payerEmail: string;
@@ -39,7 +41,7 @@ interface AllTaxPreviewStepProps {
 }
 
 export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
-  isAuthenticated, hasConfirmedAccountMobile = false, userTin, userName,
+  isAuthenticated, hasConfirmedAccountMobile = false, userTin, userName, accountEmail,
   payerName, payerPhone, payerEmail, remarks = '', guestPayerTin = '', confirmedGuestPayer = null,
   isFacilitation = false, payerContactErrors, groupedBreakdown, totalAmount,
   onChangePayerName, onChangePayerPhone, onChangePayerEmail,
@@ -54,6 +56,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
   const displayPayerName = isAuthenticated ? userName : (confirmedGuestPayer?.name || payerName.trim() || userName);
   const distinctRecipients = groupedBreakdown.filter((g) => g.tin !== userTin);
   const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
+  const resolvedAccountEmail = accountEmail ?? (isAuthenticated ? payerEmail : '');
 
   return (
     <div data-testid="all-tax-preview-step" className="space-y-5">
@@ -64,76 +67,94 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
         onEditTaxpayerHeads={onEditTaxpayerHeads}
       />
 
-      <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="min-h-[48px] px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#17243c] dark:text-slate-100 m-0">
-            {isBn ? 'পরিশোধকারী ও রসিদের তথ্য' : 'Payer and receipt details'}
-          </h3>
-          <div className="flex flex-wrap items-center gap-2 justify-end text-sm">
-            <strong className="font-mono text-[#17243c] dark:text-white" data-testid="alltax-preview-payer">
-              {maskedPayerTin} ({displayPayerName})
-            </strong>
-            {distinctRecipients.length > 0 && (
+      {isAuthenticated ? (
+        <SignedInFacilitatorDetailsCard
+          name={userName}
+          tin={userTin}
+          mobile={payerPhone}
+          email={resolvedAccountEmail}
+          restoredPaymentEmail={payerEmail}
+          facilitator={isFacilitation}
+          headerRight={
+            distinctRecipients.length > 0 ? (
               <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-[#eef4fc] dark:bg-blue-950/60 border border-[#cedded] dark:border-blue-800 text-sm font-mono text-[#2358a5] dark:text-blue-200">
                 {isBn ? `প্রাপক (${distinctRecipients.length})` : `Recipient(s): ${distinctRecipients.length}`}
               </span>
-            )}
+            ) : undefined
+          }
+        />
+      ) : (
+        <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <div className="min-h-[48px] px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#17243c] dark:text-slate-100 m-0">
+              {isFacilitation ? (isBn ? 'সহায়তাকারীর তথ্য' : 'Facilitator Details') : (isBn ? 'পরিশোধকারীর তথ্য' : 'Payer Details')}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2 justify-end text-sm">
+              <strong className="font-mono text-[#17243c] dark:text-white" data-testid="alltax-preview-payer">
+                {maskedPayerTin} ({displayPayerName})
+              </strong>
+              {distinctRecipients.length > 0 && (
+                <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-[#eef4fc] dark:bg-blue-950/60 border border-[#cedded] dark:border-blue-800 text-sm font-mono text-[#2358a5] dark:text-blue-200">
+                  {isBn ? `প্রাপক (${distinctRecipients.length})` : `Recipient(s): ${distinctRecipients.length}`}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="p-4 space-y-4">
-          <p className="text-sm text-[#6c7d95] dark:text-slate-400 m-0">
-            {isBn ? 'পরিশোধকারীর তথ্য রসিদে দেখানো হবে।' : 'Payer information will appear on the receipt.'}
-          </p>
+          <div className="p-4 space-y-4">
+            <p className="text-sm text-[#6c7d95] dark:text-slate-400 m-0">
+              {isFacilitation
+                ? (isBn ? 'সহায়তাকারীর তথ্য পেমেন্ট সনদে দেখানো হবে।' : 'Facilitator information will appear on the payment certificate.')
+                : (isBn ? 'পরিশোধকারীর তথ্য পেমেন্ট সনদে দেখানো হবে।' : 'Payer information will appear on the payment certificate.')}
+            </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
-            {!isAuthenticated && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
               <AppTextField
                 label={isBn ? `আপনার নাম (পরিশোধকারী)${isFacilitation ? ' *' : ' (ঐচ্ছিক)'}` : `Your name (payer)${isFacilitation ? ' *' : ' (optional)'}`}
                 value={confirmedGuestPayer ? confirmedGuestPayer.name : payerName}
                 required={isFacilitation && !confirmedGuestPayer}
                 error={Boolean(payerContactErrors.payerName)}
-                helperText={payerContactErrors.payerName || (confirmedGuestPayer ? (isBn ? 'টিআইএন যাচাই থেকে নির্ধারিত (শুধুমাত্র পাঠযোগ্য)' : 'Matched from confirmed payer TIN (read-only)') : undefined)}
+                helperText={payerContactErrors.payerName}
                 onChange={(e) => onChangePayerName(e.target.value)}
                 placeholder={userName || (isBn ? 'যেমন: মো. করিম উল্লাহ' : 'e.g. Md. Karim Ullah')}
                 sx={fieldSx}
                 slotProps={{ htmlInput: { readOnly: Boolean(confirmedGuestPayer), 'aria-readonly': Boolean(confirmedGuestPayer) || undefined, 'data-testid': 'alltax-payer-name-input' } }}
               />
-            )}
 
-            <AppTextField
-              label={hasConfirmedAccountMobile ? (isBn ? 'নিশ্চিতকৃত অ্যাকাউন্ট মোবাইল' : 'Confirmed account mobile') : (isBn ? 'রসিদের জন্য মোবাইল নম্বর *' : 'Mobile number for receipt *')}
-              value={payerPhone}
-              required={!hasConfirmedAccountMobile}
-              error={Boolean(payerContactErrors.phone)}
-              helperText={payerContactErrors.phone || (hasConfirmedAccountMobile ? (isBn ? 'অ্যাকাউন্ট প্রোফাইল থেকে নিশ্চিতকৃত (শুধুমাত্র পাঠযোগ্য)।' : 'Confirmed from your account profile (read-only).') : (isBn ? '১১ সংখ্যার মোবাইল নম্বর (যেমন: 017XXXXXXXX)।' : '11-digit mobile number for receipt (e.g., 017XXXXXXXX).'))}
-              onChange={(e) => onChangePayerPhone(e.target.value)}
-              sx={fieldSx}
-              slotProps={{ htmlInput: { inputMode: 'tel', readOnly: hasConfirmedAccountMobile, 'aria-readonly': hasConfirmedAccountMobile || undefined, 'data-testid': 'alltax-payer-phone-input' } }}
-            />
-
-            {showEmailField && (
               <AppTextField
-                label={isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email address (optional)'}
-                value={payerEmail}
-                error={Boolean(payerContactErrors.email)}
-                helperText={payerContactErrors.email || (isBn ? 'ই-চালান কপির জন্য (ঐচ্ছিক)।' : 'Optional for e-Challan receipt copy.')}
-                onChange={(e) => onChangePayerEmail(e.target.value)}
+                label={isBn ? 'রসিদের জন্য মোবাইল নম্বর *' : 'Mobile number for receipt *'}
+                value={payerPhone}
+                required={!hasConfirmedAccountMobile}
+                error={Boolean(payerContactErrors.phone)}
+                helperText={payerContactErrors.phone || (isBn ? '১১ সংখ্যার মোবাইল নম্বর (যেমন: 017XXXXXXXX)।' : '11-digit mobile number for receipt (e.g., 017XXXXXXXX).')}
+                onChange={(e) => onChangePayerPhone(e.target.value)}
                 sx={fieldSx}
-                slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
+                slotProps={{ htmlInput: { inputMode: 'tel', 'data-testid': 'alltax-payer-phone-input' } }}
+              />
+
+              {showEmailField && (
+                <AppTextField
+                  label={isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email address (optional)'}
+                  value={payerEmail}
+                  error={Boolean(payerContactErrors.email)}
+                  helperText={payerContactErrors.email || (isBn ? 'ই-চালান কপির জন্য (ঐচ্ছিক)।' : 'Optional for e-Challan receipt copy.')}
+                  onChange={(e) => onChangePayerEmail(e.target.value)}
+                  sx={fieldSx}
+                  slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
+                />
+              )}
+            </div>
+
+            {onChangeGuestPayerTin && onConfirmGuestPayer && (
+              <AllTaxGuestPayerTinBox
+                guestPayerTin={guestPayerTin} confirmedGuestPayer={confirmedGuestPayer}
+                errorText={payerContactErrors.guestPayerTin}
+                onChangeGuestPayerTin={onChangeGuestPayerTin} onConfirmGuestPayer={onConfirmGuestPayer}
               />
             )}
           </div>
-
-          {!isAuthenticated && onChangeGuestPayerTin && onConfirmGuestPayer && (
-            <AllTaxGuestPayerTinBox
-              guestPayerTin={guestPayerTin} confirmedGuestPayer={confirmedGuestPayer}
-              errorText={payerContactErrors.guestPayerTin}
-              onChangeGuestPayerTin={onChangeGuestPayerTin} onConfirmGuestPayer={onConfirmGuestPayer}
-            />
-          )}
-        </div>
-      </section>
+        </section>
+      )}
 
       {Boolean(remarks) && (
         <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">

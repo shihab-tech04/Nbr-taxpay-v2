@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getDhakaTodayYmd } from '../../design-system/dates/dateUtils';
 import { sanitizePassport } from '../../design-system/forms';
 import { useApp } from '../../shared/AppContext';
-import { rotateWalkInSessionId } from '../../shared/accountSession';
+import { normalizeBdMobile, rotateWalkInSessionId } from '../../shared/accountSession';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
@@ -53,7 +53,7 @@ export function useTravelTaxFlow() {
   const [details, setDetailsState] = useState<TravelDetailsInput>(initState.seed.details);
   const [detailsErrors, setDetailsErrors] = useState<TravelDetailsErrors>({});
   const [passengerConfirmations, setPassengerConfirmations] = useState<Record<string, boolean>>({});
-  const [receiptMobile, setReceiptMobile] = useState(initState.seed.receiptMobile);
+  const [receiptMobile, setReceiptMobile] = useState(() => initState.seed.receiptMobile || (isAuthenticated ? normalizeBdMobile(user.phone) : ''));
   const [mobileError, setMobileError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>('');
@@ -167,7 +167,7 @@ export function useTravelTaxFlow() {
   const resetWalkIn = () => {
     clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
     setConfirmedPassengers([]); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());
-    setDetailsState({ travelMode: 'Land', departurePort: '', destination: '', travelDate: '' }); setReceiptMobile(''); setChannelModeState(''); setPaymentChannelState('');
+    setDetailsState({ travelMode: 'Land', departurePort: '', destination: '', travelDate: '' }); setReceiptMobile(isAuthenticated ? normalizeBdMobile(user.phone) : ''); setChannelModeState(''); setPaymentChannelState('');
     setChannelError(''); setAcknowledged(false); setAckError(''); setRouteSeedError(''); setSubmitError(''); setStage(1); setStep('stages');
   };
 

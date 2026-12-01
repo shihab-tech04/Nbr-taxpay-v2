@@ -5,8 +5,6 @@ export const enExtras = {
   markAsRead: 'Mark as read',
   markAsUnread: 'Mark as unread',
   markAllAsRead: 'Mark all as read',
-  readBadge: 'Read',
-  unreadBadge: 'Unread',
   openNotificationTarget: 'View Details',
   noNotificationsTitle: 'No notifications yet',
   noUnreadNotificationsTitle: 'All caught up',

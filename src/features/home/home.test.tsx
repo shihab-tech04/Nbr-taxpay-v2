@@ -836,3 +836,22 @@ test('3dfa4c28: PaymentHistoryCard renders V1 informational rows without Downloa
   assert.match(verifyHtml, /inputmode="numeric"/i);
   assert.match(verifyHtml, /autocomplete="tel-national"/i);
 });
+
+test('Execution 07 (V1 #1159): Homepage bilingual certificate terminology matches approved copy without layout changes', () => {
+  assert.equal(homeCopy.en.links.status, 'Payment status & details');
+  assert.equal(homeCopy.en.links.receipts, 'Payment records & corrections');
+  assert.equal(homeCopy.en.features.all.steps[2], 'Review payment details');
+  assert.match(homeCopy.en.find.noRecordHint, /all your payments/);
+  assert.match(homeCopy.en.features.history.body, /payment certificates/);
+  assert.equal(homeCopy.en.features.history.items[2].title, 'Payment certificate');
+  assert.match(homeCopy.en.features.secure.body, /payment record lookup/);
+
+  assert.equal(homeCopy.bn.links.status, 'পেমেন্টের অবস্থা ও তথ্য');
+  assert.equal(homeCopy.bn.links.receipts, 'পেমেন্ট রেকর্ড ও সংশোধন');
+  assert.equal(homeCopy.bn.features.all.steps[2], 'পেমেন্টের তথ্য দেখুন');
+  assert.match(homeCopy.bn.find.noRecordHint, /সব পেমেন্ট/);
+  assert.match(homeCopy.bn.features.history.body, /পেমেন্ট সনদ/);
+  assert.equal(homeCopy.bn.features.history.items[2].title, 'পেমেন্ট সনদ');
+  assert.match(homeCopy.bn.features.secure.body, /পেমেন্ট রেকর্ড অনুসন্ধান/);
+});
+

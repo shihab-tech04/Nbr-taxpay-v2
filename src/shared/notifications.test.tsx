@@ -441,11 +441,33 @@ test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read c
   const readNotif = afterMarkRead.notifications.find((n) => n.id === target.id)!;
   assert.equal(readNotif.readAt, '2026-12-01T10:00:00Z');
 
+  const unreadCardHtml = renderWithProviders(
+    <NotificationItemCard item={target} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(unreadCardHtml, /data-unread="true"/);
+  assert.match(unreadCardHtml, /font-bold/);
+  assert.doesNotMatch(unreadCardHtml, />Unread<|>Read</);
+
   const readCardHtml = renderWithProviders(
     <NotificationItemCard item={readNotif} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
   );
+  assert.match(readCardHtml, /data-unread="false"/);
   assert.match(readCardHtml, /Mark as unread/);
   assert.doesNotMatch(readCardHtml, /Mark as read/);
+  assert.doesNotMatch(readCardHtml, />Unread<|>Read</);
+
+  await i18n.changeLanguage('bn');
+  const readCardBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <AppDateLocalizationProvider>
+          <NotificationItemCard item={readNotif} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+        </AppDateLocalizationProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(readCardBnHtml, />অপঠিত<|>পঠিত</);
+  await i18n.changeLanguage('en');
 
   const afterMarkUnread = toggleScopedNotificationRead(scope, afterMarkRead, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-01T10:05:00Z');
   const unreadAgain = afterMarkUnread.notifications.find((n) => n.id === target.id)!;
@@ -454,4 +476,5 @@ test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read c
   const afterReload = reconcileScopedNotifications(scope, afterMarkUnread, '882349102384', 'Md. Rafiqul Islam', false);
   assert.equal(afterReload.find((n) => n.id === target.id)?.readAt, undefined);
 });
+
 

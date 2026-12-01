@@ -11,6 +11,7 @@ import { useApp } from '../../shared/AppContext';
 import { TravelChannelReviewSummary } from './components/TravelChannelReviewSummary';
 import { TravelDetailsStep } from './components/TravelDetailsStep';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
+import { TravelTaxModalFooter } from './components/TravelTaxModalFooter';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
 import { TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from './travelTaxTypes';
 import { useTravelTaxFlow } from './useTravelTaxFlow';
@@ -88,6 +89,19 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalLabel={t('totalPayable')}
         summaryTotalAmount={summaryTotal}
         summaryTotalValidated={flow.hasValidatedTotal}
+        footerActions={
+          <TravelTaxModalFooter
+            step={flow.step}
+            stage={flow.stage}
+            isAuthenticated={flow.isAuthenticated}
+            canProceedStage1={flow.confirmedPassengers.length > 0 && !flow.draft.medicalAssessment && !flow.entryOpen}
+            totalAmount={flow.breakdown.totalAmount}
+            onSaveDraft={flow.handleSaveDraft}
+            onProceedStage1={flow.handleProceedFromPassengers}
+            onProceedStage2={flow.handleProceedFromDetails}
+            onProceedStage3={flow.handleProceedFromPreview}
+          />
+        }
       >
         <DraftConflictBanner
           conflictDraft={flow.draftConflict}
@@ -99,6 +113,7 @@ const TravelTaxFlowContent: React.FC = () => {
         />
         {flow.step === 'stages' && flow.stage === 1 && (
           <TravelPassengerStep
+            hideInlineFooter
             confirmedPassengers={flow.confirmedPassengers} draft={flow.draft} entryOpen={flow.entryOpen}
             editingId={flow.editingId} errors={flow.passengerErrors} routeSeedError={flow.routeSeedError}
             isAuthenticated={flow.isAuthenticated} taxpayerName={flow.user.name} taxpayerTin={flow.user.tin}
@@ -111,6 +126,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'stages' && flow.stage === 2 && (
           <TravelDetailsStep
+            hideInlineFooter
             passengers={flow.confirmedPassengers} details={flow.details} errors={flow.detailsErrors}
             isAuthenticated={flow.isAuthenticated} onChangeDetails={(next) => { flow.setDetails(next); flow.setDetailsErrors({}); }}
             onBack={() => flow.setStage(1)} onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromDetails}
@@ -118,10 +134,11 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'stages' && flow.stage === 3 && (
           <TravelTaxPreviewStep
+            hideInlineFooter
             passengers={flow.breakdown.items} details={flow.details} totalAmount={flow.breakdown.totalAmount}
             receiptMobile={flow.receiptMobile} mobileError={flow.mobileError} submitError={flow.submitError}
             passengerConfirmations={flow.passengerConfirmations} onTogglePassengerConfirmation={flow.togglePassengerConfirmation}
-            isAuthenticated={flow.isAuthenticated}
+            isAuthenticated={flow.isAuthenticated} accountUser={flow.user}
             onChangeReceiptMobile={(val) => { flow.setReceiptMobile(val); if (flow.mobileError) flow.setMobileError(''); }}
             onEditPassengers={() => flow.setStage(1)} onEditDetails={() => flow.setStage(2)}
             onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromPreview}

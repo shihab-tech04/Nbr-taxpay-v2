@@ -778,15 +778,20 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(signedInSearchHeadsHtml, /head-blocked-note-5/);
 
   const previewHtml = renderPaymentsWithProviders(
-    <AllTaxPreviewStep isAuthenticated hasConfirmedAccountMobile userTin="882349102384" userName="Md. Rafiqul Islam" payerName="" payerPhone="+8801712345678" payerEmail="citizen@nbr.gov.bd" nbrNoticeRef="" remarks={'  INV-01\nবাংলা  '} guestPayerTin="" confirmedGuestPayer={null} isFacilitation payerContactErrors={{}} groupedBreakdown={[{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary', items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }], subtotal: 15000 }]} totalAmount={15000} onChangePayerName={() => {}} onChangePayerPhone={() => {}} onChangePayerEmail={() => {}} onChangeNbrNoticeRef={() => {}} onEditTaxpayers={() => {}} onEditTaxpayerHeads={() => {}} onBack={() => {}} onProceedToChannel={() => {}} />
+    <AllTaxPreviewStep isAuthenticated hasConfirmedAccountMobile userTin="882349102384" userName="Md. Rafiqul Islam" payerName="" payerPhone="+8801712345678" payerEmail="citizen@nbr.gov.bd" accountEmail="citizen@nbr.gov.bd" nbrNoticeRef="" remarks={'  INV-01\nবাংলা  '} guestPayerTin="" confirmedGuestPayer={null} isFacilitation payerContactErrors={{}} groupedBreakdown={[{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary', items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' }], subtotal: 15000 }]} totalAmount={15000} onChangePayerName={() => {}} onChangePayerPhone={() => {}} onChangePayerEmail={() => {}} onChangeNbrNoticeRef={() => {}} onEditTaxpayers={() => {}} onEditTaxpayerHeads={() => {}} onBack={() => {}} onProceedToChannel={() => {}} />
   );
   assert.match(previewHtml, /alltax-preview-continue-btn/);
   assert.match(previewHtml, /alltax-preview-total-words/);
   assert.match(previewHtml, /alltax-preview-remarks/);
   assert.match(previewHtml, / {2}INV-01\nবাংলা {2}/);
   assert.match(previewHtml, /Fifteen Thousand Taka only/);
-  assert.match(previewHtml, /Confirmed account mobile/);
-  assert.match(previewHtml, /readOnly=""/);
+  assert.match(previewHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(previewHtml, /Facilitator Details/);
+  assert.match(previewHtml, /882\*{9}/);
+  assert.match(previewHtml, /\+8801712345678/);
+  assert.match(previewHtml, /citizen@nbr\.gov\.bd/);
+  assert.doesNotMatch(previewHtml, /alltax-payer-phone-input/);
+  assert.doesNotMatch(previewHtml, /Confirmed from your account profile|Confirmed account mobile/);
   assert.match(previewHtml, /Mrs\. Fatema Begum/);
   assert.match(previewHtml, /992\*{9}/);
 
@@ -821,7 +826,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
     <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage1SignedInHtml, /Signed-In Taxpayer: Md\. Rafiqul Islam/);
-  assert.match(stage1SignedInHtml, /TIN: 882349102384/);
+  assert.match(stage1SignedInHtml, /TIN: 882\*{9}/);
 
   const stage2Html = renderPaymentsWithProviders(
     <TravelDetailsStep passengers={[{ id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
@@ -1459,3 +1464,78 @@ test('Batch 05: Unified previews display Tax Zone/Circle/AY, M-01 omits NBR noti
   assert.match(travelPreviewHtml, /2026–27/);
   assert.doesNotMatch(travelPreviewHtml, /text-xs|text-\[11px\]/);
 });
+
+test('Execution 07 (#1165): SignedInFacilitatorDetailsCard enforces owner-bound read-only display, restored draft email, and All Tax cross-taxpayer Return rules', async () => {
+  const { SignedInFacilitatorDetailsCard } = await import('../../components/payments/SignedInFacilitatorDetailsCard');
+  const { resolveRestoredPaymentContactEmail } = await import('../../components/payments/facilitatorDetailsUtils');
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+
+  assert.equal(resolveRestoredPaymentContactEmail('alt@example.com', 'acct@example.com'), 'alt@example.com');
+  assert.equal(resolveRestoredPaymentContactEmail('ACCT@example.com', 'acct@example.com'), undefined);
+  assert.equal(resolveRestoredPaymentContactEmail('   ', 'acct@example.com'), undefined);
+
+  const restoredDraftPreviewHtml = renderPaymentsWithProviders(
+    <SignedInFacilitatorDetailsCard
+      name="Md. Rafiqul Islam"
+      tin="882349102384"
+      mobile="+8801712345678"
+      email=""
+      restoredPaymentEmail="saved-draft@example.com"
+      facilitator={false}
+    />,
+    'en'
+  );
+  assert.match(restoredDraftPreviewHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(restoredDraftPreviewHtml, /Payer Details/);
+  assert.match(restoredDraftPreviewHtml, /882\*{9}/);
+  assert.match(restoredDraftPreviewHtml, /Not provided/);
+  assert.match(restoredDraftPreviewHtml, /data-testid="restored-payment-contact-email"/);
+  assert.match(restoredDraftPreviewHtml, /saved-draft@example\.com/);
+  assert.doesNotMatch(restoredDraftPreviewHtml, /Confirmed from your account profile|read-only|cannot be edited/i);
+  assert.doesNotMatch(restoredDraftPreviewHtml, /text-xs|text-\[11px\]/);
+
+  const resumedWithEmail = resolveInitialAllTaxState({
+    routeState: { draftId: 'draft-email-1' },
+    drafts: [
+      {
+        id: 'draft-email-1',
+        title: 'Advance Tax Draft',
+        category: 'advance_tax',
+        updatedAt: '2026-12-01',
+        receiptEmail: 'draft-contact@example.com',
+        items: [{ ...INITIAL_ALL_TAX_ITEMS[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' }],
+      },
+    ],
+    transactions: [],
+    beneficiaries: [],
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    isBn: false,
+    consumeRoundtrip: false,
+  });
+  assert.equal(resumedWithEmail.initialPayerEmail, 'draft-contact@example.com');
+
+  // Same taxpayer Return exclusivity vs cross-taxpayer Return + Advance Tax allowed
+  const returnItem: PaymentLineItem = {
+    headId: '125', headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্নের সঙ্গে কর',
+    category: 'tax_with_return', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000,
+    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+  };
+  const sameTaxpayerAdvance: PaymentLineItem = {
+    headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর',
+    category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000,
+    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+  };
+  const otherTaxpayerAdvance: PaymentLineItem = {
+    ...sameTaxpayerAdvance,
+    taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum',
+  };
+  assert.deepEqual(validateCombinedLineAddition([returnItem], sameTaxpayerAdvance), {
+    ok: false,
+    reason: 'return_cannot_mix_same_taxpayer',
+  });
+  assert.deepEqual(validateCombinedLineAddition([returnItem], otherTaxpayerAdvance), { ok: true });
+});
+

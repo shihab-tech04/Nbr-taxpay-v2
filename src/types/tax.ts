@@ -72,6 +72,7 @@ export interface PaymentDraft {
   category: TaxHeadCategory;
   items: PaymentLineItem[];
   beneficiaryTin?: string;
+  receiptEmail?: string;
   remarks?: string;
   travelDraft?: TravelDraftSnapshot;
   giftDraft?: GiftDraftSnapshot;

@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle, Edit3 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
+import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { getTravelRateBandLabel } from '../travelTaxMessages';
 import {
   TRAVEL_TAX_ECONOMIC_CODE,
@@ -22,18 +23,20 @@ interface TravelTaxPreviewStepProps {
   submitError?: string;
   passengerConfirmations: Readonly<Record<string, boolean>>;
   isAuthenticated: boolean;
+  accountUser?: { name: string; tin: string; phone: string; email: string };
   onTogglePassengerConfirmation: (passengerId: string, checked: boolean) => void;
   onChangeReceiptMobile: (val: string) => void;
   onEditPassengers: () => void;
   onEditDetails: () => void;
   onSaveDraft: () => void;
   onProceed: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
   passengers, details, totalAmount, receiptMobile, mobileError, submitError,
-  passengerConfirmations, isAuthenticated, onTogglePassengerConfirmation,
-  onChangeReceiptMobile, onEditPassengers, onEditDetails, onSaveDraft, onProceed,
+  passengerConfirmations, isAuthenticated, accountUser, onTogglePassengerConfirmation,
+  onChangeReceiptMobile, onEditPassengers, onEditDetails, onSaveDraft, onProceed, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -129,24 +132,36 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         </Alert>
       )}
 
-      <AppTextField
-        label={isBn ? 'রসিদের জন্য মোবাইল নম্বর' : 'Receipt Mobile Number'}
-        value={receiptMobile}
-        previewRestricted
-        required={totalAmount > 0}
-        onChange={(e) => onChangeReceiptMobile(e.target.value)}
-        placeholder="01XXXXXXXXX"
-        error={Boolean(mobileError)}
-        helperText={mobileError || (totalAmount > 0 ? (isBn ? 'পরিশোধযোগ্য চালানের জন্য ১১ ডিজিটের মোবাইল নম্বর বাধ্যতামূলক (ইমেইল বাধ্যতামূলক নয়)।' : 'Required 11-digit BD mobile (01XXXXXXXXX) for payable challan. Email not required.') : (isBn ? 'শূন্য-কর মূল্যায়নের জন্য ঐচ্ছিক।' : 'Optional for zero-tax assessments.'))}
-        slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 15 } }}
-      />
+      {isAuthenticated && accountUser ? (
+        <SignedInFacilitatorDetailsCard
+          name={accountUser.name}
+          tin={accountUser.tin}
+          mobile={receiptMobile || accountUser.phone}
+          email={accountUser.email}
+          facilitator
+        />
+      ) : (
+        <AppTextField
+          label={isBn ? 'রসিদের জন্য মোবাইল নম্বর' : 'Receipt Mobile Number'}
+          value={receiptMobile}
+          previewRestricted
+          required={totalAmount > 0}
+          onChange={(e) => onChangeReceiptMobile(e.target.value)}
+          placeholder="01XXXXXXXXX"
+          error={Boolean(mobileError)}
+          helperText={mobileError || (totalAmount > 0 ? (isBn ? 'পরিশোধযোগ্য চালানের জন্য ১১ ডিজিটের মোবাইল নম্বর বাধ্যতামূলক (ইমেইল বাধ্যতামূলক নয়)।' : 'Required 11-digit BD mobile (01XXXXXXXXX) for payable challan. Email not required.') : (isBn ? 'শূন্য-কর মূল্যায়নের জন্য ঐচ্ছিক।' : 'Optional for zero-tax assessments.'))}
+          slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 15 } }}
+        />
+      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
-        <AppButton type="button" actionType="primary" intent="confirm" previewRestricted endIcon={totalAmount > 0 ? <ArrowRight size={16} /> : <CheckCircle size={16} />} onClick={onProceed}>
-          {totalAmount > 0 ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel') : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete Zero-Tax Assessment')}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
+          <AppButton type="button" actionType="primary" intent="confirm" previewRestricted endIcon={totalAmount > 0 ? <ArrowRight size={16} /> : <CheckCircle size={16} />} onClick={onProceed}>
+            {totalAmount > 0 ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel') : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete Zero-Tax Assessment')}
+          </AppButton>
+        </div>
+      )}
     </div>
   );
 };

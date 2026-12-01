@@ -45,7 +45,7 @@ export const en: HomeCopy = {
     unauthorizedHint:
       'Private or third-party payment records cannot be inspected without an authenticated taxpayer session.',
     noRecord: (ref: string) => `No record for “${ref}”.`,
-    noRecordHint: 'Check the reference on your receipt, or log in to see all your payments.',
+    noRecordHint: 'Check your challan, token or transaction reference, or log in to see all your payments.',
     sampleMatchBadge: 'Sample prototype record (not an official verified challan)',
     search: 'Search',
     clear: 'Clear search',
@@ -68,11 +68,11 @@ export const en: HomeCopy = {
       badge: 'Start here',
       body: 'Pay taxes for yourself, family or clients.',
       chips: ['Yourself', 'Family', 'Clients'],
-      steps: ['Choose tax type', 'Pay securely', 'Get your receipt'],
+      steps: ['Choose tax type', 'Pay securely', 'Review payment details'],
     },
     history: {
       title: 'Payment History',
-      body: 'Past payments, tax years and receipts.',
+      body: 'Past payments, tax years and payment certificates.',
       listHeader: 'Each record includes',
       items: [
         { title: 'Date & amount', body: 'Every payment you have made' },
@@ -102,12 +102,12 @@ export const en: HomeCopy = {
     },
     secure: {
       title: 'Secure & NBR-aligned',
-      body: 'Encrypted payments with instant challan and receipt.',
+      body: 'Encrypted payments and payment record lookup.',
     },
   },
   links: {
-    status: 'Payment status & receipt',
-    receipts: 'Receipts & corrections',
+    status: 'Payment status & details',
+    receipts: 'Payment records & corrections',
     security: 'Security & support',
     nbr: 'NBR publications',
   },

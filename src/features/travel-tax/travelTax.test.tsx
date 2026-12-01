@@ -678,3 +678,55 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
   assert.match(addingHtml, /data-testid="cancel-adding-passenger-btn"/);
   assert.match(addingHtml, /Cancel adding/);
 });
+
+test('Execution 07 (#1165): Signed-in Travel Tax preview renders read-only facilitator card and TravelTaxModalFooter renders fixed stage actions', async () => {
+  const { TravelTaxModalFooter } = await import('./components/TravelTaxModalFooter');
+  const route = { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15' };
+  const passenger = {
+    id: 'p1', passportType: 'BD' as const, passportNumber: 'TEST123456', passportMasked: '••••3456',
+    passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', ageOnTravelDate: 38, amount: 1000,
+  };
+
+  const signedInStage3Html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[passenger]}
+      details={route}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ p1: true }}
+      isAuthenticated
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: 'rafiq@example.com' }}
+      hideInlineFooter
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(signedInStage3Html, /data-testid="signed-in-facilitator-details"/);
+  assert.match(signedInStage3Html, /Facilitator Details/);
+  assert.match(signedInStage3Html, /882\*{9}/);
+  assert.match(signedInStage3Html, /01712345678/);
+  assert.doesNotMatch(signedInStage3Html, /Receipt Mobile Number/);
+  assert.doesNotMatch(signedInStage3Html, /Proceed to Payment Channel/);
+
+  const footerStage1Html = renderTravelWith(
+    <TravelTaxModalFooter step="stages" stage={1} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+  );
+  assert.match(footerStage1Html, /Save Draft|Save as Draft/);
+  assert.match(footerStage1Html, /Proceed to Travel Details/);
+
+  const footerStage3ZeroHtml = renderTravelWith(
+    <TravelTaxModalFooter step="stages" stage={3} isAuthenticated={false} canProceedStage1 totalAmount={0} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+  );
+  assert.match(footerStage3ZeroHtml, /Complete Zero-Tax Assessment/);
+  assert.doesNotMatch(footerStage3ZeroHtml, /Save Draft|Save as Draft/);
+
+  const footerChannelHtml = renderTravelWith(
+    <TravelTaxModalFooter step="channel" stage={3} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+  );
+  assert.equal(footerChannelHtml, '');
+});
+

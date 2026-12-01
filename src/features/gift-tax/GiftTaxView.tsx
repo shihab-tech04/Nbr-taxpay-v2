@@ -134,7 +134,7 @@ const GiftTaxFlowContent: React.FC = () => {
           <GiftTaxPreviewStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
             giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption}
-            remarks={flow.remarks} payer={flow.payer} errors={flow.errors} calculation={flow.calculation}
+            remarks={flow.remarks} payer={flow.payer} isAuthenticated={flow.isAuthenticated} accountUser={flow.user} errors={flow.errors} calculation={flow.calculation}
             submitError={flow.submitError} hideInlineFooter
             onChangeRemarks={(v) => { flow.setRemarks(v); if (flow.errors.remarks) flow.setErrors((p) => ({ ...p, remarks: undefined })); }}
             onChangePayerField={flow.updatePayerField}

@@ -150,6 +150,7 @@ const AllTaxFlowContent: React.FC = () => {
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} hasConfirmedAccountMobile={flow.hasConfirmedAccountMobile}
             userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
+            accountEmail={flow.user.email}
             payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail}
             nbrNoticeRef={flow.nbrNoticeRef} remarks={flow.remarks} guestPayerTin={flow.guestPayerTin} confirmedGuestPayer={flow.confirmedGuestPayer}
             isFacilitation={flow.automaticScope === 'facilitation'} payerContactErrors={flow.payerContactErrors}

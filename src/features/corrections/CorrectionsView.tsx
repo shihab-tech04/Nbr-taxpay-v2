@@ -59,23 +59,23 @@ export const CorrectionsView: React.FC = () => {
       cell: (c) => (
         <div>
           <div className="font-bold font-mono text-slate-900 dark:text-white">{c.ticketNumber || c.id}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{c.challanNumber}{c.transactionRef ? ` · ${c.transactionRef}` : ''}</div>
+          <div className="text-sm text-slate-500 font-mono">{c.challanNumber}{c.transactionRef ? ` · ${c.transactionRef}` : ''}</div>
         </div>
       ),
     },
     {
       key: 'reason', header: t('requestedChangesLabel'),
       cell: (c) => (
-        <div className="text-xs">
+        <div className="text-sm">
           <div className="font-medium text-teal-700 dark:text-teal-400">{formatCorrectionChanges(c, isBn)}</div>
-          <div className="text-[11px] text-slate-500 line-clamp-1">{c.description}</div>
+          <div className="text-sm text-slate-500 line-clamp-1">{c.description}</div>
         </div>
       ),
     },
     { key: 'createdAt', header: t('submissionDateLabel'), sortable: true, accessor: (c) => c.createdAt, cell: (c) => <span className="font-mono">{c.createdAt}</span> },
     {
       key: 'status', header: t('status'), sortable: true, accessor: (c) => c.status,
-      cell: (c) => <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-medium">{c.status}</span>,
+      cell: (c) => <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-sm font-medium">{c.status}</span>,
     },
     {
       key: 'actions', header: t('actions'), align: 'right',
@@ -95,7 +95,7 @@ export const CorrectionsView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-teal-700" size={28} /> {t('corrections')}</h1>
-            <p className="text-xs text-slate-500">{isBn ? 'চালান সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Submit verified challan correction requests and track review status.'}</p>
+            <p className="text-sm text-slate-500">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ContextualGuideLink guide="corrections" />
@@ -121,7 +121,7 @@ export const CorrectionsView: React.FC = () => {
         ) : (
           <>
             {linkedTicketId && !linkedCorrection && (
-              <div role="alert" data-testid="corrections-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+              <div role="alert" data-testid="corrections-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
                 <span>{isBn ? `সংযুক্ত আবেদন (${linkedTicketId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয়।` : `Linked correction request (${linkedTicketId}) is unavailable or belongs to another account.`}</span>
                 <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{t('close')}</AppButton>
               </div>
@@ -144,7 +144,7 @@ export const CorrectionsView: React.FC = () => {
             </div>
             <div className="md:hidden space-y-3" data-testid="corrections-mobile-cards">
               {pagedData.map((c) => (
-                <div key={c.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                <div key={c.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="font-mono">{c.ticketNumber || c.id}</strong>
                     <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">{c.status}</span>

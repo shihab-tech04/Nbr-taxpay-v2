@@ -979,7 +979,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /27,500/);
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId('alltax-payer-phone-input').evaluate((el) => el.hasAttribute('readonly')), true);
+    const allTaxFacCard = page.getByTestId('signed-in-facilitator-details');
+    await allTaxFacCard.waitFor({ state: 'visible' });
+    assert.match(await allTaxFacCard.innerText(), /882\*{9}/);
+    assert.match(await allTaxFacCard.innerText(), /\+8801712345678/);
+    assert.equal(await page.getByTestId('alltax-payer-phone-input').count(), 0);
+    assert.doesNotMatch(await page.getByTestId('all-tax-preview-step').innerText(), /Confirmed from your account profile/);
     await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
@@ -1356,7 +1361,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Md\. Rafiqul Islam/);
-    assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /882349102384/);
+    assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /882\*{9}/);
+    assert.doesNotMatch(await page.getByTestId('travel-taxpayer-context').innerText(), /882349102384/);
     await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
     await page.getByRole('button', { name: /Check Passport/i }).click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
@@ -1381,7 +1387,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.getByRole('textbox', { name: /Water Departure Port/i }).inputValue(), 'Mongla River Jetty');
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Mongla River Jetty/);
-    await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    const travelFac1 = page.getByTestId('signed-in-facilitator-details');
+    await travelFac1.waitFor({ state: 'visible' });
+    assert.match(await travelFac1.innerText(), /882\*{9}/);
+    assert.match(await travelFac1.innerText(), /01712345678/);
+    assert.equal(await page.getByLabel(/Receipt Mobile Number/i).count(), 0);
     await page.getByTestId('confirm-passenger-0').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     // Changing method or channel mode resets explicit acknowledgement
@@ -1429,7 +1439,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await multiTravelDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type(zeroDdmmyyyy);
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
-    await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
+    const travelFac2 = page.getByTestId('signed-in-facilitator-details');
+    await travelFac2.waitFor({ state: 'visible' });
+    assert.match(await travelFac2.innerText(), /01712345678/);
+    assert.equal(await page.getByLabel(/Receipt Mobile Number/i).count(), 0);
     await page.getByTestId('confirm-passenger-0').click();
     await page.getByTestId('confirm-passenger-1').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
@@ -1545,8 +1558,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('gift-edit-valuation-btn').click();
     await page.getByTestId('gift-amount-input').fill('520001');
     await page.getByTestId('gift-stage2-next-btn').click();
-    // G6B: Signed-in Actual Payer accepts valid third-party 12-digit TIN
-    await page.getByTestId('gift-payer-tin-input').fill('992384102938');
+    // V1 #1165: Signed-in Gift Tax Final Preview renders owner-bound read-only Facilitator Details without editable payer inputs
+    const giftFacCard = page.getByTestId('signed-in-facilitator-details');
+    await giftFacCard.waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('gift-stage-3').innerText(), /Facilitator Details/);
+    assert.match(await giftFacCard.innerText(), /882\*{9}/);
+    assert.match(await giftFacCard.innerText(), /01712345678/);
+    assert.equal(await page.getByTestId('gift-payer-tin-input').count(), 0);
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
@@ -1738,8 +1756,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await claimedNotifs.count(), 1);
     const ackedRecvCard = page.getByTestId('notification-card-notif-recv-SOHO-2026-66201-882349102384');
     await ackedRecvCard.waitFor({ state: 'visible' });
-    assert.equal(await ackedRecvCard.getByText('Read', { exact: true }).count(), 1);
+    assert.equal(await ackedRecvCard.getAttribute('data-unread'), 'false');
+    assert.equal(await ackedRecvCard.getByText(/^Read$|^Unread$/).count(), 0);
     assert.equal(await ackedRecvCard.getByRole('button', { name: /Mark as read/i }).count(), 0);
+    assert.equal(await ackedRecvCard.getByRole('button', { name: /Mark as unread/i }).count(), 1);
 
     await page.getByTestId('notifications-filter-unread').click();
     assert.equal(await page.getByTestId('notification-card-notif-user1-tx101').count(), 0);
@@ -2135,7 +2155,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('menuitem', { name: /Sign Out/i }).click();
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
 
-    await page.getByRole('button', { name: /Payment status & receipt/i }).click();
+    await page.getByRole('button', { name: /Payment status & details/i }).click();
     const verifyDialog = page.locator('[role="dialog"][aria-labelledby="home2-verify-dialog-title"]');
     await verifyDialog.waitFor({ state: 'visible' });
     await verifyDialog.getByTestId('verify-modal-reference').fill('BAD@REF');
