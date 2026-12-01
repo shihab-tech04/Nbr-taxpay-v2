@@ -1894,7 +1894,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    const floatingHelp = page.getByTestId('home2-floating-help');
+    const floatingHelp = page.getByTestId('home2-help-trigger');
     await floatingHelp.waitFor({ state: 'visible' });
     const helpBtnStyle = await floatingHelp.evaluate((el) => {
       const s = getComputedStyle(el);
@@ -1919,6 +1919,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await floatingHelp.focus();
     await floatingHelp.click();
+    assert.equal(await floatingHelp.getAttribute('aria-expanded'), 'true');
+    await page.getByTestId('home2-guide-action').waitFor({ state: 'visible' });
+    await page.getByTestId('home2-chat-action').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    assert.equal(await floatingHelp.getAttribute('aria-expanded'), 'false');
+    await assertFocusRestored(page, floatingHelp, 'floating Help trigger');
+
+    await floatingHelp.click();
+    await page.getByTestId('home2-chat-action').click();
     const helpDialog = page.locator('[role="dialog"][aria-labelledby="public-help-title"]');
     await helpDialog.waitFor({ state: 'visible' });
     assert.equal(await helpDialog.getAttribute('aria-modal'), 'false');
@@ -1928,6 +1937,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await assertFocusRestored(page, floatingHelp, 'floating Help button');
 
     await floatingHelp.click();
+    await page.getByTestId('home2-chat-action').click();
     await helpDialog.waitFor({ state: 'visible' });
     await helpDialog.getByRole('button', { name: /^Travel tax$/i }).click();
     await helpDialog.getByTestId('guide-topic-answer').waitFor({ state: 'visible' });
@@ -1938,13 +1948,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // Check 960px desktop & 651px vs 650px Help threshold + focus trap + 250 char input + Escape + scroll lock
     await page.setViewportSize({ width: 960, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    const metrics960 = await page.evaluate(() => ({
-      guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
-      chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-    }));
-    assert.equal(metrics960.guideH, 40);
-    assert.equal(metrics960.chatH, 40);
+    const metrics960 = await page.evaluate(() => {
+      const heroEl = document.querySelector('[data-testid="home2-desktop-hero"]');
+      const otherEl = document.querySelector('[data-testid="home2-other"]');
+      return {
+        otherH: Math.round(otherEl?.getBoundingClientRect().height || 0),
+        otherInHero: Boolean(heroEl && otherEl && heroEl.contains(otherEl)),
+        heroHeading: heroEl?.querySelector('h1 .home2-slider2__desktop-copy')?.textContent?.trim() || '',
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        bodyText: document.body.innerText,
+      };
+    });
+    assert.equal(metrics960.otherH, 40);
+    assert.equal(metrics960.otherInHero, false, 'Other Tax must be relocated out of hero into Other tax payments card');
+    assert.equal(metrics960.heroHeading, 'Pay and Manage Your Taxes Digitally');
+    assert.match(metrics960.bodyText, /Other tax payments/);
+    assert.match(metrics960.bodyText, /Payment certificate/);
     assert.equal(metrics960.overflow, 0);
 
     // Slider2 manual controls & keyboard navigation
@@ -1958,6 +1977,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.setViewportSize({ width: 651, height: 800 });
     await page.waitForTimeout(100);
+    await page.getByTestId('home2-help-trigger').click();
     await page.getByTestId('home2-chat-action').click();
     await helpDialog.waitFor({ state: 'visible' });
     assert.equal(await helpDialog.getAttribute('aria-modal'), 'false');
@@ -1967,6 +1987,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     await page.setViewportSize({ width: 650, height: 800 });
     await page.waitForTimeout(100);
+    await page.getByTestId('home2-help-trigger').click();
     const chatBtn = page.getByTestId('home2-chat-action');
     await chatBtn.click();
     await helpDialog.waitFor({ state: 'visible' });
@@ -1984,7 +2005,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await helpDialog.waitFor({ state: 'hidden' });
     assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
 
-    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + R07 hero CTA readability/no-clipping + HelpCard 40px height + Home1/Home3 exclusion
+    // Responsive 959px, 430px, 390px, 320px EN/BN overflow + R07 hero CTA readability/no-clipping + Other tax card 40px height + Home1/Home3 exclusion
     for (const width of [959, 430, 390, 320]) {
       await page.setViewportSize({ width, height: 760 });
       await page.waitForTimeout(80);
@@ -1992,8 +2013,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
         const payEl = document.querySelector('[data-testid="home2-pay"]');
         const otherEl = document.querySelector('[data-testid="home2-other"]');
         return {
-          guideH: Math.round(document.querySelector('[data-testid="home2-guide-action"]')?.getBoundingClientRect().height || 0),
-          chatH: Math.round(document.querySelector('[data-testid="home2-chat-action"]')?.getBoundingClientRect().height || 0),
+          otherH: Math.round(otherEl?.getBoundingClientRect().height || 0),
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           payText: payEl?.textContent?.trim() || '',
           otherText: otherEl?.textContent?.trim() || '',
@@ -2002,8 +2022,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
           bodyText: document.body.innerText,
         };
       });
-      assert.equal(mobileMetrics.guideH, 40, `Expected 40px HelpCard guide button at ${width}px`);
-      assert.equal(mobileMetrics.chatH, 40, `Expected 40px HelpCard chat button at ${width}px`);
+      assert.equal(mobileMetrics.otherH, 40, `Expected 40px Other Tax card button at ${width}px`);
       assert.equal(mobileMetrics.overflow, 0, `Unexpected horizontal overflow at ${width}px`);
       assert.equal(mobileMetrics.payText, 'Pay Income Tax', `Expected R07 EN hero CTA at ${width}px`);
       assert.equal(mobileMetrics.otherText, 'Other Tax', `Expected Other Tax preserved at ${width}px`);

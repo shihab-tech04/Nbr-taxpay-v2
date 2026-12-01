@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextArea } from '../../../design-system/forms';
 import { amountInTakaWords } from '../../../components/payments/amountInWords';
-import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
+import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
 import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
@@ -103,7 +103,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             {isBn ? 'পেমেন্টের মন্তব্য / ইনভয়েস রেফারেন্স' : 'Payment Remarks / Invoice Reference'}{' '}
             <span className="font-normal text-[#566982] dark:text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span>
           </label>
-          <span className="text-sm font-mono text-[#566982] dark:text-slate-400">{p.remarks.length}/{GIFT_MAX_REMARKS_UNITS}</span>
+          <span className="text-sm font-mono text-[#566982] dark:text-slate-400">{getUnicodeCharCount(p.remarks)}/{GIFT_MAX_REMARKS_UNITS}</span>
         </div>
         <div className="p-4 space-y-1.5">
           <AppTextArea
@@ -113,8 +113,8 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             onChange={(e) => p.onChangeRemarks?.(e.target.value)}
             placeholder={isBn ? 'যেমন দানের দলিল বা পেমেন্ট রেফারেন্স' : 'e.g. Gift document or payment reference'}
             error={Boolean(p.errors.remarks)}
-            helperText={p.errors.remarks || (isBn ? 'সর্বোচ্চ ৪,০০০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 4,000 characters (exact text preserved)')}
-            slotProps={{ htmlInput: { maxLength: GIFT_MAX_REMARKS_UNITS, 'data-testid': 'gift-final-remarks-textarea', 'aria-label': isBn ? 'মন্তব্য' : 'Remarks' } }}
+            helperText={p.errors.remarks || (isBn ? 'সর্বোচ্চ ৪৫০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 450 characters (exact text preserved)')}
+            slotProps={{ htmlInput: { 'data-testid': 'gift-final-remarks-textarea', 'aria-label': isBn ? 'মন্তব্য' : 'Remarks' } }}
           />
         </div>
       </section>

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
 import { getGiftSampleAyLabel } from '../giftTaxDate';
-import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
+import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 import { GiftTaxRoleExemptionControls } from './GiftTaxRoleExemptionControls';
@@ -97,8 +97,8 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           <AppTextArea
             id="gift-tax-remarks" label={isBn ? 'মন্তব্য (ঐচ্ছিক)' : 'Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
             onChange={(e) => onChangeRemarks(e.target.value)} placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
-            error={Boolean(errors.remarks)} helperText={errors.remarks || `${remarks.length}/${GIFT_MAX_REMARKS_UNITS}`}
-            slotProps={{ htmlInput: { maxLength: GIFT_MAX_REMARKS_UNITS, 'data-testid': 'gift-remarks-input' } }}
+            error={Boolean(errors.remarks)} helperText={errors.remarks || `${getUnicodeCharCount(remarks)}/${GIFT_MAX_REMARKS_UNITS}`}
+            slotProps={{ htmlInput: { 'data-testid': 'gift-remarks-input' } }}
           />
         </div>
       </div>

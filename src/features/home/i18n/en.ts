@@ -7,7 +7,7 @@ export const en: HomeCopy = {
   dashboard: 'Dashboard',
   dashboardCta: 'Open dashboard',
   eyebrow: 'Income tax, simplified',
-  heroTitle: 'Tax payments, without the confusion',
+  heroTitle: 'Pay and Manage Your Taxes Digitally',
   heroBody:
     'Choose the payment you need, see what happens next, and keep the payment reference handy when you need it.',
   payTax: 'Pay Tax',
@@ -17,14 +17,14 @@ export const en: HomeCopy = {
   carousel: {
     regionLabel: 'Tax payment service banners',
     regionDescription:
-      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax and Other Tax remain available on every slide.',
+      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax remains available on every slide.',
     controlsLabel: 'Banner navigation',
     prev: 'Previous slide',
     next: 'Next slide',
     goTo: (n: number) => `Go to slide ${n}`,
     slideAnnouncement: (index: number, total: number, heading: string) =>
       `Banner ${index + 1} of ${total}: ${heading}`,
-    unavailableTitle: 'Tax payments',
+    unavailableTitle: 'Pay and Manage Your Taxes Digitally',
     loadingMessage: 'Loading banner information…',
     unavailableMessage:
       'Banner information is temporarily unavailable. Payment services are still accessible.',
@@ -51,8 +51,8 @@ export const en: HomeCopy = {
     clear: 'Clear search',
   },
   help: {
-    title: 'New to paying online?',
-    body: 'Our step-by-step guide walks you through your first payment.',
+    title: 'Other tax payments',
+    body: 'Pay travel tax, gift tax and other applicable taxes.',
     guide: 'Read the guide',
     chat: 'Chat with us',
   },
@@ -60,7 +60,7 @@ export const en: HomeCopy = {
     eyebrow: 'Services',
     title: 'Everything in one place',
     body: 'Pay, organise and track your taxes.',
-    cta: 'Log in for your dashboard',
+    cta: 'Login to your dashboard',
   },
   features: {
     all: {
@@ -77,7 +77,7 @@ export const en: HomeCopy = {
       items: [
         { title: 'Date & amount', body: 'Every payment you have made' },
         { title: 'Tax year & type', body: 'Grouped for easy reference' },
-        { title: 'Official receipt', body: 'Valid proof of payment' },
+        { title: 'Payment certificate', body: 'View available payment certificates' },
       ],
     },
     certs: {

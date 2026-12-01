@@ -13,6 +13,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { HOME_HELP_GUIDES, validatePublicContentIntegrity } from '../../shared/publicContent';
 import { BannerContent } from './components/BannerContent';
 import { HelpCard } from './components/HelpCard';
+import { HomeHelpMenu } from './components/HomeHelpMenu';
 import { HelpChatDialog } from './components/dialogs/HelpChatDialog';
 import { OtherTaxDialog } from './components/dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './components/dialogs/RecordLookupDialog';
@@ -30,7 +31,7 @@ import { evaluateRecordLookup, sanitizeReferenceQuery } from './hooks/useHomeNav
 import { homeCopy } from './i18n';
 import { HOME_COLORS, SLIDER2_FALLBACK_THEMES } from './model/home.colors';
 import { HOME_LAYOUT } from './model/home.manifest';
-import { buildPublishedBackupSlides, normalizeIntroHeroAction } from './model/home.slides';
+import { buildPublishedBackupSlides, normalizeIntroHeroAction, normalizeIntroHeroHeading } from './model/home.slides';
 import type { BannerSlide } from './model/home.types';
 import { resolveHomeActionTarget } from './model/routeContract';
 import { matchHelpAnswerFromGuides } from './hooks/useHelpChatBehavior';
@@ -514,7 +515,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     assert.match(desktopHtml, new RegExp(c.features.all.title));
     assert.match(desktopHtml, /data-testid="home2-reference"/);
     assert.match(desktopHtml, /maxlength="120"/i);
-    assert.match(desktopHtml, /home2-floating-help/);
+    assert.match(desktopHtml, /home2-help-trigger/);
     assert.doesNotMatch(desktopHtml, /Home 3/i);
     assert.doesNotMatch(desktopHtml, /Original Home/i);
     assert.doesNotMatch(desktopHtml, /মূল পাতা/);
@@ -532,10 +533,16 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     );
     assert.match(mobileHtml, new RegExp(c.dashboard));
     assert.match(mobileHtml, new RegExp(c.nav.guideShort));
+    assert.match(mobileHtml, /home2-help-trigger/);
     assert.doesNotMatch(mobileHtml, /Home 3/i);
     assert.doesNotMatch(mobileHtml, /Original Home/i);
     assert.doesNotMatch(mobileHtml, /মূল পাতা/);
   }
+
+  assert.equal(normalizeIntroHeroHeading('Tax payments, without the confusion', false), 'Pay and Manage Your Taxes Digitally');
+  assert.equal(normalizeIntroHeroHeading('Pay tax with confidence', false), 'Pay and Manage Your Taxes Digitally');
+  assert.equal(normalizeIntroHeroHeading('কর পরিশোধে আর বিভ্রান্তি নয়।', true), 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন');
+  assert.equal(normalizeIntroHeroHeading('Custom CMS Hero Heading', false), 'Custom CMS Hero Heading');
 
   const backupSlides = buildPublishedBackupSlides('/');
   const emptyUnavailableHtml = renderHomeWithTheme(
@@ -546,13 +553,13 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
       c: homeCopy.en,
       bannerStatus: 'unavailable',
       onPayTax: () => {},
-      onOtherTax: () => {},
       onRetry: () => {},
     })
   );
   assert.match(emptyUnavailableHtml, /Retry banner loading/);
+  assert.match(emptyUnavailableHtml, /Pay and Manage Your Taxes Digitally/);
   assert.match(emptyUnavailableHtml, /Pay Income Tax/);
-  assert.match(emptyUnavailableHtml, /Other Tax/);
+  assert.doesNotMatch(emptyUnavailableHtml, /data-testid="home2-other"/);
 
   const emptyUnavailableBnHtml = renderHomeWithTheme(
     React.createElement(BannerContent, {
@@ -562,12 +569,12 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
       c: homeCopy.bn,
       bannerStatus: 'unavailable',
       onPayTax: () => {},
-      onOtherTax: () => {},
       onRetry: () => {},
     })
   );
+  assert.match(emptyUnavailableBnHtml, /ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন/);
   assert.match(emptyUnavailableBnHtml, /আয়কর পরিশোধ করুন/);
-  assert.match(emptyUnavailableBnHtml, /অন্যান্য কর/);
+  assert.doesNotMatch(emptyUnavailableBnHtml, /data-testid="home2-other"/);
   assert.match(homeCopy.en.carousel.regionDescription, /Pay Income Tax/);
   assert.match(homeCopy.bn.carousel.regionDescription, /আয়কর পরিশোধ করুন/);
 
@@ -694,8 +701,18 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
       onAction: () => {},
     })
   );
-  assert.match(helpCardHtml, /home2-guide-action/);
-  assert.match(helpCardHtml, /home2-chat-action/);
+  assert.match(helpCardHtml, /Other tax payments/);
+  assert.match(helpCardHtml, /data-testid="home2-other"/);
+
+  const helpMenuHtml = renderHomeWithTheme(
+    React.createElement(HomeHelpMenu, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      onAction: () => {},
+    })
+  );
+  assert.match(helpMenuHtml, /data-testid="home2-help-trigger"/);
+  assert.match(helpMenuHtml, /aria-expanded="false"/);
 
   // Boundary guard blocks restricted operations in preview mode
   assert.equal(isRestrictedOperationAllowed('sign_in', true), false);

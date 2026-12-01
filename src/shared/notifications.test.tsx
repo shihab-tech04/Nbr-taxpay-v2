@@ -272,6 +272,8 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(firstLoginRecvHtml, /Payment reference number/);
   assert.match(firstLoginRecvHtml, /Date and time/);
   assert.match(firstLoginRecvHtml, /Payment status/);
+  assert.match(firstLoginRecvHtml, /data-testid="received-notice-amount"/);
+  assert.match(firstLoginRecvHtml, /data-testid="received-notice-status"/);
   assert.match(firstLoginRecvHtml, /Recorded payment only; settlement and tax credit are not confirmed\./);
   assert.match(firstLoginRecvHtml, /received-notice-report/);
   assert.match(firstLoginRecvHtml, /Report Payment/);

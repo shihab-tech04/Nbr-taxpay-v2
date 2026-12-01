@@ -276,16 +276,27 @@ test('allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 
     reuseTx: { ...INITIAL_TRANSACTIONS[0], remarks: rawExactRemarks, items: [{ ...INITIAL_TRANSACTIONS[0].items[0], remarks: rawExactRemarks }] },
     activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
   }).items[0].remarks, rawExactRemarks);
-  assert.equal(MAX_PAYMENT_REMARKS_CHARS, 4000);
+  const historicalLongRemarks = 'H'.repeat(1200);
+  assert.equal(validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], remarks: historicalLongRemarks, items: [{ ...INITIAL_TRANSACTIONS[0].items[0], remarks: historicalLongRemarks }] },
+    activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
+  }).items[0].remarks, historicalLongRemarks);
+  assert.equal(MAX_PAYMENT_REMARKS_CHARS, 450);
   assert.equal(MAX_PAYMENT_REMARKS_BYTES, 16000);
-  assert.equal(validatePaymentRemarks(`${'a'.repeat(3998)}\r\n`).charCount, 4000);
-  assert.equal(validatePaymentRemarks(`${'a'.repeat(3998)}\r\n`).valid, true);
-  assert.equal(validatePaymentRemarks(`${'a'.repeat(3999)}\r\n`).charCount, 4001);
-  assert.equal(validatePaymentRemarks(`${'a'.repeat(3999)}\r\n`).valid, false);
-  assert.equal(validatePaymentRemarks('ক'.repeat(4000)).valid, true);
-  assert.equal(validatePaymentRemarks('ক'.repeat(4000)).byteCount, 12000);
-  assert.equal(validatePaymentRemarks('😀'.repeat(4000)).valid, true);
-  assert.equal(validatePaymentRemarks('😀'.repeat(4000)).byteCount, 16000);
+  assert.equal(validatePaymentRemarks('a'.repeat(449)).charCount, 449);
+  assert.equal(validatePaymentRemarks('a'.repeat(449)).valid, true);
+  assert.equal(validatePaymentRemarks(`${'a'.repeat(448)}\r\n`).charCount, 450);
+  assert.equal(validatePaymentRemarks(`${'a'.repeat(448)}\r\n`).valid, true);
+  assert.equal(validatePaymentRemarks(`${'a'.repeat(449)}\r\n`).charCount, 451);
+  assert.equal(validatePaymentRemarks(`${'a'.repeat(449)}\r\n`).valid, false);
+  assert.equal(validatePaymentRemarks('ক'.repeat(450)).valid, true);
+  assert.equal(validatePaymentRemarks('ক'.repeat(450)).byteCount, 1350);
+  assert.equal(validatePaymentRemarks('ক'.repeat(451)).valid, false);
+  assert.equal(validatePaymentRemarks('🙂'.repeat(450)).valid, true);
+  assert.equal(validatePaymentRemarks('🙂'.repeat(450)).charCount, 450);
+  assert.equal(validatePaymentRemarks('🙂'.repeat(450)).byteCount, 1800);
+  assert.equal(validatePaymentRemarks('🙂'.repeat(451)).valid, false);
+  assert.equal(validatePaymentRemarks('🙂'.repeat(451)).charCount, 451);
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '125', amountInput: '2500', assessmentYear: '2025-2026', remarks: '', taxpayerTin: '882349102384', ayConfirmed: false }), { ok: false, reason: 'unconfirmed_ay' });
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '5', amountInput: '2500', assessmentYear: '2026-2027', remarks: '', taxpayerTin: '882349102384' }), { ok: false, reason: 'missing_head' });
   assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: '125', amountInput: '2500', assessmentYear: '2025-2026', remarks: '' }), { ok: false, reason: 'missing_taxpayer' });

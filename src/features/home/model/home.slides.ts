@@ -1,6 +1,30 @@
 import type { BannerPaymentService, BannerSlide } from './home.types';
 import { LAST_VERIFIED_PUBLISHED, getBaseUrl } from './home.manifest';
 
+const RETIRED_EN_INTRO_HEADINGS = new Set([
+  'Tax payments, without the confusion',
+  'Pay tax with confidence',
+  'Tax payments',
+]);
+
+const RETIRED_BN_INTRO_HEADINGS = new Set([
+  'কর পরিশোধে আর বিভ্রান্তি নয়।',
+  'বিভ্রান্তি ছাড়াই কর পরিশোধ',
+  'কর পরিশোধ সহজ করুন',
+  'কর পরিশোধ',
+]);
+
+export function normalizeIntroHeroHeading(
+  heading: string | null | undefined,
+  bn: boolean
+): string {
+  const value = heading?.trim();
+  if (!value || (bn ? RETIRED_BN_INTRO_HEADINGS.has(value) : RETIRED_EN_INTRO_HEADINGS.has(value))) {
+    return bn ? 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন' : 'Pay and Manage Your Taxes Digitally';
+  }
+  return heading!;
+}
+
 export function normalizeIntroHeroAction(
   action: string | null | undefined,
   bn: boolean
@@ -16,10 +40,10 @@ export const FALLBACK_SLIDES: readonly BannerSlide[] = [
   {
     id: 'intro',
     serviceCode: undefined,
-    headingEn: 'Tax payments, without the confusion',
-    headingBn: 'কর পরিশোধে আর বিভ্রান্তি নয়।',
-    mobileHeadingEn: 'Pay tax with confidence',
-    mobileHeadingBn: 'কর পরিশোধ সহজ করুন',
+    headingEn: 'Pay and Manage Your Taxes Digitally',
+    headingBn: 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন',
+    mobileHeadingEn: 'Pay and Manage Your Taxes Digitally',
+    mobileHeadingBn: 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন',
     descriptionEn:
       'Choose the payment you need, see what happens next, and keep the payment reference handy when you need it.',
     descriptionBn:

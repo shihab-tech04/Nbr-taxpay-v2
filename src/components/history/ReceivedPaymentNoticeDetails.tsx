@@ -83,10 +83,10 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
       <div><dt className="text-slate-500">{isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}</dt><dd className="font-medium text-slate-900 dark:text-white">{facilitatedBy}</dd></div>
       <div><dt className="text-slate-500">{isBn ? 'করের ধরন' : 'Tax type'}</dt><dd className="text-slate-800 dark:text-slate-200">{taxType}</dd></div>
       <div><dt className="text-slate-500">{isBn ? 'করবর্ষ' : 'Assessment Year'}</dt><dd className="font-mono">{assessmentYear}</dd></div>
-      <div><dt className="text-slate-500">{isBn ? 'পেমেন্টের পরিমাণ' : 'Payment amount'}</dt><dd className="font-mono font-bold text-teal-700 dark:text-teal-400">{amountText}</dd></div>
+      <div><dt className="text-slate-500">{isBn ? 'পেমেন্টের পরিমাণ' : 'Payment amount'}</dt><dd className="font-mono font-bold text-teal-700 dark:text-teal-400"><span data-testid="received-notice-amount" className="text-xl font-semibold tabular-nums">{amountText}</span></dd></div>
       <div><dt className="text-slate-500">{isBn ? 'পেমেন্ট রেফারেন্স নম্বর' : 'Payment reference number'}</dt><dd className="font-mono break-all">{entry.originalTransactionRef}</dd></div>
       <div><dt className="text-slate-500">{isBn ? 'তারিখ ও সময়' : 'Date and time'}</dt><dd><time dateTime={entry.createdAt}>{dateTimeText}</time></dd></div>
-      <div className="sm:col-span-2"><dt className="text-slate-500">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}</dt><dd>{statusText}</dd></div>
+      <div className="sm:col-span-2"><dt className="text-slate-500">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}</dt><dd><span data-testid="received-notice-status" className="mt-1 inline-flex max-w-full rounded-full border border-slate-300 dark:border-slate-600 px-3 py-1 text-sm font-medium text-slate-800 dark:text-slate-100">{statusText}</span></dd></div>
     </dl>
   );
 };

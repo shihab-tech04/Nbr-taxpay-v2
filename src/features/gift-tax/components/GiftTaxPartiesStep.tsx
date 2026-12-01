@@ -93,7 +93,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       <section className="space-y-3" data-testid="gift-donor-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{donorConfirmedHidden ? (isBn ? 'দাতা যোগ হয়েছে' : 'Donor added') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
+            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{donorConfirmedHidden ? (isBn ? 'দাতা' : 'Donor') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
             {!donorConfirmedHidden && <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">{p.editingDonor ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন।' : 'Enter a TIN and search.')}</p>}
           </div>
           {donorConfirmedHidden && <CheckCircle2 size={18} className="text-[#2c5ead]" />}
@@ -129,7 +129,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       <section className="pt-5 border-t border-[#dce5f0] dark:border-slate-800 space-y-3" data-testid="gift-donee-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা যোগ হয়েছে' : 'Donee added') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
+            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা' : 'Donee') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
             {!doneeConfirmedHidden && <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">{p.editingDonee ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন এবং সম্পর্ক নির্বাচন করুন।' : 'Enter a TIN, search, and select relationship.')}</p>}
           </div>
           {doneeConfirmedHidden && <CheckCircle2 size={18} className="text-[#8251b4]" />}

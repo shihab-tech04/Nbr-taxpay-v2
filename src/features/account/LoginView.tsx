@@ -23,7 +23,7 @@ export const LoginView: React.FC = () => {
       <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 space-y-5">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center mx-auto font-bold text-lg">সহ</div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{isBn ? 'করদাতা সাইন ইন' : 'Citizen Taxpayer Sign In'}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{isBn ? 'আপনার সহজকর অ্যাকাউন্টে সাইন ইন করুন' : 'Login to your sohojkor account'}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {isBn ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে সাইন ইন করুন' : 'Sign in using any of 30 approved accounts, password & OTP'}
           </p>

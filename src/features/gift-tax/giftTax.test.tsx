@@ -116,7 +116,10 @@ test('Gift Tax progressive brackets, decimal paisa precision, distinct TINs, gro
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '20000', description: '', giftDate: '2026-11-28' }, 'en', '2026-11-28'), {});
   assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: 'x'.repeat(501), giftDate: '2026-11-28' }, 'en', '2026-11-28').description);
   assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2099-01-01' }, 'en', '2026-11-28').giftDate);
-  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(4001) }, 'en', '2026-11-28').remarks);
+  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(449) }, 'en', '2026-11-28'), {});
+  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: '🙂'.repeat(450) }, 'en', '2026-11-28'), {});
+  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(451) }, 'en', '2026-11-28').remarks);
+  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: '🙂'.repeat(451) }, 'en', '2026-11-28').remarks);
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '520000', description: 'Residential plot gift', giftDate: '2026-11-20', remarks: '  Deed #441\nবাংলা  ' }, 'en', '2026-11-28'), {});
 });
 

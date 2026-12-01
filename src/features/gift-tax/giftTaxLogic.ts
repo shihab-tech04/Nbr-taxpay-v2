@@ -1,4 +1,11 @@
-import { validateGiftDate, validateTin, type AppAutocompleteOption } from '../../design-system/forms';
+import {
+  MAX_PAYMENT_REMARKS_CHARS,
+  getUnicodeCharCount,
+  validateGiftDate,
+  validatePaymentRemarks,
+  validateTin,
+  type AppAutocompleteOption,
+} from '../../design-system/forms';
 import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
 import type { Beneficiary, Language } from '../../types/tax';
 import type {
@@ -8,7 +15,8 @@ import { APPROVED_GIFT_RELATIONSHIPS } from './giftTaxTypes';
 
 export const GIFT_EXEMPT_ALLOWANCE = 20000;
 const GIFT_MAX_DESCRIPTION_CHARS = 500;
-export const GIFT_MAX_REMARKS_UNITS = 4000;
+export const GIFT_MAX_REMARKS_UNITS = MAX_PAYMENT_REMARKS_CHARS;
+export { getUnicodeCharCount };
 export const GIFT_SUGGESTED_TINS: readonly string[] = DIRECTORY_SUGGESTED_TINS;
 
 const BRACKET_SCHEDULE = [
@@ -178,8 +186,8 @@ export function validateGiftValuationStep(
   if ((input.description ?? '').length > GIFT_MAX_DESCRIPTION_CHARS) {
     errors.description = isBn ? 'দানের বিবরণ সর্বোচ্চ ৫০০ অক্ষরের মধ্যে হতে হবে।' : 'Gift description cannot exceed 500 characters.';
   }
-  if ((input.remarks ?? '').length > GIFT_MAX_REMARKS_UNITS) {
-    errors.remarks = isBn ? 'মন্তব্য সর্বোচ্চ ৪,০০০ অক্ষরের মধ্যে হতে হবে।' : 'Remarks cannot exceed 4,000 characters.';
+  if (!validatePaymentRemarks(input.remarks ?? '', isBn).valid) {
+    errors.remarks = isBn ? 'মন্তব্য সর্বোচ্চ ৪৫০ অক্ষরের মধ্যে হতে হবে।' : 'Remarks cannot exceed 450 characters.';
   }
   return errors;
 }

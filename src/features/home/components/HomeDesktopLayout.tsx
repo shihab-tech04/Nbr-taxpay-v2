@@ -1,11 +1,10 @@
-import { MessageCircle } from 'lucide-react';
-import { AppButton } from '../../../design-system/buttons';
 import type { HomeViewProps } from '../model/home.types';
 import { HomeTile } from './HomeBrand';
 import { HomeHeader } from './HomeHeader';
 import { Slider2 } from './Slider2';
 import { PaymentRecordSearch } from './PaymentRecordSearch';
 import { HelpCard } from './HelpCard';
+import { HomeHelpMenu } from './HomeHelpMenu';
 import { HomeServiceGrid } from './HomeServiceGrid';
 import { HomeFooter } from './HomeFooter';
 
@@ -58,21 +57,7 @@ export function HomeDesktopLayout({
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
 
       <aside aria-label={c.nav.help} className="home2-v2-type fixed right-6 bottom-6 z-30">
-        <AppButton
-          actionType="secondary"
-          palette="home"
-          surface="outlined"
-          geometry="pill"
-          data-testid="home2-floating-help"
-          className="home2-press"
-          startIcon={<MessageCircle className="size-[18px]" aria-hidden="true" />}
-          onClick={() => onAction('help')}
-          sx={{
-            fontFamily: 'inherit',
-          }}
-        >
-          {c.nav.help}
-        </AppButton>
+        <HomeHelpMenu c={c} variant="desktop" onAction={onAction} />
       </aside>
     </div>
   );
