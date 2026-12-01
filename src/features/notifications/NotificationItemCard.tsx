@@ -67,11 +67,11 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
             <h2 className="text-sm font-bold text-slate-900 dark:text-white break-words">
               {isBn ? item.titleBn : item.titleEn}
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="px-2.5 py-0.5 rounded-full text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
               {getKindLabel(item.kind, isBn)}
             </span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+              className={`px-2.5 py-0.5 rounded-full text-sm font-semibold ${
                 isUnread
                   ? 'bg-teal-700 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -80,10 +80,10 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
               {isUnread ? t('unreadBadge') : t('readBadge')}
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300 break-words">
+          <p className="text-sm text-slate-600 dark:text-slate-300 break-words">
             {isBn ? item.bodyBn : item.bodyEn}
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-mono text-slate-500 dark:text-slate-400">
             <span>{new Date(item.createdAt).toLocaleString()}</span>
             {item.headLabel && <span>{item.headLabel}</span>}
             {item.assessmentYear && <span>{isBn ? `করবর্ষ ${item.assessmentYear}` : `Assessment Year (AY ${item.assessmentYear})`}</span>}

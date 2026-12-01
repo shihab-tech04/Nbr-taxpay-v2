@@ -108,12 +108,12 @@ export const NotificationsView: React.FC = () => {
               <Bell className="text-teal-700" size={26} />
               <span>{t('notifications')}</span>
               {unreadNotificationCount > 0 && (
-                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-teal-700 text-white text-xs font-mono">
+                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-teal-700 text-white text-sm font-mono">
                   {unreadNotificationCount}
                 </span>
               )}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               {isBn
                 ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
                 : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'}

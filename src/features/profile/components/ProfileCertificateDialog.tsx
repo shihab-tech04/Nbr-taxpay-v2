@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Printer, ShieldAlert } from 'lucide-react';
+import { Award, Download, Printer, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDialog } from '../../../design-system/modals';
+import { triggerSampleCertificateDownload } from '../profileDownload';
 import { formatProfileValue } from '../profileUtils';
 import type { TaxpayerProfile24 } from '../profileTypes';
 
@@ -21,6 +22,12 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownloadSampleCert = () => {
+    const res = triggerSampleCertificateDownload(profile, isBn ? 'bn' : 'en');
+    setDownloadError(res.ok ? null : res.error);
+  };
 
   return (
     <AppDialog
@@ -40,22 +47,39 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
         </div>
       }
       actions={
-        <div className="flex items-center justify-between w-full">
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
           <AppButton actionType="secondary" size="small" onClick={onClose}>
             {t('back')}
           </AppButton>
-          <AppButton
-            actionType="primary"
-            size="small"
-            startIcon={<Printer size={16} />}
-            onClick={() => window.print()}
-          >
-            {isBn ? 'প্রিন্ট' : 'Print'}
-          </AppButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton
+              actionType="secondary"
+              surface="outlined"
+              size="small"
+              data-testid="sample-cert-download-btn"
+              startIcon={<Download size={16} />}
+              onClick={handleDownloadSampleCert}
+            >
+              {isBn ? 'ডাউনলোড' : 'Download'}
+            </AppButton>
+            <AppButton
+              actionType="primary"
+              size="small"
+              startIcon={<Printer size={16} />}
+              onClick={() => window.print()}
+            >
+              {isBn ? 'প্রিন্ট' : 'Print'}
+            </AppButton>
+          </div>
         </div>
       }
     >
-      <div className="space-y-4 text-xs">
+      <div className="space-y-4 text-sm">
+        {downloadError && (
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
+            {downloadError}
+          </div>
+        )}
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-2">
           <ShieldAlert size={16} className="shrink-0 mt-0.5 text-amber-600" />
           <span>

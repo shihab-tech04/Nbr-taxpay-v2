@@ -45,7 +45,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {isBn ? 'এক নজরে আপনার পেমেন্ট' : 'Payments at a glance'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {isBn
                 ? `নথিভুক্ত মোট · করবর্ষ ${selectedYear} — আবেদনের কার্যক্রম, নিশ্চিত কর ক্রেডিট নয়`
                 : `Total Recorded · AY ${selectedYear} — application activity, not confirmed tax credits`}
@@ -82,7 +82,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
             {isBn ? `মোট ${completedChallansCount}টি সম্পন্ন নমুনা চালান` : `Across ${completedChallansCount} sample challans`}
           </p>
           {hasScopedOverview && selfPaid !== undefined && paidForOthers !== undefined && (
-            <div className="pt-1 text-xs text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
+            <div className="pt-1 text-sm text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
               <div>{isBn ? 'নিজের জন্য' : 'Self'}: ৳ {selfPaid.toLocaleString()} · {isBn ? 'অন্যের জন্য' : 'Others'}: ৳ {paidForOthers.toLocaleString()}</div>
               {receivedTotal !== undefined && receivedTotal > 0 && (
                 <div className="text-teal-700 dark:text-teal-400">
