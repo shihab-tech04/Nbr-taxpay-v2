@@ -110,8 +110,9 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
 test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unknown rejection, foreign fields, destination/date, and Water draft/reuse recovery', () => {
   const accessHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>);
   assert.match(accessHtml, /payment-access-step/);
-  assert.match(accessHtml, /Login to Pay/);
-  assert.match(accessHtml, /Continue as Walk-In Taxpayer/);
+  assert.match(accessHtml, /Login to your sohojkor account/);
+  assert.match(accessHtml, /payment-access-login-btn/);
+  assert.match(accessHtml, /Walk-in Payment/);
 
   const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
   assert.match(guestHtml, /Guest \/ Walk-In Entry/);

@@ -180,6 +180,11 @@ export const AppAutocomplete: React.FC<AppAutocompleteProps> = ({
             },
             inputLabel: params.slotProps.inputLabel,
           }}
+          sx={{
+            '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': {
+              maxWidth: 'calc(100% - 56px)',
+            },
+          }}
         />
       )}
     />

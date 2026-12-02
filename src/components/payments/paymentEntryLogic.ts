@@ -1,6 +1,8 @@
 import { sanitizeReturnPath } from '../../shared/accountSession';
+export { useLoginOtpFlow as usePaymentLoginFlow } from '../../features/account/useLoginOtpFlow';
 
 export type PaymentServiceKind = 'all_taxes' | 'travel_tax' | 'gift_tax';
+export type PaymentAccessKind = PaymentServiceKind | 'other_tax';
 
 export type PaymentEntryMode = 'access' | 'draft_entry' | 'flow';
 
@@ -57,42 +59,29 @@ export function canReturnToPaymentEntry(params: {
   return params.service === 'all_taxes';
 }
 
-export function getPaymentAccessCopy(service: PaymentServiceKind, isBn: boolean) {
-  const loginDescriptions: Record<PaymentServiceKind, string> = {
-    all_taxes: isBn
-      ? 'সংরক্ষিত উপকারভোগী, খসড়া ও স্বয়ংক্রিয় রসিদ ইতিহাসের জন্য আপনার অ্যাকাউন্টে লগইন করুন।'
-      : 'Login with your account for saved beneficiaries, drafts, and automatic history linking.',
-    travel_tax: isBn
-      ? 'ভ্রমণ কর খসড়া সংরক্ষণ ও অ্যাকাউন্টে চালান যুক্ত করতে আপনার অ্যাকাউন্টে লগইন করুন।'
-      : 'Login with your account to save Travel Tax drafts and link challans to your history.',
-    gift_tax: isBn
-      ? 'আপনার যাচাইকৃত টিআইএন দাতা হিসেবে স্বয়ংক্রিয়ভাবে ব্যবহার ও অ্যাকাউন্টে রেকর্ড সংরক্ষণ করতে লগইন করুন।'
-      : 'Login with your account to prefill your verified TIN as Donor and link receipts to your history.',
-  };
-
-  const modalSubtitles: Record<PaymentServiceKind, string> = {
-    all_taxes: isBn
-      ? 'লগইন বা ওয়াক-ইন করদাতা হিসেবে এগোনোর পদ্ধতি বেছে নিন'
-      : 'Choose Login or Walk-In access to continue',
-    travel_tax: isBn
-      ? 'ভ্রমণ কর পরিশোধের জন্য লগইন বা ওয়াক-ইন পদ্ধতি বেছে নিন'
-      : 'Choose Login or Walk-In access for Travel Tax',
-    gift_tax: isBn
-      ? 'দানকর পরিশোধের জন্য লগইন বা ওয়াক-ইন পদ্ধতি বেছে নিন'
-      : 'Choose Login or Walk-In access for Gift Tax',
+export function getPaymentAccessCopy(service: PaymentAccessKind, isBn: boolean) {
+  const serviceContext: Record<PaymentAccessKind, string> = {
+    all_taxes: isBn ? 'সকল কর প্রদান' : 'All Tax Payments',
+    travel_tax: isBn ? 'ভ্রমণ কর' : 'Travel Tax',
+    gift_tax: isBn ? 'দানকর' : 'Gift Tax',
+    other_tax: isBn
+      ? 'অন্যান্য কর পরিশোধ · লগইন বা ওয়াক-ইন পেমেন্ট'
+      : 'Other tax payments · Login or Walk-in Payment',
   };
 
   return {
-    stepIndicator: isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন' : 'Payment Access',
-    heading: isBn ? 'আপনি কীভাবে পেমেন্ট করতে চান?' : 'How would you like to pay?',
-    modalSubtitle: modalSubtitles[service],
-    groupAriaLabel: isBn ? 'পেমেন্ট প্রবেশের বিকল্প' : 'Payment access options',
-    loginTitle: isBn ? 'লগইন করে পরিশোধ করুন' : 'Login to Pay',
-    loginDescription: loginDescriptions[service],
-    walkInTitle: isBn ? 'ওয়াক-ইন করদাতা হিসেবে চালিয়ে যান' : 'Continue as Walk-In Taxpayer',
-    walkInDescription: isBn
-      ? 'লগইন ছাড়াই কর পরিশোধ করুন। পরে লগইন করে যোগ্য রসিদ অ্যাকাউন্টে দাবি করতে পারবেন।'
-      : 'Pay without logging in. Eligible receipts can be claimed later after login.',
+    stepIndicator: isBn ? 'অ্যাকাউন্ট বা ওয়াক-ইন প্রবেশ' : 'Account or Walk-in Access',
+    modalTitle: isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account',
+    modalSubtitle: serviceContext[service],
+    introCopy: isBn
+      ? 'খসড়া সংরক্ষণ, উপকারভোগী ও স্বয়ংক্রিয় রসিদ ইতিহাসের জন্য লগইন করুন, অথবা নিচে থেকে সরাসরি ওয়াক-ইন পেমেন্ট চালিয়ে যান।'
+      : 'Login with your account for drafts, saved taxpayers, and receipt history, or proceed below with Walk-in Payment.',
+    loginSubmitLabel: isBn ? 'লগইন' : 'Login',
+    otpSubmitLabel: isBn ? 'কোড যাচাই করুন' : 'Verify code',
+    verifyingLabel: isBn ? 'যাচাই হচ্ছে…' : 'Verifying…',
+    orLabel: isBn ? 'অথবা' : 'OR',
+    walkInLabel: isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in Payment',
+    backToCredentialsLabel: isBn ? 'লগইনে ফিরুন' : 'Back to Login',
     backToAccessLabel: isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access',
     backToOtherTaxLabel: isBn ? 'অন্যান্য কর নির্বাচনে ফিরুন' : 'Back to Other Tax',
   };

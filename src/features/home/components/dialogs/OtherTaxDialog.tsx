@@ -8,6 +8,7 @@ export function OtherTaxDialog({
   open,
   onClose,
   onBack,
+  backLabel,
   c,
   onNavigate,
   disablePortal = false,
@@ -15,11 +16,13 @@ export function OtherTaxDialog({
   open: boolean;
   onClose: () => void;
   onBack?: () => void;
+  backLabel?: string;
   c: HomeCopy;
   onNavigate: (path: string) => void;
   disablePortal?: boolean;
 }) {
   const isBn = c.langSwitch !== 'বাংলা';
+  const resolvedBackLabel = backLabel ?? (isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access');
   const choices = [
     {
       key: 'travel',
@@ -46,7 +49,7 @@ export function OtherTaxDialog({
       open={open}
       onClose={onClose}
       onBack={onBack ?? onClose}
-      backLabel={isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access'}
+      backLabel={resolvedBackLabel}
       titleId="home2-other-tax-dialog-title"
       title={c.dialogs.otherTaxTitle}
       closeLabel={c.dialogs.close}
@@ -58,10 +61,7 @@ export function OtherTaxDialog({
           <AppCardButton
             key={key}
             data-service-choice={key}
-            onClick={() => {
-              onClose();
-              onNavigate(path);
-            }}
+            onClick={() => onNavigate(path)}
             sx={{
               width: '100%',
               minHeight: 88,

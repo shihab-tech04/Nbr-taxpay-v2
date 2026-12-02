@@ -8,7 +8,9 @@ export function HomeDialogShell({
   backLabel,
   titleId,
   title,
+  subtitle,
   closeLabel,
+  actions,
   maxWidth = 'sm',
   disablePortal = false,
   children,
@@ -19,7 +21,9 @@ export function HomeDialogShell({
   backLabel?: string;
   titleId: string;
   title: React.ReactNode;
+  subtitle?: React.ReactNode;
   closeLabel: string;
+  actions?: React.ReactNode;
   maxWidth?: 'xs' | 'sm' | 'md';
   disablePortal?: boolean;
   children: React.ReactNode;
@@ -35,6 +39,8 @@ export function HomeDialogShell({
           {title}
         </span>
       }
+      subtitle={subtitle}
+      actions={actions}
       closeLabel={closeLabel}
       maxWidth={maxWidth}
       disablePortal={disablePortal}

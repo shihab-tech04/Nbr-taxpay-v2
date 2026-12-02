@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
-import { PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
+import { PaymentAccessFooter, PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
@@ -55,11 +55,14 @@ const AllTaxFlowContent: React.FC = () => {
   } as const)[flow.step];
 
   const isDirty = !gateActive && flow.step !== 'success' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
-  const canBack = gateActive ? ((flow.entry.entryMode === 'draft_entry' && flow.entry.showDraftList) || flow.entry.canBackToAccessFromChooser) : (flow.step !== 'success' && (flow.entry.canBackToEntry || flow.step !== 'taxpayer'));
+  const accessActive = flow.entry.entryMode === 'access';
+  const canBack = gateActive ? ((flow.entry.entryMode === 'draft_entry' && flow.entry.showDraftList) || flow.entry.canBackOnAccess) : (flow.step !== 'success' && (flow.entry.canBackToEntry || flow.step !== 'taxpayer'));
   const modalVariant = gateActive ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded';
   const stageNumber = !gateActive ? (flow.step === 'taxpayer' ? 1 : flow.step === 'heads' ? 2 : flow.step === 'preview' ? 3 : undefined) : undefined;
   const showSummaryRail = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads');
-  const footerActions = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads' || flow.step === 'preview') ? (
+  const footerActions = accessActive ? (
+    <PaymentAccessFooter service="all_taxes" formId={flow.entry.accessFormId} step={flow.entry.loginFlow.step} isSubmitting={flow.entry.loginFlow.isSubmitting} isAuthenticated={flow.isAuthenticated} onContinueWalkIn={flow.entry.continueAsWalkIn} />
+  ) : !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads' || flow.step === 'preview') ? (
     <AllTaxModalFooter
       step={flow.step} isAuthenticated={flow.isAuthenticated} onSaveDraft={flow.handleSaveDraft}
       onProceedToHeads={flow.handleProceedToHeads} onProceedToPreview={flow.handleProceedToPreview}
@@ -85,10 +88,10 @@ const AllTaxFlowContent: React.FC = () => {
         isDirty={isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Landmark className="text-[#2d5eac]" size={20} />}
+        icon={accessActive ? undefined : <Landmark className="text-[#2d5eac]" size={20} />}
         helpGuideId="all-tax-payments"
-        title={isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)'}
-        subtitle={flow.entry.entryMode === 'access' ? flow.entry.accessCopy.modalSubtitle : (isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview')}
+        title={accessActive ? flow.entry.accessCopy.modalTitle : (isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)')}
+        subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : (isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview')}
         stepIndicator={stepLabel}
         summaryTitle={isBn ? 'তাৎক্ষণিক কর সারাংশ' : 'Payment Summary'}
         summaryLines={summaryLines}
@@ -109,7 +112,7 @@ const AllTaxFlowContent: React.FC = () => {
             {flow.formBannerError}
           </div>
         )}
-        {flow.entry.entryMode === 'access' && <PaymentAccessStep service="all_taxes" onLoginToPay={flow.entry.goToLogin} onContinueWalkIn={flow.entry.continueAsWalkIn} />}
+        {accessActive && <PaymentAccessStep service="all_taxes" formId={flow.entry.accessFormId} loginFlow={flow.entry.loginFlow} />}
         {flow.entry.entryMode === 'draft_entry' && (
           <AllTaxEntryStep
             ownedDrafts={flow.ownedAllTaxDrafts} showDraftList={flow.entry.showDraftList} onChangeShowDraftList={flow.entry.setShowDraftList}

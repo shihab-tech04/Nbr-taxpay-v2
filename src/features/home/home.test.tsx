@@ -15,6 +15,7 @@ import { BannerContent } from './components/BannerContent';
 import { HelpCard } from './components/HelpCard';
 import { HomeHelpMenu } from './components/HomeHelpMenu';
 import { HelpChatDialog } from './components/dialogs/HelpChatDialog';
+import { OtherTaxAccessDialog } from './components/dialogs/OtherTaxAccessDialog';
 import { OtherTaxDialog } from './components/dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './components/dialogs/RecordLookupDialog';
 import { VerifyRecordDialog } from './components/dialogs/VerifyRecordDialog';
@@ -27,7 +28,7 @@ import {
   resolveNextSlideIndex,
   resolvePreviousSlideIndex,
 } from './hooks/useBannerCarousel';
-import { evaluateRecordLookup, sanitizeReferenceQuery } from './hooks/useHomeNavigation';
+import { evaluateRecordLookup, resolveOtherTaxDialogStep, sanitizeReferenceQuery } from './hooks/useHomeNavigation';
 import { homeCopy } from './i18n';
 import { HOME_COLORS, SLIDER2_FALLBACK_THEMES } from './model/home.colors';
 import { HOME_LAYOUT } from './model/home.manifest';
@@ -949,5 +950,51 @@ test('HomeDesktopLayout and HomeMobileLayout omit <main> landmark in isBackgroun
     assert.match(mobileBackdrop, /data-testid="home2-reference"/);
   }
 });
+
+test('A03: resolveOtherTaxDialogStep and OtherTaxAccessDialog render unified Login / OR / Walk-in before Other Tax chooser', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: null, accessParam: null, isAuthenticated: false, isPreview: false }), null);
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: false, isPreview: false }), 'access');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: 'walkin', isAuthenticated: false, isPreview: false }), 'chooser');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: true, isPreview: false }), 'chooser');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: false, isPreview: true }), 'chooser');
+
+  const prevLang = i18n.language;
+  try {
+    for (const lang of ['en', 'bn'] as const) {
+      await i18n.changeLanguage(lang);
+      const html = renderHomeWithTheme(
+        React.createElement(
+          AppProvider,
+          null,
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/?contract=other_tax'] },
+            React.createElement(OtherTaxAccessDialog, {
+              open: true,
+              onClose: () => {},
+              onContinueWalkIn: () => {},
+              onAuthenticated: () => {},
+              c: homeCopy[lang],
+              disablePortal: true,
+            })
+          )
+        )
+      );
+      assert.match(html, /data-testid="payment-access-step"/);
+      assert.match(html, /data-service="other_tax"/);
+      assert.match(html, /data-testid="payment-access-login-btn"/);
+      assert.match(html, /data-testid="payment-access-walkin-btn"/);
+      assert.doesNotMatch(html, /How would you like to pay\?|কীভাবে পেমেন্ট করতে চান\?/);
+      assert.match(
+        html,
+        lang === 'en' ? /Login to your sohojkor account[\s\S]*OR[\s\S]*Walk-in Payment/ : /আপনার সহজকর অ্যাকান্টে|আপনার সহজকর অ্যাকাউন্টে লগইন করুন[\s\S]*অথবা[\s\S]*ওয়াক-ইন পেমেন্ট/
+      );
+    }
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
+});
+
 
 

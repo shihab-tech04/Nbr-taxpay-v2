@@ -20,12 +20,17 @@ import {
 } from './otpChallengeLogic';
 import { useOtpTimerController } from './useOtpTimerController';
 
-export function useLoginOtpFlow() {
+export interface UseLoginOtpFlowOptions {
+  onAuthSuccess?: () => void;
+}
+
+export function useLoginOtpFlow(options?: UseLoginOtpFlowOptions) {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated, completeOtpSignIn, signOutClean } = useApp();
+  const onAuthSuccess = options?.onAuthSuccess;
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -96,10 +101,11 @@ export function useLoginOtpFlow() {
         invalidateChallenge();
         setIsSubmitting(false);
         completeOtpSignIn(verified.profile);
-        navigate(returnTarget);
+        if (onAuthSuccess) onAuthSuccess();
+        else navigate(returnTarget);
       });
     },
-    [cancelPendingTimers, challengeRef, completeOtpSignIn, identifier, invalidateChallenge, isBn, mountedRef, navigate, password, returnTarget, scheduleContinuation, t]
+    [cancelPendingTimers, challengeRef, completeOtpSignIn, identifier, invalidateChallenge, isBn, mountedRef, navigate, onAuthSuccess, password, returnTarget, scheduleContinuation, t]
   );
 
   const handleIdentifierChange = (nextId: string) => {

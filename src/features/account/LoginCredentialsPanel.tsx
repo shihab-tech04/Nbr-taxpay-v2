@@ -8,6 +8,8 @@ import { getAllApprovedAccounts } from '../../shared/taxpayerAccountsDirectory';
 import type { OtpDeliveryChannel, TinLookupResult } from './accountAdapter';
 
 interface LoginCredentialsPanelProps {
+  formId?: string;
+  hideSubmitButton?: boolean;
   identifier: string;
   password: string;
   showRecovery: boolean;
@@ -24,6 +26,8 @@ interface LoginCredentialsPanelProps {
 }
 
 export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
+  formId,
+  hideSubmitButton = false,
   identifier,
   password,
   showRecovery,
@@ -43,7 +47,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
   const accountOptions = React.useMemo(() => getAllApprovedAccounts(isBn), [isBn]);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <AppAutocomplete
         id="demo-account-autocomplete"
         label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট অনুসন্ধান ও নির্বাচন' : 'Search & Select Authorized Demo Account (30 Available)'}
@@ -130,17 +134,19 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         </div>
       )}
 
-      <AppButton
-        type="submit"
-        actionType="primary"
-        size="large"
-        fullWidth
-        previewRestricted
-        disabled={isAuthenticated}
-        endIcon={<ArrowRight size={16} />}
-      >
-        {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
-      </AppButton>
+      {!hideSubmitButton && (
+        <AppButton
+          type="submit"
+          actionType="primary"
+          size="large"
+          fullWidth
+          previewRestricted
+          disabled={isAuthenticated}
+          endIcon={<ArrowRight size={16} />}
+        >
+          {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
+        </AppButton>
+      )}
     </form>
   );
 };

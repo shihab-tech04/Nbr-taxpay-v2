@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useLoginOtpFlow } from '../../features/account/useLoginOtpFlow';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import {
-  buildPaymentLoginReturnPath,
   canReturnToPaymentEntry,
   getPaymentAccessCopy,
   resolveInitialPaymentEntryMode,
@@ -59,11 +59,24 @@ export function usePaymentEntryController(options: UsePaymentEntryControllerOpti
   );
   const [showDraftList, setShowDraftList] = useState(false);
 
+  const accessFormId = `payment-access-login-form-${service}`;
+  const loginFlow = useLoginOtpFlow({
+    onAuthSuccess: () => {
+      setShowDraftList(false);
+      setEntryMode(service === 'all_taxes' ? 'draft_entry' : 'flow');
+    },
+  });
+
   const accessCopy = useMemo(() => getPaymentAccessCopy(service, isBn), [isBn, service]);
   const isEntryGateActive = entryMode !== 'flow';
+  const canBackToOtherTax =
+    !isEntryGateActive && fromOtherTax && isStage1 && !hasSeedLock && !PUBLIC_PREVIEW;
   const canBackToAccessFromChooser = entryMode === 'access' && fromOtherTax;
+  const canBackOnAccess =
+    entryMode === 'access' && (loginFlow.step === 'otp' || canBackToAccessFromChooser);
   const canBackToEntry =
     !isEntryGateActive &&
+    !canBackToOtherTax &&
     canReturnToPaymentEntry({
       service,
       isAuthenticated,
@@ -72,18 +85,26 @@ export function usePaymentEntryController(options: UsePaymentEntryControllerOpti
       hasSeedLock,
     });
 
+  const otherTaxReturnUrl = isAuthenticated || PUBLIC_PREVIEW
+    ? '/?contract=other_tax'
+    : '/?contract=other_tax&access=walkin';
+
   const returnToEntry = () => {
     setShowDraftList(false);
     setEntryMode(isAuthenticated && service === 'all_taxes' ? 'draft_entry' : 'access');
   };
 
   const handleEntryModalBack = (): boolean => {
+    if (entryMode === 'access' && loginFlow.step === 'otp') {
+      loginFlow.handleBackToCredentials();
+      return true;
+    }
     if (entryMode === 'draft_entry' && showDraftList) {
       setShowDraftList(false);
       return true;
     }
-    if (canBackToAccessFromChooser) {
-      navigate('/', { state: { reopenOtherTax: true } });
+    if (canBackToOtherTax || canBackToAccessFromChooser) {
+      navigate(otherTaxReturnUrl);
       return true;
     }
     if (canBackToEntry) {
@@ -93,11 +114,14 @@ export function usePaymentEntryController(options: UsePaymentEntryControllerOpti
     return false;
   };
 
-  const backLabel = canBackToAccessFromChooser
-    ? accessCopy.backToOtherTaxLabel
-    : canBackToEntry && !isAuthenticated
-      ? accessCopy.backToAccessLabel
-      : undefined;
+  const backLabel =
+    entryMode === 'access' && loginFlow.step === 'otp'
+      ? accessCopy.backToCredentialsLabel
+      : canBackToOtherTax || canBackToAccessFromChooser
+        ? accessCopy.backToOtherTaxLabel
+        : canBackToEntry && !isAuthenticated
+          ? accessCopy.backToAccessLabel
+          : undefined;
 
   return {
     entryMode,
@@ -105,11 +129,15 @@ export function usePaymentEntryController(options: UsePaymentEntryControllerOpti
     showDraftList,
     setShowDraftList,
     accessCopy,
+    accessFormId,
+    loginFlow,
+    canBackOnAccess,
     canBackToAccessFromChooser,
+    canBackToOtherTax,
     canBackToEntry,
     backLabel,
-    goToLogin: () => navigate(buildPaymentLoginReturnPath({ service, search: location.search })),
     continueAsWalkIn: () => {
+      loginFlow.handleBackToCredentials();
       setShowDraftList(false);
       setEntryMode('flow');
       onEnterFlow?.();

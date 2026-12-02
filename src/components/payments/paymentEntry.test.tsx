@@ -2,23 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { I18nextProvider } from 'react-i18next';
 import { getTheme } from '../../design-system/theme';
 import i18n from '../../i18n/i18n';
-import { PaymentAccessStep } from './PaymentAccessStep';
+import { AppProvider } from '../../shared/AppContext';
+import { useLoginOtpFlow } from '../../features/account/useLoginOtpFlow';
+import { PaymentAccessFooter, PaymentAccessStep } from './PaymentAccessStep';
 import {
   buildPaymentLoginReturnPath,
   canReturnToPaymentEntry,
   getPaymentAccessCopy,
   resolveInitialPaymentEntryMode,
+  type PaymentAccessKind,
 } from './paymentEntryLogic';
 
-function renderAccess(node: React.ReactElement, lang: 'en' | 'bn' = 'en') {
+const Harness: React.FC<{ service: PaymentAccessKind }> = ({ service }) => {
+  const loginFlow = useLoginOtpFlow();
+  const formId = `test-access-form-${service}`;
+  return (
+    <div>
+      <PaymentAccessStep service={service} formId={formId} loginFlow={loginFlow} />
+      <PaymentAccessFooter
+        service={service}
+        formId={formId}
+        step={loginFlow.step}
+        isSubmitting={loginFlow.isSubmitting}
+        isAuthenticated={loginFlow.isAuthenticated}
+        onContinueWalkIn={() => {}}
+      />
+    </div>
+  );
+};
+
+function renderAccess(service: PaymentAccessKind, lang: 'en' | 'bn' = 'en') {
   void i18n.changeLanguage(lang);
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={getTheme('light')}>{node}</ThemeProvider>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/all-taxes']}>
+            <Harness service={service} />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
     </I18nextProvider>
   );
 }
@@ -52,20 +80,29 @@ test('A03 payment entry logic resolves initial modes, sanitized login returnTo, 
   assert.equal(buildPaymentLoginReturnPath({ service: 'all_taxes', search: '?draftId=d1' }), '/login?returnTo=%2Fall-taxes%3FdraftId%3Dd1');
 });
 
-test('A03 PaymentAccessStep renders approved bilingual Login/Walk-in options for All Tax, Travel Tax, and Gift Tax', () => {
-  for (const service of ['all_taxes', 'travel_tax', 'gift_tax'] as const) {
-    const enHtml = renderAccess(<PaymentAccessStep service={service} onLoginToPay={() => {}} onContinueWalkIn={() => {}} />, 'en');
+test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment without 2-card detour for All Tax, Travel Tax, Gift Tax, and Other Tax', () => {
+  for (const service of ['all_taxes', 'travel_tax', 'gift_tax', 'other_tax'] as const) {
+    const enHtml = renderAccess(service, 'en');
     assert.match(enHtml, new RegExp(`data-service="${service}"`));
+    assert.match(enHtml, /demo-account-autocomplete/);
+    assert.match(enHtml, /TIN or User ID/);
+    assert.match(enHtml, /Password/);
+    assert.match(enHtml, /Recover account/);
     assert.match(enHtml, /payment-access-login-btn/);
+    assert.match(enHtml, />Login</);
+    assert.match(enHtml, />OR</);
     assert.match(enHtml, /payment-access-walkin-btn/);
-    assert.match(enHtml, /Login to Pay/);
-    assert.match(enHtml, /Continue as Walk-In Taxpayer/);
+    assert.match(enHtml, />Walk-in Payment</);
+    assert.doesNotMatch(enHtml, /How would you like to pay\?/);
+    assert.doesNotMatch(enHtml, /Continue with OTP/);
     assert.doesNotMatch(enHtml, /Sign in/i);
 
     const bnCopy = getPaymentAccessCopy(service, true);
-    const bnHtml = renderAccess(<PaymentAccessStep service={service} onLoginToPay={() => {}} onContinueWalkIn={() => {}} />, 'bn');
-    assert.match(bnHtml, new RegExp(bnCopy.loginTitle));
-    assert.match(bnHtml, new RegExp(bnCopy.walkInTitle));
+    const bnHtml = renderAccess(service, 'bn');
+    assert.match(bnHtml, new RegExp(bnCopy.loginSubmitLabel));
+    assert.match(bnHtml, new RegExp(bnCopy.orLabel));
+    assert.match(bnHtml, new RegExp(bnCopy.walkInLabel));
+    assert.doesNotMatch(bnHtml, /আপনি কীভাবে পেমেন্ট করতে চান\?/);
   }
   void i18n.changeLanguage('en');
 });

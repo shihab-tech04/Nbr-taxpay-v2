@@ -150,7 +150,7 @@ const AppRoutes: React.FC = () => {
       )}
       {isHomeRoute ? routesNode : <main className="flex-grow">{routesNode}</main>}
       {!isHome2Shell && <Footer />}
-      {!isHomeRoute && isAuthenticated && !PUBLIC_PREVIEW && (
+      {!isHome2Shell && isAuthenticated && !PUBLIC_PREVIEW && (
         <FirstLoginNoticeDialog
           notices={queuedNotices}
           onAcknowledge={handleAcknowledgeQueuedNotice}

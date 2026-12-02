@@ -337,22 +337,76 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await assertFocusRestored(page, sampleCertBtn, 'walk-in Gift View sample certificate');
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
 
-    // 4B. Travel Tax route (walk-in, A03 OtherTax -> access -> Back to OtherTax + Login returnTo + Walk-in -> F-041-F-044, F-144-F-154)
+    // 4B. Travel Tax & Other Tax route (A03 V1 unified entry: Home2 Other Tax opens access BEFORE Travel/Gift chooser, supports refresh + Back + direct Walk-in, and embedded in-modal Login)
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByTestId('home2-other').click();
+    await page.waitForURL('**/?contract=other_tax');
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('payment-access-step').getAttribute('data-service'), 'other_tax');
+    assert.equal(await page.getByTestId('other-tax-chooser').count(), 0);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
+    await page.waitForURL('**/?contract=other_tax&access=walkin');
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Back to payment access/i }).click();
+    await page.waitForURL('**/?contract=other_tax');
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Travel Tax/i }).click();
     await page.waitForURL('**/travel-tax');
-    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Back to Other Tax/i }).click();
-    await page.locator('[aria-labelledby="home2-other-tax-dialog-title"]').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Travel Tax/i }).click();
-    await page.getByTestId('payment-access-login-btn').click();
-    await page.waitForURL('**/login?returnTo=%2Ftravel-tax');
+    await page.waitForURL('**/?contract=other_tax&access=walkin');
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    // Direct /travel-tax signed-out entry opens unified modal; Walk-in enters Stage 1
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
     await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('payment-access-step').getAttribute('data-service'), 'travel_tax');
     await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
+
+    // Embedded in-modal Login + OTP check inside /all-taxes and Home2 Other Tax -> Gift Tax (with clean Sign Out afterward)
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    const accessModal = page.locator('#shared-pay-tax-modal');
+    await accessModal.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await accessModal.getByLabel(/TIN or User ID/i).fill('user1');
+    await accessModal.getByLabel(/^Password/i).fill('wrongpass');
+    await accessModal.getByTestId('payment-access-login-btn').click();
+    await accessModal.getByRole('alert').filter({ hasText: /Incorrect User ID\/TIN or password/i }).waitFor({ state: 'visible' });
+    await accessModal.getByLabel(/^Password/i).fill('user1');
+    await accessModal.getByTestId('payment-access-login-btn').click();
+    await accessModal.getByLabel(/One-Time Password|OTP/i).waitFor({ state: 'visible' });
+    await accessModal.getByTestId('payment-access-step').getByRole('button', { name: /Back to Login/i }).click();
+    await accessModal.getByLabel(/^Password/i).waitFor({ state: 'visible' });
+    await accessModal.getByLabel(/^Password/i).fill('user1');
+    await accessModal.getByTestId('payment-access-login-btn').click();
+    await accessModal.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await accessModal.getByTestId('payment-access-login-btn').click();
+    await accessModal.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
+    assert.equal(new URL(page.url()).pathname, '/all-taxes');
+    // Returning to Home2 Other Tax while signed in transitions directly to chooser -> Gift Tax
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-other').click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    assert.equal(await page.getByRole('button', { name: /Back to payment access/i }).count(), 0);
+    await page.getByRole('button', { name: /Gift Tax/i }).click();
+    await page.waitForURL('**/gift-tax');
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Back to Other Tax/i }).click();
+    await page.waitForURL('**/?contract=other_tax');
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    // Sign out cleanly so remaining Section 4B/5 tests execute as walk-in guest
+    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
+    await page.locator('#citizen-login-modal').getByRole('button', { name: /Sign Out/i }).click();
+    await page.getByRole('button', { name: /Continue with OTP/i }).waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
 
     const bdPassportInput = page.getByRole('combobox', { name: /Passport Number/i });
     // Mobile 390x844 combobox geometry & keyboard navigation check: listbox must not obscure Check Passport button and Escape must only close listbox

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
 import type { PaymentTransaction } from '../../../types/tax';
 import type { HomeAction } from '../model/home.types';
 import { resolveHomeActionTarget } from '../model/routeContract';
 import { getRecordVerificationServiceStatus } from '../services/recordVerificationService';
+
+export type OtherTaxDialogStep = 'access' | 'chooser';
 
 export type LookupOutcome =
   | { kind: 'too_short'; reference: string }
@@ -59,30 +61,55 @@ export function evaluateRecordLookup(
   return { kind: 'not_found', reference };
 }
 
+export function resolveOtherTaxDialogStep(params: {
+  contractParam: string | null;
+  accessParam: string | null;
+  isAuthenticated: boolean;
+  isPreview: boolean;
+}): OtherTaxDialogStep | null {
+  if (params.contractParam !== 'other_tax') return null;
+  if (params.isAuthenticated || params.isPreview || params.accessParam === 'walkin') {
+    return 'chooser';
+  }
+  return 'access';
+}
+
 export function useHomeNavigation(isBackgroundBackdrop = false) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, language, setLanguage, transactions } = useApp();
 
-  const [otherTaxOpen, setOtherTaxOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifyIntent, setVerifyIntent] = useState<'certificates' | 'status'>('status');
   const [lookupOutcome, setLookupOutcome] = useState<LookupOutcome | null>(null);
   const helpTriggerRef = useRef<HTMLElement | null>(null);
 
+  const otherTaxStep = isBackgroundBackdrop
+    ? null
+    : resolveOtherTaxDialogStep({
+        contractParam: searchParams.get('contract'),
+        accessParam: searchParams.get('access'),
+        isAuthenticated,
+        isPreview: PUBLIC_PREVIEW,
+      });
+
   useEffect(() => {
     if (isBackgroundBackdrop) return;
     const state = (location.state ?? null) as { reopenOtherTax?: boolean } | null;
     if (state?.reopenOtherTax) {
-      setOtherTaxOpen(true);
-      navigate('/', { replace: true, state: null });
+      const target = isAuthenticated || PUBLIC_PREVIEW ? '/?contract=other_tax' : '/?contract=other_tax&access=walkin';
+      navigate(target, { replace: true, state: null });
     }
-  }, [isBackgroundBackdrop, location.state, navigate]);
+  }, [isAuthenticated, isBackgroundBackdrop, location.state, navigate]);
 
-  const toggleLanguage = useCallback(() => {
-    setLanguage(language === 'en' ? 'bn' : 'en');
-  }, [language, setLanguage]);
+  const toggleLanguage = useCallback(() => setLanguage(language === 'en' ? 'bn' : 'en'), [language, setLanguage]);
+  const openOtherTax = useCallback(() => navigate('/?contract=other_tax'), [navigate]);
+  const closeOtherTax = useCallback(() => navigate('/'), [navigate]);
+  const continueOtherTaxWalkIn = useCallback(() => navigate('/?contract=other_tax&access=walkin'), [navigate]);
+  const continueOtherTaxAuthenticated = useCallback(() => navigate('/?contract=other_tax', { replace: true }), [navigate]);
+  const backToOtherTaxAccess = useCallback(() => navigate('/?contract=other_tax'), [navigate]);
 
   const handleAction = useCallback(
     (action: HomeAction) => {
@@ -96,16 +123,15 @@ export function useHomeNavigation(isBackgroundBackdrop = false) {
           break;
         case 'dialog':
           if (target.dialog === 'other') {
-            setOtherTaxOpen(true);
+            openOtherTax();
           } else if (target.dialog === 'verify') {
             setVerifyIntent(action === 'certificates' ? 'certificates' : 'status');
             setVerifyOpen(true);
           } else {
             const active = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            const triggerEl = (active?.closest('.relative')?.querySelector('[data-testid="home2-help-trigger"]') as HTMLElement | null)
+            helpTriggerRef.current = (active?.closest('.relative')?.querySelector('[data-testid="home2-help-trigger"]') as HTMLElement | null)
               || (document.querySelector('[data-testid="home2-help-trigger"]') as HTMLElement | null)
               || active;
-            helpTriggerRef.current = triggerEl;
             setHelpOpen(true);
           }
           break;
@@ -113,7 +139,7 @@ export function useHomeNavigation(isBackgroundBackdrop = false) {
           break;
       }
     },
-    [isAuthenticated, navigate]
+    [isAuthenticated, navigate, openOtherTax]
   );
 
   const handleSearch = useCallback(
@@ -124,14 +150,12 @@ export function useHomeNavigation(isBackgroundBackdrop = false) {
         serviceAvailable: verificationStatus.available,
         signedIn: isAuthenticated,
       });
-      if (outcome) {
-        setLookupOutcome(outcome);
-      }
+      if (outcome) setLookupOutcome(outcome);
     },
     [isAuthenticated, transactions]
   );
 
-  const sliderPaused = otherTaxOpen || helpOpen || verifyOpen || lookupOutcome !== null;
+  const sliderPaused = otherTaxStep !== null || helpOpen || verifyOpen || lookupOutcome !== null;
 
   return {
     language,
@@ -141,8 +165,11 @@ export function useHomeNavigation(isBackgroundBackdrop = false) {
     handleSearch,
     navigate,
     sliderPaused,
-    otherTaxOpen,
-    setOtherTaxOpen,
+    otherTaxStep,
+    closeOtherTax,
+    continueOtherTaxWalkIn,
+    continueOtherTaxAuthenticated,
+    backToOtherTaxAccess,
     helpOpen,
     setHelpOpen,
     helpTriggerRef,

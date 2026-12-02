@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
-import { PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
+import { PaymentAccessFooter, PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -40,7 +40,8 @@ const TravelTaxFlowContent: React.FC = () => {
     if (flow.step === 'stages' && flow.stage > 1) { flow.setStage((flow.stage - 1) as 1 | 2); return; }
     flow.goDashboard();
   };
-  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackToAccessFromChooser : (flow.entry.canBackToEntry || flow.step === 'channel' || flow.stage > 1));
+  const accessActive = flow.entry.entryMode === 'access';
+  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackOnAccess : (flow.entry.canBackToOtherTax || flow.entry.canBackToEntry || flow.step === 'channel' || flow.stage > 1));
 
   const completedPassengers = flow.completedTx?.travelDetails?.passengers;
   const summaryLines =
@@ -67,10 +68,10 @@ const TravelTaxFlowContent: React.FC = () => {
         isDirty={!gateActive && flow.step !== 'success' && flow.isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Ship className="text-[#087992]" size={20} />}
+        icon={accessActive ? undefined : <Ship className="text-[#087992]" size={20} />}
         helpGuideId="travel-tax"
-        title={t('travelTax')}
-        subtitle={gateActive ? flow.entry.accessCopy.modalSubtitle : t('travelTaxModalSubtitle')}
+        title={accessActive ? flow.entry.accessCopy.modalTitle : t('travelTax')}
+        subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : t('travelTaxModalSubtitle')}
         stepIndicator={stepLabel}
         summaryTitle={t('travelSummaryTitle')}
         summaryMetaBadges={[`${t('travelTaxYearLabel')}: ${TRAVEL_TAX_YEAR}`, `${t('travelEconomicCodeLabel')}: ${TRAVEL_TAX_ECONOMIC_CODE}`]}
@@ -79,7 +80,9 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalLabel={t('totalPayable')}
         summaryTotalAmount={summaryTotal}
         summaryTotalValidated={flow.hasValidatedTotal}
-        footerActions={gateActive ? undefined : (
+        footerActions={accessActive ? (
+          <PaymentAccessFooter service="travel_tax" formId={flow.entry.accessFormId} step={flow.entry.loginFlow.step} isSubmitting={flow.entry.loginFlow.isSubmitting} isAuthenticated={flow.isAuthenticated} onContinueWalkIn={flow.entry.continueAsWalkIn} />
+        ) : gateActive ? undefined : (
           <TravelTaxModalFooter
             step={flow.step} stage={flow.stage} isAuthenticated={flow.isAuthenticated}
             canProceedStage1={flow.confirmedPassengers.length > 0 && !flow.draft.medicalAssessment && !flow.entryOpen}
@@ -89,7 +92,7 @@ const TravelTaxFlowContent: React.FC = () => {
           />
         )}
       >
-        {gateActive && <PaymentAccessStep service="travel_tax" onLoginToPay={flow.entry.goToLogin} onContinueWalkIn={flow.entry.continueAsWalkIn} />}
+        {accessActive && <PaymentAccessStep service="travel_tax" formId={flow.entry.accessFormId} loginFlow={flow.entry.loginFlow} />}
         {!gateActive && (
           <DraftConflictBanner
             conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict}

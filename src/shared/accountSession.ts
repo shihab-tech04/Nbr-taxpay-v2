@@ -160,6 +160,10 @@ const ALLOWED_RETURN_QUERY_KEYS = new Set([
   'categoryFilter',
   'monthFilter',
   'reviewStatuses',
+  'draftId',
+  'reuseRef',
+  'beneficiaryId',
+  'ticketId',
 ]);
 
 export function sanitizeReturnPath(rawReturnTo: string | null | undefined): string {
