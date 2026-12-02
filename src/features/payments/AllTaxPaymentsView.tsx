@@ -48,7 +48,7 @@ const AllTaxFlowContent: React.FC = () => {
     amountText: `৳ ${item.amount.toLocaleString()}`,
   }));
 
-  const stepLabel = flow.entry.entryMode === 'access' ? flow.entry.accessCopy.stepIndicator : ({
+  const stepLabel = flow.entry.entryMode === 'access' ? flow.entry.accessCopy.stepIndicator : flow.entry.entryMode === 'draft_entry' ? (isBn ? 'শুরু করুন' : 'Start / Resume') : ({
     entry: isBn ? 'শুরু করুন' : 'Start / Resume', taxpayer: isBn ? 'ধাপ ১: করদাতার তথ্য' : 'Stage 1: Taxpayer Information',
     heads: isBn ? 'ধাপ ২: পেমেন্ট খাত' : 'Stage 2: Payment Head', preview: isBn ? 'ধাপ ৩: চূড়ান্ত প্রিভিউ' : 'Stage 3: Final Preview',
     channel: isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel', success: isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result',
@@ -56,7 +56,7 @@ const AllTaxFlowContent: React.FC = () => {
 
   const isDirty = !gateActive && flow.step !== 'success' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
   const accessActive = flow.entry.entryMode === 'access';
-  const canBack = gateActive ? ((flow.entry.entryMode === 'draft_entry' && flow.entry.showDraftList) || flow.entry.canBackOnAccess) : (flow.step !== 'success' && (flow.entry.canBackToEntry || flow.step !== 'taxpayer'));
+  const canBack = gateActive ? ((flow.entry.entryMode === 'draft_entry' && flow.entry.showDraftList) || flow.entry.canBackOnAccess) : (flow.step !== 'success' && (flow.entry.canBackToOtherTax || flow.entry.canBackToEntry || flow.step !== 'taxpayer'));
   const modalVariant = gateActive ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded';
   const stageNumber = !gateActive ? (flow.step === 'taxpayer' ? 1 : flow.step === 'heads' ? 2 : flow.step === 'preview' ? 3 : undefined) : undefined;
   const showSummaryRail = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads');

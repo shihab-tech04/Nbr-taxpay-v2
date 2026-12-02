@@ -119,5 +119,90 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
   );
   assert.match(otpEnHtml, />Verify code</);
   assert.doesNotMatch(otpEnHtml, /Verify &amp; Sign In/);
-  void i18n.changeLanguage('en');
+
+  const { AllTaxPaymentsView } = await import('../../features/payments/AllTaxPaymentsView');
+  const { OtherTaxAccessDialog } = await import('../../features/home/components/dialogs/OtherTaxAccessDialog');
+  const { OtherTaxDialog } = await import('../../features/home/components/dialogs/OtherTaxDialog');
+  const { getHomeCopy } = await import('../../features/home/i18n/home.copy');
+  const { AppDateLocalizationProvider } = await import('../../design-system/dates');
+
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  const localMap = new Map<string, string>();
+  localMap.set('sohojkor_auth', 'true');
+  localMap.set('sohojkor_user', JSON.stringify({ tin: '882349102384', name: 'Md. Rafiqul Islam', circle: 'Circle-014', zone: 'Tax Zone-01, Dhaka', email: 'rafiq@example.com', phone: '+8801712345678', registeredDate: '2023-05-10', taxpayerType: 'Individual' }));
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    void i18n.changeLanguage('en');
+    const signedInEntryEn = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <AppDateLocalizationProvider>
+              <MemoryRouter initialEntries={['/all-taxes']}>
+                <AllTaxPaymentsView />
+              </MemoryRouter>
+            </AppDateLocalizationProvider>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+    assert.match(signedInEntryEn, /Start \/ Resume/);
+    assert.match(signedInEntryEn, /alltax-entry-step/);
+
+    void i18n.changeLanguage('bn');
+    const signedInEntryBn = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <AppDateLocalizationProvider>
+              <MemoryRouter initialEntries={['/all-taxes']}>
+                <AllTaxPaymentsView />
+              </MemoryRouter>
+            </AppDateLocalizationProvider>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+    assert.match(signedInEntryBn, /শুরু করুন/);
+
+    const otherTaxChooserEn = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <MemoryRouter>
+              <OtherTaxDialog open disablePortal onClose={() => {}} onBack={() => {}} c={getHomeCopy('en')} onNavigate={() => {}} />
+            </MemoryRouter>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+    assert.match(otherTaxChooserEn, /Back to payment access/);
+    assert.match(otherTaxChooserEn, /other-tax-chooser/);
+
+    void i18n.changeLanguage('bn');
+    const otherTaxAccessBn = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <MemoryRouter>
+              <OtherTaxAccessDialog open disablePortal onClose={() => {}} onContinueWalkIn={() => {}} onAuthenticated={() => {}} c={getHomeCopy('bn')} />
+            </MemoryRouter>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+    assert.match(otherTaxAccessBn, /অন্যান্য কর পরিশোধ · লগইন বা ওয়াক-ইন পেমেন্ট/);
+    assert.match(otherTaxAccessBn, /ওয়াক-ইন পেমেন্ট/);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+    void i18n.changeLanguage('en');
+  }
 });
