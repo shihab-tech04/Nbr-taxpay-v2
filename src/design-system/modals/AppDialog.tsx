@@ -41,6 +41,7 @@ export interface AppDialogProps {
   headerActions?: React.ReactNode;
   focusStepKey?: string;
   id?: string;
+  previewLockBody?: boolean;
 }
 
 export const AppDialog: React.FC<AppDialogProps> = ({
@@ -49,6 +50,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false, isDirty = false,
   confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back', showClose = true,
   closeLabel = 'Close dialog', dividers = false, responsiveBottomSheet = false, headerActions, focusStepKey, id,
+  previewLockBody = false,
 }) => {
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
@@ -79,6 +81,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
         onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
         headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
+        previewLockBody={previewLockBody}
         onTransitionExited={handleTransitionExited}
         manageFocusRestore={false}
       >
@@ -148,7 +151,11 @@ export const AppDialog: React.FC<AppDialogProps> = ({
             <DirtyCloseBanner message={confirmCloseMessage} onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined} cancelLabel={dirtyCancelLabel} onConfirmDiscard={confirmDiscard} onCancelDiscard={() => cancelDiscard(true)} />
           </div>
         )}
-        {children}
+        {previewLockBody ? (
+          <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
+            {children}
+          </fieldset>
+        ) : children}
       </DialogContent>
       {actions && (
         <DialogActions
@@ -159,7 +166,11 @@ export const AppDialog: React.FC<AppDialogProps> = ({
               : 'px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 shrink-0'
           }
         >
-          {actions}
+          {previewLockBody ? (
+            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0 flex items-center justify-between gap-3 flex-wrap" aria-label="Read-only prototype actions">
+              {actions}
+            </fieldset>
+          ) : actions}
         </DialogActions>
       )}
     </Dialog>

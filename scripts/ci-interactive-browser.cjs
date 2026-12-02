@@ -2422,19 +2422,72 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('dialog').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
-    // Verify real HomePage modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login on desktop and mobile
+    // Verify real HomePage inert modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login across desktop and mobile
     for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(vp);
       for (const modalRoute of ['/all-taxes', '/travel-tax', '/gift-tax', '/login']) {
         await page.goto(`${baseUrl}${modalRoute}`, { waitUntil: 'networkidle' });
         const backdrop = page.getByTestId('home2-modal-backdrop');
         await backdrop.waitFor({ state: 'visible' });
+        assert.equal(await backdrop.getAttribute('aria-hidden'), 'true', `${modalRoute} backdrop must set aria-hidden="true"`);
+        assert.equal(await backdrop.evaluate((el) => el.hasAttribute('inert')), true, `${modalRoute} backdrop must be inert`);
         await backdrop.getByTestId('home2-root').waitFor({ state: 'visible' });
         await backdrop.getByTestId('home2-reference').waitFor({ state: 'visible' });
         const mainCount = await page.locator('main').count();
         assert.equal(mainCount, 1, `${modalRoute} (${vp.width}px) must expose exactly one <main> landmark`);
       }
     }
+
+    // A03.2/A03.4/A03.5/A03.6/A03.7: Sign out, verify embedded OtherTaxAccessDialog OTP invalid/resend/cooldown/cancel stays signed out, embedded login -> OtherTaxDialog -> Gift/Travel, and responsive geometry (320/375/390/430/768/1280px)
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
+    await page.locator('#citizen-login-modal').getByRole('button', { name: /Logout/i }).click();
+    await page.getByRole('button', { name: /Continue with OTP/i }).waitFor({ state: 'visible' });
+
+    await page.goto(`${baseUrl}/?contract=other_tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    // Responsive modal geometry check across 320, 375, 390, 430, 768, 1280px with zero horizontal overflow or dialog clipping
+    for (const width of [320, 375, 390, 430, 768, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const geom = await page.evaluate(() => {
+        const vw = window.innerWidth;
+        const docOverflow = document.documentElement.scrollWidth > vw;
+        const dlg = document.querySelector('[role="dialog"]');
+        const rect = dlg ? dlg.getBoundingClientRect() : null;
+        return { docOverflow, clipped: Boolean(rect && (rect.left < -1 || rect.right > vw + 1)) };
+      });
+      assert.equal(geom.docOverflow, false, `OtherTaxAccessDialog overflow at ${width}px`);
+      assert.equal(geom.clipped, false, `OtherTaxAccessDialog clipped at ${width}px`);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Embedded OTP invalid retry, resend cooldown, and Escape cancel mid-OTP must leave user signed out
+    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID/i).fill('user2');
+    await page.getByTestId('payment-access-step').getByLabel(/^Password/i).fill('user2');
+    await page.getByTestId('payment-access-login-btn').click();
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).fill('000000');
+    await page.getByTestId('payment-access-login-btn').click();
+    await page.getByRole('alert').filter({ hasText: /Invalid OTP/i }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Resend OTP/i }).click();
+    assert.equal(await page.getByRole('button', { name: /Resend in/i }).isDisabled(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_auth')), null, 'Canceling mid-OTP must keep user signed out');
+
+    // Embedded login inside OtherTaxAccessDialog as user2 -> opens OtherTaxDialog -> Gift Tax isolates user2 (not user1)
+    await page.getByTestId('home2-other').click();
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID/i).fill('user2');
+    await page.getByTestId('payment-access-step').getByLabel(/^Password/i).fill('user2');
+    await page.getByTestId('payment-access-login-btn').click();
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByTestId('payment-access-login-btn').click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Gift Tax/i }).click();
+    await page.waitForURL('**/gift-tax');
+    const u2DonorText = await page.getByTestId('gift-donor-confirmed').innerText();
+    assert.match(u2DonorText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
+    assert.doesNotMatch(u2DonorText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
 
     assert.deepEqual(errors, []);
     return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';

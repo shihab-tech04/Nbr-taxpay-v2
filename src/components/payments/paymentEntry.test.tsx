@@ -206,3 +206,46 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     void i18n.changeLanguage('en');
   }
 });
+
+test('A03 previewLockBody disables modal body and footer controls while keeping header Back and Close enabled', async () => {
+  const { SharedPayTaxProgressiveModal } = await import('./SharedPayTaxProgressiveModal');
+  void i18n.changeLanguage('en');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <SharedPayTaxProgressiveModal
+          open
+          disablePortal
+          previewLockBody
+          onClose={() => {}}
+          onBack={() => {}}
+          backLabel="Back to Other Tax"
+          title="Travel Tax"
+          subtitle="Walk-in Payment"
+          stepIndicator="Stage 1 of 3"
+          summaryTitle="Summary"
+          summaryLines={[]}
+          summaryEmptyText="Empty"
+          summaryTotalLabel="Total"
+          summaryTotalAmount={0}
+          footerActions={<button type="button">Continue</button>}
+        >
+          <input aria-label="Passport" />
+        </SharedPayTaxProgressiveModal>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  const firstFieldsetIdx = html.indexOf('<fieldset disabled=""');
+  assert.ok(firstFieldsetIdx > 0, 'Expected disabled fieldset for preview-locked modal body');
+  const beforeFieldset = html.slice(0, firstFieldsetIdx);
+  assert.match(beforeFieldset, /aria-label="Back to Other Tax"/);
+  assert.match(beforeFieldset, /aria-label="Close"/);
+  assert.match(beforeFieldset, /data-testid="progressive-lang-switch"/);
+  const bodyFieldsetMatch = html.match(/<fieldset disabled=""[^>]*aria-label="Read-only prototype screen"[^>]*>[\s\S]*?<\/fieldset>/);
+  assert.ok(bodyFieldsetMatch, 'Expected Read-only prototype screen fieldset');
+  assert.match(bodyFieldsetMatch[0], /aria-label="Passport"/);
+  const actionsFieldsetMatch = html.match(/<fieldset disabled=""[^>]*aria-label="Read-only prototype actions"[^>]*>[\s\S]*?<\/fieldset>/);
+  assert.ok(actionsFieldsetMatch, 'Expected Read-only prototype actions fieldset');
+  assert.match(actionsFieldsetMatch[0], />Continue</);
+});
+

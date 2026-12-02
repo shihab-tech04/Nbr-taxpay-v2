@@ -1,3 +1,25 @@
+## Atomic Closure Master — Batch A03 ONLY: Unified Payment Entry, Preview-Safe Back Fix & Runtime A03.1–A03.8 Verification (2026-12-02, Sandbox Verified)
+
+**Reference Baselines**: Frozen V1 `shihab-tech04/nbr-taxpay` (`bb26faf2d0d321a31cc978212431fb4d1afa093d`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Head `6d4e55bbc32794a8ac58c9e771c85cbb892534a1`; Exact-head CI `46925393754` `3/3` jobs `success`; Live hosted `https://shihab-tech04.github.io/Nbr-taxpay-v2/version.txt` verified `6d4e55bbc32794a8ac58c9e771c85cbb892534a1` prior to this sandbox fix).  
+**Active Scope**: **Batch A03 ONLY** (`A03.1`–`A03.8`). Queued batches (`B2 A10`, `B3 A01`, `B4 A02`, `B5 A06`, `B6 A11`, `B7 A13`, `B8 A12`) were intentionally not started. Preserves strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), `PUBLIC_PREVIEW` read-only protection, and `independent_ui_acceptance: UNVERIFIED` (`813` rows).
+
+### WHAT IS DONE
+- **Caught & Fixed Compiled `PUBLIC_PREVIEW` Preview-Safe Back Defect (A03.6)**:
+  - Root cause: `src/App.tsx` wrapped `/login`, `/all-taxes`, `/travel-tax`, and `/gift-tax` in an outer `<fieldset disabled>`, which disabled the modal header `Back to Other Tax`, `Back to Home`, `Close`, and `EN/বাংলা` buttons rendered inside `disablePortal` modals in compiled `VITE_PUBLIC_PREVIEW=true` builds.
+  - Fix: Added `previewLockBody?: boolean` to `src/design-system/modals/AppDialog.tsx` and `src/design-system/modals/AppBottomSheet.tsx` wrapping `DialogContent` body (`children`) and `DialogActions` (`actions`) in native `<fieldset disabled>` while keeping `ModalHeaderBar` interactive; wired `previewLockBody={PUBLIC_PREVIEW}` in `src/components/payments/SharedPayTaxProgressiveModal.tsx` and `src/features/account/LoginView.tsx`, and removed the redundant outer `previewView(...)` wrapper on ONLY those 4 modal routes in `src/App.tsx` (preserving `previewView(...)` on all non-modal routes).
+- **Atomic A03.1–A03.8 Verification & Permanent Regression Tests**:
+  - Verified all 8 A03 checks (`A03.1`–`A03.8`) at runtime against frozen V1 (`bb26faf2`) in Chromium (`EN`/`BN`, `320`/`375`/`390`/`430`/`768`/`1280`px, all 6 signed-in & walk-in payment journeys, keyboard focus/Escape, and visual screenshot inspection of `a03-alltax-access-en-1280.png`, `a03-alltax-access-bn-390.png`, `a03-other-tax-access-en-1280.png`).
+  - Added permanent `previewLockBody` unit test in `src/components/payments/paymentEntry.test.tsx`, compiled `PUBLIC_PREVIEW` preview-safe `Back to Other Tax` / `Back to Home` checks in `scripts/pages-smoke.cjs`, and `A03.1`–`A03.7` runtime checks (inert backdrop, `OtherTaxAccessDialog` OTP invalid/resend/cooldown/Escape-cancel, `user2` isolation, `320–1280`px responsive geometry) in `scripts/ci-interactive-browser.cjs`.
+- **Mandatory Production Cleanup (`GEMINI.md` Rule 5)**:
+  - Deleted orphaned dead file `src/components/CitizenModalBackdrop.tsx` (`src/App.tsx` renders `<HomePage isBackgroundBackdrop />` directly; zero references across `src/`).
+  - Fixed shared-layer architecture boundary in `src/shared/disconnectedFrequentTaxHeads.ts` (replaced feature import with `TaxHeadItem` from `../types/tax`), aligned `src/shared/disconnectedDemoSync.ts` (`range: null`, optional `isPreview`), wired `syncTransactionToDisconnectedDemoRepo` in `src/shared/domainIdempotency.ts`, and upgraded dialog sub-14px text in `src/features/home/components/dialogs/LookupOutcomeView.tsx`.
+  - Preserved dormant `F-062` import untouched; cleaned all temporary `/tmp/` verification scripts and artifacts.
+
+### RESUME FROM HERE
+- Sync verified Batch A03 workspace changes to an external git checkout of `shihab-tech04/Nbr-taxpay-v2`, execute protected PR CI & GitHub Pages deployment so live `version.txt` updates past `6d4e55bb` with the preview-safe Back fix, complete external backup (`H2-D016`) and hosted verification (`H2-D019`), and then begin queued **Batch B2 (A10)** (`independent_ui_acceptance: UNVERIFIED` until independently verified).
+
+---
+
 ## Engineering Recovery, Parity and Progression Master — CI Lockfile, A03 Completion & V1 `4adc946b` Synchronization (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Latest observed V1 Main `4adc946bf2ad58358b3702b1a3d38b8b43628cc1`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Latest V2 Main `de1c4f4d6e49c12aba5853c7f80e1a9946dff2d8`; Last verified LIVE V2 `1efa188b15eea6690e7b719e1560931c75b928aa`).  

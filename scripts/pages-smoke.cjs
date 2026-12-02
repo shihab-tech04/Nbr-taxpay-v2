@@ -127,6 +127,31 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     await page.goto(base + '#/login', { waitUntil: 'networkidle' });
     assert.equal(await page.locator('main input').first().isDisabled(), true);
+    const loginBackBtn = page.getByRole('button', { name: /Back to Home/i });
+    assert.equal(await loginBackBtn.isDisabled(), false);
+    await loginBackBtn.click();
+    await page.getByTestId('home2-other').waitFor({ state: 'visible' });
+
+    // A03 preview-safe Back: Home2 Other Tax -> Travel Tax -> Back to Other Tax -> Gift Tax -> Back to Other Tax while form body stays locked
+    await page.getByTestId('home2-other').click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Travel Tax/i }).click();
+    await page.waitForURL('**/#/travel-tax');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#shared-pay-tax-modal input').first().isDisabled(), true);
+    const travelBackOther = page.getByRole('button', { name: /Back to Other Tax/i });
+    assert.equal(await travelBackOther.isDisabled(), false);
+    await travelBackOther.click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Gift Tax/i }).click();
+    await page.waitForURL('**/#/gift-tax');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#shared-pay-tax-modal input').first().isDisabled(), true);
+    assert.equal(await page.getByTestId('gift-stage1-next-btn').isDisabled(), true);
+    const giftBackOther = page.getByRole('button', { name: /Back to Other Tax/i });
+    assert.equal(await giftBackOther.isDisabled(), false);
+    await giftBackOther.click();
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
 
     // Public read-only guidance remains interactive in PUBLIC_PREVIEW while ticket writes remain blocked
     await page.goto(base + '#/guides?guide=travel-tax', { waitUntil: 'networkidle' });

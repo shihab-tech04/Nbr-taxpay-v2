@@ -115,12 +115,12 @@ const AppRoutes: React.FC = () => {
   const routesNode = (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/login" element={previewView(<LoginView />)} />
+      <Route path="/login" element={<LoginView />} />
       <Route path="/dashboard" element={previewView(<DashboardView />)} />
       <Route path="/profile" element={previewView(<ProfileView />)} />
-      <Route path="/all-taxes" element={previewView(<AllTaxPaymentsView />)} />
-      <Route path="/travel-tax" element={previewView(<TravelTaxView />)} />
-      <Route path="/gift-tax" element={previewView(<GiftTaxView />)} />
+      <Route path="/all-taxes" element={<AllTaxPaymentsView />} />
+      <Route path="/travel-tax" element={<TravelTaxView />} />
+      <Route path="/gift-tax" element={<GiftTaxView />} />
       <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
       <Route path="/history" element={previewView(<HistoryView />)} />
       <Route path="/drafts" element={previewView(<DraftsView />)} />

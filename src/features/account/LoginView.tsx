@@ -4,6 +4,7 @@ import { LogOut, ShieldAlert } from 'lucide-react';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
+import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { LoginCredentialsPanel } from './LoginCredentialsPanel';
 import { LoginOtpStep } from './LoginOtpStep';
 import { useLoginOtpFlow } from './useLoginOtpFlow';
@@ -25,6 +26,7 @@ export const LoginView: React.FC = () => {
         id="citizen-login-modal"
         headerVariant="v1"
         responsiveBottomSheet
+        previewLockBody={PUBLIC_PREVIEW}
         dividers
         maxWidth="sm"
         title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account'}

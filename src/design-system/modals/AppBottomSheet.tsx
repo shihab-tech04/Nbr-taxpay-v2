@@ -32,6 +32,7 @@ export interface AppBottomSheetProps {
   id?: string;
   manageFocusRestore?: boolean;
   onTransitionExited?: () => void;
+  previewLockBody?: boolean;
 }
 
 export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
@@ -39,7 +40,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
   isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back',
   showClose = true, closeLabel = 'Close sheet', headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
-  manageFocusRestore = true, onTransitionExited: externalOnTransitionExited,
+  manageFocusRestore = true, onTransitionExited: externalOnTransitionExited, previewLockBody = false,
 }) => {
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
@@ -108,11 +109,19 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
             <DirtyCloseBanner message={confirmCloseMessage} onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined} cancelLabel={dirtyCancelLabel} onConfirmDiscard={confirmDiscard} onCancelDiscard={() => cancelDiscard(true)} />
           </div>
         )}
-        {children}
+        {previewLockBody ? (
+          <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
+            {children}
+          </fieldset>
+        ) : children}
       </div>
       {actions && (
         <div className={headerVariant === 'v1' ? 'px-4 py-3 bg-[#f7f9fc] dark:bg-slate-800/60 border-t border-[#e2e7ec] dark:border-slate-800 shrink-0' : 'px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 shrink-0'}>
-          {actions}
+          {previewLockBody ? (
+            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype actions">
+              {actions}
+            </fieldset>
+          ) : actions}
         </div>
       )}
     </Drawer>

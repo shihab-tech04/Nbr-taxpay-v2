@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
+import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { useOptionalPreferences } from '../../shared/PreferencesContext';
 import type { UserGuideId } from '../../shared/publicContent';
 import { ContextualGuideLink } from '../ContextualGuideLink';
@@ -51,6 +52,7 @@ export interface SharedPayTaxProgressiveModalProps {
   showSummaryRail?: boolean;
   hideLineItemsWhenCustom?: boolean;
   footerActions?: React.ReactNode;
+  previewLockBody?: boolean;
   children: React.ReactNode;
 }
 
@@ -60,7 +62,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
   summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId,
   modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
-  showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, children,
+  showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, previewLockBody = PUBLIC_PREVIEW, children,
 }) => {
   const { t, i18n } = useTranslation();
   const prefs = useOptionalPreferences();
@@ -130,7 +132,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
     <AppDialog
       open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
       fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={showRail}
-      headerVariant="v1" progressBar={progressBar}
+      headerVariant="v1" progressBar={progressBar} previewLockBody={previewLockBody}
       contentClassName={showRail || isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
       actions={footerActions}
       backLabel={backLabel ?? (isBn ? 'পেছনে যান' : 'Back')} closeLabel={closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close')}
