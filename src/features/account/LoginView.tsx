@@ -142,7 +142,7 @@ export const LoginView: React.FC = () => {
               <ShieldAlert size={14} className="text-amber-600 shrink-0" />
               <span>{isBn ? 'ফ্রন্টএন্ড প্রিভিউ সিমুলেশন।' : 'Frontend preview simulation.'}</span>
             </div>
-            <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>
+            <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget, { state: { walkInConfirmed: true } })}>
               {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
             </AppButton>
             <div className="flex justify-center pt-1">
