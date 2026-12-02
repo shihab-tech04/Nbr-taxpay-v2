@@ -5,6 +5,7 @@ import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import {
   lookupTinIdentity,
+  resolveWalkInPaymentTarget,
   sanitizeReturnPath,
   verifyDemoCredentials,
   verifySimulationOtp,
@@ -180,6 +181,6 @@ export function useLoginOtpFlow() {
     tinError, otpError, verifiedStatus, resendCount, cooldownSec, isSubmitting,
     setShowRecovery, handleIdentifierChange, handlePasswordChange, handleChannelSelect, handleFillDemo,
     handleCredentialsSubmit, handleOtpChange, handleOtpSubmit, handleResendOtp, handleBackToCredentials,
-    handleSignOut, navigate,
+    handleSignOut, navigate, walkInTarget: resolveWalkInPaymentTarget(returnTarget),
   };
 }

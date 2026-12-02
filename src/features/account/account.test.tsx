@@ -13,6 +13,7 @@ import {
   ISOLATED_SECONDARY_USER,
   lookupTinIdentity,
   resolveAccountStorageScope,
+  resolveWalkInPaymentTarget,
   sanitizeReturnPath,
   verifyDemoCredentials,
   verifySimulationOtp,
@@ -71,6 +72,16 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
   assert.equal(sanitizeReturnPath('//evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('/login'), '/dashboard');
   assert.equal(sanitizeReturnPath(null), '/dashboard');
+});
+
+test('walk-in continuation preserves the requested service without opening account-only routes', () => {
+  for (const path of ['/all-taxes', '/travel-tax', '/gift-tax']) {
+    assert.equal(resolveWalkInPaymentTarget(path), path);
+    assert.equal(resolveWalkInPaymentTarget(`${path}?ref=sample`), path);
+  }
+  for (const path of [null, '/profile', '/certificates', '/history', '/travel-tax/invalid', '/login', '//example.com/gift-tax']) {
+    assert.equal(resolveWalkInPaymentTarget(path), '/all-taxes');
+  }
 });
 
 test('LoginView starts unprefilled with password/recovery/walk-in inside V1 modal and FirstLoginNoticeDialog queues notices', async () => {
