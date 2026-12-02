@@ -116,7 +116,10 @@ test('Gift Tax progressive brackets, decimal paisa precision, distinct TINs, gro
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '20000', description: '', giftDate: '2026-11-28' }, 'en', '2026-11-28'), {});
   assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: 'x'.repeat(501), giftDate: '2026-11-28' }, 'en', '2026-11-28').description);
   assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2099-01-01' }, 'en', '2026-11-28').giftDate);
-  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(4001) }, 'en', '2026-11-28').remarks);
+  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(449) }, 'en', '2026-11-28'), {});
+  assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: '🙂'.repeat(450) }, 'en', '2026-11-28'), {});
+  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: 'r'.repeat(451) }, 'en', '2026-11-28').remarks);
+  assert.ok(validateGiftValuationStep({ giftAmountInput: '50000', description: '', giftDate: '2026-11-20', remarks: '🙂'.repeat(451) }, 'en', '2026-11-28').remarks);
   assert.deepEqual(validateGiftValuationStep({ giftAmountInput: '520000', description: 'Residential plot gift', giftDate: '2026-11-20', remarks: '  Deed #441\nবাংলা  ' }, 'en', '2026-11-28'), {});
 });
 
@@ -300,6 +303,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     'en'
   );
   assert.match(stage2Html, /25,000\.10/);
+  assert.match(stage2Html, /Challan Remarks \(optional\)/);
   assert.doesNotMatch(stage2Html, /Save as Draft|Save Draft/);
 
   const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
@@ -308,6 +312,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     'en'
   );
   assert.match(stage3PaidHtml, /gift-actual-payer-section/);
+  assert.match(stage3PaidHtml, /Challan Remarks/);
   assert.match(stage3PaidHtml, /gift-payer-name-input/);
   assert.match(stage3PaidHtml, /gift-payer-mobile-input/);
   assert.match(stage3PaidHtml, /gift-payer-email-input/);
@@ -348,7 +353,7 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
     channelMode: 'NOW', channel: 'bKash', isAuthenticated: true, activeScope: 'acct_882349102384',
   }));
   const resultHtml = await renderGift(
-    <SharedPaymentResultStep uiVariant="v1" transaction={tx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />,
+    <SharedPaymentResultStep transaction={tx} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />,
     'en'
   );
   assert.match(resultHtml, /Md\. Karim Uddin/);
@@ -1212,3 +1217,346 @@ test('Gift Tax Hardening (GT-14..GT-22): storage failure isolation, v1/v2 tamper
   );
   assert.match(roleHtml, /data-testid="gift-exemption-info-btn"/);
 });
+
+test('Cycle 03 (#1129 & #1137): Gift Tax role-first Donor lock, collapsible Schedule 3 slab breakdown, conditional journey, and EN/BN Sample Gift Tax certificate', async () => {
+  const { buildOwnGiftDonor, isOwnGiftDonorLocked } = await import('./giftTaxFlowStateHelpers');
+  const { deriveGiftTaxJourney } = await import('./giftTaxJourney');
+  const { GiftTaxSlabBreakdown } = await import('./components/GiftTaxSlabBreakdown');
+  const { GiftTaxSampleDocument } = await import('./components/GiftTaxSampleDocument');
+  const { GiftTaxPartiesStep } = await import('./components/GiftTaxPartiesStep');
+
+  const ownDonor = buildOwnGiftDonor({ tin: '882349102384', name: 'Md. Rafiqul Islam', taxpayerType: 'Individual', zone: 'Tax Zone 04, Dhaka', circle: 'Circle-080' });
+  assert.ok(ownDonor);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: true, declaredRole: 'donor', userTin: '882349102384', donor: ownDonor }), true);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: true, declaredRole: 'facilitator', userTin: '882349102384', donor: ownDonor }), false);
+  assert.equal(isOwnGiftDonorLocked({ isAuthenticated: false, declaredRole: 'donor', userTin: '', donor: ownDonor }), false);
+
+  const lockedStage1Html = await renderGift(
+    <GiftTaxPartiesStep
+      donor={ownDonor} donee={null} ownDonorLocked declaredRole="donor"
+      donorTinInput="" doneeTinInput="" donorLookupResult={null} doneeLookupResult={null}
+      donorLookupError="" doneeLookupError="" relationship="" relationshipTag="" undoParty={null} errors={{}}
+      onChangeDeclaredRole={() => {}} onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}}
+      onSearchDonor={() => {}} onSearchDonee={() => {}} onAddDonor={() => {}} onAddDonee={() => {}}
+      onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+      onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onNext={() => {}}
+    />,
+    'en'
+  );
+  assert.match(lockedStage1Html, /data-testid="gift-declared-role"|Declared Role/);
+  assert.match(lockedStage1Html, /gift-change-role-donor-btn/);
+  assert.doesNotMatch(lockedStage1Html, /gift-edit-donor-btn/);
+
+  // Journey helper omits payer step when zero-tax or authorized payer is prefilled
+  assert.deepEqual(deriveGiftTaxJourney(0, false)?.stages, ['parties', 'gift', 'preview']);
+  assert.equal(deriveGiftTaxJourney(0, false)?.previewAction, 'generate-certificate');
+  assert.deepEqual(deriveGiftTaxJourney(2500010, false)?.stages, ['parties', 'gift', 'payer', 'preview']);
+  assert.deepEqual(deriveGiftTaxJourney(2500010, true)?.stages, ['parties', 'gift', 'preview']);
+  assert.equal(deriveGiftTaxJourney(-1, true), null);
+
+  // Schedule (section 3) 4-tier breakdown renders collapsible details cleanly in EN and BN
+  const calc = calculateGiftTaxAmount('520001', { exemptionApplied: false });
+  const slabEnHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calc} language="en" />, 'en');
+  assert.match(slabEnHtml, /data-testid="gift-tax-slab-breakdown"/);
+  assert.match(slabEnHtml, /data-testid="gift-tax-annual-assumption"/);
+  assert.match(slabEnHtml, /data-testid="gift-tax-breakdown-totals"/);
+  assert.match(slabEnHtml, /5%.*10%.*15%.*20%/);
+
+  const calcExempt = calculateGiftTaxAmount('520001', { exemptionApplied: true });
+  const slabExemptHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calcExempt} language="en" />, 'en');
+  assert.match(slabExemptHtml, /data-testid="gift-tax-slab-exempt-rate"/);
+
+  const slabBnHtml = await renderGift(<GiftTaxSlabBreakdown calculation={calc} language="bn" />, 'bn');
+  assert.match(slabBnHtml, /দানকর আইন, ১৯৯০/);
+
+  // Sample Gift Tax certificate renders distinctly (zero official QR, nonfinancial disclosure, Page 1 / 1) in EN and BN
+  const donee = lookupGiftTaxpayer('992384102938')!;
+  const sampleEnHtml = await renderGift(
+    <GiftTaxSampleDocument
+      language="en" kind="zero-review" donor={ownDonor!} donee={donee}
+      relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10"
+      assessmentYear="2026-27" declaredRole="donor" claimExemption={false}
+      remarks="Zero-tax sample note" calculation={calculateGiftTaxAmount('18000', { exemptionApplied: false })}
+      onBack={() => {}}
+    />,
+    'en'
+  );
+  assert.match(sampleEnHtml, /data-testid="gift-tax-sample-certificate"/);
+  assert.match(sampleEnHtml, /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
+  assert.match(sampleEnHtml, /No official verification QR is issued for this sample\./);
+  assert.match(sampleEnHtml, /Download sample/);
+  assert.match(sampleEnHtml, /Print sample/);
+  assert.match(sampleEnHtml, /Page 1 \/ 1/);
+  assert.doesNotMatch(sampleEnHtml, /text-\[11px\]|text-xs/);
+
+  const sampleBnHtml = await renderGift(
+    <GiftTaxSampleDocument
+      language="bn" kind="payment-review" donor={ownDonor!} donee={donee}
+      relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10"
+      assessmentYear="2026-27" declaredRole="donor" claimExemption={false}
+      remarks="নমুনা মন্তব্য" calculation={calc} sampleReference="SOHO-2026-991001"
+      onBack={() => {}}
+    />,
+    'bn'
+  );
+  assert.match(sampleBnHtml, /নমুনা দানকর সনদ/);
+  assert.match(sampleBnHtml, /SOHO-2026-991001/);
+  assert.match(sampleBnHtml, /পৃষ্ঠা ১ \/ ১/);
+});
+
+test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and signed-in read-only facilitator/payer details parity', async () => {
+  const { linkedDonorRelationshipReset } = await import('./giftTaxJourney');
+  const ownDonor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
+  const otherDonor = { tin: '554487213600', name: 'Karim Uddin' };
+  const distinctDonee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+
+  // Switching back to Donor role with a different previous donor resets relationship and requires donee reconfirmation
+  assert.deepEqual(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, distinctDonee), { candidate: distinctDonee });
+  // If donee matched linked own TIN, candidate is cleared to null
+  assert.deepEqual(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, ownDonor), { candidate: null });
+  // Switching to facilitator or keeping same donor does not trigger reset
+  assert.equal(linkedDonorRelationshipReset('facilitator', ownDonor.tin, otherDonor.tin, distinctDonee), null);
+  assert.equal(linkedDonorRelationshipReset('donor', ownDonor.tin, ownDonor.tin, distinctDonee), null);
+  assert.equal(linkedDonorRelationshipReset('donor', ownDonor.tin, otherDonor.tin, null), null);
+
+  const calc = calculateGiftTaxAmount('520001');
+  const zeroCalc = calculateGiftTaxAmount('18000');
+  const payer = { payerName: 'Md. Rafiqul Islam', payerMobile: '01712345678', payerEmail: 'rafiq@example.com', payerReference: '', payerTin: '882349102384' };
+
+  // Signed-in facilitator positive-payable preview uses Shared SignedInFacilitatorDetailsCard ("Facilitator Details")
+  const signedInFacHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="facilitator"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: 'rafiq@example.com' }}
+      donor={otherDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={calc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(signedInFacHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(signedInFacHtml, /Facilitator Details/);
+  assert.match(signedInFacHtml, /882\*{9}/);
+  assert.match(signedInFacHtml, /01712345678/);
+  assert.doesNotMatch(signedInFacHtml, /gift-payer-tin-input|gift-actual-payer-section/);
+  assert.doesNotMatch(signedInFacHtml, /Confirmed from your account profile/);
+
+  // Signed-in donor positive-payable preview uses "Payer Details"
+  const signedInDonorHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="donor"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: '' }}
+      donor={ownDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={calc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(signedInDonorHtml, /Payer Details/);
+  assert.match(signedInDonorHtml, /Not provided/);
+
+  // Signed-in zero-payable bypasses payer card cleanly
+  const signedInZeroHtml = await renderGift(
+    <GiftTaxPreviewStep
+      isAuthenticated
+      declaredRole="donor"
+      accountUser={{ name: 'Md. Rafiqul Islam', tin: '882349102384', phone: '01712345678', email: 'rafiq@example.com' }}
+      donor={ownDonor}
+      donee={distinctDonee}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks=""
+      payer={payer}
+      errors={{}}
+      calculation={zeroCalc}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.doesNotMatch(signedInZeroHtml, /signed-in-facilitator-details/);
+  assert.match(signedInZeroHtml, /gift-zero-tax-notice/);
+});
+
+test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), refresh recovery, retry, cancel/edit recalculate & duplicate prevention', async () => {
+  const { GiftTaxSampleDocument } = await import('./components/GiftTaxSampleDocument');
+  const { readGiftSubmissionRecord, writeGiftSubmissionRecord, confirmNonRecordedAndClearRetryable, hasUnresolvedGiftSubmission, clearGiftSubmissionRecord } = await import('./giftTaxSubmissionStorage');
+  const ownDonor = { tin: '882349102384', name: 'Md. Rafiqul Islam', taxpayerType: 'Individual', zone: 'Tax Zone 04, Dhaka', circle: 'Circle-080' };
+  const otherDonor = { tin: '554487213600', name: 'Karim Uddin', taxpayerType: 'Individual', zone: 'Tax Zone 02, Dhaka', circle: 'Circle-018' };
+  const donee = lookupGiftTaxpayer('992384102938')!;
+  const zeroCalc = calculateGiftTaxAmount('18000', { exemptionApplied: false });
+  const posCalc = calculateGiftTaxAmount('2500000', { exemptionApplied: false });
+  const basePayer = { payerName: 'Md. Rafiqul Islam', payerMobile: '01712345678', payerEmail: 'rafiq@example.com', payerReference: '', payerTin: '882349102384' };
+
+  // 8 scenarios: 2 roles ('donor'|'facilitator') x 2 auth ('signed_in'|'walk_in') x 2 outcomes ('zero'|'positive')
+  const scenarios = [
+    { role: 'donor' as const, signedIn: true, positive: false },
+    { role: 'donor' as const, signedIn: true, positive: true },
+    { role: 'donor' as const, signedIn: false, positive: false },
+    { role: 'donor' as const, signedIn: false, positive: true },
+    { role: 'facilitator' as const, signedIn: true, positive: false },
+    { role: 'facilitator' as const, signedIn: true, positive: true },
+    { role: 'facilitator' as const, signedIn: false, positive: false },
+    { role: 'facilitator' as const, signedIn: false, positive: true },
+  ];
+  for (const s of scenarios) {
+    const activeDonor = s.signedIn && s.role === 'donor' ? ownDonor : otherDonor;
+    const html = await renderGift(
+      <GiftTaxPreviewStep
+        isAuthenticated={s.signedIn}
+        declaredRole={s.role}
+        accountUser={s.signedIn ? { name: ownDonor.name, tin: ownDonor.tin, phone: '01712345678', email: 'rafiq@example.com' } : undefined}
+        donor={activeDonor}
+        donee={donee}
+        relationship="Mother"
+        relationshipTag="Mother"
+        giftDate="2025-07-01"
+        remarks="Gift declaration"
+        payer={basePayer}
+        errors={{}}
+        calculation={s.positive ? posCalc : zeroCalc}
+        onChangePayerField={() => {}}
+        onEditParties={() => {}}
+        onEditValuation={() => {}}
+        onBack={() => {}}
+        onProceed={() => {}}
+      />,
+      'en'
+    );
+    if (!s.positive) {
+      assert.match(html, /gift-zero-tax-notice/);
+      assert.doesNotMatch(html, /signed-in-facilitator-details|gift-actual-payer-section/);
+    } else if (s.signedIn) {
+      assert.match(html, /signed-in-facilitator-details/);
+      assert.match(html, s.role === 'facilitator' ? /Facilitator Details/ : /Payer Details/);
+    } else {
+      assert.match(html, /gift-actual-payer-section/);
+    }
+    const certHtml = await renderGift(
+      <GiftTaxSampleDocument
+        language="bn"
+        kind={s.positive ? 'payment-review' : 'zero-review'}
+        donor={activeDonor}
+        donee={donee}
+        relationship="Mother"
+        relationshipTag="Mother"
+        giftDate="2025-07-01"
+        assessmentYear="2026-27"
+        declaredRole={s.role}
+        claimExemption={false}
+        remarks="নমুনা মন্তব্য"
+        calculation={s.positive ? posCalc : zeroCalc}
+        sampleReference={s.positive ? `SIM-GIFT-${s.role}` : undefined}
+        onBack={() => {}}
+      />,
+      'bn'
+    );
+    assert.match(certHtml, /gift-tax-sample-certificate/);
+    assert.match(certHtml, s.positive ? /Print sample|নমুনা প্রিন্ট/ : /SIMULATION ONLY|নমুনা/);
+  }
+
+  // Cancel / Edit & Recalculate across date boundary (2025-07-01 AY 2026-27 vs 2025-01-15 AY 2025-26)
+  assert.equal(giftTaxAssessmentYear('2025-07-01'), '2026-27');
+  assert.equal(giftTaxAssessmentYear('2025-01-15'), '2025-26');
+  const calcLow = calculateGiftTaxAmount('1800000', { exemptionApplied: false });
+  const calcHigh = calculateGiftTaxAmount('3500000', { exemptionApplied: false });
+  assert.ok(calcHigh.calculatedTax > calcLow.calculatedTax);
+
+  // Refresh recovery + retry + duplicate prevention via sessionStorage
+  const sessionMap = new Map<string, string>();
+  const localMap = new Map<string, string>();
+  const prevWin = (globalThis as unknown as { window?: unknown }).window;
+  (globalThis as unknown as { window: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => { sessionMap.delete(k); },
+    },
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => { localMap.delete(k); },
+    },
+  };
+  try {
+    const scope = 'acct_882349102384';
+    const key = 'gift-sub-idem-801';
+    const baseSnap = {
+      schemaVersion: 2 as const,
+      idempotencyKey: key,
+      stage: 3 as const,
+      step: 'channel' as const,
+      status: 'retryable' as const,
+      donor: ownDonor,
+      donee,
+      relationship: 'Mother' as const,
+      relationshipTag: 'Mother',
+      declaredRole: 'donor' as const,
+      claimExemption: false,
+      fullSiblingConfirmed: false,
+      exemptionConfirmationKey: '',
+      giftAmountInput: '2500000',
+      giftDate: '2025-07-01',
+      description: '',
+      remarks: 'Sample',
+      payer: basePayer,
+      assessmentYear: '2026-27',
+      channelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+    };
+    writeGiftSubmissionRecord(scope, baseSnap);
+    assert.equal(hasUnresolvedGiftSubmission(scope), true);
+    const restored = readGiftSubmissionRecord(scope);
+    assert.equal(restored?.idempotencyKey, key);
+
+    // Retry with identical payload reuses original idempotency key without creating a new one
+    const sameRetry = resolveTargetGiftSnapshot({
+      existing: restored,
+      activeScope: scope,
+      submissionKey: 'gift-sub-new-ignored',
+      isBn: false,
+      formState: { ...baseSnap, donor: ownDonor, donee },
+    });
+    assert.equal(sameRetry.kind, 'ready');
+    if (sameRetry.kind === 'ready') assert.equal(sameRetry.snapshot.idempotencyKey, key);
+
+    // In-flight submission blocks conflicting second attempt (duplicate prevention)
+    clearGiftSubmissionRecord(scope);
+    writeGiftSubmissionRecord(scope, { ...baseSnap, status: 'in_flight' });
+    const blockedRetry = confirmNonRecordedAndClearRetryable(scope, key);
+    assert.deepEqual(blockedRetry, { status: 'blocked', reason: 'unresolved_in_flight' });
+    clearGiftSubmissionRecord(scope);
+  } finally {
+    if (prevWin === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWin;
+  }
+});
+

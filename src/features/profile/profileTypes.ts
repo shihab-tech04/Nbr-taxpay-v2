@@ -88,3 +88,18 @@ export const PROFILE_24_FIELD_MANIFEST: readonly ProfileFieldMeta[] = [
   { key: 'taxOfficeAddress', labelEn: 'Tax office address', labelBn: 'কর অফিসের ঠিকানা', group: 'certificate', source: 'certificate' },
   { key: 'taxOfficePhone', labelEn: 'Tax office phone', labelBn: 'কর অফিসের ফোন', group: 'certificate', source: 'certificate', maskable: true },
 ];
+
+export const PROFILE_DISPLAY_SUMMARY_KEYS: readonly (keyof TaxpayerProfile24)[] = [
+  'tinType',
+  'taxesCircle',
+  'taxesZone',
+  'registeredOn',
+  'lastLoginAt',
+];
+
+export const PROFILE_DISPLAY_SUMMARY_FIELDS: readonly ProfileFieldMeta[] =
+  PROFILE_DISPLAY_SUMMARY_KEYS.map((key) => {
+    const found = PROFILE_24_FIELD_MANIFEST.find((field) => field.key === key);
+    if (!found) throw new Error(`Missing profile field metadata for ${key}`);
+    return key === 'taxesZone' ? { ...found, labelEn: 'Tax Zone' } : found;
+  });

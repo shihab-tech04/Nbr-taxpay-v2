@@ -15,7 +15,7 @@ import { formatTakaAmount } from './transactionDisplayUtils';
 
 export type { ProgressiveSummaryLine };
 
-export type ProgressiveModalVariant = 'legacy' | 'chooser' | 'embedded' | 'result';
+export type ProgressiveModalVariant = 'chooser' | 'embedded' | 'result';
 
 export interface SharedPayTaxProgressiveModalProps {
   open: boolean;
@@ -59,7 +59,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   onSaveDraft, dirtyCancelLabel, icon, title, subtitle, stepIndicator, summaryTitle, summaryMetaBadges = [],
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
   summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId,
-  modalVariant = 'legacy', accentTone = 'teal', progressCurrent, progressTotal,
+  modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
   showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, children,
 }) => {
   const { t, i18n } = useTranslation();
@@ -72,7 +72,6 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
     else void i18n.changeLanguage(next);
   };
 
-  const isLegacy = modalVariant === 'legacy';
   const isEmbedded = modalVariant === 'embedded';
   const totalDisplay = summaryTotalValidated
     ? `৳ ${formatTakaAmount(summaryTotalAmount)}`
@@ -83,9 +82,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       ? '!max-w-[720px] w-full max-h-[min(90dvh,780px)]'
       : modalVariant === 'result'
         ? '!max-w-[760px] w-full max-h-[calc(100dvh-32px)]'
-        : isEmbedded
-          ? '!max-w-[1160px] w-full max-h-[min(92dvh,950px)]'
-          : '!max-w-[1000px] w-full max-sm:!m-2 max-sm:!w-[calc(100%-16px)]';
+        : '!max-w-[1160px] w-full max-h-[min(92dvh,950px)]';
 
   const progressBar =
     isEmbedded && progressCurrent && progressTotal && progressTotal > 0
@@ -99,7 +96,6 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   const summaryBody = (
     <SharedPayTaxSummaryBody
       accentTone={accentTone}
-      v1Layout={!isLegacy}
       summaryMetaBadges={summaryMetaBadges}
       summaryLines={summaryLines}
       summaryEmptyText={summaryEmptyText}
@@ -114,12 +110,27 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
     />
   );
 
+  const mobileSummaryFooter = (
+    <div data-testid="progressive-modal-mobile-footer" className="lg:hidden sticky bottom-0 px-4 py-3 bg-[#f7f9fc] dark:bg-slate-900 border-t border-[#e2e7ec] dark:border-slate-800 z-10 space-y-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]">
+      {mobileExpanded && <div data-testid="progressive-mobile-summary-expanded" className="pb-2 border-b border-[#e2e7ec] dark:border-slate-800">{summaryBody}</div>}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{summaryTotalLabel}</div>
+          <div data-testid="progressive-mobile-summary-total" className={`font-bold font-mono ${summaryTotalValidated ? 'text-base text-[#2358a5] dark:text-blue-300' : 'text-sm text-slate-500 dark:text-slate-400'}`}>{totalDisplay}</div>
+        </div>
+        <AppButton type="button" actionType="secondary" surface="soft" size="medium" data-testid="mobile-summary-toggle" endIcon={mobileExpanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />} onClick={() => setMobileExpanded((prev) => !prev)} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
+          {isBn ? (mobileExpanded ? 'সারাংশ লুকান' : 'সারাংশ') : (mobileExpanded ? 'Hide Summary' : 'Summary')}
+        </AppButton>
+      </div>
+    </div>
+  );
+
   return (
     <AppDialog
       open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
-      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet={!isLegacy} fullHeightMobile={isEmbedded && showSummaryRail}
-      headerVariant={isLegacy ? 'default' : 'v1'} progressBar={progressBar}
-      contentClassName={isEmbedded ? 'p-0' : isLegacy ? 'p-6' : 'p-5 sm:p-6'}
+      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={isEmbedded && showSummaryRail}
+      headerVariant="v1" progressBar={progressBar}
+      contentClassName={isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
       actions={footerActions}
       backLabel={backLabel ?? (isBn ? 'পেছনে যান' : 'Back')} closeLabel={closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close')}
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
@@ -140,38 +151,19 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#17243c] dark:text-white m-0">{icon}<span>{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
-      {isLegacy ? (
+      {isEmbedded && showSummaryRail ? (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
-            <div className="min-w-0">{children}</div>
-            <aside data-testid="progressive-modal-summary-rail" className="hidden lg:block sticky top-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-3">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2">{summaryTitle}</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)] items-stretch min-h-full">
+            <div className="min-w-0 p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>
+            <aside data-testid="progressive-modal-summary-rail" className="min-w-0 bg-[#f7faff] dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-[#e2e6eb] dark:border-slate-800 flex flex-col">
+              <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-bold text-[#22354d] dark:text-slate-100 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#dfe7f1] dark:border-slate-800">
+                {summaryTitle}
+              </h2>
               {summaryBody}
             </aside>
           </div>
-          <div data-testid="progressive-modal-mobile-footer" className="lg:hidden sticky -bottom-6 -mx-6 mt-6 px-4 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 z-10 space-y-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]">
-            {mobileExpanded && <div data-testid="progressive-mobile-summary-expanded" className="pb-2 border-b border-slate-200 dark:border-slate-800">{summaryBody}</div>}
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{summaryTotalLabel}</div>
-                <div data-testid="progressive-mobile-summary-total" className={`font-bold font-mono ${summaryTotalValidated ? 'text-base text-teal-700 dark:text-teal-300' : 'text-sm text-slate-500 dark:text-slate-400'}`}>{totalDisplay}</div>
-              </div>
-              <AppButton type="button" actionType="secondary" surface="soft" size="medium" data-testid="mobile-summary-toggle" endIcon={mobileExpanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />} onClick={() => setMobileExpanded((prev) => !prev)} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
-                {isBn ? (mobileExpanded ? 'সারাংশ লুকান' : 'সারাংশ') : (mobileExpanded ? 'Hide Summary' : 'Summary')}
-              </AppButton>
-            </div>
-          </div>
+          {mobileSummaryFooter}
         </>
-      ) : isEmbedded && showSummaryRail ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)] items-stretch min-h-full">
-          <div className="min-w-0 p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>
-          <aside data-testid="progressive-modal-summary-rail" className="min-w-0 bg-[#f7faff] dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-[#e2e6eb] dark:border-slate-800 flex flex-col">
-            <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-bold text-[#22354d] dark:text-slate-100 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#dfe7f1] dark:border-slate-800">
-              {summaryTitle}
-            </h2>
-            {summaryBody}
-          </aside>
-        </div>
       ) : isEmbedded ? (
         <div className="p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>
       ) : (

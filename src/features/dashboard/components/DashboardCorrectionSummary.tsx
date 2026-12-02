@@ -95,7 +95,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <FileEdit className="text-teal-700" size={18} />
+            <FileEdit className="text-[#2c5ead] dark:text-blue-400" size={18} />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('followUpsTitle')}</h3>
           </div>
           <p className="text-sm text-slate-500">
@@ -115,7 +115,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
           {followUps.map((row) => (
             <div key={row.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-sm">
               <div className="space-y-0.5 min-w-0">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 text-sm font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eaf2ff] dark:bg-blue-950/50 text-[#1c3d70] dark:text-blue-200 border border-[#cfe0f8] dark:border-blue-800 text-sm font-semibold">
                   {row.id.startsWith('guest-') ? <Link2 size={12} /> : row.id.startsWith('rep-') ? <ShieldAlert size={12} /> : row.id.startsWith('evt-') ? <Bell size={12} /> : <FileText size={12} />}
                   {isBn ? row.badgeBn : row.badgeEn}
                 </span>

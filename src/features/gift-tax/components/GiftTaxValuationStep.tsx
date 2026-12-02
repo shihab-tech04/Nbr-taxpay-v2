@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
 import { getGiftSampleAyLabel } from '../giftTaxDate';
-import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
+import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 import { GiftTaxRoleExemptionControls } from './GiftTaxRoleExemptionControls';
@@ -26,6 +26,7 @@ interface GiftTaxValuationStepProps {
   calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
   hideInlineFooter?: boolean;
+  roleControlMode?: 'both' | 'exemption';
   onChangeAmount: (val: string) => void;
   onChangeGiftDate: (val: string) => void;
   onChangeRemarks: (val: string) => void;
@@ -43,7 +44,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   donor = null, donee = null, relationship = '', relationshipTag = '',
   declaredRole = 'donor', claimExemption = false, fullSiblingConfirmed = false, exemptionConfirmChecked = false, exemptionState,
   giftAmountInput, giftDate, remarks, calculation, errors,
-  hideInlineFooter = false, onChangeAmount, onChangeGiftDate, onChangeRemarks,
+  hideInlineFooter = false, roleControlMode = 'both', onChangeAmount, onChangeGiftDate, onChangeRemarks,
   onChangeDeclaredRole = () => {}, onToggleClaimExemption = () => {}, onToggleFullSibling = () => {},
   onToggleConfirmChecked = () => {}, onConfirmExemption = () => {}, onCancelExemption = () => {},
   onBack, onNext,
@@ -70,7 +71,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
             {isBn ? 'দানের বিবরণ লিখুন ও যাচাই করুন।' : 'Enter and review the details of the gift.'}
           </p>
         </div>
-        <span className="px-2.5 py-1 rounded-lg bg-[#eef4fc] dark:bg-blue-950/50 border border-[#cedded] dark:border-blue-800 text-xs font-mono font-semibold text-[#2358a5] dark:text-blue-200" data-testid="gift-stage2-ay-badge">
+        <span className="px-2.5 py-1 rounded-lg bg-[#eef4fc] dark:bg-blue-950/50 border border-[#cedded] dark:border-blue-800 text-sm font-mono font-semibold text-[#2358a5] dark:text-blue-200" data-testid="gift-stage2-ay-badge">
           {isBn ? 'নমুনা করবর্ষ:' : 'Sample AY:'} {sampleAyLabel}
         </span>
       </div>
@@ -94,10 +95,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         />
         <div className="sm:col-span-2">
           <AppTextArea
-            id="gift-tax-remarks" label={isBn ? 'মন্তব্য (ঐচ্ছিক)' : 'Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
+            id="gift-tax-remarks" label={isBn ? 'চালানের মন্তব্য (ঐচ্ছিক)' : 'Challan Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
             onChange={(e) => onChangeRemarks(e.target.value)} placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
-            error={Boolean(errors.remarks)} helperText={errors.remarks || `${remarks.length}/${GIFT_MAX_REMARKS_UNITS}`}
-            slotProps={{ htmlInput: { maxLength: GIFT_MAX_REMARKS_UNITS, 'data-testid': 'gift-remarks-input' } }}
+            error={Boolean(errors.remarks)} helperText={errors.remarks || `${getUnicodeCharCount(remarks)}/${GIFT_MAX_REMARKS_UNITS}`}
+            slotProps={{ htmlInput: { 'data-testid': 'gift-remarks-input' } }}
           />
         </div>
       </div>
@@ -106,6 +107,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         donor={donor} donee={donee} relationship={relationship} relationshipTag={relationshipTag}
         declaredRole={declaredRole} claimExemption={claimExemption} fullSiblingConfirmed={fullSiblingConfirmed}
         exemptionConfirmChecked={exemptionConfirmChecked} exemptionState={resolvedExState} exemptionError={errors.exemption}
+        mode={roleControlMode}
         onChangeDeclaredRole={onChangeDeclaredRole} onToggleClaimExemption={onToggleClaimExemption}
         onToggleFullSibling={onToggleFullSibling} onToggleConfirmChecked={onToggleConfirmChecked}
         onConfirmExemption={onConfirmExemption} onCancelExemption={onCancelExemption}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Info, RotateCcw } from 'lucide-react';
+import { ArrowLeft, FileText, Info, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
@@ -22,6 +22,7 @@ interface GiftTaxSimulatedNoTaxViewProps {
   declaredRole?: GiftDeclaredRole;
   remarks: string;
   calculation: GiftTaxCalculation;
+  onViewSampleCertificate?: () => void;
   onBackToPreview: () => void;
   onStartAnother: () => void;
   onClose: () => void;
@@ -37,6 +38,7 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
   declaredRole = 'donor',
   remarks,
   calculation,
+  onViewSampleCertificate,
   onBackToPreview,
   onStartAnother,
   onClose,
@@ -57,7 +59,7 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
         <div className="px-5 py-4 bg-[#f8f5fc] dark:bg-purple-950/30 border-b border-[#e4dbf0] dark:border-purple-900 flex items-start gap-3">
           <Info size={24} className="shrink-0 mt-0.5 text-[#6c3e9e] dark:text-purple-300" />
           <div className="space-y-1">
-            <span className="inline-block px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/60 text-[#5b3286] dark:text-purple-200 text-xs font-mono font-bold">
+            <span className="inline-block px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/60 text-[#5b3286] dark:text-purple-200 text-sm font-mono font-bold">
               SIMULATED_NO_TAX
             </span>
             <h2 className="text-lg font-bold text-[#17243c] dark:text-white m-0">
@@ -121,6 +123,11 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
         </div>
 
         <div className="px-5 pb-5 flex flex-wrap items-center gap-3">
+          {onViewSampleCertificate && (
+            <AppButton actionType="secondary" surface="outlined" startIcon={<FileText size={15} />} onClick={onViewSampleCertificate} data-testid="gift-tax-sample-certificate-action">
+              {isBn ? 'নমুনা সনদ দেখুন' : 'View sample certificate'}
+            </AppButton>
+          )}
           <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackToPreview} data-testid="gift-no-tax-back-btn">
             {isBn ? 'চূড়ান্ত পর্যালোচনায় ফিরুন' : 'Back to Final Preview'}
           </AppButton>

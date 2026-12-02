@@ -93,3 +93,17 @@ export function readDurableScopedDomainData(scope: string): {
     data: readScopedDomainData(scope),
   };
 }
+
+export function subscribeScopedDomainSync(
+  scope: string,
+  onSync: (data: ScopedDomainData, corrupt: boolean) => void
+): () => void {
+  if (typeof window === 'undefined' || !scope) return () => {};
+  const targetKey = getScopedDomainStorageKey(scope);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== targetKey) return;
+    onSync(readScopedDomainData(scope), hasCorruptScopedDomainStorage(scope));
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => window.removeEventListener('storage', handleStorage);
+}

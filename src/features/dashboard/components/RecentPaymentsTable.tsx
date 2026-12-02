@@ -1,128 +1,131 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
-import type { PaymentTransaction } from '../../../types/tax';
-import { formatChallanDisplay, formatChannelSummary, getTxStatusDisplay, isZeroTaxRecord } from '../../../components/payments/transactionDisplayUtils';
+import { AppToast } from '../../../design-system/feedback';
+import { UnifiedPaymentTable } from '../../../components/payments/UnifiedPaymentTable';
+import { buildMyPaymentRows } from '../../../components/payments/unifiedPaymentTableLogic';
+import type { ReceivedPaymentEntry } from '../../../shared/receivedPaymentsLogic';
+import type { Beneficiary, CorrectionRequest, PaymentTransaction } from '../../../types/tax';
+import { PaymentFiltersBar } from '../../../components/payments/PaymentFiltersBar';
+import { ReceivedPaymentsRegister } from '../../../components/payments/ReceivedPaymentsRegister';
+import {
+  buildHistoryCsv,
+  buildHistoryFilterOptions,
+  buildReceivedHistoryCsv,
+  downloadCsvFile,
+  filterHistoryTransactions,
+  filterReceivedEntries,
+  INITIAL_HISTORY_FILTERS,
+  type HistoryFilterState,
+} from '../../../components/payments/paymentFilterLogic';
 
 interface RecentPaymentsTableProps {
   transactions: readonly PaymentTransaction[];
-  onSelectTx: (tx: PaymentTransaction) => void;
+  receivedEntries?: readonly ReceivedPaymentEntry[];
+  corrections?: readonly CorrectionRequest[];
+  beneficiaries?: readonly Beneficiary[];
+  userTin?: string;
+  userName?: string;
+  isAuthenticated?: boolean;
+  onSelectTx: (tx: PaymentTransaction, recipientMode?: boolean, notificationId?: string) => void;
 }
 
 export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
   transactions,
+  receivedEntries = [],
+  corrections = [],
+  beneficiaries = [],
+  userTin = '',
+  userName = '',
+  isAuthenticated = true,
   onSelectTx,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const [activeTab, setActiveTab] = useState<'mine' | 'received'>('mine');
+  const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const columns: AppColumn<PaymentTransaction>[] = [
-    {
-      key: 'transactionRef',
-      header: isBn ? 'রেফারেন্স ও চালান' : 'Ref & Challan',
-      sortable: true,
-      accessor: (tx) => tx.transactionRef,
-      cell: (tx) => (
-        <div>
-          <div className="font-semibold text-slate-900 dark:text-white font-mono">{tx.transactionRef}</div>
-          <div className="text-sm text-slate-500 font-mono">{formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)}</div>
-        </div>
-      ),
-    },
-    {
-      key: 'category',
-      header: isBn ? 'বিভাগ' : 'Category',
-      sortable: true,
-      accessor: (tx) => tx.category,
-      cell: (tx) => (
-        <div>
-          <span className="font-medium text-slate-800 dark:text-slate-200 capitalize">{tx.category.replace(/_/g, ' ')}</span>
-          {tx.beneficiaryName && <div className="text-sm text-teal-600 dark:text-teal-400">{isBn ? 'প্রাপক' : 'For'}: {tx.beneficiaryName}</div>}
-        </div>
-      ),
-    },
-    {
-      key: 'paymentChannel',
-      header: isBn ? 'মাধ্যম' : 'Channel',
-      sortable: true,
-      accessor: (tx) => tx.paymentChannel,
-      cell: (tx) => <span className="font-semibold text-slate-700 dark:text-slate-300">{formatChannelSummary({ paymentChannel: tx.paymentChannel, paymentChannelMode: tx.paymentChannelMode, isZeroTax: isZeroTaxRecord(tx), isBn })}</span>,
-    },
-    {
-      key: 'totalAmount',
-      header: t('amountBdt'),
-      align: 'right',
-      sortable: true,
-      accessor: (tx) => tx.totalAmount,
-      cell: (tx) => <span className="font-mono font-semibold text-slate-900 dark:text-white">৳ {tx.totalAmount.toLocaleString()}</span>,
-    },
-    {
-      key: 'status',
-      header: t('status'),
-      sortable: true,
-      accessor: (tx) => tx.status,
-      cell: (tx) => {
-        const st = getTxStatusDisplay(tx.status, isBn);
-        return (
-          <span className={`px-2 py-0.5 rounded border text-sm font-medium ${st.isPending ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}`}>
-            {st.label}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'action',
-      header: t('actions'),
-      align: 'right',
-      cell: (tx) => (
-        <AppButton
-          actionType="secondary"
-          size="small"
-          startIcon={<Eye size={14} />}
-          onClick={() => onSelectTx(tx)}
-          sx={(theme) => ({
-            minHeight: 30,
-            px: 1.5,
-            py: 0.5,
-            borderRadius: '8px',
-            color: theme.palette.mode === 'dark' ? '#5EEAD4' : 'primary.main',
-            borderColor: 'divider',
-          })}
-        >
-          {isBn ? 'রসিদ' : 'Receipt'}
-        </AppButton>
-      ),
-    },
-  ];
+  const filterOptions = useMemo(
+    () => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t),
+    [beneficiaries, isBn, receivedEntries, t, transactions]
+  );
+  const filteredMine = useMemo(
+    () => filterHistoryTransactions(transactions, filters, isBn, beneficiaries),
+    [beneficiaries, filters, isBn, transactions]
+  );
+  const filteredReceived = useMemo(
+    () => filterReceivedEntries(receivedEntries, filters, isBn, beneficiaries),
+    [beneficiaries, filters, isBn, receivedEntries]
+  );
+  const myRows = useMemo(
+    () => buildMyPaymentRows(filteredMine, { userTin, corrections, isBn }),
+    [corrections, filteredMine, isBn, userTin]
+  );
 
-  const {
-    sortState,
-    handleSort,
-    pagination,
-    handlePageChange,
-    handleRowsPerPageChange,
-    pagedData,
-    totalRows,
-  } = useTableState(transactions, {
-    columns,
-    initialSort: { columnKey: 'createdAt', direction: 'desc' },
-    initialRowsPerPage: 5,
-  });
+  const handleExportCsv = () => {
+    const csv = activeTab === 'received' ? buildReceivedHistoryCsv(filteredReceived, isBn) : buildHistoryCsv(filteredMine, isBn);
+    const count = activeTab === 'received' ? filteredReceived.length : filteredMine.length;
+    const filename = activeTab === 'received' ? 'sohojkor-dashboard-received.csv' : 'sohojkor-dashboard-payments.csv';
+    downloadCsvFile(filename, csv);
+    setToastMsg(isBn ? `${count}টি রেকর্ডের ফিল্টার্ড CSV ডাউনলোড হয়েছে` : `Exported ${count} filtered record(s) to CSV`);
+  };
 
   return (
-    <AppTable
-      columns={columns}
-      data={pagedData}
-      keyExtractor={(tx) => tx.id}
-      sortState={sortState}
-      onSort={handleSort}
-      pagination={pagination}
-      onPageChange={handlePageChange}
-      onRowsPerPageChange={handleRowsPerPageChange}
-      totalRows={totalRows}
-      emptyMessage={isBn ? 'কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।' : 'No payment activities found.'}
-    />
+    <div data-testid="dashboard-unified-payments" className="space-y-4">
+      <div data-testid="dashboard-payment-tabs" className="inline-flex flex-wrap gap-2">
+        {([
+          ['mine', 'dashboard-tab-mine', isBn ? `আমার পেমেন্ট (${transactions.length})` : `My Payments (${transactions.length})`],
+          ['received', 'dashboard-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
+        ] as const).map(([key, testId, label]) =>
+          activeTab === key ? (
+            <AppButton key={key} actionType="primary" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>
+              {label}
+            </AppButton>
+          ) : (
+            <AppButton key={key} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>
+              {label}
+            </AppButton>
+          )
+        )}
+      </div>
+
+      <PaymentFiltersBar
+        filters={filters}
+        taxHeadOptions={filterOptions.taxHeads}
+        ayOptions={filterOptions.assessmentYears}
+        beneficiaryOptions={filterOptions.beneficiaries}
+        relationshipTagOptions={filterOptions.relationshipTags}
+        filteredCount={activeTab === 'received' ? filteredReceived.length : filteredMine.length}
+        isReceivedTab={activeTab === 'received'}
+        showInlineSearch
+        onChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+        onReset={() => setFilters(INITIAL_HISTORY_FILTERS)}
+        onExportCsv={handleExportCsv}
+      />
+
+      {activeTab === 'mine' ? (
+        <UnifiedPaymentTable
+          rows={myRows}
+          onOpenDetails={(row) => onSelectTx(row.sourceTransaction, false)}
+          initialRowsPerPage={5}
+          mobileTestId="dashboard-mobile-cards"
+          emptyMessage={isBn ? 'কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।' : 'No payment activities found.'}
+        />
+      ) : (
+        <ReceivedPaymentsRegister
+          isAuthenticated={isAuthenticated}
+          userTin={userTin}
+          userName={userName}
+          searchQuery={filters.search}
+          dateRange={filters.dateRange}
+          filteredEntries={filteredReceived}
+          onViewReceipt={(tx, notificationId) => onSelectTx(tx, true, notificationId)}
+          initialRowsPerPage={5}
+        />
+      )}
+
+      <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
+    </div>
   );
 };

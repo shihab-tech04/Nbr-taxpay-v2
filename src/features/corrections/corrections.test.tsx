@@ -23,7 +23,8 @@ import type { ScopedDomainData } from '../../shared/scopedDomainSeeds';
 import type { PaymentTransaction } from '../../types/tax';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import { DashboardCorrectionSummary } from '../dashboard/components/DashboardCorrectionSummary';
-import { formatTxAySummary, formatTxBeneficiarySummary, formatTxHeadSummary, matchesHistorySearch } from '../history/historyLogic';
+import { matchesHistorySearch } from '../../components/payments/paymentFilterLogic';
+import { buildMyPaymentRows } from '../../components/payments/unifiedPaymentTableLogic';
 import { CorrectionsView } from './CorrectionsView';
 
 function renderWithProviders(node: React.ReactElement): string {
@@ -184,9 +185,11 @@ test('Unverified inquiry regex boundary validation and history formatting helper
   }
 
   const giftTx = INITIAL_TRANSACTIONS[1];
-  assert.match(formatTxBeneficiarySummary(giftTx, false), /Fatema Begum/);
-  assert.match(formatTxHeadSummary(giftTx, false), /0130/);
-  assert.equal(formatTxAySummary(giftTx), '2025-2026');
+  const [giftRow] = buildMyPaymentRows([giftTx], { userTin: '882349102384', corrections: [], isBn: false });
+  assert.match(giftRow.taxpayers[0]?.name ?? '', /Fatema Begum/);
+  assert.equal(giftRow.taxpayers[0]?.tinMasked, '992*********');
+  assert.match(giftRow.headDetail, /0130/);
+  assert.equal(giftRow.assessmentYear, '2025-2026');
   assert.equal(matchesHistorySearch(giftTx, 'Fatema', false), true);
   assert.equal(matchesHistorySearch(giftTx, 'SOHO-2026-88342', false), true);
 });
@@ -384,5 +387,68 @@ test('Correction validation accepts eligible ALL_TAX_CATALOGUE heads, blocks ine
     if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
     else (globalThis as unknown as { window: unknown }).window = prevWindow;
   }
+});
+
+test('Execution 08: Corrections vs Unsolicited Reports remain strictly separated and Citizen readback renders Approved/Rejected statuses cleanly', async () => {
+  const { CorrectionDetailDialog } = await import('./components/CorrectionDetailDialog');
+  const { appendUnsolicitedReportSafely } = await import('../../shared/unsolicitedReportsLogic');
+
+  const baseCorr = INITIAL_CORRECTIONS[0];
+  for (const status of ['Submitted', 'Under Review', 'Approved', 'Rejected'] as const) {
+    const dialogHtml = renderWithProviders(
+      <CorrectionDetailDialog
+        disablePortal
+        correction={{ ...baseCorr, status }}
+        onClose={() => {}}
+      />
+    );
+    assert.match(dialogHtml, new RegExp(status));
+    assert.doesNotMatch(dialogHtml, /Approve Correction|Reject Correction|Office Review/i);
+  }
+
+  // Unsolicited report submission writes to unsolicitedReports and never mutates corrections
+  const seed: ScopedDomainData = {
+    beneficiaryLists: [],
+    beneficiaries: [],
+    drafts: [],
+    transactions: [],
+    corrections: [baseCorr],
+    unverifiedInquiries: [],
+    supportTickets: [],
+    notifications: [],
+    unsolicitedReports: [],
+  };
+  const receivedEntry = {
+    id: 'recv-entry-808',
+    originalTransactionRef: 'SOHO-2026-66201',
+    payerTin: '445566778899',
+    payerName: 'Karim Chowdhury',
+    recipientTin: '882349102384',
+    allocatedAmount: 8500,
+    headSummaryEn: '[64] Advance Tax',
+    headSummaryBn: '[64] অগ্রিম কর',
+    assessmentYears: ['2026-2027'],
+    createdAt: '2026-11-20T10:00:00Z',
+    challanNumber: 'NBR-CHL-2026-662010',
+    paymentChannel: 'bKash' as const,
+    redactedTransaction: INITIAL_TRANSACTIONS[0],
+  };
+  const result = appendUnsolicitedReportSafely(
+    seed,
+    [receivedEntry],
+    {
+      originalTransactionRef: 'SOHO-2026-66201',
+      reason: 'unauthorized_tin_use',
+      details: 'Unexpected allocation reported from details modal.',
+    },
+    'acct_882349102384',
+    true,
+    '882349102384'
+  );
+  assert.ok(result.created);
+  assert.ok(result.created.ticketNumber.startsWith('UNS-'));
+  assert.equal(result.created.status, 'Reported');
+  assert.equal(result.next.unsolicitedReports?.length, 1);
+  assert.equal(result.next.corrections.length, 1);
 });
 

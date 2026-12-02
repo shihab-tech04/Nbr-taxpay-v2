@@ -18,12 +18,12 @@ const GuideBulletBlock: React.FC<{
   const ListTag = ordered ? 'ol' : 'ul';
   return (
     <section className="space-y-1.5 pt-4 border-t border-slate-200 dark:border-slate-800 first:pt-0 first:border-t-0">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-[#1c3d70] dark:text-blue-300 flex items-center gap-1.5">
         {icon}
         <span>{heading}</span>
       </h3>
       <ListTag
-        className={`text-xs leading-relaxed text-slate-700 dark:text-slate-300 space-y-1.5 ${
+        className={`text-sm leading-relaxed text-slate-700 dark:text-slate-300 space-y-1.5 ${
           ordered ? 'list-decimal pl-5' : 'list-disc pl-5'
         }`}
       >
@@ -48,10 +48,10 @@ export const UserGuideDetailPanel: React.FC<UserGuideDetailPanelProps> = ({ guid
           <h2 className="text-lg font-bold text-slate-900 dark:text-white break-words">
             {pickText(guide.title, isBn)}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
             {pickText(guide.summary, isBn)}
           </p>
-          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <p className="text-sm font-mono text-slate-500 dark:text-slate-400">
             {isBn
               ? `হালনাগাদ: ${guide.lastUpdated} · সংস্করণ ${guide.version}`
               : `Updated ${guide.lastUpdated} · v${guide.version}`}

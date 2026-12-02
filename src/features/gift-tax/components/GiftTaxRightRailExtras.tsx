@@ -7,6 +7,7 @@ import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { canUndoGiftPartyRemoval, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
 import { getGiftDeclaredRoleLabel, getGiftExemptionStatusDisplay, resolveDonorZoneCircleDisplay, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation, RemovedPartyUndoState } from '../giftTaxTypes';
+import { GiftTaxSlabBreakdown } from './GiftTaxSlabBreakdown';
 
 interface GiftTaxRightRailExtrasProps {
   stage?: 1 | 2 | 3;
@@ -18,6 +19,7 @@ interface GiftTaxRightRailExtrasProps {
   assessmentYear?: string;
   declaredRole?: GiftDeclaredRole;
   claimExemption?: boolean;
+  ownDonorLocked?: boolean;
   undoParty: RemovedPartyUndoState | null;
   calculation?: GiftTaxCalculation;
   onEditParty: (role: 'donor' | 'donee') => void;
@@ -35,6 +37,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
   assessmentYear,
   declaredRole = 'donor',
   claimExemption = false,
+  ownDonorLocked = false,
   undoParty,
   calculation,
   onEditParty,
@@ -73,29 +76,9 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
           <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করযোগ্য / প্রযোজ্য হার' : 'Taxable / Rates'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">৳ {formatGiftTaka(calculation?.taxableAmount ?? 0)} ({ratesText})</dd></div>
         </dl>
 
-        {calculation && calculation.giftAmount > 0 && (
-          <details className="p-2.5 rounded-lg bg-[#f0f4f9] dark:bg-slate-800 text-xs space-y-1.5" data-testid="gift-rail-slabs-details">
-            <summary className="font-semibold text-[#2c5ead] dark:text-blue-300 cursor-pointer select-none">
-              {isBn ? 'কর স্লাব ও ব্র্যাকেট বিস্তারিত' : 'Tax Slab Breakdown Details'}
-            </summary>
-            {calculation.brackets.length > 0 ? (
-              <div className="pt-2 space-y-1 font-mono divide-y divide-slate-200 dark:divide-slate-700">
-                {calculation.brackets.map((b) => (
-                  <div key={b.id} className="pt-1 flex justify-between gap-2 text-slate-700 dark:text-slate-300">
-                    <span>{isBn ? b.labelBn : b.labelEn}</span>
-                    <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="pt-1.5 m-0 text-slate-600 dark:text-slate-300">
-                {calculation.exemptionApplied
-                  ? (isBn ? 'নিশ্চিতকৃত অব্যাহতির কারণে প্রযোজ্য করযোগ্য স্লাব শূন্য (৳ ০)।' : 'Taxable slab is ৳ 0 due to confirmed close-family exemption.')
-                  : (isBn ? 'দানের পরিমাণ ২০,০০০ টাকার মৌলিক ছাড় সীমার মধ্যে (৳ ০)।' : 'Gift amount is within the ৳ 20,000 basic allowance (৳ 0 tax).')}
-              </p>
-            )}
-          </details>
-        )}
+        <div data-testid="gift-rail-slabs-details">
+          <GiftTaxSlabBreakdown calculation={calculation ?? null} language={lang} />
+        </div>
       </div>
     );
   }
@@ -118,8 +101,8 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold text-[#2c5ead] dark:text-blue-300">{isBn ? 'দাতা' : 'Donor'}</span>
           <div className="flex items-center gap-1">
-            <span className="text-xs font-semibold text-[#526880] dark:text-slate-400">{donor ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
-            {donor && (
+            <span className="text-sm font-semibold text-[#526880] dark:text-slate-400">{donor ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
+            {donor && !ownDonorLocked && (
               <>
                 <AppIconButton size="small" aria-label={isBn ? 'দাতা সম্পাদনা' : 'Edit Donor'} onClick={() => onEditParty('donor')} data-testid="gift-rail-edit-donor"><Pencil size={14} /></AppIconButton>
                 <AppIconButton size="small" intent="destructive" aria-label={isBn ? 'দাতা সরান' : 'Remove Donor'} onClick={() => onRemoveParty('donor')} data-testid="gift-rail-remove-donor"><Trash2 size={14} /></AppIconButton>
@@ -141,7 +124,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold text-[#8251b4] dark:text-purple-300">{isBn ? 'গ্রহীতা' : 'Donee'}</span>
           <div className="flex items-center gap-1">
-            <span className="text-xs font-semibold text-[#526880] dark:text-slate-400">{donee ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
+            <span className="text-sm font-semibold text-[#526880] dark:text-slate-400">{donee ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
             {donee && (
               <>
                 <AppIconButton size="small" aria-label={isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'} onClick={() => onEditParty('donee')} data-testid="gift-rail-edit-donee"><Pencil size={14} /></AppIconButton>

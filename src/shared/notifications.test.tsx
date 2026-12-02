@@ -260,10 +260,16 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.ok(resumedStructured[0].receivedEntry);
 
   const { FirstLoginNoticeDialog } = await import('../components/account/FirstLoginNoticeDialog');
+  const { ReceivedNoticeCertificateView, ReceivedNoticeCertificateActions } = await import('../components/account/ReceivedNoticeCertificateView');
+  const { buildPaymentCertificateRecord } = await import('./certificateUtils');
+
   const firstLoginRecvHtml = renderWithProviders(
     <FirstLoginNoticeDialog notices={resumedStructured} onAcknowledge={() => {}} onReportPayment={() => {}} disablePortal />
   );
   assert.match(firstLoginRecvHtml, /authenticated-received-payment-notice/);
+  assert.match(firstLoginRecvHtml, /received-notice-scroll-list/);
+  assert.match(firstLoginRecvHtml, /data-unread="true"/);
+  assert.doesNotMatch(firstLoginRecvHtml, />Unread<|>Read</);
   assert.match(firstLoginRecvHtml, /received-payment-notice-details/);
   assert.match(firstLoginRecvHtml, /Facilitated by/);
   assert.match(firstLoginRecvHtml, /Tax type/);
@@ -272,10 +278,49 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(firstLoginRecvHtml, /Payment reference number/);
   assert.match(firstLoginRecvHtml, /Date and time/);
   assert.match(firstLoginRecvHtml, /Payment status/);
+  assert.match(firstLoginRecvHtml, /data-testid="received-notice-amount"/);
+  assert.match(firstLoginRecvHtml, /data-testid="received-notice-status"/);
   assert.match(firstLoginRecvHtml, /Recorded payment only; settlement and tax credit are not confirmed\./);
   assert.match(firstLoginRecvHtml, /received-notice-report/);
+  assert.match(firstLoginRecvHtml, /received-notice-view-cert/);
+  assert.match(firstLoginRecvHtml, /View Certificate/);
   assert.match(firstLoginRecvHtml, /Report Payment/);
+  assert.doesNotMatch(firstLoginRecvHtml, /received-notice-close/);
   assert.doesNotMatch(firstLoginRecvHtml, /Apply for Correction/);
+
+  const recvNotice = resumedStructured[0];
+  const recvCert = buildPaymentCertificateRecord(recvNotice.receivedEntry!.redactedTransaction, true);
+  assert.ok(recvCert);
+  const inModalCertHtml = renderWithProviders(
+    <>
+      <ReceivedNoticeCertificateView
+        notice={recvNotice}
+        cert={recvCert}
+        paperRef={{ current: null }}
+        exportError={null}
+        isBn={false}
+        onCopySuccess={() => {}}
+      />
+      <ReceivedNoticeCertificateActions
+        hasCertificate={Boolean(recvCert)}
+        isUnread={false}
+        isBn={false}
+        canToggleRead
+        onToggleRead={() => {}}
+        onPrint={() => {}}
+        onDownload={() => {}}
+        onReportPayment={() => {}}
+      />
+    </>
+  );
+  assert.match(inModalCertHtml, /received-notice-certificate-view/);
+  assert.match(inModalCertHtml, /payment-certificate-paper/);
+  assert.match(inModalCertHtml, /received-notice-toggle-read/);
+  assert.match(inModalCertHtml, /Mark as Unread/);
+  assert.match(inModalCertHtml, /received-notice-cert-report/);
+  assert.match(inModalCertHtml, /Print/);
+  assert.match(inModalCertHtml, /Download PDF/);
+  assert.doesNotMatch(inModalCertHtml, /Apply for Correction|Tasnim|Farhana|18,500/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {
@@ -424,4 +469,116 @@ test('N05: reconcileScopedNotifications deduplicates reference aliases, preserve
   assert.deepEqual(reconcileScopedNotifications('walkin', pollutedSeed, '882349102384', 'Md. Rafiqul Islam', false), []);
   assert.deepEqual(reconcileScopedNotifications(scope, pollutedSeed, '882349102384', 'Md. Rafiqul Islam', true), []);
 });
+
+test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read cleanly and NotificationItemCard renders Mark as unread on read items', async () => {
+  const { reconcileScopedNotifications, toggleScopedNotificationRead } = await import('./domainNotifications');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+
+  const scope = 'acct_882349102384';
+  const seed = getSeed(scope);
+  const initial = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const target = initial.find((n) => !n.readAt)!;
+  assert.ok(target);
+
+  const afterMarkRead = toggleScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-01T10:00:00Z');
+  const readNotif = afterMarkRead.notifications.find((n) => n.id === target.id)!;
+  assert.equal(readNotif.readAt, '2026-12-01T10:00:00Z');
+
+  const unreadCardHtml = renderWithProviders(
+    <NotificationItemCard item={target} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(unreadCardHtml, /data-unread="true"/);
+  assert.match(unreadCardHtml, /font-bold/);
+  assert.doesNotMatch(unreadCardHtml, />Unread<|>Read</);
+
+  const readCardHtml = renderWithProviders(
+    <NotificationItemCard item={readNotif} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+  );
+  assert.match(readCardHtml, /data-unread="false"/);
+  assert.match(readCardHtml, /Mark as unread/);
+  assert.doesNotMatch(readCardHtml, /Mark as read/);
+  assert.doesNotMatch(readCardHtml, />Unread<|>Read</);
+
+  await i18n.changeLanguage('bn');
+  const readCardBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <AppDateLocalizationProvider>
+          <NotificationItemCard item={readNotif} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
+        </AppDateLocalizationProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(readCardBnHtml, />অপঠিত<|>পঠিত</);
+  await i18n.changeLanguage('en');
+
+  const afterMarkUnread = toggleScopedNotificationRead(scope, afterMarkRead, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-01T10:05:00Z');
+  const unreadAgain = afterMarkUnread.notifications.find((n) => n.id === target.id)!;
+  assert.equal(unreadAgain.readAt, undefined);
+
+  const afterReload = reconcileScopedNotifications(scope, afterMarkUnread, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(afterReload.find((n) => n.id === target.id)?.readAt, undefined);
+});
+
+test('PR #1170: subscribeScopedDomainSync reacts to matching scope storage updates and ignores unrelated keys', async () => {
+  const { subscribeScopedDomainSync } = await import('./scopedDomainStorage');
+  const { getSeedForScope: getSeed } = await import('./scopedDomainSeeds');
+  const prevWindow = globalThis.window;
+  const listeners = new Map<string, Set<(event: StorageEvent) => void>>();
+  const store = new Map<string, string>();
+  const scope = 'acct_882349102384';
+  const seed = getSeed(scope);
+  store.set(`sohojkor_domain_${scope}`, JSON.stringify({ ...seed, beneficiaries: [] }));
+
+  try {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, val: string) => store.set(key, val),
+        },
+        addEventListener: (type: string, fn: (event: StorageEvent) => void) => {
+          if (!listeners.has(type)) listeners.set(type, new Set());
+          listeners.get(type)!.add(fn);
+        },
+        removeEventListener: (type: string, fn: (event: StorageEvent) => void) => {
+          listeners.get(type)?.delete(fn);
+        },
+      },
+    });
+
+    const synced: Array<{ beneficiariesCount: number; corrupt: boolean }> = [];
+    const unsubscribe = subscribeScopedDomainSync(scope, (data, corrupt) => {
+      synced.push({ beneficiariesCount: data.beneficiaries.length, corrupt });
+    });
+
+    const emitStorage = (key: string | null) => {
+      for (const fn of listeners.get('storage') ?? []) {
+        fn({ key } as StorageEvent);
+      }
+    };
+
+    emitStorage('sohojkor_domain_acct_112233445566');
+    assert.equal(synced.length, 0);
+
+    emitStorage(`sohojkor_domain_${scope}`);
+    assert.equal(synced.length, 1);
+    assert.equal(synced[0].beneficiariesCount, 0);
+    assert.equal(synced[0].corrupt, false);
+
+    store.set(`sohojkor_domain_${scope}`, '{bad-json');
+    emitStorage(null);
+    assert.equal(synced.length, 2);
+    assert.equal(synced[1].corrupt, true);
+
+    unsubscribe();
+    emitStorage(`sohojkor_domain_${scope}`);
+    assert.equal(synced.length, 2);
+  } finally {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+  }
+});
+
+
 

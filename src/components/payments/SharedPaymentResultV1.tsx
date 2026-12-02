@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Award, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
+import { ArrowRight, CheckCircle, Clock, FileText, LogIn } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { isCertificateEligibleTransaction } from '../../shared/certificateUtils';
+import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import type { PaymentTransaction } from '../../types/tax';
 import {
   formatBankRefDisplay,
@@ -16,7 +16,6 @@ interface SharedPaymentResultV1Props {
   transaction: PaymentTransaction;
   isAuthenticated: boolean;
   onViewReceipt: () => void;
-  onViewCertificate?: () => void;
   onSignInToClaim: () => void;
   onContinueWalkIn: () => void;
   onReturnDashboard: () => void;
@@ -26,7 +25,6 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
   transaction,
   isAuthenticated,
   onViewReceipt,
-  onViewCertificate,
   onSignInToClaim,
   onContinueWalkIn,
   onReturnDashboard,
@@ -60,11 +58,16 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
     ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
     : 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
 
-  const receiptLabel = zeroTax
-    ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
-    : isPending
-      ? (isBn ? 'View OTC Deposit Slip' : 'View OTC Deposit Slip')
-      : (isBn ? 'চালান বিবরণ ও ডাউনলোড' : 'Challan Details & Print');
+  const hasCertificate = Boolean(buildPaymentCertificateRecord(transaction, isAuthenticated));
+  const receiptLabel = isPending
+    ? (isBn ? 'ওটিসি জমা স্লিপ দেখুন' : 'View OTC Deposit Slip')
+    : zeroTax
+      ? (isBn ? 'মূল্যায়ন বিবরণ ও ডাউনলোড' : 'Assessment Summary & Print')
+      : hasCertificate
+        ? (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')
+        : transaction.category === 'gift_tax'
+          ? (isBn ? 'নমুনা সনদ দেখুন' : 'View sample certificate')
+          : (isBn ? 'পেমেন্টের বিবরণ দেখুন' : 'View Payment Details');
 
   return (
     <section
@@ -127,13 +130,9 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
 
         <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
           <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
-            {isPending && isBn ? 'ওটিসি জমা স্লিপ দেখুন' : isPending ? 'View OTC Deposit Slip' : receiptLabel}
+            {receiptLabel}
           </AppButton>
-          {!isPending && isCertificateEligibleTransaction(transaction) && onViewCertificate && (
-            <AppButton actionType="secondary" surface="soft" startIcon={<Award size={15} />} onClick={onViewCertificate} sx={{ minHeight: 44, px: 2, borderRadius: '9px' }}>
-              {zeroTax ? (isBn ? 'মূল্যায়ন সনদ দেখুন' : 'View Assessment Summary') : (isBn ? 'পেমেন্ট সনদ দেখুন' : 'View Payment Certificate')}
-            </AppButton>
-          )}
+
           {isAuthenticated && (
             <AppButton actionType="secondary" surface="outlined" onClick={onReturnDashboard} sx={{ minHeight: 44, px: 2, borderRadius: '9px', ml: 'auto' }}>
               {isBn ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to Dashboard'}
@@ -157,7 +156,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
               {isBn ? 'অ্যাকাউন্টে যুক্ত করতে সাইন ইন করুন' : 'Sign in to Claim Payment'}
             </AppButton>
             <AppButton actionType="secondary" surface="ghost" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn} sx={{ minHeight: 42, borderRadius: '9px' }}>
-              {isBn ? 'সাইন-ইন ছাড়া চালিয়ে যান' : 'Continue without signing in'}
+              {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}
             </AppButton>
           </div>
           <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0">

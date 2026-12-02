@@ -19,16 +19,16 @@ export const ReceiptExportPaper: React.FC<ReceiptExportPaperProps> = ({ transact
       ref={paperRef}
       lang={isBn ? 'bn' : 'en'}
       data-testid="receipt-export-paper"
-      className="bg-white text-slate-900 rounded-xl border border-slate-200 p-5 space-y-4 text-xs"
+      className="bg-white text-slate-900 rounded-xl border border-slate-200 p-5 space-y-4 text-sm"
     >
       <header className="border-b border-slate-200 pb-3 flex items-center justify-between gap-2">
         <div>
           <div className="text-sm font-bold text-slate-900">
             {isBn ? 'সহজকর · নমুনা চালান রসিদ (প্রিভিউ)' : 'Sohojkor · Sample Challan Receipt (Preview)'}
           </div>
-          <div className="font-mono text-[11px] text-slate-600">{transaction.transactionRef}</div>
+          <div className="font-mono text-sm text-slate-600">{transaction.transactionRef}</div>
         </div>
-        <span className="font-mono text-[11px] text-slate-600">{new Date(transaction.createdAt).toLocaleString()}</span>
+        <span className="font-mono text-sm text-slate-600">{new Date(transaction.createdAt).toLocaleString()}</span>
       </header>
 
       <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -67,7 +67,7 @@ export const ReceiptExportPaper: React.FC<ReceiptExportPaperProps> = ({ transact
               </tr>
             ))}
           </tbody>
-          <tfoot className="bg-teal-50/70 border-t border-slate-200 font-bold text-teal-900">
+          <tfoot className="bg-[#eaf2ff] border-t border-slate-200 font-bold text-[#1c3d70]">
             <tr><td colSpan={2} className="p-2 text-right">{isBn ? 'নমুনা মোট' : 'Sample Total'}</td><td className="p-2 text-right font-mono">৳ {formatTakaAmount(transaction.totalAmount)}</td></tr>
           </tfoot>
         </table>

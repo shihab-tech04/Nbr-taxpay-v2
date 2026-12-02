@@ -1,12 +1,12 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Beneficiary, BeneficiaryList, CorrectionRequest, PaymentDraft, PaymentTransaction, SupportTicket, UnsolicitedPaymentReport, UnverifiedCorrectionInquiry } from '../types/tax';
 import type { DomainStateContextValue } from './domainContextTypes';
 import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
-import { hasCorruptScopedDomainStorage, readScopedDomainData, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
+import { hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
-import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications } from './domainNotifications';
+import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
@@ -24,6 +24,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const sliceRef = useRef(slice);
   sliceRef.current = slice;
   const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
+  useEffect(() => subscribeScopedDomainSync(activeScope, (data, corruptStorage) => { const next = { scope: activeScope, data, corruptStorage }; sliceRef.current = next; setSlice(next); }), [activeScope]);
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
 
@@ -162,15 +163,15 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [activeScope, currentData, isAuthenticated, updateScoped, user.name, user.tin]);
 
   const markNotificationRead = useCallback((id: string) => {
-    if (!isAuthenticated || !user.tin) return;
-    const now = new Date().toISOString();
-    updateScoped((curr) => markScopedNotificationRead(activeScope, curr, user.tin, user.name, id, now));
+    if (isAuthenticated && user.tin) updateScoped((curr) => markScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString()));
+  }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
+
+  const toggleNotificationRead = useCallback((id: string) => {
+    if (isAuthenticated && user.tin) updateScoped((curr) => toggleScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString()));
   }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
   const markAllNotificationsRead = useCallback(() => {
-    if (!isAuthenticated || !user.tin) return;
-    const now = new Date().toISOString();
-    updateScoped((curr) => markAllScopedNotificationsRead(activeScope, curr, user.tin, user.name, now));
+    if (isAuthenticated && user.tin) updateScoped((curr) => markAllScopedNotificationsRead(activeScope, curr, user.tin, user.name, new Date().toISOString()));
   }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
   const notifications = useMemo(() => (isAuthenticated && user.tin ? reconcileScopedNotifications(activeScope, currentData, user.tin, user.name) : []), [activeScope, currentData, isAuthenticated, user.name, user.tin]);
@@ -185,8 +186,8 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     transactions: currentData.transactions, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed,
     drafts: currentData.drafts, saveDraft, deleteDraft, corrections: currentData.corrections, addCorrection,
     unverifiedInquiries: currentData.unverifiedInquiries ?? [], addUnverifiedInquiry, supportTickets: currentData.supportTickets,
-    addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead,
-  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, markAllNotificationsRead]);
+    addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead,
+  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead]);
 
   return <DomainStateContext.Provider value={value}>{children}</DomainStateContext.Provider>;
 };

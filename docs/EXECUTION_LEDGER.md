@@ -1,4 +1,231 @@
-# Execution Ledger & Cumulative Progress
+## Final Audit Remediation & Acceptance — Complete A01–A15 Source Remediation, Home2 Modal Backdrop, AppLedgerTableShell & CI `46698019230` Fix (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Latest observed V1 Main `67315f418cf4b080897481d8861e58ad1fab6781`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Latest V2 Main `bca103835304b30d14ac65a1a4e7c5e44f0dbf32`; Original audited baseline `30e480f5b1554e4f819d94387aa83e9295f0317a`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), original A01–A15 audit definitions, and separate `independent_ui_acceptance: UNVERIFIED` tracking.
+
+### WHAT IS DONE
+- **Section 1 — Restored Original Audit Definitions (A01–A15)**:
+  - Restored the original definitions of A01–A15 in `docs/DEFECT_TRACKING_MATRIX.md` alongside the audited baseline (`30e480f`), intermediate source review (`bca1038`: 3/15 corrected, 9/15 partial, 2/15 outstanding, 1/15 preview restriction preserved), and current sandbox remediation evidence without renumbering or redefining any requirement.
+- **Section 2 — Unified Application Shell, Shared Branding, Home2 Modal Backdrop & V1 `#1174`**:
+  - Consolidated `src/components/Navbar.tsx` and `src/components/Footer.tsx` onto `useBrandLogos` and `HomeSohojkorLogo` from `src/features/home/components/HomeBrand.tsx`.
+  - Created `src/components/CitizenModalBackdrop.tsx` (`data-testid="home2-modal-backdrop"`, `aria-hidden="true"`) rendering the Home2 bento backdrop behind `/login` (`LoginView.tsx`), `/all-taxes` (`AllTaxPaymentsView.tsx`), `/travel-tax` (`TravelTaxView.tsx`), and `/gift-tax` (`GiftTaxView.tsx`) while preserving direct links, `returnTo`, contextual Back, cancellation, browser history, refresh recovery, and account isolation.
+  - Ported V1 `#1174` (`67315f418cf4b080897481d8861e58ad1fab6781`) in `src/features/home/components/HomeMobileNavigation.tsx` (`min-h-[58px]` instead of `h-[58px]`).
+- **Section 3 — Complete Design-System Consolidation (A01, A10, A15 & CI `46698019230` Fix)**:
+  - Removed competing `palette === 'home'` vs `palette === 'brand'` primary button branches in `src/design-system/buttons/buttonConfig.ts`.
+  - Removed unnecessary `Hind Siliguri` and `Plus Jakarta Sans` font references from `index.html`, `src/index.css`, and `src/features/home/home2.css` while preserving `Poppins` and `Noto Sans Bengali`.
+  - Fixed CI workflow `46698019230` failure (`ci-interactive-browser.cjs:2097` `metrics960.cardGuideOverflow`) in `src/features/home/components/HelpCard.tsx` (`px: isMobile ? 1 : { xs: 1, xl: 1.5 }`).
+  - Normalized `"Login"` (`signIn: 'Login'` / `'সাইন ইন'`) across `src/i18n/en.ts`, `src/i18n/bn.ts`, and `src/components/NavbarAccountMenu.tsx`.
+  - Migrated remaining unauthorized `teal-*` interactive styling to citizen blue across `ContextualGuideLink.tsx`, `HistoryView.tsx`, `HistoryLedgerTable.tsx`, `FinancialLedgerTable.tsx`, `DashboardView.tsx`, `DashboardMetrics.tsx`, `UnifiedPaymentMobileCard.tsx`, and `unifiedPaymentColumns.tsx`.
+- **Section 4 — Complete Legacy Modal Removal (A03, A11)**:
+  - Removed `legacy` variant and `isLegacy` branches from `src/components/payments/SharedPayTaxProgressiveModal.tsx` and `v1Layout` from `src/components/payments/SharedPayTaxSummaryBody.tsx`.
+  - Removed unused `uiVariant` compatibility props from `SharedPaymentChannelV1.tsx`, `SharedPaymentResultStep.tsx`, and all callers (`AllTaxChannelStep.tsx`, `AllTaxResultStep.tsx`, `GiftTaxView.tsx`, `TravelTaxView.tsx`, `giftTax.test.tsx`).
+- **Section 5 — Complete Unified Tables (A07 & A08)**:
+  - Created `src/design-system/tables/AppLedgerTableShell.tsx` (exported from `src/design-system/tables/index.ts`) and refactored `src/features/history/HistoryLedgerTable.tsx` and `src/features/history/FinancialLedgerTable.tsx` onto it while preserving `.taxpay-ledger-table` sticky columns, running balances, and mobile cards.
+  - Added multi-page mobile pagination SSR test (`15` rows -> `1..10`) in `src/features/history/history.test.tsx` and interactive `390px` mobile page-size resize + Details dialog + `home2-modal-backdrop` assertions in `scripts/ci-interactive-browser.cjs`.
+
+### RESUME FROM HERE
+- Sync verified sandbox workspace into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `bca103835304b30d14ac65a1a4e7c5e44f0dbf32`), push via protected PR workflow, verify GitHub Actions CI & deployed GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
+## Final Master Implementation — Design System Unification, Legacy Migration & A01–A15 Closure (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Audited V1 `ec5dd90157898a2db485549315b5557c2120675d`; latest observed V1 Main `c439dffc4f243e2260fd132004561b5afeb1701a`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Audited V2 `30e480f5b1554e4f819d94387aa83e9295f0317a`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance: UNVERIFIED` tracking. Note: external audit Markdown files (`Sohojkor_V2_Deep_Audit_2026-12-01.md` and `Sohojkor_V2_Source_Line_Audit_2026-12-01.md`) were not present in the container filesystem; all A01–A15 audit items specified in the master prompt were audited and resolved directly against V1 and V2 sources.
+
+### WHAT IS DONE
+- **Phase A — One Design System (A01, A06, A10, A15)**:
+  - Unified primary brand colors across `src/design-system/theme/palette.ts` and `src/design-system/theme/createAppTheme.ts` onto V1 citizen blue (`#2C5EAD` / `#2F55A4`, hover/navy `#1C3D70` / `#1E4484`, soft `#EAF2FF` / `#E6EDF8`), eliminating the `#0F766E` / `#0D9488` teal theme split while preserving semantic green (`confirm: #10B981` / `Completed` status), amber warning, rose error, and service accents (Travel `#087992`, Gift `#8251b4`).
+  - Removed the duplicate Google Fonts `@import` in `src/index.css`, exposed canonical `--color-taxpay-*` and `--citizen-*` CSS variables, added `'Noto Sans Bengali'` to `.home2-import-root` font stacks in `src/features/home/home2.css`, and raised sub-14px design-system tokens (`BUTTON_TOKENS.fontSizeSmall`, `SELECTION_TOKENS`, `secondaryButtonConfig.ts` pill buttons, and desktop `.public-help-panel` copy) to `0.875rem` (`14px`).
+- **Phase B — Unified Application Shell & Route Contract (A02, A09)**:
+  - Replaced the legacy green inner shell (`bg-teal-700` `"সহ"` square and dark-slate footer) in `src/components/Navbar.tsx`, `NavbarDesktopLinks.tsx`, `NavbarAccountMenu.tsx`, and `Footer.tsx` with the official NBR (`nbr-original-ws01.png`) + Sohojkor (`sohojkor-logo-v18.jpg`) dual-logo identity, citizen blue accents (`#2c5ead`), and white/citizen footer surface.
+  - Hardened `sanitizeReturnPath` in `src/shared/accountSession.ts` with an explicit `ELIGIBLE_RETURN_PATHS` allowlist and `ALLOWED_RETURN_QUERY_KEYS` (`claimRef`, `tab`, `ref`, `report`, `guide`, `contract`, `category`, `activityView`, `trackPayment`, `categoryFilter`, `monthFilter`, `reviewStatuses`), rejecting unknown routes and excluded Office paths (`/office`, `/admin`, `/nadia`) back to `/dashboard`.
+- **Phase C — Shared Modal & Payment Entry Architecture (A03, A04, A05)**:
+  - Refactored `src/features/home/components/dialogs/HomeDialogShell.tsx` to compose canonical `AppDialog` (`headerVariant="v1"`, `responsiveBottomSheet`, `dividers`).
+  - Restored header `onBack` (`Back to payment access`) and V1 service accent icon badges (`#087992` Travel Tax, `#8251b4` Gift Tax) in `src/features/home/components/dialogs/OtherTaxDialog.tsx`.
+  - Migrated `src/features/travel-tax/TravelTaxView.tsx` to `modalVariant="embedded"` / `'result'`, `accentTone="pay"`, `progressCurrent`/`progressTotal`, and `uiVariant="v1"` on `SharedPaymentChannelStep` & `SharedPaymentResultStep`.
+  - Consolidated `SharedPayTaxProgressiveModal.tsx`, `SharedPayTaxSummaryBody.tsx`, `SharedPaymentChannelStep.tsx`, and `SharedPaymentResultStep.tsx` onto canonical V1 presentation.
+  - Migrated `src/features/account/LoginView.tsx` to canonical V1 modal architecture (`AppDialog` with `id="citizen-login-modal"`, `headerVariant="v1"`, `responsiveBottomSheet`, title `"Login to your sohojkor account"`).
+- **Phase D — Tables & Functional Corrections (A07, A08, A13)**:
+  - Wired `<AppTablePagination>` into the mobile card view (`div.md:hidden`) of `src/components/payments/UnifiedPaymentTable.tsx` (`dataTestId="${mobileTestId}-pagination"`) so mobile viewports (`390px`) paginate across Dashboard, History, and Received Payments.
+  - Added `?activityView=received` query parameter support in `src/features/history/HistoryView.tsx` (V1 `#1164`) and `SAVED_TIN:<digits>` / embedded 12–13 digit recipient TIN masking in `src/shared/tinDisplay.ts`, `src/components/payments/unifiedPaymentHelpers.ts`, and `src/features/dashboard/dashboardMetricsLogic.ts` (V1 `#1172`).
+- **Phase F — Mandatory Production Dead-Code Cleanup (A11 / `GEMINI.md` Rule 5)**:
+  - Deleted obsolete `/src/components/payments/PaymentSuccessCard.tsx` and unused legacy branches in `SharedPaymentChannelStep.tsx` and `SharedPaymentResultStep.tsx`.
+  - Removed unreferenced screenshot PNGs (`Screenshot_2026-12-01_at_3.02.02_PM_611670f1.png`, `Screenshot_2026-12-01_at_3.02.59_PM_176cf679.png`) from `public/assets/aistudio/` and cleaned temporary `/tmp/refs`. Preserved dormant `F-062` import untouched; verified `arch:check` passes with `425` TS files (`406/406` production-reachable implementation files, `0` test-only warnings, `0` violations).
+
+### RESUME FROM HERE
+- Sync verified sandbox workspace into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `30e480f5b1554e4f819d94387aa83e9295f0317a`), push via protected PR workflow, verify GitHub Actions CI & deployed GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
+## Execution 09 — Final Master Parity: Received-Payment Notification Modal, Certificate Viewer, 5 Beneficiary Lists, Read-Only Modal Cleanup & Gift Tax Remarks (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `f8b7ee2d02d762b8436baae95d7254aed35b51c3`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance: UNVERIFIED` tracking.
+
+### WHAT IS DONE
+- **Section 12 — Scrollable Received-Payment First-Login Modal & In-Modal Certificate Viewer**:
+  - Split `src/components/account/FirstLoginNoticeDialog.tsx` cleanly with `src/components/account/ReceivedPaymentNoticeModal.tsx`, `src/components/account/ReceivedNoticeListCard.tsx`, and `src/components/account/ReceivedNoticeCertificateView.tsx` (preserving pure props, `activeRecipientSnapshot` latch across read-state updates, `Mark as Unread` override tracking via `skipMarkReadIds`, top-left `Back to received payments` in `AppDialog` header, top-right `X` / `Escape` dismissal, and no redundant bottom `Close` button).
+  - Updated `src/shared/firstLoginNotices.ts` (`isUnread?: boolean`), `src/shared/SessionContext.tsx` (`acknowledgeNotices` batch helper), `src/App.tsx` (`handleAcknowledgeManyNotices`), `src/components/history/ReceivedPaymentNoticeDetails.tsx` (compact mobile 2-column grid for `variant="notice"` so single-card action buttons stay above fold on `390×844`), and `src/features/history/HistoryView.tsx` (`!reportParam` guard preventing simultaneous `ReceiptModal` popup when opening `UnsolicitedReportDialog` via `?report=1`).
+- **§02 Read-Only Modal Cleanup (`ReceiptModal` & `PaymentCertificateDialog`)**:
+  - Removed redundant bottom `Back` buttons from `src/components/ReceiptModalActions.tsx`, `src/components/ReceiptModal.tsx`, and `src/components/certificates/PaymentCertificateDialog.tsx` while keeping top-right `X` and `Escape` dismissal intact.
+- **5 Approved Beneficiary List Names (`D-10.04` / §08)**:
+  - Seeded the exact 5 approved lists (`Corporate Clients`, `Friends`, `Other Contacts`, `Parents & Siblings`, `Spouse & Children`) in `src/shared/mockData.ts` (`INITIAL_BENEFICIARY_LISTS`) and aligned `SECONDARY_SEED` in `src/shared/scopedAccountFixtures.ts` to `'Parents & Siblings'`.
+- **V1 Gift Tax Remarks Label Parity (`GiftTaxEntryModal.tsx:814,901`)**:
+  - Aligned Stage 2 (`src/features/gift-tax/components/GiftTaxValuationStep.tsx`) and Stage 3 (`src/features/gift-tax/components/GiftTaxPreviewStep.tsx`) remarks labels to `Challan Remarks (optional)` / `Challan Remarks` and Bengali equivalents (`চালানের মন্তব্য (ঐচ্ছিক)` / `চালানের মন্তব্য`).
+- **Tests Updated**:
+  - Updated `src/features/account/account.test.tsx`, `src/shared/notifications.test.tsx`, `src/features/beneficiaries/beneficiaries.test.tsx`, `src/features/certificates/certificates.test.tsx`, `src/features/gift-tax/giftTax.test.tsx`, and `scripts/ci-interactive-browser.cjs`.
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Removed unused `onClose` prop from `ReceiptModalActions.tsx`, removed unused `t` translation binding from `PaymentCertificateDialog.tsx`, and removed unused single-item `acknowledgeNotice` binding from `App.tsx`; verified zero orphaned exports, hooks, styles, or translation keys across all modified modules (`F-062` dormant import preserved untouched).
+
+### RESUME FROM HERE
+- External Git & release verification only: `/app/applet` contains no `.git` directory or GitHub credentials. Sync workspace changes into an external git checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `f8b7ee2d02d762b8436baae95d7254aed35b51c3`), push via protected PR workflow, verify CI and hosted GitHub Pages (`version.txt` + `/Nbr-taxpay-v2/`), and complete independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
+## Execution 08 — V1 `#1166` Home 2 Hero/HelpCard Parity & Citizen Domain Verification (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`8eefce99518e6b9d1086997248f259dfc9b1f859`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `34b2edba33d6425824faa2633a7869f864ed136b`).  
+**Scope & Governance**: Preserves Master v4 denominators, strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` tracking.
+
+### WHAT IS DONE
+- **Priority E — Home 2 Hero & Right-Column HelpCard V1 `#1166` Parity (`8eefce9`)**:
+  - Restored Hero secondary CTA `Other Tax` / `অন্যান্য কর` (`data-testid="home2-other"`) side-by-side beside `Pay Income Tax` inside `.home2-slider2__actions` in `src/features/home/components/BannerContent.tsx` and `Slider2.tsx`, with balanced two-column grid responsive sizing (`@media (max-width: 959px)` & `@media (max-width: 360px)`) in `src/features/home/slider2.css`.
+  - Restored `src/features/home/components/HelpCard.tsx` and `src/features/home/i18n/{en,bn}.ts` (`New to paying online?` / `অনলাইনে কর দেওয়া নতুন?`) with two 40px action buttons (`home2-card-guide-action` and `home2-card-chat-action`).
+  - Updated `src/features/home/home.test.tsx` and `scripts/ci-interactive-browser.cjs` (960px side-by-side hero bounds, card button heights/keyboard Enter, and 959px/430px/390px/320px EN & BN zero-clipping/zero-overflow checks).
+- **Priorities A–D — Payment Lifecycles, Unified Tables, Gift Tax Matrix & Correction/Report Separation**:
+  - Verified and added regression coverage across `src/features/gift-tax/giftTax.test.tsx` (8-scenario donor/facilitator × signed-in/walk-in × zero/positive matrix, date-boundary recalculation `2025-07-01` `2026-27` vs `2025-01-15` `2025-26`, session recovery, retry idempotency, in-flight duplicate block), `src/features/payments/payments.test.tsx` (walk-in Save Draft prohibition, `saveDraftWithConcurrency` conflict, `Pay Again` cloning without duplication, `executePaymentAttempt` single-flight lock), `src/features/history/history.test.tsx` (Received Payments omitting Status/Read Status filters, mixed `Combined Tax` + masked TINs + `+1 more`, Gmail unread `data-unread="true"` without visible badges, distinct `HistoryLedgerSection`), and `src/features/corrections/corrections.test.tsx` (Citizen readback across all 4 statuses and strict `CorrectionRequest` vs `UnsolicitedPaymentReport` isolation).
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Audited `src/features/home/` (`BannerContent.tsx`, `HelpCard.tsx`, `Slider2.tsx`, `slider2.css`, `home2.css`, `i18n/en.ts`, `i18n/bn.ts`), `src/components/payments/`, `src/features/gift-tax/`, `src/features/history/`, and `src/features/corrections/`: confirmed zero orphaned CSS selectors, unused exports, or unused translation keys (`arch:check` `403/403` production-reachable implementation files, all `<= 200` lines, `0` violations; dormant `F-062` untouched). Cleared `/tmp/v1-ref`, `/tmp/pages-smoke-web`, and `.playwright-cli/` temporary artifacts.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `npm run arch:check` (`422` TS files, `403` impl `<= 200` lines, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` (`0` errors), `lint_applet` (`0` errors/warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `Pacific/Auckland` — `130/130` × 4 = `520/520` executions PASS), `/Nbr-taxpay-v2/` production subpath build + `scripts/pages-smoke.cjs` PASS, `scripts/ci-interactive-browser.cjs` PASS, and live Chromium `playwright-cli` visual screenshot audit (`1440×900` EN desktop, `390×844` EN mobile, `320×760` BN mobile — `0` console errors/warnings).
+
+---
+
+## Batch 05 (Cycles 11–13) — Functional Closure, V1 Feedback Synchronization (`29dfc7d5..58664aa4`) & Regression Closure (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`58664aa4`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Main `5fd3042acbdcade29c532ac746b877dff48ae334`; prior full CI/browser pass at `41ece29f`).  
+**Open V2 PRs Tracked (Not Merged in Sandbox)**: `#4` (`511a630a`), `#5` (`0d06493e`), `#6` (`161ffb96`), `#7` (`8686dc0c`), `#8` (`a1b3be40`), `#10` (`80463c7f`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI, `125` UI stories = `115` Direct + `10` Shared UI, `25` journeys, `49` screens, `1,396` historical acceptance records, `252` delta definitions), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` status (`UNVERIFIED` pending external ChatGPT verification).
+
+### WHAT IS DONE
+- **Home2 Mobile Branding & Copy (`B5-D001`, `B5-D002` — V1 `#1161`, `#1148`, `#1150`)**:
+  - Added `MobileHeaderBrand` in `src/features/home/components/HomeBrand.tsx` (cropped `34px`/`29px` NBR emblem with `data-mobile-emblem="true"`, `h-[29px]` divider, compact `90px`/`79px` Sohojkor logo) and wired it into `HomeHeader.tsx` on mobile (`flex-nowrap` when signed out, compact padding, `14px` `whitespace-nowrap` buttons), preserving desktop `HomeLogo` unchanged. Verified `vw=320, docScrollW=320, headerScrollW=320` in live Chromium.
+  - Updated `src/features/home/i18n/en.ts` sentence-case bento titles (`Tax certificates`, `Corrections & requests`, `Pay again`, `Saved drafts`), `LoginCredentialsPanel.tsx` (`Recover account`), `LoginView.tsx` OTP back button (`Back to Login` / `সাইন ইন-এ ফিরুন`), and `SharedPaymentResultV1.tsx` / `SharedPaymentResultStep.tsx` (`Continue without Login` / `লগইন ছাড়াই চালিয়ে যান`).
+- **All Tax & Travel Tax Unified Previews, M-01 Notice Removal & M-03 450-Char Remarks (`B5-D003`, `B5-D004`, `B5-D005` — V1 `#1144`, `#1145`, `#1151`, `#1155`, `#1157`)**:
+  - Removed obsolete NBR notice input on new entry in `allTaxPreviewValidation.ts` and `AllTaxPreviewStep.tsx` while adding `findRestoredV11GuestNotice` in `v11GuestInput.ts` to preserve archived draft notice restoration.
+  - Added `Tax Zone`, `Tax Circle`, and read-only taxpayer classification badge via `lookupTinIdentity` in `AllTaxPreviewTable.tsx` (`data-testid="alltax-preview-jurisdiction-<tin>"`) and `Tax Zone` / `Tax Circle` / `Assessment Year` (`>= 14px`) in `TravelTaxPreviewStep.tsx` (`data-testid="travel-preview-jurisdiction"`).
+  - Enforced 450-Unicode-character / 16,000-UTF-8-byte remarks validation at entry, edit, preview (`aria-invalid` in `AllTaxRemarksCard.tsx`), and submit (`useAllTaxPaymentFlow.ts`, `useAllTaxChannelSubmit.ts`) while keeping historical 4,000-character records intact.
+- **Facilitator Terminology, Gmail-Style Notifications & Simplified Profile (`B5-D006`, `B5-D007`, `B5-D008` — V1 `#1147`, `#1142`)**:
+  - Replaced `Paid By (Payer)` with `Facilitator Name` / `সহায়তাকারীর নাম` (`All Facilitators` / `সকল সহায়তাকারী`) in `ReceivedPaymentsSection.tsx` and `HistoryFiltersBar.tsx`.
+  - Added `toggleScopedNotificationRead` (`notificationReconcile.ts`, `domainNotifications.ts`), `toggleNotificationRead` (`domainContextTypes.ts`, `DomainStateContext.tsx`), `markAsUnread` i18n keys (`enExtras.ts`, `bnExtras.ts`), and Gmail-style `Mark as read` / `Mark as unread` button (`data-testid="notification-toggle-read-<id>"`) in `NotificationItemCard.tsx` and `NotificationsView.tsx`.
+  - Added `PROFILE_DISPLAY_SUMMARY_KEYS` / `PROFILE_DISPLAY_SUMMARY_FIELDS` (5-column summary including `Tax Zone`) in `profileTypes.ts`, updated `ProfileSummaryCard.tsx` (`md:grid-cols-5`), and simplified `ProfileView.tsx` to 21 displayed fields omitting standalone `Tax Jurisdiction` card (expanding `Contact & Addresses` to `lg:col-span-2` and aligning H1 to `Taxpayer Profile`), while preserving all 24 keys in `PROFILE_24_FIELD_MANIFEST` for source and export.
+  - Verified existing V2 parity for Gift Tax donor/facilitator relationship reconfirmation (`#1146`/`#1149`), `formatSourceHeadSection`, separated Payments & Activity vs Notifications, shared table filters/pagination, certificate-only eligible payment presentation, and read-only taxpayer classification.
+- **Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5)**:
+  - Removed confirmed unused `MapPin` import from `src/features/profile/ProfileView.tsx`.
+  - Removed obsolete new-entry NBR notice field JSX and validation error branch from `src/features/payments/components/AllTaxPreviewStep.tsx` and `src/features/payments/allTaxPreviewValidation.ts` (replaced with archived-draft-only `findRestoredV11GuestNotice` helper).
+  - Intentionally preserved dormant `F-062` Excel import untouched; verified `arch:check` `0` violations across `410` TS files (`391` implementation files all `<= 200` lines, `19` test files); cleared temporary `/tmp/v1-ref`, `/tmp/v2-ref`, `/tmp/pages-web`, and `.playwright-cli/` artifacts.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `npm run arch:check` (`410` TS files, `391` impl `<= 200` lines, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` (`0` errors), `lint_applet` (`0` errors, `0` warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York` — `121/121` × 4 = `484/484` executions PASS, `0` failures/skips), `/Nbr-taxpay-v2/` production subpath build + `scripts/pages-smoke.cjs` PASS, `scripts/ci-interactive-browser.cjs` full regression PASS, and live headless Chromium `playwright-cli` visual inspection PASS (`0` console errors, `0` warnings, `320px` single-row mobile header `scrollWidth=320`, 21-field simplified profile with 5-column `Tax Zone` summary, Gmail-style `Mark as read` -> `Mark as unread` live toggle).
+
+### RESUME FROM HERE
+- **External Git & Release Steps Required Outside Sandbox**: `/app/applet` has no `.git` directory or GitHub push credentials. Sync verified files into an external checkout of `shihab-tech04/Nbr-taxpay-v2` (Main `5fd3042acbdcade29c532ac746b877dff48ae334`), reconcile open PRs `#4`–`#8` and `#10`, capture/verify a fresh external checksummed backup (`H2-D016`), push/merge via protected PR rules, verify GitHub CI and hosted GitHub Pages `version.txt` + rendered UI (`H2-D019`), and submit for independent ChatGPT acceptance review (`0/21` independent closure pending).
+
+---
+
+## Cycles 06–10 (Batch 03 Closure + Batch 04 Implementation) — Travel Tax, Account/Profile, Dashboard, Beneficiaries, Drafts, Pay Again, Payments & Activity, Notifications, Reports & Corrections (2026-11-30, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` · V2 `shihab-tech04/Nbr-taxpay-v2`.  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features, `125` UI stories, `25` journeys, `49` screens), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1) intact.
+
+### WHAT IS DONE
+- **Cycles 06–10 Implementation & Parity**:
+  - **Cycle 06 (Travel Tax)**: Signed-in & walk-in multi-passenger journeys, land/water ports, age-based calculations, medical referral guidance, preview, channel checkout, receipt/certificate parity, and draft recovery.
+  - **Cycle 07 (Login, Accounts & Profile)**: 30 authoritative demo accounts, searchable autocomplete, TIN/name/zone search, OTP single-flight locks, returnTo redirects, session isolation, and 24-field profile parity with masked TIN/phone/email and Sample e-TIN Certificate download/print.
+  - **Cycle 08 (Dashboard)**: 1300px max-width layout, summary cards, assessment year filtering, follow-up actions, recent payments table, and received payments integration.
+  - **Cycle 09 (Beneficiaries, Drafts & Pay Again)**: Complete beneficiary list management (max 5 lists), relationship tags, save/resume draft workflow with revision conflict handling, and Pay Again item cloning.
+  - **Cycle 10 (Payments & Activity, Notifications & Corrections)**: Unified activity feed, Gmail-style unread/read notifications with account isolation, and taxpayer-side correction request lifecycle.
+- **Verification**:
+  - Architecture checks (`arch:check` 0 violations), TypeScript typecheck (`tsc --noEmit`), compilation (`compile_applet`), linter (`lint_applet`), and 4-timezone test suites (`119/119` tests passing per timezone) all PASSED successfully.
+
+---
+
+
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (`bf8415f2`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (`1d95ba5c`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI, `125` UI stories = `115` Direct + `10` Shared UI, `25` journeys, `49` screens, `1,396` historical acceptance records, `252` delta definitions), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), and separate `independent_ui_acceptance` status (`UNVERIFIED` pending external ChatGPT verification).
+
+### WHAT IS DONE
+- **Universal Payment Certificate A4 PDF/Print Parity & Footer Cleanup**:
+  - Added `/src/shared/certificateA4Pages.ts` (145 lines) and updated `/src/shared/certificatePdfExport.ts` (187 lines) with identical A4 portrait (`703×1031px`) pagination for both `exportCertificateElementToPdf` and `printCertificateElement` (repeated header/reference/`<thead>`, continuation-hidden blocks, atomic `<tr>` rows, final-page-only `<tfoot>`, localized `Page X / Y` / `পৃষ্ঠা ১ / ২`, font/image decode readiness, and hidden-iframe `@page { size: A4 portrait; margin: 12mm }` printing with `afterprint` cleanup). Preserved `exportHtmlElementToPdf` / `window.print()` for nonfinancial Gift Tax sample challan and OTC receipts.
+  - Updated `/src/components/certificates/CertificatePaper.tsx` (175 lines), `CertificateAllocations.tsx`, `PaymentCertificateDialog.tsx`, `ReceiptModal.tsx`, and `TaxCreditCertificatesView.tsx`: removed verbose `cert.lifecycleNoteEn`/`Bn` preview paragraph while retaining `Record type: Simulated payment.` / `Zero-tax assessment.` + concise non-settlement & no-official-QR notices; fixed desktop 3-column header grid placement (`col-start-1` NBR left, `col-start-2` centered title, `col-start-3` Sohojkor right).
+  - Verified 170 source tax heads intact (`src/shared/v11SourceHeads.ts` byte-for-byte identical to V1 `bf8415f2`, blocked `[5, 150]`).
+- **>=14px Typography Cleanup Across Certificate, Ledger & Shared Primitives**:
+  - Upgraded all sub-14px (`text-[11px]` / `text-xs`) text to `text-sm` (`14px`) across certificate views, ledger table/toolbar/detail modal, and shared design-system primitives (`AppTable.tsx`, `AppTablePagination.tsx`, `AppStateView.tsx`, `FinancialLedgerTable.tsx` head link span). Confirmed `0` sub-14px nodes inside `[data-testid="payment-certificate-paper"]` and `[data-testid="financial-ledger-table"]` in live headless Chromium.
+- **Complete Tax Ledger Parity (30 Approved Requirements — V1 `#1131`/`#1136`/`#1125`, V2 PR `#10`, Issue `#9`)**:
+  - Aligned `/src/features/history/ledgerRecordedTaxType.ts` to the exact 3 service labels (`Income Tax` / `আয়কর`, `Travel Tax` / `ভ্রমণ কর`, `Gift Tax` / `দানকর`) and updated `user1SimulationLedger.ts` so only posted financial-effect rows receive `Income Tax` (zero inferred statutory `dhara`).
+  - Hardened timezone-safe deterministic chronological sorting (`compareLedgerEventsChronologically` using `Date.parse()` + ID tie-break, TL-12) in `historyLedgerTypes.ts` and `historyLedgerProjection.ts`.
+  - Separated recorded financial postings (`financialRows`) from `Payment lifecycle` (`!financialIds.has(e.id)`), wired loading/error/network-failure/retry & separate external-source status notices (`HistoryLedgerStateNotices.tsx`, TL-28), and enforced non-clipping EN/BN wrapping + mobile `.taxpay-mobile-table-card` layout (`FinancialLedgerTable.tsx`, TL-09).
+- **Mandatory Dead-Code & Production Cleanup (`GEMINI.md` Rule 5)**:
+  - Audited all modified certificate, ledger, and shared table/feedback modules: zero unused imports, components, hooks, exports, or dead files; `F-062` dormant import preserved untouched; all implementation files strictly `<= 200` lines (`arch:check` 0 violations); temporary `/tmp/v1-ref`, `/tmp/v2-ref`, `/tmp/pages-web`, `/tmp/pages-srv.log` cleaned.
+- **Verification (Post-Final-Edit Sandbox Gates)**:
+  - `bun install --frozen-lockfile`, `npm run arch:check` (`403` TS files, `384/384` production-reachable, `0` violations), `npm run typecheck` (`0` errors), `compile_applet` + `lint_applet` (`0` errors/warnings), 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York` — `115/115` × 4 = `460/460` executions PASS), `/Nbr-taxpay-v2/` production build + `scripts/pages-smoke.cjs` (`320px`/`375px`/`390px` zero horizontal overflow), `scripts/ci-interactive-browser.cjs` full regression PASS, and `playwright-cli` live visual screenshot audit (`0` console errors, `0` sub-14px cells).
+
+### RESUME FROM HERE
+- **External Git & Release Steps Required Outside Sandbox**: `/app/applet` has no `.git` directory or GitHub push token, so committing these verified files to `shihab-tech04/Nbr-taxpay-v2`, reconciling open PRs `#4`–`#8` and `#10` against Main `1d95ba5c`, creating/restoring an external checksummed backup (`H2-D016`), merging via protected PR rules, deploying restricted GitHub Pages, and verifying hosted `version.txt` + live rendered UI (`H2-D019`) must be executed in an external git-authenticated environment.
+- **Independent Acceptance**: Submit the pushed commit and verification evidence bundle for independent ChatGPT acceptance review; `independent_ui_acceptance` remains `UNVERIFIED` until individually confirmed.
+
+---
+
+## Latest WS04 independently verified checkpoint
+
+CURRENT WS04 INDEPENDENT ENGINEERING AND RELEASE CHECKPOINT — 30 November 2026 (Asia/Dhaka)
+This checkpoint supersedes older execution evidence, not any product specification or approved requirement.
+
+WHAT IS DONE
+- Main 187982e55ceae27c51a0b7488c9bb5bb8531798b; PR #7 latest engineering-tested candidate 047181ccaba466f7e900b7cb0ac9a1b1d20d981d. Exact run 46422319790, build job 141860490019 and recovery 141860490449 PASS. Locked install, architecture zero violations, TypeScript, lint, UTC/Asia-Dhaka/America-Los_Angeles/America-New_York each 112/112 = 448/448 tests, zero failures/skips, production build, compiled Pages smoke and full interactive browser regression PASS. Browser success logged 12:55:18 UTC. Compiled artifact 15378679141 (18,592,703 bytes), SHA256 f9c53cfa88c9073877db691ccffc7d5614c7e3b65580cd69a9a8b7b01f68c397; not deployed. Prior Login typography and beneficiary selector errors resolved; Save Draft translation restored by parallel Main. All prior assertions preserved.
+- Source reconciliation verified exact blob matches for 16 relevant files: WS01 lint and viewport diagnostics, WS02 certificate integer-paisa model/tests, WS03 V1 wrapping and geometry checks, latest Main ledger/modal/EN-BN/Login changes. Direct checkbox input/test-ID contract preserved; rejected competing unverified logo compression and unnecessary test-only wrappers. Preserve superseded PR histories. No independently competing merge.
+- Exact new Main external recovery PASS from artifact 15378363984, private Drive https://drive.google.com/file/d/1KfKfoI-NXsjEaYCBBqLFFXoQSPD9TCVT/view (19,454,923 bytes); downloaded archive SHA256 7702e572c32279184ffe9272541f97026bfa0b756d1bde77ff94c5c6b1e60d40, bundle SHA256 74eca2bdf910994a9ad79e2859a727f4c8c1093f224d6aad159e45ac25d8d9c2, exact restored ref 187982e55ceae27c51a0b7488c9bb5bb8531798b, 105 reachable commits and strict fsck PASS. Previous Main 0e3239bb external backup preserved; no regeneration unless baseline advances.
+- GitHub main branch reports protected=false, rulesets=[], protection endpoint 403 Resource not accessible by integration. No branch protection mutation action is available; do not bypass required protected merge. PR #7 remains unmerged; #4/#5/#6 remain open, coordination posted. Controlled deployment and exact hosted SHA/render UNVERIFIED. Latest Main push run 46421645408 cancelled. No LIVE claim.
+- Scope: 146/125 UI projection IDs, 25 journeys, 49 screens, 1,396 historical records, 252 delta definitions remain controlling. Latest Main's 146/125/813 prototype labels are NOT independent acceptance; separate independent status columns preserved. Complete paired visual, security and individual acceptance remain UNVERIFIED. V1, Office, SQL/API, production cutover and Nadia excluded/frozen.
+
+RESUME FROM HERE
+- Recheck current Main, PR #7 and exact head; this documentation-only update does not change tested application, scripts or workflow, but require exact latest CI and any applicable approvals before release. Enable/enforce required protected Main PR rules via authorized repository administration (not accessible from current integration). Verify actual protection; do not bypass. Complete remaining targeted visual/security gates, protected merge, controlled Pages deployment, hosted version.txt and rendered behavior. Reconcile #4/#5/#6 only after release and exact preservation; no duplicate independent merge. 
+- WS02 continue remaining functional cases and WS03 complete paired visual/accessibility requirements against stable integrated baseline, preserving exact ownership and shared components. Full 146/125/25/49 independent acceptance remains unfinished; do not mark complete from green CI. Same master and ledger retained; canonical Library raw-byte/version-safe replacement not available (parallel copies exist); no new duplicate Library record.
+
+---
+
+## WS04 controlling independent checkpoint — 2026-11-30 (Asia/Dhaka)
+
+### WHAT IS DONE
+- Main advanced independently to `187982e55ceae27c51a0b7488c9bb5bb8531798b` while PR #7 was under test; prior baseline `0e3239bb947a4bd3f2d849f9b52eff449ea5f778`. Latest Main contains simulation-ledger statutory section cleanup, owner/mode reset, updated report reason, responsive modal header and EN/BN copy. Preserve these exact changes; inspect affected regressions.
+- Candidate `b5b35b5386b9bb51f91c96b2f6de8dbcd4e6cc41`: run 46420241300 job 141854121871 locked installation, architecture, typecheck, lint, 112/112 × four timezones = 448/448 (zero skips/fails), production build, compiled Pages smoke PASS. Internal recovery PASS. Interactive progressed beyond previous 12px Login failure; failed at line 1186: descendant role locator cannot match the MUI checkbox input that carries the test ID.
+- Corrected all seven checkbox locators to match test ID AND checkbox role on the same input (`803e6a47`). All original checked/unchecked/count/flow assertions retained; no selector-only UI wrapper required. Integrated WS01 viewport-settling and diagnostics from `511a630a` (`5c52a97b`), no overflow assertion removed.
+- Reconcile against latest Main: keep WS03 V1-aligned header wrapping and original brand size instead of conflicting unverified compact/shrunk alternatives; keep input test-ID contract instead of Main's test-only wrapper workaround; retain shared 14px helper typography, certificate integer-paisa reconciliation and tests, added visual assertions, and Main's current report reason. Preserve other latest Main files, including modal/ledger/translations; combined regression required. Prior candidate commits preserved in history. No release certification.
+- External backup for previous Main `0e3239bb` restored again: Drive archive https://drive.google.com/file/d/1fCtl28FrspD7DdPkiOWOC3flWXICg4Pi/view, SHA256 5bd5679757a8bf6268480fa1d5d776ea9f0bb9c1384fe8bc3d79064142ab703d, internal checksum, exact SHA, 104 reachable commits, strict fsck PASS. Preserve it. Exact latest Main `187982e5` needs a NEW independent external archive and restoration before merge.
+- Latest Main labels all 146/125 UI projections and 813 historical acceptance rows VERIFIED_UI_PROTOTYPE. These are unverified implementation labels, not independent acceptance. Keep all 146 features, 125 stories, 25 journeys, 49 screens, 1,396 historical and 252 delta definitions; retain original conditions and statuses. Independent acceptance remains UNVERIFIED until per-item evidence. Prior label counts 131/117 are historical only.
+- GitHub branches/main reports protected=false at inspection; no protected merge or protection bypass authorized. Verify any applicable rulesets/approval and enforce required gate. Main/Pages version not yet verified. V1, Office, SQL/API, production cutover and Nadia remain untouched.
+
+### RESUME FROM HERE
+- Run exact rebased combined tree through full mandatory CI and affected visual/functional/security gates, fix failures without weakening checks. Capture independent external backup of exact current Main and strict restoration. Merge only through authorized protected workflow, deploy controlled restricted Pages, verify exact hosted SHA/render and report evidence. Reconcile superseded #4/#5/#6 only when required changes preserved and verified; coordinate WS02 functional and WS03 visual work against stable baseline.
+- Complete all remaining individually evidenced UI projections, historical/delta cases, six protected payment journeys, 25 canonical journeys, 49 paired screens and zero unresolved defects. Never conflate sandbox label changes with acceptance. Same canonical Library document update still pending safe version identification.
+
+## Earlier independent checkpoint — retained history
+ — 2026-11-30 (Asia/Dhaka)
+
+### WHAT IS DONE
+- Authoritative Main `0e3239bb947a4bd3f2d849f9b52eff449ea5f778`; PR #4 head `996db01043dd694d0b69c9f835c7622da166124b`, PR #5 head `0d06493e1aed1dfce4a43db524d74da9fd49feb4`, PR #6 head `161ffb966bdd2823fbfb8e93316318cb49c72002`. All three were zero commits behind Main at inspection.
+- Run 46417793516 job 141844824032 (earlier PR #4 head c157a51a): frozen install, architecture, TypeScript, lint, 111/111 tests in each UTC, Asia/Dhaka, America/Los_Angeles, America/New_York (444/444 executions, zero skips/fails), production build PASS. Smoke FAIL: home overflowX at 320px (scripts/pages-smoke.cjs:21, :51). Interactive browser skipped. No release certification.
+- Exact pre-release Main backup independently downloaded from GitHub artifact 15377287716, uploaded to private Drive file https://drive.google.com/file/d/1fCtl28FrspD7DdPkiOWOC3flWXICg4Pi/view and downloaded again: 19,846,994 bytes; archive SHA256 5bd5679757a8bf6268480fa1d5d776ea9f0bb9c1384fe8bc3d79064142ab703d; bundle SHA256 43479ae6a6d32fb3bd1525620a8b7c4784eaeb719c01d2c7ab3a40ea16925346; exact restored Main, 104 reachable commits, strict fsck PASS. H2-D016 exact baseline recovery PASS. Re-backup if Main advances.
+- Master v4 explicit scope: 127 direct + 19 shared UI features = 146; 115 direct + 10 shared UI stories = 125. Exact ID intersection: 131 feature labels VERIFIED_UI_PROTOTYPE; 117 story labels VERIFIED_UI_PROTOTYPE (not 119); US-078/092 labels belong outside the UI denominator. 15 shared feature rows and four shared story rows (US-034/071/073/134) are SQL-only labeled although their Citizen projections are in scope; US-023/067/133/181 PARTIAL_UI_ONLY. Preserve historical labels, separately identify independent UI acceptance. 1,396 historical acceptance rows unchanged: 723 prototype, 39 partial, 406 SQL/API deferred, 188 Office excluded, 40 proposal deferred; all applicable clauses and 252 delta definitions still require individual proof. 25 journey IDs and 49 master screen entries retained.
+- Integration decision: use PR #4 SupportView lint fix, PR #5 certificate model/tests, PR #6 HomeHeader wrapping and added visual assertions. PR #4's competing mobile HomeHeader/HomeBrand resize proposal is not included in the candidate tree because no independent parity acceptance has established it; retain original brand geometry and WS03 reference-aligned wrap. Preserve full parent history and all unmodified base blobs; combined CI must validate this decision. No source assertion weakened. 
+- PR #5 run 46418068519 cancelled; PR #6 run 46418193073 failed on known PUBLIC_PREVIEW unused import in SupportView (dependency on WS01). PR #4 follow-up run 46418557086 was in progress at inspection. These are not PASS for the combined candidate. 
+- V1, Office, SQL/API, hosted restricted preview policy and production replacement/cutover frozen. No Nadia changes.
+
+### RESUME FROM HERE
+- Review exact combined candidate, run full CI plus independent visual/functional/security gates; fix actual overflow and other failures without reducing assertions. Complete paired 49-screen/25-journey evidence, all 146/125 applicable UI projections and applicable historical/delta assertions. H2-D019 hosted version and rendered behavior UNVERIFIED; no hosted SHA obtained. Reconcile parallel PR heads before merge; preserve newer changes, require exact-base recovery and protected approval. No merge or deployment until eligible. Then verify restricted V2 Pages version.txt and rendered behavior; no V1 cutover. 
+
+---
 
 ## Cumulative WHAT IS DONE
 1. **Home 2 Canonical Shell & Bento 03 / Slider 2 (`F-001`–`F-009`, `F-121`–`F-122`, `F-171`)**: Reconstructed exact V1 homepage layout, responsive breakpoints (`1240px` desktop, `960px` breakpoint, `430px` mobile), Slider2 banner carousel (8s autoplay, pause/keyboard/swipe, CMS palettes co-with published banner contract & fallback data co-with R07 primary hero CTA `'Pay Income Tax'` / `'আয়কর পরিশোধ করুন'`), payment record search card, help card & chat, bento service grid, signed-in/signed-out state parity, footer quick links, floating desktop help co-with shared `AppButton`, fixed mobile bottom navigation, and exact EN/BN UX writing.

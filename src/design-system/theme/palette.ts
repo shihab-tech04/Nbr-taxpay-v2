@@ -90,12 +90,12 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
   return {
     isLight,
     brand: {
-      main: '#0F766E',
-      light: '#14B8A6',
-      dark: '#115E59',
-      hover: '#115E59',
-      softBg: isLight ? 'rgba(15, 118, 110, 0.08)' : 'rgba(20, 184, 166, 0.14)',
-      softHoverBg: isLight ? 'rgba(15, 118, 110, 0.14)' : 'rgba(20, 184, 166, 0.22)',
+      main: '#2C5EAD',
+      light: '#5CA8D8',
+      dark: '#1C3D70',
+      hover: '#1E4484',
+      softBg: isLight ? 'rgba(44, 94, 173, 0.08)' : 'rgba(96, 165, 250, 0.14)',
+      softHoverBg: isLight ? 'rgba(44, 94, 173, 0.14)' : 'rgba(96, 165, 250, 0.22)',
     },
     home: {
       primary: '#2F55A4',
@@ -142,18 +142,18 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
     },
     border: {
       default: isLight ? '#CBD5E1' : '#334155',
-      hover: isLight ? '#0F766E' : '#2DD4BF',
-      focus: isLight ? '#0F766E' : '#14B8A6',
+      hover: isLight ? '#2C5EAD' : '#60A5FA',
+      focus: isLight ? '#2C5EAD' : '#60A5FA',
       neutral: isLight ? '#CBD5E1' : '#334155',
     },
     focus: {
-      outline: isLight ? '#0F766E' : '#2DD4BF',
-      ring: isLight ? 'rgba(15, 118, 110, 0.14)' : 'rgba(20, 184, 166, 0.22)',
+      outline: isLight ? '#2C5EAD' : '#60A5FA',
+      ring: isLight ? 'rgba(44, 94, 173, 0.14)' : 'rgba(96, 165, 250, 0.22)',
       homeOutline: '#2C5EAD',
     },
     adornment: isLight ? '#64748B' : '#94A3B8',
-    selectedItemBg: isLight ? 'rgba(15, 118, 110, 0.1)' : 'rgba(20, 184, 166, 0.18)',
-    selectedItemHoverBg: isLight ? 'rgba(15, 118, 110, 0.16)' : 'rgba(20, 184, 166, 0.26)',
+    selectedItemBg: isLight ? 'rgba(44, 94, 173, 0.1)' : 'rgba(96, 165, 250, 0.18)',
+    selectedItemHoverBg: isLight ? 'rgba(44, 94, 173, 0.16)' : 'rgba(96, 165, 250, 0.26)',
     switchTrackOff: isLight ? '#94A3B8' : '#475569',
     switchThumbDisabled: isLight ? '#CBD5E1' : '#475569',
     tin: {

@@ -31,16 +31,8 @@ export interface TaxAccountEvent {
 }
 
 export type FinancialLedgerFilter =
-  | 'all'
-  | 'liabilities'
-  | 'credits'
-  | 'confirmedPayments'
-  | 'refunds'
-  | 'adjustments'
-  | 'corrections'
-  | 'penalties'
-  | 'reversals'
-  | 'payments';
+  | 'all' | 'liabilities' | 'credits' | 'confirmedPayments' | 'refunds'
+  | 'adjustments' | 'corrections' | 'penalties' | 'reversals' | 'payments';
 
 export const FINANCIAL_LEDGER_FILTERS: readonly { key: FinancialLedgerFilter; en: string; bn: string }[] = [
   { key: 'all', en: 'All', bn: 'সব' },
@@ -56,31 +48,14 @@ export const FINANCIAL_LEDGER_FILTERS: readonly { key: FinancialLedgerFilter; en
 ];
 
 export interface PaymentHistoryMilestone {
-  id: string;
-  title: string;
-  occurredAt: string;
-  actor?: string;
-  source?: string;
-  note?: string;
+  id: string; title: string; occurredAt: string; actor?: string; source?: string; note?: string;
 }
 
 export interface PaymentLifecycleRecord {
-  reference: string;
-  taxEventId?: string;
-  transactionId?: string;
-  challanNo?: string;
-  payerName?: string;
-  payerTin?: string;
-  assessmentYear?: string;
-  paymentType?: string;
-  channel?: string;
-  amountMinor: number;
-  createdAt: string;
-  status: string;
-  taxCreditStatus?: string;
-  liabilitySettled?: string;
-  remainingBalance?: string;
-  source?: string;
+  reference: string; taxEventId?: string; transactionId?: string; challanNo?: string;
+  payerName?: string; payerTin?: string; assessmentYear?: string; paymentType?: string;
+  channel?: string; amountMinor: number; createdAt: string; status: string;
+  taxCreditStatus?: string; liabilitySettled?: string; remainingBalance?: string; source?: string;
   events: PaymentHistoryMilestone[];
   allocations?: { id: string; title: string; assessmentYear: string; amountMinor: number }[];
 }
@@ -122,35 +97,43 @@ export function isFinancialLedgerRowEligible(
 }
 
 export function matchesFinancialFilter(e: TaxAccountEvent, filter: FinancialLedgerFilter): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'payments') return ledgerEventClass(e.code) === 'payments';
-  if (filter === 'penalties') return /PENALTY/i.test(e.code);
-  if (filter === 'refunds') return /REFUND/i.test(e.code);
-  if (filter === 'adjustments') return /ADJUST/i.test(e.code);
-  if (filter === 'corrections') return /CORRECT/i.test(e.code);
-  if (filter === 'reversals') return /REVERS|DISPUT/i.test(e.code);
-  if (filter === 'credits') return /CREDIT|WITHHOLD|TDS|AIT/i.test(e.code);
-  if (filter === 'confirmedPayments') return /PAYMENT|CHALLAN|ADVANCE_TAX_PAID/i.test(e.code);
-  return /LIABILITY|DEMAND|INTEREST/i.test(e.code) && !/PENALTY/i.test(e.code);
+  const code = e.code.toUpperCase();
+  if (filter === 'all' || filter === 'payments') return true;
+  if (filter === 'confirmedPayments') {
+    return /(?:^|_)(PAYMENT|PAID|SETTLEMENT)(?:_|$)/.test(code) && e.effectMinor !== null && e.effectMinor < 0 && !/REFUND|REVERS|ADJUST|CORRECTION/.test(code);
+  }
+  if (filter === 'refunds') return /REFUND/.test(code);
+  if (filter === 'adjustments') return /ADJUST/.test(code);
+  if (filter === 'corrections') return /CORRECTION/.test(code);
+  if (filter === 'penalties') return /PENALTY/.test(code);
+  if (filter === 'reversals') return /REVERS/.test(code);
+  return ledgerEventClass(code) === filter;
+}
+
+export function compareLedgerEventsChronologically(
+  a: Pick<TaxAccountEvent, 'id' | 'occurredAt'>,
+  b: Pick<TaxAccountEvent, 'id' | 'occurredAt'>
+): number {
+  const timeA = Date.parse(a.occurredAt);
+  const timeB = Date.parse(b.occurredAt);
+  const validA = Number.isFinite(timeA);
+  const validB = Number.isFinite(timeB);
+  if (validA && validB && timeB !== timeA) return timeB - timeA;
+  if (validA !== validB) return validB ? 1 : -1;
+  return b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id);
 }
 
 export function formatMinorBdt(minor: number, language: Language): string {
-  return (
-    '৳ ' +
-    new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-BD', {
-      minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
-      maximumFractionDigits: 2,
-    }).format(minor / 100)
-  );
+  return '৳ ' + new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-BD', {
+    minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(minor / 100);
 }
 
 export function formatLedgerDateTime(value: string, language: Language): string {
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime())
-    ? new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(parsed)
+    ? new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
     : '—';
 }
 

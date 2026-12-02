@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
-import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
+import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
 import { AllTaxEntryStep } from './components/AllTaxEntryStep';
 import { AllTaxHeadsStep } from './components/AllTaxHeadsStep';
@@ -30,7 +30,6 @@ const AllTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useAllTaxPaymentFlow();
-  const [certOpen, setCertOpen] = useState(false);
   const [entryShowDraftList, setEntryShowDraftList] = useState(false);
 
   const handleModalBack = () => {
@@ -44,7 +43,7 @@ const AllTaxFlowContent: React.FC = () => {
 
   const summaryLines = flow.validItems.map((item, idx) => ({
     id: `${item.headId}-${item.taxpayerTin ?? idx}-${item.assessmentYear}`,
-    label: `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`,
+    label: `${formatSourceHeadSection(item.headCode)} — ${isBn ? item.headNameBn : item.headNameEn}`,
     meta: `AY ${item.assessmentYear}${item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${maskTinForDisplay(item.taxpayerTin)})` : ''}`,
     amountText: `৳ ${item.amount.toLocaleString()}`,
   }));
@@ -72,7 +71,7 @@ const AllTaxFlowContent: React.FC = () => {
   ) : undefined;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
+    <>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
@@ -151,6 +150,7 @@ const AllTaxFlowContent: React.FC = () => {
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} hasConfirmedAccountMobile={flow.hasConfirmedAccountMobile}
             userTin={flow.payerAndRecipients.payerTin} userName={flow.payerAndRecipients.payerName}
+            accountEmail={flow.user.email}
             payerName={flow.payerName} payerPhone={flow.payerPhone} payerEmail={flow.payerEmail}
             nbrNoticeRef={flow.nbrNoticeRef} remarks={flow.remarks} guestPayerTin={flow.guestPayerTin} confirmedGuestPayer={flow.confirmedGuestPayer}
             isFacilitation={flow.automaticScope === 'facilitation'} payerContactErrors={flow.payerContactErrors}
@@ -174,7 +174,7 @@ const AllTaxFlowContent: React.FC = () => {
         {flow.step === 'success' && flow.completedTx && (
           <AllTaxResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
-            onViewReceipt={() => flow.setShowReceipt(true)} onViewCertificate={() => setCertOpen(true)}
+            onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
             onContinueWalkIn={flow.resetWalkIn} onReturnDashboard={flow.goDashboard}
           />
@@ -191,8 +191,7 @@ const AllTaxFlowContent: React.FC = () => {
         confirmLabel={isBn ? 'হ্যাঁ, সরান' : 'Remove Taxpayer'} cancelLabel={isBn ? 'বাতিল' : 'Keep Taxpayer'}
       />
 
-      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-      <PaymentCertificateDialog disablePortal open={certOpen} onClose={() => setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-    </div>
+      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+    </>
   );
 };

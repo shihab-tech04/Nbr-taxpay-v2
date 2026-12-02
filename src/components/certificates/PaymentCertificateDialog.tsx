@@ -5,7 +5,7 @@ import type { PaymentTransaction } from '../../types/tax';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
-import { exportCertificateElementToPdf } from '../../shared/certificatePdfExport';
+import { exportCertificateElementToPdf, printCertificateElement } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import { isZeroTaxRecord } from '../payments/transactionDisplayUtils';
 import { CertificatePaper } from './CertificatePaper';
@@ -25,7 +25,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   isAuthenticated,
   disablePortal = false,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
   const paperRef = useRef<HTMLElement>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -47,6 +47,15 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
     }
   };
 
+  const handlePrint = async () => {
+    if (!cert) return;
+    setExportError(null);
+    const ok = await printCertificateElement(cert, paperRef.current);
+    if (!ok) {
+      setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
+    }
+  };
+
   return (
     <>
       <AppDialog
@@ -58,14 +67,14 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         id="payment-certificate-dialog"
         title={
           <div className="flex items-center gap-2.5">
-            <Award className="text-teal-700 dark:text-teal-400 shrink-0" size={22} />
+            <Award className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={22} />
             <div className="min-w-0">
               <div className="text-base font-bold text-slate-900 dark:text-white truncate">
                 {zeroTax
-                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী (নমুনা)' : 'Zero-Tax Assessment Summary (Sample)')
-                  : (isBn ? 'সম্মিলিত পেমেন্ট সনদ (নমুনা)' : 'Combined Payment Certificate (Sample)')}
+                  ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary')
+                  : (isBn ? 'সহজকর পেমেন্ট সনদ' : 'Sohojkor Payment Certificate')}
               </div>
-              <div className="text-xs font-mono text-slate-500 font-normal">
+              <div className="text-sm font-mono text-slate-500 font-normal">
                 {cert ? `${cert.certificateId} · ${cert.transactionRef}` : transaction.transactionRef}
               </div>
             </div>
@@ -73,21 +82,16 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         }
         closeLabel={isBn ? 'সনদ বন্ধ করুন' : 'Close certificate'}
         actions={
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={onClose}>
-              {t('back')}
-            </AppButton>
-            {cert && (
-              <div className="flex items-center gap-2">
-                <AppButton actionType="secondary" size="small" startIcon={<Printer size={16} />} onClick={() => window.print()}>
-                  {isBn ? 'প্রিন্ট' : 'Print'}
-                </AppButton>
-                <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
-                  {isBn ? 'নমুনা পিডিএফ ডাউনলোড' : 'Download PDF'}
-                </AppButton>
-              </div>
-            )}
-          </div>
+          cert ? (
+            <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+              <AppButton actionType="secondary" size="small" startIcon={<Printer size={16} />} onClick={() => void handlePrint()}>
+                {isBn ? 'প্রিন্ট' : 'Print'}
+              </AppButton>
+              <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
+                {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
+              </AppButton>
+            </div>
+          ) : undefined
         }
       >
         {!cert ? (
@@ -103,7 +107,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         ) : (
           <div className="space-y-3">
             {exportError && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">
                 {exportError}
               </div>
             )}

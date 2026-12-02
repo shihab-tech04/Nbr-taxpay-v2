@@ -1,3 +1,4 @@
+import { withCertificatePages } from './certificateA4Pages';
 import type { PaymentCertificateRecord } from './certificateUtils';
 
 export async function exportHtmlElementToPdf(params: {
@@ -90,18 +91,97 @@ export async function exportHtmlElementToPdf(params: {
   }
 }
 
+async function renderCertificatePageCanvases(paperElement: HTMLElement): Promise<HTMLCanvasElement[]> {
+  const { default: html2canvas } = await import('html2canvas-pro');
+  return withCertificatePages(paperElement, async (pages) => {
+    const canvases: HTMLCanvasElement[] = [];
+    for (const page of pages) {
+      const canvas = await html2canvas(page, {
+        backgroundColor: '#ffffff',
+        logging: false,
+        scale: 2,
+        useCORS: true,
+      });
+      if (!canvas.width || !canvas.height) {
+        throw new Error('Payment certificate could not be rendered');
+      }
+      canvases.push(canvas);
+    }
+    return canvases;
+  });
+}
+
 export async function exportCertificateElementToPdf(
   cert: PaymentCertificateRecord,
   paperElement: HTMLElement | null,
   variant: 'certificate' | 'receipt' = 'certificate'
 ): Promise<boolean> {
+  if (typeof document === 'undefined' || !paperElement) {
+    return false;
+  }
   const prefix = variant === 'certificate' ? 'Payment-certificate-' : 'Payment-receipt-';
   const safeId = (variant === 'certificate' ? cert.certificateId : cert.challanNumber || cert.transactionRef)
     .replace(/[^a-zA-Z0-9-]/g, '')
     .slice(0, 80);
-  return exportHtmlElementToPdf({
-    paperElement,
-    fileName: `${prefix}${safeId}.pdf`,
-    title: `Sohojkor ${variant === 'certificate' ? 'Payment Certificate' : 'Sample Challan Receipt'} ${safeId}`,
-  });
+  const title = `Sohojkor ${variant === 'certificate' ? 'Payment Certificate' : 'Sample Challan Receipt'} ${safeId}`;
+  const fileName = `${prefix}${safeId}.pdf`;
+
+  try {
+    const [{ jsPDF }, canvases] = await Promise.all([
+      import('jspdf'),
+      renderCertificatePageCanvases(paperElement),
+    ]);
+    const pdf = new jsPDF({ format: 'a4', unit: 'mm', compress: true });
+    for (const [index, canvas] of canvases.entries()) {
+      if (index > 0) pdf.addPage();
+      pdf.addImage(canvas, 'PNG', 12, 12, 186, (186 * canvas.height) / canvas.width);
+    }
+    pdf.setProperties({ title });
+    pdf.save(fileName);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Print the exact same rendered A4 pages as Download PDF without modal/app chrome. */
+export async function printCertificateElement(
+  cert: PaymentCertificateRecord,
+  paperElement: HTMLElement | null
+): Promise<boolean> {
+  if (typeof document === 'undefined' || !paperElement) {
+    return false;
+  }
+  const frame = document.createElement('iframe');
+  frame.title = `Payment certificate print ${cert.certificateId}`;
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;left:0;top:0';
+  try {
+    const canvases = await renderCertificatePageCanvases(paperElement);
+    const images = canvases.map((canvas) => `<img alt="" src="${canvas.toDataURL('image/png')}">`).join('');
+    frame.srcdoc =
+      '<!doctype html><html><head><meta charset="utf-8"><title>Sohojkor Payment Certificate</title>' +
+      '<style>@page{size:A4 portrait;margin:12mm}body{margin:0}img{display:block;width:186mm;height:auto;break-after:page;break-inside:avoid}img:last-child{break-after:auto}</style>' +
+      `</head><body>${images}</body></html>`;
+    await new Promise<void>((resolve, reject) => {
+      frame.onload = () => resolve();
+      frame.onerror = () => reject(new Error('Print preview unavailable'));
+      document.body.append(frame);
+    });
+    const target = frame.contentWindow;
+    if (!target || !frame.contentDocument) {
+      throw new Error('Print preview unavailable');
+    }
+    await Promise.all(
+      Array.from(frame.contentDocument.images).map((img) =>
+        typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve()
+      )
+    );
+    target.addEventListener('afterprint', () => frame.remove(), { once: true });
+    target.focus();
+    target.print();
+    return true;
+  } catch {
+    frame.remove();
+    return false;
+  }
 }

@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
-import { getDhakaTodayYmd } from '../../design-system/forms';
 import { getActiveWalkInSessionId, rotateWalkInSessionId } from '../../shared/accountSession';
 import { useApp } from '../../shared/AppContext';
 import { clearGuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { PaymentTransaction } from '../../types/tax';
 import { giftTaxAssessmentYear, resolveGiftAssessmentYear } from './giftTaxDate';
-import { buildGiftAttemptSnapshot, getGiftExemptionClaimError, getGiftStage2Readiness, validateGiftSubmissionInputs } from './giftTaxFlowStateHelpers';
+import { buildGiftAttemptSnapshot, buildOwnGiftDonor, getGiftStage2Readiness, isOwnGiftDonorLocked, validateGiftStage2Inputs, validateGiftSubmissionInputs } from './giftTaxFlowStateHelpers';
 import { dispatchGiftSubmissionAttempt, resolveTargetGiftSnapshot } from './giftTaxFlowSubmit';
 import { resolveGiftTaxRouteSeed } from './giftTaxFlowUtils';
-import { calculateGiftTaxAmount, canUndoGiftPartyRemoval, isGiftRelationshipValid, lookupGiftTaxpayer, validateGiftPartiesStep, validateGiftValuationStep } from './giftTaxLogic';
+import { deriveGiftTaxJourney, linkedDonorRelationshipReset } from './giftTaxJourney';
+import { calculateGiftTaxAmount, canUndoGiftPartyRemoval, isGiftRelationshipValid, lookupGiftTaxpayer, validateGiftPartiesStep } from './giftTaxLogic';
 import { createInitialGiftPayer, getGiftLookupError, getGiftStage1EditErrors, validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPayerValidation';
 import { doesTxMatchGiftSubmissionRecord } from './giftTaxRecoveryValidation';
 import { evaluateGiftExemptionState, type GiftDeclaredRole } from './giftTaxRelationshipEligibility';
@@ -21,7 +21,7 @@ import type { GiftFlowStep, GiftFormErrors, GiftPartyRecord, GiftRelationship, G
 
 export function useGiftTaxFlow() {
   const { i18n } = useTranslation();
-  const lang = i18n.language === 'bn' ? 'bn' : 'en';
+  const lang: 'en' | 'bn' = i18n.language === 'bn' ? 'bn' : 'en';
   const isBn = lang === 'bn';
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,7 +31,7 @@ export function useGiftTaxFlow() {
 
   const [stage, setStage] = useState<1 | 2 | 3>(seed.stage);
   const [step, setStep] = useState<GiftFlowStep>(seed.step);
-  const [donor, setDonor] = useState<GiftPartyRecord | null>(seed.donor);
+  const [donor, setDonor] = useState<GiftPartyRecord | null>(() => seed.donor ?? (!seed.rejected && seed.step === 'stages' && isAuthenticated && seed.declaredRole === 'donor' ? buildOwnGiftDonor(user) : null));
   const [donee, setDonee] = useState<GiftPartyRecord | null>(seed.donee);
   const [editingParty, setEditingParty] = useState<{ donor: boolean; donee: boolean }>({ donor: false, donee: false });
   const [donorTinInput, setDonorTinInput] = useState(seed.donorTinInput);
@@ -57,10 +57,12 @@ export function useGiftTaxFlow() {
   const derivedAssessmentYear = (unresolvedAttemptRef.current ? resolveGiftAssessmentYear(unresolvedAttemptRef.current.assessmentYear, giftDate) : giftTaxAssessmentYear(giftDate)) ?? '';
   const exemptionState = evaluateGiftExemptionState({ donorTin: donor?.tin, doneeTin: donee?.tin, relationship, relationshipTag, declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmationKey });
   const calculation = calculateGiftTaxAmount(giftAmountInput, { exemptionApplied: exemptionState.exemptionApplied });
-  const valuationCurrentErrors = validateGiftValuationStep({ giftAmountInput, giftDate, remarks }, lang, getDhakaTodayYmd());
+  const valuationCurrentErrors = validateGiftStage2Inputs({ giftAmountInput, giftDate, remarks, claimExemption, exemptionState, fullSiblingConfirmed, lang });
   const { hasValidatedEstimate } = getGiftStage2Readiness({ valuationErrors: valuationCurrentErrors, calculation, claimExemption, exemptionState, fullSiblingConfirmed, completedTx, isBn });
-  const isDirty = Boolean(step !== 'success' && step !== 'SIMULATED_NO_TAX' && (donor || donee || donorTinInput || doneeTinInput || relationship || giftAmountInput || giftDate || remarks || claimExemption || declaredRole !== 'donor'));
-
+  const ownDonorLocked = isOwnGiftDonorLocked({ isAuthenticated, declaredRole, userTin: user.tin, donor });
+  const payerValid = Object.keys(validateGiftPayerDetails(payer, { isAuthenticated, activeUserTin: user.tin, lang })).length === 0;
+  const journey = deriveGiftTaxJourney(calculation.giftAmount > 0 ? Math.round(calculation.calculatedTax * 100) : null, payerValid);
+  const isDirty = Boolean(step !== 'success' && step !== 'SIMULATED_NO_TAX' && ((!ownDonorLocked && donor) || donee || donorTinInput || doneeTinInput || relationship || giftAmountInput || giftDate || remarks || claimExemption || declaredRole !== 'donor'));
   const invalidateExemptionConfirmation = (clearSibling = false) => { setExemptionConfirmationKey(''); setExemptionConfirmChecked(false); if (clearSibling) setFullSiblingConfirmed(false); setErrors((p) => ({ ...p, exemption: undefined })); };
   const acknowledgeTx = (tx: PaymentTransaction, snap: Omit<GiftSubmissionAttemptRecord, 'ownerScope' | 'walkInSessionId' | 'updatedAt'>) => {
     recordedKeysRef.current.add(snap.idempotencyKey); unresolvedAttemptRef.current = null;
@@ -68,7 +70,7 @@ export function useGiftTaxFlow() {
     setDonor(snap.donor); setDonee(snap.donee); setRelationship(snap.relationship); setRelationshipTag(snap.relationshipTag);
     setDeclaredRole(snap.declaredRole ?? 'donor'); setClaimExemption(Boolean(snap.claimExemption)); setFullSiblingConfirmed(Boolean(snap.fullSiblingConfirmed)); setExemptionConfirmationKey(snap.exemptionConfirmationKey ?? '');
     setGiftAmountInput(snap.giftAmountInput); setGiftDate(snap.giftDate); setDescription(snap.description); setRemarks(snap.remarks); setPayer(snap.payer); setChannelModeState(snap.channelMode); setPaymentChannelState(snap.paymentChannel);
-    clearGuestGiftRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success');
+    clearGuestGiftRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(false); setStep('success');
   };
   const reconcileWithLedger = (): boolean => {
     const rec = unresolvedAttemptRef.current; const activeKey = rec?.idempotencyKey ?? submissionKeyRef.current;
@@ -84,14 +86,13 @@ export function useGiftTaxFlow() {
   const updatePayerField = (field: keyof GiftActualPayerInput, val: string) => { markEditableChanged(); setPayer((p) => ({ ...p, [field]: val })); if (errors[field]) setErrors((p) => ({ ...p, [field]: undefined })); setSubmitError(''); };
   const setChannelMode = (mode: PaymentChannelMode) => { markEditableChanged(); setChannelModeState(mode); if (!isChannelMethodCompatible(mode, paymentChannel)) setPaymentChannelState(''); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
   const setPaymentChannel = (ch: ActivePaymentChannel) => { markEditableChanged(); setPaymentChannelState(ch); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); };
-  const runPartyLookup = (role: 'donor' | 'donee') => {
-    const match = lookupGiftTaxpayer(role === 'donor' ? donorTinInput : doneeTinInput, beneficiaries); const err = match ? '' : getGiftLookupError(role, isBn);
-    if (role === 'donor') { setDonorLookupResult(match); setDonorLookupError(err); } else { setDoneeLookupResult(match); setDoneeLookupError(err); }
-  };
+  const runPartyLookup = (role: 'donor' | 'donee') => { const m = lookupGiftTaxpayer(role === 'donor' ? donorTinInput : doneeTinInput, beneficiaries); const e = m ? '' : getGiftLookupError(role, isBn); if (role === 'donor') { setDonorLookupResult(m); setDonorLookupError(e); } else { setDoneeLookupResult(m); setDoneeLookupError(e); } };
   const handleAddDonor = () => {
     if (!donorLookupResult || (donee && donorLookupResult.tin === donee.tin)) return;
-    markEditableChanged(); setDonor(donorLookupResult); setEditingParty((p) => ({ ...p, donor: false }));
-    setDonorLookupResult(null); setDonorTinInput(''); setUndoParty(null); setAcknowledged(false); invalidateExemptionConfirmation(true); setErrors((p) => ({ ...p, donor: undefined }));
+    const donorChanged = Boolean(donor && donor.tin !== donorLookupResult.tin);
+    markEditableChanged(); setDonor(donorLookupResult); setEditingParty((p) => ({ ...p, donor: false })); setDonorLookupResult(null); setDonorTinInput(''); setUndoParty(null); setAcknowledged(false); invalidateExemptionConfirmation(true);
+    if (donorChanged && donee) { setDonee(null); setRelationship(''); setRelationshipTag(''); setDoneeLookupResult(donee); setDoneeTinInput(donee.tin); }
+    setErrors((p) => ({ ...p, donor: undefined }));
   };
   const handleAddDonee = () => {
     if (!doneeLookupResult || (donor && doneeLookupResult.tin === donor.tin)) return;
@@ -99,45 +100,44 @@ export function useGiftTaxFlow() {
     markEditableChanged(); setDonee({ ...doneeLookupResult, relationship: relationship || undefined, relationshipTag: relationship === 'Others' ? relationshipTag.trim() : relationship });
     setEditingParty((p) => ({ ...p, donee: false })); setDoneeLookupResult(null); setDoneeTinInput(''); setUndoParty(null); setAcknowledged(false); invalidateExemptionConfirmation(true); setErrors((p) => ({ ...p, donee: undefined, relationship: undefined, relationshipTag: undefined }));
   };
-  const handleSelectRelationship = (nextRel: GiftRelationship) => {
-    if (nextRel === relationship) return;
-    markEditableChanged(); setRelationship(nextRel); const nextTag = nextRel === 'Others' ? '' : nextRel;
-    setRelationshipTag(nextTag); if (donee) setDonee({ ...donee, relationship: nextRel, relationshipTag: nextRel === 'Others' ? '' : nextRel });
-    invalidateExemptionConfirmation(true); setErrors((p) => ({ ...p, relationship: undefined, relationshipTag: undefined, exemption: undefined }));
+  const handleSelectRelationship = (nextRel: GiftRelationship) => { if (nextRel === relationship) return; markEditableChanged(); setRelationship(nextRel); setRelationshipTag(nextRel === 'Others' ? '' : nextRel); if (donee) setDonee({ ...donee, relationship: nextRel, relationshipTag: nextRel === 'Others' ? '' : nextRel }); invalidateExemptionConfirmation(true); setErrors((p) => ({ ...p, relationship: undefined, relationshipTag: undefined, exemption: undefined })); };
+  const handleChangeRelationshipTag = (nextTag: string) => { if (nextTag === relationshipTag) return; markEditableChanged(); setRelationshipTag(nextTag); if (donee && relationship === 'Others') setDonee({ ...donee, relationshipTag: nextTag.trim() }); invalidateExemptionConfirmation(false); if (errors.relationshipTag) setErrors((p) => ({ ...p, relationshipTag: undefined })); };
+  const handleChangeDeclaredRole = (nextRole: GiftDeclaredRole) => {
+    if (nextRole === declaredRole) return;
+    markEditableChanged(); setDeclaredRole(nextRole); invalidateExemptionConfirmation(true);
+    if (!isAuthenticated || !user.tin) return;
+    const reset = linkedDonorRelationshipReset(nextRole, user.tin, donor?.tin, donee);
+    const nextOwn = nextRole === 'donor' ? buildOwnGiftDonor(user) : null;
+    setDonor(nextOwn); setDonorTinInput(''); setDonorLookupResult(null); setDonorLookupError(''); setEditingParty((p) => ({ ...p, donor: false })); setUndoParty(null);
+    if (reset) { setDonee(null); setRelationship(''); setRelationshipTag(''); setDoneeLookupResult(reset.candidate); setDoneeTinInput(reset.candidate?.tin ?? ''); }
+    else if (nextOwn && donee?.tin === nextOwn.tin) { setDonee(null); setRelationship(''); setRelationshipTag(''); }
   };
-  const handleChangeRelationshipTag = (nextTag: string) => {
-    if (nextTag === relationshipTag) return;
-    markEditableChanged(); setRelationshipTag(nextTag);
-    if (donee && relationship === 'Others') setDonee({ ...donee, relationshipTag: nextTag.trim() });
-    invalidateExemptionConfirmation(false); if (errors.relationshipTag) setErrors((p) => ({ ...p, relationshipTag: undefined }));
-  };
-  const handleChangeDeclaredRole = (nextRole: GiftDeclaredRole) => { if (nextRole === declaredRole) return; markEditableChanged(); setDeclaredRole(nextRole); invalidateExemptionConfirmation(true); };
-  const handleToggleClaimExemption = (checked: boolean) => { markEditableChanged(); setClaimExemption(checked); invalidateExemptionConfirmation(!checked); };
-  const handleToggleFullSibling = (checked: boolean) => { markEditableChanged(); setFullSiblingConfirmed(checked); invalidateExemptionConfirmation(false); };
   const handleConfirmExemption = () => {
     if (!exemptionState.eligible || (exemptionState.requiresFullSiblingDeclaration && !fullSiblingConfirmed) || !exemptionConfirmChecked || !exemptionState.expectedConfirmationKey) return;
     markEditableChanged(); setExemptionConfirmationKey(exemptionState.expectedConfirmationKey); setErrors((p) => ({ ...p, exemption: undefined }));
   };
-  const handleCancelExemption = () => { markEditableChanged(); setClaimExemption(false); invalidateExemptionConfirmation(true); };
   const handleEditParty = (role: 'donor' | 'donee') => {
+    if (role === 'donor' && ownDonorLocked) return;
     if (role === 'donor' && donor) { setDonorTinInput(donor.tin); setDonorLookupResult(null); setDonorLookupError(''); setEditingParty((p) => ({ ...p, donor: true })); }
     else if (role === 'donee' && donee) { setDoneeTinInput(donee.tin); setDoneeLookupResult(null); setDoneeLookupError(''); setEditingParty((p) => ({ ...p, donee: true })); }
     setAcknowledged(false); setStep('stages'); setStage(1);
   };
   const handleCancelEditParty = (role: 'donor' | 'donee') => {
     setEditingParty((p) => ({ ...p, [role]: false }));
-    if (role === 'donor') { setDonorTinInput(''); setDonorLookupResult(null); setDonorLookupError(''); }
-    else { setDoneeTinInput(''); setDoneeLookupResult(null); setDoneeLookupError(''); if (donee?.relationship) { setRelationship(donee.relationship); setRelationshipTag(donee.relationshipTag ?? ''); } }
+    if (role === 'donor') { setDonorTinInput(''); setDonorLookupResult(null); setDonorLookupError(''); return; }
+    setDoneeTinInput(''); setDoneeLookupResult(null); setDoneeLookupError('');
+    if (donee?.relationship) { setRelationship(donee.relationship); setRelationshipTag(donee.relationshipTag ?? ''); }
   };
   const handleRemoveParty = (role: 'donor' | 'donee') => {
+    if (role === 'donor' && ownDonorLocked) return;
     markEditableChanged(); setAcknowledged(false); setEditingParty((p) => ({ ...p, [role]: false })); invalidateExemptionConfirmation(true);
     if (role === 'donor' && donor) { setUndoParty({ role: 'donor', party: donor }); setDonor(null); setDonorTinInput(''); setDonorLookupResult(null); }
     else if (role === 'donee' && donee) { setUndoParty({ role: 'donee', party: donee, relationship, relationshipTag }); setDonee(null); setDoneeTinInput(''); setDoneeLookupResult(null); setRelationship(''); setRelationshipTag(''); }
     setStep('stages'); setStage(1);
   };
   const handleUndoRemove = () => {
-    if (!undoParty) return;
-    const check = canUndoGiftPartyRemoval(undoParty, donor, donee);
+    const check = undoParty ? canUndoGiftPartyRemoval(undoParty, donor, donee) : null;
+    if (!undoParty || !check) return;
     if (!check.ok) { if (check.reason === 'duplicate_tin') setErrors((p) => ({ ...p, [undoParty.role]: isBn ? 'পূর্বাবস্থায় ফেরানো সম্ভব নয়: দাতা ও গ্রহীতার টিআইএন একই হতে পারবে না।' : 'Cannot undo: Donor and Donee cannot share the same 12-digit TIN.' })); return; }
     markEditableChanged(); invalidateExemptionConfirmation(true);
     if (undoParty.role === 'donor') setDonor(undoParty.party); else { setDonee(undoParty.party); if (undoParty.relationship) setRelationship(undoParty.relationship); if (undoParty.relationshipTag !== undefined) setRelationshipTag(undoParty.relationshipTag); }
@@ -146,7 +146,7 @@ export function useGiftTaxFlow() {
   const canEnterZeroTaxReview = (): boolean => {
     const pe = validateGiftPartiesStep({ donor, donee, relationship, relationshipTag }, lang);
     if (Object.keys(pe).length > 0 || !donor || !donee || !relationship) { setErrors(pe); setStep('stages'); setStage(1); return false; }
-    const e2 = validateStage2();
+    const e2 = validateGiftStage2Inputs({ giftAmountInput, giftDate, remarks, claimExemption, exemptionState, fullSiblingConfirmed, lang });
     if (Object.keys(e2).length > 0) { setErrors(e2); setStep('stages'); setStage(2); return false; }
     if (reconcileWithLedger()) return false;
     if (unresolvedAttemptRef.current || hasUnresolvedGiftSubmission(activeScope)) { setSubmitError(isBn ? 'একটি অমীমাংসিত দানকর অনুরোধ অপেক্ষমাণ। শূন্য-কর পর্যালোচনার আগে মূল অনুরোধটি নিষ্পত্তি করুন।' : 'An unresolved Gift Tax submission is pending reconciliation. Reconcile or clear it before opening Simulated No-Tax Review.'); return false; }
@@ -171,23 +171,22 @@ export function useGiftTaxFlow() {
   };
   const resetWalkIn = () => {
     clearGuestGiftRecovery(); clearAcknowledgedGiftSubmission(activeScope); walkInSessionRef.current = activeScope === 'walkin' ? rotateWalkInSessionId() : undefined; submissionKeyRef.current = createGiftIdempotencyKey(); unresolvedAttemptRef.current = null; submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
-    setDonor(null); setDonee(null); setEditingParty({ donor: false, donee: false }); setDonorTinInput(''); setDoneeTinInput(''); setDonorLookupResult(null); setDoneeLookupResult(null); setDonorLookupError(''); setDoneeLookupError(''); setRelationship(''); setRelationshipTag(''); setDeclaredRole('donor'); setClaimExemption(false); setFullSiblingConfirmed(false); setExemptionConfirmationKey(''); setExemptionConfirmChecked(false); setUndoParty(null); setGiftAmountInput(''); setGiftDate(''); setDescription(''); setRemarks('');
+    setDonor(isAuthenticated ? buildOwnGiftDonor(user) : null); setDonee(null); setEditingParty({ donor: false, donee: false }); setDonorTinInput(''); setDoneeTinInput(''); setDonorLookupResult(null); setDoneeLookupResult(null); setDonorLookupError(''); setDoneeLookupError(''); setRelationship(''); setRelationshipTag(''); setDeclaredRole('donor'); setClaimExemption(false); setFullSiblingConfirmed(false); setExemptionConfirmationKey(''); setExemptionConfirmChecked(false); setUndoParty(null); setGiftAmountInput(''); setGiftDate(''); setDescription(''); setRemarks('');
     setPayer(createInitialGiftPayer({ isAuthenticated, user })); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError(''); setErrors({}); setStage(1); setStep('stages');
   };
-  const validateStage2 = () => { const ve = validateGiftValuationStep({ giftAmountInput, giftDate, remarks }, lang, getDhakaTodayYmd()); const exErr = getGiftExemptionClaimError(claimExemption, exemptionState, fullSiblingConfirmed, isBn); return { ...ve, ...(exErr ? { exemption: exErr } : {}) }; };
   const handleProceedStage1 = () => { if (editingParty.donor || editingParty.donee) { setErrors((p) => ({ ...p, ...getGiftStage1EditErrors(editingParty, isBn) })); return; } const pe = validateGiftPartiesStep({ donor, donee, relationship, relationshipTag }, lang); if (Object.keys(pe).length > 0) { setErrors(pe); return; } setErrors({}); setStage(2); };
-  const handleProceedStage2 = () => { const e2 = validateStage2(); if (Object.keys(e2).length > 0) { setErrors(e2); return; } setErrors({}); setAcknowledged(false); setAckError(''); setSubmitError(''); setStage(3); };
+  const handleProceedStage2 = () => { const e2 = validateGiftStage2Inputs({ giftAmountInput, giftDate, remarks, claimExemption, exemptionState, fullSiblingConfirmed, lang }); if (Object.keys(e2).length > 0) { setErrors(e2); return; } setErrors({}); setAcknowledged(false); setAckError(''); setSubmitError(''); setStage(3); };
   const handleProceedFromPreview = () => {
     if (calculation.calculatedTax === 0) { if (canEnterZeroTaxReview()) { setErrors({}); setChannelError(''); setAckError(''); setSubmitError(''); setStep('SIMULATED_NO_TAX'); } return; }
     const pe = validateGiftPartiesStep({ donor, donee, relationship, relationshipTag }, lang); if (Object.keys(pe).length > 0) { setErrors(pe); setStage(1); return; }
-    const e2 = validateStage2(); if (Object.keys(e2).length > 0) { setErrors(e2); setStage(2); return; }
+    const e2 = validateGiftStage2Inputs({ giftAmountInput, giftDate, remarks, claimExemption, exemptionState, fullSiblingConfirmed, lang }); if (Object.keys(e2).length > 0) { setErrors(e2); setStage(2); return; }
     const payerErrs = validateGiftPayerDetails(payer, { isAuthenticated, activeUserTin: user.tin, lang }); if (Object.keys(payerErrs).length > 0) { setErrors(payerErrs); return; }
     setErrors({}); setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError(''); setStep('channel');
   };
   return {
-    lang, isBn, isAuthenticated, beneficiaries, isDirty, seedRejected: seed.rejected, stage, setStage, step, setStep, donor, donee, editingParty, donorTinInput, setDonorTinInput, doneeTinInput, setDoneeTinInput, donorLookupResult, setDonorLookupResult, doneeLookupResult, setDoneeLookupResult, donorLookupError, setDonorLookupError, doneeLookupError, setDoneeLookupError, relationship, relationshipTag, undoParty, declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmChecked, setExemptionConfirmChecked, exemptionState, derivedAssessmentYear,
+    lang, isBn, isAuthenticated, user, beneficiaries, isDirty, seedRejected: seed.rejected, ownDonorLocked, journey, stage, setStage, step, setStep, donor, donee, editingParty, donorTinInput, setDonorTinInput, doneeTinInput, setDoneeTinInput, donorLookupResult, setDonorLookupResult, doneeLookupResult, setDoneeLookupResult, donorLookupError, setDonorLookupError, doneeLookupError, setDoneeLookupError, relationship, relationshipTag, undoParty, declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmChecked, setExemptionConfirmChecked, exemptionState, derivedAssessmentYear,
     giftAmountInput, setGiftAmountInput: (v: string) => { markEditableChanged(); setGiftAmountInput(v); }, giftDate, setGiftDate: (v: string) => { markEditableChanged(); setGiftDate(v); }, remarks, setRemarks: (v: string) => { markEditableChanged(); setRemarks(v); }, payer, updatePayerField, channelMode, setChannelMode, paymentChannel, setPaymentChannel, channelError, acknowledged, setAcknowledged, ackError, setAckError, submitError, isSubmitting, errors, setErrors, calculation, hasValidatedEstimate, completedTx, showReceipt, setShowReceipt,
-    handleSearchDonor: () => runPartyLookup('donor'), handleSearchDonee: () => runPartyLookup('donee'), handleAddDonor, handleAddDonee, handleSelectRelationship, handleChangeRelationshipTag, handleChangeDeclaredRole, handleToggleClaimExemption, handleToggleFullSibling, handleConfirmExemption, handleCancelExemption, handleEditParty, handleCancelEditParty, handleRemoveParty, handleUndoRemove, handleProceedStage1, handleProceedStage2, handleProceedFromPreview, handleConfirmChannelPayment: () => runSubmission(paymentChannel), resetWalkIn,
+    handleSearchDonor: () => runPartyLookup('donor'), handleSearchDonee: () => runPartyLookup('donee'), handleAddDonor, handleAddDonee, handleSelectRelationship, handleChangeRelationshipTag, handleChangeDeclaredRole, handleToggleClaimExemption: (c: boolean) => { markEditableChanged(); setClaimExemption(c); invalidateExemptionConfirmation(!c); }, handleToggleFullSibling: (c: boolean) => { markEditableChanged(); setFullSiblingConfirmed(c); invalidateExemptionConfirmation(false); }, handleConfirmExemption, handleCancelExemption: () => { markEditableChanged(); setClaimExemption(false); invalidateExemptionConfirmation(true); }, handleEditParty, handleCancelEditParty, handleRemoveParty, handleUndoRemove, handleProceedStage1, handleProceedStage2, handleProceedFromPreview, handleConfirmChannelPayment: () => runSubmission(paymentChannel), resetWalkIn,
     goDashboard: () => { const hasUnresolved = Boolean(unresolvedAttemptRef.current) || hasUnresolvedGiftSubmission(activeScope); if (!isAuthenticated && !hasUnresolved) clearGuestGiftRecovery(); clearAcknowledgedGiftSubmission(activeScope); navigate(isAuthenticated ? '/dashboard' : '/'); },
   };
 }

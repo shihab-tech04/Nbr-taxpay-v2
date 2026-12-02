@@ -5,6 +5,7 @@ import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { AppCheckbox } from '../../../design-system/selection';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import type { AllTaxCategorySpec } from '../../../shared/allTaxCatalogue';
+import { formatSourceHeadSection } from '../../../shared/v11SourceHeads';
 import { parseRowValidatedAmount, type AllTaxHeadRow, type HeadRowError } from '../allTaxRowLogic';
 import { sumAmountsInMinorUnits } from '../amountInWords';
 import { resolveSuggestionUserId } from '../paymentAmountSuggestions';
@@ -96,7 +97,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                         onChange={(_, c) => onToggleHead(head, c)}
                         label={
                           <span className="text-base font-semibold text-[#17243c] dark:text-white">
-                            <span className="font-mono text-[#2c5ead] dark:text-blue-300">[{head.code}]</span> {isBn ? head.nameBn : head.nameEn}
+                            <span className="font-mono text-[#2c5ead] dark:text-blue-300">{formatSourceHeadSection(head.code)}</span> — {isBn ? head.nameBn : head.nameEn}
                           </span>
                         }
                       />

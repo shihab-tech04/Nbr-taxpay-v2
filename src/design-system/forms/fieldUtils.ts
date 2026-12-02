@@ -137,3 +137,45 @@ export function sanitizePassport(value: string, maxLength = 12): string {
 export function validatePassport(passport: string, maxLength = 12): boolean {
   return new RegExp(`^[A-Z0-9]{6,${maxLength}}$`).test(passport.trim().toUpperCase());
 }
+
+export const MAX_PAYMENT_REMARKS_CHARS = 450;
+export const MAX_HISTORICAL_REMARKS_CHARS = 4000;
+export const MAX_PAYMENT_REMARKS_BYTES = 16000;
+
+export function getUnicodeCharCount(raw: string): number {
+  return Array.from(raw).length;
+}
+
+export function getUtf8ByteLength(raw: string): number {
+  return new TextEncoder().encode(raw).length;
+}
+
+export function validatePaymentRemarks(
+  raw: string,
+  isBn = false
+): { valid: boolean; charCount: number; byteCount: number; error?: string } {
+  const charCount = getUnicodeCharCount(raw);
+  const byteCount = getUtf8ByteLength(raw);
+  if (charCount > MAX_PAYMENT_REMARKS_CHARS) {
+    return {
+      valid: false,
+      charCount,
+      byteCount,
+      error: isBn
+        ? `পেমেন্ট মন্তব্য সর্বোচ্চ ${MAX_PAYMENT_REMARKS_CHARS.toLocaleString()} ইউনিকোড অক্ষরের মধ্যে হতে হবে (বর্তমান: ${charCount.toLocaleString()})।`
+        : `Payment remarks cannot exceed ${MAX_PAYMENT_REMARKS_CHARS.toLocaleString()} Unicode characters (current: ${charCount.toLocaleString()}).`,
+    };
+  }
+  if (byteCount > MAX_PAYMENT_REMARKS_BYTES) {
+    return {
+      valid: false,
+      charCount,
+      byteCount,
+      error: isBn
+        ? `পেমেন্ট মন্তব্য সর্বোচ্চ ${MAX_PAYMENT_REMARKS_BYTES.toLocaleString()} UTF-8 বাইটের মধ্যে হতে হবে (বর্তমান: ${byteCount.toLocaleString()})।`
+        : `Payment remarks cannot exceed ${MAX_PAYMENT_REMARKS_BYTES.toLocaleString()} UTF-8 bytes (current: ${byteCount.toLocaleString()}).`,
+    };
+  }
+  return { valid: true, charCount, byteCount };
+}
+

@@ -49,7 +49,7 @@ export function BannerControls({
               borderRadius: '6px',
             }}
           >
-            <span aria-hidden="true" />
+            <span className="home2-slider2__dot-indicator" aria-hidden="true" />
           </AppCardButton>
         ))}
       </div>

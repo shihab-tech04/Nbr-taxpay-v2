@@ -42,10 +42,10 @@ export const PublicFaqGlossaryView: React.FC = () => {
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <HelpCircle className="text-teal-700 dark:text-teal-400 shrink-0" size={26} />
+            <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
             <span>{isBn ? 'সচরাচর প্রশ্নোত্তর ও কর পরিভাষা শব্দকোষ' : 'FAQ & Plain-Language Payment Glossary'}</span>
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {isBn
               ? 'টিআইএন, কর বর্ষ, কর খাত, চালান, ওটিসি, দাতা, প্রাপক ও সমন্বয় সংক্রান্ত সহজ ব্যাখ্যা ও প্রশ্নোত্তর খুঁজুন।'
               : 'Search categorized answers and plain-language definitions for TIN, AY, payment heads, challan, OTC, Pay Now, payer, recipient, and reconciliation.'}
@@ -118,7 +118,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <BookMarked size={18} className="text-teal-700 dark:text-teal-400" />
+                  <BookMarked size={18} className="text-[#2c5ead] dark:text-blue-400" />
                   <h2 className="text-lg font-bold">
                     {isBn ? 'সহজ ভাষায় পরিভাষা শব্দকোষ' : 'Plain-Language Terminology Glossary'}
                   </h2>
@@ -133,14 +133,14 @@ export const PublicFaqGlossaryView: React.FC = () => {
                       <dt className="text-sm font-bold text-slate-900 dark:text-white flex items-baseline justify-between gap-2">
                         <span className="break-words">{pickText(entry.term, isBn)}</span>
                         {entry.abbr && (
-                          <span className="font-mono text-xs text-teal-700 dark:text-teal-300 shrink-0">{entry.abbr}</span>
+                          <span className="font-mono text-sm text-[#2c5ead] dark:text-blue-300 shrink-0">{entry.abbr}</span>
                         )}
                       </dt>
-                      <dd className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+                      <dd className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
                         {pickText(entry.definition, isBn)}
                       </dd>
                       {entry.exampleNote && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">
+                        <p className="text-sm text-slate-500 dark:text-slate-400 break-words">
                           {pickText(entry.exampleNote, isBn)}
                         </p>
                       )}

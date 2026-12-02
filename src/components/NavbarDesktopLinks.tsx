@@ -21,7 +21,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
     const active = currentPath !== undefined ? resolvedPath === path : isActive(path, true);
     return `transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${
       active
-        ? 'text-teal-700 dark:text-teal-400 border-teal-700'
+        ? 'text-[#2c5ead] dark:text-blue-400 border-[#2c5ead]'
         : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-slate-900 dark:hover:text-white'
     }`;
   };

@@ -160,7 +160,7 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
               <div className="font-mono font-semibold" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
             </div>
           </div>
-          <p data-testid="incident-synthetic-notice" className="text-xs text-slate-500">
+          <p data-testid="incident-synthetic-notice" className="text-sm text-slate-500">
             {isBn
               ? 'সতর্কতা: এটি শুধু স্থানীয় পরীক্ষার কৃত্রিম রেফারেন্স; সরকারি এনবিআর বা অফিস ব্যবস্থায় কোনো অভিযোগ পাঠানো হয়নি।'
               : 'Test provenance only — this synthetic reference was issued by the isolated local adapter and is not a live NBR submission.'}

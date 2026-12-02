@@ -7,7 +7,7 @@ export const en: HomeCopy = {
   dashboard: 'Dashboard',
   dashboardCta: 'Open dashboard',
   eyebrow: 'Income tax, simplified',
-  heroTitle: 'Tax payments, without the confusion',
+  heroTitle: 'Pay and Manage Your Taxes Digitally',
   heroBody:
     'Choose the payment you need, see what happens next, and keep the payment reference handy when you need it.',
   payTax: 'Pay Tax',
@@ -17,14 +17,14 @@ export const en: HomeCopy = {
   carousel: {
     regionLabel: 'Tax payment service banners',
     regionDescription:
-      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax and Other Tax remain available on every slide.',
+      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax remains available on every slide.',
     controlsLabel: 'Banner navigation',
     prev: 'Previous slide',
     next: 'Next slide',
     goTo: (n: number) => `Go to slide ${n}`,
     slideAnnouncement: (index: number, total: number, heading: string) =>
       `Banner ${index + 1} of ${total}: ${heading}`,
-    unavailableTitle: 'Tax payments',
+    unavailableTitle: 'Pay and Manage Your Taxes Digitally',
     loadingMessage: 'Loading banner information…',
     unavailableMessage:
       'Banner information is temporarily unavailable. Payment services are still accessible.',
@@ -45,7 +45,7 @@ export const en: HomeCopy = {
     unauthorizedHint:
       'Private or third-party payment records cannot be inspected without an authenticated taxpayer session.',
     noRecord: (ref: string) => `No record for “${ref}”.`,
-    noRecordHint: 'Check the reference on your receipt, or log in to see all your payments.',
+    noRecordHint: 'Check your challan, token or transaction reference, or log in to see all your payments.',
     sampleMatchBadge: 'Sample prototype record (not an official verified challan)',
     search: 'Search',
     clear: 'Clear search',
@@ -60,7 +60,7 @@ export const en: HomeCopy = {
     eyebrow: 'Services',
     title: 'Everything in one place',
     body: 'Pay, organise and track your taxes.',
-    cta: 'Log in for your dashboard',
+    cta: 'Login to your dashboard',
   },
   features: {
     all: {
@@ -68,46 +68,46 @@ export const en: HomeCopy = {
       badge: 'Start here',
       body: 'Pay taxes for yourself, family or clients.',
       chips: ['Yourself', 'Family', 'Clients'],
-      steps: ['Choose tax type', 'Pay securely', 'Get your receipt'],
+      steps: ['Choose tax type', 'Pay securely', 'Review payment details'],
     },
     history: {
       title: 'Payment History',
-      body: 'Past payments, tax years and receipts.',
+      body: 'Past payments, tax years and payment certificates.',
       listHeader: 'Each record includes',
       items: [
         { title: 'Date & amount', body: 'Every payment you have made' },
         { title: 'Tax year & type', body: 'Grouped for easy reference' },
-        { title: 'Official receipt', body: 'Valid proof of payment' },
+        { title: 'Payment certificate', body: 'View available payment certificates' },
       ],
     },
     certs: {
-      title: 'Tax Certificates',
+      title: 'Tax certificates',
       body: 'Find and download available tax certificates.',
       short: 'Find & download',
     },
     corrections: {
-      title: 'Corrections & Requests',
+      title: 'Corrections & requests',
       body: 'Request corrections and follow their progress.',
       short: 'Request & track',
     },
     again: {
-      title: 'Pay Again',
+      title: 'Pay again',
       body: 'Reuse and edit a previous payment.',
       short: 'Reuse & edit',
     },
     drafts: {
-      title: 'Saved Drafts',
+      title: 'Saved drafts',
       body: 'Save a payment and continue it later.',
       short: 'Continue later',
     },
     secure: {
       title: 'Secure & NBR-aligned',
-      body: 'Encrypted payments with instant challan and receipt.',
+      body: 'Encrypted payments and payment record lookup.',
     },
   },
   links: {
-    status: 'Payment status & receipt',
-    receipts: 'Receipts & corrections',
+    status: 'Payment status & details',
+    receipts: 'Payment records & corrections',
     security: 'Security & support',
     nbr: 'NBR publications',
   },

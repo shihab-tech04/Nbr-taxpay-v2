@@ -13,6 +13,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { HOME_HELP_GUIDES, validatePublicContentIntegrity } from '../../shared/publicContent';
 import { BannerContent } from './components/BannerContent';
 import { HelpCard } from './components/HelpCard';
+import { HomeHelpMenu } from './components/HomeHelpMenu';
 import { HelpChatDialog } from './components/dialogs/HelpChatDialog';
 import { OtherTaxDialog } from './components/dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './components/dialogs/RecordLookupDialog';
@@ -30,7 +31,7 @@ import { evaluateRecordLookup, sanitizeReferenceQuery } from './hooks/useHomeNav
 import { homeCopy } from './i18n';
 import { HOME_COLORS, SLIDER2_FALLBACK_THEMES } from './model/home.colors';
 import { HOME_LAYOUT } from './model/home.manifest';
-import { buildPublishedBackupSlides, normalizeIntroHeroAction } from './model/home.slides';
+import { buildPublishedBackupSlides, normalizeIntroHeroAction, normalizeIntroHeroHeading } from './model/home.slides';
 import type { BannerSlide } from './model/home.types';
 import { resolveHomeActionTarget } from './model/routeContract';
 import { matchHelpAnswerFromGuides } from './hooks/useHelpChatBehavior';
@@ -514,7 +515,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     assert.match(desktopHtml, new RegExp(c.features.all.title));
     assert.match(desktopHtml, /data-testid="home2-reference"/);
     assert.match(desktopHtml, /maxlength="120"/i);
-    assert.match(desktopHtml, /home2-floating-help/);
+    assert.match(desktopHtml, /home2-help-trigger/);
     assert.doesNotMatch(desktopHtml, /Home 3/i);
     assert.doesNotMatch(desktopHtml, /Original Home/i);
     assert.doesNotMatch(desktopHtml, /মূল পাতা/);
@@ -532,10 +533,16 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     );
     assert.match(mobileHtml, new RegExp(c.dashboard));
     assert.match(mobileHtml, new RegExp(c.nav.guideShort));
+    assert.match(mobileHtml, /home2-help-trigger/);
     assert.doesNotMatch(mobileHtml, /Home 3/i);
     assert.doesNotMatch(mobileHtml, /Original Home/i);
     assert.doesNotMatch(mobileHtml, /মূল পাতা/);
   }
+
+  assert.equal(normalizeIntroHeroHeading('Tax payments, without the confusion', false), 'Pay and Manage Your Taxes Digitally');
+  assert.equal(normalizeIntroHeroHeading('Pay tax with confidence', false), 'Pay and Manage Your Taxes Digitally');
+  assert.equal(normalizeIntroHeroHeading('কর পরিশোধে আর বিভ্রান্তি নয়।', true), 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন');
+  assert.equal(normalizeIntroHeroHeading('Custom CMS Hero Heading', false), 'Custom CMS Hero Heading');
 
   const backupSlides = buildPublishedBackupSlides('/');
   const emptyUnavailableHtml = renderHomeWithTheme(
@@ -551,8 +558,9 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     })
   );
   assert.match(emptyUnavailableHtml, /Retry banner loading/);
+  assert.match(emptyUnavailableHtml, /Pay and Manage Your Taxes Digitally/);
   assert.match(emptyUnavailableHtml, /Pay Income Tax/);
-  assert.match(emptyUnavailableHtml, /Other Tax/);
+  assert.match(emptyUnavailableHtml, /data-testid="home2-other"/);
 
   const emptyUnavailableBnHtml = renderHomeWithTheme(
     React.createElement(BannerContent, {
@@ -566,8 +574,10 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
       onRetry: () => {},
     })
   );
+  assert.match(emptyUnavailableBnHtml, /ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন/);
   assert.match(emptyUnavailableBnHtml, /আয়কর পরিশোধ করুন/);
   assert.match(emptyUnavailableBnHtml, /অন্যান্য কর/);
+  assert.match(emptyUnavailableBnHtml, /data-testid="home2-other"/);
   assert.match(homeCopy.en.carousel.regionDescription, /Pay Income Tax/);
   assert.match(homeCopy.bn.carousel.regionDescription, /আয়কর পরিশোধ করুন/);
 
@@ -592,6 +602,9 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
   );
   assert.match(otherTaxHtml, /Travel Tax/);
   assert.match(otherTaxHtml, /Gift Tax/);
+  assert.match(otherTaxHtml, /other-tax-travel-icon/);
+  assert.match(otherTaxHtml, /other-tax-gift-icon/);
+  assert.match(otherTaxHtml, /Back to payment access/);
   assert.doesNotMatch(otherTaxHtml, /Tax with Return/i);
 
   // RecordLookupDialog for service_unavailable never falsely reports "No record for"
@@ -684,18 +697,32 @@ test('Cycle 05 verification decoupling, tightened V1 help matching, HelpChatDial
       })
     )
   );
-  assert.match(verifyCertsHtml, /Tax Certificates/);
+  assert.match(verifyCertsHtml, /Tax certificates/);
   assert.match(verifyCertsHtml, /verify-modal-reference/);
 
-  const helpCardHtml = renderHomeWithTheme(
-    React.createElement(HelpCard, {
+  for (const lang of ['en', 'bn'] as const) {
+    const helpCardHtml = renderHomeWithTheme(
+      React.createElement(HelpCard, {
+        c: homeCopy[lang],
+        variant: 'desktop',
+        onAction: () => {},
+      })
+    );
+    assert.match(helpCardHtml, lang === 'en' ? /New to paying online\?/ : /অনলাইনে কর দেওয়া নতুন\?/);
+    assert.match(helpCardHtml, /data-testid="home2-card-guide-action"/);
+    assert.match(helpCardHtml, /data-testid="home2-card-chat-action"/);
+    assert.doesNotMatch(helpCardHtml, /data-testid="home2-other"/);
+  }
+
+  const helpMenuHtml = renderHomeWithTheme(
+    React.createElement(HomeHelpMenu, {
       c: homeCopy.en,
       variant: 'desktop',
       onAction: () => {},
     })
   );
-  assert.match(helpCardHtml, /home2-guide-action/);
-  assert.match(helpCardHtml, /home2-chat-action/);
+  assert.match(helpMenuHtml, /data-testid="home2-help-trigger"/);
+  assert.match(helpMenuHtml, /aria-expanded="false"/);
 
   // Boundary guard blocks restricted operations in preview mode
   assert.equal(isRestrictedOperationAllowed('sign_in', true), false);
@@ -762,6 +789,7 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
     })
   );
   assert.match(desktopHtml, /data-testid="home2-dual-logo"/);
+  assert.doesNotMatch(desktopHtml, /data-mobile-emblem="true"/);
   assert.match(desktopHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"/);
   assert.match(desktopHtml, /data-testid="home2-brand-divider"/);
   assert.match(desktopHtml, /data-testid="home2-sohojkor-logo"/);
@@ -774,7 +802,10 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
       c: homeCopy.bn, language: 'bn', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
     })
   );
-  assert.match(mobileHtml, /data-testid="home2-nbr-logo"/);
+  assert.match(mobileHtml, /data-mobile-emblem="true"/);
+  assert.match(mobileHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"[^>]*object-cover object-left/);
+  assert.match(mobileHtml, /size-\[34px\] max-\[350px\]:size-\[29px\]/);
+  assert.match(mobileHtml, /w-\[90px\] max-\[350px\]:w-\[79px\]/);
   assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
   assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
 });
@@ -815,3 +846,108 @@ test('3dfa4c28: PaymentHistoryCard renders V1 informational rows without Downloa
   assert.match(verifyHtml, /inputmode="numeric"/i);
   assert.match(verifyHtml, /autocomplete="tel-national"/i);
 });
+
+test('Execution 07 (V1 #1159): Homepage bilingual certificate terminology matches approved copy without layout changes', () => {
+  assert.equal(homeCopy.en.links.status, 'Payment status & details');
+  assert.equal(homeCopy.en.links.receipts, 'Payment records & corrections');
+  assert.equal(homeCopy.en.features.all.steps[2], 'Review payment details');
+  assert.match(homeCopy.en.find.noRecordHint, /all your payments/);
+  assert.match(homeCopy.en.features.history.body, /payment certificates/);
+  assert.equal(homeCopy.en.features.history.items[2].title, 'Payment certificate');
+  assert.match(homeCopy.en.features.secure.body, /payment record lookup/);
+
+  assert.equal(homeCopy.bn.links.status, 'পেমেন্টের অবস্থা ও তথ্য');
+  assert.equal(homeCopy.bn.links.receipts, 'পেমেন্ট রেকর্ড ও সংশোধন');
+  assert.equal(homeCopy.bn.features.all.steps[2], 'পেমেন্টের তথ্য দেখুন');
+  assert.match(homeCopy.bn.find.noRecordHint, /সব পেমেন্ট/);
+  assert.match(homeCopy.bn.features.history.body, /পেমেন্ট সনদ/);
+  assert.equal(homeCopy.bn.features.history.items[2].title, 'পেমেন্ট সনদ');
+  assert.match(homeCopy.bn.features.secure.body, /পেমেন্ট রেকর্ড অনুসন্ধান/);
+});
+
+test('PR #1171: Home 2 header/footer logos, inner Navbar/Footer brand links, and AppErrorBoundary all anchor to Homepage 2', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { Navbar } = await import('../../components/Navbar');
+  const { Footer } = await import('../../components/Footer');
+  const { AppErrorBoundary } = await import('../../components/AppErrorBoundary');
+
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const desktopHtml = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: true, sliderPaused: true,
+      })
+    );
+    assert.match(desktopHtml, /<a[^>]*href="\/"[^>]*data-testid="home2-dual-logo"/);
+    assert.match(desktopHtml, /<a[^>]*href="\/"[^>]*><img[^>]*data-testid="home2-footer-logo"/);
+
+    const mobileHtml = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: true, sliderPaused: true,
+      })
+    );
+    assert.match(mobileHtml, /<a[^>]*href="\/"[^>]*data-testid="home2-dual-logo"/);
+    assert.match(mobileHtml, /<a[^>]*href="\/"[^>]*><img[^>]*data-testid="home2-footer-logo"/);
+  }
+
+  const innerShellHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/support'] },
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(Navbar),
+          React.createElement(Footer)
+        )
+      )
+    )
+  );
+  assert.match(innerShellHtml, /data-testid="navbar-brand-link"[^>]*href="\/"/);
+  assert.match(innerShellHtml, /data-testid="footer-brand-link"[^>]*href="\/"/);
+
+  assert.deepEqual(AppErrorBoundary.getDerivedStateFromError(), { hasError: true });
+  const boundaryInstance = new AppErrorBoundary({ children: React.createElement('div') });
+  boundaryInstance.state = { hasError: true };
+  const boundaryHtml = renderHomeWithTheme(boundaryInstance.render() as React.ReactElement);
+  assert.match(boundaryHtml, /data-testid="app-error-boundary"/);
+  assert.match(boundaryHtml, /Return to Homepage|হোম পেজে ফিরুন/);
+});
+
+test('HomeDesktopLayout and HomeMobileLayout omit <main> landmark in isBackgroundBackdrop mode while preserving full Home2 content', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const desktopFull = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+      })
+    );
+    const desktopBackdrop = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
+      })
+    );
+    assert.match(desktopFull, /<main[\s>]/i);
+    assert.doesNotMatch(desktopBackdrop, /<main[\s>]/i);
+    assert.match(desktopBackdrop, /data-testid="home2-reference"/);
+
+    const mobileFull = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+      })
+    );
+    const mobileBackdrop = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
+      })
+    );
+    assert.match(mobileFull, /<main[\s>]/i);
+    assert.doesNotMatch(mobileBackdrop, /<main[\s>]/i);
+    assert.match(mobileBackdrop, /data-testid="home2-reference"/);
+  }
+});
+
+

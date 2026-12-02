@@ -24,6 +24,7 @@ export const NotificationsView: React.FC = () => {
     notificationsError,
     retryLoadNotifications,
     markNotificationRead,
+    toggleNotificationRead,
     markAllNotificationsRead,
   } = useApp();
 
@@ -105,15 +106,15 @@ export const NotificationsView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Bell className="text-teal-700" size={26} />
+              <Bell className="text-[#2c5ead] dark:text-blue-400" size={26} />
               <span>{t('notifications')}</span>
               {unreadNotificationCount > 0 && (
-                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-teal-700 text-white text-xs font-mono">
+                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-[#2c5ead] text-white text-sm font-mono">
                   {unreadNotificationCount}
                 </span>
               )}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               {isBn
                 ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
                 : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'}
@@ -177,7 +178,13 @@ export const NotificationsView: React.FC = () => {
         ) : (
           <div className="space-y-3" data-testid="notifications-list">
             {filtered.map((item) => (
-              <NotificationItemCard key={item.id} item={item} onMarkRead={markNotificationRead} onOpenTarget={handleOpenTarget} />
+              <NotificationItemCard
+                key={item.id}
+                item={item}
+                onMarkRead={markNotificationRead}
+                onToggleRead={toggleNotificationRead}
+                onOpenTarget={handleOpenTarget}
+              />
             ))}
           </div>
         )}

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Award, Download, Eye, ShieldCheck } from 'lucide-react';
@@ -24,7 +24,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [exportCert, setExportCert] = useState<PaymentCertificateRecord | null>(null);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{ msg: string; severity: 'success' | 'error' } | null>(null);
   const offscreenPaperRef = useRef<HTMLElement>(null);
 
   const txByCertId = useMemo(
@@ -40,16 +40,20 @@ export const TaxCreditCertificatesView: React.FC = () => {
     [transactions, isAuthenticated, activeScope]
   );
 
-  const handleRowDownload = (cert: PaymentCertificateRecord) => {
-    setExportCert(cert);
-    requestAnimationFrame(() => {
-      void exportCertificateElementToPdf(cert, offscreenPaperRef.current, 'certificate').then((ok) => {
-        if (ok) {
-          setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
-        }
-      });
+  useEffect(() => {
+    if (!exportCert) return;
+    let cancelled = false;
+    void exportCertificateElementToPdf(exportCert, offscreenPaperRef.current, 'certificate').then((ok) => {
+      if (cancelled) return;
+      setToastState(ok
+        ? { msg: isBn ? `${exportCert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${exportCert.certificateId}.pdf`, severity: 'success' }
+        : { msg: isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.', severity: 'error' });
+      setExportCert(null);
     });
-  };
+    return () => { cancelled = true; };
+  }, [exportCert, isBn]);
+
+  const handleRowDownload = (cert: PaymentCertificateRecord) => { setToastState(null); setExportCert(cert); };
 
   const columns: AppColumn<PaymentCertificateRecord>[] = [
     {
@@ -60,7 +64,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
       cell: (c) => (
         <div>
           <div className="font-mono font-bold text-slate-900 dark:text-white">{c.certificateId}</div>
-          <div className="text-[11px] font-mono text-slate-500">
+          <div className="text-sm font-mono text-slate-500">
             {formatChallanDisplay(c.challanNumber, isZeroTaxRecord({ totalAmount: c.totalAmount, paymentChannel: c.paymentChannel }), isBn)}
           </div>
         </div>
@@ -79,7 +83,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
       align: 'right',
       sortable: true,
       accessor: (c) => c.totalAmount,
-      cell: (c) => <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {c.totalAmount.toLocaleString()}</span>,
+      cell: (c) => <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {c.totalAmount.toLocaleString()}</span>,
     },
     {
       key: 'actions',
@@ -111,10 +115,10 @@ export const TaxCreditCertificatesView: React.FC = () => {
             </AppButton>
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
-                <Award className="text-teal-700 dark:text-teal-400" size={28} />
+                <Award className="text-[#2c5ead] dark:text-blue-400" size={28} />
                 {isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-slate-500">
                 {isBn
                   ? 'কর রেয়াত সনদ এবং প্রতিটি সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ পৃথকভাবে সংরক্ষিত।'
                   : 'Tax Credit Certificates and Combined Transaction Payment Certificates are kept strictly separate.'}
@@ -133,7 +137,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
         <section data-testid="tax-credit-certificates-section" className="space-y-3">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldCheck className="text-teal-700" size={20} />
+            <ShieldCheck className="text-[#2c5ead] dark:text-blue-400" size={20} />
             {isBn ? 'কর রেয়াত সনদ (Tax Credit Certificates)' : 'Tax Credit Certificates'}
           </h2>
           <AppStateView
@@ -153,7 +157,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               {isAuthenticated
                 ? isBn ? 'সাইন-ইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Signed-in session mode: view, print, or download combined sample payment certificates.'
                 : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'}
@@ -180,7 +184,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
         </div>
       )}
       <PaymentCertificateDialog open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} transaction={selectedTx} isAuthenticated={isAuthenticated} />
-      <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
+      <AppToast open={Boolean(toastState)} onClose={() => setToastState(null)} message={toastState?.msg ?? null} severity={toastState?.severity ?? 'success'} />
     </div>
   );
 };

@@ -91,10 +91,11 @@ export function useHomeNavigation() {
             setVerifyIntent(action === 'certificates' ? 'certificates' : 'status');
             setVerifyOpen(true);
           } else {
-            helpTriggerRef.current =
-              typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
+            const active = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const triggerEl = (active?.closest('.relative')?.querySelector('[data-testid="home2-help-trigger"]') as HTMLElement | null)
+              || (document.querySelector('[data-testid="home2-help-trigger"]') as HTMLElement | null)
+              || active;
+            helpTriggerRef.current = triggerEl;
             setHelpOpen(true);
           }
           break;

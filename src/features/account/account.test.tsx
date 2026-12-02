@@ -13,6 +13,7 @@ import {
   ISOLATED_SECONDARY_USER,
   lookupTinIdentity,
   resolveAccountStorageScope,
+  resolveWalkInPaymentTarget,
   sanitizeReturnPath,
   verifyDemoCredentials,
   verifySimulationOtp,
@@ -61,13 +62,29 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
 
   assert.equal(sanitizeReturnPath('/profile'), '/profile');
   assert.equal(sanitizeReturnPath('/certificates'), '/certificates');
+  assert.equal(sanitizeReturnPath('/history?claimRef=SOHO-2026-98124'), '/history?claimRef=SOHO-2026-98124');
+  assert.equal(sanitizeReturnPath('/history?activityView=received'), '/history?activityView=received');
+  assert.equal(sanitizeReturnPath('/office'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/admin'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/nadia'), '/dashboard');
+  assert.equal(sanitizeReturnPath('/unknown-route'), '/dashboard');
   assert.equal(sanitizeReturnPath('https://evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('//evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('/login'), '/dashboard');
   assert.equal(sanitizeReturnPath(null), '/dashboard');
 });
 
-test('LoginView starts unprefilled with password/recovery/walk-in and FirstLoginNoticeDialog queues notices', async () => {
+test('walk-in continuation preserves the requested service without opening account-only routes', () => {
+  for (const path of ['/all-taxes', '/travel-tax', '/gift-tax']) {
+    assert.equal(resolveWalkInPaymentTarget(path), path);
+    assert.equal(resolveWalkInPaymentTarget(`${path}?ref=sample`), path);
+  }
+  for (const path of [null, '/profile', '/certificates', '/history', '/travel-tax/invalid', '/login', '//example.com/gift-tax']) {
+    assert.equal(resolveWalkInPaymentTarget(path), '/all-taxes');
+  }
+});
+
+test('LoginView starts unprefilled with password/recovery/walk-in inside V1 modal and FirstLoginNoticeDialog queues notices', async () => {
   await i18n.changeLanguage('en');
   const loginHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -81,8 +98,10 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
     </I18nextProvider>
   );
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
+  assert.match(loginHtml, /citizen-login-modal/);
+  assert.match(loginHtml, /Login to your sohojkor account/);
   assert.match(loginHtml, /TIN or User ID/);
-  assert.match(loginHtml, /Recover Account/);
+  assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);
   assert.match(loginHtml, /Continue as Walk-In Taxpayer/);
 
@@ -97,23 +116,22 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
   assert.match(noticeHtml, /First-Login Account Notice/);
   assert.match(noticeHtml, /Acknowledge &amp; Next/);
 
-  const queuedHtml = renderToStaticMarkup(
+  const systemHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme('light')}>
         <FirstLoginNoticeDialog
           disablePortal
           notices={[
             {
-              id: 'notif-recv-1',
-              titleEn: 'Payment Received from Karim Chowdhury',
-              titleBn: 'পেমেন্ট প্রাপ্তি',
-              bodyEn: 'Allocated: ৳ 8,500 · Ref: SOHO-2026-66201',
-              bodyBn: 'বরাদ্দকৃত পরিমাণ: ৳ ৮,৫০০',
-              kind: 'recipient',
-              badgeEn: 'Received Payment Notice',
-              badgeBn: 'প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি',
-              issuedAt: '2026-07-18',
-              notificationId: 'notif-recv-1',
+              id: 'sys-1',
+              titleEn: 'Verified Jurisdiction Sync',
+              titleBn: 'যাচাইকৃত এখতিয়ার তথ্য',
+              bodyEn: 'Tax Zone-05 verified.',
+              bodyBn: 'কর অঞ্চল-০৫ যাচাইকৃত।',
+              kind: 'system',
+              badgeEn: 'Verified Account Event',
+              badgeBn: 'যাচাইকৃত অ্যাকাউন্ট তথ্য',
+              issuedAt: '2026-08-14',
             },
           ]}
           onAcknowledge={() => {}}
@@ -121,9 +139,41 @@ test('LoginView starts unprefilled with password/recovery/walk-in and FirstLogin
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(queuedHtml, /Received Payment Notice/);
-  assert.match(queuedHtml, /Payment Received from Karim Chowdhury/);
-  assert.match(queuedHtml, />Acknowledge</);
+  assert.match(systemHtml, /Verified Account Event/);
+  assert.match(systemHtml, />Acknowledge</);
+
+  const recipientNotices = Array.from({ length: 5 }, (_, idx) => ({
+    id: `notif-recv-${idx + 1}`,
+    titleEn: `Payment Received from Karim Chowdhury #${idx + 1}`,
+    titleBn: 'পেমেন্ট প্রাপ্তি',
+    bodyEn: 'Allocated: ৳ 8,500 · Ref: SOHO-2026-66201',
+    bodyBn: 'বরাদ্দকৃত পরিমাণ: ৳ ৮,৫০০',
+    kind: 'recipient' as const,
+    badgeEn: 'Received Payment Notice',
+    badgeBn: 'প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি',
+    issuedAt: '2026-07-18',
+    notificationId: `notif-recv-${idx + 1}`,
+    isUnread: idx === 0,
+  }));
+  const queuedHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <FirstLoginNoticeDialog
+          disablePortal
+          notices={recipientNotices}
+          onAcknowledge={() => {}}
+          onReportPayment={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(queuedHtml, /received-notice-scroll-list/);
+  assert.match(queuedHtml, /Payment Received from Karim Chowdhury #1/);
+  assert.match(queuedHtml, /Payment Received from Karim Chowdhury #5/);
+  assert.match(queuedHtml, /received-notice-view-cert/);
+  assert.match(queuedHtml, /View Certificate/);
+  assert.match(queuedHtml, /Close notification/);
+  assert.doesNotMatch(queuedHtml, /received-notice-close/);
 });
 
 test('All 30 demo accounts have strictly unique TINs/IDs/contacts, distinct scopes, and fail-closed cross-account profile isolation', async () => {

@@ -166,13 +166,20 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
   assert.doesNotMatch(exportEn, /882349102384/);
   assert.doesNotMatch(exportEn, /rafiqul\.islam@example\.com/);
 
+  const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
+  assert.deepEqual(
+    PROFILE_DISPLAY_SUMMARY_FIELDS.map((f) => f.key),
+    ['tinType', 'taxesCircle', 'taxesZone', 'registeredOn', 'lastLoginAt']
+  );
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[2].labelEn, 'Tax Zone');
+
   await i18n.changeLanguage('en');
   const summaryHtml = renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme('light')}>
         <ProfileSummaryCard
           profile={SAMPLE_TAXPAYER_PROFILE_24}
-          summaryFields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'summary')}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
           isSampleIdentity
           onPrintCertificate={() => {}}
           onDownloadProfile={() => {}}
@@ -181,6 +188,9 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
       </ThemeProvider>
     </I18nextProvider>
   );
+  assert.match(summaryHtml, /md:grid-cols-5/);
+  assert.match(summaryHtml, /data-testid="profile-field-taxesZone"/);
+  assert.match(summaryHtml, /Tax Zone/);
   assert.match(summaryHtml, /data-testid="profile-download-btn"/);
   assert.match(summaryHtml, /Download profile/);
   assert.match(summaryHtml, /data-testid="profile-download-error"/);

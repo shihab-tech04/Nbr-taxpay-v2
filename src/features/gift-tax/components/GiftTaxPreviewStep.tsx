@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextArea } from '../../../design-system/forms';
 import { amountInTakaWords } from '../../../components/payments/amountInWords';
-import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka } from '../giftTaxLogic';
+import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
+import { GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
 import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
@@ -23,6 +24,8 @@ interface GiftTaxPreviewStepProps {
   claimExemption?: boolean;
   remarks: string;
   payer: GiftActualPayerInput;
+  isAuthenticated?: boolean;
+  accountUser?: { name: string; tin: string; phone: string; email: string };
   errors: GiftFormErrors;
   calculation: GiftTaxCalculation;
   submitError?: string;
@@ -88,20 +91,33 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       </section>
 
       {!isZeroTax && (
-        <GiftTaxPayerFieldsSection
-          payer={p.payer}
-          errors={p.errors}
-          onChange={p.onChangePayerField}
-        />
+        <div data-testid="gift-tax-payer-stage">
+          {p.isAuthenticated && p.accountUser ? (
+            <SignedInFacilitatorDetailsCard
+              name={p.accountUser.name}
+              tin={p.accountUser.tin}
+              mobile={p.payer.payerMobile || p.accountUser.phone}
+              email={p.accountUser.email}
+              restoredPaymentEmail={p.payer.payerEmail}
+              facilitator={p.declaredRole === 'facilitator'}
+            />
+          ) : (
+            <GiftTaxPayerFieldsSection
+              payer={p.payer}
+              errors={p.errors}
+              onChange={p.onChangePayerField}
+            />
+          )}
+        </div>
       )}
 
       <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden" data-testid="gift-preview-remarks-section">
         <div className="px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex items-center justify-between gap-2">
           <label htmlFor="gift-tax-final-remarks" className="text-sm font-bold text-[#17243c] dark:text-white">
-            {isBn ? 'পেমেন্টের মন্তব্য / ইনভয়েস রেফারেন্স' : 'Payment Remarks / Invoice Reference'}{' '}
+            {isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}{' '}
             <span className="font-normal text-[#566982] dark:text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span>
           </label>
-          <span className="text-xs font-mono text-[#566982] dark:text-slate-400">{p.remarks.length}/{GIFT_MAX_REMARKS_UNITS}</span>
+          <span className="text-sm font-mono text-[#566982] dark:text-slate-400">{getUnicodeCharCount(p.remarks)}/{GIFT_MAX_REMARKS_UNITS}</span>
         </div>
         <div className="p-4 space-y-1.5">
           <AppTextArea
@@ -111,8 +127,8 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             onChange={(e) => p.onChangeRemarks?.(e.target.value)}
             placeholder={isBn ? 'যেমন দানের দলিল বা পেমেন্ট রেফারেন্স' : 'e.g. Gift document or payment reference'}
             error={Boolean(p.errors.remarks)}
-            helperText={p.errors.remarks || (isBn ? 'সর্বোচ্চ ৪,০০০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 4,000 characters (exact text preserved)')}
-            slotProps={{ htmlInput: { maxLength: GIFT_MAX_REMARKS_UNITS, 'data-testid': 'gift-final-remarks-textarea', 'aria-label': isBn ? 'মন্তব্য' : 'Remarks' } }}
+            helperText={p.errors.remarks || (isBn ? 'সর্বোচ্চ ৪৫০ অক্ষর (অক্ষত অবস্থায় সংরক্ষিত)' : 'Maximum 450 characters (exact text preserved)')}
+            slotProps={{ htmlInput: { 'data-testid': 'gift-final-remarks-textarea', 'aria-label': isBn ? 'মন্তব্য' : 'Remarks' } }}
           />
         </div>
       </section>

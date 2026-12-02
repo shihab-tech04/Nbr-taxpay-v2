@@ -12,7 +12,7 @@ export const enTranslation = {
   drafts: 'Drafts',
   corrections: 'Correction Requests',
   support: 'Support & Help',
-  signIn: 'Sign In / TIN Login',
+  signIn: 'Login',
   signOut: 'Sign Out',
   taxpayerTin: 'Taxpayer TIN',
   assessmentYear: 'Assessment Year',

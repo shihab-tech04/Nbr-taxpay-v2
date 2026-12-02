@@ -126,9 +126,10 @@ test('domainMutations support safe list deletion transfer, bulk move, and bulk d
 
   // F-134: enforce maximum of 5 beneficiary lists and duplicate name guard
   assert.equal(MAX_BENEFICIARY_LISTS, 5);
-  const dupListRes = createListInDomain(seed, `  ${seed.beneficiaryLists[0].name.toUpperCase()} `);
+  const threeListSeed = { ...seed, beneficiaryLists: seed.beneficiaryLists.slice(0, 3) };
+  const dupListRes = createListInDomain(threeListSeed, `  ${threeListSeed.beneficiaryLists[0].name.toUpperCase()} `);
   assert.equal(dupListRes.created, null);
-  const l4 = createListInDomain(seed, 'Tax Advisors');
+  const l4 = createListInDomain(threeListSeed, 'Tax Advisors');
   assert.ok(l4.created);
   const l5 = createListInDomain(l4.next, 'Corporate Payees');
   assert.ok(l5.created);
@@ -250,7 +251,11 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
   const { BeneficiaryTimelineHeader } = await import('./components/BeneficiaryTimelineHeader');
   const { BeneficiaryTimelineFilters } = await import('./components/BeneficiaryTimelineFilters');
 
-  assert.equal(INITIAL_BENEFICIARY_LISTS.length, 3);
+  assert.equal(INITIAL_BENEFICIARY_LISTS.length, 5);
+  assert.deepEqual(
+    INITIAL_BENEFICIARY_LISTS.map((l) => l.name),
+    ['Corporate Clients', 'Friends', 'Other Contacts', 'Parents & Siblings', 'Spouse & Children']
+  );
   const viewHtml = renderWithProviders(
     <AppProvider>
       <MemoryRouter initialEntries={['/beneficiaries']}>
@@ -300,7 +305,7 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
     <BeneficiaryTimelineHeader
       beneficiary={INITIAL_BENEFICIARIES[0]} tagLabel="Mother" lists={INITIAL_BENEFICIARY_LISTS}
       totalEntries={entries.length} filteredTotalPaid={12500} allTotalPaid={12500} hasActiveFilters={false}
-      latestCompletedEntry={entries[0]} onViewReceipt={() => {}} onViewCertificate={() => {}}
+      latestCompletedEntry={entries[0]} onViewReceipt={() => {}}
     />
   );
   assert.match(tlHeaderHtml, /beneficiary-profile-summary/);
@@ -321,7 +326,7 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
       beneficiary={{ id: 'b-un', name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor', createdAt: '2026-01-01' }}
       tagLabel="Auditor" lists={INITIAL_BENEFICIARY_LISTS}
       totalEntries={0} filteredTotalPaid={0} allTotalPaid={0} hasActiveFilters={false}
-      latestCompletedEntry={null} onViewReceipt={() => {}} onViewCertificate={() => {}}
+      latestCompletedEntry={null} onViewReceipt={() => {}}
     />
   );
   assert.match(unnamedHeaderHtml, />Auditor</);

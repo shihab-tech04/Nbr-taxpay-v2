@@ -17,6 +17,7 @@ export interface SessionContextValue {
   unseenNotices: FirstLoginNotice[];
   acknowledgedNoticeIds: string[];
   acknowledgeNotice: (noticeId: string) => void;
+  acknowledgeNotices: (noticeIds: readonly string[]) => void;
   completeOtpSignIn: (profile: UserProfile) => void;
   signOutClean: () => void;
 }
@@ -90,16 +91,22 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsAuthenticatedState(true);
   }, []);
 
-  const acknowledgeNotice = useCallback(
-    (noticeId: string) => {
-      if (!isRestrictedOperationAllowed('sign_in') || !isAuthenticated || !user.tin) return;
+  const acknowledgeNotices = useCallback(
+    (noticeIds: readonly string[]) => {
+      if (!isRestrictedOperationAllowed('sign_in') || !isAuthenticated || !user.tin || noticeIds.length === 0) return;
       setAcknowledgedByTin((prev) => {
         const existing = prev[user.tin] ?? [];
-        if (existing.includes(noticeId)) return prev;
-        return { ...prev, [user.tin]: [...existing, noticeId] };
+        const additions = noticeIds.filter((id) => !existing.includes(id));
+        if (additions.length === 0) return prev;
+        return { ...prev, [user.tin]: [...existing, ...additions] };
       });
     },
     [isAuthenticated, user.tin]
+  );
+
+  const acknowledgeNotice = useCallback(
+    (noticeId: string) => acknowledgeNotices([noticeId]),
+    [acknowledgeNotices]
   );
 
   const signOutClean = useCallback(() => {
@@ -130,10 +137,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       unseenNotices,
       acknowledgedNoticeIds,
       acknowledgeNotice,
+      acknowledgeNotices,
       completeOtpSignIn,
       signOutClean,
     }),
-    [user, setUser, isAuthenticated, setIsAuthenticated, unseenNotices, acknowledgedNoticeIds, acknowledgeNotice, completeOtpSignIn, signOutClean]
+    [user, setUser, isAuthenticated, setIsAuthenticated, unseenNotices, acknowledgedNoticeIds, acknowledgeNotice, acknowledgeNotices, completeOtpSignIn, signOutClean]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

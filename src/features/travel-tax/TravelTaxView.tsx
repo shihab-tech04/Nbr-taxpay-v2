@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
-import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
@@ -12,6 +11,7 @@ import { useApp } from '../../shared/AppContext';
 import { TravelChannelReviewSummary } from './components/TravelChannelReviewSummary';
 import { TravelDetailsStep } from './components/TravelDetailsStep';
 import { TravelPassengerStep } from './components/TravelPassengerStep';
+import { TravelTaxModalFooter } from './components/TravelTaxModalFooter';
 import { TravelTaxPreviewStep } from './components/TravelTaxPreviewStep';
 import { TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR } from './travelTaxTypes';
 import { useTravelTaxFlow } from './useTravelTaxFlow';
@@ -68,16 +68,20 @@ const TravelTaxFlowContent: React.FC = () => {
   const summaryTotal = flow.completedTx?.totalAmount ?? (flow.hasValidatedTotal ? flow.breakdown.totalAmount : 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-12">
+    <>
       <SharedPayTaxProgressiveModal
         open
         disablePortal
+        modalVariant="embedded"
+        accentTone="pay"
+        progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
+        progressTotal={3}
         onClose={flow.goDashboard}
         onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.stage > 1) ? handleModalBack : undefined}
         isDirty={flow.step !== 'success' && flow.isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={<Ship className="text-teal-700" size={20} />}
+        icon={<Ship className="text-[#087992]" size={20} />}
         helpGuideId="travel-tax"
         title={t('travelTax')}
         subtitle={t('travelTaxModalSubtitle')}
@@ -89,6 +93,19 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalLabel={t('totalPayable')}
         summaryTotalAmount={summaryTotal}
         summaryTotalValidated={flow.hasValidatedTotal}
+        footerActions={
+          <TravelTaxModalFooter
+            step={flow.step}
+            stage={flow.stage}
+            isAuthenticated={flow.isAuthenticated}
+            canProceedStage1={flow.confirmedPassengers.length > 0 && !flow.draft.medicalAssessment && !flow.entryOpen}
+            totalAmount={flow.breakdown.totalAmount}
+            onSaveDraft={flow.handleSaveDraft}
+            onProceedStage1={flow.handleProceedFromPassengers}
+            onProceedStage2={flow.handleProceedFromDetails}
+            onProceedStage3={flow.handleProceedFromPreview}
+          />
+        }
       >
         <DraftConflictBanner
           conflictDraft={flow.draftConflict}
@@ -100,6 +117,7 @@ const TravelTaxFlowContent: React.FC = () => {
         />
         {flow.step === 'stages' && flow.stage === 1 && (
           <TravelPassengerStep
+            hideInlineFooter
             confirmedPassengers={flow.confirmedPassengers} draft={flow.draft} entryOpen={flow.entryOpen}
             editingId={flow.editingId} errors={flow.passengerErrors} routeSeedError={flow.routeSeedError}
             isAuthenticated={flow.isAuthenticated} taxpayerName={flow.user.name} taxpayerTin={flow.user.tin}
@@ -112,6 +130,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'stages' && flow.stage === 2 && (
           <TravelDetailsStep
+            hideInlineFooter
             passengers={flow.confirmedPassengers} details={flow.details} errors={flow.detailsErrors}
             isAuthenticated={flow.isAuthenticated} onChangeDetails={(next) => { flow.setDetails(next); flow.setDetailsErrors({}); }}
             onBack={() => flow.setStage(1)} onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromDetails}
@@ -119,10 +138,11 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {flow.step === 'stages' && flow.stage === 3 && (
           <TravelTaxPreviewStep
+            hideInlineFooter
             passengers={flow.breakdown.items} details={flow.details} totalAmount={flow.breakdown.totalAmount}
             receiptMobile={flow.receiptMobile} mobileError={flow.mobileError} submitError={flow.submitError}
             passengerConfirmations={flow.passengerConfirmations} onTogglePassengerConfirmation={flow.togglePassengerConfirmation}
-            isAuthenticated={flow.isAuthenticated}
+            isAuthenticated={flow.isAuthenticated} accountUser={flow.user}
             onChangeReceiptMobile={(val) => { flow.setReceiptMobile(val); if (flow.mobileError) flow.setMobileError(''); }}
             onEditPassengers={() => flow.setStage(1)} onEditDetails={() => flow.setStage(2)}
             onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromPreview}
@@ -160,15 +180,14 @@ const TravelTaxFlowContent: React.FC = () => {
         {flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
-            onViewReceipt={() => flow.setShowReceipt(true)} onViewCertificate={() => flow.setCertOpen(true)}
+            onViewReceipt={() => flow.setShowReceipt(true)}
             onSignInToClaim={() => navigate(`/login?returnTo=${encodeURIComponent(`/history?claimRef=${flow.completedTx!.transactionRef}`)}`)}
             onContinueWalkIn={flow.resetWalkIn} onReturnDashboard={flow.goDashboard}
           />
         )}
       </SharedPayTaxProgressiveModal>
 
-      <ReceiptModal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt && !flow.certOpen)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-      <PaymentCertificateDialog open={flow.certOpen} onClose={() => flow.setCertOpen(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
-    </div>
+      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+    </>
   );
 };

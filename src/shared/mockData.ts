@@ -33,15 +33,17 @@ export const TAX_HEADS: TaxHeadItem[] = [
 ];
 
 export const INITIAL_BENEFICIARY_LISTS: BeneficiaryList[] = [
-  { id: 'list-family', name: 'Family', createdAt: '2025-01-01' },
-  { id: 'list-clients', name: 'Clients', createdAt: '2025-01-01' },
+  { id: 'list-corporate-clients', name: 'Corporate Clients', createdAt: '2025-01-01' },
   { id: 'list-friends', name: 'Friends', createdAt: '2025-01-01' },
+  { id: 'list-other-contacts', name: 'Other Contacts', createdAt: '2025-01-01' },
+  { id: 'list-parents-siblings', name: 'Parents & Siblings', createdAt: '2025-01-01' },
+  { id: 'list-spouse-children', name: 'Spouse & Children', createdAt: '2025-01-01' },
 ];
 
 export const INITIAL_BENEFICIARIES: Beneficiary[] = [
-  { id: 'b1', name: 'Mrs. Fatema Begum', tin: '992384102938', relationship: 'Mother', listId: 'list-family', phone: '+8801811122233', createdAt: '2025-01-10' },
-  { id: 'b2', name: 'Tanvir Islam', tin: '773492019283', relationship: 'Son', listId: 'list-family', phone: '+8801911223344', createdAt: '2025-03-12' },
-  { id: 'b3', name: 'GreenCorp Ltd.', tin: '112938475601', relationship: 'Clients', listId: 'list-clients', phone: '+8801522334455', email: 'accounts@greencorp.bd', createdAt: '2025-05-20' },
+  { id: 'b1', name: 'Mrs. Fatema Begum', tin: '992384102938', relationship: 'Mother', listId: 'list-parents-siblings', phone: '+8801811122233', createdAt: '2025-01-10' },
+  { id: 'b2', name: 'Tanvir Islam', tin: '773492019283', relationship: 'Son', listId: 'list-spouse-children', phone: '+8801911223344', createdAt: '2025-03-12' },
+  { id: 'b3', name: 'GreenCorp Ltd.', tin: '112938475601', relationship: 'Clients', listId: 'list-corporate-clients', phone: '+8801522334455', email: 'accounts@greencorp.bd', createdAt: '2025-05-20' },
 ];
 
 export const INITIAL_TRANSACTIONS: PaymentTransaction[] = [

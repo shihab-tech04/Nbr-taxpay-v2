@@ -27,7 +27,7 @@ export const GiftTaxPayerFieldsSection: React.FC<GiftTaxPayerFieldsSectionProps>
         <h3 className="text-sm font-bold text-[#17243c] dark:text-white m-0">
           {isBn ? 'প্রকৃত পেমেন্টকারীর তথ্য (Actual Payer)' : 'Actual Payer Information'}
         </h3>
-        <p className="text-xs text-[#526880] dark:text-slate-400 m-0">
+        <p className="text-sm text-[#526880] dark:text-slate-400 m-0">
           {isBn
             ? 'দাতা (On Behalf Of) ও গ্রহীতা (Through) থেকে পৃথকভাবে যিনি বাস্তবে অর্থ পরিশোধ করছেন।'
             : 'Identity of the person submitting payment, maintained separately from Donor (On Behalf Of) and Donee (Through).'}

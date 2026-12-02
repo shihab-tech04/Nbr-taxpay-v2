@@ -71,10 +71,10 @@ export const SupportView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
-              <HelpCircle className="text-teal-700 dark:text-teal-400 shrink-0" size={26} />
+              <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
               <span>{t('support')}</span>
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {isBn
                 ? 'ব্যবহার নির্দেশিকা, সচরাচর প্রশ্নোত্তর, শব্দকোষ এবং এনবিআর হেল্পলাইন ১৬৫৫৫ সহায়তা।'
                 : 'Step-by-step guides, bilingual FAQs, official NBR links, and support tickets.'}
@@ -100,7 +100,7 @@ export const SupportView: React.FC = () => {
           <div className="space-y-3">
             <UserGuidesWorkspace isBn={isBn} syncUrlParam />
             {queryCategory === 'security' && (
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span>
                   {isBn
                     ? 'পূর্ণ প্রোটোটাইপ সীমাবদ্ধতা, গোপনীয়তা নীতি এবং শর্তাবলি দেখুন।'
@@ -116,15 +116,15 @@ export const SupportView: React.FC = () => {
           </div>
         )}
 
-        <div className="p-6 bg-teal-700 text-white rounded-2xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="p-6 bg-[#2c5ead] text-white rounded-2xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-lg font-bold">
               {isBn ? 'এনবিআর জাতীয় কল সেন্টার হেল্পলাইন' : 'NBR National Call Center Helpline'}
             </h3>
-            <p className="text-xs text-teal-100">{t('needHelp')}</p>
+            <p className="text-sm text-blue-100">{t('needHelp')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-5 py-2.5 bg-white text-teal-900 rounded-xl font-bold text-lg flex items-center gap-2 font-mono shadow-sm">
+            <div className="px-5 py-2.5 bg-white text-[#1c3d70] rounded-xl font-bold text-lg flex items-center gap-2 font-mono shadow-sm">
               <PhoneCall size={18} /> {VERIFIED_NBR_HELPLINE}
             </div>
             <AppButton

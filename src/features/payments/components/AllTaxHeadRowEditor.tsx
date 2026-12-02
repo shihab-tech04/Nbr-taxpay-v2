@@ -59,7 +59,7 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid={`head-row-calc-${row.rowId}`}
-            className={`text-sm font-mono font-bold ${validAmt !== null ? 'text-teal-700 dark:text-teal-300' : 'text-amber-700 dark:text-amber-300'}`}
+            className={`text-sm font-mono font-bold ${validAmt !== null ? 'text-[#2c5ead] dark:text-blue-300' : 'text-amber-700 dark:text-amber-300'}`}
           >
             {validAmt !== null ? `৳ ${validAmt.toLocaleString()}` : (isBn ? 'বৈধ পরিমাণ অপেক্ষমাণ (ন্যূনতম ৳১০০)' : 'Pending valid amount (min ৳100)')}
           </span>

@@ -49,6 +49,12 @@ export {
   validateBangladeshPhone,
   sanitizePassport,
   validatePassport,
+  MAX_PAYMENT_REMARKS_CHARS,
+  MAX_HISTORICAL_REMARKS_CHARS,
+  MAX_PAYMENT_REMARKS_BYTES,
+  getUnicodeCharCount,
+  getUtf8ByteLength,
+  validatePaymentRemarks,
 } from './fieldUtils';
 export {
   AppDateField,

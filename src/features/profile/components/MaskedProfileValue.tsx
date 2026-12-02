@@ -111,7 +111,7 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
       <div className="flex items-center justify-between gap-2 w-full">
         <span
           data-testid={`profile-value-${meta.key}`}
-          className={`text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 block break-words mt-0.5 min-w-0 ${
+          className={`text-sm font-medium text-slate-900 dark:text-slate-100 block break-words mt-0.5 min-w-0 ${
             meta.maskable || meta.key.includes('Tin') || meta.key.includes('Phone') ? 'font-mono' : ''
           }`}
         >
@@ -150,7 +150,7 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
         )}
       </div>
       {copyStatus === 'failed' && (
-        <span role="alert" className="block text-[11px] text-rose-600 dark:text-rose-400">
+        <span role="alert" className="block text-sm text-rose-600 dark:text-rose-400">
           {isBn ? 'কপি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not copy. Please retry.'}
         </span>
       )}

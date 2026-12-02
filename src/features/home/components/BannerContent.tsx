@@ -1,7 +1,7 @@
 import React from 'react';
 import { ReceiptText, WalletCards } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { normalizeIntroHeroAction } from '../model/home.slides';
+import { normalizeIntroHeroAction, normalizeIntroHeroHeading } from '../model/home.slides';
 import type { BannerLoadStatus, BannerSlide, HomeCopy, HomeLang } from '../model/home.types';
 
 export function BannerContent({
@@ -25,8 +25,11 @@ export function BannerContent({
 }) {
   const bn = language === 'bn';
   const hasSlides = slides.length > 0;
-  const heading = bn ? fixedSlide.headingBn : fixedSlide.headingEn;
-  const mobileHeading = bn ? fixedSlide.mobileHeadingBn : fixedSlide.mobileHeadingEn;
+  const isIntro = !fixedSlide.serviceCode;
+  const rawHeading = bn ? fixedSlide.headingBn : fixedSlide.headingEn;
+  const rawMobileHeading = bn ? fixedSlide.mobileHeadingBn : fixedSlide.mobileHeadingEn;
+  const heading = isIntro ? normalizeIntroHeroHeading(rawHeading, bn) : rawHeading;
+  const mobileHeading = isIntro ? normalizeIntroHeroHeading(rawMobileHeading, bn) : rawMobileHeading;
   const description = bn ? fixedSlide.descriptionBn : fixedSlide.descriptionEn;
   const mobileDescription = bn ? fixedSlide.mobileDescriptionBn : fixedSlide.mobileDescriptionEn;
   const primaryAction = normalizeIntroHeroAction(
@@ -44,7 +47,7 @@ export function BannerContent({
               <span className="home2-slider2__mobile-copy">{mobileHeading}</span>
             </>
           ) : (
-            c.carousel.unavailableTitle
+            normalizeIntroHeroHeading(c.carousel.unavailableTitle, bn)
           )}
         </h1>
         <p role={!hasSlides ? 'status' : undefined}>
@@ -75,7 +78,6 @@ export function BannerContent({
           <AppButton
             actionType="secondary"
             palette="home"
-            surface="outlined"
             geometry="hero"
             size="large"
             data-testid="home2-other"

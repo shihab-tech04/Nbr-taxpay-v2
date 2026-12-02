@@ -2,13 +2,13 @@ import React from 'react';
 import {
   CircleHelp,
   House,
-  MessageCircle,
   ShieldAlert,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
+import { HomeHelpMenu } from './HomeHelpMenu';
 
 function MobileNavItem({
   icon: Icon,
@@ -64,7 +64,7 @@ export function HomeMobileNavigation({
       aria-label={c.nav.home}
       className="home2-v2-type fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#dfe5ee] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl"
     >
-      <div className="flex h-[58px] items-center justify-around">
+      <div className="flex min-h-[58px] items-center justify-around">
         <MobileNavItem icon={House} label={c.nav.home} active onClick={() => onAction('home')} />
         <MobileNavItem icon={Wallet} label={c.payTax} onClick={() => onAction('pay')} />
         <MobileNavItem
@@ -77,7 +77,7 @@ export function HomeMobileNavigation({
           label={c.nav.report}
           onClick={() => onAction('report')}
         />
-        <MobileNavItem icon={MessageCircle} label={c.nav.help} onClick={() => onAction('help')} />
+        <HomeHelpMenu c={c} variant="mobile" onAction={onAction} />
       </div>
     </nav>
   );

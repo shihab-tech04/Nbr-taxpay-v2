@@ -30,11 +30,12 @@ interface TravelDetailsStepProps {
   onBack: () => void;
   onSaveDraft: () => void;
   onProceed: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
   passengers, details, errors, isAuthenticated,
-  onChangeDetails, onBack, onSaveDraft, onProceed,
+  onChangeDetails, onBack, onSaveDraft, onProceed, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -69,7 +70,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-lg font-bold">{isBn ? 'ধাপ ২: ভ্রমণের তথ্য' : 'Stage 2: Travel Details'}</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {isBn ? 'স্থল বা জলপথ, বন্দর, গন্তব্য এবং ভ্রমণের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Choose Land or Water mode, departure port, destination, and planned travel date (Dhaka timezone).'}
           </p>
         </div>
@@ -143,14 +144,14 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
       </Alert>
 
       {breakdown.valid && (
-        <div data-testid="travel-calculated-breakdown" className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-2">
+        <div data-testid="travel-calculated-breakdown" className="p-4 rounded-xl bg-[#eaf2ff] dark:bg-blue-950/40 border border-[#cfe0f8] dark:border-blue-800 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+            <span className="text-sm font-semibold text-[#1c3d70] dark:text-blue-200">
               {isBn ? 'ভ্রমণের তারিখে বয়সভিত্তিক নমুনা হিসাব' : 'Age-on-Travel-Date Illustrative Calculation'}
             </span>
-            <ShieldCheck className="text-teal-600" size={22} />
+            <ShieldCheck className="text-[#2c5ead] dark:text-blue-400" size={22} />
           </div>
-          <div className="space-y-1 text-xs font-mono">
+          <div className="space-y-1 text-sm font-mono">
             {breakdown.items.map((item) => (
               <div key={item.id} className="flex flex-wrap justify-between gap-2">
                 <span>
@@ -160,21 +161,23 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
               </div>
             ))}
           </div>
-          <div className="flex justify-between pt-2 border-t border-teal-200 dark:border-teal-800 text-sm font-bold font-mono text-teal-900 dark:text-teal-100">
+          <div className="flex justify-between pt-2 border-t border-[#cfe0f8] dark:border-blue-800 text-sm font-bold font-mono text-[#1c3d70] dark:text-blue-100">
             <span>{isBn ? 'সমন্বিত নমুনা মোট' : 'Combined Illustrative Total'}</span>
             <span>৳ {breakdown.totalAmount.toLocaleString()}</span>
           </div>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        {isAuthenticated ? (
-          <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton>
-        ) : <span />}
-        <AppButton type="button" actionType="primary" previewRestricted endIcon={<ArrowRight size={16} />} onClick={onProceed}>
-          {t('proceedToPreview')}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {isAuthenticated ? (
+            <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton>
+          ) : <span />}
+          <AppButton type="button" actionType="primary" previewRestricted endIcon={<ArrowRight size={16} />} onClick={onProceed}>
+            {t('proceedToPreview')}
+          </AppButton>
+        </div>
+      )}
     </div>
   );
 };

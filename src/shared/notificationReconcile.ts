@@ -145,6 +145,22 @@ export function markScopedNotificationRead(scope: string, curr: ScopedDomainData
   return { ...curr, notifications: reconciled.map((n) => (n.id === id && !n.readAt ? { ...n, readAt: now } : n)) };
 }
 
+export function toggleScopedNotificationRead(scope: string, curr: ScopedDomainData, userTin: string, userName: string, id: string, now: string): ScopedDomainData {
+  const reconciled = reconcileScopedNotifications(scope, curr, userTin, userName);
+  return {
+    ...curr,
+    notifications: reconciled.map((n) => {
+      if (n.id !== id) return n;
+      if (n.readAt) {
+        const next = { ...n };
+        delete next.readAt;
+        return next;
+      }
+      return { ...n, readAt: now };
+    }),
+  };
+}
+
 export function markAllScopedNotificationsRead(scope: string, curr: ScopedDomainData, userTin: string, userName: string, now: string): ScopedDomainData {
   const reconciled = reconcileScopedNotifications(scope, curr, userTin, userName);
   return { ...curr, notifications: reconciled.map((n) => (n.readAt ? n : { ...n, readAt: now })) };

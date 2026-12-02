@@ -7,16 +7,19 @@ import { HomeDialogShell } from './HomeDialogShell';
 export function OtherTaxDialog({
   open,
   onClose,
+  onBack,
   c,
   onNavigate,
   disablePortal = false,
 }: {
   open: boolean;
   onClose: () => void;
+  onBack?: () => void;
   c: HomeCopy;
   onNavigate: (path: string) => void;
   disablePortal?: boolean;
 }) {
+  const isBn = c.langSwitch !== 'বাংলা';
   const choices = [
     {
       key: 'travel',
@@ -24,6 +27,8 @@ export function OtherTaxDialog({
       Icon: Plane,
       title: c.dialogs.otherTaxChoices.travelTitle,
       body: c.dialogs.otherTaxChoices.travelBody,
+      accentColor: '#087992',
+      softBg: '#e9f8fc',
     },
     {
       key: 'gift',
@@ -31,6 +36,8 @@ export function OtherTaxDialog({
       Icon: Gift,
       title: c.dialogs.otherTaxChoices.giftTitle,
       body: c.dialogs.otherTaxChoices.giftBody,
+      accentColor: '#8251b4',
+      softBg: '#f5effb',
     },
   ] as const;
 
@@ -38,43 +45,52 @@ export function OtherTaxDialog({
     <HomeDialogShell
       open={open}
       onClose={onClose}
+      onBack={onBack ?? onClose}
+      backLabel={isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access'}
       titleId="home2-other-tax-dialog-title"
       title={c.dialogs.otherTaxTitle}
       closeLabel={c.dialogs.close}
       disablePortal={disablePortal}
     >
-      <p className="mb-4 text-[13.5px] text-[#3e4b62]">{c.dialogs.otherTaxSubtitle}</p>
-      <div className="space-y-2.5" data-testid="other-tax-chooser">
-        {choices.map(({ key, path, Icon, title, body }) => (
+      <p className="mb-4 text-sm text-[#3e4b62]">{c.dialogs.otherTaxSubtitle}</p>
+      <div className="space-y-3" data-testid="other-tax-chooser">
+        {choices.map(({ key, path, Icon, title, body, accentColor, softBg }) => (
           <AppCardButton
             key={key}
+            data-service-choice={key}
             onClick={() => {
               onClose();
               onNavigate(path);
             }}
             sx={{
               width: '100%',
-              gap: 1.5,
-              borderRadius: '12px',
-              border: '1px solid #dfe5ee',
-              bgcolor: '#f8fafd',
+              minHeight: 88,
+              gap: 1.75,
+              borderRadius: '13px',
+              border: '1px solid #dbe3ef',
+              bgcolor: '#ffffff',
               p: 2,
               alignItems: 'center',
-              transition: 'border-color 150ms ease, background-color 150ms ease',
+              transition: 'border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
               '&:hover': {
-                borderColor: '#2f55a4',
-                bgcolor: '#ffffff',
+                borderColor: accentColor,
+                bgcolor: softBg,
+                boxShadow: '0 4px 16px rgba(21, 42, 70, 0.06)',
               },
             }}
           >
-            <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#e6edf8] text-[#1c3d70]">
-              <Icon className="size-5" aria-hidden="true" />
+            <div
+              data-testid={`other-tax-${key}-icon`}
+              className="grid size-[46px] shrink-0 place-items-center rounded-xl"
+              style={{ backgroundColor: softBg, color: accentColor }}
+            >
+              <Icon className="size-[22px]" aria-hidden="true" />
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-bold text-[#0f1d34]">{title}</div>
-              <div className="text-[12.5px] text-[#3e4b62]">{body}</div>
+            <div className="min-w-0 flex-1 text-left">
+              <div className="text-base font-bold text-[#0f1d34]">{title}</div>
+              <div className="text-sm text-[#3e4b62]">{body}</div>
             </div>
-            <ArrowRight className="size-4 shrink-0 text-[#5d697e]" aria-hidden="true" />
+            <ArrowRight className="size-[18px] shrink-0" style={{ color: accentColor }} aria-hidden="true" />
           </AppCardButton>
         ))}
       </div>

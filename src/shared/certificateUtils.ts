@@ -22,15 +22,16 @@ export interface PaymentCertificateRecord {
   items: readonly PaymentLineItem[];
   assessmentYears: string;
   totalAmount: number;
+  receiptMobile?: string;
+  receiptEmail?: string;
+  nbrNoticeReference?: string;
   remarks?: string;
   lifecycleMode: 'signed_in' | 'walk_in';
   lifecycleNoteEn: string;
   lifecycleNoteBn: string;
 }
 
-export function isCertificateEligibleTransaction(
-  tx: PaymentTransaction | null | undefined
-): boolean {
+export function isCertificateEligibleTransaction(tx: PaymentTransaction | null | undefined): boolean {
   return Boolean(tx && tx.status === 'Completed' && tx.category !== 'gift_tax');
 }
 
@@ -39,24 +40,22 @@ export function isTransactionReconciled(tx: PaymentTransaction): boolean {
   const allowZero = tx.category === 'travel_tax';
   if (allowZero ? tx.totalAmount < 0 : tx.totalAmount <= 0) return false;
   if (tx.items.some((i) => !Number.isFinite(i.amount) || i.amount < 0)) return false;
-  const itemsTotal = tx.items.reduce((sum, item) => sum + item.amount, 0);
-  return Math.round(itemsTotal * 100) === Math.round(tx.totalAmount * 100);
+  const totalMinor = Math.round(tx.totalAmount * 100);
+  const itemAmountsMinor = tx.items.map((item) => Math.round(item.amount * 100));
+  if (!Number.isSafeInteger(totalMinor) || itemAmountsMinor.some((amount) => !Number.isSafeInteger(amount))) return false;
+  const itemsTotalMinor = itemAmountsMinor.reduce((sum, amount) => sum + amount, 0);
+  return Number.isSafeInteger(itemsTotalMinor) && itemsTotalMinor === totalMinor;
 }
 
-export function buildPaymentCertificateRecord(
-  tx: PaymentTransaction,
-  fallbackAuthenticated = false
-): PaymentCertificateRecord | null {
+export function buildPaymentCertificateRecord(tx: PaymentTransaction, fallbackAuthenticated = false): PaymentCertificateRecord | null {
   if (!isCertificateEligibleTransaction(tx)) return null;
   const isZeroTax = tx.category === 'travel_tax' && tx.totalAmount === 0;
   if (!tx.transactionRef.trim() || (!isZeroTax && (!tx.challanNumber.trim() || !tx.bankRef.trim()))) return null;
   if (!isTransactionReconciled(tx)) return null;
 
   const years = Array.from(new Set(tx.items.map((item) => item.assessmentYear))).filter(Boolean);
-  const mode: 'signed_in' | 'walk_in' =
-    tx.originMode ?? (fallbackAuthenticated ? 'signed_in' : 'walk_in');
-  const ownerScope =
-    tx.ownerScope ?? resolveAccountStorageScope(mode === 'signed_in', tx.taxpayerTin);
+  const mode: 'signed_in' | 'walk_in' = tx.originMode ?? (fallbackAuthenticated ? 'signed_in' : 'walk_in');
+  const ownerScope = tx.ownerScope ?? resolveAccountStorageScope(mode === 'signed_in', tx.taxpayerTin);
 
   return {
     certificateId: `CERT-${tx.transactionRef}`,
@@ -77,6 +76,9 @@ export function buildPaymentCertificateRecord(
     items: tx.items,
     assessmentYears: years.join(', ') || '—',
     totalAmount: tx.totalAmount,
+    ...(tx.receiptMobile ? { receiptMobile: tx.receiptMobile } : {}),
+    ...(tx.receiptEmail ? { receiptEmail: tx.receiptEmail } : {}),
+    ...(tx.nbrNoticeReference ? { nbrNoticeReference: tx.nbrNoticeReference } : {}),
     ...(tx.remarks ? { remarks: tx.remarks } : {}),
     lifecycleMode: mode,
     lifecycleNoteEn:
@@ -117,12 +119,8 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
     `Date: ${cert.createdAt} | Origin: ${cert.lifecycleMode === 'signed_in' ? 'Signed-In' : 'Walk-In'}`,
     `Payer: ${cert.taxpayerName || 'Walk-In Taxpayer'} (TIN: ${cert.taxpayerTin || 'Walk-In'})`,
   ];
-  if (cert.beneficiaryTin) {
-    lines.push(`Recipient: ${cert.beneficiaryName ?? 'Recipient'} (TIN: ${cert.beneficiaryTin})`);
-  }
-  if (cert.giftDate) {
-    lines.push(`Date of Gift: ${cert.giftDate}`);
-  }
+  if (cert.beneficiaryTin) lines.push(`Recipient: ${cert.beneficiaryName ?? 'Recipient'} (TIN: ${cert.beneficiaryTin})`);
+  if (cert.giftDate) lines.push(`Date of Gift: ${cert.giftDate}`);
   if (cert.travelDetails) {
     const td = cert.travelDetails;
     const routeMeta = [td.travelMode ?? 'Land', td.departurePort, td.destination, td.travelDate].filter(Boolean).join(' · ');

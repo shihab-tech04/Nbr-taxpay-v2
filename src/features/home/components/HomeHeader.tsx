@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Globe } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
-import { HomeLogo } from './HomeBrand';
+import { HomeLogo, MobileHeaderBrand } from './HomeBrand';
 
 export function HomeHeader({
   c,
@@ -21,10 +21,10 @@ export function HomeHeader({
     return (
       <header
         role="banner"
-        className="home2-v2-type sticky top-0 z-30 flex items-center justify-between gap-1 border-b border-[#dfe5ee] bg-white/90 px-2 min-[360px]:px-3 min-[480px]:px-4 py-2.5 backdrop-blur-xl"
+        className={`home2-v2-type sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#dfe5ee] bg-white/90 px-3 py-3 backdrop-blur-xl max-[350px]:gap-[5px] max-[350px]:px-2 ${signedIn ? 'flex-wrap' : 'flex-nowrap'}`}
       >
-        <HomeLogo isBn={c.langSwitch !== 'বাংলা'} />
-        <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-1.5">
+        <MobileHeaderBrand isBn={c.langSwitch !== 'বাংলা'} onNavigateHome={() => onAction('home')} />
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 max-[350px]:gap-1">
           <AppButton
             actionType="secondary"
             palette="home"
@@ -34,18 +34,18 @@ export function HomeHeader({
             title="Switch Language (EN/BN)"
             aria-label={`Switch Language (EN/BN) · ${c.langSwitchLabel}`}
             data-testid="home-mobile-lang-switch"
-            startIcon={<Globe className="size-[14px] min-[360px]:size-[15px] text-[#5d697e]" aria-hidden="true" />}
+            startIcon={<Globe className="size-[15px] text-[#5d697e]" aria-hidden="true" />}
             sx={{
               minHeight: 36,
               height: 36,
-              px: 0.75,
+              px: { xs: 1, sm: 1.25 },
               borderRadius: '8px',
-              fontSize: '12px',
+              fontSize: '14px',
               fontWeight: 600,
               color: '#0f1d34',
               minWidth: 'auto',
               whiteSpace: 'nowrap',
-              '& .MuiButton-startIcon': { ml: 0, mr: '4px' },
+              '& .MuiButton-startIcon': { ml: 0, mr: '5px' },
             }}
           >
             {c.langSwitch}
@@ -56,18 +56,18 @@ export function HomeHeader({
             surface="outlined"
             size="small"
             onClick={() => onAction('login')}
-            endIcon={<ArrowRight className="size-[14px] min-[360px]:size-[15px]" aria-hidden="true" />}
+            endIcon={<ArrowRight className="size-[15px]" aria-hidden="true" />}
             className="home2-press"
             sx={{
               minHeight: 36,
               height: 36,
-              pl: 1,
-              pr: 0.75,
-              fontSize: '12px',
+              pl: { xs: 1.25, sm: 1.5 },
+              pr: { xs: 1, sm: 1.25 },
+              fontSize: '14px',
               fontWeight: 600,
               minWidth: 'auto',
               whiteSpace: 'nowrap',
-              '& .MuiButton-endIcon': { ml: '3px', mr: 0 },
+              '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
             }}
           >
             {signedIn ? c.dashboard : c.login}
@@ -83,7 +83,7 @@ export function HomeHeader({
       className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/90 backdrop-blur-xl"
     >
       <div className="mx-auto grid h-16 w-full max-w-[1240px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-8">
-        <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} />
+        <HomeLogo size="lg" isBn={c.langSwitch !== 'বাংলা'} onNavigateHome={() => onAction('home')} />
         <div className="flex items-center gap-2 justify-self-end">
           <AppButton
             actionType="secondary"

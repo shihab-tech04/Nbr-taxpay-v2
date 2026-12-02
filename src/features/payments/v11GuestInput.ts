@@ -59,3 +59,14 @@ export function findV11GuestNotice(tin: string, reference: string): V11GuestNoti
   if (!cleanTin || !normalizedRef) return null;
   return V11_GUEST_NOTICES.find((n) => n.tin === cleanTin && n.reference === normalizedRef) ?? null;
 }
+
+export function findRestoredV11GuestNotice(
+  tin: string,
+  reference: string,
+  category?: TaxHeadCategory
+): V11GuestNotice | null {
+  const notice = findV11GuestNotice(tin, reference);
+  if (!notice) return null;
+  if (category && notice.category !== category) return null;
+  return notice;
+}

@@ -10,6 +10,7 @@ import { PaymentTransaction } from '../../types/tax';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardCorrectionSummary } from './components/DashboardCorrectionSummary';
 import { RecentPaymentsTable } from './components/RecentPaymentsTable';
@@ -23,37 +24,32 @@ export const DashboardView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const { user, activeScope, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, unreadNotificationCount } = useApp();
-  const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
+  const { user, activeScope, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead, unreadNotificationCount } = useApp();
+  const [selectedReceipt, setSelectedReceipt] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string } | null>(null);
   const [selectedAy, setSelectedAy] = useState<string>(DEFAULT_DASHBOARD_AY);
 
   const eligibleWalkInTxs = useMemo(
     () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions) : []),
     [isAuthenticated, transactions, user.phone, user.tin]
   );
-
   const receivedEntries = useMemo(
     () => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []),
     [isAuthenticated, user.name, user.tin]
   );
-
   const availableYears = useMemo(
     () => collectDashboardAssessmentYears(transactions, receivedEntries, activeScope),
     [activeScope, receivedEntries, transactions]
   );
-
   const activeAy = availableYears.includes(selectedAy) ? selectedAy : availableYears[0] || DEFAULT_DASHBOARD_AY;
   const yearMetrics = useMemo(
-    () =>
-      computeDashboardMetricsForYear({
-        activeScope,
-        userTin: user.tin,
-        transactions,
-        receivedEntries,
-        selectedYear: activeAy,
-      }),
+    () => computeDashboardMetricsForYear({ activeScope, userTin: user.tin, transactions, receivedEntries, selectedYear: activeAy }),
     [activeAy, activeScope, receivedEntries, transactions, user.tin]
   );
+  const handlePayAgain = (tx: PaymentTransaction) => {
+    if (tx.status !== 'Completed') return;
+    setSelectedReceipt(null);
+    navigate(tx.category === 'gift_tax' ? '/gift-tax' : tx.category === 'travel_tax' ? '/travel-tax' : '/all-taxes', { state: { reuseTxRef: tx.transactionRef } });
+  };
 
   if (!isAuthenticated) {
     return (
@@ -86,13 +82,16 @@ export const DashboardView: React.FC = () => {
   }
 
   const nonGiftDraftsCount = drafts.filter((d) => d.category !== 'gift_tax').length;
+  const activeRecipientNotif = selectedReceipt?.recipientMode
+    ? notifications.find((n) => n.id === selectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === selectedReceipt.tx.transactionRef))
+    : undefined;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-[1300px] mx-auto space-y-8">
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-teal-700 text-white flex items-center justify-center font-bold text-2xl shadow-md">
+            <div className="w-16 h-16 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-2xl shadow-md">
               {user.name.charAt(0)}
             </div>
             <div>
@@ -103,7 +102,7 @@ export const DashboardView: React.FC = () => {
                 </span>
               </div>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                TIN: <strong className="font-mono text-teal-700 dark:text-teal-400">{user.tin}</strong> · {user.circle} · {user.zone}
+                TIN: <strong className="font-mono text-[#2c5ead] dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone}
               </p>
             </div>
           </div>
@@ -166,11 +165,29 @@ export const DashboardView: React.FC = () => {
               </AppButton>
             </div>
           </div>
-          <RecentPaymentsTable transactions={transactions} onSelectTx={setSelectedTx} />
+          <RecentPaymentsTable
+            transactions={transactions}
+            receivedEntries={receivedEntries}
+            corrections={corrections}
+            beneficiaries={beneficiaries}
+            userTin={user.tin}
+            userName={user.name}
+            isAuthenticated={isAuthenticated}
+            onSelectTx={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId })}
+          />
         </div>
       </div>
 
-      <ReceiptModal open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} transaction={selectedTx} isAuthenticated={isAuthenticated} />
+      <ReceiptModal
+        open={Boolean(selectedReceipt)}
+        onClose={() => setSelectedReceipt(null)}
+        transaction={selectedReceipt?.tx ?? null}
+        recipientViewMode={Boolean(selectedReceipt?.recipientMode)}
+        isAuthenticated={isAuthenticated}
+        onPayAgain={handlePayAgain}
+        isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined}
+        onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined}
+      />
     </div>
   );
 };

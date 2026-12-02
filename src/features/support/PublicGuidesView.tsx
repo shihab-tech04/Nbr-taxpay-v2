@@ -15,10 +15,10 @@ export const PublicGuidesView: React.FC = () => {
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BookOpen className="text-teal-700 dark:text-teal-400 shrink-0" size={26} />
+            <BookOpen className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
             <span>{isBn ? 'সহজকর নাগরিক ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guides'}</span>
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {isBn
               ? 'সকল কর সেবা, অতিথি ও সাইন-ইন ব্যবহার, বেনিফিশিয়ারি, খসড়া, রসিদ, সনদ ও সংশোধন প্রক্রিয়ার পূর্ণাঙ্গ ধাপে ধাপে নির্দেশনা।'
               : 'Complete bilingual step-by-step instructions covering tax payments, guest and signed-in flows, beneficiaries, drafts, receipts, certificates, corrections, and reports.'}

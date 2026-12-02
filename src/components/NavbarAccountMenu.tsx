@@ -31,10 +31,9 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         geometry="compact"
         size="small"
         to="/login"
-        sx={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: '0.75rem', px: { xs: 1.25, sm: 2 } }}
+        sx={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: '0.875rem', px: { xs: 1.25, sm: 2 } }}
       >
-        <span className="sm:hidden">{bn ? 'লগইন' : 'Sign In'}</span>
-        <span className="hidden sm:inline">{t('signIn')}</span>
+        {t('signIn')}
       </AppButton>
     );
   }
@@ -49,12 +48,12 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         onClick={(event) => setAnchorEl(event.currentTarget)}
         aria-haspopup="menu"
         aria-expanded={Boolean(anchorEl)}
-        sx={{ pl: 1, pr: 1.5, py: 0.5, minHeight: 34 }}
+        sx={{ pl: 0.75, pr: { xs: 0.75, sm: 1.5 }, py: 0.5, minHeight: 36, minWidth: 0 }}
       >
-        <div className="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-xs font-bold">
+        <div className="w-6 h-6 rounded-full bg-[#2c5ead] text-white flex items-center justify-center text-sm font-bold">
           {userName.charAt(0)}
         </div>
-        <span className="text-xs font-medium hidden sm:inline">{userName.split(' ')[0]}</span>
+        <span className="text-sm font-medium hidden sm:inline">{userName.split(' ')[0]}</span>
       </AppButton>
       <Menu
         anchorEl={anchorEl}

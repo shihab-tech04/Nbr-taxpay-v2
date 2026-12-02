@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
-import { isCertificateEligibleTransaction } from '../../../shared/certificateUtils';
 import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
 import {
   formatBeneficiaryDisplayTag,
@@ -23,7 +22,6 @@ interface BeneficiaryTimelineDialogProps {
   ownerScope: string;
   onClose: () => void;
   onViewReceipt: (tx: PaymentTransaction, entry: BeneficiaryTimelineEntry) => void;
-  onViewCertificate: (tx: PaymentTransaction) => void;
 }
 
 export const BeneficiaryTimelineDialog: React.FC<BeneficiaryTimelineDialogProps> = (props) => {
@@ -50,7 +48,7 @@ interface ContentProps extends Omit<BeneficiaryTimelineDialogProps, 'beneficiary
 }
 
 const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
-  beneficiary, tagLabel, lists = [], transactions, ownerScope, onViewReceipt, onViewCertificate,
+  beneficiary, tagLabel, lists = [], transactions, ownerScope, onViewReceipt,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -90,31 +88,30 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       cell: (e) => (
         <div>
           <div className="font-mono font-bold text-slate-900 dark:text-white">{e.transaction.transactionRef}</div>
-          <div className="text-[11px] text-slate-500 font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
+          <div className="text-sm text-slate-500 font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
         </div>
       ),
     },
-    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-xs">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
-    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-xs">{e.assessmentYears.join(', ') || '—'}</span> },
+    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-sm">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
+    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-sm">{e.assessmentYears.join(', ') || '—'}</span> },
     {
       key: 'allocatedAmount', header: isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
       cell: (e) => (
         <div className="text-right">
-          <span className="font-mono font-bold text-teal-700 dark:text-teal-400">৳ {e.allocatedAmount.toLocaleString()}</span>
-          {e.isCombinedBatch && <div className="text-[10px] font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
+          <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {e.allocatedAmount.toLocaleString()}</span>
+          {e.isCombinedBatch && <div className="text-sm font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
         </div>
       ),
     },
     {
       key: 'status', header: t('status'),
-      cell: (e) => <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${e.transaction.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{e.transaction.status}</span>,
+      cell: (e) => <span className={`text-sm font-semibold px-2 py-0.5 rounded ${e.transaction.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{e.transaction.status}</span>,
     },
     {
       key: 'actions', header: t('actions'), align: 'right',
       cell: (e) => (
         <div className="inline-flex gap-1.5">
-          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'রসিদ' : 'Receipt'}</AppButton>
-          {isCertificateEligibleTransaction(e.transaction) && <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={13} />} onClick={() => onViewCertificate(e.transaction)}>{isBn ? 'সনদ' : 'Certificate'}</AppButton>}
+          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
         </div>
       ),
     },
@@ -139,7 +136,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       <BeneficiaryTimelineHeader
         beneficiary={beneficiary} tagLabel={tagLabel} lists={lists} totalEntries={allEntries.length}
         filteredTotalPaid={filteredTotalPaid} allTotalPaid={allTotalPaid} hasActiveFilters={hasActiveFilters}
-        latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)} onViewCertificate={onViewCertificate}
+        latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)}
       />
 
       <BeneficiaryTimelineFilters

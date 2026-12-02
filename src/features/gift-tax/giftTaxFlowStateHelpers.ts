@@ -127,3 +127,53 @@ export function validateGiftSubmissionInputs(params: {
   return null;
 }
 
+export function buildOwnGiftDonor(user: {
+  tin?: string;
+  name?: string;
+  taxpayerType?: GiftPartyRecord['classification'];
+  zone?: string;
+  circle?: string;
+}): GiftPartyRecord | null {
+  const tin = (user.tin ?? '').trim();
+  const name = (user.name ?? '').trim();
+  if (!tin || !name) return null;
+  return {
+    tin,
+    name,
+    classification: user.taxpayerType ?? 'Individual',
+    ...(user.zone?.trim() ? { zone: user.zone.trim() } : {}),
+    ...(user.circle?.trim() ? { circle: user.circle.trim() } : {}),
+  };
+}
+
+export function isOwnGiftDonorLocked(params: {
+  isAuthenticated: boolean;
+  declaredRole: GiftDeclaredRole;
+  userTin?: string;
+  donor?: GiftPartyRecord | null;
+}): boolean {
+  return Boolean(
+    params.isAuthenticated &&
+      params.declaredRole === 'donor' &&
+      params.userTin &&
+      params.donor?.tin === params.userTin
+  );
+}
+
+export function validateGiftStage2Inputs(params: {
+  giftAmountInput: string;
+  giftDate: string;
+  remarks: string;
+  claimExemption: boolean;
+  exemptionState: EvaluatedGiftExemptionState;
+  fullSiblingConfirmed: boolean;
+  lang: Language;
+}): GiftFormErrors {
+  const ve = validateGiftValuationStep(
+    { giftAmountInput: params.giftAmountInput, giftDate: params.giftDate, remarks: params.remarks },
+    params.lang,
+    getDhakaTodayYmd()
+  );
+  const exErr = getGiftExemptionClaimError(params.claimExemption, params.exemptionState, params.fullSiblingConfirmed, params.lang === 'bn');
+  return { ...ve, ...(exErr ? { exemption: exErr } : {}) };
+}

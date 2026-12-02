@@ -6,6 +6,7 @@ import Tabs from '@mui/material/Tabs';
 import { ArrowRight, CheckCircle2, Edit3, Plus, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
 import { AppConfirmDialog } from '../../../design-system/modals';
+import { maskTinForDisplay } from '../../../shared/tinDisplay';
 import { TravelMedicalGuidanceSection } from './TravelMedicalGuidanceSection';
 import { TravelPassportFields } from './TravelPassportFields';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelPassengerErrors } from '../travelTaxTypes';
@@ -29,12 +30,13 @@ interface TravelPassengerStepProps {
   onRemoveConfirmed: (id: string) => void;
   onSaveDraft: () => void;
   onProceed: () => void;
+  hideInlineFooter?: boolean;
 }
 
 export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
   confirmedPassengers, draft, entryOpen, editingId, errors, routeSeedError, isAuthenticated, taxpayerName, taxpayerTin,
   onChangeDraft, onCheckBdPassport, onConfirmPassenger, onOpenAddAnother,
-  onCancelEntry, onEditConfirmed, onRemoveConfirmed, onSaveDraft, onProceed,
+  onCancelEntry, onEditConfirmed, onRemoveConfirmed, onSaveDraft, onProceed, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -46,7 +48,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-lg font-bold">{isBn ? 'ধাপ ১: যাত্রীর তথ্য' : 'Stage 1: Passenger Information'}</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {isBn ? 'পরবর্তী ধাপে যেতে প্রতিটি যাত্রী নিশ্চিত করুন। চূড়ান্ত কর পরবর্তী ধাপে ভ্রমণের তারিখের ভিত্তিতে হিসাব করা হবে।' : 'Confirm each passenger before adding another or continuing. Illustrative tax is calculated on the travel date in the next stage.'}
           </p>
         </div>
@@ -55,14 +57,14 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         </AppButton>
       </div>
 
-      <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+      <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-slate-700 dark:text-slate-200">
           {isAuthenticated
             ? (isBn ? `সাইন-ইন করদাতা: ${taxpayerName || 'Taxpayer'}` : `Signed-In Taxpayer: ${taxpayerName || 'Taxpayer'}`)
             : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / Walk-In Entry (sign-in optional)')}
         </span>
-        <span className="font-mono text-teal-700 dark:text-teal-300">
-          {isAuthenticated && taxpayerTin ? `TIN: ${taxpayerTin}` : (isBn ? 'ক্যানোনিকাল ভ্রমণ কর ফর্ম' : 'Canonical Travel Tax Flow')}
+        <span className="font-mono text-[#2c5ead] dark:text-blue-300">
+          {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ক্যানোনিকাল ভ্রমণ কর ফর্ম' : 'Canonical Travel Tax Flow')}
         </span>
       </div>
 
@@ -76,10 +78,10 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
 
       {confirmedPassengers.length > 0 && (
         <div data-testid="confirmed-passengers-list" className="space-y-2">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{isBn ? `নিশ্চিত যাত্রী (${confirmedPassengers.length})` : `Confirmed Passengers (${confirmedPassengers.length})`}</p>
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{isBn ? `নিশ্চিত যাত্রী (${confirmedPassengers.length})` : `Confirmed Passengers (${confirmedPassengers.length})`}</p>
           <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
             {confirmedPassengers.map((p, idx) => (
-              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <div>
                   <strong className="text-slate-900 dark:text-white">#{idx + 1} {p.passengerName}</strong>
                   <span className="ml-2 font-mono text-slate-500">{p.passportType} · {p.passportMasked}</span>
@@ -128,12 +130,14 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
-        <AppButton type="button" actionType="primary" previewRestricted disabled={confirmedPassengers.length === 0 || draft.medicalAssessment || entryOpen} endIcon={<ArrowRight size={16} />} onClick={onProceed}>
-          {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to Travel Details'}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
+          <AppButton type="button" actionType="primary" previewRestricted disabled={confirmedPassengers.length === 0 || draft.medicalAssessment || entryOpen} endIcon={<ArrowRight size={16} />} onClick={onProceed}>
+            {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to Travel Details'}
+          </AppButton>
+        </div>
+      )}
 
       <AppConfirmDialog
         open={Boolean(pendingRemove)}

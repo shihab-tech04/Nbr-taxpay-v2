@@ -31,6 +31,8 @@ export interface AppTableProps<T> {
   onRetry?: () => void;
   retryLabel?: string;
   className?: string;
+  getRowClassName?: (row: T, index: number) => string;
+  getRowProps?: (row: T, index: number) => Record<string, string | boolean | undefined>;
 }
 
 export function AppTable<T>({
@@ -50,6 +52,8 @@ export function AppTable<T>({
   onRetry,
   retryLabel,
   className = '',
+  getRowClassName,
+  getRowProps,
 }: AppTableProps<T>) {
   const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -83,7 +87,7 @@ export function AppTable<T>({
                   <TableCell
                     key={String(col.key)}
                     align={align}
-                    className="font-semibold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider py-3.5 px-4 whitespace-nowrap"
+                    className="font-semibold text-slate-700 dark:text-slate-300 text-sm py-3.5 px-4 whitespace-nowrap"
                   >
                     {col.sortable && onSort ? (
                       <TableSortLabel
@@ -127,7 +131,8 @@ export function AppTable<T>({
               data.map((row, idx) => (
                 <TableRow
                   key={keyExtractor(row, idx)}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  {...(getRowProps?.(row, idx) ?? {})}
+                  className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${getRowClassName?.(row, idx) ?? ''}`}
                 >
                   {columns.map((col) => {
                     const align = col.align ?? 'left';
@@ -140,7 +145,7 @@ export function AppTable<T>({
                       <TableCell
                         key={String(col.key)}
                         align={align}
-                        className={`py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300 ${col.className ?? ''}`}
+                        className={`py-3.5 px-4 text-sm text-slate-700 dark:text-slate-300 ${col.className ?? ''}`}
                       >
                         {cellContent}
                       </TableCell>
@@ -152,7 +157,7 @@ export function AppTable<T>({
           </TableBody>
         </Table>
         {!isLoading && !isError && data.length === 0 && resolvedEmpty && (
-          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 italic">
+          <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400 italic">
             {resolvedEmpty}
           </div>
         )}
@@ -173,7 +178,7 @@ export function AppTable<T>({
               ? `${from}–${to} / মোট ${count !== -1 ? count : 'অধিক'}`
               : `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
           }
-          className="bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 text-xs"
+          className="bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 text-sm"
         />
       )}
     </Paper>

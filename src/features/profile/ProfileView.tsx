@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { User, Shield, Phone, MapPin, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
+import { User, Shield, Phone, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { useAppNavigation } from '../../design-system/navigation';
 import { useSession } from '../../shared/SessionContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
-import { PROFILE_24_FIELD_MANIFEST, type ProfileGroupKey } from './profileTypes';
+import { PROFILE_24_FIELD_MANIFEST, PROFILE_DISPLAY_SUMMARY_FIELDS, type ProfileGroupKey } from './profileTypes';
 import { resolveTaxpayerProfile } from './profileUtils';
 import { triggerProfileDownload } from './profileDownload';
 import { ProfileSummaryCard } from './components/ProfileSummaryCard';
@@ -86,11 +86,11 @@ export const ProfileView: React.FC = () => {
             </AppButton>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-                <User className="text-teal-700 dark:text-teal-400" size={26} />
-                {isBn ? 'করদাতার প্রোফাইল (২৪ ক্ষেত্র)' : 'Taxpayer Profile (24 Fields)'}
+                <User className="text-[#2c5ead] dark:text-blue-400" size={26} />
+                {isBn ? 'করদাতার প্রোফাইল' : 'Taxpayer Profile'}
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isBn ? 'ইউআই প্রদর্শনীর জন্য ২৪-ক্ষেত্রের করদাতা প্রোফাইল।' : '24-field taxpayer profile structured per approved specification.'}
+                {isBn ? 'করদাতার প্রোফাইল ও আচ্ছাদিত ই-টিআইএন তথ্য।' : 'Taxpayer profile and masked e-TIN registration details.'}
               </p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export const ProfileView: React.FC = () => {
 
         <ProfileSummaryCard
           profile={profile}
-          summaryFields={byGroup('summary')}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
           isSampleIdentity={isSampleIdentity}
           onPrintCertificate={() => setShowCertModal(true)}
           onDownloadProfile={handleDownloadProfile}
@@ -112,7 +112,7 @@ export const ProfileView: React.FC = () => {
             className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm"
           >
             <div className="flex items-start gap-2.5">
-              <Link2Off size={16} className="text-teal-700 mt-0.5 shrink-0" />
+              <Link2Off size={16} className="text-[#2c5ead] dark:text-blue-400 mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">
                   {isBn ? 'নিবন্ধনের রেকর্ড সংযুক্ত নেই' : 'Registration record not linked'}
@@ -141,8 +141,7 @@ export const ProfileView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <ProfileGroupCard groupKey="identity" titleEn="Identity Details" titleBn="পরিচয় বিবরণ" icon={<Shield size={20} />} fields={byGroup('identity')} profile={profile} canReveal={canReveal} profileContext onCopySuccess={handleCopySuccess} />
           <ProfileGroupCard groupKey="personal" titleEn="Personal Information" titleBn="ব্যক্তিগত তথ্য" icon={<User size={20} />} fields={byGroup('personal')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} />
-          <ProfileGroupCard groupKey="contact" titleEn="Contact & Addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={<Phone size={20} />} fields={byGroup('contact')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} />
-          <ProfileGroupCard groupKey="jurisdiction" titleEn="Tax Jurisdiction" titleBn="কর এখতিয়ার" icon={<MapPin size={20} />} fields={byGroup('jurisdiction')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} />
+          <ProfileGroupCard groupKey="contact" titleEn="Contact & Addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={<Phone size={20} />} fields={byGroup('contact')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
           <ProfileGroupCard groupKey="certificate" titleEn="Certificate Details" titleBn="সনদ বিবরণ" icon={<FileCheck size={20} />} fields={byGroup('certificate')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
         </div>
       </div>

@@ -48,7 +48,7 @@ export function HelpCard({
           palette="home"
           surface="ghost"
           size="medium"
-          data-testid="home2-guide-action"
+          data-testid="home2-card-guide-action"
           onClick={() => onAction('guide')}
           endIcon={<ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
           className="home2-press"
@@ -56,7 +56,7 @@ export function HelpCard({
             minWidth: 0,
             minHeight: 40,
             height: 40,
-            px: isMobile ? 0.5 : 1,
+            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: '#ffffff',
             color: '#0f1d34',
@@ -65,8 +65,8 @@ export function HelpCard({
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.8)' },
+            '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
           }}
         >
           {c.help.guide}
@@ -76,7 +76,7 @@ export function HelpCard({
           palette="home"
           surface="ghost"
           size="medium"
-          data-testid="home2-chat-action"
+          data-testid="home2-card-chat-action"
           onClick={() => onAction('help')}
           startIcon={<MessageCircle className="size-4 shrink-0" aria-hidden="true" />}
           className="home2-press"
@@ -84,7 +84,7 @@ export function HelpCard({
             minWidth: 0,
             minHeight: 40,
             height: 40,
-            px: isMobile ? 0.5 : 1,
+            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: 'rgba(255,255,255,0.5)',
             color: '#0f1d34',
@@ -93,8 +93,8 @@ export function HelpCard({
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.8)' },
+            '& .MuiButton-startIcon': { mr: '4px', ml: 0 },
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
           }}
         >
           {c.help.chat}

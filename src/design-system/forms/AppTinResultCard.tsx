@@ -83,10 +83,10 @@ export const AppTinResultCard: React.FC<AppTinResultCardProps> = ({
           className="flex items-center justify-between gap-3 min-h-[38px]"
           style={{ borderBottom: `1px solid ${colors.tin.divider}` }}
         >
-          <dt className="text-xs font-normal" style={{ color: colors.text.secondary }}>
+          <dt className="text-sm font-normal" style={{ color: colors.text.secondary }}>
             {bn ? 'করদাতার নাম' : 'Taxpayer name'}
           </dt>
-          <dd className="m-0 text-right text-[13px] font-semibold break-words">
+          <dd className="m-0 text-right text-sm font-semibold break-words">
             <span>{name}</span>
             {classification ? (
               <span className="font-medium" style={{ color: colors.text.secondary }}>
@@ -97,10 +97,10 @@ export const AppTinResultCard: React.FC<AppTinResultCardProps> = ({
         </div>
 
         <div className="flex items-center justify-between gap-3 min-h-[38px]">
-          <dt className="text-xs font-normal" style={{ color: colors.text.secondary }}>
+          <dt className="text-sm font-normal" style={{ color: colors.text.secondary }}>
             {bn ? 'টিআইএন' : 'TIN'}
           </dt>
-          <dd className="m-0 flex items-center justify-end gap-2 text-right text-[13px] font-semibold tabular-nums">
+          <dd className="m-0 flex items-center justify-end gap-2 text-right text-sm font-semibold tabular-nums">
             <span>{displayedTin}</span>
             {canReveal && (
               <AppIconButton
@@ -129,12 +129,12 @@ export const AppTinResultCard: React.FC<AppTinResultCardProps> = ({
       </dl>
 
       {duplicateMessage && (
-        <p role="status" className="m-0 mt-1 text-[13px]" style={{ color: colors.error.main }}>
+        <p role="status" className="m-0 mt-1 text-sm" style={{ color: colors.error.main }}>
           {duplicateMessage}
         </p>
       )}
       {classificationError && (
-        <p role="status" className="m-0 mt-1 text-[13px]" style={{ color: colors.error.main }}>
+        <p role="status" className="m-0 mt-1 text-sm" style={{ color: colors.error.main }}>
           {classificationError}
         </p>
       )}

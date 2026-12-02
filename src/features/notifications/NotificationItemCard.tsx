@@ -1,12 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Receipt, ShieldAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Mail, Receipt, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import type { AppNotification } from '../../types/tax';
 
 interface NotificationItemCardProps {
   item: AppNotification;
   onMarkRead: (id: string) => void;
+  onToggleRead?: (id: string) => void;
   onOpenTarget: (item: AppNotification) => void;
 }
 
@@ -24,6 +25,7 @@ function getKindLabel(kind: AppNotification['kind'], isBn: boolean): string {
 export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
   item,
   onMarkRead,
+  onToggleRead,
   onOpenTarget,
 }) => {
   const { t, i18n } = useTranslation();
@@ -46,9 +48,10 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
   return (
     <article
       data-testid={`notification-card-${item.id}`}
+      data-unread={isUnread ? 'true' : 'false'}
       className={`rounded-2xl border p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
         isUnread
-          ? 'bg-teal-50/50 dark:bg-teal-950/20 border-teal-200 dark:border-teal-800'
+          ? 'bg-[#eaf2ff]/70 dark:bg-blue-950/25 border-[#cfe0f8] dark:border-blue-800'
           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
       }`}
     >
@@ -56,7 +59,7 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
         <div
           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
             isUnread
-              ? 'bg-teal-700 text-white'
+              ? 'bg-[#2c5ead] text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
           }`}
         >
@@ -64,26 +67,23 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
         </div>
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white break-words">
-              {isBn ? item.titleBn : item.titleEn}
-            </h2>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {getKindLabel(item.kind, isBn)}
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            <h2
+              className={`text-sm break-words ${
                 isUnread
-                  ? 'bg-teal-700 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'font-bold text-slate-900 dark:text-white'
+                  : 'font-medium text-slate-700 dark:text-slate-200'
               }`}
             >
-              {isUnread ? t('unreadBadge') : t('readBadge')}
+              {isBn ? item.titleBn : item.titleEn}
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {getKindLabel(item.kind, isBn)}
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300 break-words">
+          <p className="text-sm text-slate-600 dark:text-slate-300 break-words">
             {isBn ? item.bodyBn : item.bodyEn}
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-mono text-slate-500 dark:text-slate-400">
             <span>{new Date(item.createdAt).toLocaleString()}</span>
             {item.headLabel && <span>{item.headLabel}</span>}
             {item.assessmentYear && <span>{isBn ? `করবর্ষ ${item.assessmentYear}` : `Assessment Year (AY ${item.assessmentYear})`}</span>}
@@ -94,15 +94,16 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        {isUnread && (
+        {(isUnread || onToggleRead) && (
           <AppButton
             actionType="secondary"
             surface="outlined"
             size="small"
-            startIcon={<Check size={14} />}
-            onClick={() => onMarkRead(item.id)}
+            data-testid={`notification-toggle-read-${item.id}`}
+            startIcon={isUnread ? <Check size={14} /> : <Mail size={14} />}
+            onClick={() => (onToggleRead ? onToggleRead(item.id) : onMarkRead(item.id))}
           >
-            {t('markAsRead')}
+            {isUnread ? t('markAsRead') : t('markAsUnread')}
           </AppButton>
         )}
         {item.targetRoute && (

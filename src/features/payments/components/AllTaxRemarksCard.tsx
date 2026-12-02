@@ -59,13 +59,13 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
           ? 'যেমন: চালান নং INV-2026-09, বাংলা নোট বা একাধিক লাইনের বিবরণ'
           : 'e.g. Invoice INV-2026-09, quarterly schedule notes, or Bengali/multiline reference'}
         helperText={remarksStatus.error || (isBn
-          ? 'ঐচ্ছিক: সর্বোচ্চ ৪,০০০ ইউনিকোড অক্ষর এবং ১৬,০০০ UTF-8 বাইট। বাংলা ও একাধিক লাইন সমর্থিত।'
-          : 'Optional: up to 4,000 Unicode characters and 16,000 UTF-8 bytes. Bengali & multiline whitespace preserved.')}
+          ? 'ঐচ্ছিক: সর্বোচ্চ ৪৫০ ইউনিকোড অক্ষর (১৬,০০০ UTF-8 বাইট)। বাংলা ও একাধিক লাইন সমর্থিত।'
+          : 'Optional: up to 450 Unicode characters (16,000 UTF-8 bytes). Bengali & multiline whitespace preserved.')}
         sx={{
           '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
           '& .MuiInputLabel-root': { fontSize: '0.875rem' },
         }}
-        slotProps={{ htmlInput: { 'data-testid': 'alltax-parent-remarks-input' } }}
+        slotProps={{ htmlInput: { 'data-testid': 'alltax-parent-remarks-input', 'aria-invalid': !remarksStatus.valid || undefined } }}
       />
     </div>
   );

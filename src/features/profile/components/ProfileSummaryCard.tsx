@@ -28,7 +28,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-4 sm:gap-5">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-teal-700 text-white flex items-center justify-center font-bold text-2xl sm:text-3xl shadow-lg shrink-0">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-2xl sm:text-3xl shadow-lg shrink-0">
             {profile.taxpayerName.charAt(0)}
           </div>
           <div className="space-y-1">
@@ -95,10 +95,10 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         </div>
       )}
 
-      {/* Embedded Account & Registration Summary (sole location for these 4 fields) */}
+      {/* Embedded Account & Registration Summary (5 fields including Taxes Zone per V1 #1142) */}
       <div
         data-testid="profile-summary-bar"
-        className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800"
+        className="grid grid-cols-2 md:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800"
       >
         {summaryFields.map((field) => (
           <div key={field.key} data-testid={`profile-field-${field.key}`} data-source={field.source}>

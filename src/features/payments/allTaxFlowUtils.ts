@@ -175,7 +175,7 @@ export function resolveInitialAllTaxState(params: {
     activeDraftRevision: resolvedDraft ? (resolvedDraft.revision ?? 1) : undefined,
     initialTaxpayers, initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '', initialRows,
     initialExpandedGroups: Array.from(new Set(initialRows.map((r) => r.category))), initialSearchQuery: '',
-    initialPayerName: '', initialPayerPhone: '', initialPayerEmail: '', initialNbrNoticeRef: '', initialGuestPayerTin: '',
+    initialPayerName: '', initialPayerPhone: '', initialPayerEmail: resolvedDraft?.receiptEmail ?? '', initialNbrNoticeRef: '', initialGuestPayerTin: '',
     initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
     initialRemarks: seedRemarks, initialChannelMode: '' as PaymentChannelMode | '', initialPaymentChannel: '' as ActivePaymentChannel | '',
     initialBanner, initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
