@@ -169,9 +169,10 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
   const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
   assert.deepEqual(
     PROFILE_DISPLAY_SUMMARY_FIELDS.map((f) => f.key),
-    ['tinType', 'taxesCircle', 'taxesZone', 'registeredOn', 'lastLoginAt']
+    ['tinType', 'taxesCircle', 'taxesZone', 'taxesRange', 'registeredOn', 'lastLoginAt']
   );
   assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[2].labelEn, 'Tax Zone');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[3].labelEn, 'Tax Range');
 
   await i18n.changeLanguage('en');
   const summaryHtml = renderToStaticMarkup(
@@ -188,9 +189,11 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(summaryHtml, /md:grid-cols-5/);
+  assert.match(summaryHtml, /xl:grid-cols-6/);
   assert.match(summaryHtml, /data-testid="profile-field-taxesZone"/);
   assert.match(summaryHtml, /Tax Zone/);
+  assert.match(summaryHtml, /data-testid="profile-field-taxesRange"/);
+  assert.match(summaryHtml, /Tax Range/);
   assert.match(summaryHtml, /data-testid="profile-download-btn"/);
   assert.match(summaryHtml, /Download profile/);
   assert.match(summaryHtml, /data-testid="profile-download-error"/);

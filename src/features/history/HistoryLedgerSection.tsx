@@ -177,7 +177,7 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
             {showLifecycle ? (
               <HistoryLedgerTable visible={pagedVisible} totalCount={displayedEvents.length} language={language} canShowBalance={canShowBalance} showRecordedScenarioBalance={showRecordedScenarioBalance} showExternalSources={showExternalSources} onSelectEvent={setSelectedEvent} />
             ) : (
-              <FinancialLedgerTable visible={pagedVisible} language={language} canShowBalance={canShowBalance} onSelectEvent={setSelectedEvent} />
+              <FinancialLedgerTable visible={pagedVisible} language={language} simulationPresentation={simulationPresentation} onSelectEvent={setSelectedEvent} />
             )}
             <AppTablePagination page={safePage} pageSize={pageSize} totalItems={visible.length} onPageChange={setPage} onPageSizeChange={(next) => { setPageSize(next); resetPage(); }} pageSizes={[10, 20, 50]} alwaysShow language={language} />
           </div>
@@ -190,7 +190,7 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
         </>
       )}
 
-      <HistoryLedgerDetailDialog selectedEvent={selectedEvent} selectedPayment={selectedPayment} language={language} simulationPresentation={simulationPresentation} onCloseEvent={() => setSelectedEvent(null)} onClosePayment={() => setSelectedPayment(null)} onOpenPayment={transactions.length > 0 ? handleOpenPayment : undefined} disablePortal={disableDialogPortal} />
+      <HistoryLedgerDetailDialog selectedEvent={selectedEvent} selectedPayment={selectedPayment} language={language} canShowBalance={canShowBalance} simulationPresentation={simulationPresentation} onCloseEvent={() => setSelectedEvent(null)} onClosePayment={() => setSelectedPayment(null)} onOpenPayment={transactions.length > 0 ? handleOpenPayment : undefined} disablePortal={disableDialogPortal} />
     </section>
   );
 };

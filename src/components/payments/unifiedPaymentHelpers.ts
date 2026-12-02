@@ -1,5 +1,6 @@
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
+import { savedTinFromBeneficiary } from '../../shared/transactionTableSummary';
 import type { AppNotification, CorrectionRequest, PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
 
 export type PaymentOwnershipKind =
@@ -68,9 +69,9 @@ export function collectMaskedTransactionTaxpayers(tx: PaymentTransaction, isBn: 
   const seen = new Map<string, MaskedTaxpayerIdentity>();
   const push = (rawTin?: string, rawName?: string) => {
     const rawTinTrimmed = (rawTin ?? '').trim();
-    const cleanTin = rawTinTrimmed.replace(/^SAVED_TIN:/i, '').trim();
+    const cleanTin = savedTinFromBeneficiary(rawTinTrimmed) ?? rawTinTrimmed.replace(/^SAVED_TIN:/i, '').trim();
     const rawNameTrimmed = (rawName ?? '').trim();
-    const cleanName = /^SAVED_TIN:\d+$/i.test(rawNameTrimmed)
+    const cleanName = savedTinFromBeneficiary(rawNameTrimmed)
       ? maskTinForDisplay(rawNameTrimmed)
       : maskTinForDisplay(rawNameTrimmed) || rawNameTrimmed;
     const key = cleanTin || cleanName;

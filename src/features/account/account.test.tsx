@@ -20,6 +20,7 @@ import {
 } from './accountAdapter';
 import { LoginView } from './LoginView';
 import { FirstLoginNoticeDialog } from '../../components/account/FirstLoginNoticeDialog';
+import { createDisconnectedDemoRepository, type DemoActor, type DemoLocalIntent } from '../../shared/disconnectedDemoRepository';
 
 test('lookupTinIdentity fails closed on unknown TINs and restores * and @****.*** masks', () => {
   assert.equal(lookupTinIdentity('12345'), null);
@@ -64,6 +65,16 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
   assert.equal(sanitizeReturnPath('/certificates'), '/certificates');
   assert.equal(sanitizeReturnPath('/history?claimRef=SOHO-2026-98124'), '/history?claimRef=SOHO-2026-98124');
   assert.equal(sanitizeReturnPath('/history?activityView=received'), '/history?activityView=received');
+  assert.equal(sanitizeReturnPath('/all-taxes?draftId=draft-101'), '/all-taxes?draftId=draft-101');
+  assert.equal(
+    sanitizeReturnPath('/travel-tax?draftId=trv-1&reuseRef=SOHO-1&beneficiaryId=b1&ticketId=TKT-1'),
+    '/travel-tax?draftId=trv-1&reuseRef=SOHO-1&beneficiaryId=b1&ticketId=TKT-1'
+  );
+  assert.equal(
+    sanitizeReturnPath('/all-taxes?draftId=draft-1&evil=1&redirect=other&tab=javascript:alert(1)&ref=%3Cscript%3E'),
+    '/all-taxes?draftId=draft-1'
+  );
+  assert.equal(sanitizeReturnPath('/all-taxes?draftId=draft-1&redirect=https://bad.example'), '/dashboard');
   assert.equal(sanitizeReturnPath('/office'), '/dashboard');
   assert.equal(sanitizeReturnPath('/admin'), '/dashboard');
   assert.equal(sanitizeReturnPath('/nadia'), '/dashboard');
@@ -345,5 +356,110 @@ test('OTP single-flight lock rejects duplicate submit without clearing active ch
   assert.equal(dup.nextState.challengeId, timers.challengeId);
   assert.equal(dup.nextState.inFlight, true);
   assert.equal(dup.nextState.invalidated, false);
+});
+
+function setupDisconnectedDemoRepo() {
+  const data = new Map<string, string>();
+  let actor: DemoActor | null = { kind: 'account', id: 'user1' };
+  let serial = 0;
+  const storage = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => { data.set(k, v); },
+  };
+  const open = (enabled = true) =>
+    createDisconnectedDemoRepository(storage, () => actor, enabled, () => '2026-12-02T00:00:00Z', () => `demo-${++serial}`);
+  return { data, open, setActor: (a: DemoActor | null) => { actor = a; } };
+}
+
+const disconnectedIntent: DemoLocalIntent = {
+  idempotencyKey: 'review-1',
+  reference: 'SIM-TEST-1',
+  service: 'INCOME_TAX',
+  allocations: [
+    { id: 'a', recipient: 'user2', headId: 1, economicCode: '64', assessmentYear: '2026-27', amountMinor: 100, zone: null, circle: null, range: null },
+    { id: 'b', recipient: 'user3', headId: 2, economicCode: '50', assessmentYear: '2026-27', amountMinor: 200, zone: null, circle: null, range: null },
+  ],
+};
+
+test('V1 #1185: Disconnected demo repo enforces explicit mode, idempotency, recipient isolation, notice/case scoping, guest separation, and fail-closed corruption guards', () => {
+  // 1. Explicit mode only, no inferred auth or unauthorized actor
+  const f1 = setupDisconnectedDemoRepo();
+  assert.throws(() => f1.open(false).begin(disconnectedIntent, 'SIMULATED'));
+  f1.setActor(null);
+  assert.throws(() => f1.open().payerHistory());
+  assert.equal(f1.data.size, 0);
+
+  // 2. Idempotent exact retry, immutable payload, failure then method retry and completion
+  const f2 = setupDisconnectedDemoRepo(), r2 = f2.open(), p2 = r2.begin(disconnectedIntent, 'BANK');
+  assert.equal(f2.open().begin(disconnectedIntent, 'BANK').id, p2.id);
+  assert.throws(() => r2.begin({ ...disconnectedIntent, reference: 'SIM-CHANGED' }, 'BANK'), /conflict/);
+  r2.transition(p2.id, 'FAILED');
+  r2.transition(p2.id, 'INITIATED', 'CARD');
+  const done2 = r2.transition(p2.id, 'COMPLETED');
+  assert.equal(done2.totalMinor, 300);
+  assert.equal(done2.method, 'CARD');
+  assert.equal(f2.open().transition(p2.id, 'COMPLETED').id, p2.id);
+  assert.equal(f2.open().payerHistory().length, 1);
+  assert.throws(() => r2.transition(p2.id, 'FAILED'));
+
+  // 3. Recipient readback exposes only owned allocations and amount; failed or initiated excluded
+  const f3 = setupDisconnectedDemoRepo(), r3 = f3.open(), p3 = r3.begin(disconnectedIntent, 'CARD');
+  f3.setActor({ kind: 'account', id: 'user2' });
+  assert.deepEqual(r3.receivedHistory(), []);
+  assert.throws(() => r3.transition(p3.id, 'COMPLETED'));
+  f3.setActor({ kind: 'account', id: 'user1' });
+  r3.transition(p3.id, 'COMPLETED');
+  f3.setActor({ kind: 'account', id: 'user2' });
+  const [received] = f3.open().receivedHistory();
+  assert.equal(received.totalMinor, 100);
+  assert.deepEqual(received.allocations.map((a) => a.id), ['a']);
+  assert.deepEqual(r3.payerHistory(), []);
+  f3.setActor({ kind: 'account', id: 'user3' });
+  assert.equal(f3.open().receivedHistory()[0].totalMinor, 200);
+  f3.setActor({ kind: 'account', id: 'user4' });
+  assert.deepEqual(r3.receivedHistory(), []);
+
+  // 4. Dismiss and read are independent, persistent and account scoped; case exact allocation only
+  const f4 = setupDisconnectedDemoRepo(), r4 = f4.open(), p4 = r4.begin(disconnectedIntent, 'CARD');
+  r4.transition(p4.id, 'COMPLETED');
+  f4.setActor({ kind: 'account', id: 'user2' });
+  const [notice] = r4.notices();
+  assert.equal(notice.transaction.totalMinor, 100);
+  r4.setNoticeState(notice.eventId, { isDismissed: true });
+  assert.equal(f4.open().notices()[0].isRead, false);
+  r4.setNoticeState(notice.eventId, { isRead: true });
+  r4.setNoticeState(notice.eventId, { isRead: false });
+  assert.equal(f4.open().notices()[0].isDismissed, true);
+  const c = { transactionId: p4.id, allocationId: 'a', kind: 'UNSOLICITED_PAYMENT_REPORT' as const, reasonCode: 'UNKNOWN_PAYMENT', note: '' };
+  const record = r4.submitCase(c);
+  assert.equal(f4.open().submitCase(c).id, record.id);
+  assert.equal(r4.cases().length, 1);
+  assert.throws(() => r4.submitCase({ ...c, allocationId: 'b' }));
+  f4.setActor({ kind: 'account', id: 'user3' });
+  assert.throws(() => r4.setNoticeState(notice.eventId, { isRead: true }));
+  assert.deepEqual(r4.cases(), []);
+  assert.throws(() => r4.submitCase(c));
+
+  // 5. Guest is never automatically claimed on login and unknown passenger has no recipient account
+  const f5 = setupDisconnectedDemoRepo();
+  f5.setActor({ kind: 'guest', id: 'guest-session-1' });
+  const r5 = f5.open();
+  const p5 = r5.begin({ ...disconnectedIntent, service: 'TRAVEL_TAX', allocations: [{ ...disconnectedIntent.allocations[0], recipient: null }] }, 'CARD');
+  r5.transition(p5.id, 'COMPLETED');
+  assert.equal(r5.payerHistory().length, 1);
+  assert.throws(() => r5.receivedHistory());
+  f5.setActor({ kind: 'account', id: 'user1' });
+  assert.deepEqual(r5.payerHistory(), []);
+  assert.deepEqual(r5.receivedHistory(), []);
+
+  // 6. Reject malformed data without clearing or overwriting and reject invalid allocations
+  const f6 = setupDisconnectedDemoRepo(), r6 = f6.open();
+  assert.throws(() => r6.begin({ ...disconnectedIntent, allocations: [{ ...disconnectedIntent.allocations[0], amountMinor: 0 }] }, 'CARD'));
+  const p6 = r6.begin(disconnectedIntent, 'CARD');
+  assert.ok(p6.id);
+  const key = [...f6.data.keys()][0];
+  f6.data.set(key, '{broken');
+  assert.throws(() => r6.payerHistory(), /could not be verified/);
+  assert.equal(f6.data.get(key), '{broken');
 });
 

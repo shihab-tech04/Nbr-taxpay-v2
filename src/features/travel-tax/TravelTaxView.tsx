@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
@@ -19,7 +19,8 @@ import { useTravelTaxFlow } from './useTravelTaxFlow';
 
 export const TravelTaxView: React.FC = () => {
   const { activeScope } = useApp();
-  return <TravelTaxFlowContent key={activeScope} />;
+  const location = useLocation();
+  return <TravelTaxFlowContent key={`${activeScope}:${location.key}`} />;
 };
 
 const TravelTaxFlowContent: React.FC = () => {

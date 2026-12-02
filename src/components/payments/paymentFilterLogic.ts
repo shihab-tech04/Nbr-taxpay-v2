@@ -3,6 +3,7 @@ import { getTxStatusDisplay, isZeroTaxRecord } from './transactionDisplayUtils';
 import { formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey } from '../../shared/beneficiaryUtils';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
+import { recordedTransactionYears } from '../../shared/transactionTableSummary';
 import type { Beneficiary, PaymentTransaction, UnifiedActivityItem } from '../../types/tax';
 
 export interface HistoryFilterState {
@@ -112,7 +113,7 @@ export function buildHistoryFilterOptions(transactions: readonly PaymentTransact
   }
   return {
     taxHeads: Array.from(headMap.entries()).map(([value, label]) => ({ value, label })),
-    assessmentYears: Array.from(aySet).sort((a, b) => b.localeCompare(a)).map((ay) => ({ value: ay, label: ay })),
+    assessmentYears: recordedTransactionYears([...aySet]).map((ay) => ({ value: ay, label: ay })),
     beneficiaries: Array.from(benMap.entries()).map(([value, label]) => ({ value, label })),
     relationshipTags: Array.from(tagMap.entries()).map(([value, label]) => ({ value, label })),
   };

@@ -3,6 +3,7 @@ import { ArrowRight, Clock3, FileText } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { getRecordedLedgerLawReference } from '../../shared/ledgerLawReferences';
+import { maskTransactionTin } from '../../shared/transactionTableSummary';
 import { TaxHeadLawInfo } from '../../components/payments/TaxHeadLawInfo';
 import type { Language } from '../../types/tax';
 import {
@@ -16,6 +17,7 @@ interface HistoryLedgerDetailDialogProps {
   selectedEvent: TaxAccountEvent | null;
   selectedPayment: PaymentLifecycleRecord | null;
   language: Language;
+  canShowBalance?: boolean;
   simulationPresentation?: boolean;
   onCloseEvent: () => void;
   onClosePayment: () => void;
@@ -34,6 +36,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
   selectedEvent,
   selectedPayment,
   language,
+  canShowBalance = false,
   simulationPresentation = false,
   onCloseEvent,
   onClosePayment,
@@ -88,6 +91,11 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
               <FactItem title={t('Timestamp', 'সময়')} value={formatLedgerDateTime(selectedEvent.occurredAt, language)} />
               <FactItem title={t('Tax type', 'করের ধরন')} value={selectedEvent.taxType || unavailable} />
               <FactItem title={t('Effect on balance', 'ব্যালেন্সের প্রভাব')} value={selectedEvent.effectMinor === null ? t('None confirmed', 'নিশ্চিত নয়') : formatMinorBdt(selectedEvent.effectMinor, language)} />
+              <FactItem title={t('Debit (৳)', 'ডেবিট (৳)')} value={selectedEvent.effectMinor !== null && selectedEvent.effectMinor > 0 ? formatMinorBdt(selectedEvent.effectMinor, language) : '—'} />
+              <FactItem title={t('Credit (৳)', 'ক্রেডিট (৳)')} value={selectedEvent.effectMinor !== null && selectedEvent.effectMinor < 0 ? formatMinorBdt(-selectedEvent.effectMinor, language) : '—'} />
+              <FactItem title={t('Running balance (৳)', 'চলমান ব্যালেন্স (৳)')} value={canShowBalance && selectedEvent.balanceAfterMinor !== null ? formatMinorBdt(selectedEvent.balanceAfterMinor, language) : unavailable} />
+              <FactItem title={t('Recorded payer', 'নথিভুক্ত পরিশোধকারী')} value={[selectedEvent.payerName, maskTransactionTin(selectedEvent.payerTin)].filter(Boolean).join(' · ') || unavailable} />
+              <FactItem title={t('Recorded taxpayer', 'নথিভুক্ত করদাতা')} value={[selectedEvent.taxpayerName, maskTransactionTin(selectedEvent.taxpayerTin)].filter(Boolean).join(' · ') || unavailable} />
               <FactItem title={t('Actor', 'কার্যকারী')} value={selectedEvent.actor} />
               <FactItem title={t('Source system', 'উৎস সিস্টেম')} value={selectedEvent.source} />
               {(selectedEvent.sourceCode || selectedEvent.dhara) && (

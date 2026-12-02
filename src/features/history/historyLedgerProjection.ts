@@ -42,7 +42,7 @@ export function projectCitizenLedgerEvents(params: {
   if (isAuthenticated && /^\d{12,13}$/.test(userTin.trim())) {
     for (const entry of receivedEntries) {
       if (entry.recipientTin === userTin.trim()) {
-        projectReceivedAllocationEvents(entry, isBn, pushUnique);
+        projectReceivedAllocationEvents({ ...entry, recipientName: userName }, isBn, pushUnique);
       }
     }
 
@@ -60,6 +60,10 @@ export function projectCitizenLedgerEvents(params: {
         balanceAfterMinor: null,
         actor: userName || cor.taxpayerTin || userTin,
         source: 'Sohojkor · Correction Inquiry',
+        payerName: userName || undefined,
+        payerTin: userTin.trim() || null,
+        taxpayerName: userName || undefined,
+        taxpayerTin: cor.taxpayerTin || userTin.trim() || null,
         reference: cor.ticketNumber ?? cor.challanNumber,
         challanNo: cor.challanNumber || undefined,
         status: cor.status,
@@ -81,6 +85,10 @@ export function projectCitizenLedgerEvents(params: {
         balanceAfterMinor: null,
         actor: userName || rep.recipientTin,
         source: 'Sohojkor · Recipient Report',
+        payerName: rep.payerName,
+        payerTin: rep.payerTin || null,
+        taxpayerName: userName || undefined,
+        taxpayerTin: rep.recipientTin || null,
         reference: rep.ticketNumber,
         challanNo: rep.challanNumber || undefined,
         status: rep.status,
@@ -104,6 +112,8 @@ export function projectCitizenLedgerEvents(params: {
         actor: 'NBR Citizen Registry',
         source: 'e-TIN / External Registry',
         sourceCode: 'ETIN_EXTERNAL',
+        taxpayerName: userName || undefined,
+        taxpayerTin: userTin.trim() || null,
         creditEvidenceStatus: 'RECORDED_ONLY',
         reference: evt.sourceRef,
         status: evt.status,

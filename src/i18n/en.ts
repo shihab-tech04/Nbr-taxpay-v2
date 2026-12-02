@@ -13,7 +13,7 @@ export const enTranslation = {
   corrections: 'Correction Requests',
   support: 'Support & Help',
   signIn: 'Login',
-  signOut: 'Sign Out',
+  signOut: 'Logout',
   taxpayerTin: 'Taxpayer TIN',
   assessmentYear: 'Assessment Year',
   amountBdt: 'Amount (BDT)',

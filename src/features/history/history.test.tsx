@@ -724,7 +724,7 @@ test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-
   assert.match(lifecycleHtml, /Line one note/);
 });
 
-test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential taxType, verified-only Act 2023 law tooltips, 10 filters, pagination, and User1-only Simulation toggle', async () => {
+test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display masking, 5 new detail fields, non-inferential taxType, and User1-only Simulation toggle', async () => {
   const { resolveTransactionRecordedTaxType, taxTypeFromExplicitServiceLabel, taxTypeFromRecordedCategory } = await import('./ledgerRecordedTaxType');
   const { FINANCIAL_LEDGER_FILTERS, isFinancialLedgerRowEligible, matchesFinancialFilter } = await import('./historyLedgerTypes');
   const { buildLedgerCsv, filterLedgerEvents } = await import('./historyLedgerProjection');
@@ -732,6 +732,32 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
   const { HistoryLedgerDetailDialog } = await import('./HistoryLedgerDetailDialog');
   const { LedgerSourceToggle } = await import('./LedgerSourceToggle');
+  const {
+    ledgerDisplayParties, maskTransactionName, maskTransactionPassport, maskTransactionTin,
+    recordedTransactionYears, savedTinFromBeneficiary, transactionBeneficiaryFallback,
+    transactionMoreLabel, transactionYearLabel,
+  } = await import('../../shared/transactionTableSummary');
+
+  // #1175 transactionTableSummary parity assertions
+  assert.equal(maskTransactionTin('123456789012'), '1234••••9012');
+  assert.equal(maskTransactionTin('1234567890123'), '1234•••••0123');
+  assert.equal(maskTransactionTin('GUEST'), '');
+  assert.equal(maskTransactionName('TIN 123456789012'), 'TIN 1234••••9012');
+  assert.equal(maskTransactionPassport('AB1234567', 'en'), 'Passport: ••••4567');
+  assert.equal(transactionMoreLabel(3, 'en'), '+3 more');
+  assert.equal(transactionMoreLabel(3, 'bn'), 'আরও 3 টি');
+  assert.equal(savedTinFromBeneficiary('SAVED_TIN:123456789012'), '123456789012');
+  assert.equal(transactionBeneficiaryFallback('SAVED_TIN:123456789012', 'en'), 'Taxpayer 1234••••9012');
+  assert.equal(transactionBeneficiaryFallback(null, 'en'), 'Beneficiary not recorded');
+  assert.equal(transactionBeneficiaryFallback('', 'bn'), 'উপকারভোগীর তথ্য নেই');
+  assert.deepEqual(recordedTransactionYears(['2025-26', null, '2026-27', undefined, '', '2025-26']), ['2026-27', '2025-26']);
+  assert.equal(transactionYearLabel(null, 'en'), 'Assessment year not recorded');
+  assert.equal(transactionYearLabel(undefined, 'bn'), 'করবর্ষের তথ্য নেই');
+  const importedEvent = { sourceCode: 'BRTA', source: 'BRTA', taxpayerName: 'Recorded taxpayer', taxpayerTin: '123456789012', payerName: 'Recorded deductor', payerTin: '234567890123' };
+  const beforeImport = JSON.stringify(importedEvent);
+  assert.deepEqual(ledgerDisplayParties(importedEvent, 'en'), { by: [{ name: 'Recorded taxpayer', tin: '123456789012' }], for: [{ name: 'BRTA' }] });
+  assert.equal(JSON.stringify(importedEvent), beforeImport);
+  assert.deepEqual(ledgerDisplayParties({ source: 'Sohojkor', payerName: 'Payer', taxpayerName: 'Recipient' }, 'en'), { by: [{ name: 'Payer', tin: undefined }], for: [{ name: 'Recipient', tin: undefined }] });
 
   // Strict non-inferential Tax type resolution (V1 bf8415f2 / V2 PR #10)
   assert.equal(taxTypeFromRecordedCategory('travel_tax', 'en'), 'Travel Tax');
@@ -793,7 +819,7 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(recordedOnlyHtml, /No confirmed financial postings match the selected filters/);
   assert.match(recordedOnlyHtml, /table-pagination/);
 
-  // Simulation FinancialLedgerSection renders 7 columns, notice, 10 filters, pagination, and verified-only law tooltips
+  // Simulation FinancialLedgerSection renders V1 #1184 6 columns, notice, 10 filters, pagination, and masked party TINs
   const simHtml = renderHistory(
     <HistoryLedgerSection
       events={simEvents}
@@ -808,11 +834,13 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(simHtml, /ledger-source-toggle/);
   assert.match(simHtml, /simulation-ledger-notice/);
   assert.match(simHtml, /financial-ledger-table/);
-  assert.match(simHtml, /data-column-key="taxType"/);
-  assert.match(simHtml, /data-column-key="debit"/);
-  assert.match(simHtml, /data-column-key="credit"/);
-  assert.match(simHtml, /data-column-key="balance"/);
+  for (const colKey of ['payment', 'date', 'paid-by', 'paid-for', 'status', 'amount']) {
+    assert.match(simHtml, new RegExp(`data-column-key="${colKey}"`));
+  }
   assert.doesNotMatch(simHtml, /data-column-key="event"/);
+  assert.doesNotMatch(simHtml, /data-column-key="balance"/);
+  assert.match(simHtml, /8823••••2384/);
+  assert.doesNotMatch(simHtml, /882349102384/);
   assert.match(simHtml, /ledger-filter-confirmedPayments/);
   assert.match(simHtml, /ledger-filter-payments/);
   assert.match(simHtml, /table-pagination/);
@@ -836,12 +864,13 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   );
   assert.match(explicitDharaHtml, /ledger-law-info/);
 
-  // Detail modal preserves simulation notice, Simulated posting label, and Tax type
+  // Detail modal preserves simulation notice, Simulated posting label, Tax type, and 5 #1184 financial/party fields
   const detailHtml = renderHistory(
     <HistoryLedgerDetailDialog
       selectedEvent={simEvents[0]}
       selectedPayment={null}
       language="en"
+      canShowBalance
       simulationPresentation
       onCloseEvent={() => {}}
       onClosePayment={() => {}}
@@ -851,6 +880,12 @@ test('R12 (V1 2ebed7bd): Financial Ledger enforces 7 columns, non-inferential ta
   assert.match(detailHtml, /Simulation only — no official financial effect\./);
   assert.match(detailHtml, /Simulated posting/);
   assert.match(detailHtml, /Tax type/);
+  assert.match(detailHtml, /Debit \(৳\)/);
+  assert.match(detailHtml, /Credit \(৳\)/);
+  assert.match(detailHtml, /Running balance \(৳\)/);
+  assert.match(detailHtml, /Recorded payer/);
+  assert.match(detailHtml, /Recorded taxpayer/);
+  assert.match(detailHtml, /8823••••2384/);
 });
 
 test('R11 & #1127: Exact integer-paisa transaction/received projection, penalty/adjustment/date ledger filters, and expanded Act 2023 law sections', async () => {

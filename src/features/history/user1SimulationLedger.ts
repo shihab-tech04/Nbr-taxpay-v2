@@ -89,6 +89,10 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
       source: 'Account scenario',
       taxEventId: 'OPEN-' + assessment.year,
       reference: 'LIABILITY-' + assessment.year,
+      payerName: 'Md. Rafiqul Islam',
+      payerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      taxpayerTin: '882349102384',
       status: 'SCENARIO_POSTED',
       reason: tr('Opening assessment-year liability.', 'করবর্ষের প্রাথমিক দায়।'),
       simulationOnly: true,
@@ -119,6 +123,7 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
       const compLabel = LABELS[item.kind];
       const stateLabel = STATE_LABELS[item.state];
       const statusVal = accepted ? 'SCENARIO_POSTED' : tr(stateLabel[0], stateLabel[1]);
+      const beneficiaryTin = item.beneficiaryTin ?? '882349102384';
 
       return {
         id: item.id,
@@ -133,6 +138,10 @@ export function buildUser1SimulationLedgerEvents(language: Language): TaxAccount
         balanceAfterMinor: effect !== null ? running : null,
         actor: 'System',
         source: item.channel,
+        payerName: 'Md. Rafiqul Islam',
+        payerTin: '882349102384',
+        taxpayerName: item.beneficiaryTin ? undefined : 'Md. Rafiqul Islam',
+        taxpayerTin: beneficiaryTin,
         taxEventId: item.id,
         paymentId: undefined,
         challanNo: item.challan,

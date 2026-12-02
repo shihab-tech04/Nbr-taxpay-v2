@@ -106,7 +106,7 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
           >
             {isSubmitting
               ? (isBn ? 'যাচাই হচ্ছে...' : 'Verifying...')
-              : (isBn ? 'যাচাই ও সাইন ইন করুন' : 'Verify & Sign In')}
+              : (isBn ? 'কোড যাচাই করুন' : 'Verify code')}
           </AppButton>
         </div>
       )}

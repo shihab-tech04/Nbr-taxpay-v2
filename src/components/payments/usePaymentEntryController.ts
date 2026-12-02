@@ -70,7 +70,7 @@ export function usePaymentEntryController(options: UsePaymentEntryControllerOpti
   const accessCopy = useMemo(() => getPaymentAccessCopy(service, isBn), [isBn, service]);
   const isEntryGateActive = entryMode !== 'flow';
   const canBackToOtherTax =
-    !isEntryGateActive && fromOtherTax && isStage1 && !hasSeedLock && !PUBLIC_PREVIEW;
+    !isEntryGateActive && fromOtherTax && isStage1 && !hasSeedLock;
   const canBackToAccessFromChooser = entryMode === 'access' && fromOtherTax;
   const canBackOnAccess =
     entryMode === 'access' && (loginFlow.step === 'otp' || canBackToAccessFromChooser);

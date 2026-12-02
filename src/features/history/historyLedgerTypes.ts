@@ -17,6 +17,10 @@ export interface TaxAccountEvent {
   source: string;
   /** Original provider identity and section; never inferred from category or channel. */
   sourceCode?: string;
+  payerName?: string;
+  payerTin?: string | null;
+  taxpayerName?: string;
+  taxpayerTin?: string | null;
   taxType?: string;
   dhara?: string;
   creditEvidenceStatus?: CreditEvidenceStatus;

@@ -68,11 +68,21 @@ export function deriveParentCategory(items: readonly PaymentLineItem[]): TaxHead
   return 'other_tax';
 }
 
+export type FrequentTaxHeadItem = TaxHeadItem & { lastUsedAt?: string };
+
+export function resolveFrequentTooltipHeadId<T extends string | number>(
+  focused: T | null,
+  hovered: T | null,
+  source: 'hover' | 'focus'
+): T | null {
+  return source === 'hover' ? hovered ?? focused : focused ?? hovered;
+}
+
 export function rankFrequentTaxHeads(
   transactions: readonly PaymentTransaction[],
   isAuthenticated: boolean,
   limit = 5
-): TaxHeadItem[] {
+): FrequentTaxHeadItem[] {
   if (!isAuthenticated || !Number.isInteger(limit) || limit < 1) return [];
   const counts = new Map<string, { head: TaxHeadItem; count: number; last: number }>();
   let completedAllTaxCount = 0;
@@ -96,7 +106,10 @@ export function rankFrequentTaxHeads(
   return [...counts.values()]
     .sort((a, b) => b.count - a.count || b.last - a.last || Number(a.head.id) - Number(b.head.id) || a.head.code.localeCompare(b.head.code))
     .slice(0, Math.min(5, limit))
-    .map((entry) => entry.head);
+    .map((entry) => ({
+      ...entry.head,
+      lastUsedAt: Number.isFinite(entry.last) && entry.last > 0 ? new Date(entry.last).toISOString() : undefined,
+    }));
 }
 
 export type CombinedRuleErrorReason = 'duplicate_line' | 'return_single_ay_per_taxpayer' | 'return_cannot_mix_same_taxpayer';

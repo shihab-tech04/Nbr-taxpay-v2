@@ -73,6 +73,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   };
 
   const isEmbedded = modalVariant === 'embedded';
+  const showRail = modalVariant !== 'chooser' && showSummaryRail;
   const totalDisplay = summaryTotalValidated
     ? `৳ ${formatTakaAmount(summaryTotalAmount)}`
     : (summaryPendingTotalText ?? t('pendingValidationLabel'));
@@ -128,9 +129,9 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   return (
     <AppDialog
       open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
-      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={isEmbedded && showSummaryRail}
+      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={showRail}
       headerVariant="v1" progressBar={progressBar}
-      contentClassName={isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
+      contentClassName={showRail || isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
       actions={footerActions}
       backLabel={backLabel ?? (isBn ? 'পেছনে যান' : 'Back')} closeLabel={closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close')}
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
@@ -151,7 +152,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#17243c] dark:text-white m-0">{icon}<span>{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
-      {isEmbedded && showSummaryRail ? (
+      {showRail ? (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)] items-stretch min-h-full">
             <div className="min-w-0 p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>

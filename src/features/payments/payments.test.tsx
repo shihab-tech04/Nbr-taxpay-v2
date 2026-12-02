@@ -49,7 +49,7 @@ import {
 import {
   CURRENT_ASSESSMENT_YEAR, deriveAutomaticPaymentScope, deriveParentCategory,
   INITIAL_ALL_TAX_ITEMS, MAX_COMBINED_ALLOCATIONS, MAX_PAYMENT_REMARKS_BYTES,
-  MAX_PAYMENT_REMARKS_CHARS, rankFrequentTaxHeads,
+  MAX_PAYMENT_REMARKS_CHARS, rankFrequentTaxHeads, resolveFrequentTooltipHeadId,
   validateAndBuildTaxItem, validateCombinedLineAddition, validatePaymentRemarks,
 } from './allTaxLogic';
 import { applyBatchHeadSelection, clearTaxpayerHeadSelections } from './allTaxBatchSelection';
@@ -90,6 +90,7 @@ import { AppProvider } from '../../shared/AppContext';
 import { AllTaxPaymentsView } from './AllTaxPaymentsView';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
 import { AllTaxEntryStep } from './components/AllTaxEntryStep';
+import { AllTaxFrequentShortcuts } from './components/AllTaxFrequentShortcuts';
 import { AllTaxHeadsStep } from './components/AllTaxHeadsStep';
 import { AllTaxPreviewStep } from './components/AllTaxPreviewStep';
 import { AllTaxResultStep } from './components/AllTaxResultStep';
@@ -1628,5 +1629,38 @@ test('Execution 08: Walk-in Save Draft prohibition, Draft revision conflict, Pay
   });
   assert.equal(capturedErr, 'Simulated timeout');
   assert.equal(lockRef.current, false);
+});
+
+test('V1 #1177 & #1183: Frequent tax head shortcuts track lastUsedAt, resolve hover/focus tooltip priority, and render Last Dhaka date cleanly', () => {
+  assert.equal(resolveFrequentTooltipHeadId('125', '121', 'hover'), '121');
+  assert.equal(resolveFrequentTooltipHeadId('125', null, 'hover'), '125');
+  assert.equal(resolveFrequentTooltipHeadId('125', '121', 'focus'), '125');
+  assert.equal(resolveFrequentTooltipHeadId(null, '121', 'focus'), '121');
+  assert.equal(resolveFrequentTooltipHeadId(null, null, 'hover'), null);
+
+  const head = findEligibleAllTaxHead('125')!;
+  const adv = findEligibleAllTaxHead('121')!;
+  const ranked = rankFrequentTaxHeads(
+    [
+      { ...INITIAL_TRANSACTIONS[0], id: 'fq-1', createdAt: '2026-07-10T10:00:00Z', items: [{ headId: head.id, headCode: head.code, headNameEn: head.nameEn, headNameBn: head.nameBn, assessmentYear: '2026-2027', amount: 1500 }] },
+      { ...INITIAL_TRANSACTIONS[0], id: 'fq-2', createdAt: '2026-08-18T12:00:00Z', items: [{ headId: head.id, headCode: head.code, headNameEn: head.nameEn, headNameBn: head.nameBn, assessmentYear: '2026-2027', amount: 2500 }] },
+      { ...INITIAL_TRANSACTIONS[0], id: 'fq-3', createdAt: '2026-08-15T12:00:00Z', items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: '2026-2027', amount: 3000 }] },
+    ],
+    true,
+    5
+  );
+  assert.equal(ranked.length, 2);
+  assert.equal(ranked[0].id, head.id);
+  assert.equal(ranked[0].lastUsedAt, '2026-08-18T12:00:00.000Z');
+
+  const enShortcutsHtml = renderPaymentsWithProviders(<AllTaxFrequentShortcuts heads={ranked} onSelect={() => {}} />, 'en');
+  assert.match(enShortcutsHtml, /frequent-tax-heads/);
+  assert.match(enShortcutsHtml, /Sec\. 74/);
+  assert.match(enShortcutsHtml, /Last: 18 Aug 2026/);
+  assert.doesNotMatch(enShortcutsHtml, /text-xs|text-\[11px\]/);
+
+  const bnShortcutsHtml = renderPaymentsWithProviders(<AllTaxFrequentShortcuts heads={ranked} onSelect={() => {}} />, 'bn');
+  assert.match(bnShortcutsHtml, /সর্বশেষ:/);
+  void i18n.changeLanguage('en');
 });
 

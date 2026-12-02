@@ -27,9 +27,28 @@ export function projectTransactionEvents(
   const txTotalMinor = Math.round(tx.totalAmount * 100);
   const useAySplit = ayMap.size > 0 && totalItemsMinor === txTotalMinor;
 
+  const resolveTargetTaxpayer = (items: readonly (typeof tx.items)[number][]) => {
+    const first = items.find((i) => i.taxpayerName?.trim() || i.taxpayerTin?.trim());
+    return {
+      taxpayerName:
+        first?.taxpayerName?.trim() ||
+        tx.giftDetails?.doneeName?.trim() ||
+        tx.beneficiaryName?.trim() ||
+        tx.taxpayerName?.trim() ||
+        undefined,
+      taxpayerTin:
+        first?.taxpayerTin?.trim() ||
+        tx.giftDetails?.doneeTin?.trim() ||
+        tx.beneficiaryTin?.trim() ||
+        tx.taxpayerTin?.trim() ||
+        null,
+    };
+  };
+
   if (useAySplit) {
     for (const [ay, data] of ayMap.entries()) {
       const note = data.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
+      const target = resolveTargetTaxpayer(data.items);
       pushUnique({
         id: `evt-tx-${tx.id}-${ay}`,
         occurredAt: tx.createdAt,
@@ -43,6 +62,10 @@ export function projectTransactionEvents(
         balanceAfterMinor: null,
         actor: tx.taxpayerName || (isBn ? 'করদাতা' : 'Taxpayer'),
         source: `Sohojkor · ${channel}`,
+        payerName: tx.taxpayerName?.trim() || undefined,
+        payerTin: tx.taxpayerTin?.trim() || null,
+        taxpayerName: target.taxpayerName,
+        taxpayerTin: target.taxpayerTin,
         creditEvidenceStatus: 'RECORDED_ONLY',
         taxEventId: tx.id,
         paymentId: tx.id,
@@ -57,6 +80,7 @@ export function projectTransactionEvents(
     const uniqueYears = [...new Set(tx.items.map((i) => i.assessmentYear?.trim()).filter(Boolean))];
     const singleOrUnallocatedYear = uniqueYears.length === 1 ? uniqueYears[0] : '—';
     const note = tx.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
+    const target = resolveTargetTaxpayer(tx.items);
     pushUnique({
       id: `evt-tx-${tx.id}`,
       occurredAt: tx.createdAt,
@@ -70,6 +94,10 @@ export function projectTransactionEvents(
       balanceAfterMinor: null,
       actor: tx.taxpayerName || (isBn ? 'করদাতা' : 'Taxpayer'),
       source: `Sohojkor · ${channel}`,
+      payerName: tx.taxpayerName?.trim() || undefined,
+      payerTin: tx.taxpayerTin?.trim() || null,
+      taxpayerName: target.taxpayerName,
+      taxpayerTin: target.taxpayerTin,
       creditEvidenceStatus: 'RECORDED_ONLY',
       taxEventId: tx.id,
       paymentId: tx.id,
@@ -85,6 +113,8 @@ export function projectReceivedAllocationEvents(
   entry: {
     originalTransactionRef: string;
     payerName: string;
+    payerTin?: string;
+    recipientName?: string;
     recipientTin: string;
     allocatedAmount: number;
     headSummaryEn: string;
@@ -108,6 +138,7 @@ export function projectReceivedAllocationEvents(
     if (!bucket.heads.includes(headLabel)) bucket.heads.push(headLabel);
     ayMap.set(ay, bucket);
   }
+  const recipientName = entry.recipientName || entry.redactedTransaction.items[0]?.taxpayerName || undefined;
   const totalItemsMinor = Array.from(ayMap.values()).reduce((sum, b) => sum + b.amountMinor, 0);
   const allocMinor = Math.round(entry.allocatedAmount * 100);
   if (ayMap.size > 0 && totalItemsMinor === allocMinor) {
@@ -125,6 +156,10 @@ export function projectReceivedAllocationEvents(
         balanceAfterMinor: null,
         actor: entry.payerName,
         source: 'Sohojkor · Recipient Allocation',
+        payerName: entry.payerName,
+        payerTin: entry.payerTin?.trim() || null,
+        taxpayerName: recipientName,
+        taxpayerTin: entry.recipientTin,
         creditEvidenceStatus: 'RECORDED_ONLY',
         challanNo: entry.challanNumber || undefined,
         reference: entry.originalTransactionRef,
@@ -146,6 +181,10 @@ export function projectReceivedAllocationEvents(
       balanceAfterMinor: null,
       actor: entry.payerName,
       source: 'Sohojkor · Recipient Allocation',
+      payerName: entry.payerName,
+      payerTin: entry.payerTin?.trim() || null,
+      taxpayerName: recipientName,
+      taxpayerTin: entry.recipientTin,
       creditEvidenceStatus: 'RECORDED_ONLY',
       challanNo: entry.challanNumber || undefined,
       reference: entry.originalTransactionRef,

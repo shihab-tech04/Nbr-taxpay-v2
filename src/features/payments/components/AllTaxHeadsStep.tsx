@@ -5,6 +5,7 @@ import { AppButton } from '../../../design-system/buttons';
 import { AppSearchField } from '../../../design-system/forms';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import { filterTaxHeadGroups } from '../../../shared/allTaxCatalogue';
+import type { FrequentTaxHeadItem } from '../allTaxLogic';
 import type { AllTaxHeadRow, HeadRowError, SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import type { FocusHeadRequest } from '../useAllTaxHeadActions';
 import { AllTaxBatchToolbar } from './AllTaxBatchToolbar';
@@ -19,7 +20,7 @@ interface AllTaxHeadsStepProps {
   userTin?: string;
   selectedTaxpayers: readonly SelectedTaxpayerEntry[];
   selectedTaxpayerTin: string;
-  frequentHeads: readonly TaxHeadItem[];
+  frequentHeads: readonly FrequentTaxHeadItem[];
   searchQuery: string;
   expandedGroups: readonly TaxHeadCategory[];
   headRows: readonly AllTaxHeadRow[];

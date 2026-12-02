@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Gift } from 'lucide-react';
 import { PaymentAccessFooter, PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
@@ -21,7 +21,8 @@ import { useGiftTaxFlow } from './useGiftTaxFlow';
 
 export const GiftTaxView: React.FC = () => {
   const { activeScope } = useApp();
-  return <GiftTaxFlowContent key={activeScope} />;
+  const location = useLocation();
+  return <GiftTaxFlowContent key={`${activeScope}:${location.key}`} />;
 };
 
 const GiftTaxFlowContent: React.FC = () => {

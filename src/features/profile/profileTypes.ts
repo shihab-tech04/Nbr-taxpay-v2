@@ -93,6 +93,7 @@ export const PROFILE_DISPLAY_SUMMARY_KEYS: readonly (keyof TaxpayerProfile24)[] 
   'tinType',
   'taxesCircle',
   'taxesZone',
+  'taxesRange',
   'registeredOn',
   'lastLoginAt',
 ];
@@ -101,5 +102,7 @@ export const PROFILE_DISPLAY_SUMMARY_FIELDS: readonly ProfileFieldMeta[] =
   PROFILE_DISPLAY_SUMMARY_KEYS.map((key) => {
     const found = PROFILE_24_FIELD_MANIFEST.find((field) => field.key === key);
     if (!found) throw new Error(`Missing profile field metadata for ${key}`);
-    return key === 'taxesZone' ? { ...found, labelEn: 'Tax Zone' } : found;
+    if (key === 'taxesZone') return { ...found, labelEn: 'Tax Zone' };
+    if (key === 'taxesRange') return { ...found, labelEn: 'Tax Range' };
+    return found;
   });

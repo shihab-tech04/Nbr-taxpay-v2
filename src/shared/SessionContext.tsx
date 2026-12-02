@@ -7,6 +7,7 @@ import {
   type FirstLoginNotice,
 } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
+import { openDisconnectedDemoRepository, type DemoActor } from './disconnectedDemoRepository';
 import { readAppStorage, readJsonStorage, writeAppStorage } from './storageAdapter';
 
 export interface SessionContextValue {
@@ -146,6 +147,14 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 };
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function openSessionDisconnectedDemoStore(getCurrentActor: () => DemoActor | null) {
+  if (!isRestrictedOperationAllowed('sign_in')) {
+    throw new Error('Disconnected demo mode is unavailable in public preview');
+  }
+  return openDisconnectedDemoRepository(getCurrentActor);
+}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useSession(): SessionContextValue {

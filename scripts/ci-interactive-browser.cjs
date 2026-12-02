@@ -401,7 +401,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.keyboard.press('Escape');
     // Sign out cleanly so remaining Section 4B/5 tests execute as walk-in guest
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
-    await page.locator('#citizen-login-modal').getByRole('button', { name: /Sign Out/i }).click();
+    await page.locator('#citizen-login-modal').getByRole('button', { name: /Logout/i }).click();
     await page.getByRole('button', { name: /Continue with OTP/i }).waitFor({ state: 'visible' });
 
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -892,11 +892,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByRole('button', { name: /Resend OTP/i }).click();
     await page.getByTestId('otp-resent-status').waitFor({ state: 'visible' });
     await page.getByLabel(/One-Time Password|OTP/i).fill('999999');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.getByRole('alert').filter({ hasText: /Incorrect OTP code/i }).waitFor({ state: 'visible' });
 
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
 
     // F-083 & F-084: First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge & Next -> recipient notice 3 -> Acknowledge (persists across reload)
@@ -1769,8 +1769,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await eventLedger.getByTestId('simulation-ledger-notice').waitFor({ state: 'visible' });
     const financialTable = eventLedger.getByTestId('financial-ledger-table');
     await financialTable.waitFor({ state: 'visible' });
-    assert.equal(await financialTable.locator('thead th').count(), 7);
-    assert.equal((await financialTable.locator('tbody tr').first().locator('[data-column-key="taxType"]').innerText()).trim(), 'Income Tax');
+    assert.equal(await financialTable.locator('thead th').count(), 6);
+    assert.match(await financialTable.locator('tbody tr').first().locator('[data-column-key="payment"]').innerText(), /Income Tax/);
+    assert.match(await financialTable.locator('tbody tr').first().locator('[data-column-key="paid-by"]').innerText(), /8823••••2384/);
     // Payment lifecycle in simulation strictly separates the 7 non-financial events from the 17 financial postings
     await eventLedger.getByTestId('ledger-filter-payments').click();
     await eventLedger.getByTestId('event-ledger-table').waitFor({ state: 'visible' });
@@ -1782,9 +1783,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await simFirstHeadBtn.click();
     const simDetails = page.getByTestId('tax-event-details');
     await simDetails.waitFor({ state: 'visible' });
-    assert.match(await simDetails.innerText(), /Simulation only — no official financial effect\./);
-    assert.match(await simDetails.innerText(), /Simulated posting/);
-    assert.match(await simDetails.innerText(), /Income Tax/);
+    const simDetailsText = await simDetails.innerText();
+    assert.match(simDetailsText, /Simulation only — no official financial effect\./);
+    assert.match(simDetailsText, /Simulated posting/);
+    assert.match(simDetailsText, /Income Tax/);
+    assert.match(simDetailsText, /Debit \(৳\)/);
+    assert.match(simDetailsText, /Credit \(৳\)/);
+    assert.match(simDetailsText, /Running balance \(৳\)/);
+    assert.match(simDetailsText, /Recorded payer/);
+    assert.match(simDetailsText, /Recorded taxpayer/);
     await page.keyboard.press('Escape');
     await simDetails.waitFor({ state: 'detached' });
 
@@ -1936,12 +1943,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // 9. Signed-in 24-Field Profile parity & Certificates Unicode PDF export
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-    for (const key of ['taxpayerName', 'tin', 'tinType', 'taxesCircle', 'taxesZone', 'registeredOn', 'lastLoginAt', 'mobileNumber', 'emailAddress', 'taxOfficePhone', 'previousTin']) {
+    for (const key of ['taxpayerName', 'tin', 'tinType', 'taxesCircle', 'taxesZone', 'taxesRange', 'registeredOn', 'lastLoginAt', 'mobileNumber', 'emailAddress', 'taxOfficePhone', 'previousTin']) {
       await page.getByTestId(`profile-field-${key}`).waitFor({ state: 'visible' });
     }
-    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 21);
+    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 22);
     assert.equal(await page.locator('[data-testid="profile-group-jurisdiction"]').count(), 0);
     assert.equal(await page.locator('[data-testid="profile-summary-bar"] [data-testid="profile-field-taxesZone"]').count(), 1);
+    assert.equal(await page.locator('[data-testid="profile-summary-bar"] [data-testid="profile-field-taxesRange"]').count(), 1);
+    assert.match(await page.getByTestId('profile-field-taxesRange').innerText(), /Tax Range/i);
     assert.equal(await page.locator('[data-testid="profile-field-taxesCircle"]').count(), 1);
     assert.equal(await page.getByTestId('profile-field-taxesCircle').getAttribute('data-source'), 'certificate');
     assert.equal(await page.getByTestId('profile-field-taxpayerStatus').getAttribute('data-source'), 'certificate');
@@ -1995,12 +2004,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
     await page.getByText(/Signed in as Md\. Rafiqul Islam/i).waitFor({ state: 'visible' });
     assert.equal(await page.getByRole('button', { name: /Continue with OTP/i }).isDisabled(), true);
-    await page.getByRole('main').getByRole('button', { name: /Sign Out/i }).click();
+    await page.getByRole('main').getByRole('button', { name: /Logout/i }).click();
 
     await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('111111');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /Chattogram Zone Notice/);
@@ -2038,12 +2047,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // P0: Sign into User4 and confirm complete TIN/profile/history isolation from User1 (882349102384)
     await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Sign Out/i }).click();
+    await page.getByRole('menuitem', { name: /Logout/i }).click();
     await page.goto(`${baseUrl}/login?returnTo=/profile`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user4', /user4.*882349102404/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/profile'));
     await noticeDialog.waitFor({ state: 'visible' });
     await noticeDialog.getByRole('button', { name: /^Acknowledge$/i }).click();
@@ -2054,12 +2063,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('tbody tr').count(), 0);
 
     await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Sign Out/i }).click();
+    await page.getByRole('menuitem', { name: /Logout/i }).click();
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
@@ -2296,7 +2305,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('tax-credit-certificates-section').waitFor({ state: 'visible' });
 
     await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Sign Out/i }).click();
+    await page.getByRole('menuitem', { name: /Logout/i }).click();
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
 
     await page.getByRole('button', { name: /Payment status & details/i }).click();
@@ -2385,7 +2394,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByRole('button', { name: /Verify & Sign In/i }).click();
+    await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     await page.getByTestId('navbar-brand-link').click();
     await page.waitForURL(`${baseUrl}/`);

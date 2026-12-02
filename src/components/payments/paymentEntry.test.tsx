@@ -80,7 +80,7 @@ test('A03 payment entry logic resolves initial modes, sanitized login returnTo, 
   assert.equal(buildPaymentLoginReturnPath({ service: 'all_taxes', search: '?draftId=d1' }), '/login?returnTo=%2Fall-taxes%3FdraftId%3Dd1');
 });
 
-test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment without 2-card detour for All Tax, Travel Tax, Gift Tax, and Other Tax', () => {
+test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment without 2-card detour for All Tax, Travel Tax, Gift Tax, and Other Tax', async () => {
   for (const service of ['all_taxes', 'travel_tax', 'gift_tax', 'other_tax'] as const) {
     const enHtml = renderAccess(service, 'en');
     assert.match(enHtml, new RegExp(`data-service="${service}"`));
@@ -104,5 +104,20 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     assert.match(bnHtml, new RegExp(bnCopy.walkInLabel));
     assert.doesNotMatch(bnHtml, /আপনি কীভাবে পেমেন্ট করতে চান\?/);
   }
+  assert.equal(getPaymentAccessCopy('all_taxes', false).otpSubmitLabel, 'Verify code');
+  assert.equal(getPaymentAccessCopy('all_taxes', true).otpSubmitLabel, 'কোড যাচাই করুন');
+  const { LoginOtpStep } = await import('../../features/account/LoginOtpStep');
+  void i18n.changeLanguage('en');
+  const otpEnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <LoginOtpStep channel="sms" mask="+880**********" otp="" otpError="" resendCount={0} cooldownSec={0} verifiedStatus="" isSubmitting={false} onOtpChange={() => {}} onResendOtp={() => {}} onBackToCredentials={() => {}} onSubmit={() => {}} />
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(otpEnHtml, />Verify code</);
+  assert.doesNotMatch(otpEnHtml, /Verify &amp; Sign In/);
   void i18n.changeLanguage('en');
 });

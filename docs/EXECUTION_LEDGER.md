@@ -1,3 +1,31 @@
+## Engineering Recovery, Parity and Progression Master — CI Lockfile, A03 Completion & V1 `4adc946b` Synchronization (2026-12-01, Sandbox Verified)
+
+**Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Latest observed V1 Main `4adc946bf2ad58358b3702b1a3d38b8b43628cc1`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Latest V2 Main `de1c4f4d6e49c12aba5853c7f80e1a9946dff2d8`; Last verified LIVE V2 `1efa188b15eea6690e7b719e1560931c75b928aa`).  
+**Scope & Governance**: Preserves Master v4 denominators (`146` UI features = `127` Direct + `19` Shared UI; `125` UI stories = `115` Direct + `10` Shared UI; `25` journeys; `49` screens; `1,396` historical acceptance rows with `813` UI-applicable), strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), original A01–A15 audit definitions, and separate `independent_ui_acceptance: UNVERIFIED` tracking plus external release gates (`H2-D016`, `H2-D019`).
+
+### WHAT IS DONE
+- **Priority 1 — CI Lockfile & Return-Path Recovery (`46788172250` / `46780247280`)**:
+  - Verified `bun.lock` includes `html2canvas-pro@2.6.5` and passes `bun install --frozen-lockfile` cleanly without disabling strict lockfile checks.
+  - Added regression assertions in `src/features/account/account.test.tsx` proving `sanitizeReturnPath` retains `draftId`, `reuseRef`, `beneficiaryId`, and `ticketId` on allowed payment routes while stripping unsafe parameters.
+- **Priority 2 — A03 Embedded Payment Access & Route Reset Parity**:
+  - Removed `!PUBLIC_PREVIEW` restriction on `canBackToOtherTax` in `src/components/payments/usePaymentEntryController.ts`.
+  - Keyed `TravelTaxFlowContent` (`src/features/travel-tax/TravelTaxView.tsx`) and `GiftTaxFlowContent` (`src/features/gift-tax/GiftTaxView.tsx`) with `${activeScope}:${location.key}` so re-entering routes resets cleanly without guest/account state leakage.
+  - Aligned standalone OTP submit copy in `src/features/account/LoginOtpStep.tsx` to `'Verify code'` / `'কোড যাচাই করুন'` and expanded `src/components/payments/paymentEntry.test.tsx`.
+- **Priority 3 — Latest V1 Synchronization (`4adc946b`)**:
+  - **`d13a631b` HP-06**: Updated `signOut` in `src/i18n/en.ts` to `'Logout'`.
+  - **`#1176` (`406c2c2a`)**: Added `'taxesRange'` (`Tax Range`) after `'taxesZone'` in `src/features/profile/profileTypes.ts` and updated desktop `src/features/profile/components/ProfileSummaryCard.tsx` to `xl:grid-cols-6` (`22` displayed fields; updated `profile.test.tsx`).
+  - **`#1175` (`34d69e08`)**: Created `src/shared/transactionTableSummary.ts` and integrated `savedTinFromBeneficiary` + `recordedTransactionYears` into `src/components/payments/unifiedPaymentHelpers.ts` and `src/components/payments/paymentFilterLogic.ts`.
+  - **`#1184` (`3cc755cc`)**: Ported the 6-column Financial Ledger (`payment`, `date`, `paid-by`, `paid-for`, `status`, `amount`) in `src/features/history/FinancialLedgerTable.tsx`, wired `payerName`/`payerTin`/`taxpayerName`/`taxpayerTin` in `historyLedgerTypes.ts`, `historyTxProjection.ts`, `historyLedgerProjection.ts`, and `user1SimulationLedger.ts`, and added `Debit (৳)`, `Credit (৳)`, `Running balance (৳)`, `Recorded payer`, and `Recorded taxpayer` in `HistoryLedgerDetailDialog.tsx` + `HistoryLedgerSection.tsx` (updated `history.test.tsx`).
+  - **`#1177` (`c95bb8b7`) & `#1183` (`64151ac6`)**: Updated `rankFrequentTaxHeads` (`lastUsedAt`) and added `resolveFrequentTooltipHeadId` in `src/features/payments/allTaxLogic.ts`; upgraded `src/features/payments/components/AllTaxFrequentShortcuts.tsx` (`History` icon, Asia/Dhaka `Last:` date, tooltip priority, `Escape` `stopPropagation`; updated `payments.test.tsx`).
+  - **`#1185` (`4adc946b`)**: Added `src/shared/disconnectedDemoValidation.ts` and `src/shared/disconnectedDemoRepository.ts` with explicit `VITE_SUPABASE_DISABLED === 'true'` and `!PUBLIC_PREVIEW` gating via `openSessionDisconnectedDemoStore` in `src/shared/SessionContext.tsx` and 6 domain test scenarios in `src/features/account/account.test.tsx`.
+- **Priority 4 — Mandatory Production Dead-Code Audit (`GEMINI.md` Rule 5) & Test Harness**:
+  - Removed unused `canShowBalance` prop/parameter from `FinancialLedgerTable.tsx`, verified dormant `F-062` untouched and `0` test-only warnings in `arch:check`, updated `scripts/ci-interactive-browser.cjs` selectors/assertions, and removed all temporary `/tmp/` reference files.
+
+### RESUME FROM HERE
+- Sync verified sandbox repository state (including `bun.lock`) to an external git checkout of `shihab-tech04/Nbr-taxpay-v2`, run protected PR CI, complete external backup (`H2-D016`) and live GitHub Pages SHA verification (`H2-D019`), and submit for independent acceptance review (`independent_ui_acceptance: UNVERIFIED`).
+
+---
+
 ## Final Audit Remediation & Acceptance — Complete A01–A15 Source Remediation, Home2 Modal Backdrop, AppLedgerTableShell & CI `46698019230` Fix (2026-12-01, Sandbox Verified)
 
 **Reference Baselines**: V1 `shihab-tech04/nbr-taxpay` (Latest observed V1 Main `67315f418cf4b080897481d8861e58ad1fab6781`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Latest V2 Main `bca103835304b30d14ac65a1a4e7c5e44f0dbf32`; Original audited baseline `30e480f5b1554e4f819d94387aa83e9295f0317a`).  

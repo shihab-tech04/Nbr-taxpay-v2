@@ -95,10 +95,10 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         </div>
       )}
 
-      {/* Embedded Account & Registration Summary (5 fields including Taxes Zone per V1 #1142) */}
+      {/* Embedded Account & Registration Summary (6 fields including Tax Zone & Tax Range per V1 #1176) */}
       <div
         data-testid="profile-summary-bar"
-        className="grid grid-cols-2 md:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800"
+        className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800"
       >
         {summaryFields.map((field) => (
           <div key={field.key} data-testid={`profile-field-${field.key}`} data-source={field.source}>
