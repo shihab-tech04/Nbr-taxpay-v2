@@ -107,7 +107,7 @@ export function HelpChatDialog({
         <div className="public-help-topics">
           {guideEntries.length === 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <p role="status" className="text-[12px] text-[#5d697e]">
+              <p role="status" className="text-sm text-[#5d697e]">
                 {guideLoadError
                   ? bn ? 'বিষয়গুলো লোড করা যায়নি। ব্যবহার নির্দেশিকা খুলুন।' : 'Topics unavailable. Open the user guide.'
                   : bn ? 'সহায়তার বিষয় লোড হচ্ছে…' : 'Loading help topics…'}
@@ -121,7 +121,7 @@ export function HelpChatDialog({
                   size="small"
                   data-testid="public-help-retry"
                   onClick={retryGuides}
-                  sx={{ minHeight: 'auto', px: 1.25, py: 0.25, fontSize: '11.5px', fontWeight: 600 }}
+                  sx={{ minHeight: 'auto', px: 1.25, py: 0.5, fontSize: '0.875rem', fontWeight: 600 }}
                 >
                   {bn ? 'আবার চেষ্টা করুন' : 'Retry'}
                 </AppButton>
@@ -137,7 +137,7 @@ export function HelpChatDialog({
               geometry="pill"
               size="small"
               onClick={() => { setSelectedTopic(g.id); setInput(''); }}
-              sx={{ minHeight: 'auto', px: '9px', py: '6px', fontSize: mobile ? '14px' : '11.2px', fontWeight: 500, borderColor: '#dfe5ee', color: '#1c3d70', lineHeight: 1.35 }}
+              sx={{ minHeight: 'auto', px: '10px', py: '6px', fontSize: '0.875rem', fontWeight: 500, borderColor: '#dfe5ee', color: '#1c3d70', lineHeight: 1.35 }}
             >
               {bn ? g.bn : g.en}
             </AppButton>

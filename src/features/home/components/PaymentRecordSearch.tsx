@@ -147,7 +147,7 @@ export function PaymentRecordSearch({
           />
           <div aria-live="polite">
             {state.status === 'error' && (
-              <p id={`${id}-error`} className="mt-2 pl-1 text-[12px] font-medium text-[#d0353b]">
+              <p id={`${id}-error`} className="mt-2 pl-1 text-sm font-medium text-[#d0353b]">
                 {c.find.emptyError}
               </p>
             )}

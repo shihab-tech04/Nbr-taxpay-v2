@@ -996,5 +996,80 @@ test('A03: resolveOtherTaxDialogStep and OtherTaxAccessDialog render unified Log
   }
 });
 
+test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, inert modal backdrop, and unified brand/controls', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { CitizenShellLayout, resolveCitizenShellMode } = await import('../../components/shell/CitizenShellLayout');
+  const { Navbar } = await import('../../components/Navbar');
+  const { Footer } = await import('../../components/Footer');
+
+  assert.equal(resolveCitizenShellMode('/'), 'home');
+  assert.equal(resolveCitizenShellMode('/login'), 'home-modal');
+  assert.equal(resolveCitizenShellMode('/all-taxes'), 'home-modal');
+  assert.equal(resolveCitizenShellMode('/travel-tax'), 'home-modal');
+  assert.equal(resolveCitizenShellMode('/gift-tax'), 'home-modal');
+  assert.equal(resolveCitizenShellMode('/dashboard'), 'inner');
+  assert.equal(resolveCitizenShellMode('/profile'), 'inner');
+  assert.equal(resolveCitizenShellMode('/history'), 'inner');
+  assert.equal(resolveCitizenShellMode('/drafts'), 'inner');
+
+  const innerHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/guides'] },
+        React.createElement(CitizenShellLayout, {
+          mode: 'inner',
+          navbar: React.createElement(Navbar),
+          footer: React.createElement(Footer),
+          children: React.createElement('div', null, 'Inner content'),
+        })
+      )
+    )
+  );
+  assert.equal((innerHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.equal((innerHtml.match(/<header\b/g) ?? []).length, 1);
+  assert.equal((innerHtml.match(/<footer\b/g) ?? []).length, 1);
+  assert.match(innerHtml, /data-shell-mode="inner"/);
+  assert.match(innerHtml, /data-testid="navbar-brand-link"/);
+  assert.match(innerHtml, /data-testid="navbar-lang-switch"/);
+  assert.match(innerHtml, /data-testid="footer-brand-link"/);
+
+  const modalHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/all-taxes'] },
+        React.createElement(CitizenShellLayout, {
+          mode: 'home-modal',
+          navbar: React.createElement(Navbar),
+          footer: React.createElement(Footer),
+          modalBackdrop: React.createElement(HomeDesktopLayout, {
+            c: homeCopy.en,
+            language: 'en',
+            onToggleLang: () => {},
+            onAction: () => {},
+            onSearch: () => {},
+            signedIn: false,
+            sliderPaused: true,
+            isBackgroundBackdrop: true,
+          }),
+          children: React.createElement('div', null, 'Modal route'),
+        })
+      )
+    )
+  );
+  assert.equal((modalHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.match(modalHtml, /data-shell-mode="home-modal"/);
+  assert.match(modalHtml, /data-testid="home2-modal-backdrop"/);
+  assert.match(modalHtml, /aria-hidden="true"/);
+  assert.doesNotMatch(modalHtml, /data-testid="navbar-brand-link"/);
+  assert.doesNotMatch(modalHtml, /data-testid="footer-brand-link"/);
+});
+
+
 
 

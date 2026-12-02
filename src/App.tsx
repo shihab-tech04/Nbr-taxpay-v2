@@ -12,6 +12,7 @@ import { getTheme } from './design-system/theme';
 import { AppDateLocalizationProvider } from './design-system/dates';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { CitizenShellLayout, resolveCitizenShellMode } from './components/shell/CitizenShellLayout';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
 import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
@@ -44,8 +45,6 @@ const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
   <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">{view}</fieldset>
 ) : view;
 
-const HOME_MODAL_ROUTES = new Set(['/login', '/all-taxes', '/travel-tax', '/gift-tax']);
-
 const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,9 +52,7 @@ const AppRoutes: React.FC = () => {
     user, isAuthenticated, activeScope, unseenNotices, acknowledgedNoticeIds, notifications,
     acknowledgeNotices, markNotificationRead, toggleNotificationRead,
   } = useApp();
-  const isHomeRoute = location.pathname === '/';
-  const isHomeModalRoute = HOME_MODAL_ROUTES.has(location.pathname);
-  const isHome2Shell = isHomeRoute || isHomeModalRoute;
+  const shellMode = resolveCitizenShellMode(location.pathname);
 
   React.useEffect(() => {
     if (location.pathname !== '/gift-tax') {
@@ -140,27 +137,27 @@ const AppRoutes: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col min-h-screen">
-      {!isHome2Shell && <Navbar />}
-      {previewBanner}
-      {isHomeModalRoute && (
-        <div aria-hidden="true" inert data-testid="home2-modal-backdrop" className="pointer-events-none select-none">
-          <HomePage isBackgroundBackdrop />
-        </div>
-      )}
-      {isHomeRoute ? routesNode : <main className="flex-grow">{routesNode}</main>}
-      {!isHome2Shell && <Footer />}
-      {!isHome2Shell && isAuthenticated && !PUBLIC_PREVIEW && (
-        <FirstLoginNoticeDialog
-          notices={queuedNotices}
-          onAcknowledge={handleAcknowledgeQueuedNotice}
-          onAcknowledgeMany={handleAcknowledgeManyNotices}
-          onMarkNotificationRead={markNotificationRead}
-          onToggleNotificationRead={toggleNotificationRead}
-          onReportPayment={handleReportQueuedNotice}
-        />
-      )}
-    </div>
+    <CitizenShellLayout
+      mode={shellMode}
+      navbar={<Navbar />}
+      footer={<Footer />}
+      previewBanner={previewBanner}
+      modalBackdrop={<HomePage isBackgroundBackdrop />}
+      firstLoginNotice={
+        isAuthenticated && !PUBLIC_PREVIEW ? (
+          <FirstLoginNoticeDialog
+            notices={queuedNotices}
+            onAcknowledge={handleAcknowledgeQueuedNotice}
+            onAcknowledgeMany={handleAcknowledgeManyNotices}
+            onMarkNotificationRead={markNotificationRead}
+            onToggleNotificationRead={toggleNotificationRead}
+            onReportPayment={handleReportQueuedNotice}
+          />
+        ) : undefined
+      }
+    >
+      {routesNode}
+    </CitizenShellLayout>
   );
 };
 

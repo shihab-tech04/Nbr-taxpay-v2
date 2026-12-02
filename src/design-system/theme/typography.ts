@@ -1,19 +1,114 @@
 import type { ThemeOptions } from '@mui/material/styles';
 
-export const APP_TYPOGRAPHY: NonNullable<ThemeOptions['typography']> = {
+export const TYPOGRAPHY_TOKENS = {
   fontFamily: "'Poppins', 'Noto Sans Bengali', sans-serif",
+  baseRootPx: 16,
+  minReadablePx: 14,
+  scale: {
+    body: '1rem',
+    readableSm: '0.875rem',
+    h4: '1rem',
+    h3: '1.25rem',
+    h2: '1.5rem',
+    h1: '1.75rem',
+    display: '2rem',
+  },
+  lineHeight: {
+    heading: 1.3,
+    subsection: 1.4,
+    control: 1.35,
+    body: 1.5,
+  },
+} as const;
+
+export interface TypographyExceptionSpec {
+  id: string;
+  selector: string;
+  minPx: number;
+  maxPx: number;
+  v1Reference: string;
+  rationale: string;
+}
+
+/**
+ * Exact V1-approved compact typography exceptions (frozen V1 bb26faf2).
+ * Never expand this list to excuse general form labels, errors, inputs, or tables.
+ */
+export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[] = [
+  {
+    id: 'home2-desktop-header-controls',
+    selector: '[data-testid="home2-root"][data-viewport="desktop"] header[role="banner"] button',
+    minPx: 13.5,
+    maxPx: 14,
+    v1Reference: 'HomeHeader.tsx (bb26faf2)',
+    rationale: 'Frozen V1 desktop Home2 header language/Login buttons use 13.5px.',
+  },
+  {
+    id: 'home2-footer-compact',
+    selector: '[data-testid="home2-root"] footer[role="contentinfo"] :is(a, button, p, div)',
+    minPx: 11.5,
+    maxPx: 14,
+    v1Reference: 'HomeFooter.tsx & taxpay-responsive-typography.css (bb26faf2)',
+    rationale: 'Frozen V1 Home2 footer links (13px), tagline/copyright (12px desktop / 11.5px mobile).',
+  },
+  {
+    id: 'home2-bento-benefit-tiles',
+    selector: '[data-testid="home2-root"] [data-home2-view] :is(section, article, [data-testid="home2-service-grid"], [data-testid="home2-help-card"], [data-testid="home2-record-search"]) :is(p, span, div, a, button)',
+    minPx: 10,
+    maxPx: 14,
+    v1Reference: 'AllTaxPaymentsCard, PaymentHistoryCard, ServiceTile, HelpCard (bb26faf2)',
+    rationale: 'Frozen V1 Public Home Bento 03 compact art/benefit tiles and 960px HelpCard buttons.',
+  },
+  {
+    id: 'home2-mobile-bottom-nav',
+    selector: '[data-testid="home2-root"] nav[aria-label] button',
+    minPx: 10.5,
+    maxPx: 14,
+    v1Reference: 'HomeMobileNavigation.tsx & HomeHelpMenu.tsx (bb26faf2)',
+    rationale: 'Frozen V1 5-item fixed mobile bottom navigation bar fits 320px viewports at 10.5px.',
+  },
+  {
+    id: 'certificate-a4-print-document',
+    selector: '[data-certificate-a4-page="true"] *',
+    minPx: 12,
+    maxPx: 14,
+    v1Reference: 'certificateA4Pages.ts & taxpay-responsive-typography.css (bb26faf2)',
+    rationale: 'Official A4 print/PDF challan and certificate layout table density.',
+  },
+] as const;
+
+export const APP_TYPOGRAPHY: NonNullable<ThemeOptions['typography']> = {
+  fontFamily: TYPOGRAPHY_TOKENS.fontFamily,
+  fontSize: 14,
   h1: {
     fontWeight: 700,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.heading,
   },
   h2: {
     fontWeight: 600,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.heading,
   },
   h3: {
     fontWeight: 600,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.subsection,
+  },
+  body1: {
+    fontSize: TYPOGRAPHY_TOKENS.scale.body,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.body,
+  },
+  body2: {
+    fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.body,
+  },
+  caption: {
+    fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
+    lineHeight: 1.45,
   },
   button: {
     textTransform: 'none',
+    fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
     fontWeight: 600,
-    lineHeight: 1.35,
+    lineHeight: TYPOGRAPHY_TOKENS.lineHeight.control,
   },
 };
+

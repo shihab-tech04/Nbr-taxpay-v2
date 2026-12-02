@@ -92,7 +92,7 @@ export function VerifyRecordDialog({
       disablePortal={disablePortal}
       maxWidth="sm"
     >
-      <p className="text-[13.5px] leading-relaxed text-[#3e4b62]">
+      <p className="text-sm leading-relaxed text-[#3e4b62]">
         {bn ? 'চালান, টোকেন বা লেনদেন রেফারেন্স দিয়ে পেমেন্টের অবস্থা ও রসিদ খুঁজুন।' : 'Find a payment record by its challan, token or transaction reference.'}
       </p>
 
@@ -140,7 +140,7 @@ export function VerifyRecordDialog({
       </form>
 
       {needsMobile && (
-        <p role="status" data-testid="receipt-mobile-required" className="mt-3 text-[12.5px] font-medium text-[#b45309]">
+        <p role="status" data-testid="receipt-mobile-required" className="mt-3 text-sm font-medium text-[#b45309]">
           {bn ? 'অতিথি রসিদ যাচাই করতে ১১ সংখ্যার মোবাইল নম্বর দিন।' : 'Enter the 11-digit receipt mobile number to verify a guest record.'}
         </p>
       )}

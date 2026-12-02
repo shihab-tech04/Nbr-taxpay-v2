@@ -77,19 +77,11 @@ const HEAD_BY_ID = new Map<string, AllTaxCatalogueHead>(ALL_TAX_CATALOGUE.map((h
 
 export const ALL_TAX_ACTIVE_HEAD_COUNT = ALL_TAX_CATALOGUE.filter((h) => !h.blocked).length;
 
-export function getAllTaxCategorySpec(category: TaxHeadCategory): AllTaxCategorySpec {
-  return ALL_TAX_CATEGORIES.find((c) => c.id === category) ?? ALL_TAX_CATEGORIES[0];
-}
-
-export function getAllTaxCatalogueHeads(): readonly AllTaxCatalogueHead[] {
-  return ALL_TAX_CATALOGUE;
-}
-
 export function getAllEligibleTaxHeads(): AllTaxCatalogueHead[] {
   return ALL_TAX_CATALOGUE.filter((h) => !h.blocked);
 }
 
-export function getHeadsForCategory(category: TaxHeadCategory, includeBlocked = true): AllTaxCatalogueHead[] {
+function getHeadsForCategory(category: TaxHeadCategory, includeBlocked = true): AllTaxCatalogueHead[] {
   return ALL_TAX_CATALOGUE.filter((h) => h.category === category && (includeBlocked || !h.blocked));
 }
 

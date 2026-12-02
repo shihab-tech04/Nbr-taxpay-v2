@@ -10,7 +10,8 @@ import {
 import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { NBR_PUBLICATIONS_URL } from '../model/routeContract';
 import type { HomeAction, HomeCopy } from '../model/home.types';
-import { Home2BrandLink, HomeSohojkorLogo, HomeTile } from './HomeBrand';
+import { CitizenFooterBrand } from '../../../components/shell/CitizenFooterPrimitives';
+import { HomeTile } from './HomeBrand';
 
 interface FooterLinkItem {
   action: HomeAction;
@@ -88,9 +89,11 @@ export function HomeFooter({
         role="contentinfo"
         className="home2-v2-type flex flex-col items-center gap-2 pt-4 pb-1 text-center"
       >
-        <Home2BrandLink isBn={isBn} className="block shrink-0" onNavigateHome={() => onAction('home')}>
-          <HomeSohojkorLogo testId="home2-footer-logo" className="block h-10 w-auto object-contain" />
-        </Home2BrandLink>
+        <CitizenFooterBrand
+          isBn={isBn}
+          logoTestId="home2-footer-logo"
+          onNavigateHome={() => onAction('home')}
+        />
         <p className="text-[11.5px] text-[#5d697e]">
           {c.footer.tagline} · {c.footer.copyright}
         </p>
@@ -104,9 +107,11 @@ export function HomeFooter({
     <footer role="contentinfo" className="home2-v2-type border-t border-[#dfe5ee] bg-white">
       <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-8 py-5">
         <div className="flex items-center gap-4">
-          <Home2BrandLink isBn={isBn} className="block shrink-0" onNavigateHome={() => onAction('home')}>
-            <HomeSohojkorLogo testId="home2-footer-logo" className="block h-10 w-auto object-contain" />
-          </Home2BrandLink>
+          <CitizenFooterBrand
+            isBn={isBn}
+            logoTestId="home2-footer-logo"
+            onNavigateHome={() => onAction('home')}
+          />
           <span className="h-8 w-px bg-[#dfe5ee]" aria-hidden="true" />
           <p className="max-w-[130px] text-[12px] leading-snug text-[#5d697e]">
             {c.footer.tagline}

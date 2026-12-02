@@ -1,23 +1,25 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AppBar, Badge, Toolbar } from '@mui/material';
-import { Bell, Moon, Sun } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AppBar, Toolbar } from '@mui/material';
 import { usePreferences } from '../shared/PreferencesContext';
 import { useSession } from '../shared/SessionContext';
 import { useDomainState } from '../shared/DomainStateContext';
-import { AppButton, AppIconButton } from '../design-system/buttons';
 import { NavbarDesktopLinks } from './NavbarDesktopLinks';
 import { NavbarAccountMenu } from './NavbarAccountMenu';
-import { HomeSohojkorLogo } from '../features/home/components/HomeBrand';
-import { useBrandLogos } from '../features/home/hooks/useBrandLogos';
+import { CitizenDualBrandLockup } from './shell/CitizenBrandPrimitives';
+import {
+  CitizenLanguageToggle,
+  CitizenNotificationsButton,
+  CitizenThemeToggle,
+} from './shell/CitizenHeaderControls';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, signOutClean } = useSession();
   const { unreadNotificationCount } = useDomainState();
   const { language, setLanguage, themeMode, toggleTheme } = usePreferences();
-  const brand = useBrandLogos();
   const navigate = useNavigate();
   const location = useLocation();
+  const isBn = language === 'bn';
 
   const handleSignOut = () => {
     signOutClean();
@@ -37,61 +39,28 @@ export const Navbar: React.FC = () => {
       }}
     >
       <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 2, md: 4 }, px: { xs: 1.5, sm: 2, md: 6 }, py: 1.5, minWidth: 0 }}>
-        <Link
-          to="/"
-          data-testid="navbar-brand-link"
-          aria-label={language === 'bn' ? 'সহজকর হোম পেজ' : 'Sohojkor Home'}
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          style={{ textDecoration: 'none', color: 'inherit' }}
-          className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[#2c5ead] focus-visible:outline-offset-2"
-        >
-          <img
-            src={brand.nbrLogoUrl}
-            alt={language === 'bn' ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'}
-            width={793}
-            height={157}
-            className="hidden min-[380px]:block size-[28px] sm:h-auto sm:w-[148px] shrink-0 object-cover sm:object-contain object-left"
-          />
-          <span aria-hidden="true" className="hidden min-[380px]:block h-7 sm:h-8 w-px shrink-0 bg-[#dfe5ee] dark:bg-slate-700" />
-          <HomeSohojkorLogo
-            testId="navbar-sohojkor-logo"
-            className="block h-7 w-[72px] sm:h-10 sm:w-[104px] shrink-0 object-contain object-left rounded"
-          />
-        </Link>
+        <CitizenDualBrandLockup variant="inner-navbar" isBn={isBn} />
 
         <NavbarDesktopLinks currentPath={location.pathname} isAuthenticated={isAuthenticated} />
 
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <AppButton
-            actionType="secondary"
-            geometry="compact"
-            size="small"
-            onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-            title="Switch Language (EN/BN)"
-            aria-label={language === 'en' ? 'Switch Language (EN/BN) — Bangla' : 'Switch Language (EN/BN) — English'}
-            data-testid="navbar-lang-switch"
-            sx={{ minHeight: 36, minWidth: 0, px: { xs: 1.25, sm: 1.5 }, py: 0.5, borderRadius: '8px', fontSize: '0.875rem' }}
-          >
-            {language === 'en' ? 'বাংলা' : 'EN'}
-          </AppButton>
+          <CitizenLanguageToggle
+            variant="inner-navbar"
+            label={language === 'en' ? 'বাংলা' : 'EN'}
+            ariaLabel={language === 'en' ? 'Switch Language (EN/BN) — Bangla' : 'Switch Language (EN/BN) — English'}
+            testId="navbar-lang-switch"
+            onToggle={() => setLanguage(language === 'en' ? 'bn' : 'en')}
+          />
 
           {isAuthenticated && (
-            <AppIconButton
-              aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'View Notifications'}
+            <CitizenNotificationsButton
+              unreadCount={unreadNotificationCount}
+              isBn={isBn}
               onClick={() => navigate('/notifications')}
-              size="small"
-              data-testid="navbar-notifications-btn"
-              title={language === 'bn' ? 'বিজ্ঞপ্তি' : 'Notifications'}
-            >
-              <Badge badgeContent={unreadNotificationCount} color="error" max={9}>
-                <Bell size={18} />
-              </Badge>
-            </AppIconButton>
+            />
           )}
 
-          <AppIconButton aria-label="Toggle Theme" onClick={toggleTheme} size="small" title="Toggle Theme">
-            {themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-          </AppIconButton>
+          <CitizenThemeToggle themeMode={themeMode} onToggle={toggleTheme} />
 
           <NavbarAccountMenu
             userName={user.name}
@@ -104,3 +73,4 @@ export const Navbar: React.FC = () => {
     </AppBar>
   );
 };
+

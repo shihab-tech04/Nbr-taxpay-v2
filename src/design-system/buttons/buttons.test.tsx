@@ -7,7 +7,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { isActionBlockedByPreviewPolicy } from '../../shared/previewPolicy';
-import { getTheme } from '../theme';
+import {
+  DOCUMENTED_TYPOGRAPHY_EXCEPTIONS,
+  getTheme,
+  TYPOGRAPHY_TOKENS,
+} from '../theme';
 import { getThemeColors } from '../theme/palette';
 import { buildDisabledLinkHandlers } from './buttonConfig';
 import {
@@ -322,4 +326,60 @@ test('A01: Authoritative design tokens, CSS variables, WCAG contrast, and zero c
   }
   assert.deepEqual(violations, []);
 });
+
+test('A06: Typography tokens enforce readable >=14px scale, Poppins/Noto Sans Bengali font stack, and documented compact exceptions', () => {
+  assert.equal(TYPOGRAPHY_TOKENS.baseRootPx, 16);
+  assert.equal(TYPOGRAPHY_TOKENS.minReadablePx, 14);
+  assert.equal(TYPOGRAPHY_TOKENS.scale.body, '1rem');
+  assert.equal(TYPOGRAPHY_TOKENS.scale.readableSm, '0.875rem');
+  assert.match(TYPOGRAPHY_TOKENS.fontFamily, /Poppins/);
+  assert.match(TYPOGRAPHY_TOKENS.fontFamily, /Noto Sans Bengali/);
+  assert.doesNotMatch(TYPOGRAPHY_TOKENS.fontFamily, /\bInter\b|Plus Jakarta|Hind Siliguri/i);
+
+  for (const mode of ['light', 'dark'] as const) {
+    const theme = getTheme(mode);
+    assert.equal(theme.typography.body1.fontSize, '1rem');
+    assert.equal(theme.typography.body2.fontSize, '0.875rem');
+    assert.equal(theme.typography.caption.fontSize, '0.875rem');
+    assert.equal(theme.typography.button.fontSize, '0.875rem');
+  }
+
+  assert.equal(DOCUMENTED_TYPOGRAPHY_EXCEPTIONS.length, 5);
+  for (const ex of DOCUMENTED_TYPOGRAPHY_EXCEPTIONS) {
+    assert.ok(ex.id.length > 0 && ex.selector.length > 0, `Exception ${ex.id} must have id & selector`);
+    assert.ok(ex.v1Reference.length > 0 && ex.rationale.length > 0);
+    assert.ok(ex.minPx >= 10 && ex.maxPx <= 14);
+  }
+});
+
+test('A11: Proven legacy cleanup removes public/assets/aistudio, dead modal branches, and unreferenced public files while preserving active assets', () => {
+  const root = process.cwd();
+  assert.equal(
+    fs.existsSync(path.resolve(root, 'public/assets/aistudio')),
+    false,
+    'Historical AI Studio guidance files must not live under public/assets/aistudio'
+  );
+  assert.equal(
+    fs.existsSync(path.resolve(root, 'docs/specs/historical/Sohojkor_Citizen_Cleanroom_Gemini_Master_v1.2_18e1a36a.txt')),
+    true,
+    'Historical guidance provenance must be preserved under docs/specs/historical/'
+  );
+  assert.equal(
+    fs.existsSync(path.resolve(root, 'src/components/payments/PaymentChoiceCard.tsx')),
+    true,
+    'Active PaymentChoiceCard component (used by AllTaxEntryStep) must be preserved'
+  );
+
+  const files = walkNonTestSourceFiles(path.resolve(root, 'src'));
+  const legacyViolations: string[] = [];
+  for (const file of files) {
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const content = fs.readFileSync(file, 'utf8');
+    if (/\b(CitizenModalBackdrop|PaymentSuccessCard|uiVariant|v1Layout)\b/.test(content)) {
+      legacyViolations.push(`${rel}: forbidden legacy modal/layout branch found`);
+    }
+  }
+  assert.deepEqual(legacyViolations, []);
+});
+
 
