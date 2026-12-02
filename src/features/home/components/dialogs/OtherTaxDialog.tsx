@@ -58,10 +58,7 @@ export function OtherTaxDialog({
           <AppCardButton
             key={key}
             data-service-choice={key}
-            onClick={() => {
-              onClose();
-              onNavigate(path);
-            }}
+            onClick={() => onNavigate(path)}
             sx={{
               width: '100%',
               minHeight: 88,

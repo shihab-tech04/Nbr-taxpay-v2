@@ -2237,6 +2237,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await verifyDialog.getByRole('button', { name: /Go to Login/i }).click();
     await page.waitForURL('**/login?returnTo=/certificates');
 
+    // Signed-out Home2 access must precede the existing service forms.
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-pay').click();
+    await page.waitForURL('**/login?returnTo=/all-taxes');
+    await page.getByRole('button', { name: /Continue as Walk-In Taxpayer/i }).click();
+    await page.waitForURL('**/all-taxes');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    for (const service of ['travel', 'gift']) {
+      await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+      await page.getByTestId('home2-other').click();
+      await page.waitForURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === '/?contract=other_tax');
+      await page.getByRole('button', { name: /Continue as Walk-In Taxpayer/i }).click();
+      await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+      await page.getByRole('button', { name: /Back to payment access/i }).click();
+      await page.waitForURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === '/?contract=other_tax');
+      await page.getByRole('button', { name: /Continue as Walk-In Taxpayer/i }).click();
+      await page.locator(`[data-service-choice="${service}"]`).click();
+      await page.waitForURL(`**/${service}-tax`);
+      await page.getByTestId('home2-modal-backdrop').waitFor({ state: 'visible' });
+    }
+
     await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });
     await page.getByTestId('invalid-guide-notice').waitFor({ state: 'visible' });
     await page.getByTestId('user-guide-detail-all-tax-payments').waitFor({ state: 'visible' });

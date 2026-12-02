@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { isOtherTaxEntry, OTHER_TAX_ENTRY, paymentLoginPath } from '../../../shared/paymentEntryRoutes';
 import { useApp } from '../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
 import type { PaymentTransaction } from '../../../types/tax';
@@ -61,9 +62,25 @@ export function evaluateRecordLookup(
 
 export function useHomeNavigation() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const routedOtherTax = isOtherTaxEntry(location.pathname, location.search);
   const { isAuthenticated, language, setLanguage, transactions } = useApp();
 
-  const [otherTaxOpen, setOtherTaxOpen] = useState(false);
+  const [localOtherTaxOpen, setOtherTaxOpen] = useState(false);
+  const otherTaxOpen = localOtherTaxOpen || routedOtherTax;
+  const closeOtherTax = () => {
+    setOtherTaxOpen(false);
+    if (routedOtherTax) navigate('/', { replace: true });
+  };
+  const backOtherTax = () => {
+    if (routedOtherTax && !isAuthenticated && !PUBLIC_PREVIEW) {
+      navigate(paymentLoginPath(OTHER_TAX_ENTRY), { replace: true });
+    } else closeOtherTax();
+  };
+  const chooseOtherTax = (path: string) => {
+    setOtherTaxOpen(false);
+    navigate(path, { replace: routedOtherTax });
+  };
   const [helpOpen, setHelpOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifyIntent, setVerifyIntent] = useState<'certificates' | 'status'>('status');
@@ -76,7 +93,7 @@ export function useHomeNavigation() {
 
   const handleAction = useCallback(
     (action: HomeAction) => {
-      const target = resolveHomeActionTarget(action, isAuthenticated);
+      const target = resolveHomeActionTarget(action, isAuthenticated, PUBLIC_PREVIEW);
       switch (target.kind) {
         case 'navigate':
           navigate(target.path);
@@ -132,7 +149,9 @@ export function useHomeNavigation() {
     navigate,
     sliderPaused,
     otherTaxOpen,
-    setOtherTaxOpen,
+    closeOtherTax,
+    backOtherTax,
+    chooseOtherTax,
     helpOpen,
     setHelpOpen,
     helpTriggerRef,

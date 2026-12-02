@@ -79,6 +79,8 @@ test('walk-in continuation preserves the requested service without opening accou
     assert.equal(resolveWalkInPaymentTarget(path), path);
     assert.equal(resolveWalkInPaymentTarget(`${path}?ref=sample`), path);
   }
+  assert.equal(resolveWalkInPaymentTarget('/?contract=other_tax'), '/?contract=other_tax');
+  assert.equal(resolveWalkInPaymentTarget('/?contract=unrecognized'), '/all-taxes');
   for (const path of [null, '/profile', '/certificates', '/history', '/travel-tax/invalid', '/login', '//example.com/gift-tax']) {
     assert.equal(resolveWalkInPaymentTarget(path), '/all-taxes');
   }

@@ -402,6 +402,21 @@ test('record lookup distinguishes invalid input, service unavailability, unautho
   assert.equal(devMiss?.kind, 'not_found');
 });
 
+test('Home2 payment access preserves signed-in and read-only direct entry', () => {
+  assert.deepEqual(resolveHomeActionTarget('pay', false), {
+    kind: 'navigate', path: '/login?returnTo=/all-taxes', contract: 'taxpayer_login',
+  });
+  assert.deepEqual(resolveHomeActionTarget('other', false), {
+    kind: 'navigate', path: '/login?returnTo=%2F%3Fcontract%3Dother_tax', contract: 'taxpayer_login',
+  });
+  for (const [signedIn, readOnly] of [[true, false], [false, true]]) {
+    assert.deepEqual(resolveHomeActionTarget('pay', signedIn, readOnly), {
+      kind: 'navigate', path: '/all-taxes', contract: 'guest',
+    });
+    assert.deepEqual(resolveHomeActionTarget('other', signedIn, readOnly), { kind: 'dialog', dialog: 'other' });
+  }
+});
+
 test('route contracts and guide matching map accurately to original Home 2 destinations', () => {
   assert.deepEqual(resolveHomeActionTarget('certificates', false), {
     kind: 'dialog',

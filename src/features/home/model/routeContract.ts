@@ -1,3 +1,4 @@
+import { OTHER_TAX_ENTRY, paymentLoginPath } from '../../../shared/paymentEntryRoutes';
 import type { HomeAction } from './home.types';
 
 export type OriginalContractKey =
@@ -21,15 +22,20 @@ export const NBR_PUBLICATIONS_URL = 'https://nbr.gov.bd/';
 
 export function resolveHomeActionTarget(
   action: HomeAction,
-  signedIn: boolean
+  signedIn: boolean,
+  readOnlyPreview = false
 ): HomeRouteTarget {
   switch (action) {
     case 'home':
       return { kind: 'navigate', path: '/', contract: 'home-2', scrollTop: true };
     case 'pay':
-      return { kind: 'navigate', path: '/all-taxes', contract: 'guest' };
+      return signedIn || readOnlyPreview
+        ? { kind: 'navigate', path: '/all-taxes', contract: 'guest' }
+        : { kind: 'navigate', path: paymentLoginPath('/all-taxes'), contract: 'taxpayer_login' };
     case 'other':
-      return { kind: 'dialog', dialog: 'other' };
+      return signedIn || readOnlyPreview
+        ? { kind: 'dialog', dialog: 'other' }
+        : { kind: 'navigate', path: paymentLoginPath(OTHER_TAX_ENTRY), contract: 'taxpayer_login' };
     case 'login':
       return signedIn
         ? { kind: 'navigate', path: '/dashboard', contract: 'taxpayer_home' }

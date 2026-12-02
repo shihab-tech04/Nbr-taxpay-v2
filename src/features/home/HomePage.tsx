@@ -42,7 +42,9 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
     navigate,
     sliderPaused,
     otherTaxOpen,
-    setOtherTaxOpen,
+    closeOtherTax,
+    backOtherTax,
+    chooseOtherTax,
     helpOpen,
     setHelpOpen,
     helpTriggerRef,
@@ -90,7 +92,9 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
           c={c}
           language={language}
           otherTaxOpen={otherTaxOpen}
-          onCloseOtherTax={() => setOtherTaxOpen(false)}
+          onCloseOtherTax={closeOtherTax}
+          onBackOtherTax={backOtherTax}
+          onChooseOtherTax={chooseOtherTax}
           helpOpen={helpOpen}
           onCloseHelp={() => setHelpOpen(false)}
           helpTriggerRef={helpTriggerRef}
