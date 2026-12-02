@@ -38,12 +38,12 @@ export const Navbar: React.FC = () => {
         color: 'text.primary',
       }}
     >
-      <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 2, md: 4 }, px: { xs: 1.5, sm: 2, md: 6 }, py: 1.5, minWidth: 0 }}>
+      <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 1.5, lg: 2 }, px: { xs: 1.5, sm: 2, lg: 3, xl: 4 }, py: 1.5, minWidth: 0, maxWidth: '100%' }}>
         <CitizenDualBrandLockup variant="inner-navbar" isBn={isBn} />
 
         <NavbarDesktopLinks currentPath={location.pathname} isAuthenticated={isAuthenticated} />
 
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <CitizenLanguageToggle
             variant="inner-navbar"
             label={language === 'en' ? 'বাংলা' : 'EN'}

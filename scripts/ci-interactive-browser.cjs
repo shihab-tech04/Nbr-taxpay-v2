@@ -2491,29 +2491,105 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(u2ModalText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
     assert.doesNotMatch(u2ModalText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
 
-    // A01 & A10 runtime computed-style and Home2 copy verification
-    const a01Tokens = await page.evaluate(() => {
+    // A01, A02, A06 & A10 runtime computed-style, shell, typography, and Home2 copy verification
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    for (let i = 0; i < 5; i += 1) {
+      const dlg = page.locator('#first-login-notice-dialog');
+      if (!(await dlg.isVisible().catch(() => false))) break;
+      await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+    }
+    const primaryBtnLoc = page.getByRole('button', { name: /New Tax Payment/i });
+    await primaryBtnLoc.waitFor({ state: 'visible' });
+    const a01Normal = await primaryBtnLoc.evaluate((btn) => {
       const rootStyle = getComputedStyle(document.documentElement);
-      const primaryBtn = document.querySelector('#shared-pay-tax-modal button.MuiButton-containedPrimary');
-      const btnStyle = primaryBtn ? getComputedStyle(primaryBtn) : null;
+      const btnStyle = getComputedStyle(btn);
       return {
         primaryVar: rootStyle.getPropertyValue('--color-taxpay-primary').trim().toUpperCase(),
         hoverVar: rootStyle.getPropertyValue('--color-taxpay-primary-hover').trim().toUpperCase(),
         activeVar: rootStyle.getPropertyValue('--color-taxpay-primary-active').trim().toUpperCase(),
-        btnBg: btnStyle ? btnStyle.backgroundColor : null,
-        btnColor: btnStyle ? btnStyle.color : null,
+        btnBg: btnStyle.backgroundColor,
+        btnColor: btnStyle.color,
+        mains: document.querySelectorAll('main').length,
+        headers: document.querySelectorAll('header').length,
+        footers: document.querySelectorAll('footer').length,
+        rootFontPx: parseFloat(rootStyle.fontSize),
+        bodyFont: getComputedStyle(document.body).fontFamily,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
       };
     });
-    assert.equal(a01Tokens.primaryVar, '#2C5EAD');
-    assert.equal(a01Tokens.hoverVar, '#1E4484');
-    assert.equal(a01Tokens.activeVar, '#1B427D');
-    assert.equal(a01Tokens.btnBg, 'rgb(44, 94, 173)');
-    assert.equal(a01Tokens.btnColor, 'rgb(255, 255, 255)');
+    assert.equal(a01Normal.primaryVar, '#2C5EAD');
+    assert.equal(a01Normal.hoverVar, '#1E4484');
+    assert.equal(a01Normal.activeVar, '#1B427D');
+    assert.equal(a01Normal.btnBg, 'rgb(44, 94, 173)');
+    assert.equal(a01Normal.btnColor, 'rgb(255, 255, 255)');
+    assert.equal(a01Normal.mains, 1, 'A02 inner shell must render exactly 1 <main>');
+    assert.equal(a01Normal.headers, 1, 'A02 inner shell must render exactly 1 <header>');
+    assert.equal(a01Normal.footers, 1, 'A02 inner shell must render exactly 1 <footer>');
+    assert.equal(a01Normal.overflow, false, 'A02 inner shell must not overflow horizontally at 1280px');
+    assert.equal(a01Normal.rootFontPx, 16, 'A06 root base font size must be 16px');
+    assert.match(a01Normal.bodyFont, /Poppins/);
+    assert.match(a01Normal.bodyFont, /Noto Sans Bengali/);
 
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await primaryBtnLoc.hover();
+    await page.waitForFunction(
+      () => {
+        const el = [...document.querySelectorAll('main button')].find((b) => /New Tax Payment/i.test(b.textContent || ''));
+        return Boolean(el && getComputedStyle(el).backgroundColor === 'rgb(30, 68, 132)');
+      },
+      { timeout: 3000 }
+    );
+
+    // A06 computed typography: zero unauthorized sub-14px text on /dashboard (excluding numeric MuiBadge-badge)
+    const dashboardSub14 = await page.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest('[inert]') || el.classList.contains('MuiBadge-badge')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+        if (!ownText) continue;
+        const fs = parseFloat(st.fontSize);
+        if (fs < 13.99) bad.push(`${el.tagName}:${fs}px:${ownText.slice(0, 24)}`);
+      }
+      return bad;
+    });
+    assert.deepEqual(dashboardSub14, [], 'A06 dashboard must have zero unauthorized sub-14px visible text');
+
+    // A02 inner navbar brand returns to Home2, and A06 HelpChatDialog readable controls >= 14px
+    await page.getByTestId('navbar-brand-link').click();
+    await page.getByTestId('home2-root').waitFor({ state: 'visible' });
+    const home2Shell = await page.evaluate(() => ({
+      mains: document.querySelectorAll('main').length,
+      headers: document.querySelectorAll('header[role="banner"]').length,
+      footers: document.querySelectorAll('footer[role="contentinfo"]').length,
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+    }));
+    assert.equal(home2Shell.mains, 1);
+    assert.equal(home2Shell.headers, 1);
+    assert.equal(home2Shell.footers, 1);
+    assert.equal(home2Shell.overflow, false);
+
     const home2Copy = await page.getByTestId('home2-root').innerText();
     assert.match(home2Copy, /All tax payments/);
     assert.match(home2Copy, /Payment history/);
+    assert.match(home2Copy, /Tax certificates/);
+    assert.match(home2Copy, /Corrections & requests/);
+    assert.match(home2Copy, /Pay again/);
+    assert.match(home2Copy, /Saved drafts/);
+
+    await page.getByTestId('home2-card-chat-action').click();
+    await page.locator('#taxpay-help-message').waitFor({ state: 'visible' });
+    const helpChatPx = await page.evaluate(() => ({
+      inputPx: parseFloat(getComputedStyle(document.querySelector('#taxpay-help-message')).fontSize),
+      morePx: parseFloat(getComputedStyle(document.querySelector('.public-help-more')).fontSize),
+      limitPx: parseFloat(getComputedStyle(document.querySelector('.public-help-limit')).fontSize),
+    }));
+    assert.ok(helpChatPx.inputPx >= 14, `HelpChatDialog input fontSize ${helpChatPx.inputPx}px must be >= 14px`);
+    assert.ok(helpChatPx.morePx >= 14, `HelpChatDialog guide button fontSize ${helpChatPx.morePx}px must be >= 14px`);
+    assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
+    await page.keyboard.press('Escape');
 
     assert.deepEqual(errors, []);
     return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';

@@ -344,10 +344,10 @@ test('A06: Typography tokens enforce readable >=14px scale, Poppins/Noto Sans Be
     assert.equal(theme.typography.button.fontSize, '0.875rem');
   }
 
-  assert.equal(DOCUMENTED_TYPOGRAPHY_EXCEPTIONS.length, 6);
+  assert.equal(DOCUMENTED_TYPOGRAPHY_EXCEPTIONS.length, 7);
   for (const ex of DOCUMENTED_TYPOGRAPHY_EXCEPTIONS) {
-    assert.ok(ex.id.length > 0 && ex.selector.length > 0, `Exception ${ex.id} must have id & selector`);
-    assert.doesNotMatch(ex.selector, /\b(section|article)\b/, `Exception ${ex.id} must not exempt entire regions`);
+    assert.ok(ex.id.length > 0 && ex.selector.length > 0 && ex.viewport.length > 0, `Exception ${ex.id} must have id, viewport & selector`);
+    assert.doesNotMatch(ex.selector, /\b(section|article)\b|\*/, `Exception ${ex.id} must not exempt entire regions or wildcards`);
     assert.ok(ex.v1Reference.length > 0 && ex.rationale.length > 0);
     assert.ok(ex.minPx >= 10 && ex.maxPx <= 14);
   }

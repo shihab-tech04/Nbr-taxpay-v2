@@ -23,6 +23,7 @@ export const TYPOGRAPHY_TOKENS = {
 
 export interface TypographyExceptionSpec {
   id: string;
+  viewport: 'all' | '>=960px' | '<960px' | '<=760px' | 'print/A4';
   selector: string;
   minPx: number;
   maxPx: number;
@@ -37,6 +38,7 @@ export interface TypographyExceptionSpec {
 export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[] = [
   {
     id: 'home2-desktop-header-controls',
+    viewport: '>=960px',
     selector: '[data-testid="home2-root"][data-viewport="desktop"] header[role="banner"] :is(button, a[role="button"])',
     minPx: 13.5,
     maxPx: 14,
@@ -45,6 +47,7 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
   },
   {
     id: 'home2-hero-mobile-lead',
+    viewport: '<=760px',
     selector: '[data-testid="home2-root"] .h2-slide-lead',
     minPx: 13.5,
     maxPx: 14,
@@ -53,7 +56,8 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
   },
   {
     id: 'home2-bento-card-microcopy',
-    selector: '[data-testid="home2-root"] :is([data-testid="home2-all-payments-copy"] p, [data-testid="home2-all-tax"] :is(span, li), [data-testid="home2-payment-history-card"] :is(p, div), [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] p)',
+    viewport: 'all',
+    selector: '[data-testid="home2-root"] :is([data-testid="home2-all-payments-copy"] > p, [data-testid="home2-all-tax"] ul li span, [data-testid="home2-payment-history-card"] > p, [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] > p)',
     minPx: 10,
     maxPx: 13.5,
     v1Reference: 'AllTaxPaymentsCard, PaymentHistoryCard, ServiceTile, HelpCard, PaymentRecordSearch (bb26faf2)',
@@ -61,7 +65,8 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
   },
   {
     id: 'home2-footer-compact',
-    selector: '[data-testid="home2-root"] footer[role="contentinfo"] :is(a, button, p, div, span)',
+    viewport: 'all',
+    selector: '[data-testid="home2-root"] footer[role="contentinfo"] :is(nav a, nav button, p)',
     minPx: 11.5,
     maxPx: 13.5,
     v1Reference: 'HomeFooter.tsx & taxpay-responsive-typography.css (bb26faf2)',
@@ -69,6 +74,7 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
   },
   {
     id: 'home2-mobile-bottom-nav',
+    viewport: '<960px',
     selector: '[data-testid="home2-root"] :is(nav[aria-label] button, [data-testid="home2-help-trigger"], [data-testid="home2-guide-action"], [data-testid="home2-chat-action"])',
     minPx: 10.5,
     maxPx: 13,
@@ -76,8 +82,18 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
     rationale: 'Frozen V1 5-item fixed mobile bottom navigation bar (10.5px) and compact floating help menu buttons (13px).',
   },
   {
+    id: 'navbar-unread-count-badge',
+    viewport: 'all',
+    selector: 'header .MuiBadge-badge',
+    minPx: 12,
+    maxPx: 12,
+    v1Reference: 'Navbar.tsx MUI Badge unread counter (bb26faf2)',
+    rationale: 'Circular numeric unread count indicator badge overlaid on the notification bell icon.',
+  },
+  {
     id: 'certificate-a4-print-document',
-    selector: '[data-certificate-a4-page="true"] *',
+    viewport: 'print/A4',
+    selector: '[data-certificate-a4-page="true"] :is(p, td, th, span)',
     minPx: 12,
     maxPx: 14,
     v1Reference: 'certificateA4Pages.ts & taxpay-responsive-typography.css (bb26faf2)',

@@ -998,7 +998,8 @@ test('A03: resolveOtherTaxDialogStep and OtherTaxAccessDialog render unified Log
 
 test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, inert modal backdrop, and unified brand/controls', async () => {
   const { MemoryRouter } = await import('react-router-dom');
-  const { CitizenShellLayout, resolveCitizenShellMode } = await import('../../components/shell/CitizenShellLayout');
+  const { CitizenShellLayout } = await import('../../components/shell/CitizenShellLayout');
+  const { resolveCitizenShellMode } = await import('../../components/shell/citizenShellMode');
   const { Navbar } = await import('../../components/Navbar');
   const { Footer } = await import('../../components/Footer');
 
