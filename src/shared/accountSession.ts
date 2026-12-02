@@ -1,3 +1,4 @@
+import { isPaymentReturnSeed } from './paymentReturnSeed';
 import type { UserProfile } from '../types/tax';
 import { isValidSimulationTin } from '../design-system/forms/tinInputUtils';
 import {
@@ -160,9 +161,6 @@ const ALLOWED_RETURN_QUERY_KEYS = new Set([
   'categoryFilter',
   'monthFilter',
   'reviewStatuses',
-  'draftId',
-  'reuseRef',
-  'beneficiaryId',
   'ticketId',
 ]);
 
@@ -187,7 +185,7 @@ export function sanitizeReturnPath(rawReturnTo: string | null | undefined): stri
   const incoming = new URLSearchParams(rawQuery);
   const filtered = new URLSearchParams();
   for (const [key, value] of incoming.entries()) {
-    if (ALLOWED_RETURN_QUERY_KEYS.has(key) && value.trim() && !/[:<>\\]/.test(value)) {
+    if (isPaymentReturnSeed(normalizedPath, key, value) || (ALLOWED_RETURN_QUERY_KEYS.has(key) && value.trim() && !/[:<>\\]/.test(value))) {
       filtered.set(key, value.trim());
     }
   }
