@@ -72,6 +72,14 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
   assert.equal(sanitizeReturnPath('//evil.example.com'), '/dashboard');
   assert.equal(sanitizeReturnPath('/login'), '/dashboard');
   assert.equal(sanitizeReturnPath(null), '/dashboard');
+  assert.equal(sanitizeReturnPath('/all-taxes?draftId=d1&beneficiaryId=b-1'), '/all-taxes?draftId=d1&beneficiaryId=b-1');
+  assert.equal(sanitizeReturnPath('/travel-tax?draftId=d1&reuseRef=SOHO-2026-001'), '/travel-tax?draftId=d1&reuseRef=SOHO-2026-001');
+  assert.equal(sanitizeReturnPath('/gift-tax?draftId=d1&reuseRef=ref_1'), '/gift-tax?reuseRef=ref_1');
+  assert.equal(sanitizeReturnPath('/profile?draftId=d1&reuseRef=r1&beneficiaryId=b1'), '/profile');
+  assert.equal(sanitizeReturnPath('/travel-tax?beneficiaryId=b1'), '/travel-tax');
+  for (const value of ['%2F%2Fevil.example.com', '%3Cscript%3E', '%2E%2E%2Fd1', 'x'.repeat(129)]) {
+    assert.equal(sanitizeReturnPath('/all-taxes?draftId=' + value), '/all-taxes');
+  }
 });
 
 test('walk-in continuation preserves the requested service without opening account-only routes', () => {
