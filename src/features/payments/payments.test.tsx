@@ -97,6 +97,12 @@ import { AllTaxResultStep } from './components/AllTaxResultStep';
 import { AllTaxSummaryRail } from './components/AllTaxSummaryRail';
 import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
 import { getMethodsForChannelMode } from '../../components/payments/paymentChannels';
+import { rankDisconnectedFrequentTaxHeads, resolveDisconnectedFrequentTaxHeadsForUser, type DisconnectedHeadHistoryRecord } from '../../shared/disconnectedFrequentTaxHeads';
+import { mapPaymentTransactionToDemoIntent, syncTransactionToDisconnectedDemoRepo } from '../../shared/disconnectedDemoSync';
+import { openDisconnectedDemoRepository } from '../../shared/disconnectedDemoRepository';
+import { DEMO_REPOSITORY_KEY } from '../../shared/disconnectedDemoValidation';
+import { persistIdempotentTransaction } from '../../shared/domainIdempotency';
+import { EMPTY_WALKIN_DATA } from '../../shared/scopedDomainSeeds';
 
 function renderPaymentsWithProviders(node: React.ReactElement, lang: 'en' | 'bn' = 'en'): string {
   void i18n.changeLanguage(lang);
@@ -1662,5 +1668,212 @@ test('V1 #1177 & #1183: Frequent tax head shortcuts track lastUsedAt, resolve ho
   const bnShortcutsHtml = renderPaymentsWithProviders(<AllTaxFrequentShortcuts heads={ranked} onSelect={() => {}} />, 'bn');
   assert.match(bnShortcutsHtml, /সর্বশেষ:/);
   void i18n.changeLanguage('en');
+});
+
+test('V1 #1186: rankDisconnectedFrequentTaxHeads matches exact completed headId + economicCode and rejects incomplete/mismatched records', () => {
+  const rec = (
+    status: DisconnectedHeadHistoryRecord['status'],
+    createdAt: string,
+    allocations: Array<[number | null, string | null]>
+  ): DisconnectedHeadHistoryRecord => ({
+    status,
+    createdAt,
+    allocations: allocations.map(([headId, economicCode]) => ({ headId, economicCode })),
+  });
+
+  const head121 = findEligibleAllTaxHead('121')!;
+  const head125 = findEligibleAllTaxHead('125')!;
+  const head140 = findEligibleAllTaxHead('140')!;
+
+  // Requires at least 2 completed matching transactions
+  assert.deepEqual(
+    rankDisconnectedFrequentTaxHeads([
+      rec('COMPLETED', '2026-07-01T10:00:00Z', [[125, head125.code]]),
+      rec('FAILED', '2026-07-02T10:00:00Z', [[125, head125.code]]),
+      rec('CANCELLED', '2026-07-03T10:00:00Z', [[121, head121.code]]),
+      rec('INITIATED', '2026-07-04T10:00:00Z', [[140, head140.code]]),
+    ]),
+    []
+  );
+
+  // Deduplicates within a single transaction, ignores mismatched economicCode / unknown headId / null headId
+  const ranked = rankDisconnectedFrequentTaxHeads([
+    rec('COMPLETED', '2026-07-01T10:00:00Z', [
+      [121, head121.code],
+      [121, head121.code],
+      [121, 'WRONG-CODE'],
+      [999, '16A'],
+      [null, head125.code],
+    ]),
+    rec('COMPLETED', '2026-07-10T10:00:00Z', [[125, head125.code]]),
+    rec('COMPLETED', '2026-07-15T10:00:00Z', [[125, head125.code], [140, head140.code]]),
+    rec('FAILED', '2026-07-20T10:00:00Z', [[140, head140.code]]),
+  ]);
+  assert.deepEqual(ranked.map((h) => h.id), ['125', '140', '121']);
+  assert.equal(ranked[0].lastUsedAt, '2026-07-15T10:00:00.000Z');
+  assert.equal(ranked[1].lastUsedAt, '2026-07-15T10:00:00.000Z');
+  assert.equal(ranked[2].lastUsedAt, '2026-07-01T10:00:00.000Z');
+});
+
+test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedDemoRepository with owner isolation, recipient projection, and fail-closed preview/corrupt guards', () => {
+  const prevDisabled = process.env.VITE_SUPABASE_DISABLED;
+  const prevPreview = process.env.VITE_PUBLIC_PREVIEW;
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  const mockLocalStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+    clear: () => { store.clear(); },
+    key: (i: number) => [...store.keys()][i] ?? null,
+    get length() { return store.size; },
+  };
+  (globalThis as { window?: unknown }).window = {
+    localStorage: mockLocalStorage,
+    sessionStorage: mockLocalStorage,
+  };
+
+  try {
+    process.env.VITE_SUPABASE_DISABLED = 'true';
+    process.env.VITE_PUBLIC_PREVIEW = 'false';
+
+    // Zero-tax transactions produce null intent and are not written to money repository
+    const zeroTx: PaymentTransaction = {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'tx-zero',
+      transactionRef: 'ZERO-REF-001',
+      totalAmount: 0,
+      items: [{ ...INITIAL_TRANSACTIONS[0].items[0], amount: 0 }],
+    };
+    assert.equal(mapPaymentTransactionToDemoIntent(zeroTx), null);
+
+    const head125 = findEligibleAllTaxHead('125')!;
+    const head121 = findEligibleAllTaxHead('121')!;
+    const scope1 = 'acct_882349102384';
+    const inFlight = new Map<string, PaymentTransaction>();
+
+    // First confirmed payment from user1 to user2 (TIN 112233445566)
+    const r1 = persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-1',
+        taxpayerName: 'Tasnim Chowdhury',
+        taxpayerTin: '112233445566',
+        beneficiaryTin: '112233445566',
+        totalAmount: 5000,
+        status: 'Completed',
+        paymentChannel: 'bKash',
+        items: [{
+          headId: head125.id,
+          headCode: head125.code,
+          headNameEn: head125.nameEn,
+          headNameBn: head125.nameBn,
+          assessmentYear: '2026-2027',
+          amount: 5000,
+          taxpayerTin: '112233445566',
+          taxpayerName: 'Tasnim Chowdhury',
+        }],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: { ...EMPTY_WALKIN_DATA },
+      inFlightMap: inFlight,
+    });
+
+    // Replay same idempotencyKey: must not duplicate in scoped storage or disconnected demo repo
+    const r1Replay = persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-1',
+        taxpayerName: 'Tasnim Chowdhury',
+        taxpayerTin: '112233445566',
+        beneficiaryTin: '112233445566',
+        totalAmount: 5000,
+        status: 'Completed',
+        paymentChannel: 'bKash',
+        items: [{
+          headId: head125.id,
+          headCode: head125.code,
+          headNameEn: head125.nameEn,
+          headNameBn: head125.nameBn,
+          assessmentYear: '2026-2027',
+          amount: 5000,
+          taxpayerTin: '112233445566',
+          taxpayerName: 'Tasnim Chowdhury',
+        }],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: r1.nextData!,
+      inFlightMap: inFlight,
+    });
+    assert.equal(r1Replay.tx.transactionRef, r1.tx.transactionRef);
+
+    // Second confirmed payment from user1 (self)
+    persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-2',
+        taxpayerName: 'Md. Rafiqul Islam',
+        taxpayerTin: '882349102384',
+        totalAmount: 3000,
+        status: 'Completed',
+        paymentChannel: 'Nagad',
+        items: [
+          { headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 1800, taxpayerTin: '882349102384' },
+          { headId: head121.id, headCode: head121.code, headNameEn: head121.nameEn, headNameBn: head121.nameBn, assessmentYear: '2026-2027', amount: 1200, taxpayerTin: '882349102384' },
+        ],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: r1.nextData!,
+      inFlightMap: inFlight,
+    });
+
+    // user1 frequent heads read directly from shared disconnected demo repository
+    const user1Frequent = resolveDisconnectedFrequentTaxHeadsForUser('882349102384', true, 5);
+    assert.ok(Array.isArray(user1Frequent));
+    assert.deepEqual(user1Frequent.map((h) => h.id), ['125', '121']);
+
+    // Owner isolation: user2 has 0 payer history, but receives user1's recipient allocation
+    const user2Frequent = resolveDisconnectedFrequentTaxHeadsForUser('112233445566', true, 5);
+    assert.deepEqual(user2Frequent, []);
+    const user1Repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const user2Repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    assert.equal(user1Repo.payerHistory().length, 2);
+    assert.equal(user2Repo.payerHistory().length, 0);
+    assert.equal(user2Repo.receivedHistory().length, 1);
+    assert.equal(user2Repo.receivedHistory()[0].allocations[0].amountMinor, 500000);
+
+    // Walk-in / unauthenticated fails closed for frequent heads
+    assert.deepEqual(resolveDisconnectedFrequentTaxHeadsForUser('882349102384', false, 5), []);
+
+    // PUBLIC_PREVIEW fails closed for both sync and frequent heads
+    assert.deepEqual(resolveDisconnectedFrequentTaxHeadsForUser('882349102384', true, 5, true), []);
+    const beforePreviewCount = user1Repo.payerHistory().length;
+    syncTransactionToDisconnectedDemoRepo(
+      { ...r1.tx, id: 'tx-blocked', transactionRef: 'BLOCKED-PREVIEW', idempotencyKey: 'blocked-preview' },
+      scope1,
+      true,
+      true
+    );
+    assert.equal(user1Repo.payerHistory().length, beforePreviewCount);
+
+    // Corrupt storage fails closed without throwing
+    store.set(DEMO_REPOSITORY_KEY, '{not-valid-json');
+    assert.deepEqual(resolveDisconnectedFrequentTaxHeadsForUser('882349102384', true, 5), []);
+  } finally {
+    if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
+    else process.env.VITE_SUPABASE_DISABLED = prevDisabled;
+    if (prevPreview === undefined) delete process.env.VITE_PUBLIC_PREVIEW;
+    else process.env.VITE_PUBLIC_PREVIEW = prevPreview;
+    (globalThis as { window?: unknown }).window = prevWindow;
+  }
 });
 

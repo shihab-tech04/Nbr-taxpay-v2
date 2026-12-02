@@ -123,7 +123,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
   const { AllTaxPaymentsView } = await import('../../features/payments/AllTaxPaymentsView');
   const { OtherTaxAccessDialog } = await import('../../features/home/components/dialogs/OtherTaxAccessDialog');
   const { OtherTaxDialog } = await import('../../features/home/components/dialogs/OtherTaxDialog');
-  const { getHomeCopy } = await import('../../features/home/i18n/home.copy');
+  const { homeCopy } = await import('../../features/home/i18n');
   const { AppDateLocalizationProvider } = await import('../../design-system/dates');
 
   const prevWindow = (globalThis as unknown as { window?: unknown }).window;
@@ -177,7 +177,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
         <AppProvider>
           <ThemeProvider theme={getTheme('light')}>
             <MemoryRouter>
-              <OtherTaxDialog open disablePortal onClose={() => {}} onBack={() => {}} c={getHomeCopy('en')} onNavigate={() => {}} />
+              <OtherTaxDialog open disablePortal onClose={() => {}} onBack={() => {}} c={homeCopy.en} onNavigate={() => {}} />
             </MemoryRouter>
           </ThemeProvider>
         </AppProvider>
@@ -192,7 +192,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
         <AppProvider>
           <ThemeProvider theme={getTheme('light')}>
             <MemoryRouter>
-              <OtherTaxAccessDialog open disablePortal onClose={() => {}} onContinueWalkIn={() => {}} onAuthenticated={() => {}} c={getHomeCopy('bn')} />
+              <OtherTaxAccessDialog open disablePortal onClose={() => {}} onContinueWalkIn={() => {}} onAuthenticated={() => {}} c={homeCopy.bn} />
             </MemoryRouter>
           </ThemeProvider>
         </AppProvider>

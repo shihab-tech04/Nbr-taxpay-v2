@@ -1,6 +1,7 @@
 import type { PaymentTransaction } from '../types/tax';
 import { getActiveWalkInSessionId } from './accountSession';
 import { buildPaymentNotification, prependScopedNotification } from './domainNotifications';
+import { syncTransactionToDisconnectedDemoRepo } from './disconnectedDemoSync';
 import { createExperimentalTransaction } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 import { readDurableScopedDomainData, writeScopedDomainDataStrict } from './scopedDomainStorage';
@@ -171,6 +172,7 @@ export function persistIdempotentTransaction(params: {
     if (!confirmed) {
       throw new Error('Could not confirm payment recording in browser storage.');
     }
+    syncTransactionToDisconnectedDemoRepo(confirmed, activeScope, isAuthenticated);
     if (cacheKey) inFlightMap.delete(cacheKey);
     return { tx: confirmed, nextData: recorded.next };
   } catch (err) {

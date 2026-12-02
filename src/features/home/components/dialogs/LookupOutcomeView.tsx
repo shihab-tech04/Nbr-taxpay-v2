@@ -36,8 +36,8 @@ export function LookupOutcomeView({
   if (outcome.kind === 'service_unavailable') {
     return (
       <div className="space-y-2.5" role="status">
-        <p className="text-[14px] font-semibold text-[#0f1d34]">{c.find.serviceUnavailableTitle}</p>
-        <p className="text-[13px] leading-relaxed text-[#3e4b62]">{c.find.previewLookupNotice}</p>
+        <p className="text-sm font-semibold text-[#0f1d34]">{c.find.serviceUnavailableTitle}</p>
+        <p className="text-sm leading-relaxed text-[#3e4b62]">{c.find.previewLookupNotice}</p>
       </div>
     );
   }
@@ -45,8 +45,8 @@ export function LookupOutcomeView({
   if (outcome.kind === 'unauthorized') {
     return (
       <div className="space-y-2.5">
-        <p className="text-[14px] font-semibold text-[#0f1d34]">{c.find.unauthorizedTitle}</p>
-        <p className="text-[13px] leading-relaxed text-[#3e4b62]">{c.find.unauthorizedHint}</p>
+        <p className="text-sm font-semibold text-[#0f1d34]">{c.find.unauthorizedTitle}</p>
+        <p className="text-sm leading-relaxed text-[#3e4b62]">{c.find.unauthorizedHint}</p>
       </div>
     );
   }
@@ -54,18 +54,18 @@ export function LookupOutcomeView({
   if (outcome.kind === 'not_found') {
     return (
       <div className="space-y-2.5">
-        <p className="text-[14px] font-semibold text-[#0f1d34]">{c.find.noRecord(outcome.reference)}</p>
-        <p className="text-[13px] text-[#3e4b62]">{c.find.noRecordHint}</p>
+        <p className="text-sm font-semibold text-[#0f1d34]">{c.find.noRecord(outcome.reference)}</p>
+        <p className="text-sm text-[#3e4b62]">{c.find.noRecordHint}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="inline-block rounded-md bg-amber-100 px-2.5 py-1 text-[11.5px] font-semibold text-amber-900">
+      <div className="inline-block rounded-md bg-amber-100 px-2.5 py-1 text-sm font-semibold text-amber-900">
         {c.find.sampleMatchBadge}
       </div>
-      <div className="space-y-1 rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-4 text-[13px]">
+      <div className="space-y-1 rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-4 text-sm">
         <div>
           <span className="text-[#5d697e]">Ref:</span>{' '}
           <strong className="font-mono text-[#0f1d34]">{outcome.transaction.transactionRef}</strong>

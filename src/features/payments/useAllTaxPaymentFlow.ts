@@ -9,6 +9,7 @@ import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
 import { usePaymentEntryController } from '../../components/payments/usePaymentEntryController';
 import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
+import { resolveDisconnectedFrequentTaxHeadsForUser } from '../../shared/disconnectedFrequentTaxHeads';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState, type AllTaxRouteState, type AllTaxStep } from './allTaxFlowUtils';
 import { deriveAutomaticPaymentScope, deriveParentCategory, rankFrequentTaxHeads, validatePaymentRemarks } from './allTaxLogic';
 import { shouldShowPreviewEmailField, validateStage3PayerDetails } from './allTaxPreviewValidation';
@@ -58,7 +59,10 @@ export function useAllTaxPaymentFlow() {
 
   const automaticScope = useMemo(() => deriveAutomaticPaymentScope({ isAuthenticated, userTin: user.tin, selectedTaxpayers }), [isAuthenticated, selectedTaxpayers, user.tin]);
   const ownedAllTaxDrafts = useMemo(() => (isAuthenticated ? drafts.filter((d) => d.category !== 'travel_tax' && d.category !== 'gift_tax') : []), [drafts, isAuthenticated]);
-  const frequentHeads = useMemo(() => rankFrequentTaxHeads(transactions, isAuthenticated, 5), [transactions, isAuthenticated]);
+  const frequentHeads = useMemo(
+    () => resolveDisconnectedFrequentTaxHeadsForUser(user.tin, isAuthenticated, 5) ?? rankFrequentTaxHeads(transactions, isAuthenticated, 5),
+    [transactions, isAuthenticated, user.tin]
+  );
   const validItems = useMemo(() => extractValidItemsFromRows(headRows), [headRows]);
   const rowValidation = useMemo(() => validateHeadRowsForProceed(headRows, isBn), [headRows, isBn]);
   const totalAmount = calculateItemsTotal(validItems);
