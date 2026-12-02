@@ -31,12 +31,12 @@ export const PUBLIC_FAQS: readonly FaqRecord[] = [
     id: 'faq-guest-access',
     category: 'account',
     question: {
-      en: 'Can I make a tax payment without signing in first?',
-      bn: 'সাইন ইন না করে কি কর পরিশোধ করা যায়?',
+      en: 'Can I make a tax payment without logging in first?',
+      bn: 'লগইন না করে কি কর পরিশোধ করা যায়?',
     },
     answer: {
-      en: 'Yes. All Tax Payments, Travel Tax, and Gift Tax support Walk-In (guest) checkout. Signed-in accounts later verify ownership to claim walk-in payments in History.',
-      bn: 'হ্যাঁ। সকল কর, ভ্রমণ কর এবং দানকর অতিথি (ওয়াক-ইন) হিসেবে সাইন ইন ছাড়াই পরিশোধ করা যায়। পরে সাইন ইন করে ইতিহাসে মালিকানা যাচাই সাপেক্ষে দাবি করা যায়।',
+      en: 'Yes. All Tax Payments, Travel Tax, and Gift Tax support Walk-In (guest) checkout. Logged-in accounts later verify ownership to claim walk-in payments in History.',
+      bn: 'হ্যাঁ। সকল কর, ভ্রমণ কর এবং দানকর অতিথি (ওয়াক-ইন) হিসেবে লগইন ছাড়াই পরিশোধ করা যায়। পরে লগইন করে ইতিহাসে মালিকানা যাচাই সাপেক্ষে দাবি করা যায়।',
     },
     relatedPath: '/all-taxes',
     relatedLabel: { en: 'Pay as Guest', bn: 'অতিথি হিসেবে পরিশোধ করুন' },

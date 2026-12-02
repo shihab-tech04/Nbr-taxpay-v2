@@ -12,7 +12,7 @@ export const enExtras = {
   noNotificationsDesc: 'New payment confirmations, saved drafts, and correction updates will appear here.',
   noUnreadNotificationsDesc: 'You have no unread notifications for this account.',
   noFilteredNotificationsDesc: 'Adjust or reset your event-type, read-status, or date filters to view notifications.',
-  notificationsSignInRequired: 'Please sign in with your TIN to view account notifications.',
+  notificationsSignInRequired: 'Please login with your TIN to view account notifications.',
   notificationsLoadErrorTitle: 'Could not load notifications',
   notificationsLoadErrorDesc: 'Stored notification state could not be read cleanly. Retry to recover safely.',
   notificationEventTypeLabel: 'Event Type',

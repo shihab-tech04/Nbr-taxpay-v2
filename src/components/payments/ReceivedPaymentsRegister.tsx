@@ -107,11 +107,11 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
         <AppStateView
           variant="empty"
           className="max-w-none my-0"
-          title={isBn ? 'প্রাপ্ত পেমেন্ট দেখতে সাইন-ইন প্রয়োজন' : 'Sign In to View Received Payments'}
+          title={isBn ? 'প্রাপ্ত পেমেন্ট দেখতে লগইন প্রয়োজন' : 'Login to view received payments'}
           description={
             isBn
               ? 'অন্য করদাতার মাধ্যমে আপনার টিআইএন-এ পরিশোধিত নিশ্চিত অংশ দেখতে লগইন করুন।'
-              : 'Sign in with your 12-digit TIN to view confirmed tax allocations paid on your behalf by other taxpayers.'
+              : 'Login with your 12-digit TIN to view confirmed tax allocations paid on your behalf by other taxpayers.'
           }
         />
       </div>

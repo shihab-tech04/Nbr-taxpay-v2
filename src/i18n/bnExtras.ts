@@ -12,7 +12,7 @@ export const bnExtras = {
   noNotificationsDesc: 'নতুন পেমেন্ট নিশ্চিতকরণ, সংরক্ষিত খসড়া এবং সংশোধন আপডেট এখানে দেখা যাবে।',
   noUnreadNotificationsDesc: 'এই অ্যাকাউন্টে কোনো অপঠিত বিজ্ঞপ্তি নেই।',
   noFilteredNotificationsDesc: 'বিজ্ঞপ্তি দেখতে ধরন, পঠিত অবস্থা বা তারিখের ফিল্টার পরিবর্তন বা রিসেট করুন।',
-  notificationsSignInRequired: 'অ্যাকাউন্টের বিজ্ঞপ্তি দেখতে আপনার টিআইএন দিয়ে প্রবেশ করুন।',
+  notificationsSignInRequired: 'অ্যাকাউন্টের বিজ্ঞপ্তি দেখতে আপনার টিআইএন দিয়ে লগইন করুন।',
   notificationsLoadErrorTitle: 'বিজ্ঞপ্তি লোড করা যায়নি',
   notificationsLoadErrorDesc: 'সংরক্ষিত বিজ্ঞপ্তির তথ্য সঠিকভাবে পড়া যায়নি। নিরাপদে পুনরুদ্ধার করতে আবার চেষ্টা করুন।',
   notificationEventTypeLabel: 'ঘটনার ধরন',

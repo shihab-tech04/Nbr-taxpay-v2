@@ -34,11 +34,11 @@ export const ProfileView: React.FC = () => {
         <div className="max-w-2xl mx-auto" data-testid="profile-auth-gate">
           <AppStateView
             variant="empty"
-            title={isBn ? 'প্রোফাইল দেখতে সাইন ইন করুন।' : 'Sign in to view your profile.'}
+            title={isBn ? 'প্রোফাইল দেখতে লগইন করুন।' : 'Login to view your profile.'}
             description={
               isBn
-                ? '২৪-ক্ষেত্রের করদাতা প্রোফাইল ও ই-টিআইএন তথ্য সাইন-ইন ছাড়া প্রদর্শন করা হয় না।'
-                : 'Your 24-field taxpayer profile and masked TIN details are isolated behind authenticated sign-in.'
+                ? '২৪-ক্ষেত্রের করদাতা প্রোফাইল ও ই-টিআইএন তথ্য লগইন ছাড়া প্রদর্শন করা হয় না।'
+                : 'Your 24-field taxpayer profile and masked TIN details are isolated behind authenticated login.'
             }
             action={
               <div className="flex flex-wrap justify-center gap-3">

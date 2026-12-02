@@ -20,8 +20,8 @@ export const PublicGuidesView: React.FC = () => {
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {isBn
-              ? 'সকল কর সেবা, অতিথি ও সাইন-ইন ব্যবহার, বেনিফিশিয়ারি, খসড়া, রসিদ, সনদ ও সংশোধন প্রক্রিয়ার পূর্ণাঙ্গ ধাপে ধাপে নির্দেশনা।'
-              : 'Complete bilingual step-by-step instructions covering tax payments, guest and signed-in flows, beneficiaries, drafts, receipts, certificates, corrections, and reports.'}
+              ? 'সকল কর সেবা, অতিথি ও লগইন ব্যবহার, বেনিফিশিয়ারি, খসড়া, রসিদ, সনদ ও সংশোধন প্রক্রিয়ার পূর্ণাঙ্গ ধাপে ধাপে নির্দেশনা।'
+              : 'Complete bilingual step-by-step instructions covering tax payments, guest and logged-in flows, beneficiaries, drafts, receipts, certificates, corrections, and reports.'}
           </p>
         </header>
 

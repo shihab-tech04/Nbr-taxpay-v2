@@ -5,31 +5,31 @@ export const ACCOUNT_USER_GUIDES: readonly UserGuideRecord[] = [
   {
     id: 'guest-signed-in',
     category: 'accounts',
-    title: { en: 'Guest (Walk-In) & Signed-In Access', bn: 'অতিথি (ওয়াক-ইন) ও সাইন-ইন ব্যবহার বিধি' },
+    title: { en: 'Guest (Walk-In) & Logged-In Access', bn: 'অতিথি (ওয়াক-ইন) ও লগইন ব্যবহার বিধি' },
     summary: {
       en: 'Compare guest payment sessions with OTP-authenticated taxpayer accounts and explicit Walk-In claim linkage.',
       bn: 'অতিথি সেশন এবং ওটিপি-ভিত্তিক করদাতা অ্যাকাউন্ট ব্যবহার ও ওয়াক-ইন লেনদেন যুক্ত করার নিয়ম।',
     },
     routePath: '/login',
-    routeLabel: { en: 'Open Taxpayer Sign In', bn: 'করদাতা সাইন ইন পাতায় যান' },
+    routeLabel: { en: 'Open Taxpayer Login', bn: 'করদাতা লগইন পাতায় যান' },
     prerequisites: [
-      { en: 'Guests can complete All Tax, Travel Tax, and Gift Tax immediately without login.', bn: 'সাইন ইন ছাড়াই অতিথিরা সকল কর, ভ্রমণ কর ও দানকর পরিশোধ করতে পারেন।' },
-      { en: 'Signed-in demo mode uses User ID (e.g., user1 / user2) or 12-digit TIN, password, and demo OTP (111111 or 123456).', bn: 'সাইন ইন প্রদর্শনীতে ইউজার আইডি/১২ ডিজিট টিআইএন, পাসওয়ার্ড এবং ডেমো ওটিপি (111111 / 123456) ব্যবহৃত হয়।' },
+      { en: 'Guests can complete All Tax, Travel Tax, and Gift Tax immediately without login.', bn: 'লগইন ছাড়াই অতিথিরা সকল কর, ভ্রমণ কর ও দানকর পরিশোধ করতে পারেন।' },
+      { en: 'Logged-in demo mode uses User ID (e.g., user1 / user2) or 12-digit TIN, password, and demo OTP (111111 or 123456).', bn: 'লগইন প্রদর্শনীতে ইউজার আইডি/১২ ডিজিট টিআইএন, পাসওয়ার্ড এবং ডেমো ওটিপি (111111 / 123456) ব্যবহৃত হয়।' },
     ],
     fields: [
       { en: 'User ID or 12-digit TIN, Password, OTP delivery channel (SMS/Email), and 6-digit OTP code.', bn: 'ইউজার আইডি বা ১২ ডিজিট টিআইএন, পাসওয়ার্ড, ওটিপি মাধ্যম এবং ৬ ডিজিটের ওটিপি কোড।' },
     ],
     validations: [
       { en: 'Each account keeps an isolated local storage partition (acct_<tin> vs walkin) so records never leak across sessions.', bn: 'প্রতিটি অ্যাকাউন্টের তথ্য সম্পূর্ণ পৃথকভাবে সংরক্ষিত থাকে; এক অ্যাকাউন্টের তথ্য অন্য অ্যাকাউন্টে দেখা যায় না।' },
-      { en: 'Public static preview mode locks sign-in and private data mutation while keeping public guides and FAQ accessible.', bn: 'পাবলিক প্রিভিউ মোডে সাইন ইন ও তথ্য সম্পাদনা বন্ধ থাকে তবে নির্দেশিকা ও প্রশ্নোত্তর পড়া যায়।' },
+      { en: 'Public static preview mode locks login and private data mutation while keeping public guides and FAQ accessible.', bn: 'পাবলিক প্রিভিউ মোডে লগইন ও তথ্য সম্পাদনা বন্ধ থাকে তবে নির্দেশিকা ও প্রশ্নোত্তর পড়া যায়।' },
     ],
     steps: [
-      { en: 'To pay without an account, open any payment service directly or select Continue as Walk-In Taxpayer.', bn: 'সাইন ইন না করে পরিশোধ করতে সরাসরি কর সেবা পাতা অথবা ওয়াক-ইন বিকল্প ব্যবহার করুন।' },
-      { en: 'To manage drafts, beneficiaries, notifications, and corrections, complete TIN + OTP sign-in.', bn: 'খসড়া, বেনিফিশিয়ারি ও সংশোধন ব্যবহারের জন্য টিআইএন ও ওটিপি দিয়ে সাইন ইন করুন।' },
-      { en: 'On a walk-in confirmation screen, choose Sign In to Claim or inspect eligible walk-in banners inside History.', bn: 'ওয়াক-ইন পেমেন্টের পর সাইন ইন করে ইতিহাসে থাকা যাচাইযোগ্য ওয়াক-ইন ক্লেম ব্যানার থেকে রেকর্ড যুক্ত করুন।' },
+      { en: 'To pay without an account, open any payment service directly or select Continue as Walk-In Taxpayer.', bn: 'লগইন না করে পরিশোধ করতে সরাসরি কর সেবা পাতা অথবা ওয়াক-ইন বিকল্প ব্যবহার করুন।' },
+      { en: 'To manage drafts, beneficiaries, notifications, and corrections, complete TIN + OTP login.', bn: 'খসড়া, বেনিফিশিয়ারি ও সংশোধন ব্যবহারের জন্য টিআইএন ও ওটিপি দিয়ে লগইন করুন।' },
+      { en: 'On a walk-in confirmation screen, choose Login to claim payment or inspect eligible walk-in banners inside History.', bn: 'ওয়াক-ইন পেমেন্টের পর লগইন করে ইতিহাসে থাকা যাচাইযোগ্য ওয়াক-ইন ক্লেম ব্যানার থেকে রেকর্ড যুক্ত করুন।' },
     ],
     expectedResults: [
-      { en: 'Signed-in taxpayers reach Dashboard (/dashboard), Profile (/profile), and ownership-verified walk-in claims.', bn: 'সাইন ইন করলে ড্যাশবোর্ড, ২৪-ফিল্ডের প্রোফাইল এবং মালিকানা-যাচাইকৃত ওয়াক-ইন দাবি করা যায়।' },
+      { en: 'Logged-in taxpayers reach Dashboard (/dashboard), Profile (/profile), and ownership-verified walk-in claims.', bn: 'লগইন করলে ড্যাশবোর্ড, ২৪-ফিল্ডের প্রোফাইল এবং মালিকানা-যাচাইকৃত ওয়াক-ইন দাবি করা যায়।' },
     ],
     recovery: [
       { en: 'Use Resend OTP (5s cooldown) or Change TIN during OTP entry; wrong OTPs never grant access or fallback profile data.', bn: 'ওটিপি না পেলে ৫ সেকেন্ড পর পুনরায় পাঠান অথবা ভুল হলে টিআইএন পরিবর্তন করুন।' },
@@ -49,7 +49,7 @@ export const ACCOUNT_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/beneficiaries',
     routeLabel: { en: 'Open Beneficiaries', bn: 'বেনিফিশিয়ারি পাতায় যান' },
     prerequisites: [
-      { en: 'Signed-in taxpayer session required; sample directory profiles are clearly marked as fixtures.', bn: 'সাইন-ইন করা অ্যাকাউন্ট প্রয়োজন; প্রদর্শিত ৩০টি নমুনা প্রোফাইল কেবল উদাহরণমূলক।' },
+      { en: 'Logged-in taxpayer session required; sample directory profiles are clearly marked as fixtures.', bn: 'লগইন করা অ্যাকাউন্ট প্রয়োজন; প্রদর্শিত ৩০টি নমুনা প্রোফাইল কেবল উদাহরণমূলক।' },
     ],
     fields: [
       { en: 'Payee Name, 12-digit TIN, Relationship (Father, Mother, Spouse, Sibling, Employee, Client, Others), custom note (Others), List, and optional phone.', bn: 'প্রাপকের নাম, ১২ ডিজিটের টিআইএন, সম্পর্ক, কাস্টম নোট (অন্যান্য হলে), তালিকা এবং ঐচ্ছিক ফোন।' },
@@ -82,7 +82,7 @@ export const ACCOUNT_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/drafts',
     routeLabel: { en: 'Open Saved Drafts', bn: 'সংরক্ষিত খসড়া দেখুন' },
     prerequisites: [
-      { en: 'Available strictly for signed-in taxpayers (guests see Discard / Cancel on dirty form exit).', bn: 'শুধুমাত্র সাইন-ইন করা করদাতাদের জন্য; অতিথি মোডে খসড়া সংরক্ষণের পরিবর্তে বাতিল সতর্কতা দেখায়।' },
+      { en: 'Available strictly for logged-in taxpayers (guests see Discard / Cancel on dirty form exit).', bn: 'শুধুমাত্র লগইন করা করদাতাদের জন্য; অতিথি মোডে খসড়া সংরক্ষণের পরিবর্তে বাতিল সতর্কতা দেখায়।' },
     ],
     fields: [
       { en: 'Draft Title, Category tag, Configured items/passengers/Gift parties, and Last Updated timestamp.', bn: 'খসড়ার শিরোনাম, বিভাগ, সংরক্ষিত খাত/যাত্রী/দাতা-গ্রহীতা এবং হালনাগাদের সময়।' },

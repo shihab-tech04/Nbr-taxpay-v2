@@ -127,7 +127,7 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
               disabled={!canReveal}
               aria-label={isBn ? (effectiveRevealed ? `${label} গোপন করুন` : `${label} দেখুন`) : effectiveRevealed ? `Hide ${label}` : `Reveal ${label}`}
               aria-pressed={effectiveRevealed}
-              title={!canReveal ? (isBn ? 'দেখতে সাইন ইন করুন' : 'Sign in to reveal') : effectiveRevealed ? (isBn ? `${label} গোপন করুন` : `Hide ${label}`) : isBn ? `${label} দেখুন` : `Reveal ${label}`}
+              title={!canReveal ? (isBn ? 'দেখতে লগইন করুন' : 'Login to reveal') : effectiveRevealed ? (isBn ? `${label} গোপন করুন` : `Hide ${label}`) : isBn ? `${label} দেখুন` : `Reveal ${label}`}
               onClick={() => canReveal && setRevealState((prev) => ({ scope: scopeKey, active: prev.scope === scopeKey ? !prev.active : true }))}
             >
               {effectiveRevealed ? <EyeOff size={15} /> : <Eye size={15} />}

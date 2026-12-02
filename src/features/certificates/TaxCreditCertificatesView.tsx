@@ -159,7 +159,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
             </h2>
             <p className="text-sm text-slate-500">
               {isAuthenticated
-                ? isBn ? 'সাইন-ইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Signed-in session mode: view, print, or download combined sample payment certificates.'
+                ? isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.'
                 : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'}
             </p>
           </div>

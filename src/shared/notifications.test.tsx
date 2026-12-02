@@ -96,7 +96,7 @@ test('NotificationsView enforces signed-out auth gate and NotificationItemCard r
       </MemoryRouter>
     </AppProvider>
   );
-  assert.match(signedOutHtml, /Please sign in with your TIN to view account notifications/);
+  assert.match(signedOutHtml, /Please login with your TIN to view account notifications/);
   assert.doesNotMatch(signedOutHtml, /SOHO-2026-98124/);
 
   const unreadItem = getSeedForScope('acct_882349102384').notifications.find((n) => !n.readAt)!;

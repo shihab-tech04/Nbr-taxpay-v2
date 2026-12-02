@@ -217,7 +217,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     // 3. Signed-out isolation checks before signing in: Profile auth gate & isolated empty Certificates
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     await page.getByTestId('profile-auth-gate').waitFor({ state: 'visible' });
-    assert.match(await page.getByTestId('profile-auth-gate').innerText(), /Sign in to view your profile\./);
+    assert.match(await page.getByTestId('profile-auth-gate').innerText(), /Login to view your profile\./);
     assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
@@ -800,7 +800,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await walkinResult.waitFor({ state: 'visible' });
     const guestClaimRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
     assert.ok(guestClaimRefMatch);
-    await walkinResult.getByRole('button', { name: /Sign in to Claim Payment/i }).click();
+    await walkinResult.getByRole('button', { name: /Login to claim payment/i }).click();
     await page.waitForURL('**/login?returnTo=*');
 
     // F-078 & G6C (Guest Gift Tax): Reload recovers valid walk-in Gift session, tampered SIMULATED_NO_TAX recovery fails closed, and Discard clears cleanly
@@ -2468,11 +2468,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).waitFor({ state: 'visible' });
     await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).fill('000000');
     await page.getByTestId('payment-access-login-btn').click();
-    await page.getByRole('alert').filter({ hasText: /Invalid OTP/i }).waitFor({ state: 'visible' });
+    await page.getByRole('alert').filter({ hasText: /Incorrect OTP code/i }).waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Resend OTP/i }).click();
-    assert.equal(await page.getByRole('button', { name: /Resend in/i }).isDisabled(), true);
+    await page.getByTestId('otp-resent-status').waitFor({ state: 'visible' });
+    assert.equal(await page.getByRole('button', { name: /^\d+s$/ }).isDisabled(), true);
     await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_auth')), null, 'Canceling mid-OTP must keep user signed out');
+    assert.notEqual(await page.evaluate(() => localStorage.getItem('sohojkor_auth')), 'true', 'Canceling mid-OTP must keep user signed out');
 
     // Embedded login inside OtherTaxAccessDialog as user2 -> opens OtherTaxDialog -> Gift Tax isolates user2 (not user1)
     await page.getByTestId('home2-other').click();
@@ -2485,9 +2486,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Gift Tax/i }).click();
     await page.waitForURL('**/gift-tax');
-    const u2DonorText = await page.getByTestId('gift-donor-confirmed').innerText();
-    assert.match(u2DonorText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
-    assert.doesNotMatch(u2DonorText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
+    await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible' });
+    const u2ModalText = await page.locator('#shared-pay-tax-modal').innerText();
+    assert.match(u2ModalText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
+    assert.doesNotMatch(u2ModalText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
+
+    // A01 & A10 runtime computed-style and Home2 copy verification
+    const a01Tokens = await page.evaluate(() => {
+      const rootStyle = getComputedStyle(document.documentElement);
+      const primaryBtn = document.querySelector('#shared-pay-tax-modal button.MuiButton-containedPrimary');
+      const btnStyle = primaryBtn ? getComputedStyle(primaryBtn) : null;
+      return {
+        primaryVar: rootStyle.getPropertyValue('--color-taxpay-primary').trim().toUpperCase(),
+        hoverVar: rootStyle.getPropertyValue('--color-taxpay-primary-hover').trim().toUpperCase(),
+        activeVar: rootStyle.getPropertyValue('--color-taxpay-primary-active').trim().toUpperCase(),
+        btnBg: btnStyle ? btnStyle.backgroundColor : null,
+        btnColor: btnStyle ? btnStyle.color : null,
+      };
+    });
+    assert.equal(a01Tokens.primaryVar, '#2C5EAD');
+    assert.equal(a01Tokens.hoverVar, '#1E4484');
+    assert.equal(a01Tokens.activeVar, '#1B427D');
+    assert.equal(a01Tokens.btnBg, 'rgb(44, 94, 173)');
+    assert.equal(a01Tokens.btnColor, 'rgb(255, 255, 255)');
+
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    const home2Copy = await page.getByTestId('home2-root').innerText();
+    assert.match(home2Copy, /All tax payments/);
+    assert.match(home2Copy, /Payment history/);
 
     assert.deepEqual(errors, []);
     return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';

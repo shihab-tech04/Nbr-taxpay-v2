@@ -54,7 +54,7 @@ export function resolveIconButtonStyle(options: {
         };
       case 'tinted':
         return {
-          color: palette === 'home' ? colors.home.primary : colors.brand.main,
+          color: colors.brand.main,
           '&:hover': {
             bgcolor: palette === 'home' ? colors.home.softBg : colors.brand.softBg,
           },

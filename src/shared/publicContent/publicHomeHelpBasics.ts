@@ -122,7 +122,7 @@ export const HOME_HELP_GUIDE_BASICS: readonly HomeHelpGuideEntry[] = [
     lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Travel tax',
     bn: 'ভ্রমণ কর',
-    description: ['Review the guest travel-tax workflow.', 'সাইন ইন ছাড়া ভ্রমণ করের ধাপ দেখুন।'],
+    description: ['Review the guest travel-tax workflow.', 'লগইন ছাড়া ভ্রমণ করের ধাপ দেখুন।'],
     steps: [
       {
         title: ['Open Pay Travel Tax', 'ভ্রমণ কর পরিশোধ খুলুন'],

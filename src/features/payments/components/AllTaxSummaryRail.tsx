@@ -40,7 +40,7 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
     <div data-testid="alltax-rail-taxpayers" className="space-y-2.5 pt-2 border-t border-[#dfe7f1] dark:border-slate-800">
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm font-semibold text-[#22354d] dark:text-slate-200">
         <span className="inline-flex items-center gap-1.5">
-          <Users size={15} className="text-[#2d5eac]" />
+          <Users size={15} className="text-[#2c5ead]" />
           {isBn ? `নির্বাচিত করদাতা (${selectedTaxpayers.length})` : `Selected Taxpayers (${selectedTaxpayers.length})`}
         </span>
         <span className="font-mono text-sm px-2.5 py-0.5 rounded-full bg-[#eef1f4] dark:bg-slate-800 text-[#4b596b] dark:text-slate-300">

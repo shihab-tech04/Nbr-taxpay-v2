@@ -22,10 +22,10 @@ export const getTheme = (mode: 'light' | 'dark') => {
         contrastText: '#ffffff',
       },
       secondary: {
-        main: colors.home.primary,
+        main: colors.brand.light,
         light: colors.brand.light,
         dark: colors.brand.dark,
-        contrastText: '#ffffff',
+        contrastText: '#0F172A',
       },
       error: {
         main: colors.error.main,

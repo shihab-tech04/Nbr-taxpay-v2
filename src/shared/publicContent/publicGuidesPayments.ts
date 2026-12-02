@@ -13,14 +13,14 @@ export const PAYMENT_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/all-taxes',
     routeLabel: { en: 'Open All Tax Payments', bn: 'সকল কর প্রদান শুরু করুন' },
     prerequisites: [
-      { en: 'Works in both Guest (Walk-In) mode and signed-in accounts without manual scope toggles.', bn: 'অতিথি (ওয়াক-ইন) এবং সাইন-ইন অ্যাকাউন্ট—উভয় ক্ষেত্রে স্বয়ংক্রিয় পরিধি নির্ধারণসহ ব্যবহারযোগ্য।' },
+      { en: 'Works in both Guest (Walk-In) mode and logged-in accounts without manual scope toggles.', bn: 'অতিথি (ওয়াক-ইন) এবং লগইন অ্যাকাউন্ট—উভয় ক্ষেত্রে স্বয়ংক্রিয় পরিধি নির্ধারণসহ ব্যবহারযোগ্য।' },
       { en: 'Have 12-digit taxpayer TIN(s) ready, plus an 11-digit mobile number for receipt notifications.', bn: 'বৈধ ১২-অঙ্কের করদাতা টিআইএন এবং রসিদের জন্য ১১-অঙ্কের মোবাইল নম্বর প্রস্তুত রাখুন।' },
     ],
     fields: [
       { en: 'Stage 1: Unselected own profile checkbox, saved beneficiaries, Manage Beneficiary roundtrip, 12-digit TIN lookup. Stage 2: 7 groups (168 active heads, up to 256 lines), AY, Amount, suggested amounts, and one optional Payment Remarks / Invoice Reference (up to 4,000 Unicode chars / 16,000 UTF-8 bytes). Stage 3: Payer name, confirmed/receipt mobile, conditional email & optional NBR notice reference, optional confirmed guest payer TIN.', bn: 'ধাপ ১: নিজ প্রোফাইল (আগে নির্বাচিত নয়), সংরক্ষিত বেনিফিশিয়ারি ও টিআইএন অনুসন্ধান। ধাপ ২: ৭টি গ্রুপের ১৬৮টি খাত (সর্বোচ্চ ২৫৬ বণ্টন), কর বর্ষ, পরিমাণ এবং একটি ঐচ্ছিক পেমেন্ট মন্তব্য / চালান রেফারেন্স (সর্বোচ্চ ৪,০০০ অক্ষর / ১৬,০০০ বাইট)। ধাপ ৩: প্রদানকারীর নাম, নিশ্চিতকৃত/রসিদের মোবাইল, ঐচ্ছিক ইমেইল ও এনবিআর নোটিশ রেফারেন্স এবং অতিথি টিআইএন।' },
     ],
     validations: [
-      { en: 'Signed-in new payments start unselected; Tax with Return [74] allows one AY per taxpayer and cannot mix with non-Return heads for that same taxpayer (mixing Return & Advance across different taxpayers is allowed).', bn: 'নতুন সাইন-ইন পেমেন্টে কোনো করদাতা আগে থেকে নির্বাচিত থাকে না; একই করদাতার জন্য রিটার্ন কর [৭৪] কেবল একটি কর বর্ষে নেওয়া যায় (তবে ভিন্ন করদাতার জন্য একসাথে করা যায়)।' },
+      { en: 'Logged-in new payments start unselected; Tax with Return [74] allows one AY per taxpayer and cannot mix with non-Return heads for that same taxpayer (mixing Return & Advance across different taxpayers is allowed).', bn: 'নতুন লগইন পেমেন্টে কোনো করদাতা আগে থেকে নির্বাচিত থাকে না; একই করদাতার জন্য রিটার্ন কর [৭৪] কেবল একটি কর বর্ষে নেওয়া যায় (তবে ভিন্ন করদাতার জন্য একসাথে করা যায়)।' },
       { en: 'Minimum line amount is ৳100 (up to 2 decimals); non-current AYs require confirmation, and optional NBR notice references (including Tax against Demand [135]) are validated when supplied. Clearing a confirmed guest payer TIN also clears auto-filled payer name.', bn: 'প্রতি খাতে সর্বনিম্ন ৳১০০ (সর্বোচ্চ ২ দশমিক); পূর্ববর্তী কর বর্ষে নিশ্চিতকরণ আবশ্যক এবং ঐচ্ছিক এনবিআর নোটিশ রেফারেন্স (দাবি অনুযায়ী কর [১৩৫]-সহ) দিলে তা যাচাই করা হয়।' },
     ],
     steps: [
@@ -49,7 +49,7 @@ export const PAYMENT_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/travel-tax',
     routeLabel: { en: 'Open Travel Tax', bn: 'ভ্রমণ কর ফর্ম খুলুন' },
     prerequisites: [
-      { en: 'Available to both guests and signed-in taxpayers (no email address required).', bn: 'অতিথি ও সাইন-ইন করা করদাতা সবার জন্য উন্মুক্ত (ইমেইল বাধ্যতামূলক নয়)।' },
+      { en: 'Available to both guests and logged-in taxpayers (no email address required).', bn: 'অতিথি ও লগইন করা করদাতা সবার জন্য উন্মুক্ত (ইমেইল বাধ্যতামূলক নয়)।' },
       { en: 'Passport details, date of birth, departure port, destination, travel date, and contact mobile number.', bn: 'পাসপোর্ট তথ্য, জন্মতারিখ, প্রস্থান বন্দর, গন্তব্য, ভ্রমণের তারিখ ও যোগাযোগের মোবাইল নম্বর।' },
     ],
     fields: [

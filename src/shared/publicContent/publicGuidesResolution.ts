@@ -13,7 +13,7 @@ export const RESOLUTION_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/corrections',
     routeLabel: { en: 'Open Corrections & Inquiries', bn: 'সংশোধন পাতায় যান' },
     prerequisites: [
-      { en: 'Verified Challan Correction Requests require signed-in ownership of a Completed payment.', bn: 'যাচাইকৃত সংশোধনের জন্য সম্পন্ন পেমেন্টের মালিকানাসহ সাইন ইন প্রয়োজন।' },
+      { en: 'Verified Challan Correction Requests require logged-in ownership of a Completed payment.', bn: 'যাচাইকৃত সংশোধনের জন্য সম্পন্ন পেমেন্টের মালিকানাসহ লগইন প্রয়োজন।' },
       { en: 'Guests or unrecognized references should use Unverified Correction Inquiry on the same page.', bn: 'অতিথি বা অচেনা রেফারেন্সের ক্ষেত্রে একই পাতার অযাচাইকৃত অনুসন্ধান ব্যবহার করুন।' },
     ],
     fields: [
@@ -23,7 +23,7 @@ export const RESOLUTION_USER_GUIDES: readonly UserGuideRecord[] = [
       { en: 'Original transaction remains strictly immutable; pending OTC payments cannot initiate verified challan corrections.', bn: 'মূল লেনদেন সর্বদা অপরিবর্তিত থাকে; বকেয়া OTC লেনদেনে যাচাইকৃত সংশোধন চালু করা যায় না।' },
     ],
     steps: [
-      { en: 'Sign in and open /corrections (or click Apply for Correction from History).', bn: 'সাইন ইন করে /corrections খুলুন অথবা ইতিহাস থেকে সংশোধনের আবেদন বোতামে ক্লিক করুন।' },
+      { en: 'Login and open /corrections (or click Apply for Correction from History).', bn: 'লগইন করে /corrections খুলুন অথবা ইতিহাস থেকে সংশোধনের আবেদন বোতামে ক্লিক করুন।' },
       { en: 'Choose the allocation line, provide proposed corrected values and detailed explanation, then submit.', bn: 'সংশ্লিষ্ট বরাদ্দ লাইন, প্রস্তাবিত নতুন মান ও কারণ উল্লেখ করে জমা দিন।' },
       { en: 'Track Submitted / Under Review status on /corrections, Dashboard follow-ups, and Unified Activity.', bn: 'সংশোধন পাতা, ড্যাশবোর্ড ও সমন্বিত কার্যক্রমে আবেদনের অবস্থা পর্যবেক্ষণ করুন।' },
     ],
@@ -48,7 +48,7 @@ export const RESOLUTION_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/history?tab=received',
     routeLabel: { en: 'Open Received Payments Tab', bn: 'প্রাপ্ত পেমেন্ট ট্যাবে যান' },
     prerequisites: [
-      { en: 'Signed-in taxpayer session matching the target recipient TIN.', bn: 'প্রাপক টিআইএনের সাথে মিল থাকা সাইন-ইন অ্যাকাউন্ট প্রয়োজন।' },
+      { en: 'Logged-in taxpayer session matching the target recipient TIN.', bn: 'প্রাপক টিআইএনের সাথে মিল থাকা লগইন অ্যাকাউন্ট প্রয়োজন।' },
     ],
     fields: [
       { en: 'Recipient Allocation Receipt (own line only), Report Unsolicited Payment reason category, and optional additional details (up to 500 characters).', bn: 'প্রাপকের নিজস্ব বরাদ্দ রসিদ, অযাচিত পেমেন্টের কারণ ও ঐচ্ছিক অতিরিক্ত বিবরণ (সর্বোচ্চ ৫০০ অক্ষর)।' },

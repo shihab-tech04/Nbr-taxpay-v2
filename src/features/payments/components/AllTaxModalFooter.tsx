@@ -33,7 +33,7 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           data-testid="alltax-continue-heads-btn"
           actionType="primary"
           endIcon={<ArrowRight size={16} />}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' }, width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
           onClick={onProceedToHeads}
         >
           {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
@@ -62,7 +62,7 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToPreview}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 }, bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
         >
           {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
@@ -89,7 +89,7 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToChannel}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 340 }, bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 340 } }}
         >
           {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
         </AppButton>

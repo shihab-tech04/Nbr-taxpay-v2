@@ -109,7 +109,7 @@ export const CorrectionsView: React.FC = () => {
         {!isAuthenticated ? (
           <AppStateView
             variant="empty"
-            title={isBn ? 'যাচাইকৃত সংশোধনের জন্য সাইন ইন প্রয়োজন' : 'Sign in to submit verified challan corrections'}
+            title={isBn ? 'যাচাইকৃত সংশোধনের জন্য লগইন প্রয়োজন' : 'Login to submit verified challan corrections'}
             description={isBn ? 'অতিথি বা অজানা রেফারেন্সের জন্য আপনি নিচের অযাচাইকৃত সংশোধন অনুসন্ধান ব্যবহার করতে পারেন।' : 'Verified correction requests only apply to signed-in account challans. Use Unverified Correction Inquiry for guest or unrecognized references.'}
             action={
               <div className="flex flex-wrap justify-center gap-2">

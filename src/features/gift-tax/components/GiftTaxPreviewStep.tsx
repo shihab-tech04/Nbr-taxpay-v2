@@ -167,7 +167,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             endIcon={isZeroTax ? <CheckCircle size={16} /> : <ArrowRight size={16} />}
             onClick={p.onProceed}
             data-testid="gift-proceed-channel-btn"
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 240px', ...(isZeroTax ? {} : { bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }) }}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 240px' }}
           >
             {isZeroTax
               ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')

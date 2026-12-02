@@ -176,7 +176,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
             previewRestricted
             endIcon={<ArrowRight size={16} />}
             onClick={onProceedToChannel}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
           >
             {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
           </AppButton>

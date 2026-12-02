@@ -57,11 +57,11 @@ export const DashboardView: React.FC = () => {
         <div className="max-w-2xl mx-auto">
           <AppStateView
             variant="empty"
-            title={isBn ? 'অ্যাকাউন্ট ড্যাশবোর্ড দেখতে সাইন ইন করুন' : 'Sign in to view your account dashboard'}
+            title={isBn ? 'অ্যাকাউন্ট ড্যাশবোর্ড দেখতে লগইন করুন' : 'Login to view your account dashboard'}
             description={
               isBn
-                ? 'সাইন-ইন ছাড়া কোনো নমুনা করদাতার তথ্য বা লেনদেন দেখানো হয় না। আপনি ওয়াক-ইন হিসেবে কর প্রদান করতে পারেন।'
-                : 'Sample taxpayer records, beneficiaries, and drafts stay isolated behind sign-in. You can still make a walk-in tax payment.'
+                ? 'লগইন ছাড়া কোনো নমুনা করদাতার তথ্য বা লেনদেন দেখানো হয় না। আপনি ওয়াক-ইন হিসেবে কর প্রদান করতে পারেন।'
+                : 'Sample taxpayer records, beneficiaries, and drafts stay isolated behind login. You can still make a walk-in tax payment.'
             }
             action={
               <div className="flex flex-wrap justify-center gap-3">

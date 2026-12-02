@@ -30,7 +30,7 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <FileText size={18} className="text-[#2d5eac] dark:text-blue-300 shrink-0" />
+          <FileText size={18} className="text-[#2c5ead] dark:text-blue-300 shrink-0" />
           <h4 className="text-base font-bold text-[#17243c] dark:text-white m-0">
             {isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স (ঐচ্ছিক)' : 'Payment Remarks / Invoice Reference (Optional)'}
           </h4>

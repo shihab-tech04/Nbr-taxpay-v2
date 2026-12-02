@@ -59,7 +59,7 @@ export function getButtonComponents(
             backgroundColor: colors.brand.main,
             color: '#FFFFFF',
             '&:hover': {
-              backgroundColor: colors.brand.dark,
+              backgroundColor: colors.brand.hover,
             },
             '&.Mui-disabled': {
               backgroundColor: colors.surface.neutralHover,

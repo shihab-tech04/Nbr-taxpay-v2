@@ -91,7 +91,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
     isEmbedded && progressCurrent && progressTotal && progressTotal > 0
       ? {
           percent: (progressCurrent / progressTotal) * 100,
-          barColorClass: accentTone === 'gift' ? 'bg-[#8251b4]' : 'bg-[#2d5eac]',
+          barColorClass: accentTone === 'gift' ? 'bg-[#8251b4]' : 'bg-[#2c5ead]',
           label: stepIndicator,
         }
       : undefined;

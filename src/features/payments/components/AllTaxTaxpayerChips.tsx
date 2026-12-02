@@ -83,13 +83,13 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               onClick={() => onSelectTin(tp.tin)}
               className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[9px] border text-sm font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[#2d5eac] border-[#2d5eac] text-white'
+                  ? 'bg-[#2c5ead] border-[#2c5ead] text-white'
                   : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-700 text-[#17243c] dark:text-slate-100 hover:bg-[#f7f9fb] dark:hover:bg-slate-800'
               }`}
               sx={{
                 minHeight: 44, px: 1.75, py: 1, borderRadius: '9px', gap: 1, alignItems: 'center', flexShrink: 0,
-                bgcolor: active ? '#2d5eac' : undefined, color: active ? '#fff' : undefined,
-                border: active ? '1px solid #2d5eac' : '1px solid #dbe3ef',
+                bgcolor: active ? '#2c5ead' : undefined, color: active ? '#fff' : undefined,
+                border: active ? '1px solid #2c5ead' : '1px solid #dbe3ef',
               }}
             >
               <span>{tp.name}</span>
@@ -100,7 +100,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
                 <span
                   aria-hidden="true"
                   className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-bold leading-none ${
-                    active ? 'bg-white/20 text-white' : 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2d5eac] dark:text-blue-200'
+                    active ? 'bg-white/20 text-white' : 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2c5ead] dark:text-blue-200'
                   }`}
                 >
                   {tpRows.length}

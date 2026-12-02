@@ -36,7 +36,7 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedStage1}
           previewRestricted
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 380 }, bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 380 } }}
         >
           {isBn ? 'দান ও করের তথ্যে এগিয়ে যান' : 'Continue to Gift & Tax Information'}
         </AppButton>
@@ -56,7 +56,7 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedStage2}
           previewRestricted
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 }, bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
         >
           {isBn ? 'চূড়ান্ত পর্যালোচনায় এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
@@ -76,7 +76,7 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
         endIcon={isZeroTax ? <CheckCircle size={16} /> : <ArrowRight size={16} />}
         onClick={onProceedFromPreview}
         data-testid="gift-proceed-channel-btn"
-        sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 }, ...(isZeroTax ? {} : { bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }) }}
+        sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
       >
         {isZeroTax
           ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')

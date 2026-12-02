@@ -39,12 +39,12 @@ export const LoginView: React.FC = () => {
         <div className="space-y-5">
           <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
             {isBn
-              ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে সাইন ইন করুন'
-              : 'Sign in using any of 30 approved accounts, password & OTP'}
+              ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে লগইন করুন'
+              : 'Login using any of 30 approved accounts, password & OTP'}
           </p>
           {flow.isAuthenticated && (
             <div role="status" className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 rounded-lg text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
-              <span>{isBn ? `${flow.user.name} হিসেবে সাইন ইন করা আছে।` : `Signed in as ${flow.user.name}.`}</span>
+              <span>{isBn ? `${flow.user.name} হিসেবে লগইন করা আছে।` : `Logged in as ${flow.user.name}.`}</span>
               <AppButton type="button" actionType="secondary" size="small" startIcon={<LogOut size={14} />} onClick={flow.handleSignOut}>{t('signOut')}</AppButton>
             </div>
           )}
@@ -95,7 +95,7 @@ export const LoginView: React.FC = () => {
               {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
             </AppButton>
             <div className="flex justify-center pt-1">
-              <ContextualGuideLink guide="guest-signed-in" labelEn="Guest & Sign-In Guide" labelBn="অতিথি ও সাইন-ইন নির্দেশিকা" />
+              <ContextualGuideLink guide="guest-signed-in" labelEn="Guest & Login Guide" labelBn="অতিথি ও লগইন নির্দেশিকা" />
             </div>
           </div>
         </div>

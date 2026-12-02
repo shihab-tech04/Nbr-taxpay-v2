@@ -65,7 +65,7 @@ export const NotificationsView: React.FC = () => {
             title={t('notificationsSignInRequired')}
             description={
               isBn
-                ? 'সাইন-ইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।'
+                ? 'লগইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।'
                 : 'Account notifications remain isolated behind TIN authentication.'
             }
             action={

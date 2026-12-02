@@ -129,7 +129,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
         )}
 
         <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
-          <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}>
+          <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px' }}>
             {receiptLabel}
           </AppButton>
 
@@ -153,7 +153,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
           </ul>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <AppButton actionType="secondary" surface="outlined" startIcon={<LogIn size={15} />} onClick={onSignInToClaim} sx={{ minHeight: 42, borderRadius: '9px' }}>
-              {isBn ? 'অ্যাকাউন্টে যুক্ত করতে সাইন ইন করুন' : 'Sign in to Claim Payment'}
+              {isBn ? 'অ্যাকাউন্টে যুক্ত করতে লগইন করুন' : 'Login to claim payment'}
             </AppButton>
             <AppButton actionType="secondary" surface="ghost" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn} sx={{ minHeight: 42, borderRadius: '9px' }}>
               {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}

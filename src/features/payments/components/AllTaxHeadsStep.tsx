@@ -83,7 +83,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
     <div ref={rootRef} data-testid="alltax-heads-step" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="text-[#2d5eac]" size={19} />
+          <Layers className="text-[#2c5ead]" size={19} />
           <h3 className="text-base font-bold text-[#17345a] dark:text-white m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
         </div>
         <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5, color: '#2c5ead' }}>
@@ -170,7 +170,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
             previewRestricted
             endIcon={<ArrowRight size={16} />}
             onClick={props.onProceedToPreview}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
           >
             {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
           </AppButton>

@@ -40,12 +40,12 @@ export const en: HomeCopy = {
       'Enter a valid payment reference containing only letters, numbers, hyphens, or slashes.',
     serviceUnavailableTitle: 'Verification service unavailable',
     previewLookupNotice:
-      'Live payment record verification is not connected in this read-only preview, so no missing-record result has been confirmed. Sign in through an official session to check verified records.',
-    unauthorizedTitle: 'Sign-in or receipt verification required',
+      'Live payment record verification is not connected in this read-only preview, so no missing-record result has been confirmed. Login through an official session to check verified records.',
+    unauthorizedTitle: 'Login or receipt verification required',
     unauthorizedHint:
       'Private or third-party payment records cannot be inspected without an authenticated taxpayer session.',
     noRecord: (ref: string) => `No record for “${ref}”.`,
-    noRecordHint: 'Check your challan, token or transaction reference, or log in to see all your payments.',
+    noRecordHint: 'Check your challan, token or transaction reference, or login to see all your payments.',
     sampleMatchBadge: 'Sample prototype record (not an official verified challan)',
     search: 'Search',
     clear: 'Clear search',
@@ -64,14 +64,14 @@ export const en: HomeCopy = {
   },
   features: {
     all: {
-      title: 'All Tax Payments',
+      title: 'All tax payments',
       badge: 'Start here',
       body: 'Pay taxes for yourself, family or clients.',
       chips: ['Yourself', 'Family', 'Clients'],
       steps: ['Choose tax type', 'Pay securely', 'Review payment details'],
     },
     history: {
-      title: 'Payment History',
+      title: 'Payment history',
       body: 'Past payments, tax years and payment certificates.',
       listHeader: 'Each record includes',
       items: [

@@ -124,7 +124,7 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
       onViewReceipt={() => {}}
     />
   );
-  assert.match(unauthReceived, /Sign In to View Received Payments/);
+  assert.match(unauthReceived, /Login to view received payments/);
 
   const user3Seed = getSeedForScope('acct_445566778899');
   const receivedEntries = collectReceivedPaymentEntries(

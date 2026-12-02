@@ -154,7 +154,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
             <div className="text-[23px] font-bold font-mono text-[#1b3550] dark:text-white leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
             {totalWords && <div className="text-sm text-[#5f6f82] dark:text-slate-300">{totalWords}</div>}
           </div>
-          <ShieldCheck className="text-[#2d5eac] shrink-0" size={28} />
+          <ShieldCheck className="text-[#2c5ead] shrink-0" size={28} />
         </div>
       </div>
 
@@ -179,13 +179,12 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
         </AppButton>
         <AppButton
           actionType="primary"
-          intent="confirm"
           previewRestricted
           disabled={isSubmitting}
           endIcon={<CheckCircle size={16} />}
           onClick={onConfirmPayment}
           data-testid="confirm-channel-payment-btn"
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' } }}
+          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
         >
           {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
         </AppButton>

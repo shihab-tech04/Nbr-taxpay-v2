@@ -463,3 +463,47 @@ test('V1 #1185: Disconnected demo repo enforces explicit mode, idempotency, reci
   assert.equal(f6.data.get(key), '{broken');
 });
 
+test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 sentence-case Home2 cards, and zero disallowed auth variants outside approved exceptions', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { enTranslation } = await import('../../i18n/en');
+  const { bnTranslation } = await import('../../i18n/bn');
+  const { en: homeEn } = await import('../home/i18n/en');
+  const { bn: homeBn } = await import('../home/i18n/bn');
+
+  assert.equal(enTranslation.signIn, 'Login');
+  assert.equal(enTranslation.signOut, 'Logout');
+  assert.equal(bnTranslation.signIn, 'লগইন');
+  assert.equal(bnTranslation.signOut, 'লগআউট');
+  assert.equal(homeEn.login, 'Login');
+  assert.equal(homeBn.login, 'লগইন');
+  assert.equal(homeEn.features.all.title, 'All tax payments');
+  assert.equal(homeEn.features.history.title, 'Payment history');
+  assert.equal(homeEn.dialogs.otherTaxTitle, 'Other tax payments');
+  assert.equal(homeEn.section.cta, 'Login to your dashboard');
+
+  const disallowed = /Sign in|Sign In|Sign-in|Sign-In|sign in|sign-in|Sign out|Sign Out|sign out|Log in|Log In|log in|Log out|Log Out|log out|সাইন ইন|সাইন-ইন|সাইন আউট|লগ ইন|লগ আউট/;
+  const srcRoot = path.resolve(process.cwd(), 'src');
+  const violations: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
+        const rel = path.relative(process.cwd(), full).replace(/\\/g, '/');
+        const lines = fs.readFileSync(full, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          if (!disallowed.test(line)) return;
+          // Approved exception 1: Mandated PUBLIC_PREVIEW read-only banner in App.tsx
+          if (rel === 'src/App.tsx' && line.includes('Experimental read-only UI preview')) return;
+          // Approved exception 2: Non-visible search-recall keywords arrays in public FAQ/Guides
+          if ((rel === 'src/shared/publicContent/publicFaqData.ts' || rel === 'src/shared/publicContent/publicGuidesAccounts.ts') && line.trim().startsWith('keywords:')) return;
+          violations.push(`${rel}:${idx + 1}: ${line.trim()}`);
+        });
+      }
+    }
+  };
+  walk(srcRoot);
+  assert.deepEqual(violations, [], `Disallowed A10 auth copy variants found:\n${violations.join('\n')}`);
+});
+

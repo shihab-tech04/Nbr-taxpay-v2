@@ -5,6 +5,7 @@ export interface ThemeColorTokens {
     light: string;
     dark: string;
     hover: string;
+    active: string;
     softBg: string;
     softHoverBg: string;
   };
@@ -94,6 +95,7 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
       light: '#5CA8D8',
       dark: '#1C3D70',
       hover: '#1E4484',
+      active: '#1B427D',
       softBg: isLight ? 'rgba(44, 94, 173, 0.08)' : 'rgba(96, 165, 250, 0.14)',
       softHoverBg: isLight ? 'rgba(44, 94, 173, 0.14)' : 'rgba(96, 165, 250, 0.22)',
     },

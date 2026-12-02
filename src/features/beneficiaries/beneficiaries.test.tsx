@@ -388,7 +388,7 @@ test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog,
       </MemoryRouter>
     </AppProvider>
   );
-  assert.match(signedOutDashHtml, /Sign in to view your account dashboard/);
+  assert.match(signedOutDashHtml, /Login to view your account dashboard/);
   assert.doesNotMatch(signedOutDashHtml, /SOHO-2026-98124|Md\. Rafiqul Islam/);
 
   const metricsEnHtml = renderWithProviders(

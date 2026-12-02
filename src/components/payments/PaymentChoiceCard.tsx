@@ -15,14 +15,14 @@ export interface PaymentChoiceCardProps {
 
 const TONE_CLASSES: Record<NonNullable<PaymentChoiceCardProps['tone']>, { badge: string; arrow: string; hoverBorder: string }> = {
   primary: {
-    badge: 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2d5eac] dark:text-blue-300',
-    arrow: 'text-[#2d5eac] dark:text-blue-300',
-    hoverBorder: 'enabled:hover:border-[#2d5eac] enabled:hover:bg-[#f6f9fe]',
+    badge: 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2c5ead] dark:text-blue-300',
+    arrow: 'text-[#2c5ead] dark:text-blue-300',
+    hoverBorder: 'enabled:hover:border-[#2c5ead] enabled:hover:bg-[#f6f9fe]',
   },
   neutral: {
     badge: 'bg-[#eef1f4] dark:bg-slate-800 text-[#364c69] dark:text-slate-300',
     arrow: 'text-[#5c6d84] dark:text-slate-400',
-    hoverBorder: 'enabled:hover:border-[#2d5eac] enabled:hover:bg-[#f6f9fe]',
+    hoverBorder: 'enabled:hover:border-[#2c5ead] enabled:hover:bg-[#f6f9fe]',
   },
   gift: {
     badge: 'bg-[#f5effb] dark:bg-purple-950/50 text-[#8251b4] dark:text-purple-300',

@@ -113,7 +113,7 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     await page.goto(base + '#/profile', { waitUntil: 'networkidle' });
     await page.getByTestId('profile-auth-gate').waitFor({ state: 'visible' });
-    assert.match(await page.getByTestId('profile-auth-gate').innerText(), /Sign in to view your profile\./);
+    assert.match(await page.getByTestId('profile-auth-gate').innerText(), /Login to view your profile\./);
     assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 0);
     assert.equal(await page.getByText('PRIVATE_SENTINEL', { exact: false }).count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);

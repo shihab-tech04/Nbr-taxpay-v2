@@ -103,7 +103,7 @@ export const RESOURCE_SECURITY_CHECKLIST: readonly LocalizedText[] = [
     bn: 'সরকারি এনবিআর সেবা শুধুমাত্র যাচাইকৃত .gov.bd ডোমেইনে (https://nbr.gov.bd/) পরিচালিত হয়; এখানে কোনো অযাচাইকৃত ইমেইল বা লিংক যুক্ত করা হয়নি।',
   },
   {
-    en: 'Returning from an external NBR resource keeps your public Help and Guide navigation active without mandatory sign-in.',
-    bn: 'বহিঃস্থ এনবিআর পোর্টাল থেকে ফিরে এলেও সাইন ইন ছাড়াই পাবলিক সহায়তা ও নির্দেশিকা ব্যবহার চালিয়ে যেতে পারবেন।',
+    en: 'Returning from an external NBR resource keeps your public Help and Guide navigation active without mandatory login.',
+    bn: 'বহিঃস্থ এনবিআর পোর্টাল থেকে ফিরে এলেও লগইন ছাড়াই পাবলিক সহায়তা ও নির্দেশিকা ব্যবহার চালিয়ে যেতে পারবেন।',
   },
 ];

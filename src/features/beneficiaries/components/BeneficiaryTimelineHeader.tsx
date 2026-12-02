@@ -60,7 +60,7 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
 
         <div className="text-left sm:text-right space-y-0.5 font-mono">
           <div className="text-sm text-slate-500 dark:text-slate-400">
-            {isBn ? 'সাইন-ইন করদাতার মাধ্যমে পরিশোধিত মোট' : 'Paid by Signed-In Payer'}
+            {isBn ? 'লগইনকৃত করদাতার মাধ্যমে পরিশোধিত মোট' : 'Paid by Logged-In Payer'}
           </div>
           <div data-testid="beneficiary-profile-total" className="text-base font-bold text-[#2c5ead] dark:text-blue-300">
             ৳ {allTotalPaid.toLocaleString()}

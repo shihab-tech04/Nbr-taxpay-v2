@@ -137,7 +137,7 @@ test('ProfileView renders signed-out auth gate without leaking sample taxpayer d
   );
 
   assert.match(html, /data-testid="profile-auth-gate"/);
-  assert.match(html, /Sign in to view your profile\./);
+  assert.match(html, /Login to view your profile\./);
   assert.doesNotMatch(html, /Rafiqul/);
   assert.doesNotMatch(html, /882349102384/);
 });

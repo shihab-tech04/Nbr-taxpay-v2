@@ -65,8 +65,8 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
       {
         heading: { en: '3. Public Guidance Privacy', bn: '৩. পাবলিক নির্দেশিকার ক্ষেত্রে গোপনীয়তা' },
         body: {
-          en: 'Browsing User Guides, FAQ, Glossary, Official Resources, and Legal pages requires zero sign-in and writes zero personal records to your account.',
-          bn: 'ব্যবহার নির্দেশিকা, প্রশ্নোত্তর, শব্দকোষ ও আইনি পাতা পড়তে কোনো সাইন ইন লাগে না এবং কোনো ব্যক্তিগত তথ্য লেখা হয় না।',
+          en: 'Browsing User Guides, FAQ, Glossary, Official Resources, and Legal pages requires zero login and writes zero personal records to your account.',
+          bn: 'ব্যবহার নির্দেশিকা, প্রশ্নোত্তর, শব্দকোষ ও আইনি পাতা পড়তে কোনো লগইন লাগে না এবং কোনো ব্যক্তিগত তথ্য লেখা হয় না।',
         },
       },
     ],
@@ -92,7 +92,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
         heading: { en: '2. Read-Only Public Preview Guarantees', bn: '২. রিড-অবলি পাবলিক প্রিভিউ সুরক্ষা' },
         body: {
           en: 'In static public preview builds, account authentication and write actions are intentionally locked, while public guidance, FAQ, glossary, official links, and legal disclosures remain readable.',
-          bn: 'পাবলিক প্রিভিউ সংস্করণে সাইন ইন ও তথ্য পরিবর্তন স্বয়ংক্রিয়ভাবে বন্ধ থাকে, তবে নির্দেশিকা, প্রশ্নোত্তর ও আইনি তথ্য সর্বদা উন্মুক্ত।',
+          bn: 'পাবলিক প্রিভিউ সংস্করণে লগইন ও তথ্য পরিবর্তন স্বয়ংক্রিয়ভাবে বন্ধ থাকে, তবে নির্দেশিকা, প্রশ্নোত্তর ও আইনি তথ্য সর্বদা উন্মুক্ত।',
         },
       },
       {
@@ -125,7 +125,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
         heading: { en: '2. Fail-Closed Session & Account Isolation', bn: '২. ফেল-ক্লোজড সেশন ও অ্যাকাউন্ট পৃথকীকরণ' },
         body: {
           en: 'Unknown credentials fail closed without exposing sample user contacts. Signed-in, guest walk-in, and third-party recipient records remain strictly separated.',
-          bn: 'অজানা টিআইএন বা ভুল পাসওয়ার্ডে কোনো নমুনা যোগাযোগ তথ্য প্রদর্শিত হয় না। গেস্ট ও সাইন-ইন করা অ্যাকাউন্টের তথ্য সম্পূর্ণ পৃথক থাকে।',
+          bn: 'অজানা টিআইএন বা ভুল পাসওয়ার্ডে কোনো নমুনা যোগাযোগ তথ্য প্রদর্শিত হয় না। গেস্ট ও লগইন করা অ্যাকাউন্টের তথ্য সম্পূর্ণ পৃথক থাকে।',
         },
       },
       {

@@ -84,7 +84,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                 key={head.id}
                 data-head-row={head.id}
                 data-highlighted={isFocused ? 'true' : undefined}
-                className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-[#f2f6fc] dark:bg-blue-950/30 ring-1 ring-inset ring-[#2d5eac]/40' : ''}`}
+                className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-[#f2f6fc] dark:bg-blue-950/30 ring-1 ring-inset ring-[#2c5ead]/40' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0 flex-1">

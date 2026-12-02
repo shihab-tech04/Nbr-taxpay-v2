@@ -78,7 +78,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
     <div data-testid="alltax-taxpayer-step" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e0e7f1] dark:border-slate-800 pb-3.5">
         <div className="flex items-center gap-2">
-          <Users className="text-[#2d5eac]" size={20} />
+          <Users className="text-[#2c5ead]" size={20} />
           <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
             {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
           </h3>
@@ -112,7 +112,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
             data-testid="alltax-continue-heads-btn"
             actionType="primary"
             endIcon={<ArrowRight size={16} />}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', bgcolor: '#2d5eac', '&:hover': { bgcolor: '#194780' }, width: { xs: '100%', sm: 'auto' } }}
+            sx={{ minHeight: 45, px: 3, borderRadius: '9px', width: { xs: '100%', sm: 'auto' } }}
             onClick={() => {
               if (selectedTaxpayers.length === 0) { setErrorMsg(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
               setErrorMsg(''); onNext();

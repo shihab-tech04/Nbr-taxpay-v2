@@ -136,7 +136,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       )}
       {progressBar && (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-[#e1e6ee] dark:bg-slate-800 shrink-0 overflow-hidden">
-          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-[#2d5eac]'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
+          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-[#2c5ead]'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
         </div>
       )}
       <DialogContent

@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { isActionBlockedByPreviewPolicy } from '../../shared/previewPolicy';
 import { getTheme } from '../theme';
+import { getThemeColors } from '../theme/palette';
 import { buildDisabledLinkHandlers } from './buttonConfig';
 import {
   AppButton,
@@ -229,3 +232,94 @@ test('AppIconButton, AppCardButton, and preview policy enforce accessibility and
   assert.equal(getTheme('light').palette.primary.main, '#2C5EAD');
   assert.notEqual(getTheme('light').palette.primary.main.toUpperCase(), '#0F766E');
 });
+
+function relativeLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  const channels = [0, 2, 4].map((i) => {
+    const s = parseInt(clean.slice(i, i + 2), 16) / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(fg: string, bg: string): number {
+  const l1 = relativeLuminance(fg);
+  const l2 = relativeLuminance(bg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function walkNonTestSourceFiles(dir: string, acc: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkNonTestSourceFiles(full, acc);
+    } else if (/\.(ts|tsx|css)$/.test(entry.name) && !entry.name.includes('.test.')) {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
+
+test('A01: Authoritative design tokens, CSS variables, WCAG contrast, and zero color drift across src/', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const colors = getThemeColors(mode);
+    const theme = getTheme(mode);
+    assert.equal(colors.brand.main, '#2C5EAD');
+    assert.equal(colors.brand.hover, '#1E4484');
+    assert.equal(colors.brand.active, '#1B427D');
+    assert.equal(colors.brand.dark, '#1C3D70');
+    assert.equal(colors.brand.light, '#5CA8D8');
+    assert.equal(theme.palette.primary.main, '#2C5EAD');
+    assert.equal(theme.palette.secondary.main, '#5CA8D8');
+    assert.notEqual(theme.palette.secondary.main.toUpperCase(), '#2F55A4');
+  }
+
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.match(indexCss, /--color-taxpay-primary:\s*#2C5EAD;/i);
+  assert.match(indexCss, /--color-taxpay-primary-hover:\s*#1E4484;/i);
+  assert.match(indexCss, /--color-taxpay-primary-active:\s*#1B427D;/i);
+  assert.match(indexCss, /--color-taxpay-dark:\s*#1C3D70;/i);
+  assert.match(indexCss, /--color-taxpay-secondary:\s*#5CA8D8;/i);
+
+  const contrastChecks: Array<[string, string, string]> = [
+    ['Primary button', '#FFFFFF', '#2C5EAD'],
+    ['Primary button hover', '#FFFFFF', '#1E4484'],
+    ['Primary button active', '#FFFFFF', '#1B427D'],
+    ['Home2 hero button', '#FFFFFF', '#2F55A4'],
+    ['Travel Tax accent', '#FFFFFF', '#087992'],
+    ['Gift Tax accent', '#FFFFFF', '#8251B4'],
+    ['Confirm intent', '#022C22', '#10B981'],
+    ['Error intent', '#FFFFFF', '#E11D48'],
+  ];
+  for (const [label, fg, bg] of contrastChecks) {
+    const ratio = contrastRatio(fg, bg);
+    assert.ok(ratio >= 4.5, `${label} contrast ${ratio.toFixed(2)}:1 must be >= 4.5:1`);
+  }
+
+  const approvedHomeBlueAllowlist = new Set([
+    'src/design-system/theme/palette.ts',
+    'src/features/home/model/home.colors.ts',
+    'src/features/home/home2.css',
+    'src/features/home/slider2.css',
+    'src/features/home/components/dialogs/HelpChatDialog.tsx',
+  ]);
+  const root = process.cwd();
+  const files = walkNonTestSourceFiles(path.resolve(root, 'src'));
+  const violations: string[] = [];
+
+  for (const file of files) {
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const content = fs.readFileSync(file, 'utf8');
+    if (/#0f766e|#0d9488|\bteal-/i.test(content)) {
+      violations.push(`${rel}: legacy teal token found`);
+    }
+    if (/#2d5eac|#194780/i.test(content)) {
+      violations.push(`${rel}: drifted primary hex (#2d5eac/#194780) found`);
+    }
+    if (/#2f55a4|#1f3c7a/i.test(content) && !approvedHomeBlueAllowlist.has(rel)) {
+      violations.push(`${rel}: competing Home2 hero blue outside approved allowlist`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+

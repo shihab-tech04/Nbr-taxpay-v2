@@ -818,7 +818,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.equal((channelHtml.match(/type="radio"/g) ?? []).length, 2 + getMethodsForChannelMode('NOW').length);
 
   const walkInResultHtml = renderPaymentsWithProviders(<AllTaxResultStep transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated={false} onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />);
-  assert.match(walkInResultHtml, /Sign in to Claim Payment/);
+  assert.match(walkInResultHtml, /Login to claim payment/);
   assert.match(walkInResultHtml, /View Payment Certificate/);
   assert.doesNotMatch(walkInResultHtml, /Challan Details &amp; Print|View Sample Receipt/);
 
@@ -838,7 +838,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   const stage1SignedInHtml = renderPaymentsWithProviders(
     <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
-  assert.match(stage1SignedInHtml, /Signed-In Taxpayer: Md\. Rafiqul Islam/);
+  assert.match(stage1SignedInHtml, /Logged-in Taxpayer: Md\. Rafiqul Islam/);
   assert.match(stage1SignedInHtml, /TIN: 882\*{9}/);
 
   const stage2Html = renderPaymentsWithProviders(
