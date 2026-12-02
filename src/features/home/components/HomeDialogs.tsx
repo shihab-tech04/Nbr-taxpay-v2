@@ -13,6 +13,8 @@ export function HomeDialogs({
   language,
   otherTaxOpen,
   onCloseOtherTax,
+  onBackOtherTax,
+  onChooseOtherTax,
   helpOpen,
   onCloseHelp,
   helpTriggerRef,
@@ -27,6 +29,8 @@ export function HomeDialogs({
   language: HomeLang;
   otherTaxOpen: boolean;
   onCloseOtherTax: () => void;
+  onBackOtherTax: () => void;
+  onChooseOtherTax: (path: string) => void;
   helpOpen: boolean;
   onCloseHelp: () => void;
   helpTriggerRef?: RefObject<HTMLElement | null>;
@@ -44,8 +48,9 @@ export function HomeDialogs({
       <OtherTaxDialog
         open={otherTaxOpen}
         onClose={onCloseOtherTax}
+        onBack={onBackOtherTax}
         c={c}
-        onNavigate={onNavigate}
+        onNavigate={onChooseOtherTax}
       />
 
       <HelpChatDialog

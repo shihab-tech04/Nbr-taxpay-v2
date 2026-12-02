@@ -1,5 +1,3 @@
-import { sanitizeReturnPath } from '../../shared/accountSession';
-
 export {
   getAllApprovedAccounts,
   getNoticesForTin,
@@ -18,8 +16,4 @@ export {
   type TinLookupResult,
 } from '../../shared/accountSession';
 
-/** Walk-in access retains the requested payment service, not account-only return routes. */
-export function resolveWalkInPaymentTarget(rawReturnTo: string | null | undefined): string {
-  const path = sanitizeReturnPath(rawReturnTo).split('?')[0];
-  return path === '/travel-tax' || path === '/gift-tax' ? path : '/all-taxes';
-}
+export { resolveWalkInPaymentTarget } from '../../shared/paymentEntryRoutes';
