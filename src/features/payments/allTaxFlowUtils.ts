@@ -16,6 +16,7 @@ export interface AllTaxRouteState {
   reuseTxRef?: string;
   beneficiaryId?: string;
   resumeFromBeneficiaries?: boolean;
+  walkInConfirmed?: boolean;
   resumeDraft?: unknown;
   reuseTx?: unknown;
   selectedBeneficiary?: unknown;
@@ -115,6 +116,9 @@ export function resolveInitialAllTaxState(params: {
       initialBanner: bannerParts.join(' '),
       initialStep: restoredStep,
       fromRoundtripSnapshot: true,
+      hasValidSeed: false,
+      hasSeedError: false,
+      hasRecovery: false,
       isPayAgain: false,
     };
   }
@@ -149,6 +153,9 @@ export function resolveInitialAllTaxState(params: {
       initialBanner: '',
       initialStep: safeStep,
       fromRoundtripSnapshot: false,
+      hasValidSeed: false,
+      hasSeedError: false,
+      hasRecovery: true,
       isPayAgain: false,
     };
   }
@@ -179,6 +186,6 @@ export function resolveInitialAllTaxState(params: {
     initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
     initialRemarks: seedRemarks, initialChannelMode: '' as PaymentChannelMode | '', initialPaymentChannel: '' as ActivePaymentChannel | '',
     initialBanner, initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
-    fromRoundtripSnapshot: false, isPayAgain,
+    fromRoundtripSnapshot: false, hasValidSeed, hasSeedError: Boolean(initialBanner), hasRecovery: false, isPayAgain,
   };
 }

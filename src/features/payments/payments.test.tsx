@@ -698,7 +698,12 @@ test('Walk-in claim rejects mismatched owner, forged ref, stale session, and pre
 });
 
 test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared channel/result/receipt components', () => {
-  const initialPageHtml = renderPaymentsWithProviders(<AppProvider><MemoryRouter initialEntries={['/all-taxes']}><AllTaxPaymentsView /></MemoryRouter></AppProvider>);
+  const accessHtml = renderPaymentsWithProviders(<AppProvider><MemoryRouter initialEntries={['/all-taxes']}><AllTaxPaymentsView /></MemoryRouter></AppProvider>);
+  assert.match(accessHtml, /payment-access-step/);
+  assert.match(accessHtml, /Login to Pay/);
+  assert.match(accessHtml, /Continue as Walk-In Taxpayer/);
+
+  const initialPageHtml = renderPaymentsWithProviders(<AppProvider><MemoryRouter initialEntries={[{ pathname: '/all-taxes', state: { walkInConfirmed: true } }]}><AllTaxPaymentsView /></MemoryRouter></AppProvider>);
   assert.match(initialPageHtml, /alltax-taxpayer-step/);
   assert.doesNotMatch(initialPageHtml, /Annual return submission/);
 

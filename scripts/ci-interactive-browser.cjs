@@ -227,8 +227,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.equal(await page.locator('[data-testid="payment-certificates-section"] tbody tr').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
-    // 4. Gift Tax route (walk-in): empty initial parties, Donor/Donee distinct TIN lookup, Edit/Cancel preservation, grouped relationship, Stage 2 (4 fields, 20001 -> 0.05 & 520001 -> 25000.10), Stage 3 synced remarks & Close preview
+    // 4. Gift Tax route (walk-in, A03 Login/Walk-In access -> Stage 1 -> Back to access -> Walk-in): empty initial parties, Donor/Donee distinct TIN lookup, Edit/Cancel preservation, grouped relationship, Stage 2 (4 fields, 20001 -> 0.05 & 520001 -> 25000.10), Stage 3 synced remarks & Close preview
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
+    await page.getByRole('button', { name: /Back to payment access/i }).click();
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     assert.equal(await page.getByTestId('gift-donor-confirmed').count(), 0);
     assert.equal(await page.getByTestId('gift-donee-confirmed').count(), 0);
     await page.getByTestId('gift-donor-tin-input').fill('882349102384');
@@ -332,8 +337,20 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await assertFocusRestored(page, sampleCertBtn, 'walk-in Gift View sample certificate');
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
 
-    // 4B. Travel Tax route (walk-in, F-041-F-044, F-144-F-154): guest entry, BD lookup/uncatalogued/medical block, Foreign nationality/format/age>=130, Land 16 ports <-> free-text Water reset, remove cancel recovery, Dhaka date, Stage 3 confirm & Back preservation, Certificate + Zero-Tax
+    // 4B. Travel Tax route (walk-in, A03 OtherTax -> access -> Back to OtherTax + Login returnTo + Walk-in -> F-041-F-044, F-144-F-154)
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home2-other').click();
+    await page.getByRole('button', { name: /Travel Tax/i }).click();
+    await page.waitForURL('**/travel-tax');
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Back to Other Tax/i }).click();
+    await page.locator('[aria-labelledby="home2-other-tax-dialog-title"]').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Travel Tax/i }).click();
+    await page.getByTestId('payment-access-login-btn').click();
+    await page.waitForURL('**/login?returnTo=%2Ftravel-tax');
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
 
@@ -506,6 +523,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // Zero-Tax Travel Tax walk-in (infant DOB <= 5 years): must not fabricate challan/settlement/tax credit
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230003');
     await page.getByRole('button', { name: /Check Passport/i }).click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
@@ -527,8 +545,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(zeroWalkinText, /Not Issued \(Zero-Tax Assessment\)/);
     assert.doesNotMatch(zeroWalkinText, /NBR-CHL-/);
 
-    // 5. All Tax Payments (Priority 01 walk-in): opens Stage 1 directly (no chooser/manual scope), segmented TIN search, masked right rail, Stage 2 tabs + 7 expandable head groups + checkboxes + allocation-aware remove confirm, Stage 3 payer info + contact + breakdown
+    // 5. All Tax Payments (Priority 01 walk-in): A03 Login/Walk-In access -> Stage 1 directly (no legacy category grid/manual scope), segmented TIN search, masked right rail, Stage 2 tabs + 7 expandable head groups + checkboxes + allocation-aware remove confirm, Stage 3 payer info + contact + breakdown
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
+    await page.getByRole('button', { name: /Back to payment access/i }).click();
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('all-tax-category-grid').count(), 0);
     assert.equal(await page.getByRole('radio', { name: /Own Liability|Facilitation/i }).count(), 0);
@@ -662,6 +685,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // F-078 & F-076 (Guest): Reload recovers All Tax guest session without drafts; Dirty Close shows Discard + Cancel only (no Save Draft)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('alltax-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
@@ -684,6 +708,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // Walk-in V11 guest TIN (123456789012) & notice taxpayer/category match vs mismatch, then guest receipt claim setup
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('alltax-tin-input').fill('123456789012');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
@@ -704,6 +729,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     await page.waitForURL('**/');
 
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('alltax-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
@@ -725,6 +751,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // F-078 & G6C (Guest Gift Tax): Reload recovers valid walk-in Gift session, tampered SIMULATED_NO_TAX recovery fails closed, and Discard clears cleanly
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('gift-donor-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search Donor TIN/i }).click();
     await page.getByTestId('gift-add-donor-btn').click();

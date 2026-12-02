@@ -35,7 +35,7 @@ export function HomeDialogs({
   verifyIntent?: 'certificates' | 'status';
   lookupOutcome: LookupOutcome | null;
   onCloseLookup: () => void;
-  onNavigate: (path: string) => void;
+  onNavigate: (path: string, state?: Record<string, unknown>) => void;
 }) {
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentTransaction | null>(null);
 
@@ -45,7 +45,7 @@ export function HomeDialogs({
         open={otherTaxOpen}
         onClose={onCloseOtherTax}
         c={c}
-        onNavigate={onNavigate}
+        onNavigate={(path) => onNavigate(path, { fromOtherTax: true })}
       />
 
       <HelpChatDialog

@@ -9,6 +9,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
+import { usePaymentEntryController } from '../../components/payments/usePaymentEntryController';
 import type { PaymentTransaction } from '../../types/tax';
 import { calculateTravelBreakdown, lookupBdPassport, maxPassportLength, validateBdPassportFormat, validatePassengerDraft, validateTravelDetails } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
@@ -30,21 +31,26 @@ export function useTravelTaxFlow() {
   const [initState] = useState(() => {
     const seed = resolveTravelRouteSeed({ routeState, draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), activeScope, isAuthenticated, drafts, transactions, lang });
     const recovered = !seed.hasRouteIntent ? readTravelRecovery(activeScope, transactions) : null;
-    if (recovered?.step === 'success') return { seed, step: 'success' as const, completedTx: recovered.completedTransaction };
+    if (recovered?.step === 'success') return { seed, step: 'success' as const, completedTx: recovered.completedTransaction, hasRecovery: true, hasValidSeed: false, hasSeedError: false, hasSeedLock: true };
     if (recovered) {
       const recDraft = reconcileTravelRecoveryDraft({ activeDraftId: recovered.activeDraftId, activeDraftRevision: recovered.activeDraftRevision, drafts, fallbackError: seed.error, lang });
       return {
         seed: { ...seed, ...recDraft, passengers: recovered.passengers, details: recovered.details, receiptMobile: recovered.receiptMobile, initialStage: recovered.stage },
-        step: recovered.step, completedTx: null as PaymentTransaction | null,
+        step: recovered.step, completedTx: null as PaymentTransaction | null, hasRecovery: true, hasValidSeed: false, hasSeedError: false, hasSeedLock: false,
       };
     }
-    return { seed, step: 'stages' as const, completedTx: null as PaymentTransaction | null };
+    const seedErr = seed.rejected || Boolean(seed.error);
+    return { seed, step: 'stages' as const, completedTx: null as PaymentTransaction | null, hasRecovery: false, hasValidSeed: seed.hasRouteIntent && !seed.rejected, hasSeedError: seedErr, hasSeedLock: seed.hasRouteIntent || seedErr };
   });
 
   const draftState = useDraftSaveState(initState.seed.activeDraftId, initState.seed.activeDraftRevision);
   const [routeSeedError, setRouteSeedError] = useState<string>(initState.seed.error ?? '');
   const [stage, setStage] = useState<TravelStage>(initState.seed.initialStage);
   const [step, setStep] = useState<'stages' | 'channel' | 'success'>(initState.step);
+  const entry = usePaymentEntryController({
+    service: 'travel_tax', isAuthenticated, isStage1: step === 'stages' && stage === 1,
+    hasValidSeed: initState.hasValidSeed, hasSeedError: initState.hasSeedError, hasRecovery: initState.hasRecovery, hasSeedLock: initState.hasSeedLock,
+  });
   const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers);
   const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -54,16 +60,10 @@ export function useTravelTaxFlow() {
   const [detailsErrors, setDetailsErrors] = useState<TravelDetailsErrors>({});
   const [passengerConfirmations, setPassengerConfirmations] = useState<Record<string, boolean>>({});
   const [receiptMobile, setReceiptMobile] = useState(() => initState.seed.receiptMobile || (isAuthenticated ? normalizeBdMobile(user.phone) : ''));
-  const [mobileError, setMobileError] = useState('');
-  const [submitError, setSubmitError] = useState('');
-  const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>('');
-  const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>('');
-  const [channelError, setChannelError] = useState('');
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [ackError, setAckError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(initState.completedTx);
-  const [showReceipt, setShowReceipt] = useState(false);
+  const [mobileError, setMobileError] = useState(''); const [submitError, setSubmitError] = useState('');
+  const [channelMode, setChannelModeState] = useState<PaymentChannelMode | ''>(''); const [paymentChannel, setPaymentChannelState] = useState<ActivePaymentChannel | ''>('');
+  const [channelError, setChannelError] = useState(''); const [acknowledged, setAcknowledged] = useState(false); const [ackError, setAckError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false); const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(initState.completedTx); const [showReceipt, setShowReceipt] = useState(false);
   const submitLockRef = useRef(initState.step === 'success' && Boolean(initState.completedTx));
 
   useEffect(() => {
@@ -168,12 +168,12 @@ export function useTravelTaxFlow() {
     clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
     setConfirmedPassengers([]); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());
     setDetailsState({ travelMode: 'Land', departurePort: '', destination: '', travelDate: '' }); setReceiptMobile(isAuthenticated ? normalizeBdMobile(user.phone) : ''); setChannelModeState(''); setPaymentChannelState('');
-    setChannelError(''); setAcknowledged(false); setAckError(''); setRouteSeedError(''); setSubmitError(''); setStage(1); setStep('stages');
+    setChannelError(''); setAcknowledged(false); setAckError(''); setRouteSeedError(''); setSubmitError(''); setStage(1); setStep('stages'); entry.enterFlowDirectly();
   };
 
   const isDirty = confirmedPassengers.length > 0 || Boolean(draft.passportNumber || draft.passengerName || draft.dob || draft.nationality || details.departurePort || details.destination || details.travelDate || receiptMobile.trim());
   return {
-    user, isAuthenticated, isDirty, routeSeedError, stage, setStage, step, setStep, confirmedPassengers, entryOpen, editingId,
+    user, isAuthenticated, isDirty, entry, routeSeedError, stage, setStage, step, setStep, confirmedPassengers, entryOpen, editingId,
     draft, setDraft, passengerErrors, setPassengerErrors, details, setDetails, detailsErrors, setDetailsErrors,
     passengerConfirmations, togglePassengerConfirmation: (id: string, checked: boolean) => { setPassengerConfirmations((prev) => ({ ...prev, [id]: checked })); if (checked) setSubmitError(''); },
     receiptMobile, setReceiptMobile, mobileError, setMobileError, submitError,

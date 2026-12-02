@@ -6,6 +6,7 @@ import { useApp } from '../../shared/AppContext';
 import { clearGuestAllTaxRecovery, writeGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
+import { usePaymentEntryController } from '../../components/payments/usePaymentEntryController';
 import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { buildTaxpayersFromSeed, resolveInitialAllTaxState, type AllTaxRouteState, type AllTaxStep } from './allTaxFlowUtils';
@@ -34,6 +35,11 @@ export function useAllTaxPaymentFlow() {
   useEffect(() => { if (init.fromRoundtripSnapshot) clearAllTaxRoundtripSnapshot(); }, [init.fromRoundtripSnapshot]);
 
   const [step, setStep] = useState<AllTaxStep>(init.initialStep);
+  const entry = usePaymentEntryController({
+    service: 'all_taxes', isAuthenticated, isStage1: step === 'taxpayer',
+    hasValidSeed: init.hasValidSeed, hasSeedError: init.hasSeedError, hasRecovery: init.hasRecovery,
+    fromRoundtripSnapshot: init.fromRoundtripSnapshot, hasSeedLock: init.hasValidSeed || init.hasSeedError || init.fromRoundtripSnapshot,
+  });
   const draftState = useDraftSaveState(init.activeDraftId, init.activeDraftRevision);
   const [selectedTaxpayers, setSelectedTaxpayersState] = useState<SelectedTaxpayerEntry[]>(init.initialTaxpayers);
   const [selectedTaxpayerTin, setSelectedTaxpayerTin] = useState<string>(init.initialSelectedTaxpayerTin);
@@ -121,7 +127,7 @@ export function useAllTaxPaymentFlow() {
     setHeadRows(nextRows); setRemarks(draft.remarks ?? draft.items.find((i) => Boolean(i.remarks))?.remarks ?? '');
     setExpandedGroups(nextRows.length > 0 ? Array.from(new Set(nextRows.map((r) => r.category))) : ['tax_with_return']);
     setRowErrors({}); setFormBannerError(seed.warning ? (isBn ? 'অকার্যকর খাত সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible draft lines were pruned.') : '');
-    setStep(draftTps.length > 0 ? 'heads' : 'taxpayer');
+    setStep(draftTps.length > 0 ? 'heads' : 'taxpayer'); entry.enterFlowDirectly();
   };
   const handleProceedToPreview = () => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
@@ -159,39 +165,25 @@ export function useAllTaxPaymentFlow() {
   };
 
   return {
-    user, isAuthenticated, beneficiaries, beneficiaryLists, addBeneficiary, ownedAllTaxDrafts, frequentHeads, automaticScope, step, setStep,
+    user, isAuthenticated, beneficiaries, beneficiaryLists, addBeneficiary, ownedAllTaxDrafts, frequentHeads, automaticScope, entry, step, setStep,
     selectedTaxpayers, setSelectedTaxpayers: applyTaxpayerUpdate, selectedTaxpayerTin, setSelectedTaxpayerTin, pendingRemoveTaxpayer,
     requestRemoveTaxpayer: (tin: string) => requestRemoveTaxpayers([tin]), requestRemoveTaxpayers,
-    confirmRemoveTaxpayer: () => {
-      if (!pendingRemoveTaxpayer) return;
-      const removeSet = new Set(pendingRemoveTaxpayer.tins);
-      applyTaxpayerUpdate(selectedTaxpayers.filter((tp) => !removeSet.has(tp.tin)));
-      setPendingRemoveTaxpayer(null);
-    },
+    confirmRemoveTaxpayer: () => { if (!pendingRemoveTaxpayer) return; const s = new Set(pendingRemoveTaxpayer.tins); applyTaxpayerUpdate(selectedTaxpayers.filter((tp) => !s.has(tp.tin))); setPendingRemoveTaxpayer(null); },
     cancelRemoveTaxpayer: () => setPendingRemoveTaxpayer(null),
     searchQuery, setSearchQuery, headRows, remarks, setRemarks, remarksStatus, expandedGroups, rowErrors, formBannerError, setFormBannerError,
     ...payerState, validItems, groupedBreakdown, totalAmount, hasValidatedTotal: Boolean(channel.completedTx || hasValidatedTotal), payerAndRecipients,
-    startNewPayment: resetCoreFlow, resumeOwnedDraft,
+    startNewPayment: () => { resetCoreFlow(); entry.enterFlowDirectly(); }, resumeOwnedDraft,
     draftConflict: draftState.draftConflict, draftDeletedConflict: draftState.draftDeletedConflict, dismissDraftConflict: draftState.dismissDraftConflict,
     reloadLatestConflictDraft: () => draftState.draftConflict && resumeOwnedDraft(draftState.draftConflict),
     overwriteConflictDraft: () => handleSaveDraft(true),
-    handleProceedToHeads: () => {
-      if (selectedTaxpayers.length === 0) { setFormBannerError(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
-      if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin);
-      setFormBannerError(''); setStep('heads');
-    },
+    handleProceedToHeads: () => { if (selectedTaxpayers.length === 0) { setFormBannerError(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; } if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin); setFormBannerError(''); setStep('heads'); },
     handleProceedToPreview, handleProceedToChannel, handleSaveDraft: () => handleSaveDraft(false), ...headActions, ...channel,
-    focusFirstErrorRow: () => {
-      const first = headRows.find((r) => rowErrors[r.rowId]);
-      if (!first) return;
-      setSelectedTaxpayerTin(first.taxpayerTin); setExpandedGroups((p) => (p.includes(first.category) ? p : [...p, first.category]));
-      headActions.triggerFocusHead(first.headId);
-    },
+    focusFirstErrorRow: () => { const f = headRows.find((r) => rowErrors[r.rowId]); if (!f) return; setSelectedTaxpayerTin(f.taxpayerTin); setExpandedGroups((p) => (p.includes(f.category) ? p : [...p, f.category])); headActions.triggerFocusHead(f.headId); },
     goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
     goManageBeneficiaries: () => {
       writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
       navigate('/beneficiaries', { state: { fromAllTax: true } });
     },
-    resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); resetCoreFlow(); },
+    resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); resetCoreFlow(); entry.enterFlowDirectly(); },
   };
 }

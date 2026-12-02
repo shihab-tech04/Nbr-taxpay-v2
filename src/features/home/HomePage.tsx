@@ -51,7 +51,7 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
     verifyIntent,
     lookupOutcome,
     setLookupOutcome,
-  } = useHomeNavigation();
+  } = useHomeNavigation(isBackgroundBackdrop);
 
   const isDesktop = useMediaQuery('(min-width: 960px)', true);
   const c = homeCopy[language];
@@ -99,7 +99,7 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
           verifyIntent={verifyIntent}
           lookupOutcome={lookupOutcome}
           onCloseLookup={() => setLookupOutcome(null)}
-          onNavigate={(path) => navigate(path)}
+          onNavigate={(path, state) => navigate(path, state ? { state } : undefined)}
         />
       )}
     </div>

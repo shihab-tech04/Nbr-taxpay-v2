@@ -70,7 +70,7 @@ export const DashboardView: React.FC = () => {
                     {t('signIn')}
                   </AppButton>
                 )}
-                <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/all-taxes')}>
+                <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/all-taxes', { state: { walkInConfirmed: true } })}>
                   {isBn ? 'ওয়াক-ইন পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
                 </AppButton>
               </div>

@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
 import type { PaymentTransaction } from '../../../types/tax';
@@ -59,8 +59,9 @@ export function evaluateRecordLookup(
   return { kind: 'not_found', reference };
 }
 
-export function useHomeNavigation() {
+export function useHomeNavigation(isBackgroundBackdrop = false) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, language, setLanguage, transactions } = useApp();
 
   const [otherTaxOpen, setOtherTaxOpen] = useState(false);
@@ -69,6 +70,15 @@ export function useHomeNavigation() {
   const [verifyIntent, setVerifyIntent] = useState<'certificates' | 'status'>('status');
   const [lookupOutcome, setLookupOutcome] = useState<LookupOutcome | null>(null);
   const helpTriggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isBackgroundBackdrop) return;
+    const state = (location.state ?? null) as { reopenOtherTax?: boolean } | null;
+    if (state?.reopenOtherTax) {
+      setOtherTaxOpen(true);
+      navigate('/', { replace: true, state: null });
+    }
+  }, [isBackgroundBackdrop, location.state, navigate]);
 
   const toggleLanguage = useCallback(() => {
     setLanguage(language === 'en' ? 'bn' : 'en');

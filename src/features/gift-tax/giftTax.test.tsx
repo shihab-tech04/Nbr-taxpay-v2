@@ -274,7 +274,12 @@ test('Gift Tax payment submission helper prevents concurrent submits and recover
 });
 
 test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fields, Receipt PDF without Certificate', async () => {
-  const initialHtml = await renderGift(<AppProvider><MemoryRouter initialEntries={['/gift-tax']}><GiftTaxView /></MemoryRouter></AppProvider>, 'en');
+  const accessHtml = await renderGift(<AppProvider><MemoryRouter initialEntries={['/gift-tax']}><GiftTaxView /></MemoryRouter></AppProvider>, 'en');
+  assert.match(accessHtml, /payment-access-step/);
+  assert.match(accessHtml, /Login to Pay/);
+  assert.match(accessHtml, /Continue as Walk-In Taxpayer/);
+
+  const initialHtml = await renderGift(<AppProvider><MemoryRouter initialEntries={[{ pathname: '/gift-tax', state: { walkInConfirmed: true } }]}><GiftTaxView /></MemoryRouter></AppProvider>, 'en');
   assert.match(initialHtml, /Stage 1 of 3/);
   assert.match(initialHtml, /!max-w-\[1160px\]/);
   assert.match(initialHtml, /No Donor added yet/);

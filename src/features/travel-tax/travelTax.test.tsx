@@ -46,13 +46,13 @@ import { clearTravelRecovery, readTravelRecovery, writeCompletedTravelRecovery, 
 import { LAND_PORT_OPTIONS, WATER_PORT_MAX_LENGTH } from './travelTaxPorts';
 import { BD_SAMPLE_PASSPORTS, FOREIGN_NATIONALITIES, type ConfirmedPassenger } from './travelTaxTypes';
 
-function renderTravelWith(ui: React.ReactElement, mode: 'light' | 'dark' = 'light', lang: 'en' | 'bn' = 'en') {
+function renderTravelWith(ui: React.ReactElement, mode: 'light' | 'dark' = 'light', lang: 'en' | 'bn' = 'en', initialEntries?: Array<string | { pathname: string; state?: unknown }>) {
   void i18n.changeLanguage(lang);
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme(mode)}>
         <AppDateLocalizationProvider>
-          <MemoryRouter>{ui}</MemoryRouter>
+          <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
         </AppDateLocalizationProvider>
       </ThemeProvider>
     </I18nextProvider>
@@ -108,7 +108,12 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
 });
 
 test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unknown rejection, foreign fields, destination/date, and Water draft/reuse recovery', () => {
-  const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>);
+  const accessHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>);
+  assert.match(accessHtml, /payment-access-step/);
+  assert.match(accessHtml, /Login to Pay/);
+  assert.match(accessHtml, /Continue as Walk-In Taxpayer/);
+
+  const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
   assert.match(guestHtml, /Guest \/ Walk-In Entry/);
   assert.match(guestHtml, /progressive-modal-summary-rail/);
   assert.match(guestHtml, /progressive-modal-mobile-footer/);

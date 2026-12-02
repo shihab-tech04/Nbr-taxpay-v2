@@ -110,7 +110,8 @@ export function resolveGiftTaxRouteSeed(params: {
   userTin?: string;
 }) {
   const emptySeed = (rejected: boolean) => ({
-    rejected, donor: null, donee: null, donorTinInput: '', doneeTinInput: '',
+    rejected, hasValidSeed: false, hasSeedError: rejected, hasRecovery: false, hasSeedLock: rejected,
+    donor: null, donee: null, donorTinInput: '', doneeTinInput: '',
     relationship: '' as const, relationshipTag: '', declaredRole: 'donor' as GiftDeclaredRole,
     claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
     giftAmountInput: '', giftDate: '',
@@ -133,7 +134,8 @@ export function resolveGiftTaxRouteSeed(params: {
     if (subRecovery.kind === 'completed' || subRecovery.kind === 'retry_channel') {
       const r = subRecovery.record;
       return {
-        rejected: false, donor: r.donor, donee: r.donee, donorTinInput: '', doneeTinInput: '',
+        rejected: false, hasValidSeed: false, hasSeedError: false, hasRecovery: true, hasSeedLock: true,
+        donor: r.donor, donee: r.donee, donorTinInput: '', doneeTinInput: '',
         relationship: r.relationship, relationshipTag: r.relationshipTag,
         declaredRole: r.declaredRole ?? 'donor', claimExemption: Boolean(r.claimExemption),
         fullSiblingConfirmed: Boolean(r.fullSiblingConfirmed), exemptionConfirmationKey: r.exemptionConfirmationKey ?? '',
@@ -150,7 +152,8 @@ export function resolveGiftTaxRouteSeed(params: {
     if (guestRecovered) {
       if (!validateGuestGiftRecovery(guestRecovered).valid) { clearGuestGiftRecovery(); return emptySeed(true); }
       return {
-        rejected: false, donor: guestRecovered.donor, donee: guestRecovered.donee,
+        rejected: false, hasValidSeed: false, hasSeedError: false, hasRecovery: true, hasSeedLock: false,
+        donor: guestRecovered.donor, donee: guestRecovered.donee,
         donorTinInput: guestRecovered.donorTinInput, doneeTinInput: guestRecovered.doneeTinInput,
         relationship: (guestRecovered.relationship || '') as GiftRelationship | '', relationshipTag: guestRecovered.relationshipTag,
         declaredRole: guestRecovered.declaredRole ?? 'donor', claimExemption: Boolean(guestRecovered.claimExemption),
@@ -176,7 +179,7 @@ export function resolveGiftTaxRouteSeed(params: {
   const donorTin = gd?.donorTin ?? tx.taxpayerTin;
   const seededDate = gd?.giftDate ?? tx.giftDate ?? '';
   return {
-    rejected: false,
+    rejected: false, hasValidSeed: true, hasSeedError: false, hasRecovery: false, hasSeedLock: true,
     donor: { tin: donorTin, name: gd?.donorName ?? tx.taxpayerName },
     donee: tx.beneficiaryTin ? { tin: gd?.doneeTin ?? tx.beneficiaryTin, name: gd?.doneeName ?? (tx.beneficiaryName || 'Donee'), ...(rel ? { relationship: rel, relationshipTag: relTag } : {}) } : null,
     donorTinInput: '', doneeTinInput: '', relationship: rel, relationshipTag: relTag,

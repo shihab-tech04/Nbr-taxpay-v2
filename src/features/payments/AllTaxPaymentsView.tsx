@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Landmark } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
+import { PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
@@ -30,11 +31,10 @@ const AllTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useAllTaxPaymentFlow();
-  const [entryShowDraftList, setEntryShowDraftList] = useState(false);
+  const gateActive = flow.entry.isEntryGateActive;
 
   const handleModalBack = () => {
-    if (flow.step === 'entry' && entryShowDraftList) { setEntryShowDraftList(false); return; }
-    if (flow.step === 'taxpayer' && flow.isAuthenticated) { setEntryShowDraftList(false); flow.setStep('entry'); return; }
+    if (flow.entry.handleEntryModalBack()) return;
     if (flow.step === 'heads') { flow.setStep('taxpayer'); return; }
     if (flow.step === 'preview') { flow.setStep('heads'); return; }
     if (flow.step === 'channel') { flow.setStep('preview'); return; }
@@ -48,21 +48,18 @@ const AllTaxFlowContent: React.FC = () => {
     amountText: `৳ ${item.amount.toLocaleString()}`,
   }));
 
-  const stepLabel = ({
-    entry: isBn ? 'শুরু করুন' : 'Start / Resume',
-    taxpayer: isBn ? 'ধাপ ১: করদাতার তথ্য' : 'Stage 1: Taxpayer Information',
-    heads: isBn ? 'ধাপ ২: পেমেন্ট খাত' : 'Stage 2: Payment Head',
-    preview: isBn ? 'ধাপ ৩: চূড়ান্ত প্রিভিউ' : 'Stage 3: Final Preview',
-    channel: isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel',
-    success: isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result',
+  const stepLabel = flow.entry.entryMode === 'access' ? flow.entry.accessCopy.stepIndicator : ({
+    entry: isBn ? 'শুরু করুন' : 'Start / Resume', taxpayer: isBn ? 'ধাপ ১: করদাতার তথ্য' : 'Stage 1: Taxpayer Information',
+    heads: isBn ? 'ধাপ ২: পেমেন্ট খাত' : 'Stage 2: Payment Head', preview: isBn ? 'ধাপ ৩: চূড়ান্ত প্রিভিউ' : 'Stage 3: Final Preview',
+    channel: isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel', success: isBn ? 'পেমেন্ট ফলাফল' : 'Payment Result',
   } as const)[flow.step];
 
-  const isDirty = flow.step !== 'success' && flow.step !== 'entry' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
-  const canBack = flow.step !== 'success' && (flow.step === 'entry' ? entryShowDraftList : (flow.isAuthenticated || flow.step !== 'taxpayer'));
-  const modalVariant = flow.step === 'entry' ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded';
-  const stageNumber = flow.step === 'taxpayer' ? 1 : flow.step === 'heads' ? 2 : flow.step === 'preview' ? 3 : undefined;
-  const showSummaryRail = flow.step === 'taxpayer' || flow.step === 'heads';
-  const footerActions = (flow.step === 'taxpayer' || flow.step === 'heads' || flow.step === 'preview') ? (
+  const isDirty = !gateActive && flow.step !== 'success' && (flow.headRows.length > 0 || flow.selectedTaxpayers.length > 0 || Boolean(flow.searchQuery || flow.remarks || flow.payerName || flow.nbrNoticeRef || flow.guestPayerTin || flow.channelMode || flow.paymentChannel));
+  const canBack = gateActive ? ((flow.entry.entryMode === 'draft_entry' && flow.entry.showDraftList) || flow.entry.canBackToAccessFromChooser) : (flow.step !== 'success' && (flow.entry.canBackToEntry || flow.step !== 'taxpayer'));
+  const modalVariant = gateActive ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded';
+  const stageNumber = !gateActive ? (flow.step === 'taxpayer' ? 1 : flow.step === 'heads' ? 2 : flow.step === 'preview' ? 3 : undefined) : undefined;
+  const showSummaryRail = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads');
+  const footerActions = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads' || flow.step === 'preview') ? (
     <AllTaxModalFooter
       step={flow.step} isAuthenticated={flow.isAuthenticated} onSaveDraft={flow.handleSaveDraft}
       onProceedToHeads={flow.handleProceedToHeads} onProceedToPreview={flow.handleProceedToPreview}
@@ -84,13 +81,14 @@ const AllTaxFlowContent: React.FC = () => {
         footerActions={footerActions}
         onClose={flow.goDashboard}
         onBack={canBack ? handleModalBack : undefined}
+        backLabel={flow.entry.backLabel}
         isDirty={isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Landmark className="text-[#2d5eac]" size={20} />}
         helpGuideId="all-tax-payments"
         title={isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)'}
-        subtitle={isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview'}
+        subtitle={flow.entry.entryMode === 'access' ? flow.entry.accessCopy.modalSubtitle : (isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview')}
         stepIndicator={stepLabel}
         summaryTitle={isBn ? 'তাৎক্ষণিক কর সারাংশ' : 'Payment Summary'}
         summaryLines={summaryLines}
@@ -105,20 +103,20 @@ const AllTaxFlowContent: React.FC = () => {
           />
         }
       >
-        <DraftConflictBanner conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onSaveAsNew={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />
-        {flow.formBannerError && flow.step !== 'heads' && (
+        {!gateActive && <DraftConflictBanner conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onSaveAsNew={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />}
+        {!gateActive && flow.formBannerError && flow.step !== 'heads' && (
           <div role="alert" className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300">
             {flow.formBannerError}
           </div>
         )}
-        {flow.step === 'entry' && (
+        {flow.entry.entryMode === 'access' && <PaymentAccessStep service="all_taxes" onLoginToPay={flow.entry.goToLogin} onContinueWalkIn={flow.entry.continueAsWalkIn} />}
+        {flow.entry.entryMode === 'draft_entry' && (
           <AllTaxEntryStep
-            ownedDrafts={flow.ownedAllTaxDrafts} showDraftList={entryShowDraftList} onChangeShowDraftList={setEntryShowDraftList}
-            onStartNew={() => { setEntryShowDraftList(false); flow.startNewPayment(); }}
-            onResumeDraft={(draft) => { setEntryShowDraftList(false); flow.resumeOwnedDraft(draft); }}
+            ownedDrafts={flow.ownedAllTaxDrafts} showDraftList={flow.entry.showDraftList} onChangeShowDraftList={flow.entry.setShowDraftList}
+            onStartNew={flow.startNewPayment} onResumeDraft={flow.resumeOwnedDraft}
           />
         )}
-        {flow.step === 'taxpayer' && (
+        {!gateActive && flow.step === 'taxpayer' && (
           <AllTaxTaxpayerStep
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} userTin={flow.user.tin} userName={flow.user.name}
@@ -129,7 +127,7 @@ const AllTaxFlowContent: React.FC = () => {
             onSaveNewBeneficiary={flow.addBeneficiary} onManageBeneficiaries={flow.goManageBeneficiaries} onNext={flow.handleProceedToHeads}
           />
         )}
-        {flow.step === 'heads' && (
+        {!gateActive && flow.step === 'heads' && (
           <AllTaxHeadsStep
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} userTin={flow.user.tin} selectedTaxpayers={flow.selectedTaxpayers} selectedTaxpayerTin={flow.selectedTaxpayerTin}
@@ -145,7 +143,7 @@ const AllTaxFlowContent: React.FC = () => {
             onBackToTaxpayers={() => flow.setStep('taxpayer')} onSaveDraft={flow.handleSaveDraft} onProceedToPreview={flow.handleProceedToPreview}
           />
         )}
-        {flow.step === 'preview' && (
+        {!gateActive && flow.step === 'preview' && (
           <AllTaxPreviewStep
             hideInlineFooter
             isAuthenticated={flow.isAuthenticated} hasConfirmedAccountMobile={flow.hasConfirmedAccountMobile}
@@ -162,7 +160,7 @@ const AllTaxFlowContent: React.FC = () => {
             onBack={() => flow.setStep('heads')} onProceedToChannel={flow.handleProceedToChannel}
           />
         )}
-        {flow.step === 'channel' && (
+        {!gateActive && flow.step === 'channel' && (
           <AllTaxChannelStep
             channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.validItems.length}
             channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged} acknowledgementError={flow.ackError}
@@ -171,7 +169,7 @@ const AllTaxFlowContent: React.FC = () => {
             onBack={() => flow.setStep('preview')} onConfirmPayment={flow.handleConfirmPayment}
           />
         )}
-        {flow.step === 'success' && flow.completedTx && (
+        {!gateActive && flow.step === 'success' && flow.completedTx && (
           <AllTaxResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Ship } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
+import { PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -26,44 +27,28 @@ const TravelTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useTravelTaxFlow();
+  const gateActive = flow.entry.isEntryGateActive;
 
-  const stepLabel =
-    flow.step === 'channel'
-      ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
-      : flow.step === 'success'
-      ? (isBn ? 'সম্পন্ন' : 'Complete')
-      : isBn
-      ? `ধাপ ${flow.stage} / ৩`
-      : `Stage ${flow.stage} of 3`;
+  const stepLabel = gateActive ? flow.entry.accessCopy.stepIndicator
+    : flow.step === 'channel' ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
+      : flow.step === 'success' ? (isBn ? 'সম্পন্ন' : 'Complete')
+        : isBn ? `ধাপ ${flow.stage} / ৩` : `Stage ${flow.stage} of 3`;
 
   const handleModalBack = () => {
+    if (flow.entry.handleEntryModalBack()) return;
     if (flow.step === 'channel') { flow.setStep('stages'); return; }
     if (flow.step === 'stages' && flow.stage > 1) { flow.setStage((flow.stage - 1) as 1 | 2); return; }
     flow.goDashboard();
   };
+  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackToAccessFromChooser : (flow.entry.canBackToEntry || flow.step === 'channel' || flow.stage > 1));
 
   const completedPassengers = flow.completedTx?.travelDetails?.passengers;
   const summaryLines =
     completedPassengers && completedPassengers.length > 0
-      ? completedPassengers.map((p, idx) => ({
-          id: p.id,
-          label: `#${idx + 1} ${p.passengerName}`,
-          meta: `${p.passportMasked} · ${isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}`,
-          amountText: `৳ ${p.amount.toLocaleString()}`,
-        }))
+      ? completedPassengers.map((p, idx) => ({ id: p.id, label: `#${idx + 1} ${p.passengerName}`, meta: `${p.passportMasked} · ${isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}`, amountText: `৳ ${p.amount.toLocaleString()}` }))
       : flow.hasValidatedTotal && flow.breakdown.items.length > 0
-      ? flow.breakdown.items.map((p, idx) => ({
-          id: p.id,
-          label: `#${idx + 1} ${p.passengerName}`,
-          meta: `${p.passportMasked} · ${isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}`,
-          amountText: `৳ ${p.amount.toLocaleString()}`,
-        }))
-      : flow.confirmedPassengers.map((p, idx) => ({
-          id: p.id,
-          label: `#${idx + 1} ${p.passengerName}`,
-          meta: `${p.passportMasked} · ${p.passportType}`,
-          amountText: t('pendingValidationLabel'),
-        }));
+        ? flow.breakdown.items.map((p, idx) => ({ id: p.id, label: `#${idx + 1} ${p.passengerName}`, meta: `${p.passportMasked} · ${isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}`, amountText: `৳ ${p.amount.toLocaleString()}` }))
+        : flow.confirmedPassengers.map((p, idx) => ({ id: p.id, label: `#${idx + 1} ${p.passengerName}`, meta: `${p.passportMasked} · ${p.passportType}`, amountText: t('pendingValidationLabel') }));
 
   const summaryTotal = flow.completedTx?.totalAmount ?? (flow.hasValidatedTotal ? flow.breakdown.totalAmount : 0);
 
@@ -72,19 +57,20 @@ const TravelTaxFlowContent: React.FC = () => {
       <SharedPayTaxProgressiveModal
         open
         disablePortal
-        modalVariant="embedded"
+        modalVariant={gateActive ? 'chooser' : flow.step === 'success' ? 'result' : 'embedded'}
         accentTone="pay"
-        progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
+        progressCurrent={!gateActive && flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={3}
         onClose={flow.goDashboard}
-        onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.stage > 1) ? handleModalBack : undefined}
-        isDirty={flow.step !== 'success' && flow.isDirty}
+        onBack={canBack ? handleModalBack : undefined}
+        backLabel={flow.entry.backLabel}
+        isDirty={!gateActive && flow.step !== 'success' && flow.isDirty}
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Ship className="text-[#087992]" size={20} />}
         helpGuideId="travel-tax"
         title={t('travelTax')}
-        subtitle={t('travelTaxModalSubtitle')}
+        subtitle={gateActive ? flow.entry.accessCopy.modalSubtitle : t('travelTaxModalSubtitle')}
         stepIndicator={stepLabel}
         summaryTitle={t('travelSummaryTitle')}
         summaryMetaBadges={[`${t('travelTaxYearLabel')}: ${TRAVEL_TAX_YEAR}`, `${t('travelEconomicCodeLabel')}: ${TRAVEL_TAX_ECONOMIC_CODE}`]}
@@ -93,29 +79,25 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalLabel={t('totalPayable')}
         summaryTotalAmount={summaryTotal}
         summaryTotalValidated={flow.hasValidatedTotal}
-        footerActions={
+        footerActions={gateActive ? undefined : (
           <TravelTaxModalFooter
-            step={flow.step}
-            stage={flow.stage}
-            isAuthenticated={flow.isAuthenticated}
+            step={flow.step} stage={flow.stage} isAuthenticated={flow.isAuthenticated}
             canProceedStage1={flow.confirmedPassengers.length > 0 && !flow.draft.medicalAssessment && !flow.entryOpen}
             totalAmount={flow.breakdown.totalAmount}
-            onSaveDraft={flow.handleSaveDraft}
-            onProceedStage1={flow.handleProceedFromPassengers}
-            onProceedStage2={flow.handleProceedFromDetails}
-            onProceedStage3={flow.handleProceedFromPreview}
+            onSaveDraft={flow.handleSaveDraft} onProceedStage1={flow.handleProceedFromPassengers}
+            onProceedStage2={flow.handleProceedFromDetails} onProceedStage3={flow.handleProceedFromPreview}
           />
-        }
+        )}
       >
-        <DraftConflictBanner
-          conflictDraft={flow.draftConflict}
-          missingDraftConflict={flow.draftDeletedConflict}
-          onReloadLatest={flow.reloadLatestConflictDraft}
-          onOverwrite={flow.overwriteConflictDraft}
-          onSaveAsNew={flow.overwriteConflictDraft}
-          onDismiss={flow.dismissDraftConflict}
-        />
-        {flow.step === 'stages' && flow.stage === 1 && (
+        {gateActive && <PaymentAccessStep service="travel_tax" onLoginToPay={flow.entry.goToLogin} onContinueWalkIn={flow.entry.continueAsWalkIn} />}
+        {!gateActive && (
+          <DraftConflictBanner
+            conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict}
+            onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft}
+            onSaveAsNew={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict}
+          />
+        )}
+        {!gateActive && flow.step === 'stages' && flow.stage === 1 && (
           <TravelPassengerStep
             hideInlineFooter
             confirmedPassengers={flow.confirmedPassengers} draft={flow.draft} entryOpen={flow.entryOpen}
@@ -128,7 +110,7 @@ const TravelTaxFlowContent: React.FC = () => {
             onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromPassengers}
           />
         )}
-        {flow.step === 'stages' && flow.stage === 2 && (
+        {!gateActive && flow.step === 'stages' && flow.stage === 2 && (
           <TravelDetailsStep
             hideInlineFooter
             passengers={flow.confirmedPassengers} details={flow.details} errors={flow.detailsErrors}
@@ -136,7 +118,7 @@ const TravelTaxFlowContent: React.FC = () => {
             onBack={() => flow.setStage(1)} onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromDetails}
           />
         )}
-        {flow.step === 'stages' && flow.stage === 3 && (
+        {!gateActive && flow.step === 'stages' && flow.stage === 3 && (
           <TravelTaxPreviewStep
             hideInlineFooter
             passengers={flow.breakdown.items} details={flow.details} totalAmount={flow.breakdown.totalAmount}
@@ -148,36 +130,22 @@ const TravelTaxFlowContent: React.FC = () => {
             onSaveDraft={flow.handleSaveDraft} onProceed={flow.handleProceedFromPreview}
           />
         )}
-        {flow.step === 'channel' && (
+        {!gateActive && flow.step === 'channel' && (
           <SharedPaymentChannelStep
             testId="travel-tax-channel-step"
-            channelMode={flow.channelMode}
-            paymentChannel={flow.paymentChannel}
-            totalAmount={flow.breakdown.totalAmount}
-            itemCount={flow.breakdown.items.length}
+            channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
+            totalAmount={flow.breakdown.totalAmount} itemCount={flow.breakdown.items.length}
             reviewSummary={
-              <TravelChannelReviewSummary
-                passengers={flow.breakdown.items}
-                details={flow.details}
-                receiptMobile={flow.receiptMobile}
-                totalAmount={flow.breakdown.totalAmount}
-              />
+              <TravelChannelReviewSummary passengers={flow.breakdown.items} details={flow.details} receiptMobile={flow.receiptMobile} totalAmount={flow.breakdown.totalAmount} />
             }
-            channelError={flow.channelError}
-            requireAcknowledgement
-            acknowledged={flow.acknowledged}
-            acknowledgementError={flow.ackError}
-            submitError={flow.submitError}
-            isSubmitting={flow.isSubmitting}
+            channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged}
+            acknowledgementError={flow.ackError} submitError={flow.submitError} isSubmitting={flow.isSubmitting}
             itemCountLabel={isBn ? `${flow.breakdown.items.length} জন যাত্রীর ভ্রমণ কর পরিশোধের চ্যানেল (Pay Now / OTC) ও মাধ্যম বেছে নিন।` : `Select Pay Now or OTC and an explicit method for ${flow.breakdown.items.length} confirmed passenger(s).`}
-            onChangeAcknowledged={flow.setAcknowledged}
-            onChangeChannelMode={flow.setChannelMode}
-            onChangeChannel={flow.setPaymentChannel}
-            onBack={() => flow.setStep('stages')}
-            onConfirmPayment={flow.handleConfirmChannelPayment}
+            onChangeAcknowledged={flow.setAcknowledged} onChangeChannelMode={flow.setChannelMode} onChangeChannel={flow.setPaymentChannel}
+            onBack={() => flow.setStep('stages')} onConfirmPayment={flow.handleConfirmChannelPayment}
           />
         )}
-        {flow.step === 'success' && flow.completedTx && (
+        {!gateActive && flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}
@@ -187,7 +155,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
       </SharedPayTaxProgressiveModal>
 
-      <ReceiptModal disablePortal open={Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
+      <ReceiptModal disablePortal open={!gateActive && Boolean(flow.completedTx && flow.step === 'success' && flow.showReceipt)} onClose={() => flow.setShowReceipt(false)} transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated} />
     </>
   );
 };

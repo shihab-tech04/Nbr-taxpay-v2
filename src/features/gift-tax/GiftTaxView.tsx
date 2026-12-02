@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Gift } from 'lucide-react';
+import { PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { SharedPaymentChannelStep } from '../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../components/payments/SharedPaymentResultStep';
@@ -28,13 +29,16 @@ const GiftTaxFlowContent: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const flow = useGiftTaxFlow();
-  const stepLabel = getGiftStepLabel(flow.step, flow.stage, isBn);
+  const gateActive = flow.entry.isEntryGateActive;
+  const stepLabel = gateActive ? flow.entry.accessCopy.stepIndicator : getGiftStepLabel(flow.step, flow.stage, isBn);
 
   const handleModalBack = () => {
+    if (flow.entry.handleEntryModalBack()) return;
     if (flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX') { flow.setStep('stages'); if (flow.step === 'SIMULATED_NO_TAX') flow.setStage(3); return; }
     if (flow.step === 'stages' && flow.stage > 1) { flow.setStage((flow.stage - 1) as 1 | 2); return; }
     flow.goDashboard();
   };
+  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackToAccessFromChooser : (flow.entry.canBackToEntry || flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX' || flow.stage > 1));
   const summaryLines = flow.stage >= 2 && flow.hasValidatedEstimate ? [
     { id: 'gift-value', label: isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value', meta: flow.giftDate || undefined, amountText: `৳ ${formatGiftTaka(flow.calculation.giftAmount)}` },
     { id: 'gift-tax-est', label: isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax', meta: isBn ? `প্রকৃত অব্যাহতি: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}` : `Exempted: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}`, amountText: `৳ ${formatGiftTaka(flow.calculation.calculatedTax)}` },
@@ -45,26 +49,27 @@ const GiftTaxFlowContent: React.FC = () => {
       <SharedPayTaxProgressiveModal
         open
         disablePortal
-        modalVariant={flow.step === 'success' || flow.step === 'SIMULATED_NO_TAX' ? 'result' : 'embedded'}
+        modalVariant={gateActive ? 'chooser' : flow.step === 'success' || flow.step === 'SIMULATED_NO_TAX' ? 'result' : 'embedded'}
         accentTone="gift"
-        progressCurrent={flow.step === 'stages' ? flow.stage : undefined}
+        progressCurrent={!gateActive && flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={3}
-        showSummaryRail={flow.step === 'stages' && flow.stage < 3}
-        showSummaryTotal={flow.step === 'stages' && flow.stage >= 2}
+        showSummaryRail={!gateActive && flow.step === 'stages' && flow.stage < 3}
+        showSummaryTotal={!gateActive && flow.step === 'stages' && flow.stage >= 2}
         hideLineItemsWhenCustom={false}
         onClose={flow.goDashboard}
-        onBack={flow.step !== 'success' && (flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX' || flow.stage > 1) ? handleModalBack : undefined}
-        isDirty={flow.isDirty}
+        onBack={canBack ? handleModalBack : undefined}
+        backLabel={flow.entry.backLabel}
+        isDirty={!gateActive && flow.isDirty}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={<Gift className="text-[#8251b4]" size={20} />}
         helpGuideId="gift-tax"
-        title={flow.step === 'success' ? (isBn ? 'পেমেন্টের ফলাফল' : 'Payment result') : flow.step === 'SIMULATED_NO_TAX' ? (isBn ? 'শূন্য-কর সিমুলেটেড পর্যালোচনা' : 'Simulated No-Tax Review') : flow.step === 'channel' ? (isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel') : flow.stage === 3 ? (isBn ? 'চূড়ান্ত পর্যালোচনা' : 'Final Preview') : t('giftTax')}
-        subtitle={flow.isAuthenticated ? t('giftTax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in Payment')}
+        title={gateActive ? t('giftTax') : flow.step === 'success' ? (isBn ? 'পেমেন্টের ফলাফল' : 'Payment result') : flow.step === 'SIMULATED_NO_TAX' ? (isBn ? 'শূন্য-কর সিমুলেটেড পর্যালোচনা' : 'Simulated No-Tax Review') : flow.step === 'channel' ? (isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel') : flow.stage === 3 ? (isBn ? 'চূড়ান্ত পর্যালোচনা' : 'Final Preview') : t('giftTax')}
+        subtitle={gateActive ? flow.entry.accessCopy.modalSubtitle : flow.isAuthenticated ? t('giftTax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in Payment')}
         stepIndicator={stepLabel}
         summaryTitle={flow.stage === 1 ? (isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment') : (isBn ? 'পেমেন্ট সারসংক্ষেপ' : 'Payment summary')}
         summaryMetaBadges={flow.stage >= 2 ? [isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax'] : []}
         summaryCustomContent={
-          flow.step === 'stages' && flow.stage < 3 ? (
+          !gateActive && flow.step === 'stages' && flow.stage < 3 ? (
             <GiftTaxRightRailExtras
               stage={flow.stage} donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
               giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption}
@@ -79,21 +84,22 @@ const GiftTaxFlowContent: React.FC = () => {
         summaryTotalAmount={flow.completedTx?.totalAmount ?? flow.calculation.calculatedTax}
         summaryTotalValidated={flow.hasValidatedEstimate}
         summaryFooterNote={t('giftTaxNonStatutoryDisclaimer')}
-        footerActions={
+        footerActions={gateActive ? undefined : (
           <GiftTaxModalFooter
             step={flow.step} stage={flow.stage} isZeroTax={flow.calculation.calculatedTax === 0}
             onBackStage={() => flow.setStage((flow.stage - 1) as 1 | 2)}
             onProceedStage1={flow.handleProceedStage1} onProceedStage2={flow.handleProceedStage2} onProceedFromPreview={flow.handleProceedFromPreview}
           />
-        }
+        )}
       >
-        {flow.seedRejected && (
+        {gateActive && <PaymentAccessStep service="gift_tax" onLoginToPay={flow.entry.goToLogin} onContinueWalkIn={flow.entry.continueAsWalkIn} />}
+        {!gateActive && flow.seedRejected && (
           <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
             {isBn ? 'অনুরোধকৃত দানকর লেনদেন বর্তমান অ্যাকাউন্টে অনুপলব্ধ।' : 'Requested Gift Tax record is unavailable for this account.'}
           </div>
         )}
 
-        {flow.step === 'stages' && flow.stage === 1 && (
+        {!gateActive && flow.step === 'stages' && flow.stage === 1 && (
           <GiftTaxPartiesStep
             donor={flow.donor} donee={flow.donee} editingDonor={flow.editingParty.donor} editingDonee={flow.editingParty.donee}
             ownDonorLocked={flow.ownDonorLocked} declaredRole={flow.declaredRole}
@@ -113,7 +119,7 @@ const GiftTaxFlowContent: React.FC = () => {
           />
         )}
 
-        {flow.step === 'stages' && flow.stage === 2 && (
+        {!gateActive && flow.step === 'stages' && flow.stage === 2 && (
           <GiftTaxValuationStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
             declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} fullSiblingConfirmed={flow.fullSiblingConfirmed}
@@ -130,7 +136,7 @@ const GiftTaxFlowContent: React.FC = () => {
           />
         )}
 
-        {flow.step === 'stages' && flow.stage === 3 && flow.donor && flow.donee && flow.relationship && (
+        {!gateActive && flow.step === 'stages' && flow.stage === 3 && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxPreviewStep
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
             giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption}
@@ -143,7 +149,7 @@ const GiftTaxFlowContent: React.FC = () => {
           />
         )}
 
-        {flow.step === 'SIMULATED_NO_TAX' && flow.donor && flow.donee && flow.relationship && (
+        {!gateActive && flow.step === 'SIMULATED_NO_TAX' && flow.donor && flow.donee && flow.relationship && (
           <GiftTaxSimulatedNoTaxView
             donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
             giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole}
@@ -155,7 +161,7 @@ const GiftTaxFlowContent: React.FC = () => {
           />
         )}
 
-        {flow.step === 'channel' && (
+        {!gateActive && flow.step === 'channel' && (
           <SharedPaymentChannelStep
             testId="gift-tax-channel-step" channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
             totalAmount={flow.calculation.calculatedTax} itemCount={1}
@@ -169,7 +175,7 @@ const GiftTaxFlowContent: React.FC = () => {
           />
         )}
 
-        {flow.step === 'success' && flow.completedTx && (
+        {!gateActive && flow.step === 'success' && flow.completedTx && (
           <SharedPaymentResultStep
             transaction={flow.completedTx} isAuthenticated={flow.isAuthenticated}
             onViewReceipt={() => flow.setShowReceipt(true)}
@@ -180,7 +186,7 @@ const GiftTaxFlowContent: React.FC = () => {
       </SharedPayTaxProgressiveModal>
 
       <GiftTaxSampleDialog
-        open={Boolean(flow.showReceipt && (flow.step === 'SIMULATED_NO_TAX' || (flow.step === 'success' && flow.completedTx)))}
+        open={!gateActive && Boolean(flow.showReceipt && (flow.step === 'SIMULATED_NO_TAX' || (flow.step === 'success' && flow.completedTx)))}
         language={flow.lang}
         kind={flow.step === 'SIMULATED_NO_TAX' ? 'zero-review' : 'payment-review'}
         donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
