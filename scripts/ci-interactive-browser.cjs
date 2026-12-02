@@ -2002,7 +2002,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
 
     // 10. User1 -> User2 -> User1 Account Isolation, Reveal Reset, Switching Guard, & Acknowledged Notice Retention
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
-    await page.getByText(/Signed in as Md\. Rafiqul Islam/i).waitFor({ state: 'visible' });
+    await page.locator('#citizen-login-modal [role="status"]').filter({ hasText: /Logged in as Md\. Rafiqul Islam\./ }).waitFor({ state: 'visible' });
     assert.equal(await page.getByRole('button', { name: /Continue with OTP/i }).isDisabled(), true);
     await page.getByRole('main').getByRole('button', { name: /Logout/i }).click();
 

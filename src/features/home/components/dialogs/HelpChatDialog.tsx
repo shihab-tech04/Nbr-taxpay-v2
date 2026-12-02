@@ -158,7 +158,7 @@ export function HelpChatDialog({
             sx={{
               flex: 1,
               '& .MuiOutlinedInput-root': { borderRadius: 0, backgroundColor: 'transparent', '& .MuiOutlinedInput-notchedOutline': { border: 'none' } },
-              '& .MuiOutlinedInput-input': { padding: '11px', fontSize: mobile ? '14px' : '12.8px', color: '#0f1d34' },
+              '& .MuiOutlinedInput-input': { padding: '11px', fontSize: '14px', color: '#0f1d34' },
             }}
           />
           <AppIconButton
@@ -185,7 +185,7 @@ export function HelpChatDialog({
             onClose();
             onNavigate(selectedTopic ? `/support?contract=user_guide&category=${encodeURIComponent(selectedTopic)}` : '/support?contract=user_guide');
           }}
-          sx={{ justifyContent: 'flex-start', minHeight: 'auto', mx: 2, mb: 0.5, px: 0, py: 0.25, fontSize: mobile ? '14px' : '12.2px', fontWeight: 700, color: '#1c3d70' }}
+          sx={{ justifyContent: 'flex-start', minHeight: 'auto', mx: 2, mb: 0.5, px: 0, py: 0.25, fontSize: '14px', fontWeight: 700, color: '#1c3d70' }}
         >
           {bn ? 'ব্যবহার নির্দেশিকা' : 'Open user guide'}
         </AppButton>
