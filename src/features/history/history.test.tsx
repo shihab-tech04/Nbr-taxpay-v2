@@ -773,6 +773,18 @@ test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display m
   assert.equal(taxTypeFromExplicitServiceLabel('Income Tax', 'bn'), 'আয়কর');
   assert.equal(taxTypeFromExplicitServiceLabel('Travel Tax', 'bn'), 'ভ্রমণ কর');
   assert.equal(taxTypeFromExplicitServiceLabel('Gift Tax', 'bn'), 'দানকর');
+  for (const category of ['TAX_WITH_RETURN', 'ADVANCE_TAX', 'ASSESSED_DEMAND', 'PENALTY', 'SOURCE_TAX_DEPOSIT', 'APPELLATE_TRIBUNAL']) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), 'Income Tax');
+    assert.equal(taxTypeFromRecordedCategory(category, 'bn'), 'আয়কর');
+  }
+  for (const category of ['OTHER_TAX_PAYMENT', 'UNALLOCATED', 'Section 64', '__proto__', 'PENALTY_UNKNOWN', null]) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), undefined);
+  }
+  assert.equal(taxTypeFromExplicitServiceLabel('  Income Tax  ', 'bn'), 'আয়কর');
+  assert.equal(taxTypeFromExplicitServiceLabel('দানকর', 'en'), 'Gift Tax');
+  for (const label of ['Source tax deposit', 'Section 102', 'Tax with Return + Gift Tax', 'Bank', 'Penalty', 'Other tax', undefined]) {
+    assert.equal(taxTypeFromExplicitServiceLabel(label, 'en'), undefined);
+  }
 
   for (const category of ['TAX_WITH_RETURN', 'ADVANCE_TAX', 'ASSESSED_DEMAND', 'PENALTY', 'SOURCE_TAX_DEPOSIT', 'APPELLATE_TRIBUNAL']) {
     assert.equal(taxTypeFromRecordedCategory(category, 'en'), 'Income Tax');
@@ -805,6 +817,7 @@ test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display m
   assert.equal(simEvents.every((e) => e.simulationOnly === true && (e.effectMinor === null || e.status === 'SCENARIO_POSTED')), true);
   assert.equal(simEvents.filter((e) => e.effectMinor !== null).every((e) => e.taxType === 'Income Tax' && isFinancialLedgerRowEligible(e, true, false)), true);
   assert.equal(simEvents.filter((e) => e.effectMinor === null).every((e) => e.taxType === undefined), true);
+  assert.equal(buildUser1SimulationLedgerEvents('bn').every(e => e.taxType === (e.effectMinor !== null ? 'আয়কর' : undefined)), true);
   assert.equal(simEvents.some((e) => isFinancialLedgerRowEligible(e, false, true)), false);
   assert.equal(FINANCIAL_LEDGER_FILTERS.length, 10);
 
