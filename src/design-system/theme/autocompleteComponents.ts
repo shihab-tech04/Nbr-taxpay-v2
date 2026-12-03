@@ -25,6 +25,9 @@ export function getAutocompleteComponents(
             padding: '5px 4px',
           },
         },
+        popper: {
+          zIndex: 1500,
+        },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,
           marginTop: 4,

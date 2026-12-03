@@ -91,6 +91,9 @@ export function getDatePickerComponents(
     },
     MuiPickerPopper: {
       styleOverrides: {
+        root: {
+          zIndex: 1500,
+        },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,
           marginTop: 4,

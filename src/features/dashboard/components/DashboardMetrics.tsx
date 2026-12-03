@@ -51,7 +51,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
   return (
     <section aria-label={isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'} className="space-y-5">
       {hasScopedOverview && (
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <h1 className="taxpay-type-h1 font-bold text-citizen-text dark:text-white">
               {isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'}
@@ -73,7 +73,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
               />
             </div>
           )}
-        </header>
+        </div>
       )}
 
       {hasScopedOverview && (

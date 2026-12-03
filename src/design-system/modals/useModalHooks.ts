@@ -65,7 +65,36 @@ export function acquireModalScrollLock(doc: ScrollLockDocumentLike): () => void 
 }
 
 const SUB_OVERLAY_SELECTOR = '[role="listbox"], [role="menu"], .MuiPickersPopper-root, .MuiAutocomplete-popper, [data-searchable-popup-id], .taxpayer-tin-lookup__suggestions, [data-modal-sub-overlay="true"]';
-export const hasBlockingSubOverlay = (doc: { querySelector: (sel: string) => unknown }): boolean => Boolean(doc.querySelector(SUB_OVERLAY_SELECTOR));
+export interface SubOverlayElementLike {
+  closest?: (sel: string) => unknown;
+  getBoundingClientRect?: () => { width: number; height: number };
+}
+export interface SubOverlayDocumentLike {
+  querySelector: (sel: string) => unknown;
+  querySelectorAll?: (sel: string) => ArrayLike<unknown> | Iterable<unknown>;
+}
+const isVisibleSubOverlay = (node: unknown): boolean => {
+  if (!node || typeof node !== 'object') return false;
+  const el = node as SubOverlayElementLike;
+  if (typeof el.closest === 'function' && (el.closest('[aria-hidden="true"]') || el.closest('[inert]'))) {
+    return false;
+  }
+  if (typeof window !== 'undefined' && typeof Element !== 'undefined' && node instanceof Element) {
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (typeof el.getBoundingClientRect === 'function') {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+    }
+  }
+  return true;
+};
+export const hasBlockingSubOverlay = (doc: SubOverlayDocumentLike): boolean => {
+  if (typeof doc.querySelectorAll === 'function') {
+    return Array.from(doc.querySelectorAll(SUB_OVERLAY_SELECTOR)).some((node) => isVisibleSubOverlay(node));
+  }
+  return isVisibleSubOverlay(doc.querySelector(SUB_OVERLAY_SELECTOR));
+};
 export const isFocusInExternalModalPopup = (el: { closest?: (sel: string) => unknown } | null): boolean => Boolean(el?.closest?.(SUB_OVERLAY_SELECTOR));
 
 function isEligibleFocusTrigger(node: Element | null, modalId?: string): node is HTMLElement {

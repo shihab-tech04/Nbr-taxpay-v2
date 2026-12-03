@@ -4,7 +4,7 @@ import { FORM_TOKENS } from './spacingAndShape';
 
 export function getSelectMenuComponents(
   colors: ThemeColorTokens
-): Pick<Components<Theme>, 'MuiSelect' | 'MuiMenu' | 'MuiMenuItem'> {
+): Pick<Components<Theme>, 'MuiSelect' | 'MuiMenu' | 'MuiMenuItem' | 'MuiPopover'> {
   return {
     MuiSelect: {
       styleOverrides: {
@@ -31,8 +31,18 @@ export function getSelectMenuComponents(
         },
       },
     },
+    MuiPopover: {
+      styleOverrides: {
+        root: {
+          zIndex: 1500,
+        },
+      },
+    },
     MuiMenu: {
       styleOverrides: {
+        root: {
+          zIndex: 1500,
+        },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,
           marginTop: 4,

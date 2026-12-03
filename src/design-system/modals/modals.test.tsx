@@ -310,6 +310,23 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   assert.match(capturedSelector, /\.taxpayer-tin-lookup__suggestions/);
   assert.match(capturedSelector, /\[data-searchable-popup-id\]/);
   assert.equal(hasBlockingSubOverlay({ querySelector: () => null }), false);
+  assert.equal(
+    hasBlockingSubOverlay({
+      querySelector: () => ({}),
+      querySelectorAll: () => [{ closest: (sel: string) => (sel.includes('aria-hidden') ? {} : null) }],
+    }),
+    false
+  );
+  assert.equal(
+    hasBlockingSubOverlay({
+      querySelector: () => ({}),
+      querySelectorAll: () => [
+        { closest: (sel: string) => (sel.includes('aria-hidden') ? {} : null) },
+        { closest: () => null },
+      ],
+    }),
+    true
+  );
   assert.equal(isFocusInExternalModalPopup({ closest: () => ({}) }), true);
   assert.equal(isFocusInExternalModalPopup({ closest: () => null }), false);
   assert.equal(isFocusInExternalModalPopup(null), false);

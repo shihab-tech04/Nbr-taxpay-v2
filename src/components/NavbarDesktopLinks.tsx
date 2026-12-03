@@ -35,7 +35,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
     currentPath !== undefined ? resolvedPath === path : isActive(path, true);
 
   const navItemClass = (active: boolean) =>
-    `transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${
+    `inline-flex items-center h-[36px] transition-colors whitespace-nowrap shrink-0 px-0.5 border-b-2 ${
       active
         ? 'text-taxpay-primary dark:text-blue-400 border-taxpay-primary'
         : 'text-citizen-muted dark:text-slate-300 border-transparent hover:text-citizen-text dark:hover:text-white'
@@ -84,7 +84,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
             aria-controls={payAnchor ? 'citizen-pay-popover' : undefined}
             aria-label={isBn ? 'কর পরিশোধের ধরন নির্বাচন' : 'Pay — select payment type'}
             onClick={(event) => setPayAnchor(event.currentTarget)}
-            sx={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: '0.875rem', px: 1.5, py: 0.5, minHeight: 34 }}
+            sx={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: '0.875rem', px: 1.5, py: 0, minHeight: 36, height: 36 }}
           >
             <Plus size={16} aria-hidden="true" />
             <span>{isBn ? 'পরিশোধ' : 'Pay'}</span>
