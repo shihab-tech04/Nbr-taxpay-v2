@@ -8,6 +8,7 @@ import { hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDom
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
+import { reconcileScopedWithDisconnectedRepo } from './disconnectedSyncRecovery';
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
@@ -21,9 +22,9 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const { user, isAuthenticated } = useSession();
   const activeScope = resolveAccountStorageScope(isAuthenticated, user.tin);
   const [slice, setSlice] = useState<ScopedStateSlice>(() => ({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: hasCorruptScopedDomainStorage(activeScope) }));
-  const sliceRef = useRef(slice);
-  sliceRef.current = slice;
+  const sliceRef = useRef(slice); sliceRef.current = slice;
   const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
+  useEffect(() => { try { reconcileScopedWithDisconnectedRepo(activeScope, isAuthenticated); } catch { /* surfaced strictly on submit */ } }, [activeScope, isAuthenticated]);
   useEffect(() => subscribeScopedDomainSync(activeScope, (data, corruptStorage) => { const next = { scope: activeScope, data, corruptStorage }; sliceRef.current = next; setSlice(next); }), [activeScope]);
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);

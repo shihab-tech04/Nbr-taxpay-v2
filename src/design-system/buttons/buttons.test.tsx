@@ -383,4 +383,27 @@ test('A11: Proven legacy cleanup removes public/assets/aistudio, dead modal bran
   assert.deepEqual(legacyViolations, []);
 });
 
+test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-review ledger remain valid without hardcoded status', () => {
+  const root = process.cwd();
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/evidence-manifest.json'), 'utf8'));
+  const receiptDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/receipt-reconciliation.json'), 'utf8'));
+  const reviewerDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/independent-review.json'), 'utf8'));
+
+  assert.equal(manifest.summary.totalAcceptanceRows, 1396);
+  assert.equal(manifest.summary.uiApplicableRows, 813);
+  assert.equal(manifest.summary.receiptReconciledUiRows, 60);
+  assert.equal(manifest.summary.independentAcceptanceVerifiedCount, 0);
+  assert.equal(manifest.summary.auditFindingsTotal, 15);
+  assert.equal(Object.keys(receiptDoc.records).length, 60);
+  assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
+  assert.equal(manifest.uiAcceptanceRecords.length, 813);
+
+  for (const finding of manifest.auditFindings) {
+    assert.ok(finding.mappedTests.unitTests.length > 0, `${finding.auditId} must map at least one unit test`);
+    for (const ref of finding.mappedTests.unitTests) {
+      assert.equal(fs.existsSync(path.resolve(root, ref.file)), true, `${finding.auditId} test file missing: ${ref.file}`);
+    }
+    assert.equal('status' in finding, false, `${finding.auditId} must not hardcode top-level status outside executedEvidence`);
+  }
+});
 

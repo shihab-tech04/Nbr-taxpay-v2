@@ -87,21 +87,21 @@ export const DashboardView: React.FC = () => {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-6 sm:py-10 px-3 sm:px-6 lg:px-12">
       <div className="max-w-[1300px] mx-auto space-y-8">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-2xl shadow-md">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-5 min-w-0 w-full">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-xl sm:text-2xl shadow-md">
               {user.name.charAt(0)}
             </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold">{user.name}</h1>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <h1 className="text-xl sm:text-2xl font-bold break-words">{user.name}</h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">
                   {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
                 </span>
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 break-words">
                 TIN: <strong className="font-mono text-[#2c5ead] dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone}
               </p>
             </div>
@@ -148,7 +148,7 @@ export const DashboardView: React.FC = () => {
           eligibleWalkInTxs={eligibleWalkInTxs}
         />
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-6 space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('recentActivity')}</h3>

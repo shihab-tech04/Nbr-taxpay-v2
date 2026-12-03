@@ -87,7 +87,8 @@ export function AppTable<T>({
                   <TableCell
                     key={String(col.key)}
                     align={align}
-                    className="font-semibold text-slate-700 dark:text-slate-300 text-sm py-3.5 px-4 whitespace-nowrap"
+                    sx={{ px: 1.25, py: 1.5 }}
+                    className="font-semibold text-slate-700 dark:text-slate-300 text-sm whitespace-normal leading-tight"
                   >
                     {col.sortable && onSort ? (
                       <TableSortLabel
@@ -145,7 +146,8 @@ export function AppTable<T>({
                       <TableCell
                         key={String(col.key)}
                         align={align}
-                        className={`py-3.5 px-4 text-sm text-slate-700 dark:text-slate-300 ${col.className ?? ''}`}
+                        sx={{ px: 1.25, py: 1.5 }}
+                        className={`text-sm text-slate-700 dark:text-slate-300 ${col.className ?? ''}`}
                       >
                         {cellContent}
                       </TableCell>

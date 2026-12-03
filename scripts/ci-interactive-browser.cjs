@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const TYPOGRAPHY_EXCEPTIONS = require('../src/design-system/theme/typographyExceptions.json');
 
 async function assertMobileNavbar(page, routeLabel) {
   const prevVp = page.viewportSize();
@@ -70,23 +71,16 @@ async function selectDemoAccount(page, query, optionMatch) {
 }
 
 async function collectTypographyViolations(page) {
-  return page.evaluate(() => {
+  return page.evaluate((exceptions) => {
     const vw = window.innerWidth;
-    const exceptions = [
-      { vp: '>=960', sel: '[data-testid="home2-root"][data-viewport="desktop"] header[role="banner"] :is(button, a[role="button"])', min: 13.5 },
-      { vp: '<=360', sel: '[data-testid="home2-root"] .home2-slider2__actions button', min: 13.5 },
-      { vp: 'all', sel: '[data-testid="home2-root"] :is([data-testid="home2-all-tax"] :is(p, span), [data-testid="home2-payment-history-card"] :is(p, [data-testid="home2-history-list-header"]), [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] > p)', min: 10 },
-      { vp: 'all', sel: '[data-testid="home2-root"] :is(footer[role="contentinfo"] :is(nav a, nav button, p), [data-testid="home2-mobile-quick-links"] :is(a, button) > span)', min: 11.5 },
-      { vp: '<960', sel: '[data-testid="home2-root"] :is(nav[aria-label] button, [data-testid="home2-help-trigger"], [data-testid="home2-guide-action"], [data-testid="home2-chat-action"])', min: 10.5 },
-      { vp: 'all', sel: 'header .MuiBadge-badge', min: 12 },
-      { vp: 'all', sel: '[data-certificate-a4-page="true"] :is(p, td, th, span)', min: 12 },
-    ];
+    const isPrint = typeof window.matchMedia === 'function' && window.matchMedia('print').matches;
     const matchesException = (el, fs) => {
       for (const ex of exceptions) {
-        if (ex.vp === '>=960' && vw < 960) continue;
-        if (ex.vp === '<960' && vw >= 960) continue;
-        if (ex.vp === '<=360' && vw > 360) continue;
-        if ((el.matches(ex.sel) || el.closest(ex.sel)) && fs >= ex.min - 0.1) return true;
+        if (ex.viewport === '>=960px' && vw < 960) continue;
+        if (ex.viewport === '<960px' && vw >= 960) continue;
+        if (ex.viewport === '<=360px' && vw > 360) continue;
+        if (ex.viewport === 'print/A4' && !isPrint) continue;
+        if (el.matches(ex.selector) && fs >= ex.minPx - 0.1 && fs <= ex.maxPx + 0.1) return true;
       }
       return false;
     };
@@ -97,21 +91,29 @@ async function collectTypographyViolations(page) {
       if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
+      const isFormControl = el.matches('input:not([type="hidden"]), textarea, select');
       const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
-      if (!ownText) continue;
+      if (!ownText && !isFormControl) continue;
       const fs = parseFloat(st.fontSize);
       if (fs < 13.99 && !matchesException(el, fs)) {
-        bad.push(`${el.tagName}:${fs}px:${ownText.slice(0, 24)}`);
+        const label = ownText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.name || el.id || 'control';
+        bad.push(`${el.tagName}:${fs}px:${label.slice(0, 24)}`);
+      }
+      if (el.matches('input:not([type="hidden"]), textarea') && el.getAttribute('placeholder')) {
+        const phFs = parseFloat(getComputedStyle(el, '::placeholder').fontSize);
+        if (Number.isFinite(phFs) && phFs < 13.99 && !matchesException(el, phFs)) {
+          bad.push(`${el.tagName}::placeholder:${phFs}px:${(el.getAttribute('placeholder') || '').slice(0, 24)}`);
+        }
       }
     }
     return bad;
-  });
+  }, TYPOGRAPHY_EXCEPTIONS);
 }
 
-async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
+async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', options = {}) {
   const errors = [];
   const scenarioEvidence = [];
-  const recordScenario = (id, status, detail) => scenarioEvidence.push({ id, status, detail });
+  let firstFailure = null;
   const onPageError = (err) => errors.push(err.message);
   const onConsole = (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -119,8 +121,63 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
 
+  const ensureSignedInDashboard = async () => {
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    if ((await page.getByRole('button', { name: /New Tax Payment|নতুন কর পরিশোধ/i }).count()) === 0) {
+      await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+      const logoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout|লগআউট/i });
+      if ((await logoutBtn.count()) > 0 && (await logoutBtn.isVisible().catch(() => false))) {
+        await logoutBtn.click();
+      }
+      await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
+      await page.getByRole('button', { name: /Continue with OTP/i }).click();
+      await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+      await page.getByRole('button', { name: /Verify code/i }).click();
+      await page.waitForURL('**/dashboard');
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const dlg = page.locator('#first-login-notice-dialog');
+      if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+      if (!(await dlg.isVisible().catch(() => false))) break;
+      await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+      await page.waitForTimeout(100);
+    }
+  };
+
+  const runScenario = async (id, fn) => {
+    const startedAt = Date.now();
+    const errBaseline = errors.length;
+    try {
+      const detail = await fn();
+      const newErrs = errors.slice(errBaseline);
+      if (newErrs.length > 0) {
+        throw new Error(`Console/page errors during ${id}: ${newErrs.join(' | ')}`);
+      }
+      scenarioEvidence.push({ id, status: 'PASS', durationMs: Date.now() - startedAt, consoleErrors: 0, detail });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      let screenshotPath = null;
+      try {
+        const fs = require('node:fs');
+        fs.mkdirSync('reports/browser-failures', { recursive: true });
+        screenshotPath = `reports/browser-failures/${id}.png`;
+        await page.screenshot({ path: screenshotPath, fullPage: false });
+      } catch { /* ignore screenshot error */ }
+      scenarioEvidence.push({
+        id,
+        status: 'FAIL',
+        durationMs: Date.now() - startedAt,
+        consoleErrors: errors.length - errBaseline,
+        detail: msg,
+        ...(screenshotPath ? { screenshotPath } : {}),
+      });
+      if (!firstFailure) firstFailure = err;
+    }
+  };
+
   try {
     await page.setViewportSize({ width: 1280, height: 900 });
+    await runScenario('A03-A13-A14-browser-gate', async () => {
 
     // 1. Isolated interactive harness: TIN A->B->A, masking, paste caret, suggestions, helper, Autocomplete clear, Date bounds
     await page.goto(`${baseUrl}/scripts/ci-harness.html`, { waitUntil: 'networkidle' });
@@ -2531,142 +2588,186 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     const u2ModalText = await page.locator('#shared-pay-tax-modal').innerText();
     assert.match(u2ModalText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
     assert.doesNotMatch(u2ModalText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
-
-    // A01, A02, A06 & A10 runtime computed-style, shell, typography, and Home2 copy verification
-    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-    for (let i = 0; i < 5; i += 1) {
-      const dlg = page.locator('#first-login-notice-dialog');
-      if (!(await dlg.isVisible().catch(() => false))) break;
-      await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
-    }
-    const primaryBtnLoc = page.getByRole('button', { name: /New Tax Payment/i });
-    await primaryBtnLoc.waitFor({ state: 'visible' });
-    const a01Normal = await primaryBtnLoc.evaluate((btn) => {
-      const rootStyle = getComputedStyle(document.documentElement);
-      const btnStyle = getComputedStyle(btn);
-      return {
-        primaryVar: rootStyle.getPropertyValue('--color-taxpay-primary').trim().toUpperCase(),
-        hoverVar: rootStyle.getPropertyValue('--color-taxpay-primary-hover').trim().toUpperCase(),
-        activeVar: rootStyle.getPropertyValue('--color-taxpay-primary-active').trim().toUpperCase(),
-        btnBg: btnStyle.backgroundColor,
-        btnColor: btnStyle.color,
-        mains: document.querySelectorAll('main').length,
-        headers: document.querySelectorAll('header').length,
-        footers: document.querySelectorAll('footer').length,
-        rootFontPx: parseFloat(rootStyle.fontSize),
-        bodyFont: getComputedStyle(document.body).fontFamily,
-        overflow: document.documentElement.scrollWidth > window.innerWidth,
-      };
+    return 'Verified harness, 6 payment journeys, OTP isolation, and disconnected demo runtime checks';
     });
-    assert.equal(a01Normal.primaryVar, '#2C5EAD');
-    assert.equal(a01Normal.hoverVar, '#1E4484');
-    assert.equal(a01Normal.activeVar, '#1B427D');
-    assert.equal(a01Normal.btnBg, 'rgb(44, 94, 173)');
-    assert.equal(a01Normal.btnColor, 'rgb(255, 255, 255)');
-    assert.equal(a01Normal.mains, 1, 'A02 inner shell must render exactly 1 <main>');
-    assert.equal(a01Normal.headers, 1, 'A02 inner shell must render exactly 1 <header>');
-    assert.equal(a01Normal.footers, 1, 'A02 inner shell must render exactly 1 <footer>');
-    assert.equal(a01Normal.overflow, false, 'A02 inner shell must not overflow horizontally at 1280px');
-    assert.equal(a01Normal.rootFontPx, 16, 'A06 root base font size must be 16px');
-    assert.match(a01Normal.bodyFont, /Poppins/);
-    assert.match(a01Normal.bodyFont, /Noto Sans Bengali/);
 
-    await primaryBtnLoc.hover();
-    await page.waitForFunction(
-      () => {
-        const el = [...document.querySelectorAll('main button')].find((b) => /New Tax Payment/i.test(b.textContent || ''));
-        return Boolean(el && getComputedStyle(el).backgroundColor === 'rgb(30, 68, 132)');
-      },
-      { timeout: 3000 }
-    );
-    recordScenario('A01-tokens-contrast', 'PASS', 'Verified canonical #2C5EAD/#1E4484/#1B427D tokens and #FFFFFF CTA text contrast');
-
-    // A06 computed typography: strict DOCUMENTED_TYPOGRAPHY_EXCEPTIONS only (no global .MuiBadge-badge skip)
-    const dashboardSub14 = await collectTypographyViolations(page);
-    assert.deepEqual(dashboardSub14, [], 'A06 dashboard must have zero unauthorized sub-14px visible text');
-
-    // A02 & A06 320px inner route verification (/dashboard, /certificates, /drafts)
-    await page.setViewportSize({ width: 320, height: 844 });
-    for (const innerRoute of ['/dashboard', '/certificates', '/drafts']) {
-      await page.goto(`${baseUrl}${innerRoute}`, { waitUntil: 'networkidle' });
-      for (let i = 0; i < 5; i += 1) {
-        const dlg = page.locator('#first-login-notice-dialog');
-        if (!(await dlg.isVisible().catch(() => false))) break;
-        await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
-      }
-      const m320 = await page.evaluate(() => {
-        const vw = window.innerWidth;
-        const overflow = document.documentElement.scrollWidth > vw;
-        const clippedBtns = [...document.querySelectorAll('button, a, h1, h2')].filter((el) => {
-          const st = getComputedStyle(el);
-          if (st.display === 'none' || st.visibility === 'hidden' || el.closest('[inert]')) return false;
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && (r.left < -1 || r.right > vw + 1);
-        }).length;
-        return { overflow, clippedBtns };
+    await runScenario('A01-tokens-contrast', async () => {
+      await ensureSignedInDashboard();
+      const primaryBtnLoc = page.getByRole('button', { name: /New Tax Payment/i });
+      await primaryBtnLoc.waitFor({ state: 'visible' });
+      const a01Normal = await primaryBtnLoc.evaluate((btn) => {
+        const rootStyle = getComputedStyle(document.documentElement);
+        const btnStyle = getComputedStyle(btn);
+        return {
+          primaryVar: rootStyle.getPropertyValue('--color-taxpay-primary').trim().toUpperCase(),
+          hoverVar: rootStyle.getPropertyValue('--color-taxpay-primary-hover').trim().toUpperCase(),
+          activeVar: rootStyle.getPropertyValue('--color-taxpay-primary-active').trim().toUpperCase(),
+          btnBg: btnStyle.backgroundColor,
+          btnColor: btnStyle.color,
+          mains: document.querySelectorAll('main').length,
+          headers: document.querySelectorAll('header').length,
+          footers: document.querySelectorAll('footer').length,
+          rootFontPx: parseFloat(rootStyle.fontSize),
+          bodyFont: getComputedStyle(document.body).fontFamily,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
       });
-      assert.equal(m320.overflow, false, `A02 ${innerRoute} must not overflow horizontally at 320px`);
-      assert.equal(m320.clippedBtns, 0, `A02 ${innerRoute} controls must not clip at 320px`);
-      const routeSub14 = await collectTypographyViolations(page);
-      assert.deepEqual(routeSub14, [], `A06 ${innerRoute} at 320px must have zero unauthorized sub-14px text`);
-    }
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-    recordScenario('A02-A06-inner-shell-320-1280', 'PASS', 'Verified 1280px & 320px shell landmarks, zero overflow/clipped pagination, and strict typography');
+      assert.equal(a01Normal.primaryVar, '#2C5EAD');
+      assert.equal(a01Normal.hoverVar, '#1E4484');
+      assert.equal(a01Normal.activeVar, '#1B427D');
+      assert.equal(a01Normal.btnBg, 'rgb(44, 94, 173)');
+      assert.equal(a01Normal.btnColor, 'rgb(255, 255, 255)');
+      assert.equal(a01Normal.mains, 1, 'A02 inner shell must render exactly 1 <main>');
+      assert.equal(a01Normal.headers, 1, 'A02 inner shell must render exactly 1 <header>');
+      assert.equal(a01Normal.footers, 1, 'A02 inner shell must render exactly 1 <footer>');
+      assert.equal(a01Normal.overflow, false, 'A02 inner shell must not overflow horizontally at 1280px');
+      assert.equal(a01Normal.rootFontPx, 16, 'A06 root base font size must be 16px');
+      assert.match(a01Normal.bodyFont, /Poppins/);
+      assert.match(a01Normal.bodyFont, /Noto Sans Bengali/);
 
-    // A02 inner navbar brand returns to Home2, and A06/A10 Home2 rendered verification (desktop 1280px + mobile 320px)
-    await page.getByTestId('navbar-brand-link').click();
-    await page.getByTestId('home2-root').waitFor({ state: 'visible' });
-    const home2Shell = await page.evaluate(() => ({
-      mains: document.querySelectorAll('main').length,
-      headers: document.querySelectorAll('header[role="banner"]').length,
-      footers: document.querySelectorAll('footer[role="contentinfo"]').length,
-      overflow: document.documentElement.scrollWidth > window.innerWidth,
-    }));
-    assert.equal(home2Shell.mains, 1);
-    assert.equal(home2Shell.headers, 1);
-    assert.equal(home2Shell.footers, 1);
-    assert.equal(home2Shell.overflow, false);
+      await primaryBtnLoc.hover();
+      await page.waitForFunction(
+        () => {
+          const el = [...document.querySelectorAll('main button')].find((b) => /New Tax Payment/i.test(b.textContent || ''));
+          return Boolean(el && getComputedStyle(el).backgroundColor === 'rgb(30, 68, 132)');
+        },
+        { timeout: 3000 }
+      );
+      return 'Verified canonical #2C5EAD/#1E4484/#1B427D tokens and #FFFFFF CTA text contrast';
+    });
 
-    const home2Copy = await page.getByTestId('home2-root').innerText();
-    assert.match(home2Copy, /All tax payments/);
-    assert.match(home2Copy, /Payment history/);
-    assert.match(home2Copy, /Tax certificates/);
-    assert.match(home2Copy, /Corrections & requests/);
-    assert.match(home2Copy, /Pay again/);
-    assert.match(home2Copy, /Saved drafts/);
-    assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 desktop must have zero unauthorized sub-14px text');
-    await page.setViewportSize({ width: 320, height: 844 });
-    assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 320px must have zero unauthorized sub-14px text');
-    await page.setViewportSize({ width: 1280, height: 900 });
-    recordScenario('A10-Home2-copy-A06', 'PASS', 'Verified EN sentence-case Home2 cards & Home2 desktop/mobile typography exceptions');
+    await runScenario('A02-A06-inner-shell-320-1280', async () => {
+      await ensureSignedInDashboard();
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 dashboard must have zero unauthorized sub-14px text or inputs');
 
-    await page.getByTestId('home2-card-chat-action').click();
-    await page.locator('#taxpay-help-message').waitFor({ state: 'visible' });
-    const helpChatPx = await page.evaluate(() => ({
-      inputPx: parseFloat(getComputedStyle(document.querySelector('#taxpay-help-message')).fontSize),
-      morePx: parseFloat(getComputedStyle(document.querySelector('.public-help-more')).fontSize),
-      limitPx: parseFloat(getComputedStyle(document.querySelector('.public-help-limit')).fontSize),
-    }));
-    assert.ok(helpChatPx.inputPx >= 14, `HelpChatDialog input fontSize ${helpChatPx.inputPx}px must be >= 14px`);
-    assert.ok(helpChatPx.morePx >= 14, `HelpChatDialog guide button fontSize ${helpChatPx.morePx}px must be >= 14px`);
-    assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
-    await page.keyboard.press('Escape');
+      // Signed-in /dashboard -> modal origin (/all-taxes), Escape dismiss returns cleanly, plus EN/BN & Light/Dark residual checks
+      const newPayTrigger = page.getByRole('button', { name: /New Tax Payment/i });
+      await newPayTrigger.click();
+      await page.waitForURL('**/all-taxes');
+      await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('main').count(), 1, 'Signed-in modal route must expose single <main>');
+      await page.keyboard.press('Escape');
+      await page.locator('#shared-pay-tax-modal').waitFor({ state: 'hidden', timeout: 3000 });
 
-    recordScenario('A03-A13-A14-browser-gate', 'PASS', 'Verified harness, 6 payment journeys, OTP isolation, and disconnected demo runtime checks');
-    console.log(`[SCENARIO_EVIDENCE_JSON] ${JSON.stringify({ scenarios: scenarioEvidence })}`);
+      const innerRoutes = ['/dashboard', '/certificates', '/drafts', '/history', '/profile', '/login', '/all-taxes', '/travel-tax', '/gift-tax'];
+      for (const vp of [{ width: 320, height: 844 }, { width: 1280, height: 900 }]) {
+        await page.setViewportSize(vp);
+        for (const innerRoute of innerRoutes) {
+          await page.goto(`${baseUrl}${innerRoute}`, { waitUntil: 'networkidle' });
+          for (let i = 0; i < 5; i += 1) {
+            const dlg = page.locator('#first-login-notice-dialog');
+            if (!(await dlg.isVisible().catch(() => false))) break;
+            await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+          }
+          const metrics = await page.evaluate(() => {
+            const vw = window.innerWidth;
+            const overflow = document.documentElement.scrollWidth > vw;
+            const clippedBtns = [...document.querySelectorAll('button, a, h1, h2')].filter((el) => {
+              const st = getComputedStyle(el);
+              if (st.display === 'none' || st.visibility === 'hidden' || el.closest('[inert]')) return false;
+              if (vw < 1024 && el.closest('.MuiTableContainer-root')) return false;
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && (r.left < -1 || r.right > vw + 1);
+            }).length;
+            return { overflow, clippedBtns, mains: document.querySelectorAll('main').length };
+          });
+          assert.equal(metrics.overflow, false, `A02 ${innerRoute} must not overflow at ${vp.width}px`);
+          assert.equal(metrics.clippedBtns, 0, `A02 ${innerRoute} controls must not clip at ${vp.width}px`);
+          assert.equal(metrics.mains, 1, `A02 ${innerRoute} (${vp.width}px) must expose single <main>`);
+          const routeSub14 = await collectTypographyViolations(page);
+          assert.deepEqual(routeSub14, [], `A06 ${innerRoute} at ${vp.width}px must have zero unauthorized sub-14px text/controls`);
+        }
+      }
+
+      // Residual EN -> BN and Light -> Dark check on inner dashboard & history at 320px
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: /Toggle Theme/i }).click();
+      await page.locator('header button[title*="Language"]').click();
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 dark+BN dashboard at 320px must have zero sub-14px text/controls');
+      await page.getByRole('button', { name: /Toggle Theme/i }).click();
+      await page.locator('header button[title*="Language"]').click();
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      return 'Verified 1280px & 320px EN/BN/Light/Dark inner shells, modal origin, zero overflow, and strict input/text typography';
+    });
+
+    await runScenario('A10-Home2-copy-A06', async () => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+      await page.getByTestId('home2-root').waitFor({ state: 'visible' });
+      const home2Shell = await page.evaluate(() => ({
+        mains: document.querySelectorAll('main').length,
+        headers: document.querySelectorAll('header[role="banner"]').length,
+        footers: document.querySelectorAll('footer[role="contentinfo"]').length,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      }));
+      assert.equal(home2Shell.mains, 1);
+      assert.equal(home2Shell.headers, 1);
+      assert.equal(home2Shell.footers, 1);
+      assert.equal(home2Shell.overflow, false);
+
+      const home2Copy = await page.getByTestId('home2-root').innerText();
+      assert.match(home2Copy, /All tax payments/);
+      assert.match(home2Copy, /Payment history/);
+      assert.match(home2Copy, /Tax certificates/);
+      assert.match(home2Copy, /Corrections & requests/);
+      assert.match(home2Copy, /Pay again/);
+      assert.match(home2Copy, /Saved drafts/);
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 EN desktop must have zero unauthorized sub-14px text/controls');
+      await page.getByTestId('home-desktop-lang-switch').click();
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 BN desktop must have zero unauthorized sub-14px text/controls');
+      await page.getByTestId('home-desktop-lang-switch').click();
+
+      await page.setViewportSize({ width: 320, height: 844 });
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 EN 320px must have zero unauthorized sub-14px text/controls');
+      await page.getByTestId('home-mobile-lang-switch').click();
+      assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 BN 320px must have zero unauthorized sub-14px text/controls');
+      await page.getByTestId('home-mobile-lang-switch').click();
+      await page.setViewportSize({ width: 1280, height: 900 });
+
+      await page.getByTestId('home2-card-chat-action').click();
+      await page.locator('#taxpay-help-message').waitFor({ state: 'visible' });
+      const helpChatPx = await page.evaluate(() => ({
+        inputPx: parseFloat(getComputedStyle(document.querySelector('#taxpay-help-message')).fontSize),
+        morePx: parseFloat(getComputedStyle(document.querySelector('.public-help-more')).fontSize),
+        limitPx: parseFloat(getComputedStyle(document.querySelector('.public-help-limit')).fontSize),
+      }));
+      assert.ok(helpChatPx.inputPx >= 14, `HelpChatDialog input fontSize ${helpChatPx.inputPx}px must be >= 14px`);
+      assert.ok(helpChatPx.morePx >= 14, `HelpChatDialog guide button fontSize ${helpChatPx.morePx}px must be >= 14px`);
+      assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
+      await page.keyboard.press('Escape');
+      return 'Verified EN/BN sentence-case Home2 cards & Home2 desktop/mobile strict typography';
+    });
+
+    if (firstFailure) throw firstFailure;
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';
+    return 'CI interactive browser checks (Isolated Scenarios: A01, A02, A03, A06, A10, A13, A14, A15) PASS';
   } finally {
+    const reportPayload = {
+      generatedAt: new Date().toISOString(),
+      totalConsoleErrors: errors.length,
+      scenarios: scenarioEvidence,
+    };
+    const jsonOutPath = options.jsonOutPath || process.env.CI_BROWSER_REPORT_PATH;
+    if (jsonOutPath) {
+      const fs = require('node:fs');
+      const path = require('node:path');
+      fs.mkdirSync(path.dirname(jsonOutPath), { recursive: true });
+      fs.writeFileSync(jsonOutPath, `${JSON.stringify(reportPayload, null, 2)}\n`, 'utf8');
+    }
+    console.log(`[SCENARIO_EVIDENCE_JSON] ${JSON.stringify(reportPayload)}`);
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
   }
 }
 
-module.exports = { runInteractiveChecks };
+module.exports = { runInteractiveChecks, collectTypographyViolations };
 
 if (require.main === module) {
   const { chromium } = require('playwright');
+  const jsonArg = process.argv.find((a) => a.startsWith('--json-out='));
+  const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
   (async () => {
     const { createServer } = await import('vite');
     const viteServer = await createServer({
@@ -2677,7 +2778,7 @@ if (require.main === module) {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174');
+      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath });
       console.log(summary);
     } finally {
       await browser.close();

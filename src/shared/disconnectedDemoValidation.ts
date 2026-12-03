@@ -77,14 +77,17 @@ export function normalizeDemoIntent(input: DemoLocalIntent): DemoLocalIntent {
   }
   let total = 0;
   const ids = new Set<string>();
+  const allowZeroLine = input.service === 'TRAVEL_TAX';
   const allocations = input.allocations.map((line) => {
+    const validLineAmount =
+      Number.isSafeInteger(line?.amountMinor) && (allowZeroLine ? line.amountMinor >= 0 : line.amountMinor > 0);
     if (
       !line || !isDemoToken(line.id) || ids.has(line.id) ||
       (line.recipient !== null && !isDemoAccount(line.recipient)) ||
       (line.headId !== null && (!Number.isSafeInteger(line.headId) || line.headId < 0)) ||
       !isTextField(line.economicCode) || !isTextField(line.zone) || !isTextField(line.circle) || !isTextField(line.range) ||
-      typeof line.assessmentYear !== 'string' || !/^\d{4}-(?:\d{2}|\d{4})$/.test(line.assessmentYear) ||
-      !Number.isSafeInteger(line.amountMinor) || line.amountMinor <= 0 || !Number.isSafeInteger(total + line.amountMinor)
+      typeof line.assessmentYear !== 'string' || !/^\d{4}[-\u2013](?:\d{2}|\d{4})$/.test(line.assessmentYear) ||
+      !validLineAmount || !Number.isSafeInteger(total + line.amountMinor)
     ) {
       throw Error('Invalid demo allocation');
     }
@@ -95,6 +98,9 @@ export function normalizeDemoIntent(input: DemoLocalIntent): DemoLocalIntent {
       assessmentYear: line.assessmentYear, amountMinor: line.amountMinor, zone: line.zone, circle: line.circle, range: line.range,
     };
   });
+  if (total <= 0) {
+    throw Error('Invalid demo allocation');
+  }
   return { idempotencyKey: input.idempotencyKey, reference: input.reference, service: input.service, allocations };
 }
 

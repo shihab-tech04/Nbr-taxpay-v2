@@ -99,6 +99,7 @@ import { AllTaxTaxpayerStep } from './components/AllTaxTaxpayerStep';
 import { getMethodsForChannelMode } from '../../components/payments/paymentChannels';
 import { rankDisconnectedFrequentTaxHeads, resolveDisconnectedFrequentTaxHeadsForUser, type DisconnectedHeadHistoryRecord } from '../../shared/disconnectedFrequentTaxHeads';
 import { mapPaymentTransactionToDemoIntent, syncTransactionToDisconnectedDemoRepo } from '../../shared/disconnectedDemoSync';
+import { reconcileScopedWithDisconnectedRepo } from '../../shared/disconnectedSyncRecovery';
 import { openDisconnectedDemoRepository } from '../../shared/disconnectedDemoRepository';
 import { DEMO_REPOSITORY_KEY } from '../../shared/disconnectedDemoValidation';
 import { persistIdempotentTransaction } from '../../shared/domainIdempotency';
@@ -1936,6 +1937,227 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
     });
     assert.equal(healed.tx.transactionRef, r1.tx.transactionRef);
     assert.equal(user2Repo.receivedHistory().length, 1);
+
+    // Zero-payable Gift Tax and Travel Tax return null intent and write nothing to repo
+    const zeroGiftTx: PaymentTransaction = {
+      ...INITIAL_TRANSACTIONS[0], id: 'tx-zero-gift', category: 'gift_tax', transactionRef: 'ZERO-GIFT-1', totalAmount: 0,
+      items: [{ headId: '1', headCode: '1111101', headNameEn: 'Gift Tax', headNameBn: 'দানকর', assessmentYear: '2026-2027', amount: 0 }],
+    };
+    const zeroTravelTx: PaymentTransaction = {
+      ...INITIAL_TRANSACTIONS[0], id: 'tx-zero-travel', category: 'travel_tax', transactionRef: 'ZERO-TRV-1', totalAmount: 0,
+      items: [{ headId: 'trv-1', headCode: TRAVEL_TAX_ECONOMIC_CODE, headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: TRAVEL_TAX_YEAR, amount: 0 }],
+    };
+    assert.equal(mapPaymentTransactionToDemoIntent(zeroGiftTx), null);
+    assert.equal(mapPaymentTransactionToDemoIntent(zeroTravelTx), null);
+
+    // Mixed 0 + 1000 Travel Tax with en-dash '2026–27' preserves both allocations without dropping 0 line
+    const mixedTravelRes = persistIdempotentTransaction({
+      txData: {
+        category: 'travel_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-travel-mixed',
+        taxpayerName: 'Md. Rafiqul Islam',
+        taxpayerTin: '882349102384',
+        totalAmount: 1000,
+        status: 'Completed',
+        paymentChannel: 'bKash',
+        items: [
+          { allocationId: 'trv-infant', headId: 'trv-0', headCode: TRAVEL_TAX_ECONOMIC_CODE, headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: TRAVEL_TAX_YEAR, amount: 0, recipientUserId: null },
+          { allocationId: 'trv-adult', headId: 'trv-1', headCode: TRAVEL_TAX_ECONOMIC_CODE, headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: TRAVEL_TAX_YEAR, amount: 1000, taxpayerTin: '882349102384' },
+        ],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: healed.nextData ?? r1.nextData!,
+      inFlightMap: inFlight,
+    });
+    const repoAfterMixed = user1Repo.payerHistory().find((t) => t.reference === mixedTravelRes.tx.transactionRef)!;
+    assert.equal(repoAfterMixed.service, 'TRAVEL_TAX');
+    assert.equal(repoAfterMixed.allocations.length, 2);
+    assert.equal(repoAfterMixed.allocations[0].id, 'trv-infant');
+    assert.equal(repoAfterMixed.allocations[0].amountMinor, 0);
+    assert.equal(repoAfterMixed.allocations[0].assessmentYear, '2026–27');
+    assert.equal(repoAfterMixed.allocations[1].amountMinor, 100000);
+
+    // Immutable recorded historical fields (allocationId, zone, circle, range, headCode, recipientUserId) + unknown TIN -> null recipient
+    const recordedIntent = mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      zone: 'Zone-Tx',
+      circle: 'Circle-Tx',
+      range: 'Range-Tx',
+      items: [{
+        allocationId: 'hist-alloc-99',
+        headId: head125.id,
+        headCode: 'CUSTOM-74',
+        headNameEn: head125.nameEn,
+        headNameBn: head125.nameBn,
+        assessmentYear: '2025-2026',
+        amount: 5000,
+        taxpayerTin: '999988887777',
+        zone: 'Zone-Recorded',
+        circle: 'Circle-Recorded',
+        range: 'Range-Recorded',
+      }],
+    })!;
+    assert.equal(recordedIntent.allocations[0].id, 'hist-alloc-99');
+    assert.equal(recordedIntent.allocations[0].economicCode, 'CUSTOM-74');
+    assert.equal(recordedIntent.allocations[0].recipient, null);
+    assert.equal(recordedIntent.allocations[0].zone, 'Zone-Recorded');
+    assert.equal(recordedIntent.allocations[0].circle, 'Circle-Recorded');
+    assert.equal(recordedIntent.allocations[0].range, 'Range-Recorded');
+    assert.throws(() => mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      items: [{ ...r1.tx.items[0], recipientUserId: 'forged-user' }],
+    }), /recipient identity/i);
+
+    // Preserve pre-existing notices (acknowledgedAt/dismissedAt) & cases across surgical faults
+    const r1Notice = user2Repo.notices()[0];
+    assert.ok(r1Notice);
+    user2Repo.setNoticeState(r1Notice.eventId, { isRead: true });
+    const expectedAckAt = user2Repo.notices()[0]?.acknowledgedAt;
+    assert.ok(expectedAckAt);
+    user1Repo.submitCase({
+      transactionId: repoAfterMixed.id,
+      allocationId: 'trv-adult',
+      kind: 'CORRECTION_REVIEW',
+      reasonCode: 'WRONG_AY',
+      note: 'Pre-existing case before fault',
+    });
+    const preTxCount = user1Repo.payerHistory().length;
+    const preScopedRaw = store.get(`sohojkor_domain_${scope1}`)!;
+
+    // Fault 1: throw after scoped write -> scoped rolls back and repo stays unchanged
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-fault-after-scoped',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 900, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 900, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: { onAfterScopedWrite: () => { throw new Error('Injected fault after scoped write'); } },
+    }), /Injected fault after scoped write/);
+    assert.equal(store.get(`sohojkor_domain_${scope1}`), preScopedRaw);
+    assert.equal(user1Repo.payerHistory().length, preTxCount);
+
+    // Fault 2: throw after repo.begin (INITIATED written) -> surgical rollback removes orphan INITIATED tx, preserves existing notice & case
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-fault-after-begin',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 950, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 950, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: { onAfterBegin: () => { throw new Error('Injected fault after begin'); } },
+    }), /Injected fault after begin/);
+    assert.equal(user1Repo.payerHistory().length, preTxCount);
+    assert.equal(user1Repo.payerHistory().some((t) => t.status === 'INITIATED'), false);
+    assert.equal(user2Repo.notices()[0]?.acknowledgedAt, expectedAckAt);
+    assert.equal(user1Repo.cases().length, 1);
+
+    // Fault 3: throw after repo.transition AND simulate concurrent scoped write -> surgical rollback drops failed tx while preserving concurrent write
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-fault-after-transition',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 975, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 975, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: {
+        onAfterTransition: () => {
+          const cur = readScopedDomainData(scope1);
+          writeScopedDomainData(scope1, { ...cur, transactions: [{ ...INITIAL_TRANSACTIONS[0], id: 'tx-concurrent', transactionRef: 'CONCURRENT-TX-1', ownerScope: scope1 }, ...cur.transactions] });
+          throw new Error('Injected fault after transition');
+        },
+      },
+    }), /Injected fault after transition/);
+    assert.equal(user1Repo.payerHistory().length, preTxCount);
+    assert.equal(readScopedDomainData(scope1).transactions.some((t) => t.transactionRef === 'CONCURRENT-TX-1'), true);
+    assert.equal(readScopedDomainData(scope1).transactions.some((t) => t.idempotencyKey === 'idem-fault-after-transition'), false);
+
+    // Fault 4: rollback write itself fails -> error is NOT suppressed, orphan journal records abort, and reload heals orphan tx
+    const origSetItem = mockLocalStorage.setItem;
+    let failNextRepoRollbackWrite = false;
+    mockLocalStorage.setItem = (k: string, v: string) => {
+      if (k === DEMO_REPOSITORY_KEY && failNextRepoRollbackWrite) {
+        failNextRepoRollbackWrite = false;
+        throw new Error('Simulated rollback disk failure');
+      }
+      origSetItem(k, v);
+    };
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-fault-rollback-write',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 990, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 990, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: {
+        onBeforeTransition: () => {
+          failNextRepoRollbackWrite = true;
+          throw new Error('Injected fault before transition');
+        },
+      },
+    }), /Rollback failed:.*Simulated rollback disk failure/);
+    assert.equal(user1Repo.payerHistory().some((t) => t.idempotencyKey === 'idem-fault-rollback-write' && t.status === 'INITIATED'), true);
+    reconcileScopedWithDisconnectedRepo(scope1, true);
+    assert.equal(user1Repo.payerHistory().some((t) => t.idempotencyKey === 'idem-fault-rollback-write'), false);
+
+    // Replay of interrupted FAILED repo entry reconciles FAILED -> INITIATED -> COMPLETED cleanly
+    const failedRecoveryTxData = {
+      category: 'other_tax' as const,
+      originMode: 'signed_in' as const,
+      ownerScope: scope1,
+      idempotencyKey: 'idem-a13-failed-recovery',
+      taxpayerName: 'Md. Rafiqul Islam',
+      taxpayerTin: '882349102384',
+      totalAmount: 1200,
+      status: 'Completed' as const,
+      paymentChannel: 'bKash' as const,
+      items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 1200, taxpayerTin: '882349102384' }],
+    };
+    const seededFail = persistIdempotentTransaction({
+      txData: failedRecoveryTxData,
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+    });
+    const brokenRepo = JSON.parse(store.get(DEMO_REPOSITORY_KEY)!);
+    brokenRepo.transactions = brokenRepo.transactions.map((t: { idempotencyKey: string }) =>
+      t.idempotencyKey === 'idem-a13-failed-recovery' ? { ...t, status: 'FAILED', completedAt: null } : t
+    );
+    store.set(DEMO_REPOSITORY_KEY, JSON.stringify(brokenRepo));
+    persistIdempotentTransaction({
+      txData: failedRecoveryTxData,
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+    });
+    const healedFailed = user1Repo.payerHistory().find((t) => t.idempotencyKey === 'idem-a13-failed-recovery');
+    assert.equal(healedFailed?.status, 'COMPLETED');
+    assert.equal(healedFailed?.reference, seededFail.tx.transactionRef);
+
+    // Guest session A vs Guest session B isolation & fault rollback
+    const guestSessA = rotateWalkInSessionId();
+    const guestA = persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'walk_in', ownerScope: 'walkin', walkInSessionId: guestSessA, idempotencyKey: 'idem-guest-a',
+        taxpayerName: 'Guest A', taxpayerTin: '992384102938', totalAmount: 400, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 400, taxpayerTin: '992384102938' }],
+      },
+      activeScope: 'walkin', isAuthenticated: false, currentData: { ...EMPTY_WALKIN_DATA }, inFlightMap: inFlight,
+    });
+    const guestSessB = rotateWalkInSessionId();
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'walk_in', ownerScope: 'walkin', walkInSessionId: guestSessB, idempotencyKey: 'idem-guest-b-fail',
+        taxpayerName: 'Guest B', taxpayerTin: '992384102938', totalAmount: 500, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 500, taxpayerTin: '992384102938' }],
+      },
+      activeScope: 'walkin', isAuthenticated: false, currentData: { ...EMPTY_WALKIN_DATA }, inFlightMap: inFlight,
+      hooks: { onAfterBegin: () => { throw new Error('Guest B interrupted'); } },
+    }), /Guest B interrupted/);
+    const guestARepo = openDisconnectedDemoRepository(() => ({ kind: 'guest', id: guestSessA }));
+    const guestBRepo = openDisconnectedDemoRepository(() => ({ kind: 'guest', id: guestSessB }));
+    assert.equal(guestARepo.payerHistory().length, 1);
+    assert.equal(guestARepo.payerHistory()[0].reference, guestA.tx.transactionRef);
+    assert.equal(guestBRepo.payerHistory().length, 0);
   } finally {
     if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
     else process.env.VITE_SUPABASE_DISABLED = prevDisabled;

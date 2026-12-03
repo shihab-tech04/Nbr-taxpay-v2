@@ -5,6 +5,7 @@ export type TaxHeadCategory =
   | 'source_tax' | 'appellate_tribunal' | 'other_tax' | 'travel_tax' | 'gift_tax';
 
 export interface PaymentLineItem {
+  allocationId?: string;
   headId: string;
   headCode: string;
   headNameEn: string;
@@ -13,8 +14,11 @@ export interface PaymentLineItem {
   amount: number;
   taxpayerTin?: string;
   taxpayerName?: string;
+  recipientUserId?: string | null;
   passengerId?: string;
-  circle?: string;
+  zone?: string | null;
+  circle?: string | null;
+  range?: string | null;
   category?: TaxHeadCategory;
   remarks?: string;
 }
@@ -50,7 +54,9 @@ export interface PaymentTransaction {
   transactionRef: string;
   taxpayerTin: string;
   taxpayerName: string;
+  zone?: string;
   circle?: string;
+  range?: string;
   beneficiaryTin?: string;
   beneficiaryName?: string;
   ownerScope?: string;

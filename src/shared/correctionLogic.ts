@@ -30,7 +30,7 @@ export function deriveActualCurrentCircle(params: {
   if (!transaction) return '';
   const idx = allocationIndex !== null && allocationIndex !== undefined && Number.isInteger(allocationIndex) ? allocationIndex : 0;
   const item = transaction.items[idx];
-  const clean = (val?: string) => { const trimmed = (val ?? '').trim(); return trimmed && trimmed !== '—' ? trimmed : ''; };
+  const clean = (val?: string | null) => { const trimmed = (val ?? '').trim(); return trimmed && trimmed !== '—' ? trimmed : ''; };
   const direct = clean(item?.circle) || clean(transaction.circle);
   if (direct) return direct;
   const targetTin = clean(item?.taxpayerTin) || clean(transaction.taxpayerTin);

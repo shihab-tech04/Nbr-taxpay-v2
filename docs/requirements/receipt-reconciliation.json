@@ -1,0 +1,608 @@
+{
+  "schemaVersion": "1.0.0",
+  "policyId": "COMBINED_PAYMENT_CERTIFICATE_SUPERSEDING_POLICY",
+  "supersedingDecision": "Approved V1/V2 UI consolidation replaces separate dual Citizen UI receipt+certificate downloads with one automatic Combined Payment Certificate per completed parent transaction (rendered via SharedPaymentResultV1 / ReceiptModal / PaymentCertificatePaper), while preserving Travel Tax mobile contact fields, FAQ/glossary terminology explanations, simulation disclosures, and TaxCreditCertificatesView separately.",
+  "totalReconciled": 60,
+  "records": {
+    "US-001-T01": {
+      "acceptanceId": "US-001-T01",
+      "parentId": "US-001",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "After a completed guest Tax with Return payment, show one confirmation, receipt and Payment Certificate. The verified account later opens the exact original transaction and both documents.",
+      "currentExpectedResult": "After a completed guest Tax with Return payment, show one confirmation and one automatic Combined Payment Certificate. The verified account later opens the exact original transaction and its Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047..F-050)",
+      "rationale": "Separate receipt artifact merged into the single Combined Payment Certificate modal and printable/PDF A4 output.",
+      "status": "RECONCILED"
+    },
+    "US-002-T01": {
+      "acceptanceId": "US-002-T01",
+      "parentId": "US-002",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "All eligible heads, years and beneficiaries are saved under one parent payment and shown on one combined receipt and Payment Certificate. Linked payer history reproduces every line.",
+      "currentExpectedResult": "All eligible heads, years and beneficiaries are saved under one parent payment and shown on one automatic Combined Payment Certificate. Linked payer history reproduces every line.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-038, F-049)",
+      "rationale": "All allocations under a single parent payment appear itemized on one Combined Payment Certificate instead of a separate receipt and certificate.",
+      "status": "RECONCILED"
+    },
+    "US-003-T01": {
+      "acceptanceId": "US-003-T01",
+      "parentId": "US-003",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Payer A gets the receipt and Payment Certificate and later sees the verified payment history; recipient B sees only their eligible allocation and receives its in-app notification.",
+      "currentExpectedResult": "Payer A receives the Combined Payment Certificate and later sees the verified payment history; recipient B sees only their eligible allocation and receives its in-app notification.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047, F-082)",
+      "rationale": "Payer confirmation provides the unified Combined Payment Certificate while recipient scoping remains isolated.",
+      "status": "RECONCILED"
+    },
+    "US-006-T01": {
+      "acceptanceId": "US-006-T01",
+      "parentId": "US-006",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "One beneficiary can have many permitted heads and years, and a payment can contain several beneficiaries. Each head/year/recipient line remains separately identifiable while all allowed lines share one parent payment and combined receipt.",
+      "currentExpectedResult": "One beneficiary can have many permitted heads and years, and a payment can contain several beneficiaries. Each head/year/recipient line remains separately identifiable while all allowed lines share one parent payment and one Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-038, F-049)",
+      "rationale": "Multi-beneficiary batching outputs one Combined Payment Certificate listing all lines.",
+      "status": "RECONCILED"
+    },
+    "US-007-T01": {
+      "acceptanceId": "US-007-T01",
+      "parentId": "US-007",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Pay Again starts from the full editable original payment. A new completed transaction has a new receipt and Payment Certificate and does not change the original payment.",
+      "currentExpectedResult": "Pay Again starts from the full editable original payment. A new completed transaction produces its own new Combined Payment Certificate and does not change the original payment.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-071, F-138)",
+      "rationale": "Pay Again generates a distinct Combined Payment Certificate bound to the new transaction while preserving the original.",
+      "status": "RECONCILED"
+    },
+    "US-009-T01": {
+      "acceptanceId": "US-009-T01",
+      "parentId": "US-009",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Every completed payment shows confirmation, original reference, receipt and Payment Certificate with View, Print and Download actions; replays must not duplicate the transaction.",
+      "currentExpectedResult": "Every completed payment shows confirmation, original reference, and one automatic Combined Payment Certificate with View, Print and Download PDF actions; replays must not duplicate the transaction.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047, F-048, F-050)",
+      "rationale": "Confirmation screen displays payment summary beside View/Print/Download PDF for the single Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-009-T02": {
+      "acceptanceId": "US-009-T02",
+      "parentId": "US-009",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+      "currentExpectedResult": "Attempt duplicate confirmation/replay; ensure no second payment or duplicate Combined Payment Certificate is created.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-048)",
+      "rationale": "Idempotent submission guard reuses the single parent transaction and its single Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-012-T01": {
+      "acceptanceId": "US-012-T01",
+      "parentId": "US-012",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "After verified sign-in, the taxpayer sees received-payment entries, including date, payer information where permitted, head, year, amount, reference and receipt access for their own share.",
+      "currentExpectedResult": "After verified sign-in, the taxpayer sees received-payment entries, including date, payer information where permitted, head, year, amount, reference and scoped Combined Payment Certificate access for their own share.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-066, F-082)",
+      "rationale": "Recipient view opens ReceiptModal in recipient-redacted mode displaying only the recipient's allocated lines.",
+      "status": "RECONCILED"
+    },
+    "US-016-T01": {
+      "acceptanceId": "US-016-T01",
+      "parentId": "US-016",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Choose saved-beneficiary flow or one-time lookup. Both complete the same payment/receipt journey; saving a contact is not mandatory.",
+      "currentExpectedResult": "Choose saved-beneficiary flow or one-time lookup. Both complete the same payment and Combined Payment Certificate journey; saving a contact is not mandatory.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-022, F-023)",
+      "rationale": "Saved-beneficiary and one-time lookup routes converge into the same confirmation and Combined Payment Certificate view.",
+      "status": "RECONCILED"
+    },
+    "US-049-T01": {
+      "acceptanceId": "US-049-T01",
+      "parentId": "US-049",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "The original receipt and generated Payment Certificate are both viewable, printable and downloadable and show matching transaction details and breakdown.",
+      "currentExpectedResult": "The Combined Payment Certificate is viewable, printable, and downloadable as PDF, showing the exact matching transaction details and itemized breakdown.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047, F-049, F-172)",
+      "rationale": "Replaced separate printable receipt with the unified A4 Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-050-T01": {
+      "acceptanceId": "US-050-T01",
+      "parentId": "US-050",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Payment-record search retrieves the original permitted receipt and Payment Certificate using the existing reference-lookup behavior, without exposing private information.",
+      "currentExpectedResult": "Payment-record search retrieves the original permitted transaction summary and Combined Payment Certificate using the existing reference-lookup behavior, without exposing private information.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-051, F-171)",
+      "rationale": "Homepage payment-record lookup opens the single Combined Payment Certificate rather than two separate artifacts.",
+      "status": "RECONCILED"
+    },
+    "US-050-T02": {
+      "acceptanceId": "US-050-T02",
+      "parentId": "US-050",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "No-match or restricted reference reveals no personal history and no fabricated receipt",
+      "currentExpectedResult": "No-match or restricted reference reveals no personal history and no fabricated Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-051, F-171)",
+      "rationale": "Negative lookup check preserves fail-closed denial without synthesizing any Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-055-T01": {
+      "acceptanceId": "US-055-T01",
+      "parentId": "US-055",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Show only the matching allocation shares for that year. Keep the parent transaction’s one combined receipt and do not count its full total again for each payee or year.",
+      "currentExpectedResult": "Show only the matching allocation shares for that year. Keep the parent transaction's one Combined Payment Certificate and do not count its full total again for each payee or year.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-065, F-070)",
+      "rationale": "Assessment-year filtering avoids double-counting parent totals while retaining access to the parent's one Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-058-T01": {
+      "acceptanceId": "US-058-T01",
+      "parentId": "US-058",
+      "reconciliationCategory": "RESPONSIVE_UI_TABLE_NAVIGATION",
+      "originalExpectedResult": "Preserve the existing desktop and mobile navigation. On public mobile, retain the bottom navigation, floating Pay action and top-right Help icon; do not rebuild the footer. EN/BN forms and controls remain usable.",
+      "currentExpectedResult": "Preserve the existing desktop and mobile navigation across payment, search, and Combined Payment Certificate views. On public mobile, retain the bottom navigation, floating Pay action and top-right Help icon; do not rebuild the footer. EN/BN forms and controls remain usable.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-122, F-123)",
+      "rationale": "Responsive shell & navigation requirement referencing receipt in condition only; certificate UI consolidates cleanly within responsive flows.",
+      "status": "RECONCILED"
+    },
+    "US-083-T01": {
+      "acceptanceId": "US-083-T01",
+      "parentId": "US-083",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Multi-beneficiary receipt never exposes other taxpayers’ protected details through recipient view/notification.",
+      "currentExpectedResult": "Multi-beneficiary Combined Payment Certificate view for a recipient never exposes other taxpayers' protected details through recipient view or notifications.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-066, F-082, F-118)",
+      "rationale": "Recipient view redacts sibling beneficiary lines both in notifications and in the Combined Payment Certificate modal.",
+      "status": "RECONCILED"
+    },
+    "US-108-T01": {
+      "acceptanceId": "US-108-T01",
+      "parentId": "US-108",
+      "reconciliationCategory": "RESPONSIVE_UI_TABLE_NAVIGATION",
+      "originalExpectedResult": "Existing navigation, forms, receipt tables, modals and back buttons stay usable and match the approved design.",
+      "currentExpectedResult": "Existing navigation, forms, ledger/history tables, Combined Payment Certificate modals, and back buttons stay usable in EN/BN across mobile and desktop.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-122, F-165)",
+      "rationale": "Responsive layout & modal usability applies directly to unified history details tables and ReceiptModal certificate output.",
+      "status": "RECONCILED"
+    },
+    "US-115-T01": {
+      "acceptanceId": "US-115-T01",
+      "parentId": "US-115",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Changes to other areas do not erase my records or change approved payment behavior.",
+      "currentExpectedResult": "Changes to other areas do not erase my saved records, Combined Payment Certificates, drafts, or approved payment behavior.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-080)",
+      "rationale": "Regression stability covers persisted transactions and Combined Payment Certificate output after edits.",
+      "status": "RECONCILED"
+    },
+    "US-118-T01": {
+      "acceptanceId": "US-118-T01",
+      "parentId": "US-118",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "All selected passenger details and individual amounts match one recorded receipt, and no duplicate traveller is added by back/forward.",
+      "currentExpectedResult": "All selected passenger details and individual amounts match one recorded Combined Payment Certificate, and no duplicate traveller is added by back/forward navigation.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-041, F-152)",
+      "rationale": "Multi-passenger Travel Tax payments emit one Combined Payment Certificate listing all confirmed passengers cleanly.",
+      "status": "RECONCILED"
+    },
+    "US-119-T01": {
+      "acceptanceId": "US-119-T01",
+      "parentId": "US-119",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Recorded Travel Tax transaction appears in permitted account/session views and Office mirror with the same reference and details.",
+      "currentExpectedResult": "Recorded Travel Tax transaction and its Combined Payment Certificate appear in permitted account/session views and the disconnected mirror with the same reference and details.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-162)",
+      "rationale": "Travel Tax history and reference lookup open the single Combined Payment Certificate matching the saved parent record.",
+      "status": "RECONCILED"
+    },
+    "US-120-T01": {
+      "acceptanceId": "US-120-T01",
+      "parentId": "US-120",
+      "reconciliationCategory": "TRAVEL_CONTACT_MOBILE_RECEIPT_FIELDS",
+      "originalExpectedResult": "Travel Tax does not require or introduce an email field unless specifically approved; existing receipt fields remain intact.",
+      "currentExpectedResult": "Travel Tax does not require or introduce an email field; the existing contact mobile field (receiptMobile) and Travel Tax passenger/route summary fields remain intact.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-157)",
+      "rationale": "In US-120, 'receipt fields' refers to the Travel Tax contact mobile input (receiptMobile) on Stage 3 without email collection, not a separate UI receipt artifact.",
+      "status": "RECONCILED"
+    },
+    "US-121-T01": {
+      "acceptanceId": "US-121-T01",
+      "parentId": "US-121",
+      "reconciliationCategory": "SIMULATION_NON_OFFICIAL_DISCLOSURE",
+      "originalExpectedResult": "screen/receipt never claims a sample rate or reference establishes official tax liability; external rate integrations remain future scope.",
+      "currentExpectedResult": "Screen and Combined Payment Certificate / sample certificate never claim a sample rate or reference establishes official tax liability; external rate integrations remain future scope.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-151)",
+      "rationale": "Non-official prototype honesty disclosure applies cleanly to the screen review step and printed Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-126-T01": {
+      "acceptanceId": "US-126-T01",
+      "parentId": "US-126",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Back navigation and modal changes preserve all confirmed selections; totals and final receipt are identical after resuming.",
+      "currentExpectedResult": "Back navigation and modal changes preserve all confirmed selections; totals and final Combined Payment Certificate are identical after resuming.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-036)",
+      "rationale": "State preservation across modal steps produces the exact updated breakdown on the Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-135-T02": {
+      "acceptanceId": "US-135-T02",
+      "parentId": "US-135",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Do not limit mixed payment to one legacy enum or generate receipt per head",
+      "currentExpectedResult": "Do not limit mixed non-Return payment to one legacy enum or generate a separate document per head; issue one Combined Payment Certificate per parent transaction.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-037, F-137)",
+      "rationale": "Prohibits per-head document splitting in favor of one unified Combined Payment Certificate for the whole parent batch.",
+      "status": "RECONCILED"
+    },
+    "US-149-T01": {
+      "acceptanceId": "US-149-T01",
+      "parentId": "US-149",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "I can add multiple different passengers and get one summary and one linked receipt.",
+      "currentExpectedResult": "I can add multiple different passengers and receive one payment summary and one linked Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-152)",
+      "rationale": "Multi-passenger Travel Tax confirmation binds all passenger lines under one Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "US-155-T01": {
+      "acceptanceId": "US-155-T01",
+      "parentId": "US-155",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Pay Now or OTC choices and available methods reflect the existing flow and are confirmed on review.",
+      "currentExpectedResult": "Pay Now or OTC choices and available methods reflect the existing flow, are confirmed on review, and display accurately on the completion summary and Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-158)",
+      "rationale": "Selected channel/method wording is preserved across review, SharedPaymentResultV1, and ReceiptModal.",
+      "status": "RECONCILED"
+    },
+    "US-157-T01": {
+      "acceptanceId": "US-157-T01",
+      "parentId": "US-157",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Travel Tax success shows the original reference, one complete receipt and one automatically generated Travel Tax certificate; both are printable/downloadable without creating duplicate transactions.",
+      "currentExpectedResult": "Travel Tax completion shows the original reference and one automatic printable/downloadable Travel Tax Combined Payment Certificate summarizing all passengers without creating duplicate transactions.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-043, F-160)",
+      "rationale": "Consolidated Travel Tax confirmation renders SharedPaymentResultV1 with one View Payment Certificate dialog supporting Print and Download PDF.",
+      "status": "RECONCILED"
+    },
+    "US-158-T01": {
+      "acceptanceId": "US-158-T01",
+      "parentId": "US-158",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Travel Tax payer history opens the same stored receipt and automatically generated certificate after verified sign-in.",
+      "currentExpectedResult": "Travel Tax payer history opens the same stored payment record and automatically generated Combined Payment Certificate after verified sign-in.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-043, F-162)",
+      "rationale": "Signed-in history details retrieve the single Combined Payment Certificate bound to the saved Travel Tax transaction.",
+      "status": "RECONCILED"
+    },
+    "US-165-T01": {
+      "acceptanceId": "US-165-T01",
+      "parentId": "US-165",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Passenger controls, confirmation, Back, payment and receipt fit mobile and retain the chosen language.",
+      "currentExpectedResult": "Passenger controls, confirmation, Back navigation, channel payment, and Combined Payment Certificate fit mobile viewports and retain the chosen EN/BN language.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-044, F-165)",
+      "rationale": "Mobile bilingual Travel Tax end-to-end usability verified through SharedPayTaxProgressiveModal and ReceiptModal.",
+      "status": "RECONCILED"
+    },
+    "US-172-T01": {
+      "acceptanceId": "US-172-T01",
+      "parentId": "US-172",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Homepage search by challan, token or transaction reference opens only public/permitted payment status, receipt and corresponding automatically generated certificate. Private records require existing authorization.",
+      "currentExpectedResult": "Homepage search by challan, token or transaction reference opens only public/permitted payment status and its corresponding automatically generated Combined Payment Certificate. Private records require existing authorization.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-051, F-171)",
+      "rationale": "Homepage verification dialog links directly to the single Combined Payment Certificate for permitted records.",
+      "status": "RECONCILED"
+    },
+    "US-173-T01": {
+      "acceptanceId": "US-173-T01",
+      "parentId": "US-173",
+      "reconciliationCategory": "SEPARATE_TAX_CREDIT_DISTINCTION",
+      "originalExpectedResult": "Every completed transaction has one automatically generated Sohojkor Payment Certificate based on its recorded payment data. It shows the same reference, date, payer and beneficiaries, itemized heads/years or travel/passenger data, amounts and total as the saved record and receipt. View, Print and Download PDF are available on the confirmation screen and permitted history/search views. Combined payments produce one certificate; replays reuse it, while a new Pay Again transaction receives its own certificate. No internal test or technical status labels appear in the UI or generated document.",
+      "currentExpectedResult": "Every completed eligible transaction automatically has one Sohojkor Combined Payment Certificate derived from its saved record (replacing dual receipt+certificate downloads), offering View, Print and Download PDF with itemized lines, replay reuse, new Pay Again issuance, and zero internal technical status labels.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-050, F-052, F-172)",
+      "rationale": "Unified Combined Payment Certificate specification remains active while TaxCreditCertificatesView stays distinct.",
+      "status": "RECONCILED"
+    },
+    "F-031-T01": {
+      "acceptanceId": "F-031-T01",
+      "parentId": "F-031",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Validation and receipt consistency",
+      "currentExpectedResult": "Validation rules and stored/displayed Combined Payment Certificate TIN, AY, amount, and transaction reference match consistently.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-031)",
+      "rationale": "Ensures form validation values propagate unchanged into the Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-034-T01": {
+      "acceptanceId": "F-034-T01",
+      "parentId": "F-034",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Multiple heads for one payee",
+      "currentExpectedResult": "Multiple eligible tax heads and years for one payee combine under one parent transaction and one itemized Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-034, F-038)",
+      "rationale": "All heads for a single payee consolidate cleanly into the Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-037-T01": {
+      "acceptanceId": "F-037-T01",
+      "parentId": "F-037",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Sum-of-payment lines and duplicate-line validation",
+      "currentExpectedResult": "Exact paisa sum-of-lines validation and duplicate-line rejection feed one accurate Combined Payment Certificate total.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-037)",
+      "rationale": "Parent total on the Combined Payment Certificate reconciles strictly against individually validated line items.",
+      "status": "RECONCILED"
+    },
+    "F-038-T01": {
+      "acceptanceId": "F-038-T01",
+      "parentId": "F-038",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "One combined receipt with individual line details",
+      "currentExpectedResult": "One Combined Payment Certificate displaying every individual allocation line detail for the parent transaction.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-038)",
+      "rationale": "Unified Combined Payment Certificate natively supersedes the phrase 'combined receipt'.",
+      "status": "RECONCILED"
+    },
+    "F-043-T01": {
+      "acceptanceId": "F-043-T01",
+      "parentId": "F-043",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "After a completed Travel Tax payment, show the saved receipt and generated Travel Tax Payment Certificate. Allow View, Print and Download PDF; keep recorded passenger lines and totals together under the original payment.",
+      "currentExpectedResult": "After a completed Travel Tax payment, show confirmation and one generated Travel Tax Combined Payment Certificate with View, Print and Download PDF, keeping recorded passenger lines and totals together under the original payment.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-043, F-160)",
+      "rationale": "Travel Tax uses the shared Combined Payment Certificate dialog and A4 PDF helper rather than dual receipt+certificate downloads.",
+      "status": "RECONCILED"
+    },
+    "F-047-T01": {
+      "acceptanceId": "F-047-T01",
+      "parentId": "F-047",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "After each completed payment, show confirmation, its stable payment reference, receipt and Payment Certificate. Display normal payment wording in the interface; keep technical status values internal.",
+      "currentExpectedResult": "After each completed payment, show confirmation, its stable payment reference, and one automatic Combined Payment Certificate using plain citizen-facing wording without internal status codes.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047, F-052)",
+      "rationale": "Confirmation surface combines transaction summary and Combined Payment Certificate trigger cleanly.",
+      "status": "RECONCILED"
+    },
+    "F-047-T02": {
+      "acceptanceId": "F-047-T02",
+      "parentId": "F-047",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+      "currentExpectedResult": "Attempt duplicate confirmation or replay; ensure no second parent payment or duplicate Combined Payment Certificate is created.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-047, F-048)",
+      "rationale": "Idempotency guarantees replay returns the single original Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-048-T01": {
+      "acceptanceId": "F-048-T01",
+      "parentId": "F-048",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Store one original payment ID, one receipt and one Payment Certificate for each completed parent transaction. Retries, refreshes and repeated actions never create duplicates.",
+      "currentExpectedResult": "Store one original payment ID and one Combined Payment Certificate record for each completed parent transaction; retries, refreshes, and repeated actions never create duplicates.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-048)",
+      "rationale": "Single-certificate-per-transaction invariant enforced via idempotent persistence and deterministic certificate reference.",
+      "status": "RECONCILED"
+    },
+    "F-048-T02": {
+      "acceptanceId": "F-048-T02",
+      "parentId": "F-048",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+      "currentExpectedResult": "Attempt duplicate confirmation or replay; ensure no second payment or duplicate Combined Payment Certificate is created.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-048)",
+      "rationale": "Replay dedupe prevents duplicate transactions or duplicate certificates.",
+      "status": "RECONCILED"
+    },
+    "F-049-T01": {
+      "acceptanceId": "F-049-T01",
+      "parentId": "F-049",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Show one combined receipt and matching Payment Certificate with the parent total and each beneficiary, tax head, assessment year and amount.",
+      "currentExpectedResult": "Show one Combined Payment Certificate displaying the parent total alongside each beneficiary, tax head, assessment year, and line amount.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-049)",
+      "rationale": "Itemized parent and allocation breakdown appears cleanly on one Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-050-T01": {
+      "acceptanceId": "F-050-T01",
+      "parentId": "F-050",
+      "reconciliationCategory": "SEPARATE_TAX_CREDIT_DISTINCTION",
+      "originalExpectedResult": "Generate a Payment Certificate automatically for every successfully completed payment. Provide View, Print and Download PDF beside the receipt. Tax Credit Certificates are a separate existing feature.",
+      "currentExpectedResult": "Generate one Combined Payment Certificate automatically for every completed eligible payment with View, Print and Download PDF beside confirmation/history details, while keeping Tax Credit Certificates as a separate existing feature.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-050, F-132)",
+      "rationale": "Supersedes dual receipt+certificate side-by-side buttons with one Combined Payment Certificate beside the payment summary, preserving TaxCreditCertificatesView isolation.",
+      "status": "RECONCILED"
+    },
+    "F-051-T01": {
+      "acceptanceId": "F-051-T01",
+      "parentId": "F-051",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "The existing homepage reference search and permitted payment history must retrieve the original receipt and Payment Certificate without generating another transaction or document.",
+      "currentExpectedResult": "The existing homepage reference search and permitted payment history retrieve the original saved record and its Combined Payment Certificate without generating another transaction or document.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-051, F-171)",
+      "rationale": "Read-only lookup views retrieve the existing Combined Payment Certificate deterministically.",
+      "status": "RECONCILED"
+    },
+    "F-054-T02": {
+      "acceptanceId": "F-054-T02",
+      "parentId": "F-054",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+      "currentExpectedResult": "Attempt duplicate confirmation or replay; ensure no second payment or duplicate Combined Payment Certificate is created.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-048, F-054)",
+      "rationale": "Status clarity and replay protection bind cleanly to one parent transaction and one Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-065-T01": {
+      "acceptanceId": "F-065-T01",
+      "parentId": "F-065",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Only payer-owned records and exact original documents, no double counts.",
+      "currentExpectedResult": "Only payer-owned history records and their original Combined Payment Certificates are accessible, without double counting parent totals.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-065)",
+      "rationale": "Filtered Payment History rows open the single original Combined Payment Certificate per transaction.",
+      "status": "RECONCILED"
+    },
+    "F-066-T01": {
+      "acceptanceId": "F-066-T01",
+      "parentId": "F-066",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Recipient payment history shows only that taxpayer’s confirmed allocations; permitted certificate access cannot reveal protected information about other recipients.",
+      "currentExpectedResult": "Recipient payment history shows only that taxpayer's confirmed allocations; permitted Combined Payment Certificate access redacts sibling recipients' protected information.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-066)",
+      "rationale": "Scoped recipient modal view restricts ReceiptModal certificate lines strictly to the authenticated recipient TIN.",
+      "status": "RECONCILED"
+    },
+    "F-067-T01": {
+      "acceptanceId": "F-067-T01",
+      "parentId": "F-067",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "An owned beneficiary profile shows name, final tag, TIN, payment totals and links to the payer’s actual receipt and Payment Certificate.",
+      "currentExpectedResult": "An owned beneficiary profile shows name, final tag, TIN, payment totals, and links to the payer's original transactions and Combined Payment Certificates.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-067)",
+      "rationale": "Beneficiary profile timeline links directly to each payment's Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-068-T01": {
+      "acceptanceId": "F-068-T01",
+      "parentId": "F-068",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Timeline shows each actual head/AY/amount, original reference, receipt and certificate.",
+      "currentExpectedResult": "Beneficiary timeline shows each actual head, AY, allocated amount, original reference, and Combined Payment Certificate access.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-068)",
+      "rationale": "Beneficiary timeline exposes unified Combined Payment Certificate dialog per matching transaction.",
+      "status": "RECONCILED"
+    },
+    "F-070-T01": {
+      "acceptanceId": "F-070-T01",
+      "parentId": "F-070",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Beneficiary allocation shown correctly while permitted full-batch context, one combined receipt and stable original ID retained.",
+      "currentExpectedResult": "Beneficiary allocation is shown accurately while preserving permitted full-batch context, one Combined Payment Certificate, and the stable original transaction ID.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-070)",
+      "rationale": "Beneficiary batch context points back to the parent transaction's single Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-117-T01": {
+      "acceptanceId": "F-117-T01",
+      "parentId": "F-117",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "All original parent, allocation, receipt, certificate references stable; mirror IDs correctly linked and no divergent amounts.",
+      "currentExpectedResult": "All original parent, allocation, and Combined Payment Certificate references stay stable across disconnected demo sync and replays with zero divergent amounts.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-117)",
+      "rationale": "Single certificate reference aligns deterministically with parent transaction and disconnected demo repository IDs.",
+      "status": "RECONCILED"
+    },
+    "F-122-T01": {
+      "acceptanceId": "F-122-T01",
+      "parentId": "F-122",
+      "reconciliationCategory": "RESPONSIVE_UI_TABLE_NAVIGATION",
+      "originalExpectedResult": "Preserve responsive desktop/mobile and EN/BN screen, including mobile bottom navigation, floating Pay action and top-right Help icon",
+      "currentExpectedResult": "Preserve responsive desktop/mobile and EN/BN experience across payment, search, and Combined Payment Certificate screens, keeping mobile bottom navigation, floating Pay action, and top-right Help icon.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-122)",
+      "rationale": "Responsive shell preservation covers Combined Payment Certificate views without rebuilding Home2 navigation.",
+      "status": "RECONCILED"
+    },
+    "F-137-T02": {
+      "acceptanceId": "F-137-T02",
+      "parentId": "F-137",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Do not limit mixed payment to one legacy enum or generate receipt per head",
+      "currentExpectedResult": "Do not limit mixed non-Return payment to one legacy enum or generate a separate document per head; issue one Combined Payment Certificate for the whole batch.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-137)",
+      "rationale": "Prohibits separate documents per head in favor of a single Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-140-T01": {
+      "acceptanceId": "F-140-T01",
+      "parentId": "F-140",
+      "reconciliationCategory": "GLOSSARY_TERMINOLOGY_CONSISTENCY",
+      "originalExpectedResult": "FAQ/glossary are correct and discoverable, language parity and help link preserve original UI.",
+      "currentExpectedResult": "Public EN/BN FAQ and glossary explain real payments, Combined Payment Certificates / receipt terms, AY, and corrections accurately and discoverably while preserving the original UI.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-140)",
+      "rationale": "In F-140-T01, 'receipt' is glossary/FAQ terminology coverage alongside payment, AY, and corrections.",
+      "status": "RECONCILED"
+    },
+    "F-158-T01": {
+      "acceptanceId": "F-158-T01",
+      "parentId": "F-158",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Choose available payment channel and method",
+      "currentExpectedResult": "Choose available Travel Tax payment channel and method and reflect that verified choice consistently on review and the Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-158)",
+      "rationale": "Channel/method metadata appears consistently on Travel Tax confirmation and Combined Payment Certificate.",
+      "status": "RECONCILED"
+    },
+    "F-160-T01": {
+      "acceptanceId": "F-160-T01",
+      "parentId": "F-160",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Save Travel Tax payment once and show one complete receipt",
+      "currentExpectedResult": "Save Travel Tax payment once and display one complete Combined Payment Certificate listing all confirmed passengers.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-160)",
+      "rationale": "Travel Tax completion issues one Combined Payment Certificate per transaction.",
+      "status": "RECONCILED"
+    },
+    "F-162-T01": {
+      "acceptanceId": "F-162-T01",
+      "parentId": "F-162",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Guest and signed-in Travel Tax payment history retains the original receipt and generated Payment Certificate under the same transaction reference.",
+      "currentExpectedResult": "Guest and signed-in Travel Tax payment history retains the original saved record and its Combined Payment Certificate under the same transaction reference.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-162)",
+      "rationale": "Unified Travel Tax certificate retrieval from history maps 1:1 to the single stored parent reference.",
+      "status": "RECONCILED"
+    },
+    "F-163-T01": {
+      "acceptanceId": "F-163-T01",
+      "parentId": "F-163",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Original transaction and certificate remain unchanged; new parent/receipt/certificate created with correct passenger lines.",
+      "currentExpectedResult": "Original Travel Tax transaction and its Combined Payment Certificate remain unchanged while Pay Again creates a new parent transaction and new Combined Payment Certificate for revalidated passengers.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-163)",
+      "rationale": "Pay Again leaves the earlier Combined Payment Certificate immutable and issues a fresh one for the new submission.",
+      "status": "RECONCILED"
+    },
+    "F-165-T01": {
+      "acceptanceId": "F-165-T01",
+      "parentId": "F-165",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Travel Tax mobile, Bangla and English usability",
+      "currentExpectedResult": "Travel Tax passenger flow, confirmation, Back navigation, channel payment, and Combined Payment Certificate work cleanly on mobile and desktop in EN and BN.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-165)",
+      "rationale": "Mobile bilingual Travel Tax usability verified through the Combined Payment Certificate viewer and print/PDF controls.",
+      "status": "RECONCILED"
+    },
+    "F-171-T01": {
+      "acceptanceId": "F-171-T01",
+      "parentId": "F-171",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Existing approved search placement and one original receipt/certificate retrieval; no duplicate payment.",
+      "currentExpectedResult": "Existing approved homepage search placement retrieves the original payment status and its single Combined Payment Certificate without creating duplicate payments.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-051, F-171)",
+      "rationale": "Homepage verification search opens the unified Combined Payment Certificate without duplicate creation.",
+      "status": "RECONCILED"
+    },
+    "F-171-T02": {
+      "acceptanceId": "F-171-T02",
+      "parentId": "F-171",
+      "reconciliationCategory": "COMBINED_CERTIFICATE_ONLY",
+      "originalExpectedResult": "Restricted or unmatched reference reveals no protected data or invented receipt.",
+      "currentExpectedResult": "Restricted or unmatched homepage search reference reveals no protected data and never invents a Combined Payment Certificate.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-171)",
+      "rationale": "Unmatched or unauthorized search fails closed with no synthetic certificate data.",
+      "status": "RECONCILED"
+    },
+    "F-172-T01": {
+      "acceptanceId": "F-172-T01",
+      "parentId": "F-172",
+      "reconciliationCategory": "SEPARATE_TAX_CREDIT_DISTINCTION",
+      "originalExpectedResult": "Document is separate from receipt, matches original itemization, one per parent, valid PDF bytes and no fake official validation.",
+      "currentExpectedResult": "One automatic Combined Payment Certificate per eligible parent transaction (superseding a separate UI receipt artifact), matching original itemization, exporting valid PDF bytes, keeping Tax Credit Certificates separate, and omitting fake official validation.",
+      "decisionReference": "V1 PR #1187 / V2 scope-decisions.md (F-172, F-132)",
+      "rationale": "Unified Combined Payment Certificate preserves exact itemization, single-parent invariant, valid PDF export, and prototype honesty.",
+      "status": "RECONCILED"
+    }
+  }
+}
