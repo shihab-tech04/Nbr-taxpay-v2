@@ -299,9 +299,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
       await assertMobileNavbar(page, `${route}-en`);
       const dialog = page.locator('#shared-pay-tax-modal');
-      const hasDialog = (await dialog.count()) > 0 && (await dialog.isVisible());
+      const expectsPaymentModal = route !== '/history';
 
-      if (hasDialog) {
+      if (expectsPaymentModal) {
+        await dialog.waitFor({ state: 'visible' });
         await dialog.getByTestId('payment-access-step').waitFor({ state: 'visible' });
         const expectedAccessServiceBn = route === '/gift-tax' ? 'দানকর' : route === '/travel-tax' ? 'ভ্রমণ কর' : 'সকল কর প্রদান';
         const expectedAccessServiceEn = route === '/gift-tax' ? 'Gift Tax' : route === '/travel-tax' ? 'Travel Tax' : 'All Tax Payments';
@@ -319,6 +320,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
         await dismissBtn.click();
         await dialog.waitFor({ state: 'hidden', timeout: 3000 });
+      } else {
+        assert.equal(await dialog.count(), 0, '/history must not open #shared-pay-tax-modal');
       }
 
       const expectedPostDismissPath = route === '/history' ? '/history' : '/';
@@ -904,7 +907,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await assertFocusRestored(page, walkinCertBtn, 'walk-in All Tax View Payment Certificate');
     await walkinResult.getByRole('button', { name: /Continue without Login/i }).click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
-    await walkinResult.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
+    await walkinResult.waitFor({ state: 'hidden', timeout: 3000 });
 
     // F-078 & F-076 (Guest): Reload recovers All Tax guest session without drafts; Dirty Close shows Discard + Cancel only (no Save Draft)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -1178,15 +1181,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await receiptDialog.getByRole('button', { name: /^Certificate$/i }).count(), 0);
     assert.equal(await receiptDialog.getByRole('button', { name: /View Receipt|View Sample Receipt/i }).count(), 0);
     const nestedCorrBtn = receiptDialog.getByRole('button', { name: /Apply for Correction/i });
-    if (await nestedCorrBtn.count()) {
-      await nestedCorrBtn.click();
-      const nestedCorrDialog = page.locator('#correction-request-modal');
-      await nestedCorrDialog.waitFor({ state: 'visible' });
-      await page.keyboard.press('Escape');
-      await nestedCorrDialog.waitFor({ state: 'detached', timeout: 3000 });
-      assert.equal(await receiptDialog.isVisible(), true);
-      await assertFocusRestored(page, nestedCorrBtn, 'nested Correction trigger inside Certificate modal');
-    }
+    await nestedCorrBtn.waitFor({ state: 'visible' });
+    await nestedCorrBtn.click();
+    const nestedCorrDialog = page.locator('#correction-request-modal');
+    await nestedCorrDialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await nestedCorrDialog.waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(await receiptDialog.isVisible(), true);
+    await assertFocusRestored(page, nestedCorrBtn, 'nested Correction trigger inside Certificate modal');
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstDetailsBtn, 'History first row Details button');

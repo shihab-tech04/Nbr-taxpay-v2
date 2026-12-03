@@ -241,9 +241,10 @@ export function parseStrictJson(rawText, label = 'JSON') {
 }
 
 function parseCliArgs(argv) {
-  const opts = { check: false, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
+  const opts = { check: false, verifyReleaseGate: null, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
   for (const arg of argv) {
     if (arg === '--check') opts.check = true;
+    else if (arg.startsWith('--verify-release-gate=')) opts.verifyReleaseGate = path.resolve(ROOT, arg.slice('--verify-release-gate='.length));
     else if (arg.startsWith('--source-sha=')) opts.sourceSha = arg.slice('--source-sha='.length) || null;
     else if (arg.startsWith('--source-digest=')) opts.sourceDigest = arg.slice('--source-digest='.length) || null;
     else if (arg.startsWith('--ci-run=')) opts.ciRun = arg.slice('--ci-run='.length) || null;
@@ -889,8 +890,186 @@ export function computeIndependentAcceptanceSummary(records) {
   };
 }
 
+export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expectedSourceDigest }) {
+  const failures = [];
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { passed: false, failures: ['Manifest payload is missing or malformed.'] };
+  }
+  if (manifest.schemaVersion !== '2.2.0') {
+    failures.push(`Unexpected manifest schemaVersion '${String(manifest.schemaVersion)}'; expected '2.2.0'.`);
+  }
+  if (!expectedSourceSha || typeof expectedSourceSha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(expectedSourceSha.trim())) {
+    failures.push(`Release gate requires a valid exact-head expectedSourceSha; received '${String(expectedSourceSha)}'.`);
+  }
+  if (!expectedSourceDigest || typeof expectedSourceDigest !== 'string' || !/^[0-9a-f]{64}$/i.test(expectedSourceDigest.trim())) {
+    failures.push(`Release gate requires a valid 64-char expectedSourceDigest; received '${String(expectedSourceDigest)}'.`);
+  }
+
+  const summary = manifest.summary;
+  const meta = summary?.executedRunMetadata;
+  if (!summary || typeof summary !== 'object') {
+    failures.push('Manifest summary is missing.');
+    return { passed: false, failures };
+  }
+  if (!meta || typeof meta !== 'object') {
+    failures.push('Missing executedRunMetadata (no executed CI reports bound to manifest).');
+  } else {
+    if (meta.sourceSha !== expectedSourceSha) {
+      failures.push(`executedRunMetadata.sourceSha '${String(meta.sourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
+    }
+    if (meta.testReportSourceSha !== expectedSourceSha) {
+      failures.push(`testReportSourceSha '${String(meta.testReportSourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
+    }
+    if (meta.browserReportSourceSha !== expectedSourceSha) {
+      failures.push(`browserReportSourceSha '${String(meta.browserReportSourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
+    }
+    if (meta.sourceDigest !== expectedSourceDigest) {
+      failures.push(`executedRunMetadata.sourceDigest '${String(meta.sourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+    }
+    if (meta.testReportSourceDigest !== expectedSourceDigest) {
+      failures.push(`testReportSourceDigest '${String(meta.testReportSourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+    }
+    if (meta.browserReportSourceDigest !== expectedSourceDigest) {
+      failures.push(`browserReportSourceDigest '${String(meta.browserReportSourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+    }
+    if (meta.testReportFileScoped !== true) {
+      failures.push('Unit test report is not file-scoped (# testFile headers required).');
+    }
+    if (meta.testReportTimezoneScoped !== true) {
+      failures.push('Unit test report is not timezone-scoped (# timezone headers required).');
+    }
+    if (!Array.isArray(meta.staleReasons) || meta.staleReasons.length > 0) {
+      failures.push(`Stale or incomplete report reasons present: ${(meta.staleReasons || ['missing_staleReasons']).join(', ')}.`);
+    }
+  }
+
+  if (summary.sourceDigest !== expectedSourceDigest) {
+    failures.push(`summary.sourceDigest '${String(summary.sourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+  }
+  const reqTzs = Array.isArray(manifest.requiredTimezones) ? manifest.requiredTimezones : [];
+  if (reqTzs.length !== EXPECTED_TIMEZONES.length || EXPECTED_TIMEZONES.some((tz, idx) => reqTzs[idx] !== tz)) {
+    failures.push(`requiredTimezones mismatch: expected [${EXPECTED_TIMEZONES.join(', ')}].`);
+  }
+
+  const cp = summary.browserCheckpointCounts;
+  if (
+    !cp ||
+    cp.total !== BROWSER_SCENARIO_IDS.length ||
+    cp.pass !== BROWSER_SCENARIO_IDS.length ||
+    cp.fail !== 0 ||
+    cp.unverified !== 0
+  ) {
+    failures.push(
+      `Browser checkpoints did not reach ${BROWSER_SCENARIO_IDS.length}/${BROWSER_SCENARIO_IDS.length} PASS (got total=${cp?.total}, pass=${cp?.pass}, fail=${cp?.fail}, unverified=${cp?.unverified}).`
+    );
+  }
+
+  const findings = Array.isArray(manifest.auditFindings) ? manifest.auditFindings : [];
+  if (findings.length !== AUDIT_FINDINGS.length) {
+    failures.push(`Expected ${AUDIT_FINDINGS.length} auditFindings; found ${findings.length}.`);
+  }
+  const a12Finding = findings.find((f) => f.auditId === 'A12');
+  const a12Scenarios = new Map((a12Finding?.executedEvidence?.scenarioResults || []).map((s) => [s.id, s]));
+  for (const id of BROWSER_SCENARIO_IDS) {
+    const s = a12Scenarios.get(id);
+    if (!s || s.status !== 'PASS') {
+      failures.push(`Required browser checkpoint '${id}' is not PASS (status=${String(s?.status || 'MISSING')}).`);
+    } else if (typeof s.consoleErrors === 'number' && s.consoleErrors > 0) {
+      failures.push(`Required browser checkpoint '${id}' recorded ${s.consoleErrors} console/page error(s).`);
+    }
+  }
+  for (const f of findings) {
+    if (f?.executedEvidence?.status !== 'PASS') {
+      failures.push(`Audit finding ${String(f?.auditId)} executedEvidence.status is '${String(f?.executedEvidence?.status)}' (expected 'PASS').`);
+    }
+  }
+
+  const records = Array.isArray(manifest.uiAcceptanceRecords) ? manifest.uiAcceptanceRecords : [];
+  if (summary.totalAcceptanceRows !== 1396) {
+    failures.push(`Expected 1396 total acceptance rows; got ${String(summary.totalAcceptanceRows)}.`);
+  }
+  if (summary.receiptReconciledUiRows !== 60) {
+    failures.push(`Expected 60 receipt-reconciled UI rows; got ${String(summary.receiptReconciledUiRows)}.`);
+  }
+  if (summary.uiApplicableRows !== 813 || records.length !== 813) {
+    failures.push(`Expected 813 UI acceptance records; got summary=${String(summary.uiApplicableRows)}, array=${records.length}.`);
+  }
+  const ec = summary.executedEvidenceCounts;
+  if (!ec || ec.pass !== records.length || ec.fail !== 0 || ec.unverified !== 0) {
+    failures.push(`Mapped UI executedEvidenceCounts did not reach ${records.length}/${records.length} PASS (pass=${ec?.pass}, fail=${ec?.fail}, unverified=${ec?.unverified}).`);
+  }
+
+  let nonPassingUnitRefs = 0;
+  let missingTzUnitRefs = 0;
+  let nonPassingUiRows = 0;
+  let mismatchedUiMeta = 0;
+  for (const rec of records) {
+    const ev = rec?.executedEvidence;
+    if (!ev || ev.status !== 'PASS') nonPassingUiRows += 1;
+    if (ev?.sourceSha !== expectedSourceSha || ev?.sourceDigest !== expectedSourceDigest) mismatchedUiMeta += 1;
+    const unitRes = Array.isArray(ev?.unitTestResults) ? ev.unitTestResults : [];
+    if (unitRes.length === 0) nonPassingUnitRefs += 1;
+    for (const u of unitRes) {
+      const tzPassed = Array.isArray(u.timezonesPassed) ? u.timezonesPassed : [];
+      const hasAllTzs = EXPECTED_TIMEZONES.every((tz) => tzPassed.includes(tz)) && Array.isArray(u.missingTimezones) && u.missingTimezones.length === 0;
+      if (u.status !== 'PASS' || u.failures > 0 || u.skippedOrTodo > 0) nonPassingUnitRefs += 1;
+      if (!hasAllTzs) missingTzUnitRefs += 1;
+    }
+  }
+  if (nonPassingUiRows > 0) failures.push(`${nonPassingUiRows} UI acceptance record(s) have non-PASS executedEvidence.`);
+  if (mismatchedUiMeta > 0) failures.push(`${mismatchedUiMeta} UI acceptance record(s) have mismatched sourceSha or sourceDigest.`);
+  if (nonPassingUnitRefs > 0) failures.push(`${nonPassingUnitRefs} mapped unit test reference(s) failed, skipped, or were unverified.`);
+  if (missingTzUnitRefs > 0) failures.push(`${missingTzUnitRefs} mapped unit test reference(s) missed one or more of the 4 required timezones.`);
+
+  const indTotal =
+    Number(summary.independentAcceptanceVerifiedCount || 0) +
+    Number(summary.independentAcceptanceFailedCount || 0) +
+    Number(summary.independentAcceptanceUnverifiedCount || 0);
+  if (indTotal !== summary.uiApplicableRows) {
+    failures.push(`Independent acceptance summary count invariant broken (${indTotal} !== ${summary.uiApplicableRows}).`);
+  }
+
+  if (summary.allRequiredCheckpointsPassed !== true) {
+    failures.push(`summary.allRequiredCheckpointsPassed is '${String(summary.allRequiredCheckpointsPassed)}' (must be true).`);
+  }
+
+  return {
+    passed: failures.length === 0,
+    failures,
+    checks: {
+      sourceSha: expectedSourceSha,
+      sourceDigest: expectedSourceDigest,
+      browserCheckpointsPassed: cp?.pass ?? 0,
+      browserCheckpointsTotal: cp?.total ?? 0,
+      mappedUiRecordsPassed: ec?.pass ?? 0,
+      mappedUiRecordsTotal: records.length,
+      allRequiredCheckpointsPassed: summary.allRequiredCheckpointsPassed === true,
+      independentAcceptanceStatusLabel: summary.independentAcceptanceStatusLabel ?? null,
+    },
+  };
+}
+
 function main() {
   const opts = parseCliArgs(process.argv.slice(2));
+  if (opts.verifyReleaseGate) {
+    if (!fs.existsSync(opts.verifyReleaseGate)) {
+      throw new Error(`Release gate manifest does not exist: ${opts.verifyReleaseGate}`);
+    }
+    const raw = fs.readFileSync(opts.verifyReleaseGate, 'utf8');
+    const parsedManifest = parseStrictJson(raw, path.basename(opts.verifyReleaseGate));
+    const expectedSourceDigest = opts.sourceDigest || computeSourceDigest(ROOT);
+    const gate = evaluateReleaseEvidenceGate(parsedManifest, {
+      expectedSourceSha: opts.sourceSha,
+      expectedSourceDigest,
+    });
+    if (!gate.passed) {
+      console.error('RELEASE_EVIDENCE_GATE: FAIL', JSON.stringify(gate, null, 2));
+      throw new Error(`Mandatory exact-head A12 release evidence gate FAILED (${gate.failures.length} violation(s)): ${gate.failures[0]}`);
+    }
+    console.log('RELEASE_EVIDENCE_GATE: PASS', JSON.stringify(gate.checks));
+    return;
+  }
+
   const sourceDigest = opts.sourceDigest || computeSourceDigest(ROOT);
   const acc = parseCsvRows(ACCEPTANCE_CSV);
   if (acc.header[0] !== 'acceptance_id' || acc.header[6] !== 'independent_acceptance') {
@@ -1007,14 +1186,6 @@ function main() {
     fail: allCheckpointResults.filter((c) => c.status === 'FAIL').length,
     unverified: allCheckpointResults.filter((c) => c.status === 'UNVERIFIED').length,
   };
-  const allRequiredCheckpointsPassed = Boolean(
-    reports.browserFresh &&
-    reports.testFresh &&
-    executedEvidenceCounts.fail === 0 &&
-    executedEvidenceCounts.unverified === 0 &&
-    browserCheckpointCounts.fail === 0 &&
-    browserCheckpointCounts.unverified === 0
-  );
 
   const enrichedFindings = AUDIT_FINDINGS.map((f) => {
     const unitTestResults = evaluateUnitTestResults(f.mappedTests.unitTests, reports);
@@ -1034,6 +1205,24 @@ function main() {
       },
     };
   });
+
+  const allRequiredCheckpointsPassed = Boolean(
+    opts.sourceSha &&
+    reports.browserFresh &&
+    reports.testFresh &&
+    reports.staleReasons.length === 0 &&
+    reports.testReport?.hasFileHeaders &&
+    reports.testReport?.hasTimezoneHeaders &&
+    !reports.testReport?.hasSkippedOrTodo &&
+    executedEvidenceCounts.pass === uiAcceptanceRecords.length &&
+    executedEvidenceCounts.fail === 0 &&
+    executedEvidenceCounts.unverified === 0 &&
+    browserCheckpointCounts.total === BROWSER_SCENARIO_IDS.length &&
+    browserCheckpointCounts.pass === BROWSER_SCENARIO_IDS.length &&
+    browserCheckpointCounts.fail === 0 &&
+    browserCheckpointCounts.unverified === 0 &&
+    enrichedFindings.every((f) => f.executedEvidence.status === 'PASS')
+  );
 
   const manifest = {
     schemaVersion: '2.2.0',

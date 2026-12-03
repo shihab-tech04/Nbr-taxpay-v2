@@ -770,4 +770,177 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.equal(requiredFailedDepRowStatus, 'FAIL');
   assert.equal(incompleteCoverageRowStatus, 'UNVERIFIED');
   assert.equal(stalePassRowStatus, 'UNVERIFIED');
+
+  // Slice 01: Prevent regression to silent modal omissions in ci-interactive-browser.cjs
+  assert.equal(
+    browserScriptSrc.includes('if (hasDialog)'),
+    false,
+    'B01 modal access check must not silently skip when dialog is missing'
+  );
+  assert.equal(
+    browserScriptSrc.includes('if (await nestedCorrBtn.count())'),
+    false,
+    'B06 receipt correction dialog check must explicitly require Apply for Correction button'
+  );
+
+  // Slice 02: Mandatory exact-head A12 release evidence gate & workflow ordering
+  const { evaluateReleaseEvidenceGate } = await import('../../../scripts/generate-evidence-manifest.mjs');
+  const workflowSrc = fs.readFileSync(path.resolve(root, '.github/workflows/citizen-pages.yml'), 'utf8');
+  const evidenceUploadIdx = workflowSrc.indexOf('name: citizen-acceptance-evidence');
+  const releaseGateIdx = workflowSrc.indexOf('Enforce mandatory exact-head A12 release evidence gate');
+  const distUploadIdx = workflowSrc.indexOf('name: citizen-pages-dist');
+  assert.ok(evidenceUploadIdx > 0, 'Workflow must upload citizen-acceptance-evidence artifact');
+  assert.ok(releaseGateIdx > evidenceUploadIdx, 'Mandatory release gate must execute AFTER citizen-acceptance-evidence upload so failed runs preserve evidence');
+  assert.ok(distUploadIdx > releaseGateIdx, 'Mandatory release gate must execute BEFORE citizen-pages-dist upload and deploy');
+  assert.match(workflowSrc, /sha256sum -c evidence-SHA256SUMS/);
+  assert.match(workflowSrc, /--verify-release-gate=/);
+
+  const syntheticSha = '0c2e4151ee782c0d696af322c0978111915d4f7d';
+  const digest = manifest.summary.sourceDigest;
+
+  // Committed unexecuted repo manifest MUST fail the mandatory release gate
+  const unexecutedGate = evaluateReleaseEvidenceGate(manifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(unexecutedGate.passed, false);
+  assert.ok(unexecutedGate.failures.some((msg: string) => /executedRunMetadata/i.test(msg)));
+
+  // Build complete synthetic passing CI-run manifest (preserving honest 0/813 UNVERIFIED independent acceptance)
+  const buildPassingGateManifest = () => ({
+    ...manifest,
+    summary: {
+      ...manifest.summary,
+      executedEvidenceCounts: { pass: 813, fail: 0, unverified: 0 },
+      browserCheckpointCounts: { total: BROWSER_SCENARIO_IDS.length, pass: BROWSER_SCENARIO_IDS.length, fail: 0, unverified: 0 },
+      allRequiredCheckpointsPassed: true,
+      executedRunMetadata: {
+        sourceSha: syntheticSha,
+        sourceDigest: digest,
+        ciRun: '47090203693',
+        ciJob: 'build',
+        generatedAt: '2026-12-03T11:00:00.000Z',
+        testReportSourceSha: syntheticSha,
+        testReportSourceDigest: digest,
+        testReportFileScoped: true,
+        testReportTimezoneScoped: true,
+        browserReportSourceSha: syntheticSha,
+        browserReportSourceDigest: digest,
+        staleReasons: [],
+      },
+    },
+    auditFindings: manifest.auditFindings.map((f: { executedEvidence: { unitTestResults: Array<Record<string, unknown>>; scenarioResults: Array<Record<string, unknown>> } }) => ({
+      ...f,
+      executedEvidence: {
+        ...f.executedEvidence,
+        status: 'PASS',
+        sourceSha: syntheticSha,
+        sourceDigest: digest,
+        unitTestResults: f.executedEvidence.unitTestResults.map((u) => ({
+          ...u,
+          status: 'PASS',
+          runs: EXPECTED_TIMEZONES.length,
+          failures: 0,
+          skippedOrTodo: 0,
+          timezonesPassed: [...EXPECTED_TIMEZONES],
+          missingTimezones: [],
+        })),
+        scenarioResults: f.executedEvidence.scenarioResults.map((s) => ({
+          ...s,
+          status: 'PASS',
+          durationMs: 500,
+          consoleErrors: 0,
+        })),
+      },
+    })),
+    uiAcceptanceRecords: manifest.uiAcceptanceRecords.map((rec: { executedEvidence: { unitTestResults: Array<Record<string, unknown>>; browserResults: Array<Record<string, unknown>> } }) => ({
+      ...rec,
+      executedEvidence: {
+        ...rec.executedEvidence,
+        status: 'PASS',
+        sourceSha: syntheticSha,
+        sourceDigest: digest,
+        unitTestResults: rec.executedEvidence.unitTestResults.map((u) => ({
+          ...u,
+          status: 'PASS',
+          runs: EXPECTED_TIMEZONES.length,
+          failures: 0,
+          skippedOrTodo: 0,
+          timezonesPassed: [...EXPECTED_TIMEZONES],
+          missingTimezones: [],
+        })),
+        browserResults: rec.executedEvidence.browserResults.map((b) => ({
+          ...b,
+          status: 'PASS',
+          durationMs: 500,
+          consoleErrors: 0,
+        })),
+      },
+    })),
+  });
+
+  const validGateManifest = buildPassingGateManifest();
+  const validGate = evaluateReleaseEvidenceGate(validGateManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(validGate.passed, true, `Expected valid synthetic gate manifest to pass: ${validGate.failures.join('; ')}`);
+  assert.equal(validGate.checks?.independentAcceptanceStatusLabel, manifest.summary.independentAcceptanceStatusLabel);
+
+  // Reject wrong sourceSha
+  const wrongShaGate = evaluateReleaseEvidenceGate(validGateManifest, {
+    expectedSourceSha: '681f605fde93352892317a6a31cde756acde1826',
+    expectedSourceDigest: digest,
+  });
+  assert.equal(wrongShaGate.passed, false);
+  assert.ok(wrongShaGate.failures.some((msg: string) => /sourceSha/i.test(msg)));
+
+  // Reject wrong sourceDigest
+  const wrongDigestGate = evaluateReleaseEvidenceGate(validGateManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: 'f'.repeat(64),
+  });
+  assert.equal(wrongDigestGate.passed, false);
+  assert.ok(wrongDigestGate.failures.some((msg: string) => /sourceDigest/i.test(msg)));
+
+  // Reject missing timezone on a mapped unit test
+  const missingTzManifest = buildPassingGateManifest();
+  missingTzManifest.uiAcceptanceRecords[0].executedEvidence.unitTestResults[0].timezonesPassed = EXPECTED_TIMEZONES.slice(0, 3);
+  missingTzManifest.uiAcceptanceRecords[0].executedEvidence.unitTestResults[0].missingTimezones = ['America/New_York'];
+  const missingTzGate = evaluateReleaseEvidenceGate(missingTzManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(missingTzGate.passed, false);
+  assert.ok(missingTzGate.failures.some((msg: string) => /4 required timezones/i.test(msg)));
+
+  // Reject < 14 passing browser checkpoints
+  const missingCheckpointManifest = buildPassingGateManifest();
+  missingCheckpointManifest.summary.browserCheckpointCounts = { total: 14, pass: 13, fail: 0, unverified: 1 };
+  const missingCheckpointGate = evaluateReleaseEvidenceGate(missingCheckpointManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(missingCheckpointGate.passed, false);
+  assert.ok(missingCheckpointGate.failures.some((msg: string) => /Browser checkpoints/i.test(msg)));
+
+  // Reject staleReasons
+  const staleManifest = buildPassingGateManifest();
+  staleManifest.summary.executedRunMetadata.staleReasons = ['browser_report_digest_mismatch'];
+  const staleGate = evaluateReleaseEvidenceGate(staleManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(staleGate.passed, false);
+  assert.ok(staleGate.failures.some((msg: string) => /Stale or incomplete/i.test(msg)));
+
+  // Reject allRequiredCheckpointsPassed = false
+  const flagFalseManifest = buildPassingGateManifest();
+  flagFalseManifest.summary.allRequiredCheckpointsPassed = false;
+  const flagFalseGate = evaluateReleaseEvidenceGate(flagFalseManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(flagFalseGate.passed, false);
+  assert.ok(flagFalseGate.failures.some((msg: string) => /allRequiredCheckpointsPassed/i.test(msg)));
 });

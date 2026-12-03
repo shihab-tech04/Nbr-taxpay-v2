@@ -169,6 +169,16 @@ jobs:
             --ci-run="$GITHUB_RUN_ID" \
             --ci-job="build" \
             --out="$RUNNER_TEMP/evidence-manifest-run.json"
+          (
+            cd "$RUNNER_TEMP"
+            files=()
+            for f in unit-test-evidence.tap browser-evidence.json evidence-manifest-run.json; do
+              if [ -f "$f" ]; then files+=("$f"); fi
+            done
+            if [ "${#files[@]}" -gt 0 ]; then
+              sha256sum "${files[@]}" > evidence-SHA256SUMS
+            fi
+          )
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -177,8 +187,22 @@ jobs:
             ${{ runner.temp }}/unit-test-evidence.tap
             ${{ runner.temp }}/browser-evidence.json
             ${{ runner.temp }}/evidence-manifest-run.json
+            ${{ runner.temp }}/evidence-SHA256SUMS
             reports/
           if-no-files-found: ignore
+      - name: Enforce mandatory exact-head A12 release evidence gate
+        run: |
+          set -euo pipefail
+          test -f "$RUNNER_TEMP/unit-test-evidence.tap"
+          test -f "$RUNNER_TEMP/browser-evidence.json"
+          test -f "$RUNNER_TEMP/evidence-manifest-run.json"
+          test -f "$RUNNER_TEMP/evidence-SHA256SUMS"
+          (cd "$RUNNER_TEMP" && sha256sum -c evidence-SHA256SUMS)
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
+          node scripts/generate-evidence-manifest.mjs \
+            --verify-release-gate="$RUNNER_TEMP/evidence-manifest-run.json" \
+            --source-sha="$GITHUB_SHA" \
+            --source-digest="$source_digest"
       - uses: actions/upload-artifact@v4
         with:
           name: citizen-pages-dist
