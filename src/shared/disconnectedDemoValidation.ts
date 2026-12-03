@@ -20,7 +20,8 @@ export type DemoLocalTransaction = DemoLocalIntent & {
 };
 
 export type DemoLocalNotice = {
-  eventId: string; transaction: DemoLocalTransaction; allocation: DemoLocalAllocation; isRead: boolean; isDismissed: boolean;
+  eventId: string; transaction: DemoLocalTransaction; allocation: DemoLocalAllocation;
+  isRead: boolean; isDismissed: boolean; acknowledgedAt?: string | null; dismissedAt?: string | null;
 };
 
 export type DemoLocalCase = {
@@ -28,7 +29,10 @@ export type DemoLocalCase = {
   kind: 'CORRECTION_REVIEW' | 'UNSOLICITED_PAYMENT_REPORT'; reasonCode: string; note: string; status: 'SUBMITTED'; createdAt: string;
 };
 
-export type DemoNoticeState = { eventId: string; recipient: SimulationUserId; isRead: boolean; isDismissed: boolean };
+export type DemoNoticeState = {
+  eventId: string; recipient: SimulationUserId; isRead: boolean; isDismissed: boolean;
+  acknowledgedAt?: string | null; dismissedAt?: string | null;
+};
 export type DemoRepositoryStore = { version: 1; transactions: DemoLocalTransaction[]; notices: DemoNoticeState[]; cases: DemoLocalCase[] };
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -133,7 +137,9 @@ export function loadDemoRepositoryStore(storage: StoragePort): DemoRepositorySto
       s.transactions.some((tx) => tx.status === 'COMPLETED' && tx.allocations.some((l) => l.recipient === recipient && demoNoticeId(tx, l) === eventId));
     const seen = new Set<string>();
     for (const n of s.notices) {
-      if (!isDemoAccount(n.recipient) || !ownsNotice(n.recipient, n.eventId) || seen.has(n.eventId) || typeof n.isRead !== 'boolean' || typeof n.isDismissed !== 'boolean') throw Error();
+      const validAck = n.acknowledgedAt === undefined || n.acknowledgedAt === null || isDemoTimestamp(n.acknowledgedAt);
+      const validDismiss = n.dismissedAt === undefined || n.dismissedAt === null || isDemoTimestamp(n.dismissedAt);
+      if (!isDemoAccount(n.recipient) || !ownsNotice(n.recipient, n.eventId) || seen.has(n.eventId) || typeof n.isRead !== 'boolean' || typeof n.isDismissed !== 'boolean' || !validAck || !validDismiss) throw Error();
       seen.add(n.eventId);
     }
     const cases = new Set<string>();

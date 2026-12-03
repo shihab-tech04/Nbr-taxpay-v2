@@ -132,7 +132,7 @@ export function createDisconnectedDemoRepository(
           t.allocations.filter((l) => l.recipient === recipient).map((l) => {
             const eventId = demoNoticeId(t, l);
             const n = s.notices.find((item) => item.recipient === recipient && item.eventId === eventId);
-            return { eventId, transaction: projectRecipientDemoTx(t, recipient), allocation: l, isRead: n?.isRead ?? false, isDismissed: n?.isDismissed ?? false };
+            return { eventId, transaction: projectRecipientDemoTx(t, recipient), allocation: l, isRead: n?.isRead ?? false, isDismissed: n?.isDismissed ?? false, acknowledgedAt: n?.acknowledgedAt ?? null, dismissedAt: n?.dismissedAt ?? null };
           })
         );
     },
@@ -146,8 +146,13 @@ export function createDisconnectedDemoRepository(
       if ((patch.isRead !== undefined && typeof patch.isRead !== 'boolean') || (patch.isDismissed !== undefined && typeof patch.isDismissed !== 'boolean')) {
         throw Error('Invalid demo notice state');
       }
-      const old = s.notices.find((n) => n.recipient === recipient && n.eventId === eventId);
-      const next = { eventId, recipient, isRead: patch.isRead ?? old?.isRead ?? false, isDismissed: patch.isDismissed ?? old?.isDismissed ?? false };
+      const old = s.notices.find((n) => n.recipient === recipient && n.eventId === eventId), now = time();
+      const nextRead = patch.isRead ?? old?.isRead ?? false, nextDismissed = patch.isDismissed ?? old?.isDismissed ?? false;
+      const next = {
+        eventId, recipient, isRead: nextRead, isDismissed: nextDismissed,
+        acknowledgedAt: patch.isRead === true ? (old?.acknowledgedAt ?? now) : patch.isRead === false ? null : (old?.acknowledgedAt ?? null),
+        dismissedAt: patch.isDismissed === true ? (old?.dismissedAt ?? now) : patch.isDismissed === false ? null : (old?.dismissedAt ?? null),
+      };
       s.notices = s.notices.filter((n) => !(n.recipient === recipient && n.eventId === eventId));
       s.notices.push(next);
       save(s);

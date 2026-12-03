@@ -1,4 +1,4 @@
-import { readAppStorage, readJsonStorage, writeAppStorage, writeAppStorageStrict } from './storageAdapter';
+import { readAppStorage, readJsonStorage, removeAppStorageStrict, writeAppStorage, writeAppStorageStrict } from './storageAdapter';
 import { getActiveWalkInSessionId } from './accountSession';
 import { PUBLIC_PREVIEW } from './previewMode';
 import {
@@ -75,6 +75,20 @@ export function writeScopedDomainData(scope: string, data: ScopedDomainData): vo
 
 export function writeScopedDomainDataStrict(scope: string, data: ScopedDomainData): void {
   writeAppStorageStrict(getScopedDomainStorageKey(scope), JSON.stringify(data));
+}
+
+export function readScopedDomainStorageRaw(scope: string): string | null {
+  return scope ? readAppStorage(getScopedDomainStorageKey(scope)) : null;
+}
+
+export function restoreScopedDomainStorageRaw(scope: string, previousRaw: string | null): void {
+  if (!scope) return;
+  const key = getScopedDomainStorageKey(scope);
+  if (previousRaw === null) {
+    removeAppStorageStrict(key);
+  } else {
+    writeAppStorageStrict(key, previousRaw);
+  }
 }
 
 export function readDurableScopedDomainData(scope: string): {

@@ -42,7 +42,7 @@ export function HomeServiceGrid({
             {c.section.title}
           </h2>
         </HomeTile>
-        <div className="grid grid-cols-2 gap-3">
+        <div data-testid="home2-service-grid" className="grid grid-cols-2 gap-3">
           <HomeTile delay={180} className="col-span-2">
             <AllTaxPaymentsCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
@@ -124,7 +124,7 @@ export function HomeServiceGrid({
         </AppButton>
       </HomeTile>
 
-      <div className="grid grid-cols-12 grid-rows-[repeat(2,minmax(150px,auto))_minmax(112px,auto)] gap-4">
+      <div data-testid="home2-service-grid" className="grid grid-cols-12 grid-rows-[repeat(2,minmax(150px,auto))_minmax(112px,auto)] gap-4">
         <HomeTile delay={240} className="col-span-6 row-span-2">
           <AllTaxPaymentsCard c={c} variant="desktop" onAction={onAction} />
         </HomeTile>

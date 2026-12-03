@@ -30,6 +30,16 @@ export function writeAppStorageStrict(key: string, value: string): void {
   window.localStorage.setItem(key, value);
 }
 
+export function removeAppStorageStrict(key: string): void {
+  if (PUBLIC_PREVIEW && !PREFERENCE_KEYS.has(key)) {
+    throw new Error('Browser storage writes are disabled in public preview.');
+  }
+  if (typeof window === 'undefined' || !window.localStorage) {
+    throw new Error('Browser storage is unavailable.');
+  }
+  window.localStorage.removeItem(key);
+}
+
 export function readJsonStorage<T>(key: string, fallback: T): T {
   const saved = readAppStorage(key);
   if (!saved) return fallback;

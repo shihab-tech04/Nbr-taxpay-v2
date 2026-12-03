@@ -179,6 +179,11 @@ export function AppTable<T>({
               : `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
           }
           className="bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 text-sm"
+          sx={{
+            '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: { xs: 'space-between', sm: 'flex-end' }, gap: 0.75, minHeight: 52, px: { xs: 1.5, sm: 2 }, py: { xs: 1, sm: 0 } },
+            '& .MuiTablePagination-spacer': { display: { xs: 'none', sm: 'block' } },
+            '& .MuiTablePagination-actions': { ml: { xs: 0, sm: 2 } },
+          }}
         />
       )}
     </Paper>

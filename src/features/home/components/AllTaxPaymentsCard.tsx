@@ -23,6 +23,7 @@ export function AllTaxPaymentsCard({
   if (variant === 'mobile') {
     return (
       <AppCardButton
+        data-testid="home2-all-tax"
         onClick={() => onAction('pay')}
         className={`home2-press relative block w-full overflow-hidden bg-[#a5bce1] p-5 text-left ${surface}`}
         sx={{
@@ -70,6 +71,7 @@ export function AllTaxPaymentsCard({
 
   return (
     <AppCardButton
+      data-testid="home2-all-tax"
       onClick={() => onAction('pay')}
       className={`home2-press group relative flex h-full w-full flex-col overflow-hidden bg-[#a5bce1] p-7 text-left ${surface} ${desktopHover}`}
       sx={{

@@ -17,44 +17,65 @@ function sanitizeDemoToken(raw: string, fallback: string): string {
 }
 
 export function mapPaymentTransactionToDemoIntent(tx: PaymentTransaction): DemoLocalIntent | null {
-  const allocations: DemoLocalAllocation[] = [];
-  tx.items.forEach((item, index) => {
+  const expectedTotalMinor = Math.round(tx.totalAmount * 100);
+  if (!Number.isSafeInteger(expectedTotalMinor) || expectedTotalMinor < 0) {
+    throw new Error('Invalid payment total for disconnected demo sync.');
+  }
+  if (expectedTotalMinor === 0 && tx.items.every((item) => item.amount === 0)) {
+    return null;
+  }
+  if (tx.items.length === 0) {
+    throw new Error('Payment transaction contains no allocations for disconnected demo sync.');
+  }
+
+  let mappedMinorSum = 0;
+  const allocations: DemoLocalAllocation[] = tx.items.map((item, index) => {
     const amountMinor = Math.round(item.amount * 100);
-    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return;
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      throw new Error(`Invalid allocation amount on item ${index + 1} for disconnected demo sync.`);
+    }
+    if (typeof item.assessmentYear !== 'string' || !/^\d{4}-(?:\d{2}|\d{4})$/.test(item.assessmentYear)) {
+      throw new Error(`Missing or invalid assessment year on item ${index + 1} for disconnected demo sync.`);
+    }
 
     const targetTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '').trim();
     const matchedRecipient = targetTin ? lookupTinIdentity(targetTin) : null;
     const matchedHead = findEligibleAllTaxHead(item.headId);
     const parsedHeadId = matchedHead ? Number(matchedHead.id) : null;
-    const ay = /^\d{4}-(?:\d{2}|\d{4})$/.test(item.assessmentYear) ? item.assessmentYear : '2026-2027';
+    const circle = item.circle?.trim() || tx.circle?.trim() || matchedRecipient?.profile.circle || null;
+    mappedMinorSum += amountMinor;
 
-    allocations.push({
+    return {
       id: sanitizeDemoToken(`line-${index + 1}-${item.headId || 'item'}`, `line-${index + 1}`),
       recipient: matchedRecipient?.userId ?? null,
       headId: parsedHeadId !== null && Number.isSafeInteger(parsedHeadId) ? parsedHeadId : null,
       economicCode: matchedHead ? matchedHead.code : (item.headCode?.trim() || null),
-      assessmentYear: ay,
+      assessmentYear: item.assessmentYear,
       amountMinor,
       zone: matchedRecipient?.profile.zone ?? null,
-      circle: matchedRecipient?.profile.circle ?? null,
+      circle,
       range: null,
-    });
+    };
   });
 
-  if (allocations.length === 0) return null;
+  if (mappedMinorSum !== expectedTotalMinor) {
+    throw new Error('Allocation total mismatch for disconnected demo sync.');
+  }
   const reference = sanitizeDemoToken(tx.transactionRef, `SIM-${tx.id}`);
   const idempotencyKey = sanitizeDemoToken(tx.idempotencyKey || tx.transactionRef, reference);
   return { idempotencyKey, reference, service: toDemoService(tx.category), allocations };
 }
 
-export function syncTransactionToDisconnectedDemoRepo(
+export function syncTransactionToDisconnectedDemoRepoStrict(
   tx: PaymentTransaction,
   activeScope: string,
   isAuthenticated: boolean,
   isPreview?: boolean
 ): void {
   if (!isExplicitDisconnectedDemoMode() || !isRestrictedOperationAllowed('payment_submit', isPreview)) return;
-  if (typeof window === 'undefined' || !window.localStorage) return;
+  if (typeof window === 'undefined' || !window.localStorage) {
+    throw new Error('Disconnected demo storage is unavailable.');
+  }
 
   let actor: DemoActor | null = null;
   if (isAuthenticated && activeScope.startsWith('acct_')) {
@@ -64,21 +85,28 @@ export function syncTransactionToDisconnectedDemoRepo(
     const sid = sanitizeDemoToken(tx.walkInSessionId || getActiveWalkInSessionId() || 'walkin-session', 'walkin-session');
     actor = { kind: 'guest', id: sid };
   }
-  if (!actor) return;
+  if (!actor) {
+    throw new Error('Disconnected demo actor could not be resolved for transaction sync.');
+  }
 
   const intent = mapPaymentTransactionToDemoIntent(tx);
   if (!intent) return;
 
   const method = sanitizeDemoToken(tx.paymentChannel || tx.paymentChannelMode || 'SIMULATED', 'SIMULATED');
-  try {
-    const repo = openDisconnectedDemoRepository(() => actor);
-    const started = repo.begin(intent, method);
-    if (tx.status === 'Completed' && started.status !== 'COMPLETED') {
-      repo.transition(started.id, 'COMPLETED');
-    } else if (tx.status === 'Failed' && started.status !== 'FAILED') {
-      repo.transition(started.id, 'FAILED');
-    }
-  } catch {
-    // Fail closed if storage is corrupted or unavailable without altering existing records.
+  const repo = openDisconnectedDemoRepository(() => actor);
+  const started = repo.begin(intent, method);
+  if (tx.status === 'Completed' && started.status !== 'COMPLETED') {
+    repo.transition(started.id, 'COMPLETED');
+  } else if (tx.status === 'Failed' && started.status !== 'FAILED') {
+    repo.transition(started.id, 'FAILED');
   }
+}
+
+export function syncTransactionToDisconnectedDemoRepo(
+  tx: PaymentTransaction,
+  activeScope: string,
+  isAuthenticated: boolean,
+  isPreview?: boolean
+): void {
+  syncTransactionToDisconnectedDemoRepoStrict(tx, activeScope, isAuthenticated, isPreview);
 }

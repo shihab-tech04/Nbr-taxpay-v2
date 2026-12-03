@@ -69,8 +69,49 @@ async function selectDemoAccount(page, query, optionMatch) {
   await opt.click();
 }
 
+async function collectTypographyViolations(page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth;
+    const exceptions = [
+      { vp: '>=960', sel: '[data-testid="home2-root"][data-viewport="desktop"] header[role="banner"] :is(button, a[role="button"])', min: 13.5 },
+      { vp: '<=360', sel: '[data-testid="home2-root"] .home2-slider2__actions button', min: 13.5 },
+      { vp: 'all', sel: '[data-testid="home2-root"] :is([data-testid="home2-all-tax"] :is(p, span), [data-testid="home2-payment-history-card"] :is(p, [data-testid="home2-history-list-header"]), [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] > p)', min: 10 },
+      { vp: 'all', sel: '[data-testid="home2-root"] :is(footer[role="contentinfo"] :is(nav a, nav button, p), [data-testid="home2-mobile-quick-links"] :is(a, button) > span)', min: 11.5 },
+      { vp: '<960', sel: '[data-testid="home2-root"] :is(nav[aria-label] button, [data-testid="home2-help-trigger"], [data-testid="home2-guide-action"], [data-testid="home2-chat-action"])', min: 10.5 },
+      { vp: 'all', sel: 'header .MuiBadge-badge', min: 12 },
+      { vp: 'all', sel: '[data-certificate-a4-page="true"] :is(p, td, th, span)', min: 12 },
+    ];
+    const matchesException = (el, fs) => {
+      for (const ex of exceptions) {
+        if (ex.vp === '>=960' && vw < 960) continue;
+        if (ex.vp === '<960' && vw >= 960) continue;
+        if (ex.vp === '<=360' && vw > 360) continue;
+        if ((el.matches(ex.sel) || el.closest(ex.sel)) && fs >= ex.min - 0.1) return true;
+      }
+      return false;
+    };
+    const bad = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('[inert]') || el.closest('[aria-hidden="true"]')) continue;
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+      if (!ownText) continue;
+      const fs = parseFloat(st.fontSize);
+      if (fs < 13.99 && !matchesException(el, fs)) {
+        bad.push(`${el.tagName}:${fs}px:${ownText.slice(0, 24)}`);
+      }
+    }
+    return bad;
+  });
+}
+
 async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
   const errors = [];
+  const scenarioEvidence = [];
+  const recordScenario = (id, status, detail) => scenarioEvidence.push({ id, status, detail });
   const onPageError = (err) => errors.push(err.message);
   const onConsole = (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -2538,26 +2579,42 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
       },
       { timeout: 3000 }
     );
+    recordScenario('A01-tokens-contrast', 'PASS', 'Verified canonical #2C5EAD/#1E4484/#1B427D tokens and #FFFFFF CTA text contrast');
 
-    // A06 computed typography: zero unauthorized sub-14px text on /dashboard (excluding numeric MuiBadge-badge)
-    const dashboardSub14 = await page.evaluate(() => {
-      const bad = [];
-      for (const el of document.querySelectorAll('body *')) {
-        if (el.closest('[inert]') || el.classList.contains('MuiBadge-badge')) continue;
-        const st = getComputedStyle(el);
-        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) continue;
-        const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
-        if (!ownText) continue;
-        const fs = parseFloat(st.fontSize);
-        if (fs < 13.99) bad.push(`${el.tagName}:${fs}px:${ownText.slice(0, 24)}`);
-      }
-      return bad;
-    });
+    // A06 computed typography: strict DOCUMENTED_TYPOGRAPHY_EXCEPTIONS only (no global .MuiBadge-badge skip)
+    const dashboardSub14 = await collectTypographyViolations(page);
     assert.deepEqual(dashboardSub14, [], 'A06 dashboard must have zero unauthorized sub-14px visible text');
 
-    // A02 inner navbar brand returns to Home2, and A06 HelpChatDialog readable controls >= 14px
+    // A02 & A06 320px inner route verification (/dashboard, /certificates, /drafts)
+    await page.setViewportSize({ width: 320, height: 844 });
+    for (const innerRoute of ['/dashboard', '/certificates', '/drafts']) {
+      await page.goto(`${baseUrl}${innerRoute}`, { waitUntil: 'networkidle' });
+      for (let i = 0; i < 5; i += 1) {
+        const dlg = page.locator('#first-login-notice-dialog');
+        if (!(await dlg.isVisible().catch(() => false))) break;
+        await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+      }
+      const m320 = await page.evaluate(() => {
+        const vw = window.innerWidth;
+        const overflow = document.documentElement.scrollWidth > vw;
+        const clippedBtns = [...document.querySelectorAll('button, a, h1, h2')].filter((el) => {
+          const st = getComputedStyle(el);
+          if (st.display === 'none' || st.visibility === 'hidden' || el.closest('[inert]')) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && (r.left < -1 || r.right > vw + 1);
+        }).length;
+        return { overflow, clippedBtns };
+      });
+      assert.equal(m320.overflow, false, `A02 ${innerRoute} must not overflow horizontally at 320px`);
+      assert.equal(m320.clippedBtns, 0, `A02 ${innerRoute} controls must not clip at 320px`);
+      const routeSub14 = await collectTypographyViolations(page);
+      assert.deepEqual(routeSub14, [], `A06 ${innerRoute} at 320px must have zero unauthorized sub-14px text`);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    recordScenario('A02-A06-inner-shell-320-1280', 'PASS', 'Verified 1280px & 320px shell landmarks, zero overflow/clipped pagination, and strict typography');
+
+    // A02 inner navbar brand returns to Home2, and A06/A10 Home2 rendered verification (desktop 1280px + mobile 320px)
     await page.getByTestId('navbar-brand-link').click();
     await page.getByTestId('home2-root').waitFor({ state: 'visible' });
     const home2Shell = await page.evaluate(() => ({
@@ -2578,6 +2635,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.match(home2Copy, /Corrections & requests/);
     assert.match(home2Copy, /Pay again/);
     assert.match(home2Copy, /Saved drafts/);
+    assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 desktop must have zero unauthorized sub-14px text');
+    await page.setViewportSize({ width: 320, height: 844 });
+    assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 320px must have zero unauthorized sub-14px text');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    recordScenario('A10-Home2-copy-A06', 'PASS', 'Verified EN sentence-case Home2 cards & Home2 desktop/mobile typography exceptions');
 
     await page.getByTestId('home2-card-chat-action').click();
     await page.locator('#taxpay-help-message').waitFor({ state: 'visible' });
@@ -2591,6 +2653,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174') {
     assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
     await page.keyboard.press('Escape');
 
+    recordScenario('A03-A13-A14-browser-gate', 'PASS', 'Verified harness, 6 payment journeys, OTP isolation, and disconnected demo runtime checks');
+    console.log(`[SCENARIO_EVIDENCE_JSON] ${JSON.stringify({ scenarios: scenarioEvidence })}`);
     assert.deepEqual(errors, []);
     return 'CI interactive browser checks (Cycle 11-12 + Home2 V1 Parity: Account Isolation, 24-Field Profile, F-21 All Taxes, F-139-F-143 Public Content & Guidance, H2-D001-D021, PR #1171, A01-A15) PASS';
   } finally {

@@ -427,8 +427,11 @@ test('V1 #1185: Disconnected demo repo enforces explicit mode, idempotency, reci
   assert.equal(notice.transaction.totalMinor, 100);
   r4.setNoticeState(notice.eventId, { isDismissed: true });
   assert.equal(f4.open().notices()[0].isRead, false);
+  assert.ok(f4.open().notices()[0].dismissedAt);
   r4.setNoticeState(notice.eventId, { isRead: true });
+  assert.ok(f4.open().notices()[0].acknowledgedAt);
   r4.setNoticeState(notice.eventId, { isRead: false });
+  assert.equal(f4.open().notices()[0].acknowledgedAt, null);
   assert.equal(f4.open().notices()[0].isDismissed, true);
   const c = { transactionId: p4.id, allocationId: 'a', kind: 'UNSOLICITED_PAYMENT_REPORT' as const, reasonCode: 'UNKNOWN_PAYMENT', note: '' };
   const record = r4.submitCase(c);

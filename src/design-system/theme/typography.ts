@@ -23,7 +23,7 @@ export const TYPOGRAPHY_TOKENS = {
 
 export interface TypographyExceptionSpec {
   id: string;
-  viewport: 'all' | '>=960px' | '<960px' | '<=760px' | 'print/A4';
+  viewport: 'all' | '>=960px' | '<960px' | '<=360px' | 'print/A4';
   selector: string;
   minPx: number;
   maxPx: number;
@@ -46,31 +46,31 @@ export const DOCUMENTED_TYPOGRAPHY_EXCEPTIONS: readonly TypographyExceptionSpec[
     rationale: 'Frozen V1 desktop Home2 header language/Login buttons use 13.5px.',
   },
   {
-    id: 'home2-hero-mobile-lead',
-    viewport: '<=760px',
-    selector: '[data-testid="home2-root"] .h2-slide-lead',
+    id: 'home2-hero-mobile-actions',
+    viewport: '<=360px',
+    selector: '[data-testid="home2-root"] .home2-slider2__actions button',
     minPx: 13.5,
     maxPx: 14,
     v1Reference: 'slider2.css:351 (bb26faf2)',
-    rationale: 'Frozen V1 Home2 hero slide lead adjusts to 13.5px on narrow mobile screens (<=760px).',
+    rationale: 'Frozen V1 Home2 hero action buttons adjust to 13.5px on narrow mobile screens (<=360px).',
   },
   {
     id: 'home2-bento-card-microcopy',
     viewport: 'all',
-    selector: '[data-testid="home2-root"] :is([data-testid="home2-all-payments-copy"] > p, [data-testid="home2-all-tax"] ul li span, [data-testid="home2-payment-history-card"] > p, [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] > p)',
+    selector: '[data-testid="home2-root"] :is([data-testid="home2-all-tax"] :is(p, span), [data-testid="home2-payment-history-card"] :is(p, [data-testid="home2-history-list-header"]), [data-testid="home2-service-grid"] button p, [data-testid="home2-help-card"] :is(p, button), [data-testid="home2-record-heading"] > p)',
     minPx: 10,
     maxPx: 13.5,
     v1Reference: 'AllTaxPaymentsCard, PaymentHistoryCard, ServiceTile, HelpCard, PaymentRecordSearch (bb26faf2)',
-    rationale: 'Frozen V1 Bento 03 compact card subtitles, step pills, and 960px HelpCard action buttons (excludes inputs, errors, dialogs, and tables).',
+    rationale: 'Frozen V1 Bento 03 compact card subtitles, step pills, and HelpCard action buttons (excludes inputs, errors, dialogs, and tables).',
   },
   {
     id: 'home2-footer-compact',
     viewport: 'all',
-    selector: '[data-testid="home2-root"] footer[role="contentinfo"] :is(nav a, nav button, p)',
+    selector: '[data-testid="home2-root"] :is(footer[role="contentinfo"] :is(nav a, nav button, p), [data-testid="home2-mobile-quick-links"] :is(a, button) > span)',
     minPx: 11.5,
     maxPx: 13.5,
     v1Reference: 'HomeFooter.tsx & taxpay-responsive-typography.css (bb26faf2)',
-    rationale: 'Frozen V1 Home2 footer links (13px/13.5px), tagline/copyright (12px desktop / 11.5px mobile).',
+    rationale: 'Frozen V1 Home2 footer links (13px/13.5px), MobileQuickLinks labels (13.5px), tagline/copyright (12px desktop / 11.5px mobile).',
   },
   {
     id: 'home2-mobile-bottom-nav',

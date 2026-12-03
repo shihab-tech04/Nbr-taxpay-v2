@@ -1,10 +1,15 @@
 import type { PaymentTransaction } from '../types/tax';
 import { getActiveWalkInSessionId } from './accountSession';
 import { buildPaymentNotification, prependScopedNotification } from './domainNotifications';
-import { syncTransactionToDisconnectedDemoRepo } from './disconnectedDemoSync';
+import { syncTransactionToDisconnectedDemoRepoStrict } from './disconnectedDemoSync';
 import { createExperimentalTransaction } from './mockLedgerAdapter';
 import type { ScopedDomainData } from './scopedDomainSeeds';
-import { readDurableScopedDomainData, writeScopedDomainDataStrict } from './scopedDomainStorage';
+import {
+  readDurableScopedDomainData,
+  readScopedDomainStorageRaw,
+  restoreScopedDomainStorageRaw,
+  writeScopedDomainDataStrict,
+} from './scopedDomainStorage';
 
 export type NewTransactionInput = Omit<
   PaymentTransaction,
@@ -142,16 +147,14 @@ export function persistIdempotentTransaction(params: {
     inFlightMap,
   });
   if (prepared.alreadyPersisted) {
+    syncTransactionToDisconnectedDemoRepoStrict(prepared.tx, activeScope, isAuthenticated);
     const inCurrent = currentData.transactions.some((t) => t.transactionRef === prepared.tx.transactionRef);
     return { tx: prepared.tx, nextData: inCurrent ? null : durableBefore.data };
   }
   const cacheKey = getIdempotencyCacheKey(prepared.tx.idempotencyKey, activeScope, prepared.tx.walkInSessionId);
+  const previousScopedRaw = readScopedDomainStorageRaw(activeScope);
   const baseForWrite = durableBefore.exists
-    ? {
-        ...currentData,
-        transactions: durableBefore.data.transactions,
-        notifications: durableBefore.data.notifications,
-      }
+    ? { ...currentData, transactions: durableBefore.data.transactions, notifications: durableBefore.data.notifications }
     : currentData;
   const recorded = recordTransactionIdempotently(baseForWrite, prepared.tx, activeScope, isAuthenticated);
   try {
@@ -172,10 +175,11 @@ export function persistIdempotentTransaction(params: {
     if (!confirmed) {
       throw new Error('Could not confirm payment recording in browser storage.');
     }
-    syncTransactionToDisconnectedDemoRepo(confirmed, activeScope, isAuthenticated);
+    syncTransactionToDisconnectedDemoRepoStrict(confirmed, activeScope, isAuthenticated);
     if (cacheKey) inFlightMap.delete(cacheKey);
     return { tx: confirmed, nextData: recorded.next };
   } catch (err) {
+    try { restoreScopedDomainStorageRaw(activeScope, previousScopedRaw); } catch { /* preserve primary failure */ }
     if (cacheKey) inFlightMap.delete(cacheKey);
     throw err;
   }

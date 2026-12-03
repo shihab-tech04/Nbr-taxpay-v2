@@ -47,7 +47,7 @@ export function PaymentHistoryCard({
         </h3>
         <p className="mt-1 text-[11.5px] leading-snug text-[#3e4b62]">{f.body}</p>
         <div className="mt-auto w-full space-y-1.5 pt-3">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
+          <div data-testid="home2-history-list-header" className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
             {f.listHeader}
           </div>
           {f.items.map((item, idx) => {
@@ -95,7 +95,7 @@ export function PaymentHistoryCard({
         <p className="mt-1.5 text-[13px] leading-snug text-[#3e4b62]">{f.body}</p>
       </div>
       <div className="relative mt-auto w-full space-y-1.5 pt-5">
-        <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
+        <div data-testid="home2-history-list-header" className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
           {f.listHeader}
         </div>
         {f.items.map((item, idx) => {

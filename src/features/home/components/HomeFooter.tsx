@@ -39,7 +39,11 @@ export function MobileQuickLinks({
   const links = buildFooterLinks(c);
 
   return (
-    <HomeTile delay={500} className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee]">
+    <HomeTile
+      delay={500}
+      testId="home2-mobile-quick-links"
+      className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee]"
+    >
       {links.map((l, i) => {
         const divider = i ? 'border-t border-[#dfe5ee]' : '';
         if (l.external) {

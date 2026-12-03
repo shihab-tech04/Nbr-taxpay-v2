@@ -17,6 +17,7 @@ export function HelpCard({
 
   return (
     <div
+      data-testid="home2-help-card"
       className={`relative overflow-hidden rounded-[20px] bg-[#cce4eb] ring-1 ring-black/[0.05] ${
         isMobile ? 'p-5' : 'flex flex-1 flex-col justify-between gap-5 p-6'
       }`}

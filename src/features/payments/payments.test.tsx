@@ -1865,9 +1865,77 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
     );
     assert.equal(user1Repo.payerHistory().length, beforePreviewCount);
 
-    // Corrupt storage fails closed without throwing
+    // Explicit circle is preserved and missing AY / invalid allocation / total mismatch fail closed without guessing
+    const circleIntent = mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      items: [{ ...r1.tx.items[0], circle: 'Circle-042' }],
+    });
+    assert.equal(circleIntent?.allocations[0].circle, 'Circle-042');
+    assert.throws(() => mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      items: [{ ...r1.tx.items[0], assessmentYear: '' }],
+    }), /assessment year/i);
+    assert.throws(() => mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      totalAmount: 9999,
+    }), /mismatch/i);
+
+    // Atomic rollback on corrupt disconnected repo: scoped storage reverts to exact prior state
+    const scopedBeforeFail = store.get(`sohojkor_domain_${scope1}`);
     store.set(DEMO_REPOSITORY_KEY, '{not-valid-json');
     assert.deepEqual(resolveDisconnectedFrequentTaxHeadsForUser('882349102384', true, 5), []);
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-rollback',
+        taxpayerName: 'Md. Rafiqul Islam',
+        taxpayerTin: '882349102384',
+        totalAmount: 1500,
+        status: 'Completed',
+        paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 1500, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: r1.nextData!,
+      inFlightMap: inFlight,
+    }));
+    assert.equal(store.get(`sohojkor_domain_${scope1}`), scopedBeforeFail);
+
+    // Persisted replay reconciles a cleared disconnected demo repository without creating duplicates
+    store.delete(DEMO_REPOSITORY_KEY);
+    const healed = persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax',
+        originMode: 'signed_in',
+        ownerScope: scope1,
+        idempotencyKey: 'idem-a13-1',
+        taxpayerName: 'Tasnim Chowdhury',
+        taxpayerTin: '112233445566',
+        beneficiaryTin: '112233445566',
+        totalAmount: 5000,
+        status: 'Completed',
+        paymentChannel: 'bKash',
+        items: [{
+          headId: head125.id,
+          headCode: head125.code,
+          headNameEn: head125.nameEn,
+          headNameBn: head125.nameBn,
+          assessmentYear: '2026-2027',
+          amount: 5000,
+          taxpayerTin: '112233445566',
+          taxpayerName: 'Tasnim Chowdhury',
+        }],
+      },
+      activeScope: scope1,
+      isAuthenticated: true,
+      currentData: r1.nextData!,
+      inFlightMap: inFlight,
+    });
+    assert.equal(healed.tx.transactionRef, r1.tx.transactionRef);
+    assert.equal(user2Repo.receivedHistory().length, 1);
   } finally {
     if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
     else process.env.VITE_SUPABASE_DISABLED = prevDisabled;

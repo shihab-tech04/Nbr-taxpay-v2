@@ -1,3 +1,27 @@
+## Acceptance-Closure Master — Final Cycle (`A13`, `A12`, `A14`, plus `A02`/`A06` Hardening -> `14/15` Corrected + `1` Preserved Restriction Sandbox Verified, 2026-12-02)
+
+**Reference Baselines**: Frozen V1 `shihab-tech04/nbr-taxpay` (`bb26faf2d0d321a31cc978212431fb4d1afa093d`, WS05 `#1187`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Refreshed Main `1fc2780b005a5000fd0c5cf25b61faf4afb72148`, CI `46950475076` `success` across `build` / `recovery` / `deploy`, hosted `version.txt` = `1fc2780b`).  
+**Active Scope**: Completed Final Cycle (**`A13`**, **`A12`**, confirm **`A14`**) plus strict live-Chromium **`A02` & `A06`** hardening (`14` corrected findings + `1` preserved `A14` preview restriction = `15` sandbox-evidenced; `independent_ui_acceptance: 0/813 UNVERIFIED`). Preserves strict backend/SQL/RPC/API/Office/V1/Nadia freeze (`GEMINI.md` Rule 1), `PUBLIC_PREVIEW` locks, `PaymentChoiceCard.tsx`, dormant `F-062`, untouched `bun.lock`/`package.json`, and `<= 200` impl lines/file (`arch:check`).
+
+### WHAT IS DONE
+- **A02 & A06 Hardening (`AppTable.tsx`, `typography.ts`, `citizenShellMode.ts`, `scripts/ci-interactive-browser.cjs`)**:
+  - Extracted `src/components/shell/citizenShellMode.ts` (`CitizenShellLayout.tsx` lint-clean).
+  - Fixed `320px` pagination button clipping on `/certificates` and `/drafts` via responsive wrapping `sx` in `src/design-system/tables/AppTable.tsx`; verified zero overflow and zero clipped controls across all 13 citizen routes (`320px` and `1280px`).
+  - Replaced global `.MuiBadge-badge` skip in `scripts/ci-interactive-browser.cjs` with `collectTypographyViolations()` enforcing `DOCUMENTED_TYPOGRAPHY_EXCEPTIONS` (`header .MuiBadge-badge` `12px` + tight Home2 selectors tagged with `data-testid` in `AllTaxPaymentsCard.tsx`, `PaymentHistoryCard.tsx`, `HomeServiceGrid.tsx`, `HelpCard.tsx`, `HomeFooter.tsx`, `HomeBrand.tsx`); verified zero unauthorized `<14px` text across EN/BN desktop (`1280px`) & `320px` Home2 and all inner routes.
+- **A13 Functional Parity, Atomic Rollback & `#1187` Alignment**:
+  - Hardened `src/shared/disconnectedDemoSync.ts` (`mapPaymentTransactionToDemoIntent`, `syncTransactionToDisconnectedDemoRepoStrict`) to reject invalid line amounts, total mismatches, and missing/invalid `assessmentYear` without guessing `'2026-2027'`, while preserving explicit `circle` and removing silent post-commit error catching.
+  - Added atomic `readScopedDomainStorageRaw` / `restoreScopedDomainStorageRaw` (`src/shared/scopedDomainStorage.ts`, `removeAppStorageStrict` in `storageAdapter.ts`) rollback on disconnected sync failure plus replay sync reconciliation (`prepared.alreadyPersisted`) in `src/shared/domainIdempotency.ts`.
+  - Added monotonic `acknowledgedAt` & `dismissedAt` timestamps in `src/shared/disconnectedDemoValidation.ts` & `src/shared/disconnectedDemoRepository.ts` (`V1 #1187`); expanded permanent unit tests (`payments.test.tsx`, `account.test.tsx`).
+- **A12 Machine-Readable Evidence Manifest & Structured Scenario Logging**:
+  - Created `scripts/generate-evidence-manifest.mjs` generating `docs/requirements/evidence-manifest.json` (`1,396` total rows preserved in `acceptance.csv`, all `813` UI-applicable rows mapped with `independent_acceptance: "UNVERIFIED"`, `60` receipt rows reconciled under Combined Payment Certificate policy, `A01`–`A15` mapped honestly) and added `[SCENARIO_EVIDENCE_JSON]` emission in `scripts/ci-interactive-browser.cjs`.
+- **Mandatory Cleanup (`GEMINI.md` Rule 5)**:
+  - Removed auto-saved `/public/assets` directory (`Paste_December_03__2026_-_1_31AM_d3ada019`); confirmed `arch:check` (`444` files, `<= 200` lines, `0` violations).
+
+### RESUME FROM HERE
+- Push workspace edits externally to `shihab-tech04/Nbr-taxpay-v2` via protected PR CI, deploy GitHub Pages so hosted `version.txt` updates cleanly (`H2-D019`), complete external backup/restore (`H2-D016`) and external Library sync, while keeping `0/813 UNVERIFIED` until independently confirmed.
+
+---
+
 ## Verified +20-Point Closure Master — Gate Zero & A02/A06/A11 Rendered Acceptance (`6/15` Independent -> `12/15` Sandbox Verified, 2026-12-02)
 
 **Reference Baselines**: Frozen V1 `shihab-tech04/nbr-taxpay` (`bb26faf2d0d321a31cc978212431fb4d1afa093d`, read-only) · V2 `shihab-tech04/Nbr-taxpay-v2` (Refreshed Main `9bb647ae7626c5d5436345a3bdbb7d5c6f1ffe69`, `0` exact-head check-runs; prior CI `46941318757` [`38d0a7a1`] and `46935664475` [`54315109`] failed at `scripts/ci-interactive-browser.cjs:2005`, deploy skipped; last verified live hosted preview `https://shihab-tech04.github.io/Nbr-taxpay-v2/version.txt` = `6d4e55bbc32794a8ac58c9e771c85cbb892534a1` from CI `46925393754`).  
