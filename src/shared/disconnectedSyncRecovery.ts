@@ -31,14 +31,29 @@ export interface PersistTransactionHooks extends DisconnectedSyncHooks {
   onBeforeRollback?: () => void;
 }
 
-function readRecoveryEntries(): PendingAbortEntry[] {
+function isValidPendingAbortEntry(item: unknown): item is PendingAbortEntry {
+  if (!item || typeof item !== 'object') return false;
+  const e = item as Partial<PendingAbortEntry>;
+  return (
+    typeof e.scope === 'string' && e.scope.length > 0 &&
+    Boolean(e.actor) && (e.actor?.kind === 'account' || e.actor?.kind === 'guest') && typeof e.actor.id === 'string' && e.actor.id.length > 0 &&
+    typeof e.idempotencyKey === 'string' && e.idempotencyKey.length > 0 &&
+    typeof e.reference === 'string' && e.reference.length > 0 &&
+    typeof e.recordedAt === 'string'
+  );
+}
+
+export function readRecoveryJournalState(): { exists: boolean; corrupt: boolean; entries: PendingAbortEntry[] } {
   const raw = readAppStorage(SYNC_RECOVERY_JOURNAL_KEY);
-  if (!raw) return [];
+  if (raw === null) return { exists: false, corrupt: false, entries: [] };
+  if (!raw.trim()) return { exists: true, corrupt: true, entries: [] };
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return { exists: true, corrupt: true, entries: [] };
+    const entries = parsed.filter(isValidPendingAbortEntry);
+    return { exists: true, corrupt: entries.length !== parsed.length, entries };
   } catch {
-    return [];
+    return { exists: true, corrupt: true, entries: [] };
   }
 }
 
@@ -103,12 +118,19 @@ export function rollbackPartialCrossStoreWrite(params: {
         const msg = repoErr instanceof Error ? repoErr.message : String(repoErr);
         rollbackErrors.push(new Error(`Demo repository rollback failed: ${msg}`));
         try {
-          const entries = readRecoveryEntries();
+          const journal = readRecoveryJournalState();
+          if (journal.corrupt) {
+            rollbackErrors.push(new Error('Recovery journal was corrupted before recording failed rollback entry.'));
+          }
+          const entries = [...journal.entries];
           if (!entries.some((e) => e.scope === params.activeScope && e.idempotencyKey === params.preExistingRepo!.idempotencyKey)) {
             entries.push({ scope: params.activeScope, actor: params.preExistingRepo.actor, idempotencyKey: params.preExistingRepo.idempotencyKey, reference: params.preExistingRepo.reference, recordedAt: new Date().toISOString() });
             writeRecoveryEntries(entries);
           }
-        } catch { /* best-effort orphan journal */ }
+        } catch (journalErr) {
+          const jMsg = journalErr instanceof Error ? journalErr.message : String(journalErr);
+          rollbackErrors.push(new Error(`Recovery journal write failed: ${jMsg}`));
+        }
       }
     }
     const latestScopedRaw = readScopedDomainStorageRaw(params.activeScope);
@@ -139,11 +161,11 @@ export function reconcileScopedWithDisconnectedRepo(activeScope: string, isAuthe
   if (typeof window === 'undefined' || !window.localStorage) return;
   const durable = readDurableScopedDomainData(activeScope);
   if (durable.corrupt) return;
-  const pendingAborts = readRecoveryEntries();
-  if (pendingAborts.length > 0) {
+  const journal = readRecoveryJournalState();
+  if (journal.entries.length > 0) {
     const fullTransactions = readScopedDomainData(activeScope, { includeAllSessions: true }).transactions;
     const remaining: PendingAbortEntry[] = [];
-    for (const entry of pendingAborts) {
+    for (const entry of journal.entries) {
       if (entry.scope !== activeScope) { remaining.push(entry); continue; }
       const stillScoped = fullTransactions.some(
         (t) => (t.idempotencyKey && t.idempotencyKey === entry.idempotencyKey) || t.transactionRef === entry.reference
@@ -152,7 +174,7 @@ export function reconcileScopedWithDisconnectedRepo(activeScope: string, isAuthe
         try { surgicalRevertRepoEntry(entry.actor, entry.idempotencyKey, entry.reference); } catch { remaining.push(entry); }
       }
     }
-    try { writeRecoveryEntries(remaining); } catch { /* ignore if read-only */ }
+    try { writeRecoveryEntries(remaining); } catch { /* ignore read-only cleanup failure after valid revert */ }
   }
   if (!durable.exists) return;
   for (const tx of durable.data.transactions) {
