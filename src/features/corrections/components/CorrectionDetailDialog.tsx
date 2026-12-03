@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCorrectionChanges } from '../../../shared/correctionLogic';
 import type { CorrectionRequest } from '../../../types/tax';
-import { AppButton } from '../../../design-system/buttons';
 import { AppDialog } from '../../../design-system/modals';
 
 interface CorrectionDetailDialogProps {
@@ -25,7 +24,6 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
       responsiveBottomSheet
       disablePortal={disablePortal}
       id="correction-detail-dialog"
-      actions={<AppButton actionType="secondary" size="small" onClick={onClose}>{t('close')}</AppButton>}
     >
       {correction && (
         <div className="space-y-4 text-sm" data-testid="correction-detail-body">

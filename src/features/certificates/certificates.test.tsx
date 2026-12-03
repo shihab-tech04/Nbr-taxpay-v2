@@ -181,7 +181,7 @@ test('ReceiptModal renders universal certificate directly for eligible payments 
   assert.doesNotMatch(certModalHtml, />Back</);
   assert.doesNotMatch(certModalHtml, /certificate-simulation-disclaimer|View Receipt|View Sample Receipt/);
 
-  // 2. Beneficiary focusedRecipient renders allocation banner alongside CertificatePaper with highlighted TIN row
+  // 2. Beneficiary focusedRecipient renders allocation banner with masked TIN in modal chrome (UX-13) alongside CertificatePaper with full authorized TIN
   const focusedHtml = renderModal(
     <ReceiptModal
       open
@@ -193,9 +193,11 @@ test('ReceiptModal renders universal certificate directly for eligible payments 
     />
   );
   assert.match(focusedHtml, /data-testid="receipt-beneficiary-allocation-banner"/);
+  assert.match(focusedHtml, /Md\. Rafiqul Islam \(882\*{9}\)/);
   assert.match(focusedHtml, /data-testid="payment-certificate-paper"/);
+  assert.match(focusedHtml, /882349102384/);
 
-  // 3. Non-reconciled historical record renders neutral Payment details + unavailable status (no certificate paper)
+  // 3. Non-reconciled historical record renders neutral Payment details + unavailable status (UX-04: no certificate paper, no receipt export paper, no PDF/Print actions)
   const unreconciledTx = { ...completedTx, totalAmount: completedTx.totalAmount + 500 };
   const unavailableHtml = renderModal(
     <ReceiptModal open disablePortal onClose={() => {}} transaction={unreconciledTx} isAuthenticated />
@@ -203,15 +205,17 @@ test('ReceiptModal renders universal certificate directly for eligible payments 
   assert.match(unavailableHtml, /Payment details/);
   assert.match(unavailableHtml, /data-testid="certificate-unavailable-status"/);
   assert.match(unavailableHtml, /A payment certificate is not available for this record\./);
-  assert.doesNotMatch(unavailableHtml, /data-testid="payment-certificate-paper"/);
+  assert.doesNotMatch(unavailableHtml, /data-testid="payment-certificate-paper"|data-testid="receipt-export-paper"/);
+  assert.doesNotMatch(unavailableHtml, /Download PDF|Download Challan|Print Challan|>Print</);
 
-  // 4. Gift Tax preserves Gift-specific sample challan without emitting universal Payment Certificate paper
+  // 4. Historical Gift Tax record in ReceiptModal renders payment details without certificate paper or receipt PDF/Print export (UX-04)
   const giftTx = INITIAL_TRANSACTIONS.find((tx) => tx.category === 'gift_tax')!;
   const giftHtml = renderModal(
     <ReceiptModal open disablePortal onClose={() => {}} transaction={giftTx} isAuthenticated />
   );
   assert.match(giftHtml, /Gift Tax/);
-  assert.doesNotMatch(giftHtml, /data-testid="payment-certificate-paper"/);
+  assert.doesNotMatch(giftHtml, /data-testid="payment-certificate-paper"|data-testid="receipt-export-paper"/);
+  assert.doesNotMatch(giftHtml, /Download PDF|Download Challan|Print Challan|>Print</);
 });
 
 test('certificate reconciliation sums individually rounded paisa and rejects unsafe amounts', () => {
@@ -279,7 +283,7 @@ test('Cycle 03: strict A4 certificate export rejects missing DOM without fallbac
 
   const cert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], true)!;
   // Strictly fails closed without falling back to exportHtmlElementToPdf when DOM paper element is absent
-  assert.equal(await exportCertificateElementToPdf(cert, null, 'certificate'), false);
+  assert.equal(await exportCertificateElementToPdf(cert, null), false);
 
   // Page-2 continuation hides remarks and amount card cleanly via data-certificate-continuation-hide
   const dialogHtml = renderToStaticMarkup(

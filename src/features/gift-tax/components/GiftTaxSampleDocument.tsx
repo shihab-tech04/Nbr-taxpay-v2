@@ -31,7 +31,7 @@ interface GiftTaxSampleDocumentProps {
   remarks: string;
   calculation: GiftTaxCalculation;
   sampleReference?: string;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
@@ -75,10 +75,11 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
     if (downloading) return;
     setDownloading(true);
     setExportError(false);
-    const ok = await exportHtmlElementToPdf({
+    const hasDisclosure = Boolean(paperRef.current?.querySelector('[data-testid="gift-tax-sample-disclosure"]'));
+    const ok = hasDisclosure && await exportHtmlElementToPdf({
       paperElement: paperRef.current,
-      fileName: `Sample-gift-tax-${(sampleReference || 'review').replace(/[^a-zA-Z0-9-]/g, '')}.pdf`,
-      title: 'SIMULATION ONLY — Sample Gift Tax review',
+      fileName: 'Sohojkor-GIFT_TAX_SAMPLE_ONLY.pdf',
+      title: 'SIMULATION ONLY - NOT AN OFFICIAL CERTIFICATE',
     });
     if (!ok) setExportError(true);
     setDownloading(false);
@@ -96,10 +97,12 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
 
   return (
     <div className="space-y-4" data-testid="gift-tax-sample-certificate">
-      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-        <AppButton actionType="secondary" size="small" startIcon={<ArrowLeft size={15} />} onClick={onBack}>
-          {tr('Back to payment result', 'পেমেন্টের ফলে ফিরুন')}
-        </AppButton>
+      <div className={`flex flex-wrap items-center ${onBack ? 'justify-between' : 'justify-end'} gap-2 no-print`}>
+        {onBack && (
+          <AppButton actionType="secondary" size="small" startIcon={<ArrowLeft size={15} />} onClick={onBack}>
+            {tr('Back to payment result', 'পেমেন্টের ফলে ফিরুন')}
+          </AppButton>
+        )}
         <div className="flex flex-wrap gap-2">
           <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Download size={16} />} disabled={downloading} onClick={() => void handleDownload()}>
             {tr('Download sample', 'নমুনা ডাউনলোড')}

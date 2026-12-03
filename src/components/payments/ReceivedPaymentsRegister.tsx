@@ -56,7 +56,7 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
 
   const fallbackFiltered = useMemo(() => {
     if (filteredEntries) return [...filteredEntries];
-    const q = searchQuery.trim().toLowerCase();
+    const q = (searchQuery || '').trim().toLowerCase();
     const raw = isAuthenticated && userTin ? getReceivedPaymentsForTin(userTin, userName) : [];
     return raw.filter((entry) => {
       if (!isDateWithinInclusiveRange(entry.createdAt, dateRange)) return false;

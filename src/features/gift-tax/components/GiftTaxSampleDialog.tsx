@@ -56,7 +56,6 @@ export const GiftTaxSampleDialog: React.FC<GiftTaxSampleDialogProps> = ({
           remarks={remarks}
           calculation={calculation}
           sampleReference={sampleReference}
-          onBack={onClose}
         />
       )}
     </AppDialog>

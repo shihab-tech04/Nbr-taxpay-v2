@@ -367,7 +367,6 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const receiptHtml = await renderGift(<ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />);
   assert.match(receiptHtml, /receipt-gift-attribution/);
-  assert.match(receiptHtml, /receipt-export-paper/);
   assert.match(receiptHtml, /Not provided/);
   assert.doesNotMatch(receiptHtml, /payment-certificate-paper/);
   assert.doesNotMatch(receiptHtml, />Certificate</);

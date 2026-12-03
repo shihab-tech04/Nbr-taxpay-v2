@@ -21,8 +21,6 @@ export const enTranslation = {
   proceedToPreview: 'Proceed to Preview',
   confirmPayment: 'Confirm & Pay',
   paymentSuccess: 'Sample Payment Preview Recorded',
-  downloadChallan: 'Download Challan PDF',
-  printChallan: 'Print Challan',
   payAgain: 'Pay Again',
   back: 'Back',
   cancel: 'Cancel',

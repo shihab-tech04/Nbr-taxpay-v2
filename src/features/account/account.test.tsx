@@ -120,7 +120,6 @@ test('LoginView starts unprefilled with password/recovery/walk-in inside V1 moda
   assert.match(loginHtml, /TIN or User ID/);
   assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);
-  assert.match(loginHtml, /Continue as Walk-In Taxpayer/);
 
   const notices = getNoticesForTin('882349102384');
   const noticeHtml = renderToStaticMarkup(
@@ -514,5 +513,65 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
   };
   walk(srcRoot);
   assert.deepEqual(violations, [], `Disallowed A10 auth copy variants found:\n${violations.join('\n')}`);
+
+  const { ReceivedPaymentsRegister } = await import('../../components/payments/ReceivedPaymentsRegister');
+  const { NotificationsView } = await import('../notifications/NotificationsView');
+  const { SharedPaymentResultV1 } = await import('../../components/payments/SharedPaymentResultV1');
+  const { INITIAL_TRANSACTIONS } = await import('../../shared/mockData');
+
+  const renderPage = async (lang: 'en' | 'bn', node: React.ReactElement) => {
+    await i18n.changeLanguage(lang);
+    return renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <MemoryRouter initialEntries={['/login']}>{node}</MemoryRouter>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+  };
+
+  const enRendered = await renderPage(
+    'en',
+    <div>
+      <LoginView />
+      <ReceivedPaymentsRegister entries={[]} isAuthenticated={false} onViewCertificate={() => {}} onReportUnsolicited={() => {}} />
+      <NotificationsView />
+      <SharedPaymentResultV1
+        transaction={{ ...INITIAL_TRANSACTIONS[0], originMode: 'walk_in', ownerScope: 'walkin' }}
+        isAuthenticated={false}
+        onViewReceipt={() => {}}
+        onSignInToClaim={() => {}}
+        onContinueWalkIn={() => {}}
+        onReturnDashboard={() => {}}
+      />
+    </div>
+  );
+  assert.match(enRendered, /Login to your sohojkor account/);
+  assert.match(enRendered, /Account notifications remain isolated behind TIN authentication\./);
+  assert.match(enRendered, /Login to claim payment/);
+  assert.doesNotMatch(enRendered, disallowed);
+
+  const bnRendered = await renderPage(
+    'bn',
+    <div>
+      <LoginView />
+      <ReceivedPaymentsRegister entries={[]} isAuthenticated={false} onViewCertificate={() => {}} onReportUnsolicited={() => {}} />
+      <NotificationsView />
+      <SharedPaymentResultV1
+        transaction={{ ...INITIAL_TRANSACTIONS[0], originMode: 'walk_in', ownerScope: 'walkin' }}
+        isAuthenticated={false}
+        onViewReceipt={() => {}}
+        onSignInToClaim={() => {}}
+        onContinueWalkIn={() => {}}
+        onReturnDashboard={() => {}}
+      />
+    </div>
+  );
+  assert.match(bnRendered, /আপনার সহজকর অ্যাকাউন্টে লগইন করুন/);
+  assert.match(bnRendered, /অ্যাকাউন্টে যুক্ত করতে লগইন করুন/);
+  assert.doesNotMatch(bnRendered, disallowed);
+  await i18n.changeLanguage('en');
 });
 

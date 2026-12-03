@@ -404,6 +404,8 @@ test('Execution 08: Corrections vs Unsolicited Reports remain strictly separated
     );
     assert.match(dialogHtml, new RegExp(status));
     assert.doesNotMatch(dialogHtml, /Approve Correction|Reject Correction|Office Review/i);
+    // UX-11: Read-only CorrectionDetailDialog relies on single header X close button without duplicate footer Close button
+    assert.doesNotMatch(dialogHtml, />Close<\/button>/);
   }
 
   // Unsolicited report submission writes to unsolicitedReports and never mutates corrections

@@ -902,6 +902,8 @@ test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display m
   assert.match(detailHtml, /Recorded payer/);
   assert.match(detailHtml, /Recorded taxpayer/);
   assert.match(detailHtml, /8823••••2384/);
+  // UX-11: Read-only HistoryLedgerDetailDialog relies on single header X close button without duplicate footer Close button
+  assert.doesNotMatch(detailHtml, />Close<\/button>/);
 });
 
 test('R11 & #1127: Exact integer-paisa transaction/received projection, penalty/adjustment/date ledger filters, and expanded Act 2023 law sections', async () => {
@@ -1206,7 +1208,7 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
     />
   );
   assert.match(modalReadToggleHtml, /receipt-toggle-read-btn/);
-  assert.match(modalReadToggleHtml, /Mark as Unread/);
+  assert.match(modalReadToggleHtml, /Mark unread/);
   assert.match(modalReadToggleHtml, /receipt-report-unsolicited-btn/);
 
   const modalOwnerHtml = renderHistory(

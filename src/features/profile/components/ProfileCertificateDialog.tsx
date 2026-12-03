@@ -61,30 +61,25 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
         </div>
       }
       actions={
-        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-          <AppButton actionType="secondary" size="small" onClick={onClose}>
-            {t('back')}
+        <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            data-testid="sample-cert-download-btn"
+            startIcon={<Download size={16} />}
+            onClick={handleDownloadSampleCert}
+          >
+            {isBn ? 'ডাউনলোড' : 'Download'}
           </AppButton>
-          <div className="flex flex-wrap items-center gap-2">
-            <AppButton
-              actionType="secondary"
-              surface="outlined"
-              size="small"
-              data-testid="sample-cert-download-btn"
-              startIcon={<Download size={16} />}
-              onClick={handleDownloadSampleCert}
-            >
-              {isBn ? 'ডাউনলোড' : 'Download'}
-            </AppButton>
-            <AppButton
-              actionType="primary"
-              size="small"
-              startIcon={<Printer size={16} />}
-              onClick={handlePrintSampleCert}
-            >
-              {isBn ? 'প্রিন্ট' : 'Print'}
-            </AppButton>
-          </div>
+          <AppButton
+            actionType="primary"
+            size="small"
+            startIcon={<Printer size={16} />}
+            onClick={handlePrintSampleCert}
+          >
+            {isBn ? 'প্রিন্ট' : 'Print'}
+          </AppButton>
         </div>
       }
     >

@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, Download, Printer } from 'lucide-react';
+import { Award } from 'lucide-react';
 import type { PaymentTransaction } from '../../types/tax';
-import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
 import { exportCertificateElementToPdf, printCertificateElement } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import { isZeroTaxRecord } from '../payments/transactionDisplayUtils';
+import { ReceiptModalActions } from '../ReceiptModalActions';
 import { CertificatePaper } from './CertificatePaper';
 
 interface PaymentCertificateDialogProps {
@@ -83,14 +83,20 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         closeLabel={isBn ? 'সনদ বন্ধ করুন' : 'Close certificate'}
         actions={
           cert ? (
-            <div className="flex flex-wrap items-center justify-end gap-2 w-full">
-              <AppButton actionType="secondary" size="small" startIcon={<Printer size={16} />} onClick={() => void handlePrint()}>
-                {isBn ? 'প্রিন্ট' : 'Print'}
-              </AppButton>
-              <AppButton actionType="primary" size="small" startIcon={<Download size={16} />} onClick={() => void handleDownload()}>
-                {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
-              </AppButton>
-            </div>
+            <ReceiptModalActions
+              transaction={transaction}
+              hasCertificate
+              isAuthenticated={isAuthenticated}
+              recipientViewMode={false}
+              hasPayeeCandidates={false}
+              correctionEligible={false}
+              canReportPayment={false}
+              onOpenSavePayee={() => {}}
+              onOpenCorrection={() => {}}
+              onOpenReportPayment={() => {}}
+              onPrint={() => void handlePrint()}
+              onDownloadPdf={() => void handleDownload()}
+            />
           ) : undefined
         }
       >

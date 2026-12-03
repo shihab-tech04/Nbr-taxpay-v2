@@ -114,17 +114,16 @@ async function renderCertificatePageCanvases(paperElement: HTMLElement): Promise
 export async function exportCertificateElementToPdf(
   cert: PaymentCertificateRecord,
   paperElement: HTMLElement | null,
-  variant: 'certificate' | 'receipt' = 'certificate'
+  _variant: 'certificate' = 'certificate'
 ): Promise<boolean> {
   if (typeof document === 'undefined' || !paperElement) {
     return false;
   }
-  const prefix = variant === 'certificate' ? 'Payment-certificate-' : 'Payment-receipt-';
-  const safeId = (variant === 'certificate' ? cert.certificateId : cert.challanNumber || cert.transactionRef)
+  const safeId = cert.certificateId
     .replace(/[^a-zA-Z0-9-]/g, '')
     .slice(0, 80);
-  const title = `Sohojkor ${variant === 'certificate' ? 'Payment Certificate' : 'Sample Challan Receipt'} ${safeId}`;
-  const fileName = `${prefix}${safeId}.pdf`;
+  const title = `Sohojkor Payment Certificate ${safeId}`;
+  const fileName = `Payment-certificate-${safeId}.pdf`;
 
   try {
     const [{ jsPDF }, canvases] = await Promise.all([

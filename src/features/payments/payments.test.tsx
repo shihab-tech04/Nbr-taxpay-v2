@@ -1111,7 +1111,7 @@ test('R08: All 170 heads preserve unverified crosswalk, 164 active refs match ID
 });
 
 test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rendering, and F-079/F-080 draft revision conflict control', async () => {
-  const { ReceiptExportPaper } = await import('../../components/ReceiptExportPaper');
+  const { ReceiptModal } = await import('../../components/ReceiptModal');
   const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
   const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
   const { DraftsView } = await import('../drafts/DraftsView');
@@ -1132,7 +1132,7 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
   });
   assert.equal(reusedCurr.items[0].requiresAyConfirmation, undefined);
 
-  // US-181: Multiline EN/BN remarks (>20 chars) preserved verbatim across Preview, ReceiptExportPaper, CertificatePaper & Drafts detail
+  // US-181: Multiline EN/BN remarks (>20 chars) preserved verbatim across Preview, ReceiptModal details, CertificatePaper & Drafts detail
   const multilineRemarks = 'Quarter 4 Invoice #INV-2026-8812\nদ্বিতীয় লাইন বাংলা মন্তব্য\nLine 3 Verified Ref';
   const txWithRemarks: PaymentTransaction = {
     ...tx2026,
@@ -1142,10 +1142,10 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
   const cert = buildPaymentCertificateRecord(txWithRemarks)!;
   assert.equal(cert.remarks, multilineRemarks);
 
-  const exportHtml = renderPaymentsWithProviders(
-    <ReceiptExportPaper transaction={txWithRemarks} paperRef={React.createRef()} />
+  const detailsModalHtml = renderPaymentsWithProviders(
+    <ReceiptModal open disablePortal onClose={() => {}} transaction={{ ...txWithRemarks, totalAmount: txWithRemarks.totalAmount + 500 }} isAuthenticated />
   );
-  assert.ok(exportHtml.includes('Quarter 4 Invoice #INV-2026-8812\nদ্বিতীয় লাইন বাংলা মন্তব্য\nLine 3 Verified Ref'));
+  assert.ok(detailsModalHtml.includes('Quarter 4 Invoice #INV-2026-8812\nদ্বিতীয় লাইন বাংলা মন্তব্য\nLine 3 Verified Ref'));
 
   const certPaperHtml = renderPaymentsWithProviders(<CertificatePaper cert={cert} />);
   assert.match(certPaperHtml, /data-testid="certificate-payment-remarks"/);
@@ -1260,7 +1260,6 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
   assert.equal(saveAsNew.next.drafts.length, beforeCount + 1);
 
   // ReceiptModal renders multiline EN/BN remarks with whitespace-pre-wrap break-words
-  const { ReceiptModal } = await import('../../components/ReceiptModal');
   const receiptModalHtml = renderPaymentsWithProviders(
     <ReceiptModal open disablePortal onClose={() => {}} transaction={txWithRemarks} isAuthenticated />
   );

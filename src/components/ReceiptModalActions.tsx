@@ -7,7 +7,6 @@ import type { PaymentTransaction, UnsolicitedPaymentReport } from '../types/tax'
 interface ReceiptModalActionsProps {
   transaction: PaymentTransaction;
   hasCertificate: boolean;
-  canExportReceiptPdf: boolean;
   isAuthenticated: boolean;
   recipientViewMode: boolean;
   hasPayeeCandidates: boolean;
@@ -24,10 +23,34 @@ interface ReceiptModalActionsProps {
   onDownloadPdf: () => void;
 }
 
+export function hasVisibleReceiptModalActions(props: Pick<
+  ReceiptModalActionsProps,
+  | 'transaction'
+  | 'hasCertificate'
+  | 'isAuthenticated'
+  | 'recipientViewMode'
+  | 'hasPayeeCandidates'
+  | 'correctionEligible'
+  | 'canReportPayment'
+  | 'onToggleRead'
+  | 'onPayAgain'
+>): boolean {
+  const showPayAgain = Boolean(!props.recipientViewMode && props.transaction.status === 'Completed' && props.onPayAgain);
+  const showToggleRead = Boolean(props.recipientViewMode && props.isAuthenticated && props.onToggleRead);
+  const showReport = Boolean(props.recipientViewMode && props.isAuthenticated && props.canReportPayment);
+  return Boolean(
+    props.hasCertificate ||
+      showPayAgain ||
+      props.hasPayeeCandidates ||
+      props.correctionEligible ||
+      showToggleRead ||
+      showReport
+  );
+}
+
 export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
   transaction,
   hasCertificate,
-  canExportReceiptPdf,
   isAuthenticated,
   recipientViewMode,
   hasPayeeCandidates,
@@ -66,12 +89,11 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
-            previewRestricted
             data-testid="receipt-save-payee-btn"
             onClick={onOpenSavePayee}
             startIcon={<UserPlus size={15} />}
           >
-            {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}
+            {isBn ? 'বেনিফিশিয়ারিতে সংরক্ষণ' : 'Save Payee'}
           </AppButton>
         )}
         {correctionEligible && (
@@ -79,12 +101,23 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
-            previewRestricted
-            data-testid="receipt-apply-correction-btn"
+            data-testid="receipt-correction-btn"
             onClick={onOpenCorrection}
             startIcon={<FileEdit size={15} />}
           >
-            {t('applyForCorrection')}
+            {isBn ? 'সংশোধন আবেদন' : 'Request Correction'}
+          </AppButton>
+        )}
+        {recipientViewMode && isAuthenticated && canReportPayment && (
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            data-testid="receipt-report-unsolicited-btn"
+            onClick={onOpenReportPayment}
+            startIcon={<ShieldAlert size={15} className="text-amber-600" />}
+          >
+            {activeUnsolicitedReport ? (isBn ? 'প্রতিবেদিত রিপোর্ট দেখুন' : 'View Report Status') : (isBn ? 'অপরিচিত পেমেন্ট রিপোর্ট' : 'Report Unsolicited')}
           </AppButton>
         )}
         {recipientViewMode && isAuthenticated && onToggleRead && (
@@ -94,40 +127,26 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             size="small"
             data-testid="receipt-toggle-read-btn"
             onClick={onToggleRead}
-            startIcon={isRecordRead ? <Mail size={15} /> : <MailOpen size={15} />}
+            startIcon={isRecordRead ? <MailOpen size={15} /> : <Mail size={15} />}
           >
-            {isRecordRead
-              ? (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')
-              : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')}
+            {isRecordRead ? (isBn ? 'অপঠিত চিহ্নিত করুন' : 'Mark unread') : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as read')}
           </AppButton>
         )}
-        {recipientViewMode && isAuthenticated && canReportPayment && (
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            previewRestricted
-            data-testid="receipt-report-unsolicited-btn"
-            onClick={onOpenReportPayment}
-            startIcon={<ShieldAlert size={15} />}
-          >
-            {activeUnsolicitedReport
-              ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`)
-              : (isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment')}
-          </AppButton>
+        {hasCertificate && (
+          <>
+            <AppButton actionType="secondary" size="small" onClick={onPrint} startIcon={<Printer size={15} />}>
+              {isBn ? 'প্রিন্ট' : 'Print'}
+            </AppButton>
+            <AppButton
+              actionType="primary"
+              size="small"
+              onClick={onDownloadPdf}
+              startIcon={<Download size={15} />}
+            >
+              {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
+            </AppButton>
+          </>
         )}
-        <AppButton actionType="secondary" size="small" onClick={onPrint} startIcon={<Printer size={15} />}>
-          {hasCertificate ? (isBn ? 'প্রিন্ট' : 'Print') : t('printChallan')}
-        </AppButton>
-        <AppButton
-          actionType="primary"
-          size="small"
-          disabled={!canExportReceiptPdf}
-          onClick={onDownloadPdf}
-          startIcon={<Download size={15} />}
-        >
-          {hasCertificate ? (isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF') : t('downloadChallan')}
-        </AppButton>
       </div>
     </div>
   );

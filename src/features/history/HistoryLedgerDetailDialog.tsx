@@ -74,7 +74,6 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           maxWidth="md"
           responsiveBottomSheet
           title={selectedEvent.title}
-          actions={<AppButton actionType="primary" size="small" onClick={onCloseEvent}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >
           <section className="space-y-4 text-sm" data-testid="tax-event-details">
             <div className="flex items-center gap-2 text-slate-500"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
@@ -154,7 +153,6 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           maxWidth="md"
           responsiveBottomSheet
           title={t('Payment details', 'পেমেন্টের বিবরণ')}
-          actions={<AppButton actionType="primary" size="small" onClick={onClosePayment}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >
           <div className="space-y-4 text-sm" data-testid="payment-lifecycle-details">
             <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-2">

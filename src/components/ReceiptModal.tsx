@@ -7,14 +7,13 @@ import { AppToast } from '../design-system/feedback';
 import { AppTable, useTableState } from '../design-system/tables';
 import { AppDialog } from '../design-system/modals';
 import { extractEligibleTxPayees } from '../shared/beneficiaryUtils';
-import { exportCertificateElementToPdf, exportHtmlElementToPdf, printCertificateElement } from '../shared/certificatePdfExport';
-import { buildPaymentCertificateRecord, isTransactionReconciled } from '../shared/certificateUtils';
+import { exportCertificateElementToPdf, printCertificateElement } from '../shared/certificatePdfExport';
+import { buildPaymentCertificateRecord } from '../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../shared/correctionLogic';
 import { useOptionalDomainState } from '../shared/DomainStateContext';
-import { printHtmlElementDocument } from '../shared/printHtmlDocument';
+import { maskTinForDisplay } from '../shared/tinDisplay';
 import { findActiveReportForRef } from '../shared/unsolicitedReportsLogic';
-import { ReceiptExportPaper } from './ReceiptExportPaper';
-import { ReceiptModalActions } from './ReceiptModalActions';
+import { hasVisibleReceiptModalActions, ReceiptModalActions } from './ReceiptModalActions';
 import { buildReceiptLineColumns, buildRecipientReportEntry } from './receiptModalUtils';
 import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromTxModal';
 import { CertificatePaper } from './certificates/CertificatePaper';
@@ -59,7 +58,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const cert = buildPaymentCertificateRecord(transaction, isAuthenticated);
   const zeroTax = isZeroTaxRecord(transaction);
   const isPending = !zeroTax && transaction.status === 'Pending';
-  const canExportReceiptPdf = Boolean(!isPending && isTransactionReconciled(transaction) && transaction.transactionRef.trim() && (zeroTax || (transaction.challanNumber.trim() && transaction.bankRef.trim())));
   const scope = domainState?.activeScope ?? (isAuthenticated && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
   const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, isAuthenticated);
   const payeeCandidates = !recipientViewMode && !focusedRecipient && !isPending && isAuthenticated && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
@@ -74,27 +72,34 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const recipientReportEntry = recipientViewMode && isAuthenticated ? buildRecipientReportEntry({ transaction, scope, focusedRecipient }) : null;
 
   const handleDownloadPdf = async () => {
-    if (!canExportReceiptPdf) { setExportError(isBn ? 'অসমন্বিত বা অপেক্ষমাণ লেনদেনের পিডিএফ তৈরি সম্ভব নয়।' : 'Receipt PDF unavailable for unreconciled or pending records.'); return; }
+    if (!cert) return;
     setExportError(null);
-    if (cert) {
-      if (await exportCertificateElementToPdf(cert, paperRef.current)) setToastMsg(isBn ? 'পিডিএফ ডাউনলোড হয়েছে' : 'Downloaded certificate PDF');
-      else setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.');
-      return;
+    if (await exportCertificateElementToPdf(cert, paperRef.current)) {
+      setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
+    } else {
+      setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.');
     }
-    const filePrefix = (transaction.challanNumber || transaction.transactionRef).replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80);
-    if (await exportHtmlElementToPdf({ paperElement: paperRef.current, fileName: `Payment-receipt-${filePrefix}.pdf`, title: `Sohojkor Sample Challan Receipt ${filePrefix}` })) setToastMsg(isBn ? `${filePrefix}.pdf ডাউনলোড হয়েছে` : `Downloaded ${filePrefix}.pdf`);
-    else setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export receipt PDF. Please retry.');
   };
   const handlePrint = async () => {
+    if (!cert) return;
     setExportError(null);
-    if (!cert) {
-      if (!printHtmlElementDocument({ paperElement: paperRef.current, title: `Sohojkor Sample Challan Receipt ${transaction.challanNumber || transaction.transactionRef}`, lang: isBn ? 'bn' : 'en' })) {
-        setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
-      }
-      return;
+    if (!(await printCertificateElement(cert, paperRef.current))) {
+      setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
     }
-    if (!(await printCertificateElement(cert, paperRef.current))) setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
   };
+
+  const canReportPayment = Boolean(domainState || onReportUnsolicited);
+  const hasActions = hasVisibleReceiptModalActions({
+    transaction,
+    hasCertificate: Boolean(cert),
+    isAuthenticated,
+    recipientViewMode,
+    hasPayeeCandidates: payeeCandidates.length > 0,
+    correctionEligible,
+    canReportPayment,
+    onToggleRead: resolvedToggleRead,
+    onPayAgain,
+  });
 
   return (
     <>
@@ -111,25 +116,26 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
         }
         actions={
-          <ReceiptModalActions
-            transaction={transaction}
-            hasCertificate={Boolean(cert)}
-            canExportReceiptPdf={canExportReceiptPdf}
-            isAuthenticated={isAuthenticated}
-            recipientViewMode={recipientViewMode}
-            hasPayeeCandidates={payeeCandidates.length > 0}
-            correctionEligible={correctionEligible}
-            canReportPayment={Boolean(domainState || onReportUnsolicited)}
-            activeUnsolicitedReport={activeUnsolicitedReport}
-            isRecordRead={resolvedIsRead}
-            onToggleRead={resolvedToggleRead}
-            onPayAgain={onPayAgain}
-            onOpenSavePayee={() => setSavePayeeOpen(true)}
-            onOpenCorrection={() => setCorrOpen(true)}
-            onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
-            onPrint={() => void handlePrint()}
-            onDownloadPdf={() => void handleDownloadPdf()}
-          />
+          hasActions ? (
+            <ReceiptModalActions
+              transaction={transaction}
+              hasCertificate={Boolean(cert)}
+              isAuthenticated={isAuthenticated}
+              recipientViewMode={recipientViewMode}
+              hasPayeeCandidates={payeeCandidates.length > 0}
+              correctionEligible={correctionEligible}
+              canReportPayment={canReportPayment}
+              activeUnsolicitedReport={activeUnsolicitedReport}
+              isRecordRead={resolvedIsRead}
+              onToggleRead={resolvedToggleRead}
+              onPayAgain={onPayAgain}
+              onOpenSavePayee={() => setSavePayeeOpen(true)}
+              onOpenCorrection={() => setCorrOpen(true)}
+              onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
+              onPrint={() => void handlePrint()}
+              onDownloadPdf={() => void handleDownloadPdf()}
+            />
+          ) : undefined
         }
       >
         <div className="space-y-6">
@@ -137,7 +143,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm text-[#1c3d70] dark:text-blue-200">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
           {focusedRecipient && (
             <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm flex flex-wrap items-center justify-between gap-2">
-              <div><span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${focusedRecipient.tin})` : focusedRecipient.tin}</span></div>
+              <div><span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${maskTinForDisplay(focusedRecipient.tin)})` : maskTinForDisplay(focusedRecipient.tin)}</span></div>
               <div className="text-right font-mono"><div className="font-bold text-sm text-[#2c5ead] dark:text-blue-300">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
             </div>
           )}
@@ -182,7 +188,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             {isPending ? <ShieldAlert size={20} className="shrink-0 text-amber-600" /> : <ShieldCheck size={20} className="shrink-0 text-emerald-600" />}
             <span>{zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী: কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।' : 'Zero-tax assessment summary only. No financial settlement, official challan, or tax credit has been issued.') : isPending ? (isBn ? 'কাউন্টারে জমা (OTC) এখনও অপেক্ষমাণ। ব্যাংক কাউন্টার থেকে নিশ্চিত না হওয়া পর্যন্ত এটি সম্পন্ন পেমেন্ট বা সরকারি চালান নয়।' : 'Over-the-Counter (OTC) deposit is Pending confirmation. This deposit slip is NOT a completed payment receipt or official challan.') : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}</span>
           </div>
-          <div className="fixed -left-[9999px] top-0 w-[760px]" aria-hidden="true"><ReceiptExportPaper transaction={transaction} paperRef={paperRef} /></div>
           </>}
         </div>
       </AppDialog>
