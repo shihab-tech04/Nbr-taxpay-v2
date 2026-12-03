@@ -144,7 +144,20 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     }
   };
 
-  const runScenario = async (id, fn) => {
+  const scenarioStatusById = new Map();
+  const runScenario = async (id, fn, { requires = [] } = {}) => {
+    const missingDeps = requires.filter((dep) => scenarioStatusById.get(dep) !== 'PASS');
+    if (missingDeps.length > 0) {
+      scenarioStatusById.set(id, 'UNVERIFIED');
+      scenarioEvidence.push({
+        id,
+        status: 'UNVERIFIED',
+        durationMs: 0,
+        consoleErrors: 0,
+        detail: `Unreached: prerequisite checkpoint(s) did not pass (${missingDeps.join(', ')})`,
+      });
+      return;
+    }
     const startedAt = Date.now();
     const errBaseline = errors.length;
     try {
@@ -153,6 +166,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       if (newErrs.length > 0) {
         throw new Error(`Console/page errors during ${id}: ${newErrs.join(' | ')}`);
       }
+      scenarioStatusById.set(id, 'PASS');
       scenarioEvidence.push({ id, status: 'PASS', durationMs: Date.now() - startedAt, consoleErrors: 0, detail });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -163,6 +177,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         screenshotPath = `reports/browser-failures/${id}.png`;
         await page.screenshot({ path: screenshotPath, fullPage: false });
       } catch { /* ignore screenshot error */ }
+      scenarioStatusById.set(id, 'FAIL');
       scenarioEvidence.push({
         id,
         status: 'FAIL',
@@ -172,12 +187,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         ...(screenshotPath ? { screenshotPath } : {}),
       });
       if (!firstFailure) firstFailure = err;
+      await page.evaluate(() => {
+        window.localStorage.setItem('sohojkor_lang', 'en');
+        window.localStorage.setItem('sohojkor_theme', 'light');
+      }).catch(() => {});
+      await page.setViewportSize({ width: 1280, height: 900 }).catch(() => {});
     }
   };
 
+  const zeroFuture = new Date(Date.now() + 6 * 3600 * 1000 + 3 * 86400 * 1000);
+  const zeroDdmmyyyy = `${String(zeroFuture.getUTCDate()).padStart(2, '0')}${String(zeroFuture.getUTCMonth() + 1).padStart(2, '0')}${zeroFuture.getUTCFullYear()}`;
+  let guestClaimRefMatch = null;
+  const noticeDialog = page.locator('#first-login-notice-dialog');
+  const receiptDialog = page.locator('#receipt-modal');
+  const historyGroups = page.locator('main [role="group"]');
+
   try {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await runScenario('A03-A13-A14-browser-gate', async () => {
+    await runScenario('B01-forms-access-i18n-isolation', async () => {
 
     // 1. Isolated interactive harness: TIN A->B->A, masking, paste caret, suggestions, helper, Autocomplete clear, Date bounds
     await page.goto(`${baseUrl}/scripts/ci-harness.html`, { waitUntil: 'networkidle' });
@@ -275,16 +302,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       const hasDialog = (await dialog.count()) > 0 && (await dialog.isVisible());
 
       if (hasDialog) {
+        await dialog.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+        const expectedAccessServiceBn = route === '/gift-tax' ? 'দানকর' : route === '/travel-tax' ? 'ভ্রমণ কর' : 'সকল কর প্রদান';
+        const expectedAccessServiceEn = route === '/gift-tax' ? 'Gift Tax' : route === '/travel-tax' ? 'Travel Tax' : 'All Tax Payments';
         for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
           await page.setViewportSize(vp);
           const langBtn = page.getByTestId('progressive-lang-switch');
           await langBtn.click();
-          const expectedBn = route === '/gift-tax' ? /দানকর/ : route === '/travel-tax' ? /ভ্রমণ কর/ : /সকল কর প্রদান/;
-          await dialog.getByText(expectedBn).first().waitFor({ state: 'visible' });
+          await dialog.getByRole('heading', { level: 1, name: 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন', exact: true }).waitFor({ state: 'visible' });
+          await dialog.getByText(`অ্যাকাউন্ট বা ওয়াক-ইন প্রবেশ · ${expectedAccessServiceBn}`, { exact: true }).waitFor({ state: 'visible' });
           await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
           await langBtn.click();
-          const expectedEn = route === '/gift-tax' ? /Gift tax/i : route === '/travel-tax' ? /Travel tax/ : /All Tax Payments/;
-          await dialog.getByText(expectedEn).first().waitFor({ state: 'visible' });
+          await dialog.getByRole('heading', { level: 1, name: 'Login to your sohojkor account', exact: true }).waitFor({ state: 'visible' });
+          await dialog.getByText(`Account or Walk-in Access · ${expectedAccessServiceEn}`, { exact: true }).waitFor({ state: 'visible' });
         }
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
         await dismissBtn.click();
@@ -324,7 +354,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('payment-certificates-section').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-testid="payment-certificates-section"] tbody tr').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
+    return 'Verified form/TIN/date harness, payment-access EN/BN state copy across 320/390px, and signed-out profile/certificates isolation';
+    });
 
+    await runScenario('B02-gift-tax-walkin', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     // 4. Gift Tax route (walk-in, A03 Login/Walk-In access -> Stage 1 -> Back to access -> Walk-in): empty initial parties, Donor/Donee distinct TIN lookup, Edit/Cancel preservation, grouped relationship, Stage 2 (4 fields, 20001 -> 0.05 & 520001 -> 25000.10), Stage 3 synced remarks & Close preview
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
     await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
@@ -434,7 +468,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await walkinSampleCert.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, sampleCertBtn, 'walk-in Gift View sample certificate');
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
+    return 'Verified walk-in Gift Tax access, Stage 1-3, Payment Channel, sample certificate, and reload recovery';
+    });
 
+    await runScenario('B03-travel-other-tax-walkin', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     // 4B. Travel Tax & Other Tax route (A03 V1 unified entry: Home2 Other Tax opens access BEFORE Travel/Gift chooser, supports refresh + Back + direct Walk-in, and embedded in-modal Login)
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByTestId('home2-other').click();
@@ -458,12 +496,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Back to Other Tax/i }).click();
     await page.waitForURL('**/?contract=other_tax&access=walkin');
     await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
-    // Direct /travel-tax signed-out entry opens unified modal; Walk-in enters Stage 1
+    // Direct /travel-tax signed-out entry opens unified modal; Walk-in enters Stage 1 with exact V1 travelTaxModalContract EN/BN copy
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
-    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId('payment-access-step').getAttribute('data-service'), 'travel_tax');
+    const travelDialog = page.locator('#shared-pay-tax-modal');
+    await travelDialog.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('payment-access-step').getAttribute('data-service'), 'travel_tax');
+    await travelDialog.getByRole('heading', { level: 1, name: 'Login to your sohojkor account', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByText('Account or Walk-in Access · Travel Tax', { exact: true }).waitFor({ state: 'visible' });
     await page.getByTestId('payment-access-walkin-btn').click();
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 1, name: 'Travel tax', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 1: Passenger information', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 1, name: 'ভ্রমণ কর', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ১: যাত্রীর তথ্য', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 1, name: 'Travel tax', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 1: Passenger information', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
 
     // Embedded in-modal Login + OTP check inside /all-taxes and Home2 Other Tax -> Gift Tax (with clean Sign Out afterward)
@@ -594,6 +643,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 2: Travel details', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ২: ভ্রমণের তথ্য', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 2: Travel details', exact: true }).waitFor({ state: 'visible' });
     await page.getByTestId('travel-port-zone-notice').waitFor({ state: 'visible' });
 
     const landPortCombo = page.getByRole('combobox', { name: /Land Port/i });
@@ -626,6 +680,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ৩: চূড়ান্ত পর্যালোচনা', exact: true }).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /United States/);
     await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
@@ -638,6 +697,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('confirm-passenger-1').click();
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
+    await travelDialog.getByText(/Payment channel ·/).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByText(/পেমেন্ট মাধ্যম ·/).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByText(/Payment channel ·/).waitFor({ state: 'visible' });
     // F-158: Initially unselected channel/method + review summary + Back preserves individual confirmations
     await page.getByTestId('channel-method-prompt').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-channel-review-summary').innerText(), /01712345678/);
@@ -657,6 +721,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('confirm-channel-payment-btn').click();
     const walkinTravelResult = page.getByTestId('walkin-payment-result');
     await walkinTravelResult.waitFor({ state: 'visible' });
+    await travelDialog.getByText(/Complete ·/).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByText(/সম্পন্ন ·/).waitFor({ state: 'visible' });
+    await page.getByTestId('progressive-lang-switch').click();
+    await travelDialog.getByText(/Complete ·/).waitFor({ state: 'visible' });
     const recoveredRefMatch = (await walkinTravelResult.innerText()).match(/SOHO-2026-\d+/);
     assert.ok(recoveredRefMatch, 'Completed walk-in Travel Tax should display transactionRef');
     // Completed Travel Tax result recovery across page reload uses only immutable transactionRef + active session, never restores unfinished form
@@ -685,8 +754,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByLabel(/Travel Destination/i).fill('Kolkata');
     const zeroTravelGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
     await zeroTravelGroup.locator('[role="spinbutton"]').first().click();
-    const zeroFuture = new Date(Date.now() + 6 * 3600 * 1000 + 3 * 86400 * 1000);
-    const zeroDdmmyyyy = `${String(zeroFuture.getUTCDate()).padStart(2, '0')}${String(zeroFuture.getUTCMonth() + 1).padStart(2, '0')}${zeroFuture.getUTCFullYear()}`;
     await page.keyboard.type(zeroDdmmyyyy);
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-zero-tax-preview-notice').waitFor({ state: 'visible' });
@@ -696,7 +763,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const zeroWalkinText = await page.getByTestId('walkin-payment-result').innerText();
     assert.match(zeroWalkinText, /Not Issued \(Zero-Tax Assessment\)/);
     assert.doesNotMatch(zeroWalkinText, /NBR-CHL-/);
+    return 'Verified Other Tax chooser, Travel Tax V1 EN/BN stage contract, Land/Water ports, OTC/Zero-Tax, and reload recovery';
+    });
 
+    await runScenario('B04-all-tax-walkin', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     // 5. All Tax Payments (Priority 01 walk-in): A03 Login/Walk-In access -> Stage 1 directly (no legacy category grid/manual scope), segmented TIN search, masked right rail, Stage 2 tabs + 7 expandable head groups + checkboxes + allocation-aware remove confirm, Stage 3 payer info + contact + breakdown
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
@@ -896,7 +967,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     await walkinResult.waitFor({ state: 'visible' });
-    const guestClaimRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
+    guestClaimRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
     assert.ok(guestClaimRefMatch);
     await walkinResult.getByRole('button', { name: /Login to claim payment/i }).click();
     await page.waitForURL('**/login?returnTo=*');
@@ -936,7 +1007,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     });
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     await page.getByTestId('profile-auth-gate').waitFor({ state: 'visible' });
+    return 'Verified walk-in All Tax stages, guest claim seed, walk-in Gift recovery, and forged-user profile gate';
+    });
 
+    await runScenario('B05-auth-otp-notices', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     // 6. Auth & Account journey (User1 / Rafiqul): unknown TIN fail-closed, wrong password, masked contacts, Resend, OTP, ?returnTo=, sequential FirstLoginNoticeDialog
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), '');
@@ -998,7 +1073,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
 
     // F-083 & F-084: First-login queued notice 1 -> Acknowledge & Next -> notice 2 -> Acknowledge & Next -> recipient notice 3 -> Acknowledge (persists across reload)
-    const noticeDialog = page.locator('#first-login-notice-dialog');
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /First-Login Account Notice/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
@@ -1036,7 +1110,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
+    return 'Verified User1 Auth/OTP, unknown TIN guard, returnTo redirect, and FirstLoginNoticeDialog PR #1195 actions';
+    });
 
+    await runScenario('B06-history-receipts', async () => {
     // 7. Signed-in User1 History (isolated from walk-in records), Batch 06 unified 8-col table, collapsible filters, inclusive date bounds, sort, Receipt modal actions (Save Payee, Pay Again, Correction)
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     const initialRows = await page.locator('tbody tr').count();
@@ -1057,7 +1134,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await toggleFiltersBtn.getAttribute('aria-expanded'), 'true');
     await page.getByTestId('history-filters-panel').waitFor({ state: 'visible' });
 
-    const historyGroups = page.locator('main [role="group"]');
     await historyGroups.nth(0).locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('10042026');
     await historyGroups.nth(1).locator('[role="spinbutton"]').first().click();
@@ -1096,7 +1172,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     const firstDetailsBtn = page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i });
     await firstDetailsBtn.click();
-    const receiptDialog = page.locator('#receipt-modal');
     await receiptDialog.waitFor({ state: 'visible' });
     await receiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.match(await receiptDialog.innerText(), /Recipients and payment allocations/);
@@ -1300,7 +1375,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await historySaveDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    return 'Verified User1 History table, filters, date bounds, Receipt actions, and Save Payee';
+    }, { requires: ['B05-auth-otp-notices'] });
 
+    await runScenario('B07-beneficiaries-drafts-corrections', async () => {
     // 8. Signed-in Beneficiaries (F-055-F-063, F-134, F-067-F-070), List CRUD, Reload Persistence, Corrections, & Drafts Resume
     await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
     await page.reload({ waitUntil: 'networkidle' });
@@ -1857,6 +1935,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstReceivedDetailsBtn, 'History Received first row Details button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
+    return 'Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows';
+    }, { requires: ['B06-history-receipts'] });
+
+    await runScenario('B08-ledger-profile-certificates', async () => {
     // R11 + V1 2ebed7bd: Financial Ledger default (7 columns, pagination, User1 Simulation toggle) & Payment lifecycle (12 columns)
     await page.getByTestId('history-tab-ledger').click();
     const eventLedger = page.getByTestId('event-tax-ledger');
@@ -2099,7 +2181,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByText(/Downloaded CERT-/i).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await payCertDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    return 'Verified Financial Ledger, Guest Claim linkage, 24-Field Profile masking/reveal, and A4 Unicode PDF certificates';
+    }, { requires: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] });
 
+    await runScenario('B09-account-isolation-notice-deferral', async () => {
     // 10. User1 -> User2 -> User1 Account Isolation, Reveal Reset, Switching Guard, & Acknowledged Notice Retention
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
     await page.locator('#citizen-login-modal [role="status"]').filter({ hasText: /Logged in as Md\. Rafiqul Islam\./ }).waitFor({ state: 'visible' });
@@ -2112,10 +2197,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     await noticeDialog.waitFor({ state: 'visible' });
-    // V1 PR #1196: Active payment modal defers unseen first-login notices without auto-acknowledging
-    await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    // V1 PR #1196: Active payment modal & nested OtherTaxDialog -> GiftTaxView defer unseen first-login notices without auto-acknowledging
+    await page.goto(`${baseUrl}/?contract=other_tax`, { waitUntil: 'networkidle' });
+    await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
+    assert.equal(await noticeDialog.count(), 0, 'OtherTaxDialog must defer incoming first-login notices');
+    await page.getByRole('button', { name: /Gift Tax/i }).click();
+    await page.waitForURL('**/gift-tax');
     await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
-    assert.equal(await noticeDialog.count(), 0, 'Active payment modal must defer incoming first-login notices');
+    assert.equal(await noticeDialog.count(), 0, 'Active payment modal must maintain notice deferral across modal transitions');
     await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
     await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /Chattogram Zone Notice/);
@@ -2184,7 +2273,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
+    return 'Verified User1/User2/User4 account isolation, nested payment-modal notice deferral, and acknowledged notice retention';
+    }, { requires: ['B05-auth-otp-notices'] });
 
+    await runScenario('B10-home2-guidance-mobile-backdrop', async () => {
     // 11. Public Content & Guidance + Home 2 V1 Parity (exact NBR PNG 793x157, 2-button desktop header, footer links, floating Help, Slider2)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
@@ -2543,12 +2635,26 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         assert.equal(mainCount, 1, `${modalRoute} (${vp.width}px) must expose exactly one <main> landmark`);
       }
     }
+    return 'Verified Public Guidance, Home2 V1 parity, VerifyRecordDialog, mobile pagination, and inert Home2 modal backdrop';
+    }, { requires: ['B09-account-isolation-notice-deferral'] });
 
-    // A03.2/A03.4/A03.5/A03.6/A03.7: Sign out, verify embedded OtherTaxAccessDialog OTP invalid/resend/cooldown/cancel stays signed out, embedded login -> OtherTaxDialog -> Gift/Travel, and responsive geometry (320/375/390/430/768/1280px)
+    await runScenario('B11-a03-other-tax-otp-v1-delta', async () => {
+    // A03.2/A03.4/A03.5/A03.6/A03.7 + V1 1fd46c4b post-logout private-route denial + V1 PR #1196 Gift Tax delta parity
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
-    await page.locator('#citizen-login-modal').getByRole('button', { name: /Logout/i }).click();
+    const preLogoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout/i });
+    if (await preLogoutBtn.isVisible().catch(() => false)) {
+      await preLogoutBtn.click();
+    }
     await page.getByRole('button', { name: /Continue with OTP/i }).waitFor({ state: 'visible' });
+    // V1 1fd46c4b: After logout, private routes deny access with empty auth state and zero leaked user data
+    await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+    await page.getByTestId('profile-auth-gate').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 0);
+    assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    assert.equal(await page.getByRole('button', { name: /New Tax Payment/i }).count(), 0);
+    assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
     await page.goto(`${baseUrl}/?contract=other_tax`, { waitUntil: 'networkidle' });
     await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
@@ -2808,7 +2914,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     if (firstFailure) throw firstFailure;
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (Isolated Scenarios: A01, A02, A03, A06, A10, A13, A14, A15) PASS';
+    return 'CI interactive browser checks (14 Granular Checkpoints: B01-B11, A01, A02-A06, A10) PASS';
   } finally {
     const resolvedSourceSha = options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null;
     const resolvedSourceDigest = options.sourceDigest || process.env.SOURCE_DIGEST || null;

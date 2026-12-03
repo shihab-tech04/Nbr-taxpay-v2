@@ -363,25 +363,52 @@ const S = {
   supportLegal: { file: 'src/features/support/supportGuidance.test.tsx', testNames: ['F-141 & F-142: Verified contacts/URLs only and explicit non-settlement prototype disclosures', 'R10 & S07/N64: Unsolicited report reasons match V1 wording and Public Incident intake enforces validation, preview unavailability, and idempotent test adapter'] },
 };
 
+export const BROWSER_SCENARIO_IDS = [
+  'B01-forms-access-i18n-isolation',
+  'B02-gift-tax-walkin',
+  'B03-travel-other-tax-walkin',
+  'B04-all-tax-walkin',
+  'B05-auth-otp-notices',
+  'B06-history-receipts',
+  'B07-beneficiaries-drafts-corrections',
+  'B08-ledger-profile-certificates',
+  'B09-account-isolation-notice-deferral',
+  'B10-home2-guidance-mobile-backdrop',
+  'B11-a03-other-tax-otp-v1-delta',
+  'A01-tokens-contrast',
+  'A02-A06-inner-shell-320-1280',
+  'A10-Home2-copy-A06',
+];
+const BROWSER_SCENARIO_SET = new Set(BROWSER_SCENARIO_IDS);
+
+function verifyBrowserScenarioRefs(ids) {
+  for (const id of ids) {
+    if (!BROWSER_SCENARIO_SET.has(id)) {
+      throw new Error(`Unknown browser scenario reference in evidence manifest: ${id}`);
+    }
+  }
+  return ids;
+}
+
 const AUDIT_FINDINGS = [
-  { auditId: 'A01', title: 'Authoritative design tokens & split visual identity (#2C5EAD/#1E4484/#1B427D/#5CA8D8 + WCAG contrast)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA01]), browserScenarios: ['A01-tokens-contrast'] } },
-  { auditId: 'A02', title: 'Shared application shell, single-landmark modal framing, brand return & 320-1280px overflow-free layout', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.homeShell, S.tablesPagination]), browserScenarios: ['A02-A06-inner-shell-320-1280'] } },
-  { auditId: 'A03', title: 'Unified payment entry, real inert Home2 modal backdrop, embedded OTP/Walk-in, owner isolation & preview-safe Back', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentEntry, S.paymentEntryLogic, S.homeOtherTax, S.accountOtp]), browserScenarios: ['A03-A13-A14-browser-gate'], smokeSuite: 'scripts/pages-smoke.cjs' } },
-  { auditId: 'A04', title: 'Travel Tax shared modal, channel & combined certificate flow', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.travelPorts, S.travelPassengers, S.travelReceipt]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A05', title: 'Shared modal foundation (AppDialog, AppBottomSheet, OtherTaxDialog header Back & service accents)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.modalsShell, S.modalsDrafts, S.paymentEntry]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A06', title: 'Computed typography & 14px minimum floor across desktop/mobile EN/BN with authoritative typographyExceptions.json registry', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA06]), browserScenarios: ['A02-A06-inner-shell-320-1280', 'A10-Home2-copy-A06'] } },
-  { auditId: 'A07', title: 'Mobile pagination on UnifiedPaymentTable', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.historyFilters, S.tablesPagination]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A08', title: 'Shared ledger table foundation (AppLedgerTableShell + 6-column financial ledger + row Details)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.historyLedger]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A09', title: 'Safe returnTo query parameter allowlist', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.accountOtp, S.paymentEntryLogic]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A10', title: 'Bilingual EN/BN Login/Logout terminology & V1 sentence-case Home2 card titles', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.accountCopy, S.homeShell]), browserScenarios: ['A10-Home2-copy-A06'] } },
-  { auditId: 'A11', title: 'Legacy dead-code cleanup, arch:check <=200 lines & dist hygiene', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA11]), browserScenarios: ['A02-A06-inner-shell-320-1280'], smokeSuite: 'scripts/pages-smoke.cjs' } },
-  { auditId: 'A12', title: 'Machine-readable acceptance evidence manifest, 60-row receipt reconciliation & independent review ledger', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA12]), browserScenarios: ['A01-tokens-contrast', 'A02-A06-inner-shell-320-1280', 'A10-Home2-copy-A06', 'A03-A13-A14-browser-gate'], generator: 'scripts/generate-evidence-manifest.mjs' } },
-  { auditId: 'A13', title: 'V1 bb26faf2 / #1187 parity, surgical cross-store rollback/recovery journal & immutable historical fields', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentsSync, S.accountDemoRepo]), browserScenarios: ['A03-A13-A14-browser-gate'] } },
-  { auditId: 'A14', title: 'Approved read-only PUBLIC_PREVIEW restrictions preserved intentionally', disposition: 'PRESERVED_RESTRICTION', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentEntry, S.formsSelection]), browserScenarios: ['A03-A13-A14-browser-gate'], smokeSuite: 'scripts/pages-smoke.cjs' } },
-  { auditId: 'A15', title: 'Font stack consolidated to Poppins + Noto Sans Bengali only', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA06]), browserScenarios: ['A02-A06-inner-shell-320-1280'] } },
+  { auditId: 'A01', title: 'Authoritative design tokens & split visual identity (#2C5EAD/#1E4484/#1B427D/#5CA8D8 + WCAG contrast)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA01]), browserScenarios: verifyBrowserScenarioRefs(['A01-tokens-contrast']) } },
+  { auditId: 'A02', title: 'Shared application shell, single-landmark modal framing, brand return & 320-1280px overflow-free layout', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.homeShell, S.tablesPagination]), browserScenarios: verifyBrowserScenarioRefs(['A02-A06-inner-shell-320-1280']) } },
+  { auditId: 'A03', title: 'Unified payment entry, real inert Home2 modal backdrop, embedded OTP/Walk-in, owner isolation & preview-safe Back', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentEntry, S.paymentEntryLogic, S.homeOtherTax, S.accountOtp]), browserScenarios: verifyBrowserScenarioRefs(['B01-forms-access-i18n-isolation', 'B03-travel-other-tax-walkin', 'B10-home2-guidance-mobile-backdrop', 'B11-a03-other-tax-otp-v1-delta']), smokeSuite: 'scripts/pages-smoke.cjs' } },
+  { auditId: 'A04', title: 'Travel Tax shared modal, channel & combined certificate flow', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.travelPorts, S.travelPassengers, S.travelReceipt]), browserScenarios: verifyBrowserScenarioRefs(['B03-travel-other-tax-walkin', 'B07-beneficiaries-drafts-corrections']) } },
+  { auditId: 'A05', title: 'Shared modal foundation (AppDialog, AppBottomSheet, OtherTaxDialog header Back & service accents)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.modalsShell, S.modalsDrafts, S.paymentEntry]), browserScenarios: verifyBrowserScenarioRefs(['B01-forms-access-i18n-isolation', 'B03-travel-other-tax-walkin', 'B11-a03-other-tax-otp-v1-delta']) } },
+  { auditId: 'A06', title: 'Computed typography & 14px minimum floor across desktop/mobile EN/BN with authoritative typographyExceptions.json registry', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA06]), browserScenarios: verifyBrowserScenarioRefs(['A02-A06-inner-shell-320-1280', 'A10-Home2-copy-A06']) } },
+  { auditId: 'A07', title: 'Mobile pagination on UnifiedPaymentTable', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.historyFilters, S.tablesPagination]), browserScenarios: verifyBrowserScenarioRefs(['B10-home2-guidance-mobile-backdrop']) } },
+  { auditId: 'A08', title: 'Shared ledger table foundation (AppLedgerTableShell + 6-column financial ledger + row Details)', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.historyLedger]), browserScenarios: verifyBrowserScenarioRefs(['B06-history-receipts', 'B08-ledger-profile-certificates']) } },
+  { auditId: 'A09', title: 'Safe returnTo query parameter allowlist', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.accountOtp, S.paymentEntryLogic]), browserScenarios: verifyBrowserScenarioRefs(['B05-auth-otp-notices', 'B11-a03-other-tax-otp-v1-delta']) } },
+  { auditId: 'A10', title: 'Bilingual EN/BN Login/Logout terminology & V1 sentence-case Home2 card titles', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.accountCopy, S.homeShell]), browserScenarios: verifyBrowserScenarioRefs(['A10-Home2-copy-A06']) } },
+  { auditId: 'A11', title: 'Legacy dead-code cleanup, arch:check <=200 lines & dist hygiene', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA11]), browserScenarios: verifyBrowserScenarioRefs(['A02-A06-inner-shell-320-1280']), smokeSuite: 'scripts/pages-smoke.cjs' } },
+  { auditId: 'A12', title: 'Machine-readable acceptance evidence manifest, 60-row receipt reconciliation & independent review ledger', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA12]), browserScenarios: verifyBrowserScenarioRefs([...BROWSER_SCENARIO_IDS]), generator: 'scripts/generate-evidence-manifest.mjs' } },
+  { auditId: 'A13', title: 'V1 bb26faf2 / #1187 / #1198 parity, surgical cross-store rollback/recovery journal & immutable historical fields', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentsSync, S.accountDemoRepo]), browserScenarios: verifyBrowserScenarioRefs(['B02-gift-tax-walkin', 'B03-travel-other-tax-walkin', 'B04-all-tax-walkin', 'B08-ledger-profile-certificates', 'B09-account-isolation-notice-deferral', 'B11-a03-other-tax-otp-v1-delta']) } },
+  { auditId: 'A14', title: 'Approved read-only PUBLIC_PREVIEW restrictions preserved intentionally', disposition: 'PRESERVED_RESTRICTION', mappedTests: { unitTests: verifyTestSuiteRefs([S.paymentEntry, S.formsSelection]), browserScenarios: verifyBrowserScenarioRefs(['B01-forms-access-i18n-isolation', 'B11-a03-other-tax-otp-v1-delta']), smokeSuite: 'scripts/pages-smoke.cjs' } },
+  { auditId: 'A15', title: 'Font stack consolidated to Poppins + Noto Sans Bengali only', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA06]), browserScenarios: verifyBrowserScenarioRefs(['A02-A06-inner-shell-320-1280']) } },
 ];
 
-function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, featuresById, storiesById) {
+export function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, featuresById, storiesById) {
   const fMeta = featuresById.get(parentId);
   const sMeta = storiesById.get(parentId);
   const featureHint = parentId.startsWith('F-') ? parentId : sMeta?.linkedFeatures[0] || '';
@@ -391,12 +418,12 @@ function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, feat
 
   if (['F-002', 'F-139', 'F-140', 'F-141', 'F-142', 'F-143'].includes(parentId) || ['US-056', 'US-057', 'US-136', 'US-137', 'US-138', 'US-139', 'US-140'].includes(parentId)) {
     if (/\bfaq\b|glossary|search|category|no match|reset/.test(text)) {
-      return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'faq-glossary-search', testSuites: [S.supportFaq], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
+      return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'faq-glossary-search', testSuites: [S.supportFaq], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B10-home2-guidance-mobile-backdrop'] };
     }
     if (/legal|privacy|terms|disclaimer|incident|report|contact/.test(text)) {
-      return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'legal-disclosure-incident', testSuites: [S.supportLegal], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
+      return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'legal-disclosure-incident', testSuites: [S.supportLegal], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B10-home2-guidance-mobile-backdrop'] };
     }
-    return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'bilingual-guides-help', testSuites: [S.support], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
+    return { domain: 'Public Guidance, FAQ, Legal & Support', matchedBehavior: 'bilingual-guides-help', testSuites: [S.support], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B10-home2-guidance-mobile-backdrop'] };
   }
   if (['F-122', 'F-123'].includes(parentId) || ['US-058', 'US-108', 'US-113'].includes(parentId)) {
     if (/keyboard|focus|tab|esc|enter|space|aria/.test(text)) {
@@ -406,66 +433,66 @@ function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, feat
   }
   if (parentId.startsWith('US-HOME') || slice === 'F-13' || moduleName === 'Homepage & payment record search') {
     if (/verify|lookup|search|record|challan|invalid|unauthor|service/.test(text)) {
-      return { domain: 'Home2 Carousel, Brand Assets & Reference Lookup', matchedBehavior: 'record-lookup', testSuites: [S.homeLookup], browserScenarios: ['A10-Home2-copy-A06'] };
+      return { domain: 'Home2 Carousel, Brand Assets & Reference Lookup', matchedBehavior: 'record-lookup', testSuites: [S.homeLookup], browserScenarios: ['A10-Home2-copy-A06', 'B10-home2-guidance-mobile-backdrop'] };
     }
     if (/other tax|login|walk-in|chooser/.test(text)) {
-      return { domain: 'Home2 Carousel, Brand Assets & Reference Lookup', matchedBehavior: 'home-other-tax-entry', testSuites: [S.homeOtherTax, S.paymentEntry], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Home2 Carousel, Brand Assets & Reference Lookup', matchedBehavior: 'home-other-tax-entry', testSuites: [S.homeOtherTax, S.paymentEntry], browserScenarios: ['B03-travel-other-tax-walkin', 'B11-a03-other-tax-otp-v1-delta'] };
     }
     return { domain: 'Home2 Carousel, Brand Assets & Reference Lookup', matchedBehavior: 'home-banner-shell-copy', testSuites: [S.homeBanner, S.homeShell], browserScenarios: ['A10-Home2-copy-A06'] };
   }
   if (slice === 'F-22' || moduleName.startsWith('Travel Tax')) {
     if (/port|land|water|route|mode switch|destination|date/.test(text)) {
-      return { domain: 'Travel Tax', matchedBehavior: 'travel-ports-mode-details', testSuites: [S.travelPorts], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Travel Tax', matchedBehavior: 'travel-ports-mode-details', testSuites: [S.travelPorts], browserScenarios: ['B03-travel-other-tax-walkin'] };
     }
     if (/receipt|certificate|pdf|otc|pending|passport|pay again|draft|recover|facility|facilitator/.test(text)) {
-      return { domain: 'Travel Tax', matchedBehavior: 'travel-receipt-otc-recovery', testSuites: [S.travelReceipt, S.certificates], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Travel Tax', matchedBehavior: 'travel-receipt-otc-recovery', testSuites: [S.travelReceipt, S.certificates], browserScenarios: ['B03-travel-other-tax-walkin', 'B07-beneficiaries-drafts-corrections'] };
     }
-    return { domain: 'Travel Tax', matchedBehavior: 'travel-passengers-age-medical', testSuites: [S.travelPassengers, S.paymentsStages], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Travel Tax', matchedBehavior: 'travel-passengers-age-medical', testSuites: [S.travelPassengers, S.paymentsStages], browserScenarios: ['B03-travel-other-tax-walkin'] };
   }
   if (slice === 'F-20' || moduleName === 'Receipts, certificates and ledger') {
     if (/ledger|balance|dhara|posting|simulation|credit evidence/.test(text)) {
-      return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'event-financial-ledger', testSuites: [S.historyLedger], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'event-financial-ledger', testSuites: [S.historyLedger], browserScenarios: ['B08-ledger-profile-certificates'] };
     }
     if (/pdf|print|a4|download|14px/.test(text)) {
-      return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'certificate-a4-export', testSuites: [S.certificateExport], browserScenarios: ['A02-A06-inner-shell-320-1280', 'A03-A13-A14-browser-gate'] };
+      return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'certificate-a4-export', testSuites: [S.certificateExport], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B08-ledger-profile-certificates'] };
     }
-    return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'universal-payment-certificate', testSuites: [S.certificates], browserScenarios: ['A02-A06-inner-shell-320-1280', 'A03-A13-A14-browser-gate'] };
+    return { domain: 'Combined Payment Certificates & Challan Lookup', matchedBehavior: 'universal-payment-certificate', testSuites: [S.certificates], browserScenarios: ['B06-history-receipts', 'B08-ledger-profile-certificates'] };
   }
   if (parentId === 'F-166' || parentId === 'US-167') {
-    return { domain: 'Taxpayer Profile (24 Fields & Masking)', matchedBehavior: 'profile-24-fields-masking', testSuites: [S.profile], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
+    return { domain: 'Taxpayer Profile (24 Fields & Masking)', matchedBehavior: 'profile-24-fields-masking', testSuites: [S.profile], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B08-ledger-profile-certificates'] };
   }
   if (slice === 'F-01' || moduleName === 'Sign-in and taxpayer profile' || parentId === 'US-042' || parentId === 'US-043' || parentId === 'US-102' || parentId === 'F-124') {
     if (/otp|cooldown|resend|single-flight|returnto|redirect|fallback|750/.test(text)) {
-      return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'otp-returnto-guard', testSuites: [S.accountOtp, S.paymentEntryLogic], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'otp-returnto-guard', testSuites: [S.accountOtp, S.paymentEntryLogic], browserScenarios: ['B05-auth-otp-notices', 'B11-a03-other-tax-otp-v1-delta'] };
     }
     if (/mask|30|directory|isolat|account|profile|secondary|previous tin/.test(text)) {
-      return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'account-isolation-masking', testSuites: [S.accountMasking, S.profile], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'account-isolation-masking', testSuites: [S.accountMasking, S.profile], browserScenarios: ['B01-forms-access-i18n-isolation', 'B09-account-isolation-notice-deferral', 'B11-a03-other-tax-otp-v1-delta'] };
     }
-    return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'unified-login-access', testSuites: [S.paymentEntry, S.accountCopy], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Account Session, OTP Login & Owner Isolation', matchedBehavior: 'unified-login-access', testSuites: [S.paymentEntry, S.accountCopy], browserScenarios: ['B01-forms-access-i18n-isolation', 'B05-auth-otp-notices', 'B11-a03-other-tax-otp-v1-delta'] };
   }
   if (slice === 'F-09' || moduleName === 'Saved drafts' || ['F-075', 'F-076', 'F-077', 'F-078', 'F-079', 'F-080'].includes(parentId)) {
     if (/dirty|discard|cancel|confirm|modal|sheet/.test(text)) {
       return { domain: 'Saved Drafts & Dirty-Close Recovery', matchedBehavior: 'dirty-close-guard', testSuites: [S.modalsDrafts, S.modalsShell], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
     }
-    return { domain: 'Saved Drafts & Dirty-Close Recovery', matchedBehavior: 'draft-lifecycle-conflict', testSuites: [S.paymentsDrafts], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Saved Drafts & Dirty-Close Recovery', matchedBehavior: 'draft-lifecycle-conflict', testSuites: [S.paymentsDrafts], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
   }
   if (slice === 'F-24' || moduleName === 'In-app notifications and activity') {
     if (/unread|mark as read|mark as unread|card|badge|first-login|first login/.test(text)) {
-      return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'notification-read-state-ui', testSuites: [S.notificationCards], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'notification-read-state-ui', testSuites: [S.notificationCards], browserScenarios: ['B05-auth-otp-notices', 'B09-account-isolation-notice-deferral'] };
     }
     if (/activity|timeline|chronological/.test(text)) {
-      return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'unified-activity-feed', testSuites: [S.activity], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'unified-activity-feed', testSuites: [S.activity], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
     }
-    return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'notification-reconcile-isolation', testSuites: [S.notifications], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'In-App Notifications & Unified Activity', matchedBehavior: 'notification-reconcile-isolation', testSuites: [S.notifications], browserScenarios: ['B05-auth-otp-notices', 'B09-account-isolation-notice-deferral'] };
   }
   if (slice === 'F-10' || moduleName === 'Corrections and unwanted payments' || ['F-090', 'F-092', 'F-093', 'F-094', 'F-095', 'F-096', 'F-097', 'F-169'].includes(parentId)) {
     if (/unsolicited|unwanted|recipient|report/.test(text)) {
-      return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'unsolicited-payment-report', testSuites: [S.unsolicitedReports, S.corrections], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'unsolicited-payment-report', testSuites: [S.unsolicitedReports, S.corrections], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
     }
     if (/unverified|inquiry|walk-in|ticket/.test(text)) {
-      return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'unverified-inquiry', testSuites: [S.inquiries], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'unverified-inquiry', testSuites: [S.inquiries], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
     }
-    return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'verified-challan-correction', testSuites: [S.corrections], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Corrections & Unsolicited Payment Reports', matchedBehavior: 'verified-challan-correction', testSuites: [S.corrections], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
   }
   if (slice === 'F-02' || moduleName === 'Taxpayer dashboard') {
     if (/design|token|color|contrast|theme/.test(text)) {
@@ -474,48 +501,48 @@ function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, feat
     return { domain: 'Taxpayer Dashboard & Metrics', matchedBehavior: 'dashboard-metrics-isolation', testSuites: [S.beneficiaries], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
   }
   if (['F-067', 'F-068', 'F-069', 'F-070'].includes(parentId) || parentId === 'US-011') {
-    return { domain: 'Beneficiary Timeline & Scoped Certificates', matchedBehavior: 'beneficiary-timeline-allocations', testSuites: [S.beneficiariesTimeline, S.certificates], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Beneficiary Timeline & Scoped Certificates', matchedBehavior: 'beneficiary-timeline-allocations', testSuites: [S.beneficiariesTimeline, S.certificates], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
   }
   if (slice === 'F-08' || moduleName === 'Payment history, beneficiary profile and Pay Again' || parentId === 'F-125' || parentId === 'US-109') {
     if (/csv|export|sanitiz|formula/.test(text)) {
-      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-csv-export', testSuites: [S.historyCsv], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-csv-export', testSuites: [S.historyCsv], browserScenarios: ['B06-history-receipts'] };
     }
     if (/received|redacted|facilitat/.test(text)) {
-      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'received-payments-tab', testSuites: [S.historyReceived], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'received-payments-tab', testSuites: [S.historyReceived], browserScenarios: ['B06-history-receipts', 'B09-account-isolation-notice-deferral'] };
     }
     if (/date|range|malformed/.test(text)) {
-      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-date-filter', testSuites: [S.datesFilter, S.historyFilters], browserScenarios: ['A02-A06-inner-shell-320-1280'] };
+      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-date-filter', testSuites: [S.datesFilter, S.historyFilters], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B06-history-receipts'] };
     }
     if (/paginat|page|mobile/.test(text)) {
-      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'table-pagination', testSuites: [S.tablesPagination, S.historyFilters], browserScenarios: ['A02-A06-inner-shell-320-1280', 'A03-A13-A14-browser-gate'] };
+      return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'table-pagination', testSuites: [S.tablesPagination, S.historyFilters], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B10-home2-guidance-mobile-backdrop'] };
     }
-    return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-table-filters', testSuites: [S.historyFilters, S.historyLedger], browserScenarios: ['A02-A06-inner-shell-320-1280', 'A03-A13-A14-browser-gate'] };
+    return { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-table-filters', testSuites: [S.historyFilters, S.historyLedger], browserScenarios: ['A02-A06-inner-shell-320-1280', 'B06-history-receipts'] };
   }
   if (slice === 'F-23' || moduleName === 'Beneficiaries and lists') {
     if (/tin|lookup|mask|reveal/.test(text)) {
-      return { domain: 'Beneficiaries, Lists & TIN Lookup', matchedBehavior: 'tin-lookup-masking', testSuites: [S.formsSelection, S.beneficiaries], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Beneficiaries, Lists & TIN Lookup', matchedBehavior: 'tin-lookup-masking', testSuites: [S.formsSelection, S.beneficiaries], browserScenarios: ['B01-forms-access-i18n-isolation', 'B07-beneficiaries-drafts-corrections'] };
     }
-    return { domain: 'Beneficiaries, Lists & TIN Lookup', matchedBehavior: 'beneficiaries-crud-lists', testSuites: [S.beneficiaries], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Beneficiaries, Lists & TIN Lookup', matchedBehavior: 'beneficiaries-crud-lists', testSuites: [S.beneficiaries], browserScenarios: ['B07-beneficiaries-drafts-corrections'] };
   }
   if (slice === 'F-18' || moduleName === 'Taxpayer-to-Office records') {
-    return { domain: 'Disconnected Sync, Atomic Rollback & Cross-Store Parity', matchedBehavior: 'sync-recovery-idempotency', testSuites: [S.paymentsSync, S.accountDemoRepo], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Disconnected Sync, Atomic Rollback & Cross-Store Parity', matchedBehavior: 'sync-recovery-idempotency', testSuites: [S.paymentsSync, S.accountDemoRepo], browserScenarios: ['B08-ledger-profile-certificates', 'B09-account-isolation-notice-deferral'] };
   }
   if (/gift|donor|donee|slab|exempt/.test(text) || slice === 'F-21' || moduleName.includes('Gift Tax')) {
     if (/matrix|role|exemption|sample|receipt|recover|retry/.test(text)) {
-      return { domain: 'Gift Tax Flow, Brackets & Sample Certificate', matchedBehavior: 'gift-tax-matrix-sample', testSuites: [S.giftTaxMatrix, S.giftTax], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Gift Tax Flow, Brackets & Sample Certificate', matchedBehavior: 'gift-tax-matrix-sample', testSuites: [S.giftTaxMatrix, S.giftTax], browserScenarios: ['B02-gift-tax-walkin', 'B11-a03-other-tax-otp-v1-delta'] };
     }
-    return { domain: 'Gift Tax Flow, Brackets & Sample Certificate', matchedBehavior: 'gift-tax-calculation-rules', testSuites: [S.giftTax], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Gift Tax Flow, Brackets & Sample Certificate', matchedBehavior: 'gift-tax-calculation-rules', testSuites: [S.giftTax], browserScenarios: ['B02-gift-tax-walkin'] };
   }
   if (/law|section|sec\.|bdlaws|crosswalk/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'tax-head-law-crosswalk', testSuites: [S.paymentsLaw], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'tax-head-law-crosswalk', testSuites: [S.paymentsLaw], browserScenarios: ['B04-all-tax-walkin'] };
   }
   if (/claim|walk-in|guest/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'walkin-claim-access', testSuites: [S.paymentsClaim, S.paymentEntry], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'walkin-claim-access', testSuites: [S.paymentsClaim, S.paymentEntry], browserScenarios: ['B01-forms-access-i18n-isolation', 'B04-all-tax-walkin', 'B08-ledger-profile-certificates'] };
   }
   if (/remark|zone|circle|facilitator|preview|notice/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', testSuites: [S.paymentsPreview, S.paymentsStages], browserScenarios: ['A03-A13-A14-browser-gate'] };
+    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', testSuites: [S.paymentsPreview, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
   }
-  return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'all-tax-catalogue-stages', testSuites: [S.paymentsCore, S.paymentsStages], browserScenarios: ['A03-A13-A14-browser-gate'] };
+  return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'all-tax-catalogue-stages', testSuites: [S.paymentsCore, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
 }
 
 export function parseTapOrJsonTestReport(rawText) {
@@ -697,7 +724,7 @@ export function evaluateUnitTestResults(testSuites, reports) {
   return results;
 }
 
-function evaluateBrowserScenarioResults(scenarioIds, reports) {
+export function evaluateBrowserScenarioResults(scenarioIds, reports) {
   return scenarioIds.map((id) => {
     const s = reports.scenarioMap.get(id);
     if (!s) return { id, status: 'UNVERIFIED' };
@@ -713,7 +740,7 @@ function evaluateBrowserScenarioResults(scenarioIds, reports) {
   });
 }
 
-function combineExecutionStatus(unitTestResults, browserResults, reports) {
+export function combineExecutionStatus(unitTestResults, browserResults, reports) {
   if (unitTestResults.some((u) => u.status === 'FAIL') || browserResults.some((b) => b.status === 'FAIL')) {
     return 'FAIL';
   }
@@ -895,6 +922,7 @@ function main() {
 
     const ev = resolveAcceptanceEvidence({ acceptanceId, parentId, type, condition, expectedResult }, featuresById, storiesById);
     verifyTestSuiteRefs(ev.testSuites);
+    verifyBrowserScenarioRefs(ev.browserScenarios);
     const mentionsReceipt = /\breceipt\b/i.test(`${condition} ${expectedResult}`);
     let certificateOnlyReconciliation = null;
     if (mentionsReceipt) {
@@ -972,6 +1000,21 @@ function main() {
     fail: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'FAIL').length,
     unverified: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'UNVERIFIED').length,
   };
+  const allCheckpointResults = evaluateBrowserScenarioResults(BROWSER_SCENARIO_IDS, reports);
+  const browserCheckpointCounts = {
+    total: allCheckpointResults.length,
+    pass: allCheckpointResults.filter((c) => c.status === 'PASS').length,
+    fail: allCheckpointResults.filter((c) => c.status === 'FAIL').length,
+    unverified: allCheckpointResults.filter((c) => c.status === 'UNVERIFIED').length,
+  };
+  const allRequiredCheckpointsPassed = Boolean(
+    reports.browserFresh &&
+    reports.testFresh &&
+    executedEvidenceCounts.fail === 0 &&
+    executedEvidenceCounts.unverified === 0 &&
+    browserCheckpointCounts.fail === 0 &&
+    browserCheckpointCounts.unverified === 0
+  );
 
   const enrichedFindings = AUDIT_FINDINGS.map((f) => {
     const unitTestResults = evaluateUnitTestResults(f.mappedTests.unitTests, reports);
@@ -1007,6 +1050,8 @@ function main() {
       sourceDigest,
       ...indSummary,
       executedEvidenceCounts,
+      browserCheckpointCounts,
+      allRequiredCheckpointsPassed,
       executedRunMetadata:
         reports.browserReport || reports.testReport
           ? {

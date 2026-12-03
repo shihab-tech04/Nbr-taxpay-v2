@@ -398,6 +398,9 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     parseStrictJson,
     parseTapOrJsonTestReport,
     evaluateUnitTestResults,
+    evaluateBrowserScenarioResults,
+    combineExecutionStatus,
+    BROWSER_SCENARIO_IDS,
     EXPECTED_TIMEZONES,
   } = await import('../../../scripts/generate-evidence-manifest.mjs');
 
@@ -682,5 +685,89 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       assert.equal(fs.existsSync(path.resolve(root, ref.file)), true, `${finding.auditId} test file missing: ${ref.file}`);
     }
     assert.equal('status' in finding, false, `${finding.auditId} must not hardcode top-level status outside executedEvidence`);
+    assert.equal(
+      finding.mappedTests.browserScenarios.includes('A03-A13-A14-browser-gate'),
+      false,
+      `${finding.auditId} must use granular browser checkpoints rather than monolithic A03-A13-A14-browser-gate`
+    );
   }
+
+  // Granular A12 checkpoint parity: every checkpoint in manifest & generate-evidence-manifest.mjs must exist in ci-interactive-browser.cjs (and all requires dependencies must reference valid checkpoints)
+  const browserScriptSrc = fs.readFileSync(path.resolve(root, 'scripts/ci-interactive-browser.cjs'), 'utf8');
+  const declaredScenarios = [...browserScriptSrc.matchAll(/runScenario\('([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(declaredScenarios, BROWSER_SCENARIO_IDS, 'ci-interactive-browser.cjs runScenario IDs must match BROWSER_SCENARIO_IDS 1:1');
+  for (const reqMatch of browserScriptSrc.matchAll(/requires:\s*\[([^\]]+)\]/g)) {
+    const depIds = [...reqMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    for (const depId of depIds) {
+      assert.ok(BROWSER_SCENARIO_IDS.includes(depId), `Unknown requires dependency '${depId}' in ci-interactive-browser.cjs`);
+    }
+  }
+  assert.equal(manifest.summary.browserCheckpointCounts.total, BROWSER_SCENARIO_IDS.length);
+  assert.equal(manifest.summary.allRequiredCheckpointsPassed, false);
+  for (const rec of manifest.uiAcceptanceRecords as Array<{ acceptanceId: string; mappedTests: { browserScenarios: string[] } }>) {
+    assert.equal(
+      rec.mappedTests.browserScenarios.includes('A03-A13-A14-browser-gate'),
+      false,
+      `${rec.acceptanceId} must not depend on monolithic A03-A13-A14-browser-gate`
+    );
+    for (const scId of rec.mappedTests.browserScenarios) {
+      assert.ok(BROWSER_SCENARIO_IDS.includes(scId), `${rec.acceptanceId} references unknown browser checkpoint '${scId}'`);
+    }
+  }
+
+  // Granular A12 execution status isolation: one failed checkpoint marks only affected rows FAIL, preserves unrelated PASS rows, and keeps unreached/missing/stale rows UNVERIFIED
+  const syntheticReports = {
+    testFresh: true,
+    browserFresh: true,
+    scenarioMap: new Map([
+      ['B01-forms-access-i18n-isolation', { id: 'B01-forms-access-i18n-isolation', status: 'FAIL', detail: 'Exact EN heading mismatch' }],
+      ['B02-gift-tax-walkin', { id: 'B02-gift-tax-walkin', status: 'PASS', durationMs: 1200, consoleErrors: 0 }],
+      ['B06-history-receipts', { id: 'B06-history-receipts', status: 'UNVERIFIED', detail: 'Unreached: prerequisite checkpoint(s) did not pass (B05-auth-otp-notices)' }],
+    ]),
+  };
+  const passingUnits = [{ file: 'src/sample.test.tsx', testName: 'sample', status: 'PASS' }];
+  const failedRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B01-forms-access-i18n-isolation'], syntheticReports),
+    syntheticReports
+  );
+  const unrelatedPassRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B02-gift-tax-walkin'], syntheticReports),
+    syntheticReports
+  );
+  const unreachedBlockedRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B06-history-receipts'], syntheticReports),
+    syntheticReports
+  );
+  const missingCheckpointRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B07-beneficiaries-drafts-corrections'], syntheticReports),
+    syntheticReports
+  );
+  const requiredFailedDepRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B01-forms-access-i18n-isolation', 'B02-gift-tax-walkin'], syntheticReports),
+    syntheticReports
+  );
+  const incompleteCoverageRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B02-gift-tax-walkin', 'B06-history-receipts'], syntheticReports),
+    syntheticReports
+  );
+  const staleBrowserReports = { ...syntheticReports, browserFresh: false };
+  const stalePassRowStatus = combineExecutionStatus(
+    passingUnits,
+    evaluateBrowserScenarioResults(['B02-gift-tax-walkin'], staleBrowserReports),
+    staleBrowserReports
+  );
+
+  assert.equal(failedRowStatus, 'FAIL');
+  assert.equal(unrelatedPassRowStatus, 'PASS');
+  assert.equal(unreachedBlockedRowStatus, 'UNVERIFIED');
+  assert.equal(missingCheckpointRowStatus, 'UNVERIFIED');
+  assert.equal(requiredFailedDepRowStatus, 'FAIL');
+  assert.equal(incompleteCoverageRowStatus, 'UNVERIFIED');
+  assert.equal(stalePassRowStatus, 'UNVERIFIED');
 });
