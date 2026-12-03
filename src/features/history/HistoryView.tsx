@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { buildUnifiedActivityEntries, filterUnifiedActivityEntries } from '../../shared/unifiedActivityLogic';
@@ -11,11 +10,11 @@ import { ReceiptModal } from '../../components/ReceiptModal';
 import { UnifiedPaymentTable } from '../../components/payments/UnifiedPaymentTable';
 import { buildMyPaymentRows } from '../../components/payments/unifiedPaymentTableLogic';
 import { PaymentTransaction } from '../../types/tax';
-import { AppSearchField } from '../../design-system/forms';
 import { AppButton } from '../../design-system/buttons';
 import { AppToast } from '../../design-system/feedback';
 import { HistoryBanners } from './HistoryBanners';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
+import { HistoryHeaderBar } from './HistoryHeaderBar';
 import { HistoryLedgerSection } from './HistoryLedgerSection';
 import { LedgerSourceToggle } from './LedgerSourceToggle';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
@@ -57,8 +56,9 @@ export const HistoryView: React.FC = () => {
   const linkedRef = searchParams.get('ref')?.trim() || '';
   const pendingWalkInTx = useMemo(() => (isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated]);
   const eligibleWalkInTxs = useMemo(() => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []), [dismissedClaimRefs, isAuthenticated, transactions, user.phone, user.tin]);
-  const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (location.pathname === '/ledger' ? 'ledger' : 'mine');
-  const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
+  const isStandaloneLedger = location.pathname === '/ledger';
+  const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (isStandaloneLedger ? 'ledger' : 'mine');
+  const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = isStandaloneLedger ? 'ledger' : tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
   const linkedRefMatch = useMemo(() => {
     if (!linkedRef) return null;
     const recvTx = receivedEntries.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
@@ -116,38 +116,46 @@ export const HistoryView: React.FC = () => {
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
     ? notifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
-  const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => { setHistoryTabState({ path: location.pathname, tab: next }); if (tabParam) setSearchParams({}); };
+  const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => {
+    setHistoryTabState({ path: location.pathname, tab: next });
+    if (next === 'ledger') setSearchParams({ tab: 'ledger' });
+    else if (tabParam) setSearchParams({});
+  };
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-10">
+    <div data-testid={isStandaloneLedger ? 'standalone-ledger-view' : 'history-activity-view'} className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-10">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div>
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2"><FileText className="text-[#2c5ead]" size={28} /> {t('history')}</h1>
-            <p className="text-sm text-slate-500">{isBn ? 'ইউআই পর্যালোচনার জন্য নমুনা পেমেন্ট ও সমন্বিত কার্যকলাপ রেকর্ড।' : 'Sample payment, recipient, and unified chronological activity register.'}</p>
-          </div>
-          <div className="w-full md:w-80"><AppSearchField label={t('searchHistoryLabel')} value={filters.search} onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))} onClear={() => setFilters((p) => ({ ...p, search: '' }))} placeholder={t('searchHistoryPlaceholder')} helperText={t('searchHistoryHelper')} clearAriaLabel={t('clearSearch')} /></div>
-        </div>
-        <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: activeScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div data-testid="history-view-tabs" className="inline-flex flex-wrap gap-2">
-            {([
-              ['mine', 'history-tab-mine', isBn ? `আমার পেমেন্ট (${transactions.length})` : `My Payments (${transactions.length})`],
-              ['received', 'history-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
-              ['activity', 'history-tab-activity', `${t('unifiedActivityTab')} (${unifiedItems.length})`],
-              ['ledger', 'history-tab-ledger', `${isBn ? 'কর লেজার' : 'Tax Ledger'} (${ledgerEvents.length})`],
-            ] as const).map(([tabKey, testId, label]) =>
-              effectiveTab === tabKey ? (
-                <AppButton key={tabKey} actionType="primary" size="small" data-testid={testId} onClick={() => switchTab(tabKey)}>{label}</AppButton>
-              ) : (
-                <AppButton key={tabKey} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => switchTab(tabKey)}>{label}</AppButton>
-              )
-            )}
-          </div>
-          <ContextualGuideLink guide={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} />
-        </div>
-        {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
+        <HistoryHeaderBar
+          isStandaloneLedger={isStandaloneLedger}
+          isBn={isBn}
+          search={filters.search}
+          onSearchChange={(search) => setFilters((p) => ({ ...p, search }))}
+          onViewActivity={() => navigate('/history')}
+        />
+        {!isStandaloneLedger && (
+          <>
+            <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: activeScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div data-testid="history-view-tabs" className="inline-flex flex-wrap gap-2">
+                {([
+                  ['mine', 'history-tab-mine', isBn ? `আমার পেমেন্ট (${transactions.length})` : `My Payments (${transactions.length})`],
+                  ['received', 'history-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
+                  ['activity', 'history-tab-activity', `${t('unifiedActivityTab')} (${unifiedItems.length})`],
+                  ['ledger', 'history-tab-ledger', `${isBn ? 'কর লেজার' : 'Tax Ledger'} (${ledgerEvents.length})`],
+                ] as const).map(([tabKey, testId, label]) =>
+                  effectiveTab === tabKey ? (
+                    <AppButton key={tabKey} actionType="primary" size="small" data-testid={testId} onClick={() => switchTab(tabKey)}>{label}</AppButton>
+                  ) : (
+                    <AppButton key={tabKey} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => switchTab(tabKey)}>{label}</AppButton>
+                  )
+                )}
+              </div>
+              <ContextualGuideLink guide={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} />
+            </div>
+            {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
+          </>
+        )}
         {effectiveTab === 'mine' ? (
           <UnifiedPaymentTable rows={myPaymentRows} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: activeScope })} />
         ) : effectiveTab === 'received' ? (

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { syncDesignTokensCss } from './sync-design-tokens.mjs';
 
 const ROOT = process.cwd();
 const SRC_DIR = path.join(ROOT, 'src');
@@ -139,6 +140,11 @@ for (const cssRel of cssFiles) {
   if (!ALLOWED_CSS.has(cssRel)) {
     violations.push(`Unexpected custom CSS file outside approved allowlist: ${cssRel}`);
   }
+}
+
+const tokenDrift = syncDesignTokensCss(ROOT, { check: true });
+if (!tokenDrift.ok) {
+  violations.push(tokenDrift.message);
 }
 
 for (const file of tsFiles) {

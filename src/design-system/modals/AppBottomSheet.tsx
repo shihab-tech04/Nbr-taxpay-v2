@@ -2,8 +2,9 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Drawer } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
-import { MODAL_SURFACE_CLASSES, ModalHeaderBar } from './ModalHeaderBar';
-import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+import { ModalHeaderBar } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasBlockingSubOverlay, useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
 export type ModalActionsProp = React.ReactNode | ((ctx: { requestClose: () => void }) => React.ReactNode);
 
@@ -34,6 +35,7 @@ export interface AppBottomSheetProps {
   focusStepKey?: string;
   id?: string;
   manageFocusRestore?: boolean;
+  inheritedStack?: { stackIndex: number; isTopmost: boolean; modalZIndex: number };
   onTransitionExited?: () => void;
   previewLockBody?: boolean;
 }
@@ -43,7 +45,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
   isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel,
   showClose = true, closeLabel, headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
-  manageFocusRestore = true, onTransitionExited: externalOnTransitionExited, previewLockBody = false,
+  manageFocusRestore = true, inheritedStack, onTransitionExited: externalOnTransitionExited, previewLockBody = false,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -52,10 +54,14 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
 
-  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(open, {
+  const ownStack = useModalFocusRestore(open, {
     enabled: manageFocusRestore,
     modalId: id,
   });
+  const handleTransitionExited = ownStack.handleTransitionExited;
+  const stackIndex = inheritedStack?.stackIndex ?? ownStack.stackIndex;
+  const isTopmost = inheritedStack?.isTopmost ?? ownStack.isTopmost;
+  const modalZIndex = inheritedStack?.modalZIndex ?? ownStack.modalZIndex;
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
   const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
@@ -74,6 +80,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
       open={open}
       onClose={(_event, reason) => {
         if (!isTopmost) return;
+        if (reason === 'escapeKeyDown' && typeof document !== 'undefined' && hasBlockingSubOverlay(document)) return;
         requestClose(reason);
       }}
       onTransitionExited={() => {

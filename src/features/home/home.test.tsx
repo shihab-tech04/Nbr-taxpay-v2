@@ -1074,12 +1074,12 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
 test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overview, Activity, Tax Ledger /ledger route + query aliases, Pay menu, and mobile bottom dock)', async () => {
   const { MemoryRouter } = await import('react-router-dom');
   const { NavbarDesktopLinks } = await import('../../components/NavbarDesktopLinks');
+  const { CitizenMobileBottomNav } = await import('../../components/shell/CitizenMobileBottomNav');
   const {
     CITIZEN_PAY_MENU_OPTIONS,
     CITIZEN_SIGNED_IN_PRIMARY_LINKS,
-    CitizenMobileBottomNav,
     isCitizenPrimaryLinkActive,
-  } = await import('../../components/shell/CitizenMobileBottomNav');
+  } = await import('../../components/shell/citizenNavConfig');
   const { HistoryView } = await import('../history/HistoryView');
   const { sanitizeReturnPath } = await import('../../shared/accountSession');
 
@@ -1106,7 +1106,9 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/ledger', ''), true);
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=ledger'), true);
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=financial-ledger'), true);
+  assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?activityView=financial-ledger'), true);
   assert.equal(sanitizeReturnPath('/ledger'), '/ledger');
+  assert.equal(sanitizeReturnPath('/history?activityView=financial-ledger'), '/history?activityView=financial-ledger');
 
   const prevLang = i18n.language;
   try {
@@ -1166,7 +1168,24 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
         )
       )
     );
+    assert.match(standaloneLedgerViewHtml, /data-testid="standalone-ledger-view"/);
     assert.match(standaloneLedgerViewHtml, /event-tax-ledger/);
+    assert.match(standaloneLedgerViewHtml, /Tax Ledger/);
+    assert.doesNotMatch(standaloneLedgerViewHtml, /data-testid="history-view-tabs"/);
+
+    const legacyAliasHtml = renderHomeWithTheme(
+      React.createElement(
+        AppProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/history?activityView=financial-ledger'] },
+          React.createElement(HistoryView)
+        )
+      )
+    );
+    assert.match(legacyAliasHtml, /data-testid="history-activity-view"/);
+    assert.match(legacyAliasHtml, /event-tax-ledger/);
   } finally {
     await i18n.changeLanguage(prevLang);
   }

@@ -2,10 +2,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* @design-tokens:start (generated from src/design-system/theme/designTokens.json — do not edit manually) */
 @theme static {
   --color-taxpay-primary: #2C5EAD;
   --color-taxpay-dark: #1C3D70;
   --color-taxpay-light: #EAF2FF;
+  --color-taxpay-tint: #EAF2FF;
   --color-taxpay-primary-hover: #1E4484;
   --color-taxpay-primary-active: #1B427D;
   --color-taxpay-secondary: #5CA8D8;
@@ -40,24 +42,24 @@
 }
 
 :root {
-  --citizen-primary: var(--color-taxpay-primary);
-  --citizen-primary-dark: var(--color-taxpay-dark);
-  --citizen-primary-light: var(--color-taxpay-light);
-  --citizen-border: var(--color-taxpay-border);
-  --citizen-text: var(--color-taxpay-text);
-  --citizen-muted: var(--color-taxpay-muted);
-  --citizen-surface: var(--color-taxpay-surface);
-  --citizen-surface-subtle: var(--color-taxpay-surface-subtle);
-  --citizen-bg: var(--color-taxpay-background);
-  --citizen-sticky-bg: var(--color-taxpay-surface);
-  --citizen-sticky-head-bg: var(--color-taxpay-background);
-  --citizen-sticky-border: var(--color-taxpay-border);
-  --taxpay-radius-control: var(--radius-control);
-  --taxpay-radius-card: var(--radius-card);
+  --citizen-primary: #2C5EAD;
+  --citizen-primary-dark: #1C3D70;
+  --citizen-primary-light: #EAF2FF;
+  --citizen-border: #DCE5F0;
+  --citizen-text: #172033;
+  --citizen-muted: #5F6B7A;
+  --citizen-surface: #FFFFFF;
+  --citizen-surface-subtle: #F7F9FC;
+  --citizen-bg: #F8FAFC;
+  --citizen-sticky-bg: #FFFFFF;
+  --citizen-sticky-head-bg: #F8FAFC;
+  --citizen-sticky-border: #DCE5F0;
+  --taxpay-radius-control: 12px;
+  --taxpay-radius-card: 16px;
   --taxpay-radius-modal: 24px;
   --taxpay-radius-sheet-top: 18px;
-  --taxpay-shadow-control: var(--shadow-control);
-  --taxpay-shadow-card: var(--shadow-card);
+  --taxpay-shadow-control: 0 1px rgb(0 0 0 / 5%);
+  --taxpay-shadow-card: 0 1px rgb(0 0 0 / 5%);
   --taxpay-shadow-modal: 0 6px 20px rgb(0 0 0 / 12%);
   --taxpay-font-en: 'Poppins', 'Noto Sans Bengali', sans-serif;
   --taxpay-font-bn: 'Noto Sans Bengali', 'Poppins', sans-serif;
@@ -93,19 +95,20 @@
 }
 
 .dark {
-  --citizen-primary: #60a5fa;
-  --citizen-primary-dark: #93c5fd;
+  --citizen-primary: #60A5FA;
+  --citizen-primary-dark: #93C5FD;
   --citizen-primary-light: rgba(44, 94, 173, 0.22);
   --citizen-border: #334155;
-  --citizen-text: #f8fafc;
-  --citizen-muted: #94a3b8;
-  --citizen-surface: #1e293b;
-  --citizen-surface-subtle: #1e293b;
-  --citizen-bg: #0f172a;
-  --citizen-sticky-bg: #0f172a;
-  --citizen-sticky-head-bg: #1e293b;
-  --citizen-sticky-border: #1e293b;
+  --citizen-text: #F8FAFC;
+  --citizen-muted: #94A3B8;
+  --citizen-surface: #1E293B;
+  --citizen-surface-subtle: #1E293B;
+  --citizen-bg: #0F172A;
+  --citizen-sticky-bg: #0F172A;
+  --citizen-sticky-head-bg: #1E293B;
+  --citizen-sticky-border: #1E293B;
 }
+/* @design-tokens:end */
 
 html {
   font-size: 16px;

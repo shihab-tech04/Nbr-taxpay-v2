@@ -1,0 +1,108 @@
+{
+  "palette": {
+    "brand": {
+      "main": "#2C5EAD",
+      "light": "#5CA8D8",
+      "dark": "#1C3D70",
+      "hover": "#1E4484",
+      "active": "#1B427D",
+      "tint": "#EAF2FF",
+      "accent": "#F4C95D"
+    },
+    "status": {
+      "success": "#10B981",
+      "successHover": "#059669",
+      "successText": "#022C22",
+      "warning": "#D97706",
+      "errorLight": "#E11D48",
+      "errorHoverLight": "#BE123C",
+      "errorDark": "#FB7185",
+      "errorHoverDark": "#F43F5E"
+    },
+    "light": {
+      "primary": "#2C5EAD",
+      "primaryDark": "#1C3D70",
+      "primaryLight": "#EAF2FF",
+      "bg": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "surfaceSubtle": "#F7F9FC",
+      "surfaceHover": "#E2E8F0",
+      "surfaceDisabled": "#F1F5F9",
+      "border": "#DCE5F0",
+      "modalHeaderBorder": "#E2E6EB",
+      "modalFooterBorder": "#E2E7EC",
+      "text": "#172033",
+      "muted": "#5F6B7A",
+      "disabledText": "#64748B",
+      "readOnlyText": "#334155",
+      "stickyBg": "#FFFFFF",
+      "stickyHeadBg": "#F8FAFC",
+      "stickyBorder": "#DCE5F0",
+      "backdrop": "rgba(15, 23, 42, 0.56)"
+    },
+    "dark": {
+      "primary": "#60A5FA",
+      "primaryDark": "#93C5FD",
+      "primaryLight": "rgba(44, 94, 173, 0.22)",
+      "bg": "#0F172A",
+      "surface": "#1E293B",
+      "surfaceSubtle": "#1E293B",
+      "surfaceHover": "#334155",
+      "surfaceDisabled": "rgba(15, 23, 42, 0.72)",
+      "border": "#334155",
+      "modalHeaderBorder": "#1E293B",
+      "modalFooterBorder": "#1E293B",
+      "text": "#F8FAFC",
+      "muted": "#94A3B8",
+      "disabledText": "#94A3B8",
+      "readOnlyText": "#CBD5E1",
+      "stickyBg": "#0F172A",
+      "stickyHeadBg": "#1E293B",
+      "stickyBorder": "#1E293B",
+      "backdrop": "rgba(2, 6, 23, 0.72)"
+    }
+  },
+  "shape": {
+    "controlRadius": 12,
+    "cardRadius": 16,
+    "modalRadius": 24,
+    "mobileSheetTopRadius": 18,
+    "shadows": {
+      "control": "0 1px rgb(0 0 0 / 5%)",
+      "card": "0 1px rgb(0 0 0 / 5%)",
+      "modal": "0 6px 20px rgb(0 0 0 / 12%)"
+    }
+  },
+  "typography": {
+    "fontFamily": "'Poppins', 'Noto Sans Bengali', sans-serif",
+    "fontFamilyBn": "'Noto Sans Bengali', 'Poppins', sans-serif",
+    "baseRootPx": 16,
+    "minReadablePx": 14,
+    "scale": {
+      "body": "1rem",
+      "readableSm": "0.875rem",
+      "h4": "1rem",
+      "h3": "1.25rem",
+      "h2": "1.5rem",
+      "h1": "1.75rem",
+      "display": "2rem"
+    },
+    "cssResponsive": {
+      "h1Base": "1.5rem",
+      "h1At480": "1.75rem",
+      "h1At1024": "2rem",
+      "h2Base": "1.25rem",
+      "h2At768": "1.5rem",
+      "h3Base": "1.25rem",
+      "h4Base": "1rem",
+      "bodyBase": "1rem",
+      "metaBase": "0.875rem"
+    },
+    "lineHeight": {
+      "heading": 1.3,
+      "subsection": 1.4,
+      "control": 1.35,
+      "body": 1.5
+    }
+  }
+}

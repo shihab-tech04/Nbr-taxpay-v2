@@ -6,7 +6,7 @@ import { AppButton } from '../design-system/buttons';
 import {
   CITIZEN_PAY_MENU_OPTIONS,
   isCitizenPrimaryLinkActive,
-} from './shell/CitizenMobileBottomNav';
+} from './shell/citizenNavConfig';
 
 interface NavbarAccountMenuProps {
   userName: string;

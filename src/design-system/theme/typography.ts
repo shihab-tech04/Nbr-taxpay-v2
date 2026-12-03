@@ -1,26 +1,14 @@
 import type { ThemeOptions } from '@mui/material/styles';
+import designTokens from './designTokens.json';
 import typographyExceptionsData from './typographyExceptions.json';
 
 export const TYPOGRAPHY_TOKENS = {
-  fontFamily: "'Poppins', 'Noto Sans Bengali', sans-serif",
-  fontFamilyBn: "'Noto Sans Bengali', 'Poppins', sans-serif",
-  baseRootPx: 16,
-  minReadablePx: 14,
-  scale: {
-    body: '1rem',
-    readableSm: '0.875rem',
-    h4: '1rem',
-    h3: '1.25rem',
-    h2: '1.5rem',
-    h1: '1.75rem',
-    display: '2rem',
-  },
-  lineHeight: {
-    heading: 1.3,
-    subsection: 1.4,
-    control: 1.35,
-    body: 1.5,
-  },
+  fontFamily: designTokens.typography.fontFamily,
+  fontFamilyBn: designTokens.typography.fontFamilyBn,
+  baseRootPx: designTokens.typography.baseRootPx,
+  minReadablePx: designTokens.typography.minReadablePx,
+  scale: designTokens.typography.scale,
+  lineHeight: designTokens.typography.lineHeight,
 } as const;
 
 export interface TypographyExceptionSpec {

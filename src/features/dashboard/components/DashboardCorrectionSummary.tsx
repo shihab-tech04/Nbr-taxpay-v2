@@ -91,36 +91,45 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
   ];
 
   return (
-    <div data-testid="dashboard-correction-summary" className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+    <section
+      data-testid="dashboard-correction-summary"
+      aria-label={t('followUpsTitle')}
+      className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 p-5 sm:p-6 space-y-4"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <FileEdit className="text-[#2c5ead] dark:text-blue-400" size={18} />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('followUpsTitle')}</h3>
+            <FileEdit className="text-taxpay-primary dark:text-blue-400" size={18} />
+            <h2 className="taxpay-type-h3 font-semibold text-citizen-text dark:text-white">{t('followUpsTitle')}</h2>
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-citizen-muted dark:text-slate-400">
             {isBn
               ? `${t('correctionRequestsSummary')}: মোট ${corrections.length}টি আবেদন (${activeCount}টি পর্যালোচনাধীন)।`
               : `${t('correctionRequestsSummary')}: ${corrections.length} total request(s) · ${activeCount} pending administrative review.`}
             {latest ? ` ${isBn ? 'সর্বশেষ:' : 'Latest:'} ${latest.ticketNumber || latest.challanNumber} (${latest.status})` : ''}
           </p>
         </div>
-        <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/corrections')}>
-          {t('viewCorrectionRequests')}
-        </AppButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/drafts')}>
+            {isBn ? 'খসড়া দেখুন' : 'View drafts'}
+          </AppButton>
+          <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/corrections')}>
+            {t('viewCorrectionRequests')}
+          </AppButton>
+        </div>
       </div>
 
-      {followUps.length > 0 && (
-        <div data-testid="dashboard-follow-ups" className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+      {followUps.length > 0 ? (
+        <div data-testid="dashboard-follow-ups" className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-citizen-border dark:border-slate-800">
           {followUps.map((row) => (
-            <div key={row.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-sm">
+            <div key={row.id} className="p-3.5 rounded-xl bg-citizen-surface-subtle dark:bg-slate-800/60 border border-citizen-border dark:border-slate-700 flex items-center justify-between gap-3 text-sm">
               <div className="space-y-0.5 min-w-0">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eaf2ff] dark:bg-blue-950/50 text-[#1c3d70] dark:text-blue-200 border border-[#cfe0f8] dark:border-blue-800 text-sm font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-taxpay-light dark:bg-blue-950/50 text-taxpay-dark dark:text-blue-200 border border-citizen-border dark:border-blue-800 text-sm font-semibold">
                   {row.id.startsWith('guest-') ? <Link2 size={12} /> : row.id.startsWith('rep-') ? <ShieldAlert size={12} /> : row.id.startsWith('evt-') ? <Bell size={12} /> : <FileText size={12} />}
                   {isBn ? row.badgeBn : row.badgeEn}
                 </span>
-                <div className="font-bold text-slate-900 dark:text-white truncate">{row.title}</div>
-                <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{row.subtitle}</div>
+                <div className="font-bold text-citizen-text dark:text-white truncate">{row.title}</div>
+                <div className="text-sm text-citizen-muted dark:text-slate-400 truncate">{row.subtitle}</div>
               </div>
               <AppButton actionType="primary" size="small" data-testid={row.testId} endIcon={<ArrowRight size={13} />} onClick={row.onContinue} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                 {t('continueAction')}
@@ -128,7 +137,13 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
             </div>
           ))}
         </div>
+      ) : (
+        <div role="status" className="rounded-xl border border-dashed border-citizen-border dark:border-slate-700 bg-citizen-surface-subtle dark:bg-slate-800/40 px-4 py-5 text-center text-sm text-citizen-muted dark:text-slate-400">
+          {isBn
+            ? 'কোনো খসড়া, দাবি বা সংশোধন অনুসরণ অপেক্ষমাণ নেই।'
+            : 'No saved drafts, guest claims, or correction follow-ups pending.'}
+        </div>
       )}
-    </div>
+    </section>
   );
 };

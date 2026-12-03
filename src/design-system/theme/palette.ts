@@ -1,31 +1,6 @@
-export const CITIZEN_SEMANTIC_PALETTE = {
-  brand: {
-    main: '#2C5EAD', light: '#5CA8D8', dark: '#1C3D70',
-    hover: '#1E4484', active: '#1B427D', tint: '#EAF2FF', accent: '#F4C95D',
-  },
-  status: {
-    success: '#10B981', successHover: '#059669', successText: '#022C22', warning: '#D97706',
-    errorLight: '#E11D48', errorHoverLight: '#BE123C', errorDark: '#FB7185', errorHoverDark: '#F43F5E',
-  },
-  light: {
-    primary: '#2C5EAD', primaryDark: '#1C3D70', primaryLight: '#EAF2FF',
-    bg: '#F8FAFC', surface: '#FFFFFF', surfaceSubtle: '#F7F9FC',
-    surfaceHover: '#E2E8F0', surfaceDisabled: '#F1F5F9',
-    border: '#DCE5F0', modalHeaderBorder: '#E2E6EB', modalFooterBorder: '#E2E7EC',
-    text: '#172033', muted: '#5F6B7A', disabledText: '#64748B', readOnlyText: '#334155',
-    stickyBg: '#FFFFFF', stickyHeadBg: '#F8FAFC', stickyBorder: '#DCE5F0',
-    backdrop: 'rgba(15, 23, 42, 0.56)',
-  },
-  dark: {
-    primary: '#60A5FA', primaryDark: '#93C5FD', primaryLight: 'rgba(44, 94, 173, 0.22)',
-    bg: '#0F172A', surface: '#1E293B', surfaceSubtle: '#1E293B',
-    surfaceHover: '#334155', surfaceDisabled: 'rgba(15, 23, 42, 0.72)',
-    border: '#334155', modalHeaderBorder: '#1E293B', modalFooterBorder: '#1E293B',
-    text: '#F8FAFC', muted: '#94A3B8', disabledText: '#94A3B8', readOnlyText: '#CBD5E1',
-    stickyBg: '#0F172A', stickyHeadBg: '#1E293B', stickyBorder: '#1E293B',
-    backdrop: 'rgba(2, 6, 23, 0.72)',
-  },
-} as const;
+import designTokens from './designTokens.json';
+
+export const CITIZEN_SEMANTIC_PALETTE = designTokens.palette;
 
 export interface ThemeColorTokens {
   isLight: boolean;

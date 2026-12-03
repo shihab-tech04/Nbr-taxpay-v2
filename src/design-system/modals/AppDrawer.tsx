@@ -3,8 +3,9 @@ import { Drawer } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
-import { MODAL_SURFACE_CLASSES, ModalHeaderBar } from './ModalHeaderBar';
-import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+import { ModalHeaderBar } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasBlockingSubOverlay, useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
 export interface AppDrawerProps {
   open: boolean;
@@ -68,6 +69,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       open={open}
       onClose={(_event, reason) => {
         if (!isTopmost) return;
+        if (reason === 'escapeKeyDown' && typeof document !== 'undefined' && hasBlockingSubOverlay(document)) return;
         requestClose(reason);
       }}
       onTransitionExited={handleTransitionExited}

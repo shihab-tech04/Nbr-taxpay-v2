@@ -1,0 +1,196 @@
+import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
+import { DEFAULT_DASHBOARD_AY, normalizeAssessmentYear } from './dashboardMetricsLogic';
+
+export type DashboardServiceKey = 'income_tax' | 'source_tax' | 'travel_tax' | 'gift_tax';
+
+export interface DashboardServiceBreakdownItem {
+  key: DashboardServiceKey;
+  labelEn: string;
+  labelBn: string;
+  amount: number;
+  count: number;
+  sharePercent: number;
+}
+
+export interface DashboardTopBeneficiary {
+  tin: string;
+  displayName: string;
+  maskedTin: string;
+  relationshipLabel: string;
+  totalAmount: number;
+  paymentCount: number;
+  relativePercent: number;
+}
+
+export interface DashboardJourneyItem {
+  id: string;
+  transaction: PaymentTransaction;
+  createdAt: string;
+  amount: number;
+  titleEn: string;
+  titleBn: string;
+  subtitleEn: string;
+  subtitleBn: string;
+}
+
+export interface DashboardOverviewProjections {
+  serviceBreakdown: DashboardServiceBreakdownItem[];
+  largestServiceShare: number;
+  topBeneficiaries: DashboardTopBeneficiary[];
+  journeyItems: DashboardJourneyItem[];
+  latestPayment: { amount: number; createdAt: string } | null;
+}
+
+const SERVICE_META: Record<DashboardServiceKey, { en: string; bn: string }> = {
+  income_tax: { en: 'Income Tax', bn: 'আয়কর' },
+  source_tax: { en: 'Source Tax (TDS)', bn: 'উৎসে কর (টিডিএস)' },
+  travel_tax: { en: 'Travel Tax', bn: 'ভ্রমণ কর' },
+  gift_tax: { en: 'Gift Tax', bn: 'দানকর' },
+};
+
+export function formatTaxpayerGreeting(
+  language: 'en' | 'bn',
+  hour: number,
+  name: string | null | undefined,
+  returning = true
+): { salutation: string; welcome: string } {
+  const safeHour = Number.isFinite(hour) ? Math.max(0, Math.min(23, Math.floor(hour))) : 12;
+  const salutation = language === 'bn'
+    ? safeHour < 12 ? 'সুপ্রভাত' : safeHour < 17 ? 'শুভ অপরাহ্ণ' : 'শুভ সন্ধ্যা'
+    : safeHour < 12 ? 'Good morning' : safeHour < 17 ? 'Good afternoon' : 'Good evening';
+  const trimmed = (name ?? '').trim();
+  const opening = language === 'bn' ? (returning ? 'আবারও স্বাগতম' : 'স্বাগতম') : (returning ? 'Welcome back' : 'Welcome');
+  return { salutation, welcome: trimmed ? `${opening}${language === 'bn' ? ' ' : ', '}${trimmed}` : opening };
+}
+
+function classifyServiceKey(category?: string): DashboardServiceKey {
+  if (category === 'source_tax') return 'source_tax';
+  if (category === 'travel_tax') return 'travel_tax';
+  if (category === 'gift_tax') return 'gift_tax';
+  return 'income_tax';
+}
+
+export function computeDashboardOverviewProjections(params: {
+  activeScope: string;
+  userTin: string;
+  transactions: readonly PaymentTransaction[];
+  beneficiaries: readonly Beneficiary[];
+  selectedYear: string;
+}): DashboardOverviewProjections {
+  const { activeScope, userTin, transactions, beneficiaries, selectedYear } = params;
+  const cleanUserTin = userTin.trim();
+  const targetAy = normalizeAssessmentYear(selectedYear) || DEFAULT_DASHBOARD_AY;
+  const beneficiaryByTin = new Map<string, Beneficiary>();
+  for (const ben of beneficiaries) {
+    const clean = ben.tin.trim();
+    if (clean && !beneficiaryByTin.has(clean)) beneficiaryByTin.set(clean, ben);
+  }
+
+  const serviceTotals = new Map<DashboardServiceKey, { minor: number; txIds: Set<string> }>();
+  const recipientTotals = new Map<string, { minor: number; txIds: Set<string>; fallbackName: string }>();
+  const journeyItems: DashboardJourneyItem[] = [];
+  let grandTotalMinor = 0;
+
+  const scopedCompleted = transactions
+    .filter((tx) => (!tx.ownerScope || tx.ownerScope === activeScope) && tx.status === 'Completed')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  for (const tx of scopedCompleted) {
+    let txAyMinor = 0;
+    const matchedItems = [];
+    for (const item of tx.items) {
+      if (normalizeAssessmentYear(item.assessmentYear) !== targetAy) continue;
+      if (!Number.isFinite(item.amount)) continue;
+      const minor = Math.round(item.amount * 100);
+      if (minor <= 0) continue;
+
+      matchedItems.push(item);
+      txAyMinor += minor;
+      grandTotalMinor += minor;
+
+      const svcKey = classifyServiceKey(item.category || tx.category);
+      const svcAcc = serviceTotals.get(svcKey) ?? { minor: 0, txIds: new Set<string>() };
+      svcAcc.minor += minor;
+      svcAcc.txIds.add(tx.id);
+      serviceTotals.set(svcKey, svcAcc);
+
+      const recTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '')
+        .replace(/^SAVED_TIN:/i, '')
+        .trim();
+      if (recTin && recTin !== cleanUserTin) {
+        const recAcc = recipientTotals.get(recTin) ?? {
+          minor: 0,
+          txIds: new Set<string>(),
+          fallbackName: (item.taxpayerName || tx.beneficiaryName || '').trim(),
+        };
+        recAcc.minor += minor;
+        recAcc.txIds.add(tx.id);
+        if (!recAcc.fallbackName && item.taxpayerName?.trim()) recAcc.fallbackName = item.taxpayerName.trim();
+        recipientTotals.set(recTin, recAcc);
+      }
+    }
+
+    if (txAyMinor > 0) {
+      const primaryItem = matchedItems[0];
+      const extraCount = matchedItems.length - 1;
+      journeyItems.push({
+        id: tx.id,
+        transaction: tx,
+        createdAt: tx.createdAt,
+        amount: txAyMinor / 100,
+        titleEn: extraCount > 0 ? `${primaryItem.headNameEn} (+${extraCount} more)` : primaryItem.headNameEn,
+        titleBn: extraCount > 0 ? `${primaryItem.headNameBn} (+আরও ${extraCount}টি)` : primaryItem.headNameBn,
+        subtitleEn: `${tx.transactionRef} · ${tx.paymentChannel || 'Recorded payment'}`,
+        subtitleBn: `${tx.transactionRef} · ${tx.paymentChannel || 'নথিভুক্ত পেমেন্ট'}`,
+      });
+    }
+  }
+
+  const serviceBreakdown: DashboardServiceBreakdownItem[] = (['income_tax', 'source_tax', 'travel_tax', 'gift_tax'] as const)
+    .map((key) => {
+      const entry = serviceTotals.get(key);
+      const minor = entry?.minor ?? 0;
+      const sharePercent = grandTotalMinor > 0 ? Math.round((minor * 10000) / grandTotalMinor) / 100 : 0;
+      return {
+        key,
+        labelEn: SERVICE_META[key].en,
+        labelBn: SERVICE_META[key].bn,
+        amount: minor / 100,
+        count: entry?.txIds.size ?? 0,
+        sharePercent,
+      };
+    })
+    .filter((row) => row.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  const rankedRecipients = [...recipientTotals.entries()].sort((a, b) => b[1].minor - a[1].minor);
+  const topMinor = rankedRecipients[0]?.[1].minor ?? 0;
+  const topBeneficiaries: DashboardTopBeneficiary[] = rankedRecipients.slice(0, 5).map(([tin, info]) => {
+    const saved = beneficiaryByTin.get(tin);
+    const maskedTin = maskTinForDisplay(tin);
+    const displayName = saved?.name?.trim() || info.fallbackName || maskedTin;
+    const relationshipLabel = saved
+      ? saved.relationship === 'Others' && saved.relationshipNote?.trim()
+        ? saved.relationshipNote.trim()
+        : saved.relationship
+      : 'Taxpayer';
+    return {
+      tin,
+      displayName,
+      maskedTin,
+      relationshipLabel,
+      totalAmount: info.minor / 100,
+      paymentCount: info.txIds.size,
+      relativePercent: topMinor > 0 ? Math.round((info.minor * 100) / topMinor) : 0,
+    };
+  });
+
+  return {
+    serviceBreakdown,
+    largestServiceShare: serviceBreakdown[0]?.sharePercent ?? 0,
+    topBeneficiaries,
+    journeyItems: journeyItems.slice(0, 5),
+    latestPayment: journeyItems[0] ? { amount: journeyItems[0].amount, createdAt: journeyItems[0].createdAt } : null,
+  };
+}

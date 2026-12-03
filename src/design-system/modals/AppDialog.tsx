@@ -10,8 +10,9 @@ import { useTranslation } from 'react-i18next';
 import { MODAL_TOKENS } from '../theme';
 import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
-import { MODAL_SURFACE_CLASSES, ModalHeaderBar } from './ModalHeaderBar';
-import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+import { ModalHeaderBar } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasBlockingSubOverlay, useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
 export type AppDialogModalSize = keyof typeof MODAL_TOKENS.widths;
 
@@ -92,6 +93,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
         headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
         previewLockBody={previewLockBody} onTransitionExited={handleTransitionExited} manageFocusRestore={false}
+        inheritedStack={{ stackIndex, isTopmost, modalZIndex }}
       >
         {children}
       </AppBottomSheet>
@@ -122,6 +124,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       open={open}
       onClose={(_event, reason) => {
         if (!isTopmost) return;
+        if (reason === 'escapeKeyDown' && typeof document !== 'undefined' && hasBlockingSubOverlay(document)) return;
         requestClose(reason);
       }}
       onTransitionExited={handleTransitionExited}

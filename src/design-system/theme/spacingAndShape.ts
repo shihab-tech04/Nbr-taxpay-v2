@@ -1,3 +1,4 @@
+import designTokens from './designTokens.json';
 import { CITIZEN_SEMANTIC_PALETTE } from './palette';
 
 export const FORM_TOKENS = {
@@ -38,15 +39,11 @@ export const BUTTON_TOKENS = {
 } as const;
 
 export const MODAL_TOKENS = {
-  controlRadius: 12,
-  cardRadius: 16,
-  modalRadius: 24,
-  mobileSheetTopRadius: 18,
-  shadows: {
-    control: '0 1px rgb(0 0 0 / 5%)',
-    card: '0 1px rgb(0 0 0 / 5%)',
-    modal: '0 6px 20px rgb(0 0 0 / 12%)',
-  },
+  controlRadius: designTokens.shape.controlRadius,
+  cardRadius: designTokens.shape.cardRadius,
+  modalRadius: designTokens.shape.modalRadius,
+  mobileSheetTopRadius: designTokens.shape.mobileSheetTopRadius,
+  shadows: designTokens.shape.shadows,
   widths: {
     compact: 444,
     login: 700,

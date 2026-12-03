@@ -64,11 +64,9 @@ export function acquireModalScrollLock(doc: ScrollLockDocumentLike): () => void 
   };
 }
 
-const SUB_OVERLAY_SELECTOR = '[role="listbox"], [role="menu"], .MuiPickersPopper-root, .MuiAutocomplete-popper, [data-searchable-popup-id]';
-
-export function hasBlockingSubOverlay(doc: { querySelector: (sel: string) => unknown }): boolean {
-  return Boolean(doc.querySelector(SUB_OVERLAY_SELECTOR));
-}
+const SUB_OVERLAY_SELECTOR = '[role="listbox"], [role="menu"], .MuiPickersPopper-root, .MuiAutocomplete-popper, [data-searchable-popup-id], .taxpayer-tin-lookup__suggestions, [data-modal-sub-overlay="true"]';
+export const hasBlockingSubOverlay = (doc: { querySelector: (sel: string) => unknown }): boolean => Boolean(doc.querySelector(SUB_OVERLAY_SELECTOR));
+export const isFocusInExternalModalPopup = (el: { closest?: (sel: string) => unknown } | null): boolean => Boolean(el?.closest?.(SUB_OVERLAY_SELECTOR));
 
 function isEligibleFocusTrigger(node: Element | null, modalId?: string): node is HTMLElement {
   if (!(node instanceof HTMLElement) || node === document.body || node === document.documentElement) return false;

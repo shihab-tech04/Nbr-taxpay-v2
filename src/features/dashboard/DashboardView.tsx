@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ArrowRight, LogIn, Plus } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
-import { ArrowRight, Award, Bell, LogIn, Plus, User } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentTransaction } from '../../types/tax';
 import { AppButton } from '../../design-system/buttons';
@@ -12,20 +12,22 @@ import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardCorrectionSummary } from './components/DashboardCorrectionSummary';
+import { DashboardRecipientsSection } from './components/DashboardRecipientsSection';
+import { DashboardTaxJourneySection } from './components/DashboardTaxJourneySection';
 import { RecentPaymentsTable } from './components/RecentPaymentsTable';
-import {
-  collectDashboardAssessmentYears,
-  computeDashboardMetricsForYear,
-  DEFAULT_DASHBOARD_AY,
-} from './dashboardMetricsLogic';
+import { collectDashboardAssessmentYears, computeDashboardMetricsForYear, resolveDefaultDashboardAssessmentYear } from './dashboardMetricsLogic';
+import { computeDashboardOverviewProjections, formatTaxpayerGreeting } from './dashboardOverviewLogic';
 
 export const DashboardView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const { user, activeScope, isAuthenticated, transactions, receivedPayments, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead, unreadNotificationCount } = useApp();
+  const {
+    user, activeScope, isAuthenticated, transactions, receivedPayments, beneficiaries, drafts,
+    corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead,
+  } = useApp();
   const [selectedReceipt, setSelectedReceipt] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
-  const [selectedAy, setSelectedAy] = useState<string>(DEFAULT_DASHBOARD_AY);
+  const [selectedAy, setSelectedAy] = useState<string | null>(null);
 
   const eligibleWalkInTxs = useMemo(
     () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions) : []),
@@ -39,11 +41,20 @@ export const DashboardView: React.FC = () => {
     () => collectDashboardAssessmentYears(transactions, receivedEntries, activeScope),
     [activeScope, receivedEntries, transactions]
   );
-  const activeAy = availableYears.includes(selectedAy) ? selectedAy : availableYears[0] || DEFAULT_DASHBOARD_AY;
+  const defaultAy = useMemo(
+    () => resolveDefaultDashboardAssessmentYear(transactions, availableYears, activeScope),
+    [activeScope, availableYears, transactions]
+  );
+  const activeAy = selectedAy && availableYears.includes(selectedAy) ? selectedAy : defaultAy;
   const yearMetrics = useMemo(
     () => computeDashboardMetricsForYear({ activeScope, userTin: user.tin, transactions, receivedEntries, selectedYear: activeAy }),
     [activeAy, activeScope, receivedEntries, transactions, user.tin]
   );
+  const overviewProjections = useMemo(
+    () => computeDashboardOverviewProjections({ activeScope, userTin: user.tin, transactions, beneficiaries, selectedYear: activeAy }),
+    [activeAy, activeScope, beneficiaries, transactions, user.tin]
+  );
+
   const handlePayAgain = (tx: PaymentTransaction) => {
     if (tx.status !== 'Completed') return;
     setSelectedReceipt(null);
@@ -52,7 +63,7 @@ export const DashboardView: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-14 px-6">
+      <div className="min-h-screen bg-citizen-bg dark:bg-slate-950 text-citizen-text dark:text-slate-100 py-14 px-6">
         <div className="max-w-2xl mx-auto">
           <AppStateView
             variant="empty"
@@ -80,6 +91,7 @@ export const DashboardView: React.FC = () => {
     );
   }
 
+  const greeting = formatTaxpayerGreeting(isBn ? 'bn' : 'en', new Date().getHours(), user.name, true);
   const nonGiftDraftsCount = drafts.filter((d) => d.category !== 'gift_tax').length;
   const scopedSelectedReceipt = selectedReceipt?.scope === activeScope ? selectedReceipt : null;
   const activeRecipientNotif = scopedSelectedReceipt?.recipientMode
@@ -87,72 +99,65 @@ export const DashboardView: React.FC = () => {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-6 sm:py-10 px-3 sm:px-6 lg:px-12">
-      <div className="max-w-[1300px] mx-auto space-y-8">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center gap-3 sm:gap-5 min-w-0 w-full">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-[#2c5ead] text-white flex items-center justify-center font-bold text-xl sm:text-2xl shadow-md">
-              {user.name.charAt(0)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <h1 className="taxpay-type-h1 font-bold break-words">{user.name}</h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">
-                  {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 break-words">
-                TIN: <strong className="font-mono text-[#2c5ead] dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone}
-              </p>
-            </div>
+    <div className="min-h-screen bg-citizen-bg dark:bg-slate-950 text-citizen-text dark:text-slate-100 py-6 sm:py-8 px-3 sm:px-6 lg:px-10">
+      <div className="max-w-7xl mx-auto space-y-6 pb-8">
+        <section data-testid="dashboard-greeting" aria-label={isBn ? 'স্বাগতম' : 'Welcome'} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 px-0.5">
+          <div className="space-y-1 min-w-0">
+            <p className="text-sm text-citizen-muted dark:text-slate-400">{greeting.salutation}</p>
+            <p className="text-lg font-semibold text-citizen-text dark:text-white break-words">{greeting.welcome}</p>
+            <p className="text-sm text-citizen-muted dark:text-slate-400 break-words">
+              TIN: <strong className="font-mono text-taxpay-primary dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone} · {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
+            </p>
           </div>
+          <AppButton actionType="primary" geometry="action" startIcon={<Plus size={18} />} onClick={() => navigate('/all-taxes')}>
+            {isBn ? 'নতুন কর পরিশোধ' : 'New Tax Payment'}
+          </AppButton>
+        </section>
 
-          <div className="flex flex-wrap gap-3">
-            <AppButton actionType="secondary" surface="outlined" geometry="toolbar" startIcon={<User size={16} />} onClick={() => navigate('/profile')}>
-              {t('profile') || 'View Profile'}
-            </AppButton>
-            <AppButton actionType="primary" geometry="toolbar" previewRestricted startIcon={<Plus size={16} />} onClick={() => navigate('/all-taxes')}>
-              {isBn ? 'নতুন কর পরিশোধ' : 'New Tax Payment'}
-            </AppButton>
-            <AppButton actionType="secondary" surface="soft" geometry="toolbar" onClick={() => navigate('/beneficiaries')}>
-              {t('beneficiaries')}
-            </AppButton>
-            <AppButton actionType="secondary" surface="soft" geometry="toolbar" startIcon={<Award size={16} />} onClick={() => navigate('/certificates')}>
-              {isBn ? 'সনদসমূহ' : 'Certificates'}
-            </AppButton>
-            <AppButton actionType="secondary" surface="soft" geometry="toolbar" startIcon={<Bell size={16} />} onClick={() => navigate('/notifications')}>
-              {t('notifications')}{unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ''}
-            </AppButton>
-          </div>
+        <div data-testid="taxpayer-overview-bento" className="space-y-6">
+          <DashboardMetrics
+            totalPaid={yearMetrics.totalPaid}
+            completedChallansCount={yearMetrics.completedChallansCount}
+            draftsCount={nonGiftDraftsCount}
+            beneficiariesCount={beneficiaries.length}
+            correctionsCount={corrections.length}
+            selectedYear={yearMetrics.selectedYear}
+            availableYears={availableYears}
+            onYearChange={setSelectedAy}
+            selfPaid={yearMetrics.selfPaid}
+            paidForOthers={yearMetrics.paidForOthers}
+            receivedTotal={yearMetrics.receivedTotal}
+            serviceBreakdown={overviewProjections.serviceBreakdown}
+            largestServiceShare={overviewProjections.largestServiceShare}
+            latestPayment={overviewProjections.latestPayment}
+          />
+
+          <DashboardCorrectionSummary
+            corrections={corrections}
+            unsolicitedReports={unsolicitedReports}
+            accountEvents={accountEvents}
+            drafts={drafts}
+            eligibleWalkInTxs={eligibleWalkInTxs}
+          />
+
+          <DashboardRecipientsSection
+            totalPaid={yearMetrics.totalPaid}
+            selfPaid={yearMetrics.selfPaid}
+            paidForOthers={yearMetrics.paidForOthers}
+            topBeneficiaries={overviewProjections.topBeneficiaries}
+          />
+
+          <DashboardTaxJourneySection
+            items={overviewProjections.journeyItems}
+            onSelectTransaction={(tx) => setSelectedReceipt({ tx, recipientMode: false, scope: activeScope })}
+          />
         </div>
 
-        <DashboardMetrics
-          totalPaid={yearMetrics.totalPaid}
-          completedChallansCount={yearMetrics.completedChallansCount}
-          draftsCount={nonGiftDraftsCount}
-          beneficiariesCount={beneficiaries.length}
-          correctionsCount={corrections.length}
-          selectedYear={yearMetrics.selectedYear}
-          availableYears={availableYears}
-          onYearChange={setSelectedAy}
-          selfPaid={yearMetrics.selfPaid}
-          paidForOthers={yearMetrics.paidForOthers}
-          receivedTotal={yearMetrics.receivedTotal}
-        />
-
-        <DashboardCorrectionSummary
-          corrections={corrections}
-          unsolicitedReports={unsolicitedReports}
-          accountEvents={accountEvents}
-          drafts={drafts}
-          eligibleWalkInTxs={eligibleWalkInTxs}
-        />
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
+        <section className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('recentActivity')}</h3>
-              <p className="text-sm text-slate-500">
+              <h2 className="taxpay-type-h3 font-semibold text-citizen-text dark:text-white">{t('recentActivity')}</h2>
+              <p className="text-sm text-citizen-muted dark:text-slate-400">
                 {isBn ? 'সাম্প্রতিক সম্পন্ন নমুনা কর চালান ও লেনদেন রেফারেন্স।' : 'Latest completed tax challans and transaction references.'}
               </p>
             </div>
@@ -160,7 +165,7 @@ export const DashboardView: React.FC = () => {
               <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history?tab=activity')}>
                 {t('unifiedActivityTab')}
               </AppButton>
-              <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history')} sx={{ color: 'primary.main', '&:hover': { bgcolor: 'action.hover', textDecoration: 'underline' } }}>
+              <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history')}>
                 {isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}
               </AppButton>
             </div>
@@ -175,7 +180,7 @@ export const DashboardView: React.FC = () => {
             isAuthenticated={isAuthenticated}
             onSelectTx={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope })}
           />
-        </div>
+        </section>
       </div>
 
       <ReceiptModal

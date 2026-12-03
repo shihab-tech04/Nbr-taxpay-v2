@@ -9,7 +9,7 @@ import {
   CITIZEN_PAY_MENU_OPTIONS,
   CITIZEN_SIGNED_IN_PRIMARY_LINKS,
   isCitizenPrimaryLinkActive,
-} from './shell/CitizenMobileBottomNav';
+} from './shell/citizenNavConfig';
 
 interface NavbarDesktopLinksProps {
   currentPath?: string;

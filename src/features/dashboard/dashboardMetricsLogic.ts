@@ -39,6 +39,26 @@ export function collectDashboardAssessmentYears(
   return [...years].sort((a, b) => b.localeCompare(a));
 }
 
+export function resolveDefaultDashboardAssessmentYear(
+  transactions: readonly PaymentTransaction[],
+  availableYears: readonly string[],
+  activeScope: string
+): string {
+  const completedYears = new Set<string>();
+  for (const tx of transactions) {
+    if (tx.ownerScope && tx.ownerScope !== activeScope) continue;
+    if (tx.status !== 'Completed') continue;
+    for (const item of tx.items) {
+      const norm = normalizeAssessmentYear(item.assessmentYear);
+      if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && item.amount > 0) {
+        completedYears.add(norm);
+      }
+    }
+  }
+  const latestWithPayments = [...completedYears].sort((a, b) => b.localeCompare(a))[0];
+  return latestWithPayments || availableYears[0] || DEFAULT_DASHBOARD_AY;
+}
+
 export interface DashboardYearMetrics {
   selectedYear: string;
   totalPaid: number;

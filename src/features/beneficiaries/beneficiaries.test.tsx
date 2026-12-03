@@ -528,3 +528,204 @@ test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog,
   assert.match(scopedMetricsHtml, /data-testid="metric-correction-requests"/);
 });
 
+test('PAR-013..015/041..042: V1 dashboard overview projections, greeting, service breakdown, recipients, and My Tax Journey', async () => {
+  const {
+    formatTaxpayerGreeting,
+    computeDashboardOverviewProjections,
+  } = await import('../dashboard/dashboardOverviewLogic');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { DashboardRecipientsSection } = await import('../dashboard/components/DashboardRecipientsSection');
+  const { DashboardTaxJourneySection } = await import('../dashboard/components/DashboardTaxJourneySection');
+  const { DashboardCorrectionSummary } = await import('../dashboard/components/DashboardCorrectionSummary');
+
+  // Greeting localization & time-of-day salutation
+  assert.deepEqual(formatTaxpayerGreeting('en', 9, 'Md. Rafiqul Islam', true), {
+    salutation: 'Good morning',
+    welcome: 'Welcome back, Md. Rafiqul Islam',
+  });
+  assert.deepEqual(formatTaxpayerGreeting('en', 14, 'Nusrat', false), {
+    salutation: 'Good afternoon',
+    welcome: 'Welcome, Nusrat',
+  });
+  assert.deepEqual(formatTaxpayerGreeting('bn', 19, 'রফিকুল ইসলাম', true), {
+    salutation: 'শুভ সন্ধ্যা',
+    welcome: 'আবারও স্বাগতম রফিকুল ইসলাম',
+  });
+  assert.deepEqual(formatTaxpayerGreeting('en', 20, '', true), {
+    salutation: 'Good evening',
+    welcome: 'Welcome back',
+  });
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const baseTx = user1Seed.transactions[0];
+  const sampleTxs: PaymentTransaction[] = [
+    {
+      ...baseTx,
+      id: 'tx-ov-income',
+      transactionRef: 'SOHO-OV-001',
+      status: 'Completed',
+      ownerScope: 'acct_882349102384',
+      createdAt: '2026-08-12T09:00:00Z',
+      category: 'advance_tax',
+      taxpayerTin: '882349102384',
+      beneficiaryTin: undefined,
+      totalAmount: 15000,
+      items: [{ ...baseTx.items[0], category: 'advance_tax', assessmentYear: '2026-2027', taxpayerTin: '882349102384', amount: 15000 }],
+    },
+    {
+      ...baseTx,
+      id: 'tx-ov-gift',
+      transactionRef: 'SOHO-OV-002',
+      status: 'Completed',
+      ownerScope: 'acct_882349102384',
+      createdAt: '2026-08-15T11:30:00Z',
+      category: 'gift_tax',
+      taxpayerTin: '882349102384',
+      beneficiaryTin: '992384102938',
+      beneficiaryName: 'Farhana Islam',
+      totalAmount: 5000,
+      items: [{ ...baseTx.items[0], headNameEn: 'Gift Tax', headNameBn: 'দানকর', category: 'gift_tax', assessmentYear: '2026-27', taxpayerTin: '992384102938', taxpayerName: 'Farhana Islam', amount: 5000 }],
+    },
+    {
+      ...baseTx,
+      id: 'tx-ov-other-scope',
+      transactionRef: 'SOHO-OV-LEAK',
+      status: 'Completed',
+      ownerScope: 'acct_112233445566',
+      createdAt: '2026-08-16T11:30:00Z',
+      category: 'travel_tax',
+      totalAmount: 99000,
+      items: [{ ...baseTx.items[0], category: 'travel_tax', assessmentYear: '2026-2027', taxpayerTin: '112233445566', amount: 99000 }],
+    },
+    {
+      ...baseTx,
+      id: 'tx-ov-pending',
+      transactionRef: 'SOHO-OV-PEND',
+      status: 'Pending',
+      ownerScope: 'acct_882349102384',
+      createdAt: '2026-08-17T11:30:00Z',
+      category: 'source_tax',
+      totalAmount: 77000,
+      items: [{ ...baseTx.items[0], category: 'source_tax', assessmentYear: '2026-2027', taxpayerTin: '882349102384', amount: 77000 }],
+    },
+  ];
+
+  const projections = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: sampleTxs,
+    beneficiaries: [
+      { id: 'b-spouse', name: 'Farhana Islam', tin: '992384102938', relationship: 'Spouse', createdAt: '2026-01-01' },
+    ],
+    selectedYear: '2026-2027',
+  });
+
+  // Strict owner isolation & Completed-only inclusion (no leak from acct_112233445566 or Pending tx)
+  assert.equal(projections.serviceBreakdown.length, 2);
+  assert.equal(projections.serviceBreakdown[0].key, 'income_tax');
+  assert.equal(projections.serviceBreakdown[0].amount, 15000);
+  assert.equal(projections.serviceBreakdown[0].sharePercent, 75);
+  assert.equal(projections.serviceBreakdown[1].key, 'gift_tax');
+  assert.equal(projections.serviceBreakdown[1].amount, 5000);
+  assert.equal(projections.serviceBreakdown[1].sharePercent, 25);
+  assert.equal(projections.largestServiceShare, 75);
+
+  // Top beneficiaries use masked TIN and saved relationship label
+  assert.equal(projections.topBeneficiaries.length, 1);
+  assert.equal(projections.topBeneficiaries[0].displayName, 'Farhana Islam');
+  assert.equal(projections.topBeneficiaries[0].maskedTin, '992*********');
+  assert.equal(projections.topBeneficiaries[0].relationshipLabel, 'Spouse');
+  assert.equal(projections.topBeneficiaries[0].relativePercent, 100);
+
+  // Chronological My Tax Journey newest-first
+  assert.deepEqual(projections.journeyItems.map((i) => i.id), ['tx-ov-gift', 'tx-ov-income']);
+  assert.equal(projections.latestPayment?.amount, 5000);
+
+  // Render overview breakdown, recipients, My Tax Journey, and empty follow-up state in EN
+  const metricsBreakdownHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics
+        totalPaid={20000}
+        completedChallansCount={2}
+        draftsCount={0}
+        beneficiariesCount={1}
+        correctionsCount={0}
+        selectedYear="2026-2027"
+        availableYears={['2026-2027']}
+        onYearChange={() => {}}
+        selfPaid={15000}
+        paidForOthers={5000}
+        receivedTotal={0}
+        serviceBreakdown={projections.serviceBreakdown}
+        largestServiceShare={projections.largestServiceShare}
+        latestPayment={projections.latestPayment}
+      />
+    </MemoryRouter>
+  );
+  assert.match(metricsBreakdownHtml, /Your tax overview/);
+  assert.match(metricsBreakdownHtml, /data-testid="dashboard-service-breakdown"/);
+  assert.match(metricsBreakdownHtml, /Income Tax/);
+  assert.match(metricsBreakdownHtml, /Gift Tax/);
+  assert.match(metricsBreakdownHtml, /75%/);
+
+  const recipientsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardRecipientsSection
+        totalPaid={20000}
+        selfPaid={15000}
+        paidForOthers={5000}
+        topBeneficiaries={projections.topBeneficiaries}
+      />
+    </MemoryRouter>
+  );
+  assert.match(recipientsHtml, /data-testid="dashboard-payment-recipients"/);
+  assert.match(recipientsHtml, /Payment relationships/);
+  assert.match(recipientsHtml, /Top beneficiaries/);
+  assert.match(recipientsHtml, /Farhana Islam/);
+  assert.match(recipientsHtml, /992\*{9}/);
+  assert.doesNotMatch(recipientsHtml, /992384102938/);
+
+  const journeyHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardTaxJourneySection
+        items={projections.journeyItems}
+        onSelectTransaction={() => {}}
+      />
+    </MemoryRouter>
+  );
+  assert.match(journeyHtml, /data-testid="dashboard-tax-journey"/);
+  assert.match(journeyHtml, /My Tax Journey/);
+  assert.match(journeyHtml, /journey-details-SOHO-OV-002/);
+  assert.match(journeyHtml, /View all activity/);
+
+  const emptyFollowUpHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardCorrectionSummary
+        corrections={[]}
+        unsolicitedReports={[]}
+        accountEvents={[]}
+        drafts={[]}
+        eligibleWalkInTxs={[]}
+      />
+    </MemoryRouter>
+  );
+  assert.match(emptyFollowUpHtml, /data-testid="dashboard-correction-summary"/);
+  assert.match(emptyFollowUpHtml, /No saved drafts, guest claims, or correction follow-ups pending\./);
+
+  // BN localization check for recipients and My Tax Journey
+  await i18n.changeLanguage('bn');
+  const bnJourneyHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light', 'bn')}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <DashboardTaxJourneySection items={[]} onSelectTransaction={() => {}} />
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnJourneyHtml, /আমার কর যাত্রা/);
+  assert.match(bnJourneyHtml, /আপনার কর যাত্রা ফাঁকা/);
+  await i18n.changeLanguage('en');
+});
+
+

@@ -251,8 +251,9 @@ import {
   computeModalZIndex,
   createModalStackController,
   hasBlockingSubOverlay,
+  isFocusInExternalModalPopup,
 } from './useModalHooks';
-import { MODAL_SURFACE_CLASSES } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
 import { hasActivePaymentModal, registerPaymentModalActivity } from '../../shared/paymentModalActivity';
 
 test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-order, single backdrop, ref-counted scroll lock, sub-overlay guard, deferred notices, and consolidated header/footer classes)', () => {
@@ -303,9 +304,31 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   assert.equal(mockDoc.body.style.overflow, 'auto');
   assert.equal(mockDoc.body.style.overscrollBehavior, 'auto');
 
-  // Blocking sub-overlay detection (Autocomplete/Select listbox/menu)
-  assert.equal(hasBlockingSubOverlay({ querySelector: () => ({}) }), true);
+  // Blocking sub-overlay & external popup focus detection (V1 697aa618: Autocomplete/Select/TIN suggestions)
+  let capturedSelector = '';
+  assert.equal(hasBlockingSubOverlay({ querySelector: (sel) => { capturedSelector = sel; return {}; } }), true);
+  assert.match(capturedSelector, /\.taxpayer-tin-lookup__suggestions/);
+  assert.match(capturedSelector, /\[data-searchable-popup-id\]/);
   assert.equal(hasBlockingSubOverlay({ querySelector: () => null }), false);
+  assert.equal(isFocusInExternalModalPopup({ closest: () => ({}) }), true);
+  assert.equal(isFocusInExternalModalPopup({ closest: () => null }), false);
+  assert.equal(isFocusInExternalModalPopup(null), false);
+
+  // Nested AppBottomSheet inherits parent stack index & topmost metadata cleanly
+  const nestedSheetHtml = renderToStaticMarkup(
+    <AppBottomSheet
+      open
+      disablePortal
+      manageFocusRestore={false}
+      inheritedStack={{ stackIndex: 1, isTopmost: true, modalZIndex: 1310 }}
+      onClose={() => {}}
+      title="Nested Sheet"
+    >
+      <p>Nested Body</p>
+    </AppBottomSheet>
+  );
+  assert.match(nestedSheetHtml, /data-modal-stack-index="1"/);
+  assert.match(nestedSheetHtml, /data-modal-topmost="true"/);
 
   // Deferred first-login notices while payment modal is active
   assert.equal(hasActivePaymentModal(), false);

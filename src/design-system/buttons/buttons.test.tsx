@@ -360,7 +360,7 @@ test('A06: Typography tokens enforce readable >=14px scale, Poppins/Noto Sans Be
   }
 });
 
-test('Phase 2 Execution 01: Semantic @theme tokens, responsive type scale, dark surface vars, and BN-first MUI typography', () => {
+test('Phase 2 Execution 01: Semantic @theme tokens, responsive type scale, dark surface vars, and BN-first MUI typography', async () => {
   assert.equal(FORM_TOKENS.borderRadius, 12);
   assert.equal(BUTTON_TOKENS.heightAction, 44);
   assert.equal(BUTTON_TOKENS.controlBorderRadius, 12);
@@ -383,7 +383,10 @@ test('Phase 2 Execution 01: Semantic @theme tokens, responsive type scale, dark 
   assert.match(indexCss, /--taxpay-radius-modal:\s*24px;/);
   assert.match(indexCss, /--taxpay-shadow-modal:\s*0 6px 20px rgb\(0 0 0 \/ 12%\);/);
   assert.match(indexCss, /:root\[lang='bn'\]\s*\{/);
-  assert.match(indexCss, /\.dark\s*\{[^}]*--citizen-surface:\s*#1e293b;/s);
+  assert.match(indexCss, /\.dark\s*\{[^}]*--citizen-surface:\s*#1e293b;/is);
+  const { syncDesignTokensCss } = await import('../../../scripts/sync-design-tokens.mjs');
+  const driftCheck = syncDesignTokensCss(process.cwd(), { check: true });
+  assert.equal(driftCheck.ok, true, driftCheck.message);
   for (const cls of ['h1', 'h2', 'h3', 'h4', 'body', 'meta', 'action', 'financial']) {
     assert.match(indexCss, new RegExp(`\\.taxpay-type-${cls}\\b`), `Missing .taxpay-type-${cls} utility class`);
   }
@@ -841,6 +844,13 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.ok(evidenceUploadIdx > 0, 'Workflow must upload citizen-acceptance-evidence artifact');
   assert.ok(releaseGateIdx > evidenceUploadIdx, 'Mandatory release gate must execute AFTER citizen-acceptance-evidence upload so failed runs preserve evidence');
   assert.ok(distUploadIdx > releaseGateIdx, 'Mandatory release gate must execute BEFORE citizen-pages-dist upload and deploy');
+  const pagesUploadIdx = workflowSrc.indexOf('uses: actions/upload-pages-artifact@v3');
+  const deployJobIdx = workflowSrc.indexOf('\n  deploy:\n');
+  const readinessIdx = workflowSrc.indexOf('Verify github-pages artifact is indexed before deployment');
+  const deployPagesIdx = workflowSrc.indexOf('uses: actions/deploy-pages@v4');
+  assert.ok(pagesUploadIdx > releaseGateIdx && pagesUploadIdx < deployJobIdx, 'upload-pages-artifact must run in build job AFTER mandatory A12 release gate');
+  assert.ok(readinessIdx > deployJobIdx && readinessIdx < deployPagesIdx, 'deploy job must verify github-pages artifact indexing before deploy-pages');
+  assert.match(workflowSrc, /artifact_name:\s*github-pages/);
   assert.match(workflowSrc, /sha256sum -c evidence-SHA256SUMS/);
   assert.match(workflowSrc, /--verify-release-gate=/);
 
@@ -1024,43 +1034,12 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   const byId = new Map<string, Record<string, unknown>>(
     manifest.uiAcceptanceRecords.map((rec: Record<string, unknown>) => [String(rec.acceptanceId), rec])
   );
-  const us001T01 = byId.get('US-001-T01') as {
-    matchedBehavior: string;
-    evidenceResolutionMode: string;
-    directRequirementAssertionStatus: string;
-    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
-  };
-  assert.ok(us001T01, 'US-001-T01 must exist in uiAcceptanceRecords');
-  assert.equal(us001T01.matchedBehavior, 'walkin-return-claim-combined-certificate');
-  assert.equal(us001T01.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
-  assert.equal(us001T01.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
-  assert.ok(us001T01.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-001-T01..T03')));
-  assert.ok(us001T01.mappedTests.browserScenarios.includes('B04-all-tax-walkin'));
-  assert.ok(us001T01.mappedTests.browserScenarios.includes('B08-ledger-profile-certificates'));
 
-  const us002T02 = byId.get('US-002-T02') as {
-    matchedBehavior: string;
-    evidenceResolutionMode: string;
-    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
+  type CanonicalMappedTests = {
+    testSuites: Array<{ file: string; testNames: string[] }>;
+    browserScenarios: string[];
   };
-  assert.ok(us002T02, 'US-002-T02 must exist in uiAcceptanceRecords');
-  assert.equal(us002T02.matchedBehavior, 'other-tax-combined-allocations-validation');
-  assert.equal(us002T02.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
-  assert.equal(us002T02.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
-  assert.ok(us002T02.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-002-T01..T03')));
-
-  const us005T01 = byId.get('US-005-T01') as {
-    matchedBehavior: string;
-    evidenceResolutionMode: string;
-    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
-  };
-  assert.ok(us005T01, 'US-005-T01 must exist in uiAcceptanceRecords');
-  assert.equal(us005T01.matchedBehavior, 'exclusive-tax-with-return-rules');
-  assert.equal(us005T01.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
-  assert.equal(us005T01.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
-  assert.ok(us005T01.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-005-T01..T03')));
-
-  for (const rec of manifest.uiAcceptanceRecords as Array<{
+  type CanonicalAcceptanceRecord = {
     acceptanceId: string;
     parentId: string;
     slice: string;
@@ -1068,10 +1047,86 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     evidenceResolutionMode: string;
     directRequirementAssertionStatus: string;
     assertion: { condition: string; expectedResult: string };
-    mappedTests: { unitTests: Array<{ file: string }> };
-  }>) {
-    const unitFiles = rec.mappedTests.unitTests.map((u) => u.file);
-    if (unitFiles.includes('src/features/gift-tax/giftTax.test.tsx')) {
+    mappedTests: CanonicalMappedTests;
+  };
+
+  const assertCanonicalMappedTests = (raw: unknown, acceptanceId: string): CanonicalMappedTests => {
+    assert.ok(
+      raw && typeof raw === 'object',
+      `${acceptanceId}: mappedTests must be an object conforming to the canonical manifest schema`
+    );
+    const mt = raw as Record<string, unknown>;
+    assert.equal(
+      'unitTests' in mt,
+      false,
+      `${acceptanceId}: mappedTests must use canonical 'testSuites' field rather than deprecated 'unitTests'`
+    );
+    assert.ok(
+      Array.isArray(mt.testSuites) && mt.testSuites.length > 0,
+      `${acceptanceId}: mappedTests.testSuites must be a non-empty array of suite references`
+    );
+    for (const [idx, suite] of mt.testSuites.entries()) {
+      assert.ok(
+        suite && typeof suite === 'object' && typeof (suite as Record<string, unknown>).file === 'string' && ((suite as Record<string, unknown>).file as string).length > 0,
+        `${acceptanceId}: mappedTests.testSuites[${idx}].file must be a non-empty string`
+      );
+      const testNames = (suite as Record<string, unknown>).testNames;
+      assert.ok(
+        Array.isArray(testNames) && testNames.length > 0 && testNames.every((n) => typeof n === 'string' && n.trim().length > 0),
+        `${acceptanceId}: mappedTests.testSuites[${idx}].testNames must be a non-empty string array`
+      );
+    }
+    assert.ok(
+      Array.isArray(mt.browserScenarios),
+      `${acceptanceId}: mappedTests.browserScenarios must be an array`
+    );
+    return mt as CanonicalMappedTests;
+  };
+
+  const assertDirectRow = (
+    acceptanceId: string,
+    expectedBehavior: string,
+    expectedFile: string,
+    expectedTestFragment: string,
+    expectedBrowserScenarios: readonly string[]
+  ) => {
+    const rec = byId.get(acceptanceId) as CanonicalAcceptanceRecord | undefined;
+    assert.ok(rec, `${acceptanceId} must exist in uiAcceptanceRecords`);
+    const mapped = assertCanonicalMappedTests(rec.mappedTests, acceptanceId);
+    assert.equal(rec.matchedBehavior, expectedBehavior, `${acceptanceId}: unexpected matchedBehavior`);
+    assert.equal(rec.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION', `${acceptanceId}: must be DIRECT_REQUIREMENT_ASSERTION`);
+    assert.equal(mapped.testSuites[0].file, expectedFile, `${acceptanceId}: first mapped suite must be ${expectedFile}`);
+    assert.ok(
+      mapped.testSuites[0].testNames.some((n) => n.includes(expectedTestFragment)),
+      `${acceptanceId}: first mapped suite must include test matching '${expectedTestFragment}'`
+    );
+    for (const scenario of expectedBrowserScenarios) {
+      assert.ok(
+        mapped.browserScenarios.includes(scenario),
+        `${acceptanceId}: mappedTests.browserScenarios must include '${scenario}'`
+      );
+    }
+  };
+
+  for (const id of ['US-001-T01', 'US-001-T02', 'US-001-T03']) {
+    assertDirectRow(id, 'walkin-return-claim-combined-certificate', 'src/features/payments/payments.test.tsx', 'US-001-T01..T03', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
+  }
+  for (const id of ['US-002-T01', 'US-002-T02', 'US-002-T03']) {
+    assertDirectRow(id, 'other-tax-combined-allocations-validation', 'src/features/payments/payments.test.tsx', 'US-002-T01..T03', ['B04-all-tax-walkin', 'B06-history-receipts']);
+  }
+  for (const id of ['US-005-T01', 'US-005-T02', 'US-005-T03']) {
+    assertDirectRow(id, 'exclusive-tax-with-return-rules', 'src/features/payments/payments.test.tsx', 'US-005-T01..T03', ['B04-all-tax-walkin']);
+  }
+  for (const id of ['US-168-T01', 'US-168-T02', 'US-168-T03', 'F-167-T01', 'F-167-T02', 'F-167-T03']) {
+    assertDirectRow(id, 'walkin-optional-payer-tin-claim', 'src/features/payments/payments.test.tsx', 'US-168 & F-167', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
+  }
+
+  let directCount = 0;
+  let mappedRegressionCount = 0;
+  for (const rec of manifest.uiAcceptanceRecords as CanonicalAcceptanceRecord[]) {
+    const mapped = assertCanonicalMappedTests(rec.mappedTests, rec.acceptanceId);
+    const suiteFiles = mapped.testSuites.map((s) => s.file);
+    if (suiteFiles.includes('src/features/gift-tax/giftTax.test.tsx')) {
       assert.match(
         `${rec.assertion.condition} ${rec.assertion.expectedResult}`,
         /gift tax|1990|section 3|6\(1\)|20,000|father|mother|child|brother|sister/i,
@@ -1089,7 +1144,10 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       ['DIRECT_REQUIREMENT_ASSERTION', 'MAPPED_REGRESSION_SUITE'].includes(rec.evidenceResolutionMode),
       `${rec.acceptanceId} must record evidenceResolutionMode`
     );
-    if (rec.evidenceResolutionMode === 'MAPPED_REGRESSION_SUITE') {
+    if (rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION') {
+      directCount += 1;
+    } else {
+      mappedRegressionCount += 1;
       assert.equal(
         rec.directRequirementAssertionStatus,
         'UNVERIFIED',
@@ -1097,6 +1155,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       );
     }
   }
+  assert.equal(directCount, 15, 'Only the 15 rows with explicit row-level direct assertions may be classified as DIRECT_REQUIREMENT_ASSERTION');
+  assert.equal(mappedRegressionCount, 798, 'Remaining 798 UI acceptance rows must be classified as MAPPED_REGRESSION_SUITE');
   assert.equal(
     browserScriptSrc.includes('if (await allocSelect.count())'),
     false,
