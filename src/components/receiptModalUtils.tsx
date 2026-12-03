@@ -1,9 +1,98 @@
 import React from 'react';
 import type { TFunction } from 'i18next';
 import type { AppColumn } from '../design-system/tables';
+import { isTransactionReconciled } from '../shared/certificateUtils';
 import type { ReceivedPaymentEntry } from '../shared/receivedPaymentsLogic';
 import type { PaymentLineItem, PaymentTransaction } from '../types/tax';
+import type { ReceiptModalActionsProps } from './ReceiptModalActions';
 import { formatTakaAmount } from './payments/transactionDisplayUtils';
+
+export function hasVisibleReceiptModalActions(props: Pick<
+  ReceiptModalActionsProps,
+  | 'transaction'
+  | 'hasCertificate'
+  | 'isAuthenticated'
+  | 'recipientViewMode'
+  | 'hasPayeeCandidates'
+  | 'correctionEligible'
+  | 'canReportPayment'
+  | 'onToggleRead'
+  | 'onPayAgain'
+>): boolean {
+  const showPayAgain = Boolean(!props.recipientViewMode && props.transaction.status === 'Completed' && props.onPayAgain);
+  const showToggleRead = Boolean(props.recipientViewMode && props.isAuthenticated && props.onToggleRead);
+  const showReport = Boolean(props.recipientViewMode && props.isAuthenticated && props.canReportPayment);
+  return Boolean(
+    props.hasCertificate ||
+      showPayAgain ||
+      props.hasPayeeCandidates ||
+      props.correctionEligible ||
+      showToggleRead ||
+      showReport
+  );
+}
+
+export function isScopedRecipientTransaction(
+  transaction: PaymentTransaction,
+  focusedRecipient?: { tin: string } | null
+): boolean {
+  const recipientTin = (focusedRecipient?.tin ?? transaction.beneficiaryTin ?? '').trim();
+  const payerTin = transaction.taxpayerTin.trim();
+  if (!/^\d{12,13}$/.test(recipientTin)) return false;
+  if (transaction.beneficiaryTin?.trim() !== recipientTin) return false;
+  if (payerTin === recipientTin) return false;
+  if (transaction.status !== 'Completed') return false;
+  if (!Array.isArray(transaction.items) || transaction.items.length === 0) return false;
+  if (!isTransactionReconciled(transaction)) return false;
+  if (transaction.receiptEmail || transaction.receiptMobile || transaction.nbrNoticeReference || transaction.remarks) {
+    return false;
+  }
+  const allowedPassengerIds = new Set<string>();
+  for (const item of transaction.items) {
+    if (item.taxpayerTin?.trim() !== recipientTin) return false;
+    if (item.passengerId) allowedPassengerIds.add(item.passengerId);
+  }
+  if (transaction.giftDetails && transaction.giftDetails.doneeTin?.trim() !== recipientTin) {
+    return false;
+  }
+  if (transaction.travelDetails) {
+    const td = transaction.travelDetails;
+    if (td.passportNumber || td.contactMobile || td.passengerName) return false;
+    for (const p of td.passengers ?? []) {
+      const pTin = p.taxpayerTin?.trim();
+      if (pTin && pTin !== recipientTin) return false;
+      if (!pTin && !allowedPassengerIds.has(p.id)) return false;
+    }
+  }
+  return true;
+}
+
+export function resolveReceiptModalHeading(params: {
+  hasCert: boolean;
+  zeroTax: boolean;
+  isPending: boolean;
+  isGift: boolean;
+  recipientScopeValid: boolean;
+  isBn: boolean;
+}): string {
+  const { hasCert, zeroTax, isPending, isGift, recipientScopeValid, isBn } = params;
+  if (!recipientScopeValid) {
+    return isBn ? 'প্রাপক বরাদ্দ যাচাইকরণ ব্যর্থ' : 'Recipient Allocation Verification Failed';
+  }
+  if (hasCert && !zeroTax) return isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate';
+  if (zeroTax) {
+    return isBn
+      ? 'শূন্য-কর মূল্যায়ন বিবরণী — কোনো চালান ইস্যু হয়নি'
+      : 'Zero-Tax Assessment Summary — No Challan Issued';
+  }
+  if (isPending) {
+    return isBn
+      ? 'ওটিসি জমা স্লিপ — নিশ্চিতকরণের অপেক্ষায় (সম্পন্ন নয়)'
+      : 'OTC Deposit Slip — Pending Confirmation (Not Completed)';
+  }
+  if (isGift) return isBn ? 'নমুনা চালান — পরিশোধের জন্য বৈধ নয়' : 'Sample challan — not valid for payment';
+  return isBn ? 'পেমেন্টের বিবরণ' : 'Payment details';
+}
 
 export function buildReceiptLineColumns(params: {
   isBn: boolean;

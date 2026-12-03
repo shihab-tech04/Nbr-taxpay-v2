@@ -61,19 +61,25 @@ export const HistoryView: React.FC = () => {
 
   const claimRef = searchParams.get('claimRef');
   const linkedRef = searchParams.get('ref')?.trim() || '';
-  const receivedEntries = useMemo(() => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []), [isAuthenticated, user.name, user.tin]);
+  const receivedEntries = useMemo(() => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name, undefined, [activeScope, notifications, transactions]) : []), [activeScope, isAuthenticated, notifications, transactions, user.name, user.tin]);
   const pendingWalkInTx = useMemo(() => (isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated]);
   const eligibleWalkInTxs = useMemo(
     () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []),
     [dismissedClaimRefs, isAuthenticated, transactions, user.phone, user.tin]
   );
-  const linkedRefTx = useMemo(() => {
-    if (!linkedRef) return null;
-    if (tabParam === 'received' || historyTab === 'received') return receivedEntries.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
-    return transactions.find((tx) => tx.transactionRef === linkedRef) ?? null;
-  }, [historyTab, linkedRef, receivedEntries, tabParam, transactions]);
-
   const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : historyTab;
+  const linkedRefMatch = useMemo(() => {
+    if (!linkedRef) return null;
+    const recvTx = receivedEntries.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
+    if (effectiveTab === 'received') return recvTx ? { tx: recvTx, recipientMode: true } : null;
+    const ownTx = transactions.find((tx) => tx.transactionRef === linkedRef) ?? null;
+    if (ownTx) return { tx: ownTx, recipientMode: false };
+    if (effectiveTab === 'activity' && recvTx) return { tx: recvTx, recipientMode: true };
+    return null;
+  }, [effectiveTab, linkedRef, receivedEntries, transactions]);
+  const linkedRefTx = linkedRefMatch?.tx ?? null;
+  const linkedRefRecipientMode = Boolean(linkedRefMatch?.recipientMode);
+
   const activeFilters = useMemo<HistoryFilterState>(() => ({ ...filters, search: filters.search.trim() || linkedRef }), [filters, linkedRef]);
   const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t), [beneficiaries, isBn, receivedEntries, t, transactions]);
   const filtered = useMemo(() => filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, transactions]);
@@ -114,7 +120,7 @@ export const HistoryView: React.FC = () => {
   };
 
   const activeReceiptTx = receiptState?.tx || (!reportParam && linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
-  const activeRecipientMode = Boolean(receiptState?.recipientMode || (activeReceiptTx && effectiveTab === 'received'));
+  const activeRecipientMode = receiptState ? Boolean(receiptState.recipientMode) : Boolean(activeReceiptTx && linkedRefRecipientMode);
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
     ? notifications.find((n) => n.id === receiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
@@ -131,7 +137,7 @@ export const HistoryView: React.FC = () => {
           </div>
           <div className="w-full md:w-80"><AppSearchField label={t('searchHistoryLabel')} value={filters.search} onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))} onClear={() => setFilters((p) => ({ ...p, search: '' }))} placeholder={t('searchHistoryPlaceholder')} helperText={t('searchHistoryHelper')} clearAriaLabel={t('clearSearch')} /></div>
         </div>
-        <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (effectiveTab === 'received') { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: effectiveTab === 'received' }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
+        <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div data-testid="history-view-tabs" className="inline-flex flex-wrap gap-2">
             {([

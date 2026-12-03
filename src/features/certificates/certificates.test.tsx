@@ -325,3 +325,164 @@ test('Cycle 03: strict A4 certificate export rejects missing DOM without fallbac
   );
   assert.match(travelZeroHtml, /Assessment Summary &amp; Print/);
 });
+
+test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF per recipient, retains full payer record, and fails closed on unscoped recipient records', async () => {
+  await i18n.changeLanguage('en');
+  const { collectReceivedPaymentEntries } = await import('../../shared/receivedPaymentsLogic');
+  const { isScopedRecipientTransaction } = await import('../../components/receiptModalUtils');
+
+  const renderModal = (node: React.ReactElement) =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={getTheme('light')}>{node}</ThemeProvider>
+      </I18nextProvider>
+    );
+
+  // Batch transaction paid by 445566778899 for two recipients: 882349102384 (Rafiqul, 1500.25) and 112233445566 (Tasnim, 2499.75)
+  const batchTravelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-batch-two-recipients',
+    transactionRef: 'SOHO-2026-BATCH-2REC',
+    challanNumber: 'NBR-CHL-2026-880011',
+    bankRef: 'SONALI-2026-880011',
+    taxpayerTin: '445566778899',
+    taxpayerName: 'Karim Chowdhury',
+    ownerScope: 'acct_445566778899',
+    category: 'travel_tax' as const,
+    receiptEmail: 'karim.private@nbr.gov.bd',
+    receiptMobile: '01799998888',
+    nbrNoticeReference: 'PRIVATE-NOTICE-99',
+    remarks: 'Payer private batch note',
+    items: [
+      {
+        headId: 'h5',
+        headCode: '1144102',
+        passengerId: 'pax-rafiqul',
+        headNameEn: 'Travel Tax - Air (Md. Rafiqul Islam)',
+        headNameBn: 'ভ্রমণ কর - আকাশপথ (মোঃ রফিকুল ইসলাম)',
+        assessmentYear: '2026-2027',
+        amount: 1500.25,
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+        category: 'travel_tax' as const,
+        remarks: 'Rafiqul segment',
+      },
+      {
+        headId: 'h5',
+        headCode: '1144102',
+        passengerId: 'pax-tasnim',
+        headNameEn: 'Travel Tax - Air (Tasnim Chowdhury)',
+        headNameBn: 'ভ্রমণ কর - আকাশপথ (তাসনিম চৌধুরী)',
+        assessmentYear: '2026-2027',
+        amount: 2499.75,
+        taxpayerTin: '112233445566',
+        taxpayerName: 'Tasnim Chowdhury',
+        category: 'travel_tax' as const,
+        remarks: 'Tasnim segment',
+      },
+    ],
+    totalAmount: 4000,
+    travelDetails: {
+      travelMode: 'Land' as const,
+      departurePort: 'Benapole',
+      destination: 'Kolkata',
+      travelDate: '2026-11-20',
+      passengers: [
+        {
+          id: 'pax-rafiqul',
+          passengerName: 'Md. Rafiqul Islam',
+          passportType: 'BD' as const,
+          passportMasked: '••••3456',
+          dob: '1988-05-14',
+          ageOnTravelDate: 38,
+          amount: 1500.25,
+          confirmed: true,
+        },
+        {
+          id: 'pax-tasnim',
+          passengerName: 'Tasnim Chowdhury',
+          passportType: 'BD' as const,
+          passportMasked: '••••7788',
+          dob: '1992-09-01',
+          ageOnTravelDate: 34,
+          amount: 2499.75,
+          confirmed: true,
+        },
+      ],
+    },
+  };
+
+  // 1. Payer retains full authorized batch record, certificate, and PDF lines
+  const payerCert = buildPaymentCertificateRecord(batchTravelTx, true);
+  assert.ok(payerCert);
+  assert.equal(payerCert.totalAmount, 4000);
+  assert.equal(payerCert.items.length, 2);
+  const payerModalHtml = renderModal(<ReceiptModal open disablePortal onClose={() => {}} transaction={batchTravelTx} isAuthenticated />);
+  assert.match(payerModalHtml, /data-testid="payment-certificate-paper"/);
+  assert.match(payerModalHtml, /Md\. Rafiqul Islam/);
+  assert.match(payerModalHtml, /Tasnim Chowdhury/);
+  assert.match(payerModalHtml, /karim\.private@nbr\.gov\.bd/);
+  assert.match(payerModalHtml, /Payer private batch note/);
+
+  // 2. Recipient 1 (882349102384) sees only own row, own passengerId, own allocated total (1500.25), and zero Recipient 2 or payer private details in DOM or PDF
+  const rec1Entries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: [batchTravelTx] }],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+  assert.equal(rec1Entries.length, 1);
+  const rec1Tx = rec1Entries[0].redactedTransaction;
+  assert.equal(isScopedRecipientTransaction(rec1Tx), true);
+  assert.equal(rec1Tx.totalAmount, 1500.25);
+  assert.equal(rec1Tx.items.length, 1);
+  assert.equal(rec1Tx.items[0].passengerId, 'pax-rafiqul');
+  assert.equal(rec1Tx.travelDetails?.passengers?.length, 1);
+  assert.equal(rec1Tx.travelDetails?.passengers?.[0]?.id, 'pax-rafiqul');
+
+  const rec1Cert = buildPaymentCertificateRecord(rec1Tx, true)!;
+  assert.ok(rec1Cert);
+  const rec1PdfText = buildCertificatePdfLines(rec1Cert).join('\n');
+  assert.match(rec1PdfText, /Md\. Rafiqul Islam/);
+  assert.match(rec1PdfText, /1,500\.25/);
+  assert.doesNotMatch(rec1PdfText, /Tasnim|112233445566|2,499\.75|••••7788|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
+
+  const rec1Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={rec1Tx} />);
+  assert.match(rec1Html, /data-testid="payment-certificate-paper"/);
+  assert.match(rec1Html, /Md\. Rafiqul Islam/);
+  assert.match(rec1Html, /1,500\.25/);
+  assert.doesNotMatch(rec1Html, /Tasnim|112233445566|2,499\.75|••••7788|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
+
+  // 3. Recipient 2 (112233445566) sees only own row, own passengerId, own allocated total (2499.75), and zero Recipient 1 or payer private details in DOM or PDF
+  const rec2Entries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: [batchTravelTx] }],
+    '112233445566',
+    'Tasnim Chowdhury'
+  );
+  assert.equal(rec2Entries.length, 1);
+  const rec2Tx = rec2Entries[0].redactedTransaction;
+  assert.equal(isScopedRecipientTransaction(rec2Tx), true);
+  assert.equal(rec2Tx.totalAmount, 2499.75);
+  assert.equal(rec2Tx.items.length, 1);
+  assert.equal(rec2Tx.items[0].passengerId, 'pax-tasnim');
+  assert.equal(rec2Tx.travelDetails?.passengers?.length, 1);
+  assert.equal(rec2Tx.travelDetails?.passengers?.[0]?.id, 'pax-tasnim');
+
+  const rec2Cert = buildPaymentCertificateRecord(rec2Tx, true)!;
+  assert.ok(rec2Cert);
+  const rec2PdfText = buildCertificatePdfLines(rec2Cert).join('\n');
+  assert.match(rec2PdfText, /Tasnim Chowdhury/);
+  assert.match(rec2PdfText, /2,499\.75/);
+  assert.doesNotMatch(rec2PdfText, /Rafiqul|882349102384|1,500\.25|••••3456|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
+
+  const rec2Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={rec2Tx} />);
+  assert.match(rec2Html, /data-testid="payment-certificate-paper"/);
+  assert.match(rec2Html, /Tasnim Chowdhury/);
+  assert.match(rec2Html, /2,499\.75/);
+  assert.doesNotMatch(rec2Html, /Rafiqul|882349102384|1,500\.25|••••3456|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
+
+  // 4. Fail closed if an unscoped multi-recipient batch record or record with payer contact fields is passed with recipientViewMode=true
+  assert.equal(isScopedRecipientTransaction(batchTravelTx), false);
+  const unscopedHtml = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={batchTravelTx} />);
+  assert.match(unscopedHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(unscopedHtml, /data-testid="payment-certificate-paper"|Download PDF|>Print<|Md\. Rafiqul Islam|Tasnim Chowdhury|karim\.private/);
+});

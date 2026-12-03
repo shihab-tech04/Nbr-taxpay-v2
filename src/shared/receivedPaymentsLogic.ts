@@ -120,6 +120,7 @@ export function collectReceivedPaymentEntries(
           taxpayerName: resolvedRecipientName,
           category: item.category,
           remarks: item.remarks,
+          ...(item.passengerId ? { passengerId: item.passengerId } : {}),
         })),
         totalAmount: allocation.allocatedAmount,
         paymentChannel: tx.paymentChannel,
@@ -154,8 +155,10 @@ export function collectReceivedPaymentEntries(
 export function getReceivedPaymentsForTin(
   recipientTin: string,
   recipientName?: string,
-  isPreview = PUBLIC_PREVIEW
+  isPreview = PUBLIC_PREVIEW,
+  refreshSignal?: unknown
 ): ReceivedPaymentEntry[] {
+  void refreshSignal;
   if (!isRestrictedOperationAllowed('sign_in', isPreview)) return [];
   const cleanTin = recipientTin.trim();
   if (!/^\d{12,13}$/.test(cleanTin)) return [];

@@ -536,7 +536,14 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
     'en',
     <div>
       <LoginView />
-      <ReceivedPaymentsRegister entries={[]} isAuthenticated={false} onViewCertificate={() => {}} onReportUnsolicited={() => {}} />
+      <ReceivedPaymentsRegister
+        isAuthenticated={false}
+        userTin=""
+        userName=""
+        searchQuery=""
+        dateRange={{ from: '', to: '' }}
+        onViewReceipt={() => {}}
+      />
       <NotificationsView />
       <SharedPaymentResultV1
         transaction={{ ...INITIAL_TRANSACTIONS[0], originMode: 'walk_in', ownerScope: 'walkin' }}
@@ -557,7 +564,14 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
     'bn',
     <div>
       <LoginView />
-      <ReceivedPaymentsRegister entries={[]} isAuthenticated={false} onViewCertificate={() => {}} onReportUnsolicited={() => {}} />
+      <ReceivedPaymentsRegister
+        isAuthenticated={false}
+        userTin=""
+        userName=""
+        searchQuery=""
+        dateRange={{ from: '', to: '' }}
+        onViewReceipt={() => {}}
+      />
       <NotificationsView />
       <SharedPaymentResultV1
         transaction={{ ...INITIAL_TRANSACTIONS[0], originMode: 'walk_in', ownerScope: 'walkin' }}

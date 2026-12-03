@@ -4,7 +4,7 @@ import { Download, FileEdit, Mail, MailOpen, Printer, RotateCcw, ShieldAlert, Us
 import { AppButton } from '../design-system/buttons';
 import type { PaymentTransaction, UnsolicitedPaymentReport } from '../types/tax';
 
-interface ReceiptModalActionsProps {
+export interface ReceiptModalActionsProps {
   transaction: PaymentTransaction;
   hasCertificate: boolean;
   isAuthenticated: boolean;
@@ -21,31 +21,6 @@ interface ReceiptModalActionsProps {
   onOpenReportPayment: () => void;
   onPrint: () => void;
   onDownloadPdf: () => void;
-}
-
-export function hasVisibleReceiptModalActions(props: Pick<
-  ReceiptModalActionsProps,
-  | 'transaction'
-  | 'hasCertificate'
-  | 'isAuthenticated'
-  | 'recipientViewMode'
-  | 'hasPayeeCandidates'
-  | 'correctionEligible'
-  | 'canReportPayment'
-  | 'onToggleRead'
-  | 'onPayAgain'
->): boolean {
-  const showPayAgain = Boolean(!props.recipientViewMode && props.transaction.status === 'Completed' && props.onPayAgain);
-  const showToggleRead = Boolean(props.recipientViewMode && props.isAuthenticated && props.onToggleRead);
-  const showReport = Boolean(props.recipientViewMode && props.isAuthenticated && props.canReportPayment);
-  return Boolean(
-    props.hasCertificate ||
-      showPayAgain ||
-      props.hasPayeeCandidates ||
-      props.correctionEligible ||
-      showToggleRead ||
-      showReport
-  );
 }
 
 export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({

@@ -57,7 +57,7 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
   const fallbackFiltered = useMemo(() => {
     if (filteredEntries) return [...filteredEntries];
     const q = (searchQuery || '').trim().toLowerCase();
-    const raw = isAuthenticated && userTin ? getReceivedPaymentsForTin(userTin, userName) : [];
+    const raw = isAuthenticated && userTin ? getReceivedPaymentsForTin(userTin, userName, undefined, [domainState?.transactions, notifications, scope]) : [];
     return raw.filter((entry) => {
       if (!isDateWithinInclusiveRange(entry.createdAt, dateRange)) return false;
       if (!q) return true;
@@ -70,7 +70,7 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
         entry.assessmentYears.join(', '),
       ].some((s) => s.toLowerCase().includes(q));
     });
-  }, [dateRange, filteredEntries, isAuthenticated, isBn, searchQuery, userName, userTin]);
+  }, [dateRange, domainState?.transactions, filteredEntries, isAuthenticated, isBn, notifications, scope, searchQuery, userName, userTin]);
 
   useEffect(() => {
     if (!autoReportRef || !isAuthenticated || !domainState || consumedAutoRef.current === autoReportRef) return;

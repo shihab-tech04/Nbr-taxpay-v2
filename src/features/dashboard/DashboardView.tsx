@@ -33,8 +33,11 @@ export const DashboardView: React.FC = () => {
     [isAuthenticated, transactions, user.phone, user.tin]
   );
   const receivedEntries = useMemo(
-    () => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []),
-    [isAuthenticated, user.name, user.tin]
+    () =>
+      isAuthenticated && user.tin
+        ? getReceivedPaymentsForTin(user.tin, user.name, PUBLIC_PREVIEW, [activeScope, notifications, transactions])
+        : [],
+    [activeScope, isAuthenticated, notifications, transactions, user.name, user.tin]
   );
   const availableYears = useMemo(
     () => collectDashboardAssessmentYears(transactions, receivedEntries, activeScope),
