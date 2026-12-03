@@ -134,6 +134,7 @@ const ELIGIBLE_RETURN_PATHS = new Set([
   '/gift-tax',
   '/beneficiaries',
   '/history',
+  '/ledger',
   '/drafts',
   '/corrections',
   '/certificates',

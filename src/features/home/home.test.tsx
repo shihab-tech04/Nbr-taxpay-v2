@@ -1071,6 +1071,108 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
   assert.doesNotMatch(modalHtml, /data-testid="footer-brand-link"/);
 });
 
+test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overview, Activity, Tax Ledger /ledger route + query aliases, Pay menu, and mobile bottom dock)', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { NavbarDesktopLinks } = await import('../../components/NavbarDesktopLinks');
+  const {
+    CITIZEN_PAY_MENU_OPTIONS,
+    CITIZEN_SIGNED_IN_PRIMARY_LINKS,
+    CitizenMobileBottomNav,
+    isCitizenPrimaryLinkActive,
+  } = await import('../../components/shell/CitizenMobileBottomNav');
+  const { HistoryView } = await import('../history/HistoryView');
+  const { sanitizeReturnPath } = await import('../../shared/accountSession');
+
+  assert.deepEqual(
+    CITIZEN_SIGNED_IN_PRIMARY_LINKS.map((item) => ({ id: item.id, path: item.path, en: item.en, bn: item.bn })),
+    [
+      { id: 'overview', path: '/dashboard', en: 'Overview', bn: 'সংক্ষিপ্ত বিবরণ' },
+      { id: 'activity', path: '/history', en: 'Activity', bn: 'লেনদেন' },
+      { id: 'ledger', path: '/ledger', en: 'Tax Ledger', bn: 'কর লেজার' },
+    ]
+  );
+  assert.deepEqual(
+    CITIZEN_PAY_MENU_OPTIONS.map((opt) => opt.path),
+    ['/all-taxes', '/travel-tax', '/gift-tax']
+  );
+
+  // Active state resolution across /dashboard, /history, /ledger, and /history?tab=ledger / financial-ledger aliases
+  assert.equal(isCitizenPrimaryLinkActive('overview', '/dashboard', ''), true);
+  assert.equal(isCitizenPrimaryLinkActive('activity', '/dashboard', ''), false);
+  assert.equal(isCitizenPrimaryLinkActive('activity', '/history', ''), true);
+  assert.equal(isCitizenPrimaryLinkActive('activity', '/history', '?tab=received'), true);
+  assert.equal(isCitizenPrimaryLinkActive('activity', '/history', '?tab=ledger'), false);
+  assert.equal(isCitizenPrimaryLinkActive('activity', '/history', '?tab=financial-ledger'), false);
+  assert.equal(isCitizenPrimaryLinkActive('ledger', '/ledger', ''), true);
+  assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=ledger'), true);
+  assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=financial-ledger'), true);
+  assert.equal(sanitizeReturnPath('/ledger'), '/ledger');
+
+  const prevLang = i18n.language;
+  try {
+    await i18n.changeLanguage('en');
+    const desktopLedgerHtml = renderHomeWithTheme(
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/ledger'] },
+        React.createElement(NavbarDesktopLinks, {
+          currentPath: '/ledger',
+          currentSearch: '',
+          isAuthenticated: true,
+        })
+      )
+    );
+    assert.match(desktopLedgerHtml, /data-testid="navbar-link-overview"[^>]*>Overview</);
+    assert.match(desktopLedgerHtml, /data-testid="navbar-link-activity"[^>]*>Activity</);
+    assert.match(desktopLedgerHtml, /data-testid="navbar-link-ledger"[^>]*aria-current="page"[^>]*>Tax Ledger</);
+    assert.match(desktopLedgerHtml, /data-testid="navbar-pay-trigger"[\s\S]*?>[\s\S]*?Pay</);
+
+    const mobileDockHtml = renderHomeWithTheme(
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/history?tab=ledger'] },
+        React.createElement(CitizenMobileBottomNav)
+      )
+    );
+    assert.match(mobileDockHtml, /data-testid="citizen-mobile-bottom-nav"/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-ledger"[^>]*aria-current="page"/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
+
+    await i18n.changeLanguage('bn');
+    const bnDesktopOverviewHtml = renderHomeWithTheme(
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/dashboard'] },
+        React.createElement(NavbarDesktopLinks, {
+          currentPath: '/dashboard',
+          currentSearch: '',
+          isAuthenticated: true,
+        })
+      )
+    );
+    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-overview"[^>]*aria-current="page"[^>]*>সংক্ষিপ্ত বিবরণ</);
+    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-activity"[^>]*>লেনদেন</);
+    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-ledger"[^>]*>কর লেজার</);
+
+    await i18n.changeLanguage('en');
+    const standaloneLedgerViewHtml = renderHomeWithTheme(
+      React.createElement(
+        AppProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/ledger'] },
+          React.createElement(HistoryView)
+        )
+      )
+    );
+    assert.match(standaloneLedgerViewHtml, /event-tax-ledger/);
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
+});
+
+
 
 
 

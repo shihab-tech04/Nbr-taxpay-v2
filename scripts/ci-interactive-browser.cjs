@@ -1617,11 +1617,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Apply for Correction/i }).click();
     const corrDialog = page.locator('#correction-request-modal');
     await corrDialog.waitFor({ state: 'visible' });
+    const challanSelect = corrDialog.getByRole('combobox', { name: /Payment \/ Challan Reference/i });
+    await challanSelect.waitFor({ state: 'visible' });
+    await challanSelect.click();
+    await page.getByRole('option', { name: /SOHO-2026-98119/i }).click();
     const allocSelect = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
-    if (await allocSelect.count()) {
-      await allocSelect.click();
-      await page.getByRole('option', { name: /#1:/i }).click();
-    }
+    await allocSelect.waitFor({ state: 'visible' });
+    await allocSelect.click();
+    await page.getByRole('option', { name: /#1:/i }).click();
     await corrDialog.getByLabel(/Reason for Correction/i).fill('Need assessment circle update');
     await corrDialog.getByRole('button', { name: /Close dialog/i }).click();
     await page.getByTestId('modal-dirty-guard').waitFor({ state: 'visible' });

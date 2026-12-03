@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Drawer } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
-import { ModalHeaderBar } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES, ModalHeaderBar } from './ModalHeaderBar';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
 export type ModalActionsProp = React.ReactNode | ((ctx: { requestClose: () => void }) => React.ReactNode);
@@ -52,7 +52,10 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
 
-  const { handleTransitionExited } = useModalFocusRestore(open, { enabled: manageFocusRestore, modalId: id });
+  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(open, {
+    enabled: manageFocusRestore,
+    modalId: id,
+  });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
   const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
@@ -69,7 +72,10 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
     <Drawer
       anchor="bottom"
       open={open}
-      onClose={(_event, reason) => requestClose(reason)}
+      onClose={(_event, reason) => {
+        if (!isTopmost) return;
+        requestClose(reason);
+      }}
       onTransitionExited={() => {
         handleTransitionExited();
         externalOnTransitionExited?.();
@@ -77,27 +83,27 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
       disableRestoreFocus
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
+      sx={stackIndex > 0 ? { zIndex: modalZIndex } : undefined}
       slotProps={{
+        backdrop: stackIndex > 0 ? { invisible: true } : undefined,
         paper: {
           ...(id ? { id } : {}),
           role: 'dialog',
           'aria-modal': true,
           'aria-labelledby': title ? titleId : undefined,
-          className: `w-full max-w-none m-0 bg-white dark:bg-slate-900 border-t border-x border-slate-200 dark:border-slate-800 border-b-0 flex flex-col overflow-hidden ${
+          'data-modal-topmost': isTopmost ? 'true' : 'false',
+          'data-modal-stack-index': String(stackIndex),
+          className: `w-full max-w-none m-0 bg-citizen-surface dark:bg-slate-900 border-t border-x border-citizen-border dark:border-slate-800 border-b-0 flex flex-col overflow-hidden ${
             fullHeightMobile ? 'h-[calc(100dvh-12px-env(safe-area-inset-top))] max-h-[calc(100dvh-12px-env(safe-area-inset-top))]' : 'max-h-[calc(100dvh-12px-env(safe-area-inset-top))]'
           } ${className}`,
           style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
-        },
+        } as Record<string, unknown>,
       }}
     >
       <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-1 shrink-0" aria-hidden="true" />
       {title && (
         <div
-          className={
-            headerVariant === 'v1'
-              ? 'flex flex-wrap sm:grid sm:grid-cols-[minmax(44px,auto)_1fr_minmax(44px,auto)] items-center gap-2 px-4 py-2.5 border-b border-[#e2e6eb] dark:border-slate-800 shrink-0'
-              : 'flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#e2e6eb] dark:border-slate-800 shrink-0'
-          }
+          className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.sheetHeaderV1 : MODAL_SURFACE_CLASSES.sheetHeaderDefault}
         >
           <ModalHeaderBar
             headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
@@ -108,7 +114,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
       )}
       {progressBar && (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-[#e1e6ee] dark:bg-slate-800 shrink-0 overflow-hidden">
-          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-[#2c5ead]'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
+          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-citizen-primary'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
         </div>
       )}
       <div ref={containerRef} tabIndex={-1} className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 focus:outline-none`}>
@@ -124,7 +130,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         ) : children}
       </div>
       {resolvedActions && (
-        <div className={headerVariant === 'v1' ? 'px-4 py-3 bg-[#f7f9fc] dark:bg-slate-800/60 border-t border-[#e2e7ec] dark:border-slate-800 shrink-0' : 'px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 shrink-0'}>
+        <div className={MODAL_SURFACE_CLASSES.sheetFooter}>
           {previewLockBody ? (
             <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype actions">
               {resolvedActions}
@@ -135,4 +141,3 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
     </Drawer>
   );
 };
-

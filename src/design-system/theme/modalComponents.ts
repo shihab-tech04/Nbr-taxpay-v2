@@ -4,8 +4,21 @@ import { MODAL_TOKENS } from './spacingAndShape';
 
 export function getModalAndSurfaceComponents(
   colors: ThemeColorTokens
-): Pick<Components<Theme>, 'MuiCard' | 'MuiDialog' | 'MuiDrawer'> {
+): Pick<
+  Components<Theme>,
+  'MuiBackdrop' | 'MuiCard' | 'MuiDialog' | 'MuiDialogActions' | 'MuiDialogTitle' | 'MuiDrawer'
+> {
   return {
+    MuiBackdrop: {
+      styleOverrides: {
+        root: {
+          backgroundColor: colors.surface.backdrop,
+          '&.MuiBackdrop-invisible': {
+            backgroundColor: 'transparent',
+          },
+        },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: {
@@ -13,6 +26,7 @@ export function getModalAndSurfaceComponents(
           boxShadow: `var(--taxpay-shadow-card, ${MODAL_TOKENS.shadows.card})`,
           backgroundImage: 'none',
           backgroundColor: colors.surface.paper,
+          borderColor: colors.border.default,
         },
       },
     },
@@ -23,6 +37,24 @@ export function getModalAndSurfaceComponents(
           boxShadow: `var(--taxpay-shadow-modal, ${MODAL_TOKENS.shadows.modal})`,
           backgroundImage: 'none',
           backgroundColor: colors.surface.paper,
+          borderColor: colors.border.default,
+        },
+      },
+    },
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          backgroundColor: colors.surface.paper,
+          borderColor: colors.border.modalHeader,
+          color: colors.text.primary,
+        },
+      },
+    },
+    MuiDialogActions: {
+      styleOverrides: {
+        root: {
+          backgroundColor: colors.surface.subtle,
+          borderColor: colors.border.modalFooter,
         },
       },
     },
@@ -31,6 +63,7 @@ export function getModalAndSurfaceComponents(
         paper: {
           backgroundImage: 'none',
           backgroundColor: colors.surface.paper,
+          borderColor: colors.border.default,
           boxShadow: `var(--taxpay-shadow-modal, ${MODAL_TOKENS.shadows.modal})`,
           '&.MuiDrawer-paperAnchorBottom': {
             borderTopLeftRadius: `var(--taxpay-radius-sheet-top, ${MODAL_TOKENS.mobileSheetTopRadius}px)`,

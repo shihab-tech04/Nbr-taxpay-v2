@@ -1,5 +1,9 @@
 export { getTheme } from './theme/createAppTheme';
-export { getThemeColors, type ThemeColorTokens } from './theme/palette';
+export {
+  CITIZEN_SEMANTIC_PALETTE,
+  getThemeColors,
+  type ThemeColorTokens,
+} from './theme/palette';
 export {
   DOCUMENTED_TYPOGRAPHY_EXCEPTIONS,
   TYPOGRAPHY_TOKENS,
@@ -8,6 +12,7 @@ export {
 export {
   BUTTON_TOKENS,
   FORM_TOKENS,
+  getCitizenCssVariables,
   MODAL_TOKENS,
   SELECTION_TOKENS,
   TIN_TOKENS,

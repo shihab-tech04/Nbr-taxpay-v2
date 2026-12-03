@@ -20,6 +20,10 @@ const subscribe = (listener: () => void) => {
 
 const getSnapshot = () => activePaymentModals.size > 0;
 
+export function hasActivePaymentModal(): boolean {
+  return getSnapshot();
+}
+
 export function registerPaymentModalActivity(): () => void {
   const token = Symbol('payment-modal');
   activePaymentModals.add(token);

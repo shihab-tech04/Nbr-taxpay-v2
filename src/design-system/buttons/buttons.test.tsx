@@ -11,8 +11,10 @@ import { ThemeProvider } from '@mui/material/styles';
 import { isActionBlockedByPreviewPolicy } from '../../shared/previewPolicy';
 import {
   BUTTON_TOKENS,
+  CITIZEN_SEMANTIC_PALETTE,
   DOCUMENTED_TYPOGRAPHY_EXCEPTIONS,
   FORM_TOKENS,
+  getCitizenCssVariables,
   getTheme,
   MODAL_TOKENS,
   TYPOGRAPHY_TOKENS,
@@ -990,4 +992,115 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   });
   assert.equal(flagFalseGate.passed, false);
   assert.ok(flagFalseGate.failures.some((msg: string) => /allRequiredCheckpointsPassed/i.test(msg)));
+
+  // Phase 2 Execution 02 Slice 01 & 02: Single semantic token registry parity and A12 acceptance mapping integrity
+  for (const mode of ['light', 'dark'] as const) {
+    const palette = CITIZEN_SEMANTIC_PALETTE[mode];
+    const brand = CITIZEN_SEMANTIC_PALETTE.brand;
+    const themeColors = getThemeColors(mode);
+    const cssVars = getCitizenCssVariables(mode);
+    assert.equal(themeColors.brand.main, brand.main);
+    assert.equal(themeColors.brand.hover, brand.hover);
+    assert.equal(themeColors.brand.active, brand.active);
+    assert.equal(themeColors.brand.dark, brand.dark);
+    assert.equal(themeColors.brand.light, brand.light);
+    assert.equal(themeColors.surface.background, palette.bg);
+    assert.equal(themeColors.surface.paper, palette.surface);
+    assert.equal(themeColors.surface.subtle, palette.surfaceSubtle);
+    assert.equal(themeColors.border.default, palette.border);
+    assert.equal(themeColors.text.primary, palette.text);
+    assert.equal(themeColors.text.secondary, palette.muted);
+    assert.equal(cssVars['--citizen-bg'], palette.bg);
+    assert.equal(cssVars['--citizen-surface'], palette.surface);
+    assert.equal(cssVars['--citizen-surface-subtle'], palette.surfaceSubtle);
+    assert.equal(cssVars['--citizen-border'], palette.border);
+    assert.equal(cssVars['--citizen-text'], palette.text);
+    assert.equal(cssVars['--citizen-muted'], palette.muted);
+    assert.equal(cssVars['--radius-control'], `${MODAL_TOKENS.controlRadius}px`);
+    assert.equal(cssVars['--radius-card'], `${MODAL_TOKENS.cardRadius}px`);
+    assert.equal(cssVars['--radius-modal'], `${MODAL_TOKENS.modalRadius}px`);
+  }
+
+  const byId = new Map<string, Record<string, unknown>>(
+    manifest.uiAcceptanceRecords.map((rec: Record<string, unknown>) => [String(rec.acceptanceId), rec])
+  );
+  const us001T01 = byId.get('US-001-T01') as {
+    matchedBehavior: string;
+    evidenceResolutionMode: string;
+    directRequirementAssertionStatus: string;
+    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
+  };
+  assert.ok(us001T01, 'US-001-T01 must exist in uiAcceptanceRecords');
+  assert.equal(us001T01.matchedBehavior, 'walkin-return-claim-combined-certificate');
+  assert.equal(us001T01.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
+  assert.equal(us001T01.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
+  assert.ok(us001T01.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-001-T01..T03')));
+  assert.ok(us001T01.mappedTests.browserScenarios.includes('B04-all-tax-walkin'));
+  assert.ok(us001T01.mappedTests.browserScenarios.includes('B08-ledger-profile-certificates'));
+
+  const us002T02 = byId.get('US-002-T02') as {
+    matchedBehavior: string;
+    evidenceResolutionMode: string;
+    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
+  };
+  assert.ok(us002T02, 'US-002-T02 must exist in uiAcceptanceRecords');
+  assert.equal(us002T02.matchedBehavior, 'other-tax-combined-allocations-validation');
+  assert.equal(us002T02.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
+  assert.equal(us002T02.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
+  assert.ok(us002T02.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-002-T01..T03')));
+
+  const us005T01 = byId.get('US-005-T01') as {
+    matchedBehavior: string;
+    evidenceResolutionMode: string;
+    mappedTests: { unitTests: Array<{ file: string; testNames: string[] }>; browserScenarios: string[] };
+  };
+  assert.ok(us005T01, 'US-005-T01 must exist in uiAcceptanceRecords');
+  assert.equal(us005T01.matchedBehavior, 'exclusive-tax-with-return-rules');
+  assert.equal(us005T01.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION');
+  assert.equal(us005T01.mappedTests.unitTests[0].file, 'src/features/payments/payments.test.tsx');
+  assert.ok(us005T01.mappedTests.unitTests[0].testNames.some((n) => n.includes('US-005-T01..T03')));
+
+  for (const rec of manifest.uiAcceptanceRecords as Array<{
+    acceptanceId: string;
+    parentId: string;
+    slice: string;
+    matchedBehavior: string;
+    evidenceResolutionMode: string;
+    directRequirementAssertionStatus: string;
+    assertion: { condition: string; expectedResult: string };
+    mappedTests: { unitTests: Array<{ file: string }> };
+  }>) {
+    const unitFiles = rec.mappedTests.unitTests.map((u) => u.file);
+    if (unitFiles.includes('src/features/gift-tax/giftTax.test.tsx')) {
+      assert.match(
+        `${rec.assertion.condition} ${rec.assertion.expectedResult}`,
+        /gift tax|1990|section 3|6\(1\)|20,000|father|mother|child|brother|sister/i,
+        `${rec.acceptanceId} (${rec.parentId}, slice ${rec.slice}) must not map to giftTax.test.tsx unless it is a Gift Tax requirement`
+      );
+    }
+    if (['US-001', 'F-011', 'F-016', 'US-074', 'F-167', 'US-168'].includes(rec.parentId)) {
+      assert.notEqual(
+        rec.matchedBehavior,
+        'account-isolation-masking',
+        `${rec.acceptanceId} (${rec.parentId}) must not be routed to account-isolation-masking`
+      );
+    }
+    assert.ok(
+      ['DIRECT_REQUIREMENT_ASSERTION', 'MAPPED_REGRESSION_SUITE'].includes(rec.evidenceResolutionMode),
+      `${rec.acceptanceId} must record evidenceResolutionMode`
+    );
+    if (rec.evidenceResolutionMode === 'MAPPED_REGRESSION_SUITE') {
+      assert.equal(
+        rec.directRequirementAssertionStatus,
+        'UNVERIFIED',
+        `${rec.acceptanceId} mapped regression row must keep directRequirementAssertionStatus UNVERIFIED`
+      );
+    }
+  }
+  assert.equal(
+    browserScriptSrc.includes('if (await allocSelect.count())'),
+    false,
+    'B07 Combined Payment Allocation control check must not be conditionally skipped'
+  );
 });
+

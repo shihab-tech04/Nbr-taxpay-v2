@@ -1,3 +1,5 @@
+import { CITIZEN_SEMANTIC_PALETTE } from './palette';
+
 export const FORM_TOKENS = {
   heightSmall: 40,
   heightMedium: 48,
@@ -82,3 +84,51 @@ export const TIN_TOKENS = {
   resultCardRadius: 12,
   suggestionsMaxHeight: 190,
 } as const;
+
+export function getCitizenCssVariables(mode: 'light' | 'dark' = 'light'): Record<string, string> {
+  const { brand, status } = CITIZEN_SEMANTIC_PALETTE;
+  const m = mode === 'light' ? CITIZEN_SEMANTIC_PALETTE.light : CITIZEN_SEMANTIC_PALETTE.dark;
+  return {
+    '--color-taxpay-primary': brand.main,
+    '--color-taxpay-dark': brand.dark,
+    '--color-taxpay-light': brand.tint,
+    '--color-taxpay-primary-hover': brand.hover,
+    '--color-taxpay-primary-active': brand.active,
+    '--color-taxpay-secondary': brand.light,
+    '--color-taxpay-accent': brand.accent,
+    '--color-taxpay-background': CITIZEN_SEMANTIC_PALETTE.light.bg,
+    '--color-taxpay-surface-subtle': CITIZEN_SEMANTIC_PALETTE.light.surfaceSubtle,
+    '--color-taxpay-surface': CITIZEN_SEMANTIC_PALETTE.light.surface,
+    '--color-taxpay-border': CITIZEN_SEMANTIC_PALETTE.light.border,
+    '--color-taxpay-text': CITIZEN_SEMANTIC_PALETTE.light.text,
+    '--color-taxpay-muted': CITIZEN_SEMANTIC_PALETTE.light.muted,
+    '--color-taxpay-success': status.success,
+    '--color-taxpay-warning': status.warning,
+    '--color-taxpay-error': status.errorLight,
+    '--radius-control': `${MODAL_TOKENS.controlRadius}px`,
+    '--radius-card': `${MODAL_TOKENS.cardRadius}px`,
+    '--radius-modal': `${MODAL_TOKENS.modalRadius}px`,
+    '--shadow-control': MODAL_TOKENS.shadows.control,
+    '--shadow-card': MODAL_TOKENS.shadows.card,
+    '--shadow-modal': MODAL_TOKENS.shadows.modal,
+    '--citizen-primary': m.primary,
+    '--citizen-primary-dark': m.primaryDark,
+    '--citizen-primary-light': m.primaryLight,
+    '--citizen-border': m.border,
+    '--citizen-text': m.text,
+    '--citizen-muted': m.muted,
+    '--citizen-surface': m.surface,
+    '--citizen-surface-subtle': m.surfaceSubtle,
+    '--citizen-bg': m.bg,
+    '--citizen-sticky-bg': m.stickyBg,
+    '--citizen-sticky-head-bg': m.stickyHeadBg,
+    '--citizen-sticky-border': m.stickyBorder,
+    '--taxpay-radius-control': `${MODAL_TOKENS.controlRadius}px`,
+    '--taxpay-radius-card': `${MODAL_TOKENS.cardRadius}px`,
+    '--taxpay-radius-modal': `${MODAL_TOKENS.modalRadius}px`,
+    '--taxpay-radius-sheet-top': `${MODAL_TOKENS.mobileSheetTopRadius}px`,
+    '--taxpay-shadow-control': MODAL_TOKENS.shadows.control,
+    '--taxpay-shadow-card': MODAL_TOKENS.shadows.card,
+    '--taxpay-shadow-modal': MODAL_TOKENS.shadows.modal,
+  };
+}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
@@ -21,15 +21,8 @@ import { LedgerSourceToggle } from './LedgerSourceToggle';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 import { UnifiedActivitySection } from './UnifiedActivitySection';
 import {
-  buildHistoryCsv,
-  buildHistoryFilterOptions,
-  buildReceivedHistoryCsv,
-  buildUnifiedActivityCsv,
-  downloadCsvFile,
-  filterHistoryTransactions,
-  filterReceivedEntries,
-  INITIAL_HISTORY_FILTERS,
-  type HistoryFilterState,
+  buildHistoryCsv, buildHistoryFilterOptions, buildReceivedHistoryCsv, buildUnifiedActivityCsv,
+  downloadCsvFile, filterHistoryTransactions, filterReceivedEntries, INITIAL_HISTORY_FILTERS, type HistoryFilterState,
 } from './historyExport';
 import { projectCitizenLedgerEvents } from './historyLedgerProjection';
 import { buildUser1SimulationLedgerEvents } from './user1SimulationLedger';
@@ -38,6 +31,7 @@ import { useHistoryLedgerLifecycle } from './useHistoryLedgerLifecycle';
 export const HistoryView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -47,8 +41,9 @@ export const HistoryView: React.FC = () => {
   } = useApp();
 
   const tabParam = searchParams.get('tab') || searchParams.get('activityView');
+  const isLedgerParam = tabParam === 'ledger' || tabParam === 'financial-ledger';
   const reportParam = searchParams.get('report') === '1';
-  const [historyTab, setHistoryTab] = useState<'mine' | 'received' | 'activity' | 'ledger'>(() => (tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : 'mine'));
+  const [historyTabState, setHistoryTabState] = useState<{ path: string; tab: 'mine' | 'received' | 'activity' | 'ledger' }>(() => ({ path: location.pathname, tab: tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam || location.pathname === '/ledger' ? 'ledger' : 'mine' }));
   const [activityKindFilter, setActivityKindFilter] = useState('all');
   const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
@@ -61,11 +56,9 @@ export const HistoryView: React.FC = () => {
   const claimRef = searchParams.get('claimRef');
   const linkedRef = searchParams.get('ref')?.trim() || '';
   const pendingWalkInTx = useMemo(() => (isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated]);
-  const eligibleWalkInTxs = useMemo(
-    () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []),
-    [dismissedClaimRefs, isAuthenticated, transactions, user.phone, user.tin]
-  );
-  const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : historyTab;
+  const eligibleWalkInTxs = useMemo(() => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []), [dismissedClaimRefs, isAuthenticated, transactions, user.phone, user.tin]);
+  const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (location.pathname === '/ledger' ? 'ledger' : 'mine');
+  const effectiveTab: 'mine' | 'received' | 'activity' | 'ledger' = tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
   const linkedRefMatch = useMemo(() => {
     if (!linkedRef) return null;
     const recvTx = receivedEntries.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
@@ -123,7 +116,7 @@ export const HistoryView: React.FC = () => {
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
     ? notifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
-  const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => { setHistoryTab(next); if (tabParam) setSearchParams({}); };
+  const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => { setHistoryTabState({ path: location.pathname, tab: next }); if (tabParam) setSearchParams({}); };
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
 
   return (

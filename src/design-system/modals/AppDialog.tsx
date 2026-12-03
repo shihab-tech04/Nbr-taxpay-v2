@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { MODAL_TOKENS } from '../theme';
 import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
-import { ModalHeaderBar } from './ModalHeaderBar';
+import { MODAL_SURFACE_CLASSES, ModalHeaderBar } from './ModalHeaderBar';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
 export type AppDialogModalSize = keyof typeof MODAL_TOKENS.widths;
@@ -65,7 +65,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
   const isMobileViewport = useMediaQuery('(max-width:650px)', { noSsr: true });
   const useSheet = responsiveBottomSheet && isMobileViewport;
-  const { handleTransitionExited } = useModalFocusRestore(open, { modalId: id });
+  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
   const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
@@ -108,36 +108,44 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     },
   } : undefined;
   const paperSx = modalSize || mobileSheetSx ? { ...(modalSize ? { maxWidth: `${MODAL_TOKENS.widths[modalSize]}px` } : {}), ...mobileSheetSx } : undefined;
+  const dialogSx = {
+    ...(stackIndex > 0 ? { zIndex: modalZIndex } : {}),
+    ...(responsiveBottomSheet ? {
+      '@media (max-width:650px)': {
+        '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 },
+      },
+    } : {}),
+  };
 
   return (
     <Dialog
       open={open}
-      onClose={(_event, reason) => requestClose(reason)}
+      onClose={(_event, reason) => {
+        if (!isTopmost) return;
+        requestClose(reason);
+      }}
       onTransitionExited={handleTransitionExited}
       disableRestoreFocus
       maxWidth={effectiveMaxWidth}
       fullWidth={fullWidth}
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
-      sx={responsiveBottomSheet ? {
-        '@media (max-width:650px)': {
-          '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 },
-        },
-      } : undefined}
+      sx={Object.keys(dialogSx).length > 0 ? dialogSx : undefined}
       slotProps={{
+        backdrop: stackIndex > 0 ? { invisible: true } : undefined,
         paper: {
           ...(id ? { id } : {}),
-          className: `border border-[#d6deea] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col ${className}`,
+          'data-modal-topmost': isTopmost ? 'true' : 'false',
+          'data-modal-stack-index': String(stackIndex),
+          className: `${MODAL_SURFACE_CLASSES.paper} overflow-hidden flex flex-col ${className}`,
           sx: paperSx,
-        },
+        } as Record<string, unknown>,
       }}
     >
       {title && (
         <DialogTitle
           id={titleId}
-          className={headerVariant === 'v1'
-            ? 'flex flex-wrap sm:grid sm:grid-cols-[minmax(44px,auto)_1fr_minmax(44px,auto)] items-center gap-2 px-4 sm:px-5 py-3 border-b border-[#e2e6eb] dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0'
-            : 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 shrink-0'}
+          className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.headerV1 : MODAL_SURFACE_CLASSES.headerDefault}
         >
           <ModalHeaderBar
             headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
@@ -148,7 +156,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       )}
       {progressBar && (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-[#e1e6ee] dark:bg-slate-800 shrink-0 overflow-hidden">
-          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-[#2c5ead]'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
+          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-citizen-primary'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
         </div>
       )}
       <DialogContent
@@ -172,11 +180,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       {resolvedActions && (
         <DialogActions
           sx={headerVariant === 'v1' ? { px: { xs: 2, sm: 3 }, py: 1.75, '& > :not(style) ~ :not(style)': { ml: 0 } } : undefined}
-          className={
-            headerVariant === 'v1'
-              ? 'bg-[#f7f9fc] dark:bg-slate-800/60 border-t border-[#e2e7ec] dark:border-slate-800 shrink-0 justify-between gap-3 flex-wrap'
-              : 'px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 shrink-0'
-          }
+          className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.footerV1 : MODAL_SURFACE_CLASSES.footerDefault}
         >
           {previewLockBody ? (
             <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0 flex items-center justify-between gap-3 flex-wrap" aria-label="Read-only prototype actions">
@@ -188,4 +192,3 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     </Dialog>
   );
 };
-

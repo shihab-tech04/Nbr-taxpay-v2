@@ -13,6 +13,7 @@ import { AppDateLocalizationProvider } from './design-system/dates';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { CitizenShellLayout } from './components/shell/CitizenShellLayout';
+import { CitizenMobileBottomNav } from './components/shell/CitizenMobileBottomNav';
 import { resolveCitizenShellMode } from './components/shell/citizenShellMode';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
@@ -120,6 +121,7 @@ const AppRoutes: React.FC = () => {
       <Route path="/gift-tax" element={<GiftTaxView />} />
       <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
       <Route path="/history" element={previewView(<HistoryView />)} />
+      <Route path="/ledger" element={previewView(<HistoryView />)} />
       <Route path="/drafts" element={previewView(<DraftsView />)} />
       <Route path="/corrections" element={previewView(<CorrectionsView />)} />
       <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
@@ -141,6 +143,7 @@ const AppRoutes: React.FC = () => {
       mode={shellMode}
       navbar={<Navbar />}
       footer={<Footer />}
+      mobileBottomNav={isAuthenticated && !PUBLIC_PREVIEW ? <CitizenMobileBottomNav /> : undefined}
       previewBanner={previewBanner}
       modalBackdrop={<HomePage isBackgroundBackdrop />}
       firstLoginNotice={

@@ -246,3 +246,80 @@ test('Phase 2 Execution 01: AppDialog modalSize presets, LoginView 700px desktop
   assert.match(customSizedHtml, new RegExp(`max-width:\\s*${MODAL_TOKENS.widths.chooser}px`));
 });
 
+import {
+  acquireModalScrollLock,
+  computeModalZIndex,
+  createModalStackController,
+  hasBlockingSubOverlay,
+} from './useModalHooks';
+import { MODAL_SURFACE_CLASSES } from './ModalHeaderBar';
+import { hasActivePaymentModal, registerPaymentModalActivity } from '../../shared/paymentModalActivity';
+
+test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-order, single backdrop, ref-counted scroll lock, sub-overlay guard, deferred notices, and consolidated header/footer classes)', () => {
+  const controller = createModalStackController();
+  let notifications = 0;
+  const unsub = controller.subscribe(() => {
+    notifications += 1;
+  });
+
+  controller.register('modal-base');
+  assert.equal(controller.isTopmost('modal-base'), true);
+  assert.equal(controller.getIndex('modal-base'), 0);
+  assert.equal(computeModalZIndex(controller.getIndex('modal-base')), 1300);
+
+  controller.register('modal-nested');
+  assert.equal(controller.isTopmost('modal-base'), false);
+  assert.equal(controller.isTopmost('modal-nested'), true);
+  assert.equal(computeModalZIndex(controller.getIndex('modal-nested')), 1310);
+
+  // Duplicate register is a no-op
+  controller.register('modal-nested');
+  assert.deepEqual(controller.getOrder(), ['modal-base', 'modal-nested']);
+
+  controller.unregister('modal-nested');
+  assert.equal(controller.isTopmost('modal-base'), true);
+  controller.unregister('modal-base');
+  assert.deepEqual(controller.getOrder(), []);
+  assert.equal(notifications, 4);
+  unsub();
+
+  // Ref-counted scroll lock & exact restoration
+  const mockDoc = {
+    documentElement: { style: { overflow: '', overscrollBehavior: '' } },
+    body: { style: { overflow: 'auto', overscrollBehavior: 'auto' } },
+  };
+  const releaseA = acquireModalScrollLock(mockDoc);
+  assert.equal(mockDoc.documentElement.style.overflow, 'hidden');
+  assert.equal(mockDoc.body.style.overflow, 'hidden');
+  assert.equal(mockDoc.body.style.overscrollBehavior, 'contain');
+
+  const releaseB = acquireModalScrollLock(mockDoc);
+  releaseA();
+  assert.equal(mockDoc.body.style.overflow, 'hidden', 'Nested modal B keeps scroll lock active');
+  releaseA(); // idempotent double release
+  assert.equal(mockDoc.body.style.overflow, 'hidden');
+  releaseB();
+  assert.equal(mockDoc.documentElement.style.overflow, '');
+  assert.equal(mockDoc.body.style.overflow, 'auto');
+  assert.equal(mockDoc.body.style.overscrollBehavior, 'auto');
+
+  // Blocking sub-overlay detection (Autocomplete/Select listbox/menu)
+  assert.equal(hasBlockingSubOverlay({ querySelector: () => ({}) }), true);
+  assert.equal(hasBlockingSubOverlay({ querySelector: () => null }), false);
+
+  // Deferred first-login notices while payment modal is active
+  assert.equal(hasActivePaymentModal(), false);
+  const releasePaymentModal = registerPaymentModalActivity();
+  assert.equal(hasActivePaymentModal(), true);
+  releasePaymentModal();
+  assert.equal(hasActivePaymentModal(), false);
+
+  // Consolidated semantic surface classes
+  assert.match(MODAL_SURFACE_CLASSES.paper, /border-citizen-border/);
+  assert.match(MODAL_SURFACE_CLASSES.headerDefault, /border-citizen-border/);
+  assert.match(MODAL_SURFACE_CLASSES.headerV1, /border-citizen-border/);
+  assert.match(MODAL_SURFACE_CLASSES.footerDefault, /bg-citizen-surface-subtle/);
+  assert.match(MODAL_SURFACE_CLASSES.footerV1, /bg-citizen-surface-subtle/);
+});
+
+

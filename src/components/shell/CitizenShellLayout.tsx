@@ -5,6 +5,7 @@ export interface CitizenShellLayoutProps {
   mode: CitizenShellMode;
   navbar: React.ReactNode;
   footer: React.ReactNode;
+  mobileBottomNav?: React.ReactNode;
   previewBanner?: React.ReactNode;
   modalBackdrop?: React.ReactNode;
   firstLoginNotice?: React.ReactNode;
@@ -20,6 +21,7 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
   mode,
   navbar,
   footer,
+  mobileBottomNav,
   previewBanner,
   modalBackdrop,
   firstLoginNotice,
@@ -44,6 +46,7 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
       )}
       {mode === 'home' ? children : <main className="flex-grow">{children}</main>}
       {isInner && footer}
+      {isInner && mobileBottomNav}
       {isInner && firstLoginNotice}
     </div>
   );

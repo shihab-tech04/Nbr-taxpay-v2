@@ -41,7 +41,11 @@ export const Navbar: React.FC = () => {
       <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 2, lg: 2, xl: 2.5 }, py: 1.5, minWidth: 0, maxWidth: '100%' }}>
         <CitizenDualBrandLockup variant="inner-navbar" isBn={isBn} />
 
-        <NavbarDesktopLinks currentPath={location.pathname} isAuthenticated={isAuthenticated} />
+        <NavbarDesktopLinks
+          currentPath={location.pathname}
+          currentSearch={location.search}
+          isAuthenticated={isAuthenticated}
+        />
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <CitizenLanguageToggle

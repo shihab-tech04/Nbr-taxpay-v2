@@ -49,15 +49,15 @@
   --citizen-surface: var(--color-taxpay-surface);
   --citizen-surface-subtle: var(--color-taxpay-surface-subtle);
   --citizen-bg: var(--color-taxpay-background);
-  --citizen-sticky-bg: #ffffff;
-  --citizen-sticky-head-bg: #f8fafc;
-  --citizen-sticky-border: #e2e8f0;
-  --taxpay-radius-control: 12px;
-  --taxpay-radius-card: 16px;
+  --citizen-sticky-bg: var(--color-taxpay-surface);
+  --citizen-sticky-head-bg: var(--color-taxpay-background);
+  --citizen-sticky-border: var(--color-taxpay-border);
+  --taxpay-radius-control: var(--radius-control);
+  --taxpay-radius-card: var(--radius-card);
   --taxpay-radius-modal: 24px;
   --taxpay-radius-sheet-top: 18px;
-  --taxpay-shadow-control: 0 1px rgb(0 0 0 / 5%);
-  --taxpay-shadow-card: 0 1px rgb(0 0 0 / 5%);
+  --taxpay-shadow-control: var(--shadow-control);
+  --taxpay-shadow-card: var(--shadow-card);
   --taxpay-shadow-modal: 0 6px 20px rgb(0 0 0 / 12%);
   --taxpay-font-en: 'Poppins', 'Noto Sans Bengali', sans-serif;
   --taxpay-font-bn: 'Noto Sans Bengali', 'Poppins', sans-serif;
@@ -211,3 +211,10 @@ body {
     box-shadow: inset 1px 0 0 var(--citizen-sticky-border), inset -1px 0 0 var(--citizen-sticky-border);
   }
 }
+
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: 72px;
+  }
+}
+
