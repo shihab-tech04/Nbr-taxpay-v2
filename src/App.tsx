@@ -17,7 +17,6 @@ import { resolveCitizenShellMode } from './components/shell/citizenShellMode';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
 import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
-import { getReceivedPaymentsForTin } from './shared/receivedPaymentsLogic';
 import { HomePage } from './features/home';
 import { LoginView } from './features/account/LoginView';
 import { DashboardView } from './features/dashboard/DashboardView';
@@ -50,7 +49,7 @@ const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const {
-    user, isAuthenticated, activeScope, transactions, unseenNotices, acknowledgedNoticeIds, notifications,
+    user, isAuthenticated, activeScope, receivedPayments, unseenNotices, acknowledgedNoticeIds, notifications,
     acknowledgeNotices, markNotificationRead, toggleNotificationRead,
   } = useApp();
   const shellMode = resolveCitizenShellMode(location.pathname);
@@ -62,11 +61,8 @@ const AppRoutes: React.FC = () => {
   }, [activeScope, location.pathname]);
 
   const receivedEntries = React.useMemo(
-    () =>
-      isAuthenticated && !PUBLIC_PREVIEW && user.tin
-        ? getReceivedPaymentsForTin(user.tin, user.name, PUBLIC_PREVIEW, [activeScope, notifications, transactions])
-        : [],
-    [activeScope, isAuthenticated, notifications, transactions, user.name, user.tin]
+    () => (isAuthenticated && !PUBLIC_PREVIEW ? receivedPayments : []),
+    [isAuthenticated, receivedPayments]
   );
 
   const queuedNotices = React.useMemo(

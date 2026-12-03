@@ -64,11 +64,12 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
+            previewRestricted
             data-testid="receipt-save-payee-btn"
             onClick={onOpenSavePayee}
             startIcon={<UserPlus size={15} />}
           >
-            {isBn ? 'বেনিফিশিয়ারিতে সংরক্ষণ' : 'Save Payee'}
+            {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}
           </AppButton>
         )}
         {correctionEligible && (
@@ -76,23 +77,12 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
-            data-testid="receipt-correction-btn"
+            previewRestricted
+            data-testid="receipt-apply-correction-btn"
             onClick={onOpenCorrection}
             startIcon={<FileEdit size={15} />}
           >
-            {isBn ? 'সংশোধন আবেদন' : 'Request Correction'}
-          </AppButton>
-        )}
-        {recipientViewMode && isAuthenticated && canReportPayment && (
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            data-testid="receipt-report-unsolicited-btn"
-            onClick={onOpenReportPayment}
-            startIcon={<ShieldAlert size={15} className="text-amber-600" />}
-          >
-            {activeUnsolicitedReport ? (isBn ? 'প্রতিবেদিত রিপোর্ট দেখুন' : 'View Report Status') : (isBn ? 'অপরিচিত পেমেন্ট রিপোর্ট' : 'Report Unsolicited')}
+            {t('applyForCorrection')}
           </AppButton>
         )}
         {recipientViewMode && isAuthenticated && onToggleRead && (
@@ -102,9 +92,26 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             size="small"
             data-testid="receipt-toggle-read-btn"
             onClick={onToggleRead}
-            startIcon={isRecordRead ? <MailOpen size={15} /> : <Mail size={15} />}
+            startIcon={isRecordRead ? <Mail size={15} /> : <MailOpen size={15} />}
           >
-            {isRecordRead ? (isBn ? 'অপঠিত চিহ্নিত করুন' : 'Mark unread') : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as read')}
+            {isRecordRead
+              ? (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')
+              : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')}
+          </AppButton>
+        )}
+        {recipientViewMode && isAuthenticated && canReportPayment && (
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            previewRestricted
+            data-testid="receipt-report-unsolicited-btn"
+            onClick={onOpenReportPayment}
+            startIcon={<ShieldAlert size={15} />}
+          >
+            {activeUnsolicitedReport
+              ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`)
+              : (isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment')}
           </AppButton>
         )}
         {hasCertificate && (

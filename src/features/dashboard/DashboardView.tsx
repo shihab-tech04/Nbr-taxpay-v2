@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../shared/AppContext';
-import { getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ArrowRight, Award, Bell, LogIn, Plus, User } from 'lucide-react';
 import { ReceiptModal } from '../../components/ReceiptModal';
@@ -24,8 +23,8 @@ export const DashboardView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const { user, activeScope, isAuthenticated, transactions, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead, unreadNotificationCount } = useApp();
-  const [selectedReceipt, setSelectedReceipt] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string } | null>(null);
+  const { user, activeScope, isAuthenticated, transactions, receivedPayments, beneficiaries, drafts, corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead, unreadNotificationCount } = useApp();
+  const [selectedReceipt, setSelectedReceipt] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
   const [selectedAy, setSelectedAy] = useState<string>(DEFAULT_DASHBOARD_AY);
 
   const eligibleWalkInTxs = useMemo(
@@ -33,11 +32,8 @@ export const DashboardView: React.FC = () => {
     [isAuthenticated, transactions, user.phone, user.tin]
   );
   const receivedEntries = useMemo(
-    () =>
-      isAuthenticated && user.tin
-        ? getReceivedPaymentsForTin(user.tin, user.name, PUBLIC_PREVIEW, [activeScope, notifications, transactions])
-        : [],
-    [activeScope, isAuthenticated, notifications, transactions, user.name, user.tin]
+    () => (isAuthenticated && !PUBLIC_PREVIEW ? receivedPayments : []),
+    [isAuthenticated, receivedPayments]
   );
   const availableYears = useMemo(
     () => collectDashboardAssessmentYears(transactions, receivedEntries, activeScope),
@@ -85,8 +81,9 @@ export const DashboardView: React.FC = () => {
   }
 
   const nonGiftDraftsCount = drafts.filter((d) => d.category !== 'gift_tax').length;
-  const activeRecipientNotif = selectedReceipt?.recipientMode
-    ? notifications.find((n) => n.id === selectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === selectedReceipt.tx.transactionRef))
+  const scopedSelectedReceipt = selectedReceipt?.scope === activeScope ? selectedReceipt : null;
+  const activeRecipientNotif = scopedSelectedReceipt?.recipientMode
+    ? notifications.find((n) => n.id === scopedSelectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === scopedSelectedReceipt.tx.transactionRef))
     : undefined;
 
   return (
@@ -176,17 +173,18 @@ export const DashboardView: React.FC = () => {
             userTin={user.tin}
             userName={user.name}
             isAuthenticated={isAuthenticated}
-            onSelectTx={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId })}
+            onSelectTx={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope })}
           />
         </div>
       </div>
 
       <ReceiptModal
-        open={Boolean(selectedReceipt)}
+        open={Boolean(scopedSelectedReceipt)}
         onClose={() => setSelectedReceipt(null)}
-        transaction={selectedReceipt?.tx ?? null}
-        recipientViewMode={Boolean(selectedReceipt?.recipientMode)}
+        transaction={scopedSelectedReceipt?.tx ?? null}
+        recipientViewMode={Boolean(scopedSelectedReceipt?.recipientMode)}
         isAuthenticated={isAuthenticated}
+        activeRecipientTin={user.tin}
         onPayAgain={handlePayAgain}
         isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined}
         onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined}

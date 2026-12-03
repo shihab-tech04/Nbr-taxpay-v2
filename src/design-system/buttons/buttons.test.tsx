@@ -383,33 +383,141 @@ test('A11: Proven legacy cleanup removes public/assets/aistudio, dead modal bran
   assert.deepEqual(legacyViolations, []);
 });
 
-test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-review ledger remain valid without hardcoded status', () => {
+test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-review ledger remain valid without hardcoded status', async () => {
   const root = process.cwd();
   const manifest = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/evidence-manifest.json'), 'utf8'));
   const receiptDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/receipt-reconciliation.json'), 'utf8'));
   const reviewerDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/independent-review.json'), 'utf8'));
+  const { validateReviewerDecision, computeIndependentAcceptanceSummary } = await import(
+    '../../../scripts/generate-evidence-manifest.mjs'
+  );
 
   assert.equal(manifest.schemaVersion, '2.2.0');
   assert.deepEqual(manifest.requiredTimezones, ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York']);
   assert.equal(manifest.summary.totalAcceptanceRows, 1396);
   assert.equal(manifest.summary.uiApplicableRows, 813);
   assert.equal(manifest.summary.receiptReconciledUiRows, 60);
-  assert.equal(manifest.summary.independentAcceptanceVerifiedCount, 0);
-  assert.equal(manifest.summary.independentAcceptanceStatusLabel, '0/813 UNVERIFIED');
   assert.equal(manifest.summary.auditFindingsTotal, 15);
   assert.equal(Object.keys(receiptDoc.records).length, 60);
   assert.equal(reviewerDoc.schemaVersion, '2.0.0');
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
 
-  const sampleRecord = manifest.uiAcceptanceRecords[0];
-  assert.ok(sampleRecord.assertion.condition.length > 0 && sampleRecord.assertion.expectedResult.length > 0);
-  assert.ok(sampleRecord.matchedBehavior.length > 0);
-  assert.equal(sampleRecord.executedEvidence.status, 'UNVERIFIED');
-  assert.equal(sampleRecord.independentReview.status, 'UNVERIFIED');
-  assert.equal(sampleRecord.independentReview.expected, sampleRecord.assertion.expectedResult);
-  assert.ok(Array.isArray(sampleRecord.executedEvidence.unitTestResults) && sampleRecord.executedEvidence.unitTestResults.length > 0);
-  assert.ok(Array.isArray(sampleRecord.executedEvidence.browserResults) && sampleRecord.executedEvidence.browserResults.length > 0);
+  // Dynamic invariants computed directly from independent-review.json (never hardcoded to 0)
+  const validatedDecisions = manifest.uiAcceptanceRecords.map((rec: {
+    acceptanceId: string;
+    assertion: { condition: string; expectedResult: string };
+    matchedBehavior: string;
+    independentAcceptance: string;
+    independentReview: { status: string; expected: string };
+    executedEvidence: { status: string; unitTestResults: unknown[]; browserResults: unknown[] };
+  }) => {
+    assert.ok(rec.assertion.condition.length > 0 && rec.assertion.expectedResult.length > 0);
+    assert.ok(rec.matchedBehavior.length > 0);
+    assert.ok(['UNVERIFIED', 'PASS', 'FAIL'].includes(rec.executedEvidence.status));
+    assert.ok(Array.isArray(rec.executedEvidence.unitTestResults) && rec.executedEvidence.unitTestResults.length > 0);
+    assert.ok(Array.isArray(rec.executedEvidence.browserResults) && rec.executedEvidence.browserResults.length > 0);
+    const validated = validateReviewerDecision(
+      rec.acceptanceId,
+      reviewerDoc.decisions[rec.acceptanceId],
+      rec.assertion.expectedResult
+    );
+    assert.equal(rec.independentAcceptance, validated.status);
+    assert.equal(rec.independentReview.status, validated.status);
+    assert.equal(rec.independentReview.expected, rec.assertion.expectedResult);
+    return validated;
+  });
+
+  const expectedSummary = computeIndependentAcceptanceSummary(validatedDecisions);
+  assert.equal(manifest.summary.independentAcceptanceVerifiedCount, expectedSummary.independentAcceptanceVerifiedCount);
+  assert.equal(manifest.summary.independentAcceptanceFailedCount, expectedSummary.independentAcceptanceFailedCount);
+  assert.equal(manifest.summary.independentAcceptanceUnverifiedCount, expectedSummary.independentAcceptanceUnverifiedCount);
+  assert.equal(
+    manifest.summary.independentAcceptanceVerifiedCount +
+      manifest.summary.independentAcceptanceFailedCount +
+      manifest.summary.independentAcceptanceUnverifiedCount,
+    manifest.summary.uiApplicableRows
+  );
+  assert.equal(manifest.summary.independentAcceptanceStatusLabel, expectedSummary.independentAcceptanceStatusLabel);
+
+  // Dynamic fixture verification: nonzero valid human PASS/FAIL review records and full 813/813 VERIFIED state
+  const sampleRec = manifest.uiAcceptanceRecords[0];
+  const validHumanPass = validateReviewerDecision(
+    sampleRec.acceptanceId,
+    {
+      status: 'PASS',
+      reviewerIdentity: 'external-qa-lead@nbr-audit.org',
+      provenance: 'Manual Chromium 131 desktop+mobile inspection against hosted release',
+      expected: sampleRec.assertion.expectedResult,
+      observed: 'Verified exact behavior and DOM state on hosted release',
+      testedSha: 'fef9f60b587470e3c183d57380ed817e8e607093',
+      artifact: 'artifacts/independent-review/A-0001-pass.png',
+      reviewedAt: '2026-12-03T10:00:00.000Z',
+    },
+    sampleRec.assertion.expectedResult,
+    'fef9f60b587470e3c183d57380ed817e8e607093'
+  );
+  assert.equal(validHumanPass.status, 'PASS');
+
+  const validHumanFail = validateReviewerDecision(
+    sampleRec.acceptanceId,
+    {
+      status: 'FAIL',
+      reviewerIdentity: 'external-qa-lead@nbr-audit.org',
+      provenance: 'Manual Chromium 131 inspection',
+      expected: sampleRec.assertion.expectedResult,
+      observed: 'Observed layout mismatch at 320px viewport',
+      testedSha: 'fef9f60b',
+      artifact: 'artifacts/independent-review/A-0001-fail.png',
+      reviewedAt: '2026-12-03T10:05:00.000Z',
+    },
+    sampleRec.assertion.expectedResult,
+    'fef9f60b587470e3c183d57380ed817e8e607093'
+  );
+  assert.equal(validHumanFail.status, 'FAIL');
+
+  const mixedSummary = computeIndependentAcceptanceSummary([
+    validHumanPass,
+    validHumanFail,
+    { status: 'UNVERIFIED' },
+  ]);
+  assert.equal(mixedSummary.independentAcceptanceVerifiedCount, 1);
+  assert.equal(mixedSummary.independentAcceptanceFailedCount, 1);
+  assert.equal(mixedSummary.independentAcceptanceUnverifiedCount, 1);
+  assert.equal(mixedSummary.independentAcceptanceStatusLabel, '1/3 (1 FAIL, 1 UNVERIFIED)');
+
+  const allVerifiedSummary = computeIndependentAcceptanceSummary([validHumanPass, validHumanPass]);
+  assert.equal(allVerifiedSummary.independentAcceptanceStatusLabel, '2/2 VERIFIED');
+
+  // Reject invalid reviewer inputs: AI/bot self-approval, stale SHA mismatch, missing artifact/observed, or bad status
+  assert.throws(
+    () =>
+      validateReviewerDecision(
+        sampleRec.acceptanceId,
+        { ...validHumanPass, reviewerIdentity: 'gemini' },
+        sampleRec.assertion.expectedResult
+      ),
+    /independent human\/external reviewerIdentity/
+  );
+  assert.throws(
+    () =>
+      validateReviewerDecision(
+        sampleRec.acceptanceId,
+        { ...validHumanPass, testedSha: 'c01da393' },
+        sampleRec.assertion.expectedResult,
+        'fef9f60b587470e3c183d57380ed817e8e607093'
+      ),
+    /Stale reviewer testedSha/
+  );
+  assert.throws(
+    () =>
+      validateReviewerDecision(
+        sampleRec.acceptanceId,
+        { ...validHumanPass, artifact: '' },
+        sampleRec.assertion.expectedResult
+      ),
+    /requires artifact reference/
+  );
 
   for (const finding of manifest.auditFindings) {
     assert.ok(finding.mappedTests.unitTests.length > 0, `${finding.auditId} must map at least one unit test`);
@@ -419,5 +527,6 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     assert.equal('status' in finding, false, `${finding.auditId} must not hardcode top-level status outside executedEvidence`);
   }
 });
+
 
 

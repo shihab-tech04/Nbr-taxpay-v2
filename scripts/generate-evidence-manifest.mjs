@@ -470,7 +470,13 @@ function combineExecutionStatus(unitTestResults, browserResults, reports) {
   return 'UNVERIFIED';
 }
 
-function validateReviewerDecision(acceptanceId, rawDecision, expectedResult) {
+/**
+ * @param {string} acceptanceId
+ * @param {Record<string, unknown>} rawDecision
+ * @param {string} expectedResult
+ * @param {string | null} [currentSha]
+ */
+export function validateReviewerDecision(acceptanceId, rawDecision, expectedResult, currentSha = null) {
   if (!rawDecision || typeof rawDecision !== 'object' || Array.isArray(rawDecision)) {
     throw new Error(`Missing or invalid structured reviewer decision object in independent-review.json for ${acceptanceId}`);
   }
@@ -495,6 +501,9 @@ function validateReviewerDecision(acceptanceId, rawDecision, expectedResult) {
     if (!testedSha || typeof testedSha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(testedSha.trim())) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires testedSha.`);
     }
+    if (currentSha && !currentSha.toLowerCase().startsWith(testedSha.trim().toLowerCase()) && !testedSha.trim().toLowerCase().startsWith(currentSha.toLowerCase())) {
+      throw new Error(`Stale reviewer testedSha '${testedSha}' does not match current candidate '${currentSha}' for ${acceptanceId}.`);
+    }
     if (!artifact || typeof artifact !== 'string' || !artifact.trim()) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires artifact reference.`);
     }
@@ -503,6 +512,30 @@ function validateReviewerDecision(acceptanceId, rawDecision, expectedResult) {
     }
   }
   return { status, reviewerIdentity: reviewerIdentity ?? null, provenance: provenance ?? null, expected, observed: observed ?? null, testedSha: testedSha ?? null, artifact: artifact ?? null, reviewedAt: reviewedAt ?? null };
+}
+
+export function computeIndependentAcceptanceSummary(records) {
+  const total = records.length;
+  const verifiedPass = records.filter((r) => (r.independentAcceptance ?? r.status) === 'PASS').length;
+  const verifiedFail = records.filter((r) => (r.independentAcceptance ?? r.status) === 'FAIL').length;
+  const unverified = records.filter((r) => (r.independentAcceptance ?? r.status) === 'UNVERIFIED').length;
+  if (verifiedPass + verifiedFail + unverified !== total) {
+    throw new Error(`Independent acceptance count invariant violated: ${verifiedPass} + ${verifiedFail} + ${unverified} !== ${total}`);
+  }
+  let statusLabel;
+  if (unverified === 0 && verifiedFail === 0 && total > 0) {
+    statusLabel = `${verifiedPass}/${total} VERIFIED`;
+  } else if (verifiedFail > 0) {
+    statusLabel = `${verifiedPass}/${total} (${verifiedFail} FAIL, ${unverified} UNVERIFIED)`;
+  } else {
+    statusLabel = `${verifiedPass}/${total} UNVERIFIED`;
+  }
+  return {
+    independentAcceptanceVerifiedCount: verifiedPass,
+    independentAcceptanceFailedCount: verifiedFail,
+    independentAcceptanceUnverifiedCount: unverified,
+    independentAcceptanceStatusLabel: statusLabel,
+  };
 }
 
 function main() {
@@ -557,7 +590,7 @@ function main() {
       };
     }
 
-    const independentReview = validateReviewerDecision(acceptanceId, reviewerDoc.decisions?.[acceptanceId], expectedResult);
+    const independentReview = validateReviewerDecision(acceptanceId, reviewerDoc.decisions?.[acceptanceId], expectedResult, opts.sourceSha);
     const unitTestResults = evaluateUnitTestResults(ev.testSuites, reports);
     const browserResults = evaluateBrowserScenarioResults(ev.browserScenarios, reports);
     const execStatus = combineExecutionStatus(unitTestResults, browserResults, reports);
@@ -596,9 +629,7 @@ function main() {
     throw new Error(`Reviewer ledger count mismatch: expected ${uiAcceptanceRecords.length}, found ${Object.keys(reviewerDoc.decisions || {}).length}`);
   }
 
-  const verifiedPass = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'PASS').length;
-  const verifiedFail = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'FAIL').length;
-  const unverified = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'UNVERIFIED').length;
+  const indSummary = computeIndependentAcceptanceSummary(uiAcceptanceRecords);
   const executedEvidenceCounts = {
     pass: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'PASS').length,
     fail: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'FAIL').length,
@@ -635,10 +666,7 @@ function main() {
       statusCounts,
       uiApplicableRows: uiAcceptanceRecords.length,
       receiptReconciledUiRows: receiptUiIds.length,
-      independentAcceptanceVerifiedCount: verifiedPass,
-      independentAcceptanceFailedCount: verifiedFail,
-      independentAcceptanceUnverifiedCount: unverified,
-      independentAcceptanceStatusLabel: `${verifiedPass}/${uiAcceptanceRecords.length} UNVERIFIED`,
+      ...indSummary,
       executedEvidenceCounts,
       executedRunMetadata:
         reports.browserReport || reports.testReport
@@ -678,4 +706,7 @@ function main() {
   console.log(JSON.stringify(manifest.summary, null, 2));
 }
 
-main();
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))) {
+  main();
+}
+

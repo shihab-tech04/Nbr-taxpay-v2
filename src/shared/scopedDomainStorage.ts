@@ -69,12 +69,28 @@ export function readScopedDomainData(
   };
 }
 
+let domainStorageRevision = 0;
+const inProcessListeners = new Set<(changedScope: string) => void>();
+
+function notifyDomainStorageChanged(changedScope: string): void {
+  domainStorageRevision += 1;
+  for (const listener of inProcessListeners) {
+    listener(changedScope);
+  }
+}
+
+export function getDomainStorageRevision(): number {
+  return domainStorageRevision;
+}
+
 export function writeScopedDomainData(scope: string, data: ScopedDomainData): void {
   writeAppStorage(getScopedDomainStorageKey(scope), JSON.stringify(data));
+  notifyDomainStorageChanged(scope);
 }
 
 export function writeScopedDomainDataStrict(scope: string, data: ScopedDomainData): void {
   writeAppStorageStrict(getScopedDomainStorageKey(scope), JSON.stringify(data));
+  notifyDomainStorageChanged(scope);
 }
 
 export function readScopedDomainStorageRaw(scope: string): string | null {
@@ -89,6 +105,7 @@ export function restoreScopedDomainStorageRaw(scope: string, previousRaw: string
   } else {
     writeAppStorageStrict(key, previousRaw);
   }
+  notifyDomainStorageChanged(scope);
 }
 
 export function readDurableScopedDomainData(scope: string): {
@@ -112,12 +129,28 @@ export function subscribeScopedDomainSync(
   scope: string,
   onSync: (data: ScopedDomainData, corrupt: boolean) => void
 ): () => void {
-  if (typeof window === 'undefined' || !scope) return () => {};
+  if (!scope) return () => {};
+  const emit = () => onSync(readScopedDomainData(scope), hasCorruptScopedDomainStorage(scope));
+  const handleInProcess = (changedScope: string) => {
+    if (changedScope !== scope) {
+      emit();
+    }
+  };
+  inProcessListeners.add(handleInProcess);
+  if (typeof window === 'undefined') {
+    return () => {
+      inProcessListeners.delete(handleInProcess);
+    };
+  }
   const targetKey = getScopedDomainStorageKey(scope);
   const handleStorage = (event: StorageEvent) => {
     if (event.key !== null && event.key !== targetKey) return;
-    onSync(readScopedDomainData(scope), hasCorruptScopedDomainStorage(scope));
+    domainStorageRevision += 1;
+    emit();
   };
   window.addEventListener('storage', handleStorage);
-  return () => window.removeEventListener('storage', handleStorage);
+  return () => {
+    inProcessListeners.delete(handleInProcess);
+    window.removeEventListener('storage', handleStorage);
+  };
 }

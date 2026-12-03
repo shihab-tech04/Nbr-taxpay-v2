@@ -11,6 +11,7 @@ import { exportCertificateElementToPdf, printCertificateElement } from '../share
 import { buildPaymentCertificateRecord } from '../shared/certificateUtils';
 import { isTransactionCorrectionEligible } from '../shared/correctionLogic';
 import { useOptionalDomainState } from '../shared/DomainStateContext';
+import { useOptionalSession } from '../shared/SessionContext';
 import { maskTinForDisplay } from '../shared/tinDisplay';
 import { findActiveReportForRef } from '../shared/unsolicitedReportsLogic';
 import { ReceiptModalActions } from './ReceiptModalActions';
@@ -28,6 +29,7 @@ interface ReceiptModalProps {
   onClose: () => void;
   transaction: PaymentTransaction | null;
   isAuthenticated?: boolean;
+  activeRecipientTin?: string;
   disablePortal?: boolean;
   focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } | null;
   recipientViewMode?: boolean;
@@ -38,11 +40,12 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
-  open, onClose, transaction, isAuthenticated = false, disablePortal = false, focusedRecipient = null,
+  open, onClose, transaction, isAuthenticated = false, activeRecipientTin, disablePortal = false, focusedRecipient = null,
   recipientViewMode = false, onReportUnsolicited, onPayAgain, isRecordRead, onToggleRead,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
+  const session = useOptionalSession();
   const domainState = useOptionalDomainState();
   const [corrOpen, setCorrOpen] = useState(false);
   const [savePayeeOpen, setSavePayeeOpen] = useState(false);
@@ -55,13 +58,19 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const { sortState, handleSort, sortedData } = useTableState(transaction?.items ?? [], { columns, initialSort: { columnKey: 'headNameEn', direction: 'asc' } });
   if (!transaction) return null;
 
-  const recipientScopeValid = !recipientViewMode || isScopedRecipientTransaction(transaction, focusedRecipient);
-  const cert = recipientScopeValid ? buildPaymentCertificateRecord(transaction, isAuthenticated) : null;
+  const effectiveAuth = Boolean(isAuthenticated && (!session || session.isAuthenticated));
+  const resolvedRecipientTin = activeRecipientTin ?? (session ? (session.isAuthenticated ? session.user.tin : '') : undefined);
+  const recipientScopeValid = !recipientViewMode || isScopedRecipientTransaction(transaction, focusedRecipient, {
+    isAuthenticated: effectiveAuth,
+    activeRecipientTin: resolvedRecipientTin,
+    activeScope: domainState?.activeScope,
+  });
+  const cert = recipientScopeValid ? buildPaymentCertificateRecord(transaction, effectiveAuth) : null;
   const zeroTax = isZeroTaxRecord(transaction);
   const isPending = !zeroTax && transaction.status === 'Pending';
-  const scope = domainState?.activeScope ?? (isAuthenticated && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
-  const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, isAuthenticated);
-  const payeeCandidates = !recipientViewMode && !focusedRecipient && !isPending && isAuthenticated && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
+  const scope = domainState?.activeScope ?? (effectiveAuth && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
+  const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, effectiveAuth);
+  const payeeCandidates = !recipientViewMode && !focusedRecipient && !isPending && effectiveAuth && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
     ? extractEligibleTxPayees(transaction, transaction.taxpayerTin, domainState.beneficiaries)
     : [];
   const activeUnsolicitedReport = recipientViewMode && recipientScopeValid && domainState ? findActiveReportForRef(domainState.unsolicitedReports, scope, transaction.transactionRef) : undefined;
@@ -70,7 +79,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     : undefined;
   const resolvedIsRead = isRecordRead !== undefined ? isRecordRead : Boolean(matchedRecipientNotif?.readAt);
   const resolvedToggleRead = onToggleRead ?? (matchedRecipientNotif && domainState ? () => domainState.toggleNotificationRead(matchedRecipientNotif.id) : undefined);
-  const recipientReportEntry = recipientViewMode && recipientScopeValid && isAuthenticated ? buildRecipientReportEntry({ transaction, scope, focusedRecipient }) : null;
+  const recipientReportEntry = recipientViewMode && recipientScopeValid && effectiveAuth ? buildRecipientReportEntry({ transaction, scope, focusedRecipient }) : null;
 
   const handleDownloadPdf = async () => {
     if (!cert) return;
@@ -86,7 +95,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const canReportPayment = Boolean(domainState || onReportUnsolicited);
   const hasActions = recipientScopeValid && hasVisibleReceiptModalActions({
-    transaction, hasCertificate: Boolean(cert), isAuthenticated, recipientViewMode,
+    transaction, hasCertificate: Boolean(cert), isAuthenticated: effectiveAuth, recipientViewMode,
     hasPayeeCandidates: payeeCandidates.length > 0, correctionEligible, canReportPayment,
     onToggleRead: resolvedToggleRead, onPayAgain,
   });
@@ -100,34 +109,27 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         title={
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${!recipientScopeValid || isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}`}>{!recipientScopeValid || isPending ? <Clock size={24} /> : <CheckCircle size={24} />}</div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{headingText}</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p>
-            </div>
+            <div><h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{headingText}</h3><p className="text-sm text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p></div>
           </div>
         }
-        actions={
-          hasActions ? (
-            <ReceiptModalActions
-              transaction={transaction} hasCertificate={Boolean(cert)} isAuthenticated={isAuthenticated}
-              recipientViewMode={recipientViewMode} hasPayeeCandidates={payeeCandidates.length > 0}
-              correctionEligible={correctionEligible} canReportPayment={canReportPayment}
-              activeUnsolicitedReport={activeUnsolicitedReport} isRecordRead={resolvedIsRead}
-              onToggleRead={resolvedToggleRead} onPayAgain={onPayAgain}
-              onOpenSavePayee={() => setSavePayeeOpen(true)} onOpenCorrection={() => setCorrOpen(true)}
-              onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
-              onPrint={() => void handlePrint()} onDownloadPdf={() => void handleDownloadPdf()}
-            />
-          ) : undefined
-        }
+        actions={hasActions ? (
+          <ReceiptModalActions
+            transaction={transaction} hasCertificate={Boolean(cert)} isAuthenticated={effectiveAuth}
+            recipientViewMode={recipientViewMode} hasPayeeCandidates={payeeCandidates.length > 0}
+            correctionEligible={correctionEligible} canReportPayment={canReportPayment}
+            activeUnsolicitedReport={activeUnsolicitedReport} isRecordRead={resolvedIsRead}
+            onToggleRead={resolvedToggleRead} onPayAgain={onPayAgain}
+            onOpenSavePayee={() => setSavePayeeOpen(true)} onOpenCorrection={() => setCorrOpen(true)}
+            onOpenReportPayment={() => { if (domainState) setUnsolicitedOpen(true); else onReportUnsolicited?.(); }}
+            onPrint={() => void handlePrint()} onDownloadPdf={() => void handleDownloadPdf()}
+          />
+        ) : undefined}
       >
         <div className="space-y-6">
           {exportError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">{exportError}</div>}
           {!recipientScopeValid ? (
             <div role="alert" data-testid="recipient-unscoped-record-alert" className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200">
-              {isBn
-                ? 'এই প্রাপক রেকর্ডটি একক প্রাপকের জন্য যাচাইকৃত নয়। গোপনীয়তা সুরক্ষার কারণে বিবরণ ও সনদ প্রদর্শন বন্ধ রাখা হয়েছে।'
-                : 'This recipient record is not scoped to a single verified recipient allocation. Details and certificate actions are blocked to protect taxpayer privacy.'}
+              {isBn ? 'এই প্রাপক রেকর্ডটি একক প্রাপকের জন্য যাচাইকৃত নয়। গোপনীয়তা সুরক্ষার কারণে বিবরণ ও সনদ প্রদর্শন বন্ধ রাখা হয়েছে।' : 'This recipient record is not scoped to a single verified recipient allocation. Details and certificate actions are blocked to protect taxpayer privacy.'}
             </div>
           ) : (
             <>
@@ -139,11 +141,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 </div>
               )}
               {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} onCopySuccess={(id) => setToastMsg(isBn ? `${id} কপি হয়েছে` : `Copied ${id} to clipboard`)} /> : <>
-              {!isPending && transaction.category !== 'gift_tax' && (
-                <p role="status" data-testid="certificate-unavailable-status" className="text-sm text-slate-700 dark:text-slate-300 m-0">
-                  {isBn ? 'এই রেকর্ডের জন্য পেমেন্ট সনদ পাওয়া যাচ্ছে না।' : 'A payment certificate is not available for this record.'}
-                </p>
-              )}
+              {!isPending && transaction.category !== 'gift_tax' && <p role="status" data-testid="certificate-unavailable-status" className="text-sm text-slate-700 dark:text-slate-300 m-0">{isBn ? 'এই রেকর্ডের জন্য পেমেন্ট সনদ পাওয়া যাচ্ছে না।' : 'A payment certificate is not available for this record.'}</p>}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm">
                 <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</strong></div>
                 <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</strong></div>

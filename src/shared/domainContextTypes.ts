@@ -12,6 +12,7 @@ import type {
   UnverifiedCorrectionInquiry,
 } from '../types/tax';
 import type { SaveDraftOptions, SaveDraftResult } from './draftConflictLogic';
+import type { ReceivedPaymentEntry } from './receivedPaymentsLogic';
 import type { WalkInClaimResult } from './walkInClaim';
 
 export interface DomainStateContextValue {
@@ -27,6 +28,7 @@ export interface DomainStateContextValue {
   bulkMoveBeneficiaries: (ids: string[], targetListId?: string) => number;
   bulkDeleteBeneficiaries: (ids: string[]) => number;
   transactions: PaymentTransaction[];
+  receivedPayments: ReceivedPaymentEntry[];
   addTransaction: (tx: Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'>) => PaymentTransaction;
   claimWalkInTransaction: (tx: PaymentTransaction, targetTin: string, targetName: string) => PaymentTransaction | null;
   claimWalkInTransactionDetailed: (txOrRef: PaymentTransaction | string, targetTin: string) => WalkInClaimResult;

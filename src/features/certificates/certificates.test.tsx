@@ -474,7 +474,7 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   assert.match(rec2PdfText, /2,499\.75/);
   assert.doesNotMatch(rec2PdfText, /Rafiqul|882349102384|1,500\.25|••••3456|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
 
-  const rec2Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={rec2Tx} />);
+  const rec2Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="112233445566" onClose={() => {}} transaction={rec2Tx} />);
   assert.match(rec2Html, /data-testid="payment-certificate-paper"/);
   assert.match(rec2Html, /Tasnim Chowdhury/);
   assert.match(rec2Html, /2,499\.75/);
@@ -485,4 +485,278 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   const unscopedHtml = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={batchTravelTx} />);
   assert.match(unscopedHtml, /data-testid="recipient-unscoped-record-alert"/);
   assert.doesNotMatch(unscopedHtml, /data-testid="payment-certificate-paper"|Download PDF|>Print<|Md\. Rafiqul Islam|Tasnim Chowdhury|karim\.private/);
+
+  // 5. Fail closed when recipient guard binds to authenticated active recipient identity:
+  //    - signed-out viewer
+  //    - mismatched activeRecipientTin (Recipient 2 trying to view Recipient 1's scoped record or vice versa)
+  //    - mismatched activeScope (stale account after account switch)
+  //    - mismatched focusedRecipient
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: false, activeRecipientTin: '882349102384' }), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true, activeRecipientTin: '112233445566' }), false);
+  assert.equal(isScopedRecipientTransaction(rec2Tx, undefined, { isAuthenticated: true, activeRecipientTin: '882349102384' }), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true, activeRecipientTin: '882349102384', activeScope: 'acct_112233445566' }), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, { tin: '112233445566' }, { isAuthenticated: true, activeRecipientTin: '882349102384' }), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, { tin: '882349102384' }, { isAuthenticated: true, activeRecipientTin: '882349102384', activeScope: 'acct_882349102384' }), true);
+
+  const signedOutRecipientHtml = renderModal(
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated={false} activeRecipientTin="882349102384" onClose={() => {}} transaction={rec1Tx} />
+  );
+  assert.match(signedOutRecipientHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(signedOutRecipientHtml, /Md\. Rafiqul Islam|1,500\.25/);
+
+  const crossRecipientMismatchHtml = renderModal(
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="112233445566" onClose={() => {}} transaction={rec1Tx} />
+  );
+  assert.match(crossRecipientMismatchHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(crossRecipientMismatchHtml, /Md\. Rafiqul Islam|1,500\.25/);
+
+  const focusedMismatchHtml = renderModal(
+    <ReceiptModal
+      open
+      disablePortal
+      recipientViewMode
+      isAuthenticated
+      activeRecipientTin="882349102384"
+      focusedRecipient={{ tin: '112233445566', allocatedAmount: 1500.25 }}
+      onClose={() => {}}
+      transaction={rec1Tx}
+    />
+  );
+  assert.match(focusedMismatchHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(focusedMismatchHtml, /Md\. Rafiqul Islam|1,500\.25/);
+
+  // 6. Zero-tax, pending OTC, and failed states in recipientViewMode never emit certificates or Print/Download buttons
+  const pendingRecTx = { ...rec1Tx, status: 'Pending' as const, reconciliationState: 'PENDING_CONFIRMATION' as const };
+  const pendingRecHtml = renderModal(
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="882349102384" onClose={() => {}} transaction={pendingRecTx} />
+  );
+  assert.doesNotMatch(pendingRecHtml, /data-testid="payment-certificate-paper"|Download PDF|>Print</);
 });
+
+test('Real A4 pagination pipeline (withCertificatePages) splits multi-page certificates, repeats header/thead, keeps tfoot on last page, and formats EN/BN page numbers', async () => {
+  const { withCertificatePages } = await import('../../shared/certificateA4Pages');
+
+  // Minimal DOM harness exercising withCertificatePages multi-page layout rules (A4_CONTENT_HEIGHT_PX = 1031)
+  function createMockDom(lang: 'en' | 'bn', rowCount: number) {
+    type MockNode = {
+      tagName: string;
+      lang: string;
+      className: string;
+      textContent: string;
+      inert?: boolean;
+      complete?: boolean;
+      src?: string;
+      style: Record<string, string>;
+      attrs: Record<string, string>;
+      children: MockNode[];
+      parent: MockNode | null;
+      classList: { remove: (c: string) => void };
+      setAttribute: (k: string, v: string) => void;
+      append: (...nodes: MockNode[]) => void;
+      remove: () => void;
+      replaceChildren: (...nodes: MockNode[]) => void;
+      cloneNode: (deep?: boolean) => MockNode;
+      querySelectorAll: <T = MockNode>(sel: string) => T[];
+      querySelector: <T = MockNode>(sel: string) => T | null;
+      closest: (sel: string) => MockNode | null;
+      getBoundingClientRect: () => { height: number; top: number; bottom: number };
+      scrollHeight: number;
+      tBodies?: MockNode[];
+      rows?: MockNode[];
+    };
+
+    const makeNode = (tagName: string, attrs: Record<string, string> = {}, textContent = ''): MockNode => {
+      const node: MockNode = {
+        tagName: tagName.toUpperCase(),
+        lang: attrs.lang || '',
+        className: attrs.class || '',
+        textContent,
+        style: {},
+        attrs: { ...attrs },
+        children: [],
+        parent: null,
+        classList: {
+          remove: (c: string) => {
+            node.className = node.className.split(/\s+/).filter((x) => x && x !== c).join(' ');
+          },
+        },
+        setAttribute: (k: string, v: string) => { node.attrs[k] = v; },
+        append: (...nodes: MockNode[]) => {
+          for (const child of nodes) {
+            child.remove();
+            child.parent = node;
+            node.children.push(child);
+          }
+        },
+        remove: () => {
+          if (node.parent) {
+            node.parent.children = node.parent.children.filter((c) => c !== node);
+            node.parent = null;
+          }
+        },
+        replaceChildren: (...nodes: MockNode[]) => {
+          for (const c of node.children) c.parent = null;
+          node.children = [];
+          node.append(...nodes);
+        },
+        cloneNode: (deep = false): MockNode => {
+          const copy = makeNode(node.tagName, node.attrs, node.textContent);
+          copy.lang = node.lang;
+          copy.className = node.className;
+          copy.style = { ...node.style };
+          if (deep) {
+            for (const c of node.children) copy.append(c.cloneNode(true));
+          }
+          return copy;
+        },
+        querySelectorAll: <T = MockNode>(sel: string): T[] => {
+          if (sel === ':scope > *') return [...node.children] as unknown as T[];
+          const matches = (n: MockNode): boolean => {
+            return sel.split(',').map((s) => s.trim()).some((part) => {
+              if (part === 'img') return n.tagName === 'IMG';
+              if (part === 'h3') return n.tagName === 'H3';
+              if (part === 'section') return n.tagName === 'SECTION';
+              if (part === 'footer') return n.tagName === 'FOOTER';
+              if (part === 'table') return n.tagName === 'TABLE';
+              if (part === 'tbody') return n.tagName === 'TBODY';
+              if (part === 'th' || part === 'td') return n.tagName === part.toUpperCase();
+              if (part === 'table tfoot') return n.tagName === 'TFOOT';
+              if (part === '.no-print') return n.className.split(/\s+/).includes('no-print');
+              if (part === '.payment-certificate-document__page-number') {
+                return n.className.split(/\s+/).includes('payment-certificate-document__page-number');
+              }
+              const testIdMatch = part.match(/^\[data-testid="([^"]+)"\]$/);
+              if (testIdMatch) return n.attrs['data-testid'] === testIdMatch[1];
+              const contMatch = part.match(/^\[data-certificate-continuation-hide="([^"]+)"\]$/);
+              if (contMatch) return n.attrs['data-certificate-continuation-hide'] === contMatch[1];
+              return false;
+            });
+          };
+          const out: MockNode[] = [];
+          const walk = (cur: MockNode) => {
+            for (const c of cur.children) {
+              if (matches(c)) out.push(c);
+              walk(c);
+            }
+          };
+          walk(node);
+          return out as unknown as T[];
+        },
+        querySelector: <T = MockNode>(sel: string): T | null => {
+          const all = node.querySelectorAll<T>(sel);
+          return all[0] ?? null;
+        },
+        closest: (sel: string): MockNode | null => {
+          let cur: MockNode | null = node;
+          while (cur) {
+            if (cur.tagName === sel.toUpperCase()) return cur;
+            cur = cur.parent;
+          }
+          return null;
+        },
+        get scrollHeight(): number {
+          const tbody = node.querySelector<MockNode>('tbody');
+          const rows = tbody ? tbody.children.length : 0;
+          const hasContinuationBlocks = node.querySelectorAll('[data-certificate-continuation-hide="true"]').length;
+          // Base header + footer = 320px; continuation-hide sections = 240px; each allocation row = 160px
+          return 320 + (hasContinuationBlocks > 0 ? 240 : 0) + rows * 160;
+        },
+        getBoundingClientRect: () => ({ height: node.scrollHeight, top: 0, bottom: node.scrollHeight }),
+      };
+      Object.defineProperty(node, 'tBodies', {
+        get: () => node.children.filter((c) => c.tagName === 'TBODY'),
+      });
+      Object.defineProperty(node, 'rows', {
+        get: () => node.children.filter((c) => c.tagName === 'TR'),
+      });
+      return node;
+    };
+
+    const paper = makeNode('article', { 'data-testid': 'payment-certificate-paper', lang });
+    const header = makeNode('header', { 'data-testid': 'universal-certificate-header' });
+    header.append(makeNode('h3', {}, 'Payment Certificate'));
+    const summarySection = makeNode('section', { 'data-certificate-continuation-hide': 'true' }, 'Summary Metadata');
+    const tableSection = makeNode('section');
+    const mobileLines = makeNode('div', { 'data-testid': 'payment-certificate-mobile-lines' }, 'Mobile Only');
+    const tableWrap = makeNode('div', { 'data-testid': 'payment-certificate-allocation-table-wrap', class: 'hidden' });
+    const table = makeNode('table', { 'data-testid': 'payment-certificate-allocation-table' });
+    const thead = makeNode('thead');
+    const tbody = makeNode('tbody');
+    for (let i = 1; i <= rowCount; i++) {
+      const tr = makeNode('tr', { 'data-row': String(i) });
+      tr.append(
+        makeNode('td', {}, `PAX-${i}`),
+        makeNode('td', {}, `Long remark segment #${i} with passengerId pax-${i}`),
+        makeNode('td', {}, `${(i * 1250.25).toFixed(2)}`)
+      );
+      tbody.append(tr);
+    }
+    const tfoot = makeNode('tfoot', {}, 'Total Paid ৳ 15,003.00');
+    table.append(thead, tbody, tfoot);
+    tableWrap.append(table);
+    tableSection.append(mobileLines, tableWrap);
+    const remarksSection = makeNode('section', { 'data-certificate-continuation-hide': 'true' }, 'Extended Payer Remarks');
+    const footer = makeNode('footer', {}, 'Verification Footer');
+    paper.append(header, summarySection, tableSection, remarksSection, footer);
+
+    const body = makeNode('body');
+    return {
+      paper: paper as unknown as HTMLElement,
+      mockDocument: {
+        fonts: { ready: Promise.resolve() },
+        body,
+        createElement: (tag: string) => makeNode(tag),
+      },
+    };
+  }
+
+  const prevDoc = (globalThis as { document?: unknown }).document;
+  try {
+    // 6 rows: Page 1 fits 2 rows (320 + 240 + 2*160 = 880 <= 1031; 3rd row = 1040 > 1031), Page 2 fits remaining 4 rows (320 + 0 + 4*160 = 960 <= 1031)
+    const enDom = createMockDom('en', 6);
+    (globalThis as { document?: unknown }).document = enDom.mockDocument;
+    const enPagesSnapshot = await withCertificatePages(enDom.paper, async (pages) =>
+      pages.map((p) => ({
+        rowCount: p.querySelector('tbody')?.children.length ?? 0,
+        hasHeader: Boolean(p.querySelector('[data-testid="universal-certificate-header"]')),
+        hasContinuationMeta: p.querySelectorAll('[data-certificate-continuation-hide="true"]').length > 0,
+        hasTfoot: Boolean(p.querySelector('table tfoot')),
+        hasMobileLines: Boolean(p.querySelector('[data-testid="payment-certificate-mobile-lines"]')),
+        pageNumber: p.querySelector('.payment-certificate-document__page-number')?.textContent ?? '',
+      }))
+    );
+
+    assert.equal(enPagesSnapshot.length, 2);
+    assert.deepEqual(enPagesSnapshot[0], {
+      rowCount: 2,
+      hasHeader: true,
+      hasContinuationMeta: true,
+      hasTfoot: false,
+      hasMobileLines: false,
+      pageNumber: 'Page 1 / 2',
+    });
+    assert.deepEqual(enPagesSnapshot[1], {
+      rowCount: 4,
+      hasHeader: true,
+      hasContinuationMeta: false,
+      hasTfoot: true,
+      hasMobileLines: false,
+      pageNumber: 'Page 2 / 2',
+    });
+
+    // Bangla page counter check ('পৃষ্ঠা ১ / ২' and 'পৃষ্ঠা ২ / ২')
+    const bnDom = createMockDom('bn', 6);
+    (globalThis as { document?: unknown }).document = bnDom.mockDocument;
+    const bnPageNumbers = await withCertificatePages(bnDom.paper, async (pages) =>
+      pages.map((p) => p.querySelector('.payment-certificate-document__page-number')?.textContent ?? '')
+    );
+    assert.deepEqual(bnPageNumbers, ['পৃষ্ঠা ১ / ২', 'পৃষ্ঠা ২ / ২']);
+  } finally {
+    if (prevDoc === undefined) {
+      delete (globalThis as { document?: unknown }).document;
+    } else {
+      (globalThis as { document?: unknown }).document = prevDoc;
+    }
+  }
+});
+

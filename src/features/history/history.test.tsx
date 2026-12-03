@@ -1208,7 +1208,7 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
     />
   );
   assert.match(modalReadToggleHtml, /receipt-toggle-read-btn/);
-  assert.match(modalReadToggleHtml, /Mark unread/);
+  assert.match(modalReadToggleHtml, /Mark as Unread/);
   assert.match(modalReadToggleHtml, /receipt-report-unsolicited-btn/);
 
   const modalOwnerHtml = renderHistory(
@@ -1353,5 +1353,65 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   assert.match(pagedMobileHtml, /SOHO-MOB-01/);
   assert.match(pagedMobileHtml, /SOHO-MOB-10/);
   assert.doesNotMatch(pagedMobileHtml, /SOHO-MOB-11/);
+
+  // Cross-account received payments reactivity: writing a facilitated payment into another user's scope notifies active recipient subscribers and increments storageRevision without dummy refreshSignal
+  const { writeScopedDomainData, readScopedDomainData, getDomainStorageRevision, subscribeScopedDomainSync } = await import('../../shared/scopedDomainStorage');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+  assert.equal(getReceivedPaymentsForTin.length, 2, 'getReceivedPaymentsForTin must only require (recipientTin, recipientName) with optional isPreview=false and no refreshSignal');
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  const mockLocalStorage = {
+    get length() { return store.size; },
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+  };
+  (globalThis as { window?: unknown }).window = {
+    localStorage: mockLocalStorage,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  try {
+    let notifiedCount = 0;
+    const unsub = subscribeScopedDomainSync('acct_882349102384', () => { notifiedCount += 1; });
+    const revBefore = getDomainStorageRevision();
+    const payerBase = readScopedDomainData('acct_445566778899');
+    const crossAccountTx = {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'tx-cross-reactive-99',
+      transactionRef: 'SOHO-REACTIVE-99',
+      taxpayerTin: '445566778899',
+      taxpayerName: 'Abdul Karim',
+      beneficiaryTin: '882349102384',
+      beneficiaryName: 'Md. Rafiqul Islam',
+      ownerScope: 'acct_445566778899',
+      isThirdParty: true,
+      items: [
+        {
+          ...INITIAL_TRANSACTIONS[0].items[0],
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Md. Rafiqul Islam',
+          amount: 7750,
+        },
+      ],
+      totalAmount: 7750,
+    };
+    writeScopedDomainData('acct_445566778899', {
+      ...payerBase,
+      transactions: [crossAccountTx, ...payerBase.transactions],
+    });
+    assert.ok(getDomainStorageRevision() > revBefore, 'Cross-scope domain write must increment storageRevision');
+    assert.equal(notifiedCount, 1, 'Cross-scope domain write must notify active recipient scope subscribers');
+    const refreshedEntries = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam', false);
+    assert.ok(refreshedEntries.some((e) => e.redactedTransaction.transactionRef === 'SOHO-REACTIVE-99' && e.allocatedAmount === 7750));
+    unsub();
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  }
 });
 

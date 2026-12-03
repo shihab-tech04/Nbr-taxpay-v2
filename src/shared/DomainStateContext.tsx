@@ -4,7 +4,7 @@ import type { DomainStateContextValue } from './domainContextTypes';
 import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
-import { hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
+import { getDomainStorageRevision, hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
@@ -16,24 +16,25 @@ import { useSession } from './SessionContext';
 
 export type { DomainStateContextValue };
 const DomainStateContext = createContext<DomainStateContextValue | undefined>(undefined);
-interface ScopedStateSlice { scope: string; data: ScopedDomainData; corruptStorage: boolean }
+interface ScopedStateSlice { scope: string; data: ScopedDomainData; corruptStorage: boolean; storageRevision: number }
 
 export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useSession();
   const activeScope = resolveAccountStorageScope(isAuthenticated, user.tin);
-  const [slice, setSlice] = useState<ScopedStateSlice>(() => ({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: hasCorruptScopedDomainStorage(activeScope) }));
+  const [slice, setSlice] = useState<ScopedStateSlice>(() => ({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: hasCorruptScopedDomainStorage(activeScope), storageRevision: getDomainStorageRevision() }));
   const sliceRef = useRef(slice); sliceRef.current = slice;
   const inFlightTxRef = useRef<Map<string, PaymentTransaction>>(new Map());
   useEffect(() => { try { reconcileScopedWithDisconnectedRepo(activeScope, isAuthenticated); } catch { /* surfaced strictly on submit */ } }, [activeScope, isAuthenticated]);
-  useEffect(() => subscribeScopedDomainSync(activeScope, (data, corruptStorage) => { const next = { scope: activeScope, data, corruptStorage }; sliceRef.current = next; setSlice(next); }), [activeScope]);
+  useEffect(() => subscribeScopedDomainSync(activeScope, (data, corruptStorage) => { const next = { scope: activeScope, data, corruptStorage, storageRevision: getDomainStorageRevision() }; sliceRef.current = next; setSlice(next); }), [activeScope]);
   const currentData = useMemo(() => (slice.scope === activeScope ? slice.data : readScopedDomainData(activeScope)), [activeScope, slice]);
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
 
   const updateScoped = useCallback((updater: (current: ScopedDomainData) => ScopedDomainData) => {
     setSlice((prev) => {
       const base = prev.scope === activeScope ? prev.data : readScopedDomainData(activeScope);
-      const nextSlice = { scope: activeScope, data: updater(base), corruptStorage: false };
-      writeScopedDomainData(activeScope, nextSlice.data);
+      const data = updater(base);
+      writeScopedDomainData(activeScope, data);
+      const nextSlice = { scope: activeScope, data, corruptStorage: false, storageRevision: getDomainStorageRevision() };
       sliceRef.current = nextSlice;
       return nextSlice;
     });
@@ -42,7 +43,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const retryLoadNotifications = useCallback(() => {
     const recovered = readScopedDomainData(activeScope);
     if (hasCorruptScopedDomainStorage(activeScope)) writeScopedDomainData(activeScope, recovered);
-    setSlice({ scope: activeScope, data: recovered, corruptStorage: false });
+    setSlice({ scope: activeScope, data: recovered, corruptStorage: false, storageRevision: getDomainStorageRevision() });
   }, [activeScope]);
 
   const createBeneficiaryList = useCallback((name: string): BeneficiaryList | null => {
@@ -97,14 +98,14 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!isRestrictedOperationAllowed('payment_submit')) throw new Error('Payment submission is disabled in public preview.');
     const baseData = sliceRef.current.scope === activeScope ? sliceRef.current.data : readScopedDomainData(activeScope);
     const { tx, nextData } = persistIdempotentTransaction({ txData, activeScope, isAuthenticated, currentData: baseData, inFlightMap: inFlightTxRef.current });
-    if (nextData) { sliceRef.current = { scope: activeScope, data: nextData, corruptStorage: false }; setSlice(sliceRef.current); }
+    if (nextData) { sliceRef.current = { scope: activeScope, data: nextData, corruptStorage: false, storageRevision: getDomainStorageRevision() }; setSlice(sliceRef.current); }
     return tx;
   }, [activeScope, isAuthenticated]);
 
   const claimWalkInTransactionDetailed = useCallback((txOrRef: PaymentTransaction | string, targetTin: string): WalkInClaimResult => {
     if (!isRestrictedOperationAllowed('payment_submit')) return { ok: false, reason: 'invalid_account' };
     const res = claimWalkInTransactionWithResult(txOrRef, targetTin);
-    if (res.ok && activeScope === `acct_${targetTin}`) setSlice({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false });
+    if (res.ok && activeScope === `acct_${targetTin}`) setSlice({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false, storageRevision: getDomainStorageRevision() });
     return res;
   }, [activeScope]);
 
@@ -120,11 +121,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const res = saveDraftInDomain(currBase, draftData, activeScope, existingDraftId, options);
     if (!res.conflict && res.saved) {
       writeScopedDomainData(activeScope, res.next);
-      const nextSlice = { scope: activeScope, data: res.next, corruptStorage: false };
+      const nextSlice = { scope: activeScope, data: res.next, corruptStorage: false, storageRevision: getDomainStorageRevision() };
       sliceRef.current = nextSlice;
       setSlice(nextSlice);
     } else if (res.conflict && res.latestDraft) {
-      const synced = { scope: activeScope, data: latestFromStorage, corruptStorage: false };
+      const synced = { scope: activeScope, data: latestFromStorage, corruptStorage: false, storageRevision: getDomainStorageRevision() };
       sliceRef.current = synced;
       setSlice(synced);
     }
@@ -154,29 +155,21 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (isRestrictedOperationAllowed('support_ticket_write')) updateScoped((curr) => ({ ...curr, supportTickets: [createExperimentalSupportTicket(sData), ...curr.supportTickets] }));
   }, [updateScoped]);
 
+  const receivedPayments = useMemo(() => { void slice.storageRevision; void currentData.transactions; return isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name) : []; }, [currentData.transactions, isAuthenticated, slice.storageRevision, user.name, user.tin]);
+
   const reportUnsolicitedPayment = useCallback((input: { originalTransactionRef: string; reason: UnsolicitedPaymentReport['reason']; details: string }): UnsolicitedPaymentReport | null => {
     if (!isAuthenticated || !user.tin || !isRestrictedOperationAllowed('correction_write')) return null;
-    const entries = getReceivedPaymentsForTin(user.tin, user.name);
-    const check = appendUnsolicitedReportSafely(currentData, entries, input, activeScope, isAuthenticated, user.tin);
+    const check = appendUnsolicitedReportSafely(currentData, receivedPayments, input, activeScope, isAuthenticated, user.tin);
     if (!check.created) return null;
-    updateScoped((curr) => appendUnsolicitedReportSafely(curr, entries, input, activeScope, isAuthenticated, user.tin, check.created!).next);
+    updateScoped((curr) => appendUnsolicitedReportSafely(curr, receivedPayments, input, activeScope, isAuthenticated, user.tin, check.created!).next);
     return check.created;
-  }, [activeScope, currentData, isAuthenticated, updateScoped, user.name, user.tin]);
+  }, [activeScope, currentData, isAuthenticated, receivedPayments, updateScoped, user.tin]);
 
-  const markNotificationRead = useCallback((id: string) => {
-    if (isAuthenticated && user.tin) updateScoped((curr) => markScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString()));
-  }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
+  const markNotificationRead = useCallback((id: string) => { if (isAuthenticated && user.tin) updateScoped((curr) => markScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString())); }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
+  const toggleNotificationRead = useCallback((id: string) => { if (isAuthenticated && user.tin) updateScoped((curr) => toggleScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString())); }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
+  const markAllNotificationsRead = useCallback(() => { if (isAuthenticated && user.tin) updateScoped((curr) => markAllScopedNotificationsRead(activeScope, curr, user.tin, user.name, new Date().toISOString())); }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
 
-  const toggleNotificationRead = useCallback((id: string) => {
-    if (isAuthenticated && user.tin) updateScoped((curr) => toggleScopedNotificationRead(activeScope, curr, user.tin, user.name, id, new Date().toISOString()));
-  }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
-
-  const markAllNotificationsRead = useCallback(() => {
-    if (isAuthenticated && user.tin) updateScoped((curr) => markAllScopedNotificationsRead(activeScope, curr, user.tin, user.name, new Date().toISOString()));
-  }, [activeScope, isAuthenticated, updateScoped, user.name, user.tin]);
-
-  const notifications = useMemo(() => (isAuthenticated && user.tin ? reconcileScopedNotifications(activeScope, currentData, user.tin, user.name) : []), [activeScope, currentData, isAuthenticated, user.name, user.tin]);
-
+  const notifications = useMemo(() => { void slice.storageRevision; return isAuthenticated && user.tin ? reconcileScopedNotifications(activeScope, currentData, user.tin, user.name) : []; }, [activeScope, currentData, isAuthenticated, slice.storageRevision, user.name, user.tin]);
   const unreadNotificationCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
   const unsolicitedReports = useMemo(() => (isAuthenticated ? (currentData.unsolicitedReports ?? []).filter((r) => r.recipientScope === activeScope) : []), [activeScope, currentData.unsolicitedReports, isAuthenticated]);
   const accountEvents = useMemo(() => (isAuthenticated ? (currentData.accountEvents ?? []).filter((e) => e.ownerScope === activeScope) : []), [activeScope, currentData.accountEvents, isAuthenticated]);
@@ -184,11 +177,11 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const value = useMemo<DomainStateContextValue>(() => ({
     activeScope, beneficiaryLists: currentData.beneficiaryLists, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList,
     beneficiaries: currentData.beneficiaries, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries,
-    transactions: currentData.transactions, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed,
+    transactions: currentData.transactions, receivedPayments, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed,
     drafts: currentData.drafts, saveDraft, deleteDraft, corrections: currentData.corrections, addCorrection,
     unverifiedInquiries: currentData.unverifiedInquiries ?? [], addUnverifiedInquiry, supportTickets: currentData.supportTickets,
     addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead,
-  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead]);
+  }), [activeScope, currentData, createBeneficiaryList, renameBeneficiaryList, deleteBeneficiaryList, addBeneficiary, updateBeneficiary, deleteBeneficiary, bulkMoveBeneficiaries, bulkDeleteBeneficiaries, receivedPayments, addTransaction, claimWalkInTransaction, claimWalkInTransactionDetailed, saveDraft, deleteDraft, addCorrection, addUnverifiedInquiry, addSupportTicket, unsolicitedReports, reportUnsolicitedPayment, accountEvents, notifications, unreadNotificationCount, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead]);
 
   return <DomainStateContext.Provider value={value}>{children}</DomainStateContext.Provider>;
 };

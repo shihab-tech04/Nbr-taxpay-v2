@@ -164,3 +164,8 @@ export function useSession(): SessionContextValue {
   }
   return context;
 }
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalSession(): SessionContextValue | undefined {
+  return useContext(SessionContext);
+}

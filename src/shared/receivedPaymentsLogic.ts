@@ -155,10 +155,8 @@ export function collectReceivedPaymentEntries(
 export function getReceivedPaymentsForTin(
   recipientTin: string,
   recipientName?: string,
-  isPreview = PUBLIC_PREVIEW,
-  refreshSignal?: unknown
+  isPreview = PUBLIC_PREVIEW
 ): ReceivedPaymentEntry[] {
-  void refreshSignal;
   if (!isRestrictedOperationAllowed('sign_in', isPreview)) return [];
   const cleanTin = recipientTin.trim();
   if (!/^\d{12,13}$/.test(cleanTin)) return [];

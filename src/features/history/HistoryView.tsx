@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
-import { getReceivedPaymentsForTin } from '../../shared/receivedPaymentsLogic';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { buildUnifiedActivityEntries, filterUnifiedActivityEntries } from '../../shared/unifiedActivityLogic';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
@@ -42,7 +41,7 @@ export const HistoryView: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
-    user, activeScope, transactions, corrections, unsolicitedReports, unverifiedInquiries, accountEvents,
+    user, activeScope, transactions, receivedPayments: receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents,
     beneficiaries, isAuthenticated, claimWalkInTransactionDetailed, notifications, markNotificationRead,
     toggleNotificationRead, notificationsError, retryLoadNotifications,
   } = useApp();
@@ -52,7 +51,7 @@ export const HistoryView: React.FC = () => {
   const [historyTab, setHistoryTab] = useState<'mine' | 'received' | 'activity' | 'ledger'>(() => (tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : tabParam === 'ledger' ? 'ledger' : 'mine'));
   const [activityKindFilter, setActivityKindFilter] = useState('all');
   const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
-  const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string } | null>(null);
+  const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
   const [dismissedRefParam, setDismissedRefParam] = useState('');
   const [dismissedClaimRefs, setDismissedClaimRefs] = useState<string[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -61,7 +60,6 @@ export const HistoryView: React.FC = () => {
 
   const claimRef = searchParams.get('claimRef');
   const linkedRef = searchParams.get('ref')?.trim() || '';
-  const receivedEntries = useMemo(() => (isAuthenticated && user.tin ? getReceivedPaymentsForTin(user.tin, user.name, undefined, [activeScope, notifications, transactions]) : []), [activeScope, isAuthenticated, notifications, transactions, user.name, user.tin]);
   const pendingWalkInTx = useMemo(() => (isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated]);
   const eligibleWalkInTxs = useMemo(
     () => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []),
@@ -119,10 +117,11 @@ export const HistoryView: React.FC = () => {
     setToastMsg(isBn ? `${count}টি রেকর্ডের সম্পূর্ণ ফিল্টার্ড CSV ডাউনলোড হয়েছে` : `Exported ${count} filtered record(s) to CSV`);
   };
 
-  const activeReceiptTx = receiptState?.tx || (!reportParam && linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
-  const activeRecipientMode = receiptState ? Boolean(receiptState.recipientMode) : Boolean(activeReceiptTx && linkedRefRecipientMode);
+  const scopedReceiptState = receiptState?.scope === activeScope ? receiptState : null;
+  const activeReceiptTx = scopedReceiptState?.tx || (!reportParam && linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
+  const activeRecipientMode = scopedReceiptState ? Boolean(scopedReceiptState.recipientMode) : Boolean(activeReceiptTx && linkedRefRecipientMode);
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
-    ? notifications.find((n) => n.id === receiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
+    ? notifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
   const switchTab = (next: 'mine' | 'received' | 'activity' | 'ledger') => { setHistoryTab(next); if (tabParam) setSearchParams({}); };
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
@@ -137,7 +136,7 @@ export const HistoryView: React.FC = () => {
           </div>
           <div className="w-full md:w-80"><AppSearchField label={t('searchHistoryLabel')} value={filters.search} onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))} onClear={() => setFilters((p) => ({ ...p, search: '' }))} placeholder={t('searchHistoryPlaceholder')} helperText={t('searchHistoryHelper')} clearAriaLabel={t('clearSearch')} /></div>
         </div>
-        <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
+        <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: activeScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div data-testid="history-view-tabs" className="inline-flex flex-wrap gap-2">
             {([
@@ -157,9 +156,9 @@ export const HistoryView: React.FC = () => {
         </div>
         {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
         {effectiveTab === 'mine' ? (
-          <UnifiedPaymentTable rows={myPaymentRows} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false })} />
+          <UnifiedPaymentTable rows={myPaymentRows} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: activeScope })} />
         ) : effectiveTab === 'received' ? (
-          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId })} autoReportRef={reportParam ? linkedRef : undefined} />
+          <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId, scope: activeScope })} autoReportRef={reportParam ? linkedRef : undefined} />
         ) : effectiveTab === 'ledger' ? (
           <HistoryLedgerSection
             key={`${activeScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`}
@@ -178,7 +177,7 @@ export const HistoryView: React.FC = () => {
             onExportToast={setToastMsg}
           />
         ) : (
-          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode }); }} />
+          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: activeScope }); }} />
         )}
       </div>
       <ReceiptModal
@@ -187,6 +186,7 @@ export const HistoryView: React.FC = () => {
         transaction={activeReceiptTx}
         recipientViewMode={activeRecipientMode}
         isAuthenticated={isAuthenticated}
+        activeRecipientTin={user.tin}
         onPayAgain={handlePayAgain}
         isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined}
         onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined}
