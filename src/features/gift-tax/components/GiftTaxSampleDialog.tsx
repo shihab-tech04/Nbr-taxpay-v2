@@ -35,6 +35,7 @@ export const GiftTaxSampleDialog: React.FC<GiftTaxSampleDialogProps> = ({
       open={Boolean(open && donor && donee)}
       onClose={onClose}
       maxWidth="md"
+      responsiveBottomSheet
       disablePortal={disablePortal}
       id="gift-tax-sample-dialog"
       title={isBn ? 'নমুনা দানকর সনদ' : 'Sample Gift Tax certificate'}

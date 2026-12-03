@@ -90,7 +90,15 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
         {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">· {isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
       </div>
 
-      <AppDialog open={dialogOpen} onClose={closeDialog} isDirty={subMode !== 'select' && Boolean(listNameInput.trim() || transferToListId)} title={t('chooseBeneficiaryListTitle')} maxWidth="xs" id="choose-beneficiary-list-dialog">
+      <AppDialog
+        open={dialogOpen} onClose={closeDialog} isDirty={subMode !== 'select' && Boolean(listNameInput.trim() || transferToListId)}
+        title={t('chooseBeneficiaryListTitle')} maxWidth="xs" responsiveBottomSheet id="choose-beneficiary-list-dialog"
+        actions={({ requestClose }) => (
+          <div className="flex justify-end w-full">
+            <AppButton actionType="primary" size="small" onClick={() => requestClose()}>{isBn ? 'সম্পন্ন' : 'Done'}</AppButton>
+          </div>
+        )}
+      >
         <div className="space-y-4">
           <AppAutocomplete
             label={t('selectedListLabel')}
@@ -132,10 +140,6 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
               }
             }}
           />
-
-          <div className="flex justify-end pt-1">
-            <AppButton actionType="primary" size="small" onClick={closeDialog}>{isBn ? 'সম্পন্ন' : 'Done'}</AppButton>
-          </div>
         </div>
       </AppDialog>
     </div>

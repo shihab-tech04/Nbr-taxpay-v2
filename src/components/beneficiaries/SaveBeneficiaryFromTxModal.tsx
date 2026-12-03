@@ -91,14 +91,14 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
       open={open} onClose={onClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
       title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-[#2c5ead] dark:text-blue-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
       subtitle={isBn ? `রেফারেন্স: ${transaction.transactionRef}` : `Source Ref: ${transaction.transactionRef}`}
-      actions={
+      actions={({ requestClose }) => (
         <div className="flex justify-end gap-2 w-full">
-          <AppButton type="button" actionType="secondary" size="small" onClick={onClose}>{t('cancel')}</AppButton>
+          <AppButton type="button" actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
           <AppButton type="submit" form="save-payee-history-form" actionType="primary" size="small" previewRestricted disabled={candidates.length === 0 || Boolean(activeCandidate?.alreadySaved)}>
             {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Beneficiary'}
           </AppButton>
         </div>
-      }
+      )}
     >
       <form id="save-payee-history-form" onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeCandidate?.alreadySaved && (

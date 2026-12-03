@@ -43,7 +43,7 @@ export const BeneficiaryFormDialog: React.FC<BeneficiaryFormDialogProps> = ({
     <AppDialog
       open={open} onClose={onClose} disablePortal={disablePortal} title={editingTarget ? (isBn ? 'বেনিফিশিয়ারি সম্পাদনা' : 'Edit Beneficiary') : t('addBeneficiary')}
       maxWidth="md" responsiveBottomSheet isDirty={isDirty} id="add-beneficiary-dialog"
-      actions={
+      actions={({ requestClose }) => (
         <div className="flex items-center justify-between gap-3 w-full">
           <div>
             {editingTarget && (
@@ -57,11 +57,11 @@ export const BeneficiaryFormDialog: React.FC<BeneficiaryFormDialogProps> = ({
             )}
           </div>
           <div className="flex justify-end gap-3">
-            <AppButton type="button" actionType="secondary" size="small" onClick={onClose}>{t('cancel')}</AppButton>
+            <AppButton type="button" actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
             <AppButton type="submit" form="beneficiary-form" actionType="primary" size="small" previewRestricted>{t('save')}</AppButton>
           </div>
         </div>
-      }
+      )}
     >
       <BeneficiaryForm
         formId="beneficiary-form" name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}

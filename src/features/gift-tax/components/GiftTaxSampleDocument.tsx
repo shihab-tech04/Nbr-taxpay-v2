@@ -4,6 +4,7 @@ import { CertificateBrandHeader } from '../../../components/certificates/Certifi
 import { AppButton } from '../../../design-system/buttons';
 import { formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
 import { exportHtmlElementToPdf } from '../../../shared/certificatePdfExport';
+import { printHtmlElementDocument } from '../../../shared/printHtmlDocument';
 import type { Language } from '../../../types/tax';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
@@ -84,33 +85,13 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
   };
 
   const handlePrint = () => {
-    try {
-      const paper = paperRef.current;
-      if (!paper || typeof document === 'undefined') throw new Error('Sample paper unavailable');
-      document.getElementById('gift-tax-sample-print-frame')?.remove();
-      const frame = document.createElement('iframe');
-      frame.id = 'gift-tax-sample-print-frame';
-      frame.title = tr('Sample document print', 'নমুনা নথি প্রিন্ট');
-      frame.style.cssText = 'position:fixed;width:0;height:0;border:0;left:0;top:0';
-      frame.onload = async () => {
-        try {
-          const target = frame.contentWindow;
-          if (!target || !frame.contentDocument) throw new Error('Print document unavailable');
-          await Promise.all(Array.from(frame.contentDocument.images).map((img) => (typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve())));
-          target.addEventListener('afterprint', () => frame.remove(), { once: true });
-          target.focus();
-          target.print();
-        } catch {
-          frame.remove();
-          setExportError(true);
-        }
-      };
-      frame.srcdoc = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><title>SIMULATION ONLY — Sample Gift Tax review</title><style>@page{size:A4 portrait;margin:12mm}body{font:14px/1.45 "Poppins","Noto Sans Bengali",sans-serif;color:#172033;margin:0}table{width:100%;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid #d4dce2;text-align:left}td:last-child,th:last-child{text-align:right}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}dt{color:#526880;font-size:14px}dd{margin:2px 0 0;font-weight:600}</style></head><body>${paper.outerHTML}</body></html>`;
-      document.body.appendChild(frame);
-      setExportError(false);
-    } catch {
-      setExportError(true);
-    }
+    const ok = printHtmlElementDocument({
+      paperElement: paperRef.current,
+      title: 'SIMULATION ONLY — Sample Gift Tax review',
+      lang: language,
+      frameId: 'gift-tax-sample-print-frame',
+    });
+    setExportError(!ok);
   };
 
   return (

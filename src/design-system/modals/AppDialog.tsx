@@ -6,7 +6,8 @@ import {
   DialogActions,
   useMediaQuery,
 } from '@mui/material';
-import { AppBottomSheet } from './AppBottomSheet';
+import { useTranslation } from 'react-i18next';
+import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { ModalHeaderBar } from './ModalHeaderBar';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
@@ -17,7 +18,7 @@ export interface AppDialogProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   children: React.ReactNode;
-  actions?: React.ReactNode;
+  actions?: ModalActionsProp;
   maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | false;
   fullWidth?: boolean;
   className?: string;
@@ -48,10 +49,14 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   open, onClose, title, subtitle, children, actions, maxWidth = 'sm', fullWidth = true, className = '',
   contentClassName = 'p-6', headerVariant = 'default', progressBar, fullHeightMobile = false,
   disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false, isDirty = false,
-  confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back', showClose = true,
-  closeLabel = 'Close dialog', dividers = false, responsiveBottomSheet = false, headerActions, focusStepKey, id,
+  confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel, showClose = true,
+  closeLabel, dividers = false, responsiveBottomSheet = false, headerActions, focusStepKey, id,
   previewLockBody = false,
 }) => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
+  const resolvedBackLabel = backLabel ?? (isBn ? 'পেছনে যান' : 'Go back');
+  const resolvedCloseLabel = closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close dialog');
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
   const isMobileViewport = useMediaQuery('(max-width:650px)', { noSsr: true });
@@ -59,6 +64,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const { handleTransitionExited } = useModalFocusRestore(open, { modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
+  const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
 
   const prevStepKeyRef = useRef<string | undefined>(focusStepKey);
   useEffect(() => {
@@ -79,7 +85,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         contentClassName={contentClassName} headerVariant={headerVariant}
         disablePortal={disablePortal} disableEscapeKeyDown={disableEscapeKeyDown} disableBackdropClick={disableBackdropClick}
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
-        onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
+        onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
         headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
         previewLockBody={previewLockBody}
         onTransitionExited={handleTransitionExited}
@@ -129,7 +135,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         >
           <ModalHeaderBar
             headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
-            onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
+            onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
             onRequestClose={() => requestClose()} headerActions={headerActions}
           />
         </DialogTitle>
@@ -157,7 +163,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
           </fieldset>
         ) : children}
       </DialogContent>
-      {actions && (
+      {resolvedActions && (
         <DialogActions
           sx={headerVariant === 'v1' ? { px: { xs: 2, sm: 3 }, py: 1.75, '& > :not(style) ~ :not(style)': { ml: 0 } } : undefined}
           className={
@@ -168,11 +174,12 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         >
           {previewLockBody ? (
             <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0 flex items-center justify-between gap-3 flex-wrap" aria-label="Read-only prototype actions">
-              {actions}
+              {resolvedActions}
             </fieldset>
-          ) : actions}
+          ) : resolvedActions}
         </DialogActions>
       )}
     </Dialog>
   );
 };
+

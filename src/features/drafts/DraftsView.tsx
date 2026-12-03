@@ -124,6 +124,7 @@ export const DraftsView: React.FC = () => {
         title={linkedDraft?.title ?? t('drafts')}
         subtitle={linkedDraft ? `${linkedDraft.category.replace(/_/g, ' ')} · ${linkedDraft.updatedAt}` : undefined}
         maxWidth="sm"
+        responsiveBottomSheet
         id="draft-detail-dialog"
         actions={
           <div className="flex justify-end gap-2 w-full">

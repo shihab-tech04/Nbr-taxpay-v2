@@ -72,6 +72,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           disablePortal={disablePortal}
           onClose={onCloseEvent}
           maxWidth="md"
+          responsiveBottomSheet
           title={selectedEvent.title}
           actions={<AppButton actionType="primary" size="small" onClick={onCloseEvent}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >
@@ -151,6 +152,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           disablePortal={disablePortal}
           onClose={onClosePayment}
           maxWidth="md"
+          responsiveBottomSheet
           title={t('Payment details', 'পেমেন্টের বিবরণ')}
           actions={<AppButton actionType="primary" size="small" onClick={onClosePayment}>{t('Close', 'বন্ধ করুন')}</AppButton>}
         >

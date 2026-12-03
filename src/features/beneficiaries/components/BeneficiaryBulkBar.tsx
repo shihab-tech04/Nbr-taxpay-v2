@@ -77,6 +77,7 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
         onClose={() => setMoveOpen(false)}
         title={isBn ? 'নির্বাচিত প্রাপকদের তালিকায় সরান' : 'Move Selected Beneficiaries'}
         maxWidth="xs"
+        responsiveBottomSheet
         id="bulk-move-beneficiary-dialog"
       >
         <div className="space-y-4 text-sm">

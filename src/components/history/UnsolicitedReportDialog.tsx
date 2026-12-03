@@ -98,7 +98,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
   return (
     <AppDialog
       open={open} onClose={resetAndClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} maxWidth="sm"
-      disablePortal={disablePortal} id="unsolicited-report-dialog"
+      responsiveBottomSheet disablePortal={disablePortal} id="unsolicited-report-dialog"
       closeLabel={isBn ? 'অযাচিত প্রতিবেদন বন্ধ করুন' : 'Close unsolicited report dialog'}
       title={
         <div className="flex items-center gap-2.5">
@@ -113,12 +113,12 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
           </div>
         </div>
       }
-      actions={
+      actions={({ requestClose }) =>
         displayReport ? (
           <AppButton actionType="primary" size="small" onClick={resetAndClose}>{t('close')}</AppButton>
         ) : (
           <div className="flex flex-wrap justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={resetAndClose}>{t('cancel')}</AppButton>
+            <AppButton actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
             <AppButton actionType="primary" size="small" type="submit" form="unsolicited-report-form" data-testid="unsolicited-submit-btn">
               {isBn ? 'প্রতিবেদন জমা দিন' : 'Submit Report'}
             </AppButton>

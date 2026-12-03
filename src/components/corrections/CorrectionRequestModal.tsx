@@ -124,7 +124,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
     <AppDialog
       open={open} onClose={handleClose} title={t('applyForCorrection')} maxWidth="sm" responsiveBottomSheet disablePortal={disablePortal} isDirty={isDirty} id="correction-request-modal"
       subtitle={activeTx ? `${activeTx.challanNumber} · ${activeTx.transactionRef}` : undefined}
-      actions={
+      actions={({ requestClose }) =>
         submittedTicket ? (
           <div className="flex justify-end gap-2 w-full">
             <AppButton actionType="secondary" size="small" onClick={handleClose}>{t('close')}</AppButton>
@@ -132,7 +132,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
           </div>
         ) : (
           <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" disabled={isSubmitting} onClick={handleClose}>{t('cancel')}</AppButton>
+            <AppButton actionType="secondary" size="small" disabled={isSubmitting} onClick={() => requestClose()}>{t('cancel')}</AppButton>
             <AppButton actionType="primary" size="small" previewRestricted disabled={isSubmitting || !activeTx || (isMultiAllocation && !currentItem)} onClick={() => handleSubmit()}>{t('submit')}</AppButton>
           </div>
         )

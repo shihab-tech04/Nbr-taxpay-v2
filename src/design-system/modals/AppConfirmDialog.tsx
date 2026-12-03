@@ -39,6 +39,7 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
       open={open}
       onClose={onClose}
       maxWidth="xs"
+      responsiveBottomSheet
       disablePortal={disablePortal}
       id={id ?? 'app-confirm-dialog'}
       title={

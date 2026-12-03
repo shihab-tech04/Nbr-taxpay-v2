@@ -75,14 +75,14 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
       disablePortal={disablePortal}
       isDirty={isDirty}
       id="unverified-inquiry-dialog"
-      actions={
+      actions={({ requestClose }) =>
         submitted ? (
           <div className="flex justify-end w-full">
             <AppButton actionType="primary" size="small" onClick={handleClose}>{t('close')}</AppButton>
           </div>
         ) : (
           <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={handleClose}>{t('cancel')}</AppButton>
+            <AppButton actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
             <AppButton actionType="primary" size="small" previewRestricted onClick={() => handleSubmit()}>{t('submit')}</AppButton>
           </div>
         )

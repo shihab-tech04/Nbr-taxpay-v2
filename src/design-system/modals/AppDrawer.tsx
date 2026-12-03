@@ -1,7 +1,9 @@
 import React, { useId } from 'react';
 import { Drawer } from '@mui/material';
 import { ArrowLeft, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AppIconButton } from '../buttons';
+import type { ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
 
@@ -11,7 +13,7 @@ export interface AppDrawerProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   children: React.ReactNode;
-  actions?: React.ReactNode;
+  actions?: ModalActionsProp;
   anchor?: 'left' | 'right';
   className?: string;
   disablePortal?: boolean;
@@ -41,11 +43,15 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
   isDirty = false,
   confirmCloseMessage,
   onBack,
-  backLabel = 'Go back',
+  backLabel,
   showClose = true,
-  closeLabel = 'Close drawer',
+  closeLabel,
   id,
 }) => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
+  const resolvedBackLabel = backLabel ?? (isBn ? 'পেছনে যান' : 'Go back');
+  const resolvedCloseLabel = closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close drawer');
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `drawer-title-${generatedId}`;
 
@@ -56,6 +62,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       disableBackdropClick,
       disableEscapeKeyDown,
     });
+  const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
 
   return (
     <Drawer
@@ -76,7 +83,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
             {onBack && (
-              <AppIconButton size="small" aria-label={backLabel} onClick={onBack}>
+              <AppIconButton size="small" aria-label={resolvedBackLabel} onClick={onBack}>
                 <ArrowLeft size={18} />
               </AppIconButton>
             )}
@@ -88,7 +95,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
             </div>
           </div>
           {showClose && (
-            <AppIconButton size="small" aria-label={closeLabel} onClick={() => requestClose()}>
+            <AppIconButton size="small" aria-label={resolvedCloseLabel} onClick={() => requestClose()}>
               <X size={18} />
             </AppIconButton>
           )}
@@ -104,11 +111,12 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
         )}
         {children}
       </div>
-      {actions && (
+      {resolvedActions && (
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {actions}
+          {resolvedActions}
         </div>
       )}
     </Drawer>
   );
 };
+

@@ -9,7 +9,7 @@ import { AppDrawer } from './AppDrawer';
 import { AppBottomSheet } from './AppBottomSheet';
 import { AppConfirmDialog } from './AppConfirmDialog';
 
-test('AppDialog, AppDrawer, and AppBottomSheet render correctly when open and return null when closed', () => {
+test('AppDialog, AppDrawer, and AppBottomSheet render correctly when open and return null when closed', async () => {
   const closedDialog = renderToStaticMarkup(
     <AppDialog open={false} onClose={() => {}} title="Dialog">
       <p>Content</p>
@@ -70,6 +70,29 @@ test('AppDialog, AppDrawer, and AppBottomSheet render correctly when open and re
   assert.match(openSheet, /role="dialog"/);
   assert.match(openSheet, /aria-label="Go back"/);
   assert.match(openSheet, /safe-area-inset-bottom/);
+
+  await i18n.changeLanguage('bn');
+  const bnDialog = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppDialog
+        open
+        disablePortal
+        responsiveBottomSheet
+        onBack={() => {}}
+        onClose={() => {}}
+        title="বাংলা ডায়ালগ"
+        actions={({ requestClose }) => (
+          <button type="button" onClick={requestClose}>বাতিল</button>
+        )}
+      >
+        <p>বিস্তারিত</p>
+      </AppDialog>
+    </I18nextProvider>
+  );
+  assert.match(bnDialog, /aria-label="পেছনে যান"/);
+  assert.match(bnDialog, /aria-label="বন্ধ করুন"/);
+  assert.match(bnDialog, /বাতিল/);
+  await i18n.changeLanguage('en');
 });
 
 test('AppConfirmDialog renders confirmation and destructive action variants', async () => {

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Download, Printer, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDialog } from '../../../design-system/modals';
+import { printHtmlElementDocument } from '../../../shared/printHtmlDocument';
 import { triggerSampleCertificateDownload } from '../profileDownload';
 import { formatProfileValue } from '../profileUtils';
 import type { TaxpayerProfile24 } from '../profileTypes';
@@ -23,10 +24,23 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
 
   const handleDownloadSampleCert = () => {
     const res = triggerSampleCertificateDownload(profile, isBn ? 'bn' : 'en');
     setDownloadError(res.ok ? null : res.error);
+  };
+
+  const handlePrintSampleCert = () => {
+    const ok = printHtmlElementDocument({
+      paperElement: paperRef.current,
+      title: isBn ? 'নমুনা ই-টিআইএন সনদ প্রিভিউ' : 'Sample e-TIN Certificate Preview',
+      lang: isBn ? 'bn' : 'en',
+      frameId: 'profile-etin-sample-print-frame',
+    });
+    if (!ok) {
+      setDownloadError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি।' : 'Could not prepare print preview.');
+    }
   };
 
   return (
@@ -66,7 +80,7 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
               actionType="primary"
               size="small"
               startIcon={<Printer size={16} />}
-              onClick={() => window.print()}
+              onClick={handlePrintSampleCert}
             >
               {isBn ? 'প্রিন্ট' : 'Print'}
             </AppButton>
@@ -74,7 +88,7 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
         </div>
       }
     >
-      <div className="space-y-4 text-sm">
+      <div ref={paperRef} className="space-y-4 text-sm">
         {downloadError && (
           <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
             {downloadError}

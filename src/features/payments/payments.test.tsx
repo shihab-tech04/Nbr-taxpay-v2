@@ -2244,6 +2244,52 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
         },
       },
     }), /Rollback failed:.*Repo disk write denied.*Scoped disk write denied/);
+
+    // Journal write failure during repo rollback surfaces in Rollback failed error
+    let failNextJournalWrite = false;
+    mockLocalStorage.setItem = (k: string, v: string) => {
+      if (k === DEMO_REPOSITORY_KEY && failNextRepoRollbackWrite) {
+        failNextRepoRollbackWrite = false;
+        throw new Error('Repo disk write denied');
+      }
+      if (k === 'sohojkor.sync-recovery.v1' && failNextJournalWrite) {
+        failNextJournalWrite = false;
+        throw new Error('Journal storage quota exceeded');
+      }
+      origSetItem(k, v);
+    };
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-journal-write-fail',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 444, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 444, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: {
+        onBeforeTransition: () => {
+          failNextRepoRollbackWrite = true;
+          failNextJournalWrite = true;
+          throw new Error('Transition failed with journal write error');
+        },
+      },
+    }), /Rollback failed:.*Repo disk write denied.*Recovery journal write failed: Journal storage quota exceeded/);
+
+    // Corrupted or missing recovery journal on reload preserves pre-existing valid transactions, notices, and cases
+    mockLocalStorage.setItem = origSetItem;
+    reconcileScopedWithDisconnectedRepo(scope1, true);
+    const preNoticeCount = user1Repo.notices().length;
+    const preCaseCount = user1Repo.cases().length;
+    const preCompletedCount = user1Repo.payerHistory().filter((t) => t.status === 'COMPLETED').length;
+    store.set('sohojkor.sync-recovery.v1', '{corrupted-json');
+    reconcileScopedWithDisconnectedRepo(scope1, true);
+    assert.equal(user1Repo.notices().length, preNoticeCount);
+    assert.equal(user1Repo.cases().length, preCaseCount);
+    assert.equal(user1Repo.payerHistory().filter((t) => t.status === 'COMPLETED').length, preCompletedCount);
+    store.delete('sohojkor.sync-recovery.v1');
+    reconcileScopedWithDisconnectedRepo(scope1, true);
+    assert.equal(user1Repo.notices().length, preNoticeCount);
+    assert.equal(user1Repo.cases().length, preCaseCount);
+    assert.equal(user1Repo.payerHistory().filter((t) => t.status === 'COMPLETED').length, preCompletedCount);
   } finally {
     if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
     else process.env.VITE_SUPABASE_DISABLED = prevDisabled;
@@ -2252,4 +2298,5 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
     (globalThis as { window?: unknown }).window = prevWindow;
   }
 });
+
 

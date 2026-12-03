@@ -72,6 +72,7 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
       disablePortal={disablePortal}
       onClose={() => onAcknowledge(current.id)}
       maxWidth="sm"
+      responsiveBottomSheet
       id="first-login-notice-dialog"
       title={
         <div className="flex items-start gap-2.5">

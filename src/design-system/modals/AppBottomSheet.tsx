@@ -1,8 +1,11 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { Drawer } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { ModalHeaderBar } from './ModalHeaderBar';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+
+export type ModalActionsProp = React.ReactNode | ((ctx: { requestClose: () => void }) => React.ReactNode);
 
 export interface AppBottomSheetProps {
   open: boolean;
@@ -10,7 +13,7 @@ export interface AppBottomSheetProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   children: React.ReactNode;
-  actions?: React.ReactNode;
+  actions?: ModalActionsProp;
   className?: string;
   contentClassName?: string;
   headerVariant?: 'default' | 'v1';
@@ -38,16 +41,21 @@ export interface AppBottomSheetProps {
 export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   open, onClose, title, subtitle, children, actions, className = '', contentClassName = 'p-4 sm:p-6',
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
-  isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel = 'Go back',
-  showClose = true, closeLabel = 'Close sheet', headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
+  isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel,
+  showClose = true, closeLabel, headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
   manageFocusRestore = true, onTransitionExited: externalOnTransitionExited, previewLockBody = false,
 }) => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
+  const resolvedBackLabel = backLabel ?? (isBn ? 'পেছনে যান' : 'Go back');
+  const resolvedCloseLabel = closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close sheet');
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `sheet-title-${generatedId}`;
 
   const { handleTransitionExited } = useModalFocusRestore(open, { enabled: manageFocusRestore, modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
     useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
+  const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
 
   const prevStepKeyRef = useRef<string | undefined>(focusStepKey);
   useEffect(() => {
@@ -93,7 +101,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         >
           <ModalHeaderBar
             headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
-            onBack={onBack} backLabel={backLabel} showClose={showClose} closeLabel={closeLabel}
+            onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
             onRequestClose={() => requestClose()} headerActions={headerActions} isSheet
           />
         </div>
@@ -115,15 +123,16 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
           </fieldset>
         ) : children}
       </div>
-      {actions && (
+      {resolvedActions && (
         <div className={headerVariant === 'v1' ? 'px-4 py-3 bg-[#f7f9fc] dark:bg-slate-800/60 border-t border-[#e2e7ec] dark:border-slate-800 shrink-0' : 'px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 shrink-0'}>
           {previewLockBody ? (
             <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype actions">
-              {actions}
+              {resolvedActions}
             </fieldset>
-          ) : actions}
+          ) : resolvedActions}
         </div>
       )}
     </Drawer>
   );
 };
+

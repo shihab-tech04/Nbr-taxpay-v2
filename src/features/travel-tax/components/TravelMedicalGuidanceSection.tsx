@@ -58,6 +58,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
         open={guidanceOpen}
         onClose={() => setGuidanceOpen(false)}
         maxWidth="sm"
+        responsiveBottomSheet
         disablePortal
         id="medical-referral-guidance-dialog"
         closeLabel={isBn ? 'নির্দেশিকা বন্ধ করুন' : 'Close medical referral guidance'}

@@ -189,7 +189,7 @@ function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, feat
       return { domain: 'Travel Tax', matchedBehavior: 'travel-ports-mode-details', testSuites: [S.travelPorts], browserScenarios: ['A03-A13-A14-browser-gate'] };
     }
     if (/receipt|certificate|pdf|otc|pending|passport|pay again|draft|recover|facility|facilitator/.test(text)) {
-      return { domain: 'Travel Tax', matchedBehavior: 'travel-receipt-otc-recovery', testSuites: [S.travelReceipt, S.certReconcile ? S.certificates : S.travelReceipt], browserScenarios: ['A03-A13-A14-browser-gate'] };
+      return { domain: 'Travel Tax', matchedBehavior: 'travel-receipt-otc-recovery', testSuites: [S.travelReceipt, S.certificates], browserScenarios: ['A03-A13-A14-browser-gate'] };
     }
     return { domain: 'Travel Tax', matchedBehavior: 'travel-passengers-age-medical', testSuites: [S.travelPassengers, S.paymentsStages], browserScenarios: ['A03-A13-A14-browser-gate'] };
   }
