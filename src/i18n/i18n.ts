@@ -17,4 +17,11 @@ i18n.use(initReactI18next).init({
   },
 });
 
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = i18n.language === 'bn' ? 'bn' : 'en';
+  i18n.on('languageChanged', (lng) => {
+    document.documentElement.lang = lng === 'bn' ? 'bn' : 'en';
+  });
+}
+
 export default i18n;

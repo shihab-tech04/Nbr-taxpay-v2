@@ -1,7 +1,7 @@
 export const FORM_TOKENS = {
   heightSmall: 40,
   heightMedium: 48,
-  borderRadius: 8,
+  borderRadius: 12,
   fontSizeInput: '0.875rem',
   fontSizeLabel: '0.875rem',
   fontSizeHelper: '0.875rem',
@@ -15,8 +15,10 @@ export const FORM_TOKENS = {
 export const BUTTON_TOKENS = {
   heightSmall: 36,
   heightMedium: 40,
+  heightAction: 44,
   heightLarge: 48,
   borderRadius: 10,
+  controlBorderRadius: 12,
   heroBorderRadius: 12,
   compactRadius: 8,
   pillRadius: 999,
@@ -31,6 +33,26 @@ export const BUTTON_TOKENS = {
   iconGap: 8,
   iconSizeSmall: 16,
   iconSizeMedium: 18,
+} as const;
+
+export const MODAL_TOKENS = {
+  controlRadius: 12,
+  cardRadius: 16,
+  modalRadius: 24,
+  mobileSheetTopRadius: 18,
+  shadows: {
+    control: '0 1px rgb(0 0 0 / 5%)',
+    card: '0 1px rgb(0 0 0 / 5%)',
+    modal: '0 6px 20px rgb(0 0 0 / 12%)',
+  },
+  widths: {
+    compact: 444,
+    login: 700,
+    chooser: 720,
+    result: 760,
+    travelSingle: 1000,
+    embedded: 1160,
+  },
 } as const;
 
 export const SELECTION_TOKENS = {
@@ -60,4 +82,3 @@ export const TIN_TOKENS = {
   resultCardRadius: 12,
   suggestionsMaxHeight: 190,
 } as const;
-

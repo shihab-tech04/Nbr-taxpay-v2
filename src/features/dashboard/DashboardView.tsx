@@ -96,7 +96,7 @@ export const DashboardView: React.FC = () => {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <h1 className="text-xl sm:text-2xl font-bold break-words">{user.name}</h1>
+                <h1 className="taxpay-type-h1 font-bold break-words">{user.name}</h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">
                   {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
                 </span>
@@ -108,19 +108,19 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<User size={16} />} onClick={() => navigate('/profile')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+            <AppButton actionType="secondary" surface="outlined" geometry="toolbar" startIcon={<User size={16} />} onClick={() => navigate('/profile')}>
               {t('profile') || 'View Profile'}
             </AppButton>
-            <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => navigate('/all-taxes')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+            <AppButton actionType="primary" geometry="toolbar" previewRestricted startIcon={<Plus size={16} />} onClick={() => navigate('/all-taxes')}>
               {isBn ? 'নতুন কর পরিশোধ' : 'New Tax Payment'}
             </AppButton>
-            <AppButton actionType="secondary" surface="soft" size="small" onClick={() => navigate('/beneficiaries')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+            <AppButton actionType="secondary" surface="soft" geometry="toolbar" onClick={() => navigate('/beneficiaries')}>
               {t('beneficiaries')}
             </AppButton>
-            <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Award size={16} />} onClick={() => navigate('/certificates')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+            <AppButton actionType="secondary" surface="soft" geometry="toolbar" startIcon={<Award size={16} />} onClick={() => navigate('/certificates')}>
               {isBn ? 'সনদসমূহ' : 'Certificates'}
             </AppButton>
-            <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Bell size={16} />} onClick={() => navigate('/notifications')} sx={{ borderRadius: '12px', px: 2, py: 1.25 }}>
+            <AppButton actionType="secondary" surface="soft" geometry="toolbar" startIcon={<Bell size={16} />} onClick={() => navigate('/notifications')}>
               {t('notifications')}{unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ''}
             </AppButton>
           </div>

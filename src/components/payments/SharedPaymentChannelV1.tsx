@@ -174,17 +174,18 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <AppButton actionType="secondary" onClick={onBack} disabled={isSubmitting} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px' }}>
+        <AppButton actionType="secondary" geometry="action" onClick={onBack} disabled={isSubmitting}>
           {t('back')}
         </AppButton>
         <AppButton
           actionType="primary"
+          geometry="action"
           previewRestricted
           disabled={isSubmitting}
           endIcon={<CheckCircle size={16} />}
           onClick={onConfirmPayment}
           data-testid="confirm-channel-payment-btn"
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
+          sx={{ flex: '1 1 260px' }}
         >
           {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
         </AppButton>

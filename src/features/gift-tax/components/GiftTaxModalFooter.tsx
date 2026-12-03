@@ -33,10 +33,11 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
         <AppButton
           data-testid="gift-stage1-next-btn"
           actionType="primary"
+          geometry="action"
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedStage1}
           previewRestricted
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 380 } }}
+          sx={{ flex: '1 1 260px', maxWidth: { sm: 380 } }}
         >
           {isBn ? 'দান ও করের তথ্যে এগিয়ে যান' : 'Continue to Gift & Tax Information'}
         </AppButton>
@@ -47,16 +48,17 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
   if (stage === 2) {
     return (
       <div className="w-full flex flex-wrap items-center justify-between gap-3">
-        <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>
+        <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackStage}>
           {t('back')}
         </AppButton>
         <AppButton
           data-testid="gift-stage2-next-btn"
           actionType="primary"
+          geometry="action"
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedStage2}
           previewRestricted
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
+          sx={{ flex: '1 1 260px', maxWidth: { sm: 360 } }}
         >
           {isBn ? 'চূড়ান্ত পর্যালোচনায় এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
@@ -66,17 +68,18 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
 
   return (
     <div className="w-full flex flex-wrap items-center justify-between gap-3">
-      <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackStage} sx={{ minHeight: 45, borderRadius: '9px' }}>
+      <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackStage}>
         {t('back')}
       </AppButton>
       <AppButton
         actionType="primary"
+        geometry="action"
         intent={isZeroTax ? 'confirm' : undefined}
         previewRestricted
         endIcon={isZeroTax ? <CheckCircle size={16} /> : <ArrowRight size={16} />}
         onClick={onProceedFromPreview}
         data-testid="gift-proceed-channel-btn"
-        sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
+        sx={{ flex: '1 1 260px', maxWidth: { sm: 360 } }}
       >
         {isZeroTax
           ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')

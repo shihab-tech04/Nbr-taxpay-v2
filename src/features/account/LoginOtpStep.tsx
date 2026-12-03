@@ -93,16 +93,17 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
       </div>
       {!hideActionButtons && (
         <div className="flex gap-3">
-          <AppButton type="button" actionType="secondary" onClick={onBackToCredentials} sx={{ width: '38%', borderRadius: '12px', py: 1.5, fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
+          <AppButton type="button" actionType="secondary" geometry="toolbar" onClick={onBackToCredentials} sx={{ width: '38%', py: 1.5, whiteSpace: 'nowrap' }}>
             {isBn ? 'লগইনে ফিরুন' : 'Back to Login'}
           </AppButton>
           <AppButton
             type="submit"
             actionType="primary"
+            geometry="toolbar"
             previewRestricted
             disabled={isSubmitting || !isRestrictedOperationAllowed('sign_in')}
             endIcon={<UserCheck size={16} />}
-            sx={{ width: '66.667%', borderRadius: '12px', py: 1.5 }}
+            sx={{ width: '66.667%', py: 1.5 }}
           >
             {isSubmitting
               ? (isBn ? 'যাচাই হচ্ছে...' : 'Verifying...')

@@ -94,7 +94,7 @@ export const CorrectionsView: React.FC = () => {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('corrections')}</h1>
+            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2"><FileText className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('corrections')}</h1>
             <p className="text-sm text-slate-500">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

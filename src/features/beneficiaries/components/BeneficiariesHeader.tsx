@@ -21,7 +21,7 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
           <Users className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('beneficiaries')}
         </h1>
         <p className="text-sm text-slate-500">
@@ -36,10 +36,9 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
             data-testid="beneficiaries-return-to-payment-btn"
             actionType="secondary"
             surface="outlined"
-            size="small"
+            geometry="toolbar"
             startIcon={<ArrowLeft size={16} />}
             onClick={onReturnToPayment}
-            sx={{ borderRadius: '12px', px: 2, py: 1.25 }}
           >
             {isBn ? 'পেমেন্টে ফিরে যান' : 'Return to Payment'}
           </AppButton>
@@ -47,11 +46,10 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
         <ContextualGuideLink guide="beneficiaries" />
         <AppButton
           actionType="primary"
-          size="small"
+          geometry="toolbar"
           previewRestricted
           startIcon={<Plus size={16} />}
           onClick={onOpenCreate}
-          sx={{ borderRadius: '12px', px: 2, py: 1.25 }}
         >
           {t('addBeneficiary')}
         </AppButton>

@@ -42,7 +42,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {hasScopedOverview && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="taxpay-type-h2 font-bold text-slate-900 dark:text-white">
               {isBn ? 'এক নজরে আপনার পেমেন্ট' : 'Payments at a glance'}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">

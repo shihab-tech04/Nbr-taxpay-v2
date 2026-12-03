@@ -159,15 +159,16 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
       {!p.hideInlineFooter && (
         <div className="flex flex-wrap justify-between items-center gap-3 pt-1">
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={p.onBack} sx={{ minHeight: 45, borderRadius: '9px' }}>{t('back')}</AppButton>
+          <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={p.onBack}>{t('back')}</AppButton>
           <AppButton
             actionType="primary"
+            geometry="action"
             intent={isZeroTax ? 'confirm' : undefined}
             previewRestricted
             endIcon={isZeroTax ? <CheckCircle size={16} /> : <ArrowRight size={16} />}
             onClick={p.onProceed}
             data-testid="gift-proceed-channel-btn"
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 240px' }}
+            sx={{ flex: '1 1 240px' }}
           >
             {isZeroTax
               ? (isBn ? 'শূন্য-কর পর্যালোচনা দেখুন' : 'Review Simulated No-Tax Summary')

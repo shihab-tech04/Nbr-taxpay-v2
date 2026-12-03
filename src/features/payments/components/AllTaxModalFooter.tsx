@@ -32,8 +32,9 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
         <AppButton
           data-testid="alltax-continue-heads-btn"
           actionType="primary"
+          geometry="action"
           endIcon={<ArrowRight size={16} />}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
+          sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
           onClick={onProceedToHeads}
         >
           {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
@@ -48,10 +49,10 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
         {isAuthenticated ? (
           <AppButton
             actionType="secondary"
+            geometry="action"
             previewRestricted
             startIcon={<Bookmark size={16} />}
             onClick={onSaveDraft}
-            sx={{ minHeight: 45, borderRadius: '9px' }}
           >
             {t('saveDraftBtn')}
           </AppButton>
@@ -59,10 +60,11 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
         <AppButton
           data-testid="alltax-continue-preview-btn"
           actionType="primary"
+          geometry="action"
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToPreview}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 360 } }}
+          sx={{ flex: '1 1 260px', maxWidth: { sm: 360 } }}
         >
           {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
@@ -74,11 +76,11 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
     return (
       <div className="w-full flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackToHeads} sx={{ minHeight: 45, borderRadius: '9px', minWidth: 100 }}>
+          <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackToHeads} sx={{ minWidth: 100 }}>
             {t('back')}
           </AppButton>
           {isAuthenticated && (
-            <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={onSaveDraft} sx={{ minHeight: 45, borderRadius: '9px' }}>
+            <AppButton actionType="secondary" geometry="action" previewRestricted startIcon={<Bookmark size={16} />} onClick={onSaveDraft}>
               {t('saveDraftBtn')}
             </AppButton>
           )}
@@ -86,10 +88,11 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
         <AppButton
           data-testid="alltax-preview-continue-btn"
           actionType="primary"
+          geometry="action"
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToChannel}
-          sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px', maxWidth: { sm: 340 } }}
+          sx={{ flex: '1 1 260px', maxWidth: { sm: 340 } }}
         >
           {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
         </AppButton>

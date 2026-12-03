@@ -7,10 +7,13 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { MODAL_TOKENS } from '../theme';
 import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { ModalHeaderBar } from './ModalHeaderBar';
 import { useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+
+export type AppDialogModalSize = keyof typeof MODAL_TOKENS.widths;
 
 export interface AppDialogProps {
   open: boolean;
@@ -20,6 +23,7 @@ export interface AppDialogProps {
   children: React.ReactNode;
   actions?: ModalActionsProp;
   maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | false;
+  modalSize?: AppDialogModalSize;
   fullWidth?: boolean;
   className?: string;
   contentClassName?: string;
@@ -46,7 +50,7 @@ export interface AppDialogProps {
 }
 
 export const AppDialog: React.FC<AppDialogProps> = ({
-  open, onClose, title, subtitle, children, actions, maxWidth = 'sm', fullWidth = true, className = '',
+  open, onClose, title, subtitle, children, actions, maxWidth = 'sm', modalSize, fullWidth = true, className = '',
   contentClassName = 'p-6', headerVariant = 'default', progressBar, fullHeightMobile = false,
   disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false, isDirty = false,
   confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel, showClose = true,
@@ -87,14 +91,23 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
         onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
         headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
-        previewLockBody={previewLockBody}
-        onTransitionExited={handleTransitionExited}
-        manageFocusRestore={false}
+        previewLockBody={previewLockBody} onTransitionExited={handleTransitionExited} manageFocusRestore={false}
       >
         {children}
       </AppBottomSheet>
     );
   }
+
+  const effectiveMaxWidth = modalSize ? false : maxWidth;
+  const mobileSheetSx = responsiveBottomSheet ? {
+    '@media (max-width:650px)': {
+      m: 0, width: '100% !important', maxWidth: '100% !important', borderRadius: '18px 18px 0 0',
+      borderBottom: 0, maxHeight: 'calc(100dvh - 12px - env(safe-area-inset-top))',
+      height: fullHeightMobile ? 'calc(100dvh - 12px - env(safe-area-inset-top))' : 'auto',
+      paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+    },
+  } : undefined;
+  const paperSx = modalSize || mobileSheetSx ? { ...(modalSize ? { maxWidth: `${MODAL_TOKENS.widths[modalSize]}px` } : {}), ...mobileSheetSx } : undefined;
 
   return (
     <Dialog
@@ -102,7 +115,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       onClose={(_event, reason) => requestClose(reason)}
       onTransitionExited={handleTransitionExited}
       disableRestoreFocus
-      maxWidth={maxWidth}
+      maxWidth={effectiveMaxWidth}
       fullWidth={fullWidth}
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
@@ -114,15 +127,8 @@ export const AppDialog: React.FC<AppDialogProps> = ({
       slotProps={{
         paper: {
           ...(id ? { id } : {}),
-          className: `rounded-2xl border border-[#d6deea] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col ${className}`,
-          sx: responsiveBottomSheet ? {
-            '@media (max-width:650px)': {
-              m: 0, width: '100% !important', maxWidth: '100% !important', borderRadius: '18px 18px 0 0',
-              borderBottom: 0, maxHeight: 'calc(100dvh - 12px - env(safe-area-inset-top))',
-              height: fullHeightMobile ? 'calc(100dvh - 12px - env(safe-area-inset-top))' : 'auto',
-              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-            },
-          } : undefined,
+          className: `border border-[#d6deea] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col ${className}`,
+          sx: paperSx,
         },
       }}
     >

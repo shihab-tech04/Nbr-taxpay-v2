@@ -70,7 +70,7 @@ export const SupportView: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
+            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
               <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
               <span>{t('support')}</span>
             </h1>
@@ -82,11 +82,10 @@ export const SupportView: React.FC = () => {
           </div>
           <AppButton
             actionType="primary"
-            size="small"
+            geometry="toolbar"
             previewRestricted={contract !== 'incident'}
             startIcon={<Plus size={16} />}
             onClick={() => setShowModal(true)}
-            sx={{ borderRadius: '12px', px: 2, py: 1.25 }}
           >
             {contract === 'incident'
               ? isBn ? 'সমস্যা রিপোর্ট করুন' : 'Report an Issue'

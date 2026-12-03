@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+@theme static {
   --color-taxpay-primary: #2C5EAD;
   --color-taxpay-dark: #1C3D70;
   --color-taxpay-light: #EAF2FF;
@@ -19,6 +19,27 @@
   --color-taxpay-success: #10B981;
   --color-taxpay-warning: #D97706;
   --color-taxpay-error: #E11D48;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-modal: 24px;
+  --shadow-control: 0 1px rgb(0 0 0 / 5%);
+  --shadow-card: 0 1px rgb(0 0 0 / 5%);
+  --shadow-modal: 0 6px 20px rgb(0 0 0 / 12%);
+}
+
+@theme inline {
+  --color-citizen-primary: var(--citizen-primary);
+  --color-citizen-primary-dark: var(--citizen-primary-dark);
+  --color-citizen-primary-light: var(--citizen-primary-light);
+  --color-citizen-border: var(--citizen-border);
+  --color-citizen-text: var(--citizen-text);
+  --color-citizen-muted: var(--citizen-muted);
+  --color-citizen-surface: var(--citizen-surface);
+  --color-citizen-surface-subtle: var(--citizen-surface-subtle);
+  --color-citizen-bg: var(--citizen-bg);
+}
+
+:root {
   --citizen-primary: var(--color-taxpay-primary);
   --citizen-primary-dark: var(--color-taxpay-dark);
   --citizen-primary-light: var(--color-taxpay-light);
@@ -26,7 +47,64 @@
   --citizen-text: var(--color-taxpay-text);
   --citizen-muted: var(--color-taxpay-muted);
   --citizen-surface: var(--color-taxpay-surface);
+  --citizen-surface-subtle: var(--color-taxpay-surface-subtle);
   --citizen-bg: var(--color-taxpay-background);
+  --citizen-sticky-bg: #ffffff;
+  --citizen-sticky-head-bg: #f8fafc;
+  --citizen-sticky-border: #e2e8f0;
+  --taxpay-radius-control: 12px;
+  --taxpay-radius-card: 16px;
+  --taxpay-radius-modal: 24px;
+  --taxpay-radius-sheet-top: 18px;
+  --taxpay-shadow-control: 0 1px rgb(0 0 0 / 5%);
+  --taxpay-shadow-card: 0 1px rgb(0 0 0 / 5%);
+  --taxpay-shadow-modal: 0 6px 20px rgb(0 0 0 / 12%);
+  --taxpay-font-en: 'Poppins', 'Noto Sans Bengali', sans-serif;
+  --taxpay-font-bn: 'Noto Sans Bengali', 'Poppins', sans-serif;
+  --taxpay-font-sans: var(--taxpay-font-en);
+  --taxpay-type-h1: 1.5rem;
+  --taxpay-type-h2: 1.25rem;
+  --taxpay-type-h3: 1.25rem;
+  --taxpay-type-h4: 1rem;
+  --taxpay-type-body: 1rem;
+  --taxpay-type-meta: 0.875rem;
+}
+
+:root[lang='bn'] {
+  --taxpay-font-sans: var(--taxpay-font-bn);
+}
+
+@media (min-width: 480px) {
+  :root {
+    --taxpay-type-h1: 1.75rem;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --taxpay-type-h2: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --taxpay-type-h1: 2rem;
+  }
+}
+
+.dark {
+  --citizen-primary: #60a5fa;
+  --citizen-primary-dark: #93c5fd;
+  --citizen-primary-light: rgba(44, 94, 173, 0.22);
+  --citizen-border: #334155;
+  --citizen-text: #f8fafc;
+  --citizen-muted: #94a3b8;
+  --citizen-surface: #1e293b;
+  --citizen-surface-subtle: #1e293b;
+  --citizen-bg: #0f172a;
+  --citizen-sticky-bg: #0f172a;
+  --citizen-sticky-head-bg: #1e293b;
+  --citizen-sticky-border: #1e293b;
 }
 
 html {
@@ -34,9 +112,56 @@ html {
 }
 
 body {
-  font-family: 'Poppins', 'Noto Sans Bengali', sans-serif;
-  font-size: 1rem;
+  font-family: var(--taxpay-font-sans);
+  font-size: var(--taxpay-type-body);
   line-height: 1.5;
+}
+
+@layer components {
+  .taxpay-type-h1 {
+    font-size: var(--taxpay-type-h1);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .taxpay-type-h2 {
+    font-size: var(--taxpay-type-h2);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .taxpay-type-h3 {
+    font-size: var(--taxpay-type-h3);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .taxpay-type-h4 {
+    font-size: var(--taxpay-type-h4);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .taxpay-type-body {
+    font-size: var(--taxpay-type-body);
+    line-height: 1.5;
+  }
+
+  .taxpay-type-meta {
+    font-size: var(--taxpay-type-meta);
+    line-height: 1.45;
+  }
+
+  .taxpay-type-action {
+    font-size: var(--taxpay-type-meta);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .taxpay-type-financial {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
 }
 
 /* R11 Event-Based Tax Ledger: keep event (left) and credit/balance (right) visible across horizontal scroll */
@@ -51,8 +176,8 @@ body {
     z-index: 2;
     min-width: 184px;
     max-width: 220px;
-    background-color: #ffffff;
-    box-shadow: inset -1px 0 0 #e2e8f0;
+    background-color: var(--citizen-sticky-bg);
+    box-shadow: inset -1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='credit'] {
     position: sticky;
@@ -61,8 +186,8 @@ body {
     width: 132px;
     min-width: 132px;
     max-width: 132px;
-    background-color: #ffffff;
-    box-shadow: inset 1px 0 0 #e2e8f0;
+    background-color: var(--citizen-sticky-bg);
+    box-shadow: inset 1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
     position: sticky;
@@ -71,25 +196,18 @@ body {
     width: 128px;
     min-width: 128px;
     max-width: 128px;
-    background-color: #ffffff;
-    box-shadow: inset 1px 0 0 #e2e8f0;
+    background-color: var(--citizen-sticky-bg);
+    box-shadow: inset 1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table thead th[data-column-key='event'],
   .taxpay-ledger-table thead th[data-column-key='credit'],
   .taxpay-ledger-table thead th[data-column-key='balance'] {
     z-index: 3;
-    background-color: #f8fafc;
+    background-color: var(--citizen-sticky-head-bg);
   }
   .dark .taxpay-ledger-table :is(th, td)[data-column-key='event'],
   .dark .taxpay-ledger-table :is(th, td)[data-column-key='credit'],
   .dark .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
-    background-color: #0f172a;
-    box-shadow: inset 1px 0 0 #1e293b, inset -1px 0 0 #1e293b;
-  }
-  .dark .taxpay-ledger-table thead th[data-column-key='event'],
-  .dark .taxpay-ledger-table thead th[data-column-key='credit'],
-  .dark .taxpay-ledger-table thead th[data-column-key='balance'] {
-    background-color: #1e293b;
+    box-shadow: inset 1px 0 0 var(--citizen-sticky-border), inset -1px 0 0 var(--citizen-sticky-border);
   }
 }
-

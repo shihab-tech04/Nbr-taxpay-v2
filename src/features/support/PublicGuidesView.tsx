@@ -14,7 +14,7 @@ export const PublicGuidesView: React.FC = () => {
         <PublicGuidanceNav activeSection="guides" />
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
             <BookOpen className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
             <span>{isBn ? 'সহজকর নাগরিক ব্যবহার নির্দেশিকা' : 'Sohojkor Citizen User Guides'}</span>
           </h1>

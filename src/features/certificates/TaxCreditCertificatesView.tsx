@@ -114,7 +114,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
               {t('back')}
             </AppButton>
             <div>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
+              <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
                 <Award className="text-[#2c5ead] dark:text-blue-400" size={28} />
                 {isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
               </h1>
@@ -136,7 +136,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
         </div>
 
         <section data-testid="tax-credit-certificates-section" className="space-y-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="taxpay-type-h2 font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <ShieldCheck className="text-[#2c5ead] dark:text-blue-400" size={20} />
             {isBn ? 'কর রেয়াত সনদ (Tax Credit Certificates)' : 'Tax Credit Certificates'}
           </h2>
@@ -154,7 +154,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
         <section data-testid="payment-certificates-section" className="space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="taxpay-type-h2 font-bold text-slate-900 dark:text-white">
               {isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
             </h2>
             <p className="text-sm text-slate-500">

@@ -3,13 +3,14 @@ import { getAutocompleteComponents } from './autocompleteComponents';
 import { getButtonComponents } from './buttonComponents';
 import { getDatePickerComponents } from './datePickerComponents';
 import { getFormComponents } from './formComponents';
+import { getModalAndSurfaceComponents } from './modalComponents';
 import { getThemeColors } from './palette';
 import { getSelectionComponents } from './selectionComponents';
 import { getSelectMenuComponents } from './selectMenuComponents';
 import { FORM_TOKENS } from './spacingAndShape';
-import { APP_TYPOGRAPHY } from './typography';
+import { getAppTypography } from './typography';
 
-export const getTheme = (mode: 'light' | 'dark') => {
+export const getTheme = (mode: 'light' | 'dark', language: 'en' | 'bn' = 'en') => {
   const colors = getThemeColors(mode);
 
   return createTheme({
@@ -39,12 +40,13 @@ export const getTheme = (mode: 'light' | 'dark') => {
         secondary: colors.text.secondary,
       },
     },
-    typography: APP_TYPOGRAPHY,
+    typography: getAppTypography(language),
     shape: {
       borderRadius: FORM_TOKENS.borderRadius,
     },
     components: {
       ...getButtonComponents(colors),
+      ...getModalAndSurfaceComponents(colors),
       ...getFormComponents(colors),
       ...getDatePickerComponents(colors),
       ...getSelectMenuComponents(colors),

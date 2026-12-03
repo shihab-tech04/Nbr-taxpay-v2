@@ -169,14 +169,15 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
 
       {!hideInlineFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <AppButton actionType="secondary" onClick={onBack} sx={{ minHeight: 45, borderRadius: '9px', minWidth: 100 }}>{t('back')}</AppButton>
+          <AppButton actionType="secondary" geometry="action" onClick={onBack} sx={{ minWidth: 100 }}>{t('back')}</AppButton>
           <AppButton
             data-testid="alltax-preview-continue-btn"
             actionType="primary"
+            geometry="action"
             previewRestricted
             endIcon={<ArrowRight size={16} />}
             onClick={onProceedToChannel}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
+            sx={{ flex: '1 1 260px' }}
           >
             {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
           </AppButton>

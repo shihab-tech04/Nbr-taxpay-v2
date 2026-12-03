@@ -41,7 +41,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
         <PublicGuidanceNav activeSection="faq" />
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
             <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
             <span>{isBn ? 'সচরাচর প্রশ্নোত্তর ও কর পরিভাষা শব্দকোষ' : 'FAQ & Plain-Language Payment Glossary'}</span>
           </h1>
@@ -119,7 +119,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
               >
                 <div className="flex items-center gap-2">
                   <BookMarked size={18} className="text-[#2c5ead] dark:text-blue-400" />
-                  <h2 className="text-lg font-bold">
+                  <h2 className="taxpay-type-h2 font-bold">
                     {isBn ? 'সহজ ভাষায় পরিভাষা শব্দকোষ' : 'Plain-Language Terminology Glossary'}
                   </h2>
                 </div>

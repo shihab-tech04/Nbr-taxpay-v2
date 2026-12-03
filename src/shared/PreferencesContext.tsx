@@ -27,6 +27,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   useEffect(() => {
     writeAppStorage('sohojkor_lang', language);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
     void i18n.changeLanguage(language);
   }, [language, i18n]);
 

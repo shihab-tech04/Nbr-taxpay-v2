@@ -10,8 +10,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { isActionBlockedByPreviewPolicy } from '../../shared/previewPolicy';
 import {
+  BUTTON_TOKENS,
   DOCUMENTED_TYPOGRAPHY_EXCEPTIONS,
+  FORM_TOKENS,
   getTheme,
+  MODAL_TOKENS,
   TYPOGRAPHY_TOKENS,
 } from '../theme';
 import { getThemeColors } from '../theme/palette';
@@ -41,7 +44,7 @@ test('AppButton renders primary and secondary action hierarchies with orthogonal
   const secondaryIntents = ['default', 'destructive'] as const;
   const palettes: readonly ButtonPalette[] = ['brand', 'home'];
   const surfaces: readonly SecondarySurface[] = ['outlined', 'soft', 'ghost'];
-  const geometries: readonly ButtonGeometry[] = ['standard', 'hero', 'compact', 'pill'];
+  const geometries: readonly ButtonGeometry[] = ['standard', 'action', 'toolbar', 'hero', 'compact', 'pill'];
 
   for (const mode of ['light', 'dark'] as const) {
     for (const palette of palettes) {
@@ -352,6 +355,50 @@ test('A06: Typography tokens enforce readable >=14px scale, Poppins/Noto Sans Be
     assert.doesNotMatch(ex.selector, /\b(section|article)\b|\*/, `Exception ${ex.id} must not exempt entire regions or wildcards`);
     assert.ok(ex.v1Reference.length > 0 && ex.rationale.length > 0);
     assert.ok(ex.minPx >= 10 && ex.maxPx <= 14);
+  }
+});
+
+test('Phase 2 Execution 01: Semantic @theme tokens, responsive type scale, dark surface vars, and BN-first MUI typography', () => {
+  assert.equal(FORM_TOKENS.borderRadius, 12);
+  assert.equal(BUTTON_TOKENS.heightAction, 44);
+  assert.equal(BUTTON_TOKENS.controlBorderRadius, 12);
+  assert.equal(MODAL_TOKENS.controlRadius, 12);
+  assert.equal(MODAL_TOKENS.cardRadius, 16);
+  assert.equal(MODAL_TOKENS.modalRadius, 24);
+  assert.equal(MODAL_TOKENS.mobileSheetTopRadius, 18);
+  assert.equal(MODAL_TOKENS.widths.login, 700);
+  assert.equal(MODAL_TOKENS.widths.chooser, 720);
+  assert.equal(MODAL_TOKENS.widths.result, 760);
+  assert.equal(MODAL_TOKENS.widths.travelSingle, 1000);
+  assert.equal(MODAL_TOKENS.widths.embedded, 1160);
+
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.match(indexCss, /@theme\s+static\s*\{/);
+  assert.match(indexCss, /@theme\s+inline\s*\{/);
+  assert.match(indexCss, /--radius-control:\s*12px;/);
+  assert.match(indexCss, /--radius-card:\s*16px;/);
+  assert.match(indexCss, /--radius-modal:\s*24px;/);
+  assert.match(indexCss, /--taxpay-radius-modal:\s*24px;/);
+  assert.match(indexCss, /--taxpay-shadow-modal:\s*0 6px 20px rgb\(0 0 0 \/ 12%\);/);
+  assert.match(indexCss, /:root\[lang='bn'\]\s*\{/);
+  assert.match(indexCss, /\.dark\s*\{[^}]*--citizen-surface:\s*#1e293b;/s);
+  for (const cls of ['h1', 'h2', 'h3', 'h4', 'body', 'meta', 'action', 'financial']) {
+    assert.match(indexCss, new RegExp(`\\.taxpay-type-${cls}\\b`), `Missing .taxpay-type-${cls} utility class`);
+  }
+
+  for (const mode of ['light', 'dark'] as const) {
+    const enTheme = getTheme(mode, 'en');
+    const bnTheme = getTheme(mode, 'bn');
+    assert.ok(
+      String(enTheme.typography.fontFamily).indexOf('Poppins') <
+        String(enTheme.typography.fontFamily).indexOf('Noto Sans Bengali'),
+      'EN theme fontFamily must order Poppins before Noto Sans Bengali'
+    );
+    assert.ok(
+      String(bnTheme.typography.fontFamily).indexOf('Noto Sans Bengali') <
+        String(bnTheme.typography.fontFamily).indexOf('Poppins'),
+      'BN theme fontFamily must order Noto Sans Bengali before Poppins'
+    );
   }
 });
 

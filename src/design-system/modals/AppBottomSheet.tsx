@@ -83,7 +83,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
           role: 'dialog',
           'aria-modal': true,
           'aria-labelledby': title ? titleId : undefined,
-          className: `w-full max-w-none m-0 bg-white dark:bg-slate-900 rounded-t-[18px] shadow-2xl border-t border-x border-slate-200 dark:border-slate-800 border-b-0 flex flex-col overflow-hidden ${
+          className: `w-full max-w-none m-0 bg-white dark:bg-slate-900 border-t border-x border-slate-200 dark:border-slate-800 border-b-0 flex flex-col overflow-hidden ${
             fullHeightMobile ? 'h-[calc(100dvh-12px-env(safe-area-inset-top))] max-h-[calc(100dvh-12px-env(safe-area-inset-top))]' : 'max-h-[calc(100dvh-12px-env(safe-area-inset-top))]'
           } ${className}`,
           style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },

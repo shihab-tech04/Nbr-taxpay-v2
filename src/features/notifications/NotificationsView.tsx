@@ -105,7 +105,7 @@ export const NotificationsView: React.FC = () => {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
+            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
               <Bell className="text-[#2c5ead] dark:text-blue-400" size={26} />
               <span>{t('notifications')}</span>
               {unreadNotificationCount > 0 && (

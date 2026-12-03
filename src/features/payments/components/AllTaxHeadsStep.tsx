@@ -160,17 +160,18 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       {!props.hideInlineFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
           {props.isAuthenticated && (
-            <AppButton actionType="secondary" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft} sx={{ minHeight: 45, borderRadius: '9px' }}>
+            <AppButton actionType="secondary" geometry="action" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft}>
               {t('saveDraftBtn')}
             </AppButton>
           )}
           <AppButton
             data-testid="alltax-continue-preview-btn"
             actionType="primary"
+            geometry="action"
             previewRestricted
             endIcon={<ArrowRight size={16} />}
             onClick={props.onProceedToPreview}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', flex: '1 1 260px' }}
+            sx={{ flex: '1 1 260px' }}
           >
             {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
           </AppButton>

@@ -2,8 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
+import { MemoryRouter } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../../i18n/i18n';
+import { AppProvider } from '../../shared/AppContext';
+import { LoginView } from '../../features/account/LoginView';
+import { getTheme, MODAL_TOKENS } from '../theme';
 import { AppDialog } from './AppDialog';
 import { AppDrawer } from './AppDrawer';
 import { AppBottomSheet } from './AppBottomSheet';
@@ -207,5 +212,37 @@ test('SharedPayTaxProgressiveModal enforces V1 720px/1160px/760px/1000px geometr
     </I18nextProvider>
   );
   assert.match(resultHtml, /!max-w-\[760px\]/);
+});
+
+test('Phase 2 Execution 01: AppDialog modalSize presets, LoginView 700px desktop width, and MUI 24px/18px theme overrides', async () => {
+  await i18n.changeLanguage('en');
+  const lightTheme = getTheme('light');
+  assert.match(String(lightTheme.components?.MuiDialog?.styleOverrides?.paper && (lightTheme.components.MuiDialog.styleOverrides.paper as Record<string, unknown>).borderRadius), /24px/);
+  assert.match(String(lightTheme.components?.MuiDialog?.styleOverrides?.paper && (lightTheme.components.MuiDialog.styleOverrides.paper as Record<string, unknown>).boxShadow), /0 6px 20px rgb\(0 0 0 \/ 12%\)/);
+  const drawerPaper = lightTheme.components?.MuiDrawer?.styleOverrides?.paper as Record<string, unknown> | undefined;
+  const bottomSheetRule = drawerPaper?.['&.MuiDrawer-paperAnchorBottom'] as Record<string, unknown> | undefined;
+  assert.match(String(bottomSheetRule?.borderTopLeftRadius), /18px/);
+
+  const loginHtml = renderToStaticMarkup(
+    <MemoryRouter>
+      <AppProvider>
+        <ThemeProvider theme={lightTheme}>
+          <LoginView />
+        </ThemeProvider>
+      </AppProvider>
+    </MemoryRouter>
+  );
+  assert.match(loginHtml, /id="citizen-login-modal"/);
+  assert.match(loginHtml, new RegExp(`max-width:\\s*${MODAL_TOKENS.widths.login}px`));
+  assert.doesNotMatch(loginHtml, /MuiDialog-paperWidthSm/);
+
+  const customSizedHtml = renderToStaticMarkup(
+    <ThemeProvider theme={lightTheme}>
+      <AppDialog open disablePortal modalSize="chooser" onClose={() => {}} title="Chooser Modal">
+        <p>Body</p>
+      </AppDialog>
+    </ThemeProvider>
+  );
+  assert.match(customSizedHtml, new RegExp(`max-width:\\s*${MODAL_TOKENS.widths.chooser}px`));
 });
 

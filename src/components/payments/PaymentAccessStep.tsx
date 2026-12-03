@@ -116,7 +116,6 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
         disabled={isSubmitting || isAuthenticated}
         data-testid="payment-access-login-btn"
         endIcon={<ArrowRight size={18} aria-hidden="true" />}
-        sx={{ minHeight: 48, borderRadius: '9px' }}
       >
         {submitLabel}
       </AppButton>
@@ -140,7 +139,7 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
         data-testid="payment-access-walkin-btn"
         onClick={onContinueWalkIn}
         endIcon={<ArrowRight size={18} aria-hidden="true" />}
-        sx={{ minHeight: 48, borderRadius: '9px', borderColor: '#c7d8ee' }}
+        sx={{ borderColor: '#c7d8ee' }}
       >
         {copy.walkInLabel}
       </AppButton>

@@ -111,8 +111,9 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
           <AppButton
             data-testid="alltax-continue-heads-btn"
             actionType="primary"
+            geometry="action"
             endIcon={<ArrowRight size={16} />}
-            sx={{ minHeight: 45, px: 3, borderRadius: '9px', width: { xs: '100%', sm: 'auto' } }}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
             onClick={() => {
               if (selectedTaxpayers.length === 0) { setErrorMsg(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; }
               setErrorMsg(''); onNext();

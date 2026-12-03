@@ -100,7 +100,7 @@ export const DraftsView: React.FC = () => {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('drafts')}</h1>
+            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2"><FileText className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('drafts')}</h1>
             <p className="text-sm text-slate-500">
               {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
             </p>

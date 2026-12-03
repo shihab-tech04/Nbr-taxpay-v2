@@ -175,7 +175,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
 
       {!p.hideInlineFooter && (
         <div className="flex flex-wrap justify-end items-center gap-3 pt-2">
-          <AppButton actionType="primary" endIcon={<ArrowRight size={16} />} onClick={p.onNext} previewRestricted sx={{ minHeight: 45, px: 3, borderRadius: '9px' }}>{isBn ? 'দান ও করের তথ্যে এগিয়ে যান' : 'Continue to Gift & Tax Information'}</AppButton>
+          <AppButton actionType="primary" geometry="action" endIcon={<ArrowRight size={16} />} onClick={p.onNext} previewRestricted>{isBn ? 'দান ও করের তথ্যে এগিয়ে যান' : 'Continue to Gift & Tax Information'}</AppButton>
         </div>
       )}
     </div>

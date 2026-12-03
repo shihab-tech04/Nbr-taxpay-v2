@@ -5,7 +5,7 @@ import { BUTTON_TOKENS } from './spacingAndShape';
 
 export function getButtonComponents(
   colors: ThemeColorTokens
-): Pick<Components<Theme>, 'MuiButtonBase' | 'MuiButton' | 'MuiIconButton' | 'MuiCard'> {
+): Pick<Components<Theme>, 'MuiButtonBase' | 'MuiButton' | 'MuiIconButton'> {
   return {
     MuiButtonBase: {
       styleOverrides: {
@@ -93,14 +93,6 @@ export function getButtonComponents(
             transform: 'scale(0.96)',
           },
           '&.Mui-disabled': buildDisabledInteractionStyle(0.48),
-        },
-      },
-    },
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-          backgroundImage: 'none',
         },
       },
     },

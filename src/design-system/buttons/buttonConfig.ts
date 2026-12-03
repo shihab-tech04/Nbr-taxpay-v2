@@ -51,6 +51,20 @@ function getGeometrySx(geometry: ButtonGeometry): Record<string, unknown> {
         py: 1,
         fontSize: BUTTON_TOKENS.fontSizeLarge,
       };
+    case 'action':
+      return {
+        borderRadius: `${BUTTON_TOKENS.borderRadius}px`,
+        minHeight: BUTTON_TOKENS.heightAction,
+        px: 3,
+        py: 1,
+      };
+    case 'toolbar':
+      return {
+        borderRadius: `${BUTTON_TOKENS.controlBorderRadius}px`,
+        minHeight: BUTTON_TOKENS.heightMedium,
+        px: 2,
+        py: 1.25,
+      };
     case 'compact':
       return { borderRadius: `${BUTTON_TOKENS.compactRadius}px`, minHeight: BUTTON_TOKENS.heightSmall };
     case 'pill':

@@ -75,7 +75,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       aria-labelledby={title ? titleId : undefined}
       slotProps={{
         paper: {
-          className: `w-full max-w-md bg-white dark:bg-slate-900 shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col ${className}`,
+          className: `w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col ${className}`,
         },
       }}
     >

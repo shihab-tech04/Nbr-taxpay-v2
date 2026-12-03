@@ -162,8 +162,8 @@ const AppRoutes: React.FC = () => {
 };
 
 const AppContent: React.FC = () => {
-  const { themeMode } = useApp();
-  const theme = React.useMemo(() => getTheme(themeMode), [themeMode]);
+  const { themeMode, language } = useApp();
+  const theme = React.useMemo(() => getTheme(themeMode, language), [themeMode, language]);
 
   return (
     <ThemeProvider theme={theme}>

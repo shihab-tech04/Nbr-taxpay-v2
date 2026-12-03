@@ -8,7 +8,7 @@ export type ButtonActionType = 'primary' | 'secondary';
 export type ButtonIntent = 'default' | 'confirm' | 'destructive';
 export type ButtonPalette = 'brand' | 'home';
 export type SecondarySurface = 'outlined' | 'soft' | 'ghost';
-export type ButtonGeometry = 'standard' | 'hero' | 'compact' | 'pill';
+export type ButtonGeometry = 'standard' | 'action' | 'toolbar' | 'hero' | 'compact' | 'pill';
 export type IconButtonSurface = 'default' | 'tinted' | 'arrow' | 'submit' | 'clear';
 
 export interface ResolvedButtonStyle {

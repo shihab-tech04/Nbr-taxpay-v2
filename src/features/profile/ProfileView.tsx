@@ -85,7 +85,7 @@ export const ProfileView: React.FC = () => {
               {t('back')}
             </AppButton>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
+              <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
                 <User className="text-[#2c5ead] dark:text-blue-400" size={26} />
                 {isBn ? 'করদাতার প্রোফাইল' : 'Taxpayer Profile'}
               </h1>

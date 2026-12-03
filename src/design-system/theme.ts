@@ -8,8 +8,7 @@ export {
 export {
   BUTTON_TOKENS,
   FORM_TOKENS,
+  MODAL_TOKENS,
   SELECTION_TOKENS,
   TIN_TOKENS,
 } from './theme/spacingAndShape';
-
-

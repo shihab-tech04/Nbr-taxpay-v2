@@ -129,12 +129,12 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
         )}
 
         <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
-          <AppButton actionType="primary" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={{ minHeight: 44, px: 2.5, borderRadius: '9px' }}>
+          <AppButton actionType="primary" geometry="action" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt}>
             {receiptLabel}
           </AppButton>
 
           {isAuthenticated && (
-            <AppButton actionType="secondary" surface="outlined" onClick={onReturnDashboard} sx={{ minHeight: 44, px: 2, borderRadius: '9px', ml: 'auto' }}>
+            <AppButton actionType="secondary" surface="outlined" geometry="action" onClick={onReturnDashboard} sx={{ ml: 'auto' }}>
               {isBn ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to Dashboard'}
             </AppButton>
           )}
@@ -152,10 +152,10 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
             <li>{isBn ? 'পেমেন্টের ইতিহাস অনুসরণ করুন' : 'Track payment history'}</li>
           </ul>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <AppButton actionType="secondary" surface="outlined" startIcon={<LogIn size={15} />} onClick={onSignInToClaim} sx={{ minHeight: 42, borderRadius: '9px' }}>
+            <AppButton actionType="secondary" surface="outlined" geometry="action" startIcon={<LogIn size={15} />} onClick={onSignInToClaim}>
               {isBn ? 'অ্যাকাউন্টে যুক্ত করতে লগইন করুন' : 'Login to claim payment'}
             </AppButton>
-            <AppButton actionType="secondary" surface="ghost" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn} sx={{ minHeight: 42, borderRadius: '9px' }}>
+            <AppButton actionType="secondary" surface="ghost" geometry="action" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn}>
               {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}
             </AppButton>
           </div>

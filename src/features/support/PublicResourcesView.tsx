@@ -20,7 +20,7 @@ export const PublicResourcesView: React.FC = () => {
         <PublicGuidanceNav activeSection="resources" />
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
             <LifeBuoy className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
             <span>{isBn ? 'সহায়তা যোগাযোগ ও যাচাইকৃত সরকারি লিংক' : 'Help Contacts & Verified Official NBR Resources'}</span>
           </h1>
@@ -38,7 +38,7 @@ export const PublicResourcesView: React.FC = () => {
               className="p-6 rounded-2xl bg-[#2c5ead] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
-                <h2 className="text-lg font-bold">{pickText(contact.title, isBn)}</h2>
+                <h2 className="taxpay-type-h2 font-bold">{pickText(contact.title, isBn)}</h2>
                 <p className="text-sm text-blue-100 leading-relaxed">{pickText(contact.description, isBn)}</p>
               </div>
               <div className="px-5 py-3 rounded-xl bg-white text-[#1c3d70] font-bold text-lg font-mono inline-flex items-center gap-2 self-start sm:self-center shrink-0">
