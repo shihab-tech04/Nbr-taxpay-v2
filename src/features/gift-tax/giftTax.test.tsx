@@ -1616,6 +1616,17 @@ test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-de
   assert.match(rail2Html, /data-testid="gift-details-assessment-year"[^>]*>2027-28</);
   assert.doesNotMatch(rail2Html, /Md\. Rafiqul Islam|Mrs\. Fatema Begum/);
 
+  const valuationHtml = await renderGift(
+    <GiftTaxValuationStep
+      donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
+      giftAmountInput="520001" giftDate="2026-07-01" remarks="" calculation={calc} errors={{}}
+      onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}}
+      onBack={() => {}} onNext={() => {}}
+    />,
+    'en'
+  );
+  assert.doesNotMatch(valuationHtml, /gift-stage2-ay-badge|Sample AY|নমুনা করবর্ষ/);
+
   // Complete unmasked names are preserved on Final preview for verification before payment
   const previewHtml = await renderGift(
     <GiftTaxPreviewStep

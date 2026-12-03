@@ -4,7 +4,6 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { getGiftSampleAyLabel } from '../giftTaxDate';
 import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
@@ -58,22 +57,16 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
     declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmationKey: '',
   });
   const ratesText = calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
-  const sampleAyLabel = getGiftSampleAyLabel(giftDate, lang);
 
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
-            {isBn ? 'দান ও করের তথ্য' : 'Gift & tax information'}
-          </h3>
-          <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">
-            {isBn ? 'দানের বিবরণ লিখুন ও যাচাই করুন।' : 'Enter and review the details of the gift.'}
-          </p>
-        </div>
-        <span className="px-2.5 py-1 rounded-lg bg-[#eef4fc] dark:bg-blue-950/50 border border-[#cedded] dark:border-blue-800 text-sm font-mono font-semibold text-[#2358a5] dark:text-blue-200" data-testid="gift-stage2-ay-badge">
-          {isBn ? 'নমুনা করবর্ষ:' : 'Sample AY:'} {sampleAyLabel}
-        </span>
+      <div>
+        <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+          {isBn ? 'দান ও করের তথ্য' : 'Gift & tax information'}
+        </h3>
+        <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">
+          {isBn ? 'দানের বিবরণ লিখুন ও যাচাই করুন।' : 'Enter and review the details of the gift.'}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start" data-testid="gift-stage-2-fields">

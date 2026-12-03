@@ -283,7 +283,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           await dialog.getByText(expectedBn).first().waitFor({ state: 'visible' });
           await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
           await langBtn.click();
-          const expectedEn = route === '/gift-tax' ? /Gift tax/i : route === '/travel-tax' ? /Travel Tax/ : /All Tax Payments/;
+          const expectedEn = route === '/gift-tax' ? /Gift tax/i : route === '/travel-tax' ? /Travel tax/ : /All Tax Payments/;
           await dialog.getByText(expectedEn).first().waitFor({ state: 'visible' });
         }
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
@@ -2112,6 +2112,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     await noticeDialog.waitFor({ state: 'visible' });
+    // V1 PR #1196: Active payment modal defers unseen first-login notices without auto-acknowledging
+    await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    assert.equal(await noticeDialog.count(), 0, 'Active payment modal must defer incoming first-login notices');
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await noticeDialog.waitFor({ state: 'visible' });
     assert.match(await noticeDialog.innerText(), /Chattogram Zone Notice/);
     await noticeDialog.getByRole('button', { name: /Acknowledge & Next/i }).click();
     const user2RecvText = await noticeDialog.innerText();
@@ -2590,7 +2596,30 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const u2ModalText = await page.locator('#shared-pay-tax-modal').innerText();
     assert.match(u2ModalText, /112\*{9}/, 'Signed-in user2 Gift Tax must bind to user2 TIN');
     assert.doesNotMatch(u2ModalText, /882\*{9}/, 'Signed-in user2 Gift Tax must not leak user1 TIN');
-    return 'Verified harness, 6 payment journeys, OTP isolation, and disconnected demo runtime checks';
+    // V1 PR #1196: Gift Tax masks selected donor name in Stage 1, omits duplicate AY in Stage 2 editor, and dynamically recomputes AY in desktop + mobile summary
+    const donorMaskedText = (await page.getByTestId('gift-confirmed-name-donor').innerText()).trim();
+    assert.match(donorMaskedText, /^T\*+ C\*+$/, 'Gift Tax Stage 1 must mask confirmed donor name');
+    assert.doesNotMatch(donorMaskedText, /Tasnim Chowdhury/, 'Gift Tax Stage 1 must not show unmasked donor name');
+    await page.getByRole('combobox', { name: /Relationship/i }).click();
+    await page.getByRole('option', { name: /^Mother$/i }).click();
+    await page.getByTestId('gift-donee-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search Donee TIN/i }).click();
+    await page.getByTestId('gift-add-donee-btn').click();
+    await page.getByTestId('gift-donee-confirmed').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-stage1-next-btn').click();
+    await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('gift-stage2-ay-badge').count(), 0, 'Gift Tax Stage 2 editor must not duplicate Assessment Year');
+    const u2GiftDateGroup = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
+    await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('30062026');
+    assert.match(await page.getByTestId('gift-details-assessment-year').innerText(), /2026-27/);
+    await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('01072026');
+    assert.match(await page.getByTestId('gift-details-assessment-year').innerText(), /2027-28/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.match(await page.getByTestId('gift-mobile-assessment-year').innerText(), /2027-28/);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    return 'Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks';
     });
 
     await runScenario('A01-tokens-contrast', async () => {
@@ -2681,6 +2710,41 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         }
       }
 
+      // A02: Verify 1024px signed-in Navbar stays strictly single-row with zero clipping/overflow in both EN and BN
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      const checkDesktopNav1024 = async (langLabel) => {
+        const navMetrics = await page.evaluate(() => {
+          const header = document.querySelector('header');
+          const nav = header ? header.querySelector('nav') : null;
+          const items = nav ? [...nav.querySelectorAll('a, button')].filter((el) => el.offsetParent !== null) : [];
+          const tops = items.map((el) => Math.round(el.getBoundingClientRect().top));
+          const distinctRows = new Set(tops.map((t) => Math.round(t / 6))).size;
+          const hRect = header ? header.getBoundingClientRect() : null;
+          const clipped = header ? [...header.querySelectorAll('a, button')].filter((el) => {
+            if (el.offsetParent === null) return false;
+            const r = el.getBoundingClientRect();
+            const outOfHeader = Boolean(hRect && (r.right > hRect.right + 1 || r.left < hRect.left - 1));
+            const navTruncated = Boolean(el.closest('nav') && el.scrollWidth > el.clientWidth + 1);
+            return outOfHeader || navTruncated;
+          }).length : 0;
+          return {
+            navCount: items.length,
+            distinctRows,
+            clipped,
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+          };
+        });
+        assert.ok(navMetrics.navCount >= 5, `A02 1024px ${langLabel} navbar must show desktop links`);
+        assert.equal(navMetrics.distinctRows, 1, `A02 1024px ${langLabel} navbar must stay single-row`);
+        assert.equal(navMetrics.clipped, 0, `A02 1024px ${langLabel} navbar must not clip any link or action`);
+        assert.equal(navMetrics.overflow, false, `A02 1024px ${langLabel} dashboard must not overflow horizontally`);
+      };
+      await checkDesktopNav1024('EN');
+      await page.getByTestId('navbar-lang-switch').click();
+      await checkDesktopNav1024('BN');
+      await page.getByTestId('navbar-lang-switch').click();
+
       // Residual EN -> BN and Light -> Dark check on inner dashboard & history at 320px
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
@@ -2691,7 +2755,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.locator('header button[title*="Language"]').click();
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      return 'Verified 1280px & 320px EN/BN/Light/Dark inner shells, modal origin, zero overflow, and strict input/text typography';
+      return 'Verified 1280px, 1024px EN/BN, & 320px EN/BN/Light/Dark inner shells, modal origin, zero overflow, and strict input/text typography';
     });
 
     await runScenario('A10-Home2-copy-A06', async () => {

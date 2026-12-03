@@ -91,7 +91,7 @@ export function getGiftStepLabel(step: GiftFlowStep, stage: 1 | 2 | 3, isBn: boo
     return isBn ? 'শূন্য-কর পর্যালোচনা' : 'Simulated No-Tax Review';
   }
   if (step === 'channel') {
-    return isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel';
+    return isBn ? 'পেমেন্ট মাধ্যম' : 'Payment channel';
   }
   if (step === 'success') {
     return isBn ? 'সম্পন্ন' : 'Complete';

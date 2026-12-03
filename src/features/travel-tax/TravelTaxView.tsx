@@ -31,7 +31,7 @@ const TravelTaxFlowContent: React.FC = () => {
   const gateActive = flow.entry.isEntryGateActive;
 
   const stepLabel = gateActive ? flow.entry.accessCopy.stepIndicator
-    : flow.step === 'channel' ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Channel')
+    : flow.step === 'channel' ? (isBn ? 'পেমেন্ট মাধ্যম' : 'Payment channel')
       : flow.step === 'success' ? (isBn ? 'সম্পন্ন' : 'Complete')
         : isBn ? `ধাপ ${flow.stage} / ৩` : `Stage ${flow.stage} of 3`;
 
@@ -71,7 +71,7 @@ const TravelTaxFlowContent: React.FC = () => {
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={accessActive ? undefined : <Ship className="text-[#087992]" size={20} />}
         helpGuideId="travel-tax"
-        title={accessActive ? flow.entry.accessCopy.modalTitle : t('travelTax')}
+        title={accessActive ? flow.entry.accessCopy.modalTitle : (isBn ? 'ভ্রমণ কর' : 'Travel tax')}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : t('travelTaxModalSubtitle')}
         stepIndicator={stepLabel}
         summaryTitle={t('travelSummaryTitle')}

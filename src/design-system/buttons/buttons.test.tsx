@@ -412,13 +412,13 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   const rootDigestFiles = listSourceDigestFiles(root);
   assert.equal(rootDigestFiles.includes('.github/workflows/citizen-pages.yml'), true);
   assert.equal(rootDigestFiles.includes('docs/requirements/evidence-manifest.json'), false);
-  assert.equal(rootDigestFiles.some((f: string) => f.startsWith('public/assets/')), false);
+  assert.equal(rootDigestFiles.some((f: string) => f.startsWith('public/assets/aistudio/')), false);
   assert.equal(Object.keys(receiptDoc.records).length, 60);
   assert.equal(reviewerDoc.schemaVersion, '2.0.0');
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
 
-  // Deterministic sourceDigest stability across doc/review/ignored/CRLF edits vs invalidation on src/ or workflow edits
+  // Deterministic sourceDigest stability across doc/review/ignored/CRLF edits vs invalidation on src/, workflow, or production public/assets edits
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-a12-'));
   try {
     fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
@@ -445,12 +445,16 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     assert.equal(
       computeSourceDigest(tmpRoot),
       digestBeforeDocEdit,
-      'Mutable docs, ignored public/assets uploads, temp logs, self manifest, and CRLF line endings must not alter sourceDigest'
+      'Mutable docs, ignored public/assets/aistudio uploads, temp logs, self manifest, and CRLF line endings must not alter sourceDigest'
     );
+
+    fs.writeFileSync(path.join(tmpRoot, 'public/assets/production-logo.png'), 'binary-logo-bytes');
+    const digestAfterProdAssetEdit = computeSourceDigest(tmpRoot);
+    assert.notEqual(digestAfterProdAssetEdit, digestBeforeDocEdit, 'Production assets under public/assets/ must invalidate sourceDigest');
 
     fs.writeFileSync(path.join(tmpRoot, '.github/workflows/citizen-pages.yml'), 'name: CI updated\n', 'utf8');
     const digestAfterWorkflowEdit = computeSourceDigest(tmpRoot);
-    assert.notEqual(digestAfterWorkflowEdit, digestBeforeDocEdit, 'Changes in citizen-pages.yml must invalidate sourceDigest');
+    assert.notEqual(digestAfterWorkflowEdit, digestAfterProdAssetEdit, 'Changes in citizen-pages.yml must invalidate sourceDigest');
 
     fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 2;\n', 'utf8');
     const digestAfterSrcEdit = computeSourceDigest(tmpRoot);

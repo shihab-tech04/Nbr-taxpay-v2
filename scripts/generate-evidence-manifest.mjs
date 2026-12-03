@@ -44,7 +44,7 @@ const SOURCE_DIGEST_IGNORED_NAMES = new Set([
   '.aistudio',
   'reports',
 ]);
-const SOURCE_DIGEST_EXCLUDED_PREFIXES = ['public/assets/'];
+const SOURCE_DIGEST_EXCLUDED_PREFIXES = ['public/assets/aistudio/'];
 const SOURCE_DIGEST_EXCLUDED_PATHS = new Set([
   'public/version.txt',
   'docs/requirements/evidence-manifest.json',
