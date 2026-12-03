@@ -108,9 +108,10 @@ jobs:
       - name: Run unit and interaction tests across timezones
         run: |
           set -euo pipefail
+          printf '# sourceSha: %s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/unit-test-evidence.tap"
           for tz in UTC Asia/Dhaka America/Los_Angeles America/New_York; do
             echo "Running tests under TZ=$tz"
-            TZ="$tz" bun run test
+            TZ="$tz" bun run --silent test --test-reporter=tap | tee -a "$RUNNER_TEMP/unit-test-evidence.tap"
           done
       - name: Build Pages assets
         env:
@@ -146,8 +147,28 @@ jobs:
       - name: Run interactive browser regression suite
         run: |
           set -euo pipefail
-          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --json-out="$RUNNER_TEMP/browser-evidence.json"
-          node scripts/generate-evidence-manifest.mjs --browser-report="$RUNNER_TEMP/browser-evidence.json" --source-sha="$GITHUB_SHA" --ci-run="$GITHUB_RUN_ID" --ci-job="build" --out="$RUNNER_TEMP/evidence-manifest-run.json"
+          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --source-sha="$GITHUB_SHA" --json-out="$RUNNER_TEMP/browser-evidence.json"
+      - name: Generate SHA-bound evidence manifest for run
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          node scripts/generate-evidence-manifest.mjs \
+            --test-report="$RUNNER_TEMP/unit-test-evidence.tap" \
+            --browser-report="$RUNNER_TEMP/browser-evidence.json" \
+            --source-sha="$GITHUB_SHA" \
+            --ci-run="$GITHUB_RUN_ID" \
+            --ci-job="build" \
+            --out="$RUNNER_TEMP/evidence-manifest-run.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: citizen-acceptance-evidence
+          path: |
+            ${{ runner.temp }}/unit-test-evidence.tap
+            ${{ runner.temp }}/browser-evidence.json
+            ${{ runner.temp }}/evidence-manifest-run.json
+            reports/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: citizen-pages-dist

@@ -2744,7 +2744,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.deepEqual(errors, []);
     return 'CI interactive browser checks (Isolated Scenarios: A01, A02, A03, A06, A10, A13, A14, A15) PASS';
   } finally {
+    const resolvedSourceSha = options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null;
     const reportPayload = {
+      sourceSha: resolvedSourceSha,
       generatedAt: new Date().toISOString(),
       totalConsoleErrors: errors.length,
       scenarios: scenarioEvidence,
@@ -2768,6 +2770,8 @@ if (require.main === module) {
   const { chromium } = require('playwright');
   const jsonArg = process.argv.find((a) => a.startsWith('--json-out='));
   const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
+  const shaArg = process.argv.find((a) => a.startsWith('--source-sha='));
+  const sourceSha = shaArg ? shaArg.slice('--source-sha='.length) : undefined;
   (async () => {
     const { createServer } = await import('vite');
     const viteServer = await createServer({
@@ -2778,7 +2782,7 @@ if (require.main === module) {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath });
+      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha });
       console.log(summary);
     } finally {
       await browser.close();

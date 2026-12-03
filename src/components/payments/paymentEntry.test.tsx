@@ -78,6 +78,9 @@ test('A03 payment entry logic resolves initial modes, sanitized login returnTo, 
   assert.equal(buildPaymentLoginReturnPath({ service: 'travel_tax' }), '/login?returnTo=%2Ftravel-tax');
   assert.equal(buildPaymentLoginReturnPath({ service: 'gift_tax' }), '/login?returnTo=%2Fgift-tax');
   assert.equal(buildPaymentLoginReturnPath({ service: 'all_taxes', search: '?draftId=d1' }), '/login?returnTo=%2Fall-taxes%3FdraftId%3Dd1');
+  assert.equal(buildPaymentLoginReturnPath({ service: 'travel_tax', search: '?draftId=d-2' }), '/login?returnTo=%2Ftravel-tax%3FdraftId%3Dd-2');
+  assert.equal(buildPaymentLoginReturnPath({ service: 'gift_tax', search: '?reuseRef=REF-1' }), '/login?returnTo=%2Fgift-tax%3FreuseRef%3DREF-1');
+  assert.equal(buildPaymentLoginReturnPath({ service: 'all_taxes', search: '?draftId=%2F%2Fevil.example.com' }), '/login?returnTo=%2Fall-taxes');
 });
 
 test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment without 2-card detour for All Tax, Travel Tax, Gift Tax, and Other Tax', async () => {

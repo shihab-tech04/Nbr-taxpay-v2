@@ -38,7 +38,7 @@ export const Navbar: React.FC = () => {
         color: 'text.primary',
       }}
     >
-      <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 1.5, lg: 2 }, px: { xs: 1.5, sm: 2, lg: 3, xl: 4 }, py: 1.5, minWidth: 0, maxWidth: '100%' }}>
+      <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 2, lg: 2, xl: 2.5 }, py: 1.5, minWidth: 0, maxWidth: '100%' }}>
         <CitizenDualBrandLockup variant="inner-navbar" isBn={isBn} />
 
         <NavbarDesktopLinks currentPath={location.pathname} isAuthenticated={isAuthenticated} />

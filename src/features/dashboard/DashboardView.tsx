@@ -148,7 +148,7 @@ export const DashboardView: React.FC = () => {
           eligibleWalkInTxs={eligibleWalkInTxs}
         />
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-4 sm:p-6 space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('recentActivity')}</h3>

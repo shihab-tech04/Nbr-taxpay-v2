@@ -2158,6 +2158,92 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
     assert.equal(guestARepo.payerHistory().length, 1);
     assert.equal(guestARepo.payerHistory()[0].reference, guestA.tx.transactionRef);
     assert.equal(guestBRepo.payerHistory().length, 0);
+
+    // Failed scoped transaction left INITIATED in repo heals to FAILED on reload
+    const failedScopedRes = persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-a13-failed-reload',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 650, status: 'Failed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 650, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+    });
+    const stuckRepo = JSON.parse(store.get(DEMO_REPOSITORY_KEY)!);
+    stuckRepo.transactions = stuckRepo.transactions.map((t: { idempotencyKey: string }) =>
+      t.idempotencyKey === 'idem-a13-failed-reload' ? { ...t, status: 'INITIATED', completedAt: null } : t
+    );
+    store.set(DEMO_REPOSITORY_KEY, JSON.stringify(stuckRepo));
+    reconcileScopedWithDisconnectedRepo(scope1, true);
+    const healedFailedOnReload = user1Repo.payerHistory().find((t) => t.idempotencyKey === 'idem-a13-failed-reload');
+    assert.equal(healedFailedOnReload?.status, 'FAILED');
+    assert.equal(healedFailedOnReload?.reference, failedScopedRes.tx.transactionRef);
+
+    // Concurrent dual-store sibling tx2 written mid-flight stays intact in BOTH scoped and repo when tx1 rolls back
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-tx1-concurrent-abort',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 777, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 777, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: {
+        onAfterBegin: () => {
+          persistIdempotentTransaction({
+            txData: {
+              category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-tx2-sibling-survives',
+              taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 888, status: 'Completed', paymentChannel: 'Nagad',
+              items: [{ headId: head121.id, headCode: head121.code, headNameEn: head121.nameEn, headNameBn: head121.nameBn, assessmentYear: '2026-2027', amount: 888, taxpayerTin: '882349102384' }],
+            },
+            activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+          });
+          throw new Error('tx1 failed after concurrent tx2 committed');
+        },
+      },
+    }), /tx1 failed after concurrent tx2 committed/);
+    assert.equal(readScopedDomainData(scope1).transactions.some((t) => t.idempotencyKey === 'idem-tx2-sibling-survives'), true);
+    assert.equal(user1Repo.payerHistory().some((t) => t.idempotencyKey === 'idem-tx2-sibling-survives'), true);
+    assert.equal(readScopedDomainData(scope1).transactions.some((t) => t.idempotencyKey === 'idem-tx1-concurrent-abort'), false);
+    assert.equal(user1Repo.payerHistory().some((t) => t.idempotencyKey === 'idem-tx1-concurrent-abort'), false);
+
+    // Mixed zero + positive allocation rejects on AllTax/other_tax while permitted on Travel Tax
+    assert.throws(() => mapPaymentTransactionToDemoIntent({
+      ...r1.tx,
+      category: 'other_tax',
+      totalAmount: 500,
+      items: [
+        { ...r1.tx.items[0], amount: 0 },
+        { ...r1.tx.items[0], amount: 500 },
+      ],
+    }), /Invalid allocation amount/);
+
+    // Simultaneous dual-store rollback failure surfaces both repo and scoped rollback errors without swallowing
+    let failNextScopedRollback = false;
+    mockLocalStorage.setItem = (k: string, v: string) => {
+      if (k === DEMO_REPOSITORY_KEY && failNextRepoRollbackWrite) {
+        failNextRepoRollbackWrite = false;
+        throw new Error('Repo disk write denied');
+      }
+      if (k === `sohojkor_domain_${scope1}` && failNextScopedRollback) {
+        failNextScopedRollback = false;
+        throw new Error('Scoped disk write denied');
+      }
+      origSetItem(k, v);
+    };
+    assert.throws(() => persistIdempotentTransaction({
+      txData: {
+        category: 'other_tax', originMode: 'signed_in', ownerScope: scope1, idempotencyKey: 'idem-dual-rollback-fail',
+        taxpayerName: 'Md. Rafiqul Islam', taxpayerTin: '882349102384', totalAmount: 333, status: 'Completed', paymentChannel: 'bKash',
+        items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 333, taxpayerTin: '882349102384' }],
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+      hooks: {
+        onBeforeTransition: () => {
+          failNextRepoRollbackWrite = true;
+          failNextScopedRollback = true;
+          throw new Error('Primary transition aborted');
+        },
+      },
+    }), /Rollback failed:.*Repo disk write denied.*Scoped disk write denied/);
   } finally {
     if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
     else process.env.VITE_SUPABASE_DISABLED = prevDisabled;

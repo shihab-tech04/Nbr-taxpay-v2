@@ -146,7 +146,7 @@ export function reconcileScopedWithDisconnectedRepo(activeScope: string, isAuthe
     for (const entry of pendingAborts) {
       if (entry.scope !== activeScope) { remaining.push(entry); continue; }
       const stillScoped = fullTransactions.some(
-        (t) => t.idempotencyKey === entry.idempotencyKey || t.transactionRef === entry.reference
+        (t) => (t.idempotencyKey && t.idempotencyKey === entry.idempotencyKey) || t.transactionRef === entry.reference
       );
       if (!stillScoped) {
         try { surgicalRevertRepoEntry(entry.actor, entry.idempotencyKey, entry.reference); } catch { remaining.push(entry); }
@@ -156,7 +156,7 @@ export function reconcileScopedWithDisconnectedRepo(activeScope: string, isAuthe
   }
   if (!durable.exists) return;
   for (const tx of durable.data.transactions) {
-    if (tx.ownerScope !== activeScope || tx.status !== 'Completed') continue;
+    if (tx.ownerScope !== activeScope || (tx.status !== 'Completed' && tx.status !== 'Failed')) continue;
     syncTransactionToDisconnectedDemoRepoStrict(tx, activeScope, isAuthenticated);
   }
 }

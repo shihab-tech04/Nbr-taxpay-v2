@@ -389,14 +389,22 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   const receiptDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/receipt-reconciliation.json'), 'utf8'));
   const reviewerDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/independent-review.json'), 'utf8'));
 
+  assert.equal(manifest.schemaVersion, '2.1.0');
   assert.equal(manifest.summary.totalAcceptanceRows, 1396);
   assert.equal(manifest.summary.uiApplicableRows, 813);
   assert.equal(manifest.summary.receiptReconciledUiRows, 60);
   assert.equal(manifest.summary.independentAcceptanceVerifiedCount, 0);
+  assert.equal(manifest.summary.independentAcceptanceStatusLabel, '0/813 UNVERIFIED');
   assert.equal(manifest.summary.auditFindingsTotal, 15);
   assert.equal(Object.keys(receiptDoc.records).length, 60);
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
+
+  const sampleRecord = manifest.uiAcceptanceRecords[0];
+  assert.ok(sampleRecord.assertion.condition.length > 0 && sampleRecord.assertion.expectedResult.length > 0);
+  assert.equal(sampleRecord.executedEvidence.status, 'UNVERIFIED');
+  assert.ok(Array.isArray(sampleRecord.executedEvidence.unitTestResults) && sampleRecord.executedEvidence.unitTestResults.length > 0);
+  assert.ok(Array.isArray(sampleRecord.executedEvidence.browserResults) && sampleRecord.executedEvidence.browserResults.length > 0);
 
   for (const finding of manifest.auditFindings) {
     assert.ok(finding.mappedTests.unitTests.length > 0, `${finding.auditId} must map at least one unit test`);

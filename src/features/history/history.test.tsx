@@ -774,6 +774,19 @@ test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display m
   assert.equal(taxTypeFromExplicitServiceLabel('Travel Tax', 'bn'), 'ভ্রমণ কর');
   assert.equal(taxTypeFromExplicitServiceLabel('Gift Tax', 'bn'), 'দানকর');
 
+  for (const category of ['TAX_WITH_RETURN', 'ADVANCE_TAX', 'ASSESSED_DEMAND', 'PENALTY', 'SOURCE_TAX_DEPOSIT', 'APPELLATE_TRIBUNAL']) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), 'Income Tax');
+    assert.equal(taxTypeFromRecordedCategory(category, 'bn'), 'আয়কর');
+  }
+  for (const category of ['OTHER_TAX_PAYMENT', 'UNALLOCATED', 'Section 64', '__proto__', 'PENALTY_UNKNOWN', null]) {
+    assert.equal(taxTypeFromRecordedCategory(category, 'en'), undefined);
+  }
+  assert.equal(taxTypeFromExplicitServiceLabel('  Income Tax  ', 'bn'), 'আয়কর');
+  assert.equal(taxTypeFromExplicitServiceLabel('দানকর', 'en'), 'Gift Tax');
+  for (const label of ['Source tax deposit', 'Section 102', 'Tax with Return + Gift Tax', 'Bank', 'Penalty', 'Other tax', undefined]) {
+    assert.equal(taxTypeFromExplicitServiceLabel(label, 'en'), undefined);
+  }
+
   const mixedItems = [
     { headCode: '1141101', headNameEn: 'Salary Tax', headNameBn: 'বেতন', category: 'tax_with_return', assessmentYear: '2026-2027', amount: 5000 },
     { headCode: '1142101', headNameEn: 'Gift Tax', headNameBn: 'দান কর', category: 'gift_tax', assessmentYear: '2026-2027', amount: 2000 },
@@ -782,6 +795,9 @@ test('R12 & #1184/#1175: Financial Ledger enforces 6 V1 columns, party display m
   assert.equal(resolveTransactionRecordedTaxType([mixedItems[0]], 'tax_with_return', 'en'), 'Income Tax');
   assert.equal(resolveTransactionRecordedTaxType([{}], 'travel_tax', 'en'), 'Travel Tax');
   assert.equal(resolveTransactionRecordedTaxType([{}], 'other_tax', 'en'), undefined);
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, { category: 'source_tax' }], 'other_tax', 'en'), 'Income Tax');
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, {}], 'advance_tax', 'en'), undefined);
+  assert.equal(resolveTransactionRecordedTaxType([{ category: 'advance_tax' }, { category: 'unallocated' }], 'advance_tax', 'en'), undefined);
 
   // Simulation dataset & 10-filter matrix (only posted financial rows carry Income Tax)
   const simEvents = buildUser1SimulationLedgerEvents('en');

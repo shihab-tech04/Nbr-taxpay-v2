@@ -180,11 +180,125 @@ function resolveParentEvidence(parentId, featuresById, storiesById) {
   return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', testSuites: [S.paymentsCore, S.paymentsStages, S.giftTax, S.paymentEntry], browserScenarios: ['A03-A13-A14-browser-gate'] };
 }
 
+function parseTapOrJsonTestReport(rawText) {
+  const trimmed = rawText.trim();
+  if (!trimmed) return { sourceSha: null, byTestName: new Map() };
+  const byTestName = new Map();
+  const recordResult = (name, ok) => {
+    const key = String(name).replace(/\s+/g, ' ').trim();
+    if (!key) return;
+    const prev = byTestName.get(key) || { runs: 0, failures: 0 };
+    byTestName.set(key, { runs: prev.runs + 1, failures: prev.failures + (ok ? 0 : 1) });
+  };
+
+  if (trimmed.startsWith('{')) {
+    const parsed = JSON.parse(trimmed);
+    for (const item of parsed.tests || []) {
+      const ok = item.status === 'PASS' || item.passed === true;
+      recordResult(item.name || item.testName, ok);
+    }
+    return { sourceSha: parsed.sourceSha || null, byTestName };
+  }
+
+  let sourceSha = null;
+  for (const line of rawText.split(/\r?\n/)) {
+    const shaMatch = line.match(/^#\s*sourceSha:\s*([0-9a-zA-Z._-]{6,64})\s*$/);
+    if (shaMatch) {
+      sourceSha = shaMatch[1];
+      continue;
+    }
+    const tapMatch = line.match(/^(ok|not ok)\s+\d+\s+-\s+(.+)$/);
+    if (!tapMatch) continue;
+    const isOk = tapMatch[1] === 'ok';
+    const rawTitle = tapMatch[2]
+      .replace(/\s+#\s+(?:SKIP|TODO).*$/i, '')
+      .replace(/\\#/g, '#')
+      .replace(/\\\\/g, '\\')
+      .trim();
+    const skipped = /\s+#\s+SKIP\b/i.test(tapMatch[2]);
+    if (!skipped) recordResult(rawTitle, isOk);
+  }
+  return { sourceSha, byTestName };
+}
+
 function loadExecutionReports(opts) {
   const browserReport = opts.browserReport && fs.existsSync(opts.browserReport) ? JSON.parse(fs.readFileSync(opts.browserReport, 'utf8')) : null;
-  const testReport = opts.testReport && fs.existsSync(opts.testReport) ? JSON.parse(fs.readFileSync(opts.testReport, 'utf8')) : null;
+  const testReport = opts.testReport && fs.existsSync(opts.testReport) ? parseTapOrJsonTestReport(fs.readFileSync(opts.testReport, 'utf8')) : null;
   const scenarioMap = new Map((browserReport?.scenarios || []).map((s) => [s.id, s]));
-  return { browserReport, testReport, scenarioMap };
+
+  const staleReasons = [];
+  let testFresh = Boolean(testReport);
+  if (!testReport) {
+    staleReasons.push('missing_test_report');
+  } else if (opts.sourceSha && testReport.sourceSha !== opts.sourceSha) {
+    testFresh = false;
+    staleReasons.push('stale_test_report_sha');
+  }
+
+  let browserFresh = Boolean(browserReport);
+  if (!browserReport) {
+    staleReasons.push('missing_browser_report');
+  } else if (opts.sourceSha && browserReport.sourceSha !== opts.sourceSha) {
+    browserFresh = false;
+    staleReasons.push('stale_browser_report_sha');
+  }
+
+  return { browserReport, testReport, scenarioMap, testFresh, browserFresh, staleReasons };
+}
+
+function evaluateUnitTestResults(testSuites, reports) {
+  const results = [];
+  for (const ref of testSuites) {
+    for (const testName of ref.testNames) {
+      const obs = reports.testReport?.byTestName.get(testName);
+      let status = 'UNVERIFIED';
+      if (reports.testFresh && obs) {
+        status = obs.failures > 0 ? 'FAIL' : 'PASS';
+      } else if (obs && obs.failures > 0) {
+        status = 'FAIL';
+      }
+      results.push({
+        file: ref.file,
+        testName,
+        status,
+        ...(obs ? { runs: obs.runs, failures: obs.failures } : {}),
+      });
+    }
+  }
+  return results;
+}
+
+function evaluateBrowserScenarioResults(scenarioIds, reports) {
+  return scenarioIds.map((id) => {
+    const s = reports.scenarioMap.get(id);
+    if (!s) return { id, status: 'UNVERIFIED' };
+    const status = s.status === 'FAIL' ? 'FAIL' : (reports.browserFresh && s.status === 'PASS' ? 'PASS' : 'UNVERIFIED');
+    return {
+      id,
+      status,
+      ...(typeof s.durationMs === 'number' ? { durationMs: s.durationMs } : {}),
+      ...(typeof s.consoleErrors === 'number' ? { consoleErrors: s.consoleErrors } : {}),
+      ...(s.screenshotPath ? { screenshotPath: s.screenshotPath } : {}),
+      ...(s.detail ? { detail: s.detail } : {}),
+    };
+  });
+}
+
+function combineExecutionStatus(unitTestResults, browserResults, reports) {
+  if (unitTestResults.some((u) => u.status === 'FAIL') || browserResults.some((b) => b.status === 'FAIL')) {
+    return 'FAIL';
+  }
+  if (
+    reports.testFresh &&
+    reports.browserFresh &&
+    unitTestResults.length > 0 &&
+    browserResults.length > 0 &&
+    unitTestResults.every((u) => u.status === 'PASS') &&
+    browserResults.every((b) => b.status === 'PASS')
+  ) {
+    return 'PASS';
+  }
+  return 'UNVERIFIED';
 }
 
 function main() {
@@ -244,24 +358,26 @@ function main() {
       throw new Error(`Missing or invalid reviewer decision in independent-review.json for ${acceptanceId}`);
     }
 
-    const browserResults = ev.browserScenarios.map((id) => {
-      const s = reports.scenarioMap.get(id);
-      return s ? { id, status: s.status, durationMs: s.durationMs } : { id, status: 'UNEXECUTED' };
-    });
+    const unitTestResults = evaluateUnitTestResults(ev.testSuites, reports);
+    const browserResults = evaluateBrowserScenarioResults(ev.browserScenarios, reports);
+    const execStatus = combineExecutionStatus(unitTestResults, browserResults, reports);
 
     uiAcceptanceRecords.push({
       acceptanceId,
       parentId,
       type,
       domain: ev.domain,
+      assertion: { condition, expectedResult },
       prototypeStatus: status,
       independentAcceptance: reviewerDecision,
       mappedTests: { testSuites: ev.testSuites, browserScenarios: ev.browserScenarios },
       executedEvidence: {
-        status: reports.browserReport || reports.testReport ? (browserResults.every((b) => b.status === 'PASS') ? 'EXECUTED_PASS' : 'EXECUTED_PARTIAL') : 'UNEXECUTED',
+        status: execStatus,
         sourceSha: opts.sourceSha,
         ciRun: opts.ciRun,
         ciJob: opts.ciJob,
+        ...(reports.staleReasons.length > 0 ? { staleReasons: reports.staleReasons } : {}),
+        unitTestResults,
         browserResults,
       },
       ...(certificateOnlyReconciliation ? { certificateOnlyReconciliation } : {}),
@@ -281,11 +397,16 @@ function main() {
   const verifiedPass = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'PASS').length;
   const verifiedFail = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'FAIL').length;
   const unverified = uiAcceptanceRecords.filter((r) => r.independentAcceptance === 'UNVERIFIED').length;
+  const executedEvidenceCounts = {
+    pass: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'PASS').length,
+    fail: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'FAIL').length,
+    unverified: uiAcceptanceRecords.filter((r) => r.executedEvidence.status === 'UNVERIFIED').length,
+  };
 
   const enrichedFindings = AUDIT_FINDINGS.map((f) => {
-    const scenarioResults = f.mappedTests.browserScenarios.map((id) => reports.scenarioMap.get(id)).filter(Boolean);
-    const hasExecuted = Boolean(reports.browserReport || reports.testReport);
-    const execStatus = !hasExecuted ? 'UNEXECUTED' : scenarioResults.length > 0 && scenarioResults.every((s) => s.status === 'PASS') ? 'EXECUTED_PASS' : 'EXECUTED_FAIL';
+    const unitTestResults = evaluateUnitTestResults(f.mappedTests.unitTests, reports);
+    const scenarioResults = evaluateBrowserScenarioResults(f.mappedTests.browserScenarios, reports);
+    const execStatus = combineExecutionStatus(unitTestResults, scenarioResults, reports);
     return {
       ...f,
       executedEvidence: {
@@ -293,13 +414,15 @@ function main() {
         sourceSha: opts.sourceSha,
         ciRun: opts.ciRun,
         ciJob: opts.ciJob,
-        scenarioResults: scenarioResults.map((s) => ({ id: s.id, status: s.status, durationMs: s.durationMs, consoleErrors: s.consoleErrors })),
+        ...(reports.staleReasons.length > 0 ? { staleReasons: reports.staleReasons } : {}),
+        unitTestResults,
+        scenarioResults,
       },
     };
   });
 
   const manifest = {
-    schemaVersion: '2.0.0',
+    schemaVersion: '2.1.0',
     repository: 'shihab-tech04/Nbr-taxpay-v2',
     frozenV1Reference: { repository: 'shihab-tech04/nbr-taxpay', commit: 'bb26faf2d0d321a31cc978212431fb4d1afa093d' },
     receiptReconciliationSource: 'docs/requirements/receipt-reconciliation.json',
@@ -313,7 +436,19 @@ function main() {
       independentAcceptanceFailedCount: verifiedFail,
       independentAcceptanceUnverifiedCount: unverified,
       independentAcceptanceStatusLabel: `${verifiedPass}/${uiAcceptanceRecords.length} UNVERIFIED`,
-      executedRunMetadata: reports.browserReport || reports.testReport ? { sourceSha: opts.sourceSha, ciRun: opts.ciRun, ciJob: opts.ciJob, generatedAt: reports.browserReport?.generatedAt || null } : null,
+      executedEvidenceCounts,
+      executedRunMetadata:
+        reports.browserReport || reports.testReport
+          ? {
+              sourceSha: opts.sourceSha,
+              ciRun: opts.ciRun,
+              ciJob: opts.ciJob,
+              generatedAt: reports.browserReport?.generatedAt || null,
+              testReportSourceSha: reports.testReport?.sourceSha || null,
+              browserReportSourceSha: reports.browserReport?.sourceSha || null,
+              staleReasons: reports.staleReasons,
+            }
+          : null,
       auditFindingsTotal: enrichedFindings.length,
       correctedFindingsCount: enrichedFindings.filter((f) => f.disposition === 'CORRECTED').length,
       preservedRestrictionsCount: enrichedFindings.filter((f) => f.disposition === 'PRESERVED_RESTRICTION').length,

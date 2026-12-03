@@ -27,7 +27,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
   };
 
   return (
-    <nav className="hidden lg:flex items-center gap-3 xl:gap-4 min-w-0 text-sm font-medium">
+    <nav className="hidden lg:flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 xl:gap-x-3 min-w-0 text-sm font-medium">
       <Link to="/" className={linkClass('/')}>
         {t('home')}
       </Link>
