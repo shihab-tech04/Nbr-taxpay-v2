@@ -142,9 +142,8 @@ export function subscribeScopedDomainSync(
       inProcessListeners.delete(handleInProcess);
     };
   }
-  const targetKey = getScopedDomainStorageKey(scope);
   const handleStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== targetKey) return;
+    if (event.key !== null && !event.key.startsWith('sohojkor_domain_')) return;
     domainStorageRevision += 1;
     emit();
   };

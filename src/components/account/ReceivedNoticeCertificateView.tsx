@@ -38,6 +38,7 @@ export const ReceivedNoticeCertificateView: React.FC<ReceivedNoticeCertificateVi
           cert={cert}
           paperRef={paperRef}
           focusedTin={entry.recipientTin}
+          maskPayerTin
           onCopySuccess={onCopySuccess}
         />
       ) : entry ? (

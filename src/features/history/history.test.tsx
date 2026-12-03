@@ -159,6 +159,7 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
       disablePortal
       recipientViewMode
       isAuthenticated
+      activeRecipientTin="882349102384"
       onClose={() => {}}
       transaction={receivedEntries[0].redactedTransaction}
     />
@@ -166,6 +167,19 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   assert.match(redactedReceiptHtml, /receipt-recipient-scope-banner/);
   assert.match(redactedReceiptHtml, /8,500/);
   assert.doesNotMatch(redactedReceiptHtml, /Save Payee|Apply for Correction|Tasnim|Farhana/);
+
+  const unscopedFallbackRejectedHtml = renderHistory(
+    <ReceiptModal
+      open
+      disablePortal
+      recipientViewMode
+      isAuthenticated
+      onClose={() => {}}
+      transaction={receivedEntries[0].redactedTransaction}
+    />
+  );
+  assert.match(unscopedFallbackRejectedHtml, /recipient-unscoped-record-alert/);
+  assert.doesNotMatch(unscopedFallbackRejectedHtml, /SOHO-2026-66201|8,500/);
 
   const entriesWithPending = collectReceivedPaymentEntries(
     [
@@ -497,7 +511,7 @@ test('F-094: Unsolicited payment reporting validates, prevents active duplicates
 
   // Recipient ReceiptModal renders Report Unsolicited button, Dialog renders form/status, and ReceivedPaymentsSection renders Follow-Up card
   const recReceiptWithBtn = renderHistory(
-    <ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={recEntries[0].redactedTransaction} onReportUnsolicited={() => {}} />
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="882349102384" onClose={() => {}} transaction={recEntries[0].redactedTransaction} onReportUnsolicited={() => {}} />
   );
   assert.match(recReceiptWithBtn, /receipt-report-unsolicited-btn/);
 
@@ -1200,6 +1214,7 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
       disablePortal
       recipientViewMode
       isAuthenticated
+      activeRecipientTin="882349102384"
       isRecordRead
       onToggleRead={() => {}}
       onReportUnsolicited={() => {}}

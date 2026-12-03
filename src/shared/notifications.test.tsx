@@ -559,22 +559,30 @@ test('PR #1170: subscribeScopedDomainSync reacts to matching scope storage updat
       }
     };
 
-    emitStorage('sohojkor_domain_acct_112233445566');
+    emitStorage('sohojkor_theme');
+    emitStorage('unrelated_storage_key');
     assert.equal(synced.length, 0);
 
-    emitStorage(`sohojkor_domain_${scope}`);
+    // Cross-account storage update must notify active scope to refresh recipient projections without importing private foreign data
+    store.set('sohojkor_domain_acct_112233445566', JSON.stringify({ ...seed, beneficiaries: [{ id: 'b-foreign', tin: '999888777666', name: 'Foreign', relationship: 'Friend', listId: 'l1', createdAt: '2026-01-01T00:00:00Z' }] }));
+    emitStorage('sohojkor_domain_acct_112233445566');
     assert.equal(synced.length, 1);
     assert.equal(synced[0].beneficiariesCount, 0);
     assert.equal(synced[0].corrupt, false);
 
+    emitStorage(`sohojkor_domain_${scope}`);
+    assert.equal(synced.length, 2);
+    assert.equal(synced[1].beneficiariesCount, 0);
+    assert.equal(synced[1].corrupt, false);
+
     store.set(`sohojkor_domain_${scope}`, '{bad-json');
     emitStorage(null);
-    assert.equal(synced.length, 2);
-    assert.equal(synced[1].corrupt, true);
+    assert.equal(synced.length, 3);
+    assert.equal(synced[2].corrupt, true);
 
     unsubscribe();
     emitStorage(`sohojkor_domain_${scope}`);
-    assert.equal(synced.length, 2);
+    assert.equal(synced.length, 3);
   } finally {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
   }

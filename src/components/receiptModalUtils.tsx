@@ -43,26 +43,27 @@ export function isScopedRecipientTransaction(
   focusedRecipient?: { tin: string } | null,
   authContext?: RecipientScopeAuthContext
 ): boolean {
-  if (authContext?.isAuthenticated === false) return false;
+  if (!authContext || authContext.isAuthenticated !== true) return false;
   const txBeneficiaryTin = (transaction.beneficiaryTin ?? '').trim();
+  if (!/^\d{12,13}$/.test(txBeneficiaryTin)) return false;
   const focusedTin = focusedRecipient?.tin?.trim();
   if (focusedTin && focusedTin !== txBeneficiaryTin) return false;
 
-  const activeTin = authContext?.activeRecipientTin !== undefined ? authContext.activeRecipientTin.trim() : undefined;
+  const activeTin = authContext.activeRecipientTin !== undefined ? authContext.activeRecipientTin.trim() : undefined;
   if (activeTin !== undefined && (!/^\d{12,13}$/.test(activeTin) || activeTin !== txBeneficiaryTin)) {
     return false;
   }
-  if (authContext?.activeScope !== undefined) {
+  let scopeTin: string | undefined;
+  if (authContext.activeScope !== undefined) {
     if (!authContext.activeScope.startsWith('acct_')) return false;
-    const scopeTin = authContext.activeScope.slice(5).trim();
+    scopeTin = authContext.activeScope.slice(5).trim();
     if (!/^\d{12,13}$/.test(scopeTin) || scopeTin !== txBeneficiaryTin) return false;
     if (activeTin !== undefined && activeTin !== scopeTin) return false;
   }
 
-  const recipientTin = (activeTin ?? focusedTin ?? txBeneficiaryTin).trim();
+  const recipientTin = activeTin ?? scopeTin;
+  if (!recipientTin || !/^\d{12,13}$/.test(recipientTin) || recipientTin !== txBeneficiaryTin) return false;
   const payerTin = transaction.taxpayerTin.trim();
-  if (!/^\d{12,13}$/.test(recipientTin)) return false;
-  if (txBeneficiaryTin !== recipientTin) return false;
   if (payerTin === recipientTin) return false;
   if (transaction.ownerScope === `acct_${recipientTin}`) return false;
   if (transaction.status !== 'Completed') return false;

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,12 +12,177 @@ const OUTPUT_JSON = path.join(ROOT, 'docs/requirements/evidence-manifest.json');
 
 export const EXPECTED_TIMEZONES = ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York'];
 const NON_INDEPENDENT_REVIEWERS = new Set(['gemini', 'ci', 'github actions', 'automated', 'bot', 'sandbox']);
+const DISALLOWED_REVIEWER_PATTERN = /\b(gemini|chatgpt|gpt-?\d*|claude|anthropic|openai|llm|copilot|ai[-_ ]?agent|auto[-_ ]?review|ci[-_ ]?bot|github[-_ ]?actions|sandbox|synthetic)\b/i;
+const WEAK_OBSERVED_PATTERN = /^(ok|okay|pass|passed|fail|failed|verified|done|n\/a|na|none|same|works|lgtm)$/i;
+const WEAK_PROVENANCE_PATTERN = /^(n\/a|na|none|ok|test|manual)$/i;
+const SYNTHETIC_ARTIFACT_PATTERN = /\b(dummy|fake|placeholder|synthetic|todo|tbd|example)\b/i;
+
+const SOURCE_DIGEST_DIRS = ['src', 'public', 'scripts'];
+const SOURCE_DIGEST_FILES = [
+  'index.html',
+  'package.json',
+  'bun.lock',
+  'tsconfig.json',
+  'vite.config.ts',
+  'eslint.config.js',
+  'docs/requirements/acceptance.csv',
+  'docs/requirements/features.csv',
+  'docs/requirements/stories.csv',
+  'docs/requirements/journeys.csv',
+  'docs/requirements/receipt-reconciliation.json',
+];
+const SOURCE_DIGEST_IGNORED_NAMES = new Set(['.DS_Store', 'node_modules', 'dist', '.git', '.playwright-cli']);
+
+export function computeSourceDigest(rootDir = ROOT) {
+  const files = [];
+  const walkDir = (dirPath) => {
+    if (!fs.existsSync(dirPath)) return;
+    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      if (SOURCE_DIGEST_IGNORED_NAMES.has(entry.name)) continue;
+      const fullPath = path.join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        walkDir(fullPath);
+      } else if (entry.isFile()) {
+        files.push(path.relative(rootDir, fullPath).replace(/\\/g, '/'));
+      }
+    }
+  };
+  for (const dirRel of SOURCE_DIGEST_DIRS) {
+    walkDir(path.join(rootDir, dirRel));
+  }
+  for (const fileRel of SOURCE_DIGEST_FILES) {
+    const abs = path.join(rootDir, fileRel);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      files.push(fileRel);
+    }
+  }
+  const uniqueSorted = [...new Set(files)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const hash = crypto.createHash('sha256');
+  for (const relPath of uniqueSorted) {
+    const buf = fs.readFileSync(path.join(rootDir, relPath));
+    hash.update(`${relPath}\0${buf.byteLength}\0`);
+    hash.update(buf);
+  }
+  return hash.digest('hex');
+}
+
+export function parseStrictJson(rawText, label = 'JSON') {
+  let i = 0;
+  const len = rawText.length;
+  const skipWs = () => {
+    while (i < len && (rawText[i] === ' ' || rawText[i] === '\t' || rawText[i] === '\n' || rawText[i] === '\r')) i += 1;
+  };
+  const parseString = () => {
+    const start = i;
+    i += 1;
+    let closed = false;
+    while (i < len) {
+      const ch = rawText[i];
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === '"') {
+        i += 1;
+        closed = true;
+        break;
+      }
+      i += 1;
+    }
+    if (!closed) throw new Error(`Unterminated JSON string in ${label}`);
+    return JSON.parse(rawText.slice(start, i));
+  };
+  const parseValue = () => {
+    skipWs();
+    if (i >= len) throw new Error(`Unexpected end of JSON in ${label}`);
+    const ch = rawText[i];
+    if (ch === '"') return parseString();
+    if (ch === '{') {
+      i += 1;
+      const obj = {};
+      const keys = new Set();
+      skipWs();
+      if (rawText[i] === '}') {
+        i += 1;
+        return obj;
+      }
+      while (i < len) {
+        skipWs();
+        if (rawText[i] !== '"') throw new Error(`Expected object key string in ${label} at ${i}`);
+        const key = parseString();
+        if (keys.has(key)) throw new Error(`Duplicate JSON key '${key}' in ${label}`);
+        keys.add(key);
+        skipWs();
+        if (rawText[i] !== ':') throw new Error(`Expected ':' after key '${key}' in ${label}`);
+        i += 1;
+        obj[key] = parseValue();
+        skipWs();
+        if (rawText[i] === ',') {
+          i += 1;
+          continue;
+        }
+        if (rawText[i] === '}') {
+          i += 1;
+          return obj;
+        }
+        throw new Error(`Expected ',' or '}' in ${label} at ${i}`);
+      }
+      throw new Error(`Unterminated JSON object in ${label}`);
+    }
+    if (ch === '[') {
+      i += 1;
+      const arr = [];
+      skipWs();
+      if (rawText[i] === ']') {
+        i += 1;
+        return arr;
+      }
+      while (i < len) {
+        arr.push(parseValue());
+        skipWs();
+        if (rawText[i] === ',') {
+          i += 1;
+          continue;
+        }
+        if (rawText[i] === ']') {
+          i += 1;
+          return arr;
+        }
+        throw new Error(`Expected ',' or ']' in ${label} at ${i}`);
+      }
+      throw new Error(`Unterminated JSON array in ${label}`);
+    }
+    if (rawText.startsWith('true', i)) {
+      i += 4;
+      return true;
+    }
+    if (rawText.startsWith('false', i)) {
+      i += 5;
+      return false;
+    }
+    if (rawText.startsWith('null', i)) {
+      i += 4;
+      return null;
+    }
+    const numMatch = rawText.slice(i).match(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+    if (!numMatch) throw new Error(`Invalid JSON token in ${label} at ${i}`);
+    i += numMatch[0].length;
+    return Number(numMatch[0]);
+  };
+  const result = parseValue();
+  skipWs();
+  if (i !== len) throw new Error(`Unexpected trailing JSON content in ${label} at ${i}`);
+  return result;
+}
 
 function parseCliArgs(argv) {
-  const opts = { check: false, sourceSha: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
+  const opts = { check: false, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
   for (const arg of argv) {
     if (arg === '--check') opts.check = true;
     else if (arg.startsWith('--source-sha=')) opts.sourceSha = arg.slice('--source-sha='.length) || null;
+    else if (arg.startsWith('--source-digest=')) opts.sourceDigest = arg.slice('--source-digest='.length) || null;
     else if (arg.startsWith('--ci-run=')) opts.ciRun = arg.slice('--ci-run='.length) || null;
     else if (arg.startsWith('--ci-job=')) opts.ciJob = arg.slice('--ci-job='.length) || null;
     else if (arg.startsWith('--test-report=')) opts.testReport = path.resolve(ROOT, arg.slice('--test-report='.length));
@@ -289,12 +455,13 @@ function resolveAcceptanceEvidence({ parentId, condition, expectedResult }, feat
   return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'all-tax-catalogue-stages', testSuites: [S.paymentsCore, S.paymentsStages], browserScenarios: ['A03-A13-A14-browser-gate'] };
 }
 
-function parseTapOrJsonTestReport(rawText) {
+export function parseTapOrJsonTestReport(rawText) {
   const trimmed = rawText.trim();
-  if (!trimmed) return { sourceSha: null, hasFileHeaders: false, hasTimezoneHeaders: false, byQualifiedTest: new Map() };
+  if (!trimmed) return { sourceSha: null, sourceDigest: null, hasFileHeaders: false, hasTimezoneHeaders: false, hasSkippedOrTodo: false, byQualifiedTest: new Map() };
   const byQualifiedTest = new Map();
   let hasFileHeaders = false;
   let hasTimezoneHeaders = false;
+  let hasSkippedOrTodo = false;
 
   const ensureEntry = (key) => {
     let cur = byQualifiedTest.get(key);
@@ -315,6 +482,7 @@ function parseTapOrJsonTestReport(rawText) {
     const entry = ensureEntry(`${cleanFile}::${cleanTitle}`);
     entry.runs += 1;
     if (skippedOrTodo) {
+      hasSkippedOrTodo = true;
       entry.skippedOrTodo += 1;
       return;
     }
@@ -327,7 +495,7 @@ function parseTapOrJsonTestReport(rawText) {
   };
 
   if (trimmed.startsWith('{')) {
-    const parsed = JSON.parse(trimmed);
+    const parsed = parseStrictJson(trimmed, 'test-report');
     for (const item of parsed.tests || []) {
       const statusStr = String(item.status || '').toUpperCase();
       const skippedOrTodo = statusStr === 'SKIP' || statusStr === 'TODO' || item.skipped === true || item.todo === true;
@@ -341,16 +509,22 @@ function parseTapOrJsonTestReport(rawText) {
         recordResult({ file: item.file || '', testName: item.name || item.testName, timezone: parsed.timezone || '', ok, skippedOrTodo });
       }
     }
-    return { sourceSha: parsed.sourceSha || null, hasFileHeaders, hasTimezoneHeaders, byQualifiedTest };
+    return { sourceSha: parsed.sourceSha || null, sourceDigest: parsed.sourceDigest || null, hasFileHeaders, hasTimezoneHeaders, hasSkippedOrTodo, byQualifiedTest };
   }
 
   let sourceSha = null;
+  let sourceDigest = null;
   let currentTimezone = '';
   let currentFile = '';
   for (const line of rawText.split(/\r?\n/)) {
     const shaMatch = line.match(/^#\s*sourceSha:\s*([0-9a-zA-Z._-]{6,64})\s*$/);
     if (shaMatch) {
       sourceSha = shaMatch[1];
+      continue;
+    }
+    const digestMatch = line.match(/^#\s*sourceDigest:\s*([0-9a-f]{64})\s*$/i);
+    if (digestMatch) {
+      sourceDigest = digestMatch[1].toLowerCase();
       continue;
     }
     const tzMatch = line.match(/^#\s*timezone:\s*([^\s]+)\s*$/);
@@ -374,11 +548,11 @@ function parseTapOrJsonTestReport(rawText) {
       .trim();
     recordResult({ file: currentFile, testName: rawTitle, timezone: currentTimezone, ok: isOk, skippedOrTodo: hasDirective });
   }
-  return { sourceSha, hasFileHeaders, hasTimezoneHeaders, byQualifiedTest };
+  return { sourceSha, sourceDigest, hasFileHeaders, hasTimezoneHeaders, hasSkippedOrTodo, byQualifiedTest };
 }
 
-function loadExecutionReports(opts) {
-  const browserReport = opts.browserReport && fs.existsSync(opts.browserReport) ? JSON.parse(fs.readFileSync(opts.browserReport, 'utf8')) : null;
+function loadExecutionReports(opts, expectedSourceDigest) {
+  const browserReport = opts.browserReport && fs.existsSync(opts.browserReport) ? parseStrictJson(fs.readFileSync(opts.browserReport, 'utf8'), 'browser-report') : null;
   const testReport = opts.testReport && fs.existsSync(opts.testReport) ? parseTapOrJsonTestReport(fs.readFileSync(opts.testReport, 'utf8')) : null;
   const scenarioMap = new Map((browserReport?.scenarios || []).map((s) => [s.id, s]));
 
@@ -386,23 +560,38 @@ function loadExecutionReports(opts) {
   let testFresh = Boolean(testReport);
   if (!testReport) {
     staleReasons.push('missing_test_report');
-  } else if (opts.sourceSha && testReport.sourceSha !== opts.sourceSha) {
-    testFresh = false;
-    staleReasons.push('stale_test_report_sha');
+  } else {
+    if (opts.sourceSha && testReport.sourceSha !== opts.sourceSha) {
+      testFresh = false;
+      staleReasons.push('stale_test_report_sha');
+    }
+    if (expectedSourceDigest && testReport.sourceDigest && testReport.sourceDigest !== expectedSourceDigest) {
+      testFresh = false;
+      staleReasons.push('stale_test_report_digest');
+    }
+    if (testReport.hasSkippedOrTodo) {
+      staleReasons.push('skipped_or_todo_unit_tests');
+    }
   }
 
   let browserFresh = Boolean(browserReport);
   if (!browserReport) {
     staleReasons.push('missing_browser_report');
-  } else if (opts.sourceSha && browserReport.sourceSha !== opts.sourceSha) {
-    browserFresh = false;
-    staleReasons.push('stale_browser_report_sha');
+  } else {
+    if (opts.sourceSha && browserReport.sourceSha !== opts.sourceSha) {
+      browserFresh = false;
+      staleReasons.push('stale_browser_report_sha');
+    }
+    if (expectedSourceDigest && browserReport.sourceDigest && browserReport.sourceDigest !== expectedSourceDigest) {
+      browserFresh = false;
+      staleReasons.push('stale_browser_report_digest');
+    }
   }
 
   return { browserReport, testReport, scenarioMap, testFresh, browserFresh, staleReasons };
 }
 
-function evaluateUnitTestResults(testSuites, reports) {
+export function evaluateUnitTestResults(testSuites, reports) {
   const results = [];
   for (const ref of testSuites) {
     for (const testName of ref.testNames) {
@@ -413,10 +602,8 @@ function evaluateUnitTestResults(testSuites, reports) {
       const timezonesPassed = obs ? EXPECTED_TIMEZONES.filter((tz) => obs.timezonesPassed.has(tz)) : [];
       const missingTimezones = obs ? EXPECTED_TIMEZONES.filter((tz) => !obs.timezonesPassed.has(tz)) : [...EXPECTED_TIMEZONES];
       let status = 'UNVERIFIED';
-      if (obs && (obs.failures > 0 || obs.timezonesFailed.size > 0)) {
+      if (obs && (obs.failures > 0 || obs.timezonesFailed.size > 0 || obs.skippedOrTodo > 0)) {
         status = 'FAIL';
-      } else if (obs && obs.skippedOrTodo > 0) {
-        status = 'UNVERIFIED';
       } else if (reports.testFresh && obs && missingTimezones.length === 0) {
         status = 'PASS';
       }
@@ -474,13 +661,22 @@ function combineExecutionStatus(unitTestResults, browserResults, reports) {
  * @param {string} acceptanceId
  * @param {Record<string, unknown>} rawDecision
  * @param {string} expectedResult
- * @param {string | null} [currentSha]
+ * @param {string | { currentSha?: string | null, currentSourceDigest?: string | null, rootDir?: string, verifyArtifactsOnDisk?: boolean } | null} [currentShaOrContext]
  */
-export function validateReviewerDecision(acceptanceId, rawDecision, expectedResult, currentSha = null) {
+export function validateReviewerDecision(acceptanceId, rawDecision, expectedResult, currentShaOrContext = null) {
   if (!rawDecision || typeof rawDecision !== 'object' || Array.isArray(rawDecision)) {
     throw new Error(`Missing or invalid structured reviewer decision object in independent-review.json for ${acceptanceId}`);
   }
-  const { status, reviewerIdentity, provenance, expected, observed, testedSha, artifact, reviewedAt } = rawDecision;
+  const ctx =
+    typeof currentShaOrContext === 'string' || currentShaOrContext === null
+      ? { currentSha: currentShaOrContext, currentSourceDigest: null, rootDir: ROOT, verifyArtifactsOnDisk: false }
+      : {
+          currentSha: currentShaOrContext.currentSha ?? null,
+          currentSourceDigest: currentShaOrContext.currentSourceDigest ?? null,
+          rootDir: currentShaOrContext.rootDir ?? ROOT,
+          verifyArtifactsOnDisk: Boolean(currentShaOrContext.verifyArtifactsOnDisk),
+        };
+  const { status, reviewerIdentity, provenance, expected, observed, testedSha, testedSourceDigest, artifact, artifactSha256, reviewedAt } = rawDecision;
   if (!['UNVERIFIED', 'PASS', 'FAIL'].includes(status)) {
     throw new Error(`Invalid reviewer decision status '${String(status)}' in independent-review.json for ${acceptanceId}`);
   }
@@ -488,30 +684,85 @@ export function validateReviewerDecision(acceptanceId, rawDecision, expectedResu
     throw new Error(`Expected criteria mismatch in independent-review.json for ${acceptanceId}`);
   }
   if (status !== 'UNVERIFIED') {
-    const reviewerNorm = typeof reviewerIdentity === 'string' ? reviewerIdentity.trim().toLowerCase() : '';
-    if (!reviewerNorm || NON_INDEPENDENT_REVIEWERS.has(reviewerNorm)) {
+    const reviewerTrimmed = typeof reviewerIdentity === 'string' ? reviewerIdentity.trim() : '';
+    const reviewerNorm = reviewerTrimmed.toLowerCase();
+    if (!reviewerNorm || NON_INDEPENDENT_REVIEWERS.has(reviewerNorm) || DISALLOWED_REVIEWER_PATTERN.test(reviewerTrimmed)) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires independent human/external reviewerIdentity.`);
     }
-    if (!provenance || typeof provenance !== 'string' || !provenance.trim()) {
-      throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires provenance.`);
+    const provenanceTrimmed = typeof provenance === 'string' ? provenance.trim() : '';
+    if (!provenanceTrimmed || provenanceTrimmed.length < 12 || WEAK_PROVENANCE_PATTERN.test(provenanceTrimmed)) {
+      throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires substantive provenance (>= 12 chars).`);
     }
-    if (!observed || typeof observed !== 'string' || !observed.trim()) {
-      throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires observed result.`);
+    const observedTrimmed = typeof observed === 'string' ? observed.trim() : '';
+    if (!observedTrimmed || observedTrimmed.length < 12 || WEAK_OBSERVED_PATTERN.test(observedTrimmed)) {
+      throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires substantive observed result (>= 12 chars).`);
+    }
+    if (observedTrimmed.toLowerCase() === String(expectedResult || '').trim().toLowerCase()) {
+      throw new Error(`Synthetic/copied observed result matches expectedResult verbatim for ${acceptanceId}.`);
     }
     if (!testedSha || typeof testedSha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(testedSha.trim())) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires testedSha.`);
     }
-    if (currentSha && !currentSha.toLowerCase().startsWith(testedSha.trim().toLowerCase()) && !testedSha.trim().toLowerCase().startsWith(currentSha.toLowerCase())) {
-      throw new Error(`Stale reviewer testedSha '${testedSha}' does not match current candidate '${currentSha}' for ${acceptanceId}.`);
+    if (testedSourceDigest !== undefined && testedSourceDigest !== null) {
+      if (typeof testedSourceDigest !== 'string' || !/^[0-9a-f]{64}$/i.test(testedSourceDigest.trim())) {
+        throw new Error(`Invalid testedSourceDigest for ${acceptanceId}; expected 64-char SHA-256 hex.`);
+      }
+      if (ctx.currentSourceDigest && testedSourceDigest.trim().toLowerCase() !== ctx.currentSourceDigest.toLowerCase()) {
+        throw new Error(`Stale reviewer testedSourceDigest '${testedSourceDigest}' does not match current candidate '${ctx.currentSourceDigest}' for ${acceptanceId}.`);
+      }
+    } else if (
+      ctx.currentSha &&
+      !ctx.currentSha.toLowerCase().startsWith(testedSha.trim().toLowerCase()) &&
+      !testedSha.trim().toLowerCase().startsWith(ctx.currentSha.toLowerCase())
+    ) {
+      throw new Error(`Stale reviewer testedSha '${testedSha}' does not match current candidate '${ctx.currentSha}' for ${acceptanceId}.`);
     }
-    if (!artifact || typeof artifact !== 'string' || !artifact.trim()) {
+    const artifactTrimmed = typeof artifact === 'string' ? artifact.trim() : '';
+    if (!artifactTrimmed) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires artifact reference.`);
+    }
+    if (
+      /^[a-z]+:\/\//i.test(artifactTrimmed) ||
+      /^(?:\/|[A-Za-z]:[\\/])/.test(artifactTrimmed) ||
+      /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(artifactTrimmed) ||
+      SYNTHETIC_ARTIFACT_PATTERN.test(artifactTrimmed)
+    ) {
+      throw new Error(`Invalid or synthetic artifact path '${artifactTrimmed}' for ${acceptanceId}.`);
+    }
+    if (artifactSha256 !== undefined && artifactSha256 !== null) {
+      if (typeof artifactSha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(artifactSha256.trim())) {
+        throw new Error(`Invalid artifactSha256 for ${acceptanceId}; expected 64-char SHA-256 hex.`);
+      }
+    }
+    if (ctx.verifyArtifactsOnDisk) {
+      const resolvedRoot = path.resolve(ctx.rootDir);
+      const resolvedArtifact = path.resolve(resolvedRoot, artifactTrimmed);
+      if (!resolvedArtifact.startsWith(`${resolvedRoot}${path.sep}`) || !fs.existsSync(resolvedArtifact) || !fs.statSync(resolvedArtifact).isFile()) {
+        throw new Error(`Artifact file '${artifactTrimmed}' does not exist on disk for ${acceptanceId}.`);
+      }
+      if (typeof artifactSha256 === 'string') {
+        const actualSha256 = crypto.createHash('sha256').update(fs.readFileSync(resolvedArtifact)).digest('hex');
+        if (actualSha256 !== artifactSha256.trim().toLowerCase()) {
+          throw new Error(`Artifact SHA-256 mismatch for ${acceptanceId}: expected ${artifactSha256}, actual ${actualSha256}.`);
+        }
+      }
     }
     if (!reviewedAt || typeof reviewedAt !== 'string' || !Number.isFinite(Date.parse(reviewedAt))) {
       throw new Error(`Non-UNVERIFIED decision for ${acceptanceId} requires valid reviewedAt ISO timestamp.`);
     }
   }
-  return { status, reviewerIdentity: reviewerIdentity ?? null, provenance: provenance ?? null, expected, observed: observed ?? null, testedSha: testedSha ?? null, artifact: artifact ?? null, reviewedAt: reviewedAt ?? null };
+  return {
+    status,
+    reviewerIdentity: reviewerIdentity ?? null,
+    provenance: provenance ?? null,
+    expected,
+    observed: observed ?? null,
+    testedSha: testedSha ?? null,
+    ...(testedSourceDigest !== undefined ? { testedSourceDigest: testedSourceDigest ?? null } : {}),
+    artifact: artifact ?? null,
+    ...(artifactSha256 !== undefined ? { artifactSha256: artifactSha256 ?? null } : {}),
+    reviewedAt: reviewedAt ?? null,
+  };
 }
 
 export function computeIndependentAcceptanceSummary(records) {
@@ -540,6 +791,7 @@ export function computeIndependentAcceptanceSummary(records) {
 
 function main() {
   const opts = parseCliArgs(process.argv.slice(2));
+  const sourceDigest = opts.sourceDigest || computeSourceDigest(ROOT);
   const acc = parseCsvRows(ACCEPTANCE_CSV);
   if (acc.header[0] !== 'acceptance_id' || acc.header[6] !== 'independent_acceptance') {
     throw new Error(`Unexpected acceptance.csv header: ${acc.header.join(',')}`);
@@ -549,9 +801,9 @@ function main() {
   const featuresById = new Map(features.data.map((r) => [r[0], { featureId: r[0], featureName: r[1], scope: r[3], v2Slice: r[5], status: r[6] }]));
   const storiesById = new Map(stories.data.map((r) => [r[0], { storyId: r[0], linkedFeatures: r[1].split(/[,;]/).map((s) => s.trim()).filter(Boolean), module: r[4], status: r[6] }]));
 
-  const receiptDoc = JSON.parse(fs.readFileSync(RECEIPT_RECONCILIATION_JSON, 'utf8'));
-  const reviewerDoc = JSON.parse(fs.readFileSync(opts.reviewerFile, 'utf8'));
-  const reports = loadExecutionReports(opts);
+  const receiptDoc = parseStrictJson(fs.readFileSync(RECEIPT_RECONCILIATION_JSON, 'utf8'), 'receipt-reconciliation.json');
+  const reviewerDoc = parseStrictJson(fs.readFileSync(opts.reviewerFile, 'utf8'), 'independent-review.json');
+  const reports = loadExecutionReports(opts, sourceDigest);
 
   const seenIds = new Set();
   const statusCounts = {};
@@ -578,8 +830,14 @@ function main() {
       if (!rec || rec.status !== 'RECONCILED') {
         throw new Error(`Missing or unreconciled entry in receipt-reconciliation.json for ${acceptanceId}`);
       }
+      if (rec.acceptanceId !== acceptanceId) {
+        throw new Error(`acceptanceId mismatch inside receipt-reconciliation.json for ${acceptanceId}`);
+      }
       if (rec.originalExpectedResult !== expectedResult) {
         throw new Error(`originalExpectedResult mismatch in receipt-reconciliation.json for ${acceptanceId}`);
+      }
+      if (!rec.currentExpectedResult || typeof rec.currentExpectedResult !== 'string' || !rec.rationale || typeof rec.rationale !== 'string') {
+        throw new Error(`Missing currentExpectedResult or rationale in receipt-reconciliation.json for ${acceptanceId}`);
       }
       certificateOnlyReconciliation = {
         category: rec.reconciliationCategory,
@@ -590,7 +848,12 @@ function main() {
       };
     }
 
-    const independentReview = validateReviewerDecision(acceptanceId, reviewerDoc.decisions?.[acceptanceId], expectedResult, opts.sourceSha);
+    const independentReview = validateReviewerDecision(acceptanceId, reviewerDoc.decisions?.[acceptanceId], expectedResult, {
+      currentSha: opts.sourceSha,
+      currentSourceDigest: sourceDigest,
+      rootDir: ROOT,
+      verifyArtifactsOnDisk: false,
+    });
     const unitTestResults = evaluateUnitTestResults(ev.testSuites, reports);
     const browserResults = evaluateBrowserScenarioResults(ev.browserScenarios, reports);
     const execStatus = combineExecutionStatus(unitTestResults, browserResults, reports);
@@ -609,6 +872,7 @@ function main() {
       executedEvidence: {
         status: execStatus,
         sourceSha: opts.sourceSha,
+        sourceDigest,
         ciRun: opts.ciRun,
         ciJob: opts.ciJob,
         ...(reports.staleReasons.length > 0 ? { staleReasons: reports.staleReasons } : {}),
@@ -645,6 +909,7 @@ function main() {
       executedEvidence: {
         status: execStatus,
         sourceSha: opts.sourceSha,
+        sourceDigest,
         ciRun: opts.ciRun,
         ciJob: opts.ciJob,
         ...(reports.staleReasons.length > 0 ? { staleReasons: reports.staleReasons } : {}),
@@ -666,19 +931,23 @@ function main() {
       statusCounts,
       uiApplicableRows: uiAcceptanceRecords.length,
       receiptReconciledUiRows: receiptUiIds.length,
+      sourceDigest,
       ...indSummary,
       executedEvidenceCounts,
       executedRunMetadata:
         reports.browserReport || reports.testReport
           ? {
               sourceSha: opts.sourceSha,
+              sourceDigest,
               ciRun: opts.ciRun,
               ciJob: opts.ciJob,
               generatedAt: reports.browserReport?.generatedAt || null,
               testReportSourceSha: reports.testReport?.sourceSha || null,
+              testReportSourceDigest: reports.testReport?.sourceDigest || null,
               testReportFileScoped: Boolean(reports.testReport?.hasFileHeaders),
               testReportTimezoneScoped: Boolean(reports.testReport?.hasTimezoneHeaders),
               browserReportSourceSha: reports.browserReport?.sourceSha || null,
+              browserReportSourceDigest: reports.browserReport?.sourceDigest || null,
               staleReasons: reports.staleReasons,
             }
           : null,

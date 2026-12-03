@@ -7,6 +7,7 @@ export interface AppToastProps {
   message: React.ReactNode;
   severity?: 'success' | 'info' | 'warning' | 'error';
   autoHideDuration?: number;
+  anchorOrigin?: { vertical: 'top' | 'bottom'; horizontal: 'left' | 'center' | 'right' };
 }
 
 export const AppToast: React.FC<AppToastProps> = ({
@@ -15,13 +16,15 @@ export const AppToast: React.FC<AppToastProps> = ({
   message,
   severity = 'success',
   autoHideDuration = 3000,
+  anchorOrigin = { vertical: 'bottom', horizontal: 'center' },
 }) => {
   return (
     <Snackbar
       open={open}
       autoHideDuration={autoHideDuration}
       onClose={onClose}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      anchorOrigin={anchorOrigin}
+      sx={{ zIndex: 1500 }}
     >
       <Alert
         onClose={onClose}

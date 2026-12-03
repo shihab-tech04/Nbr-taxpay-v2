@@ -432,7 +432,7 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   );
   assert.equal(rec1Entries.length, 1);
   const rec1Tx = rec1Entries[0].redactedTransaction;
-  assert.equal(isScopedRecipientTransaction(rec1Tx), true);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true, activeRecipientTin: '882349102384', activeScope: 'acct_882349102384' }), true);
   assert.equal(rec1Tx.totalAmount, 1500.25);
   assert.equal(rec1Tx.items.length, 1);
   assert.equal(rec1Tx.items[0].passengerId, 'pax-rafiqul');
@@ -446,11 +446,12 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   assert.match(rec1PdfText, /1,500\.25/);
   assert.doesNotMatch(rec1PdfText, /Tasnim|112233445566|2,499\.75|••••7788|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
 
-  const rec1Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={rec1Tx} />);
+  const rec1Html = renderModal(<ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="882349102384" onClose={() => {}} transaction={rec1Tx} />);
   assert.match(rec1Html, /data-testid="payment-certificate-paper"/);
   assert.match(rec1Html, /Md\. Rafiqul Islam/);
   assert.match(rec1Html, /1,500\.25/);
-  assert.doesNotMatch(rec1Html, /Tasnim|112233445566|2,499\.75|••••7788|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
+  assert.match(rec1Html, /445\*{9}/);
+  assert.doesNotMatch(rec1Html, /445566778899|Tasnim|112233445566|2,499\.75|••••7788|karim\.private|01799998888|PRIVATE-NOTICE-99|Payer private batch note/);
 
   // 3. Recipient 2 (112233445566) sees only own row, own passengerId, own allocated total (2499.75), and zero Recipient 1 or payer private details in DOM or PDF
   const rec2Entries = collectReceivedPaymentEntries(
@@ -460,7 +461,7 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   );
   assert.equal(rec2Entries.length, 1);
   const rec2Tx = rec2Entries[0].redactedTransaction;
-  assert.equal(isScopedRecipientTransaction(rec2Tx), true);
+  assert.equal(isScopedRecipientTransaction(rec2Tx, undefined, { isAuthenticated: true, activeRecipientTin: '112233445566', activeScope: 'acct_112233445566' }), true);
   assert.equal(rec2Tx.totalAmount, 2499.75);
   assert.equal(rec2Tx.items.length, 1);
   assert.equal(rec2Tx.items[0].passengerId, 'pax-tasnim');
@@ -486,11 +487,10 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   assert.match(unscopedHtml, /data-testid="recipient-unscoped-record-alert"/);
   assert.doesNotMatch(unscopedHtml, /data-testid="payment-certificate-paper"|Download PDF|>Print<|Md\. Rafiqul Islam|Tasnim Chowdhury|karim\.private/);
 
-  // 5. Fail closed when recipient guard binds to authenticated active recipient identity:
-  //    - signed-out viewer
-  //    - mismatched activeRecipientTin (Recipient 2 trying to view Recipient 1's scoped record or vice versa)
-  //    - mismatched activeScope (stale account after account switch)
-  //    - mismatched focusedRecipient
+  // 5. Fail closed when recipient guard lacks trusted identity or receives mismatched/signed-out scope (zero fallback & zero transactionRef leak)
+  assert.equal(isScopedRecipientTransaction(rec1Tx), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true }), false);
+  assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true, activeScope: 'walkin' }), false);
   assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: false, activeRecipientTin: '882349102384' }), false);
   assert.equal(isScopedRecipientTransaction(rec1Tx, undefined, { isAuthenticated: true, activeRecipientTin: '112233445566' }), false);
   assert.equal(isScopedRecipientTransaction(rec2Tx, undefined, { isAuthenticated: true, activeRecipientTin: '882349102384' }), false);
@@ -498,17 +498,23 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
   assert.equal(isScopedRecipientTransaction(rec1Tx, { tin: '112233445566' }, { isAuthenticated: true, activeRecipientTin: '882349102384' }), false);
   assert.equal(isScopedRecipientTransaction(rec1Tx, { tin: '882349102384' }, { isAuthenticated: true, activeRecipientTin: '882349102384', activeScope: 'acct_882349102384' }), true);
 
+  const missingIdentityRecipientHtml = renderModal(
+    <ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={rec1Tx} />
+  );
+  assert.match(missingIdentityRecipientHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(missingIdentityRecipientHtml, /SOHO-BATCH-TRV-01|Md\. Rafiqul Islam|1,500\.25/);
+
   const signedOutRecipientHtml = renderModal(
     <ReceiptModal open disablePortal recipientViewMode isAuthenticated={false} activeRecipientTin="882349102384" onClose={() => {}} transaction={rec1Tx} />
   );
   assert.match(signedOutRecipientHtml, /data-testid="recipient-unscoped-record-alert"/);
-  assert.doesNotMatch(signedOutRecipientHtml, /Md\. Rafiqul Islam|1,500\.25/);
+  assert.doesNotMatch(signedOutRecipientHtml, /SOHO-BATCH-TRV-01|Md\. Rafiqul Islam|1,500\.25/);
 
   const crossRecipientMismatchHtml = renderModal(
     <ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="112233445566" onClose={() => {}} transaction={rec1Tx} />
   );
   assert.match(crossRecipientMismatchHtml, /data-testid="recipient-unscoped-record-alert"/);
-  assert.doesNotMatch(crossRecipientMismatchHtml, /Md\. Rafiqul Islam|1,500\.25/);
+  assert.doesNotMatch(crossRecipientMismatchHtml, /SOHO-BATCH-TRV-01|Md\. Rafiqul Islam|1,500\.25/);
 
   const focusedMismatchHtml = renderModal(
     <ReceiptModal
@@ -523,7 +529,7 @@ test('two-recipient batch isolation preserves passengerId, isolates DOM and PDF 
     />
   );
   assert.match(focusedMismatchHtml, /data-testid="recipient-unscoped-record-alert"/);
-  assert.doesNotMatch(focusedMismatchHtml, /Md\. Rafiqul Islam|1,500\.25/);
+  assert.doesNotMatch(focusedMismatchHtml, /SOHO-BATCH-TRV-01|Md\. Rafiqul Islam|1,500\.25/);
 
   // 6. Zero-tax, pending OTC, and failed states in recipientViewMode never emit certificates or Print/Download buttons
   const pendingRecTx = { ...rec1Tx, status: 'Pending' as const, reconciliationState: 'PENDING_CONFIRMATION' as const };

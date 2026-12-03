@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -388,9 +390,15 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   const manifest = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/evidence-manifest.json'), 'utf8'));
   const receiptDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/receipt-reconciliation.json'), 'utf8'));
   const reviewerDoc = JSON.parse(fs.readFileSync(path.resolve(root, 'docs/requirements/independent-review.json'), 'utf8'));
-  const { validateReviewerDecision, computeIndependentAcceptanceSummary } = await import(
-    '../../../scripts/generate-evidence-manifest.mjs'
-  );
+  const {
+    validateReviewerDecision,
+    computeIndependentAcceptanceSummary,
+    computeSourceDigest,
+    parseStrictJson,
+    parseTapOrJsonTestReport,
+    evaluateUnitTestResults,
+    EXPECTED_TIMEZONES,
+  } = await import('../../../scripts/generate-evidence-manifest.mjs');
 
   assert.equal(manifest.schemaVersion, '2.2.0');
   assert.deepEqual(manifest.requiredTimezones, ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York']);
@@ -398,10 +406,97 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.equal(manifest.summary.uiApplicableRows, 813);
   assert.equal(manifest.summary.receiptReconciledUiRows, 60);
   assert.equal(manifest.summary.auditFindingsTotal, 15);
+  assert.match(manifest.summary.sourceDigest, /^[0-9a-f]{64}$/);
+  assert.equal(manifest.summary.sourceDigest, computeSourceDigest(root));
   assert.equal(Object.keys(receiptDoc.records).length, 60);
   assert.equal(reviewerDoc.schemaVersion, '2.0.0');
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
+
+  // Deterministic sourceDigest stability across doc/review edits vs invalidation on src/ edits
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-a12-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'docs/requirements'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 1;\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/EXECUTION_LEDGER.md'), '# initial ledger\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/DEFECT_TRACKING_MATRIX.md'), '# initial matrix\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/NEXT_TASK.md'), '# initial next\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/requirements/independent-review.json'), '{"decisions":{}}\n', 'utf8');
+    const digestBeforeDocEdit = computeSourceDigest(tmpRoot);
+
+    fs.writeFileSync(path.join(tmpRoot, 'docs/EXECUTION_LEDGER.md'), '# updated ledger commit\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/DEFECT_TRACKING_MATRIX.md'), '# updated matrix commit\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/NEXT_TASK.md'), '# updated next commit\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/requirements/independent-review.json'), '{"decisions":{"a":1}}\n', 'utf8');
+    assert.equal(computeSourceDigest(tmpRoot), digestBeforeDocEdit, 'Mutable docs and review ledger edits must not alter sourceDigest');
+
+    fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 2;\n', 'utf8');
+    const digestAfterSrcEdit = computeSourceDigest(tmpRoot);
+    assert.notEqual(digestAfterSrcEdit, digestBeforeDocEdit, 'Changes in src/ must invalidate sourceDigest');
+
+    // Artifact on-disk & SHA-256 verification
+    const artifactRel = 'reports/review-pass.png';
+    const artifactAbs = path.join(tmpRoot, artifactRel);
+    fs.mkdirSync(path.dirname(artifactAbs), { recursive: true });
+    const artifactBytes = Buffer.from('real-chromium-evidence-png-bytes');
+    fs.writeFileSync(artifactAbs, artifactBytes);
+    const artifactHash = crypto.createHash('sha256').update(artifactBytes).digest('hex');
+
+    const digestBoundPass = validateReviewerDecision(
+      'US-001-T01',
+      {
+        status: 'PASS',
+        reviewerIdentity: 'external-qa-lead@nbr-audit.org',
+        provenance: 'Manual Chromium 131 desktop+mobile inspection against release candidate',
+        expected: 'Expected sample behavior',
+        observed: 'Verified exact behavior and DOM state with real downloaded PDF artifact',
+        testedSha: '1111111',
+        testedSourceDigest: digestAfterSrcEdit,
+        artifact: artifactRel,
+        artifactSha256: artifactHash,
+        reviewedAt: '2026-12-03T10:00:00.000Z',
+      },
+      'Expected sample behavior',
+      {
+        currentSha: '9999999',
+        currentSourceDigest: digestAfterSrcEdit,
+        rootDir: tmpRoot,
+        verifyArtifactsOnDisk: true,
+      }
+    );
+    assert.equal(digestBoundPass.status, 'PASS');
+
+    assert.throws(
+      () =>
+        validateReviewerDecision(
+          'US-001-T01',
+          {
+            ...digestBoundPass,
+            testedSourceDigest: digestBeforeDocEdit,
+          },
+          'Expected sample behavior',
+          { currentSourceDigest: digestAfterSrcEdit }
+        ),
+      /Stale reviewer testedSourceDigest/
+    );
+
+    assert.throws(
+      () =>
+        validateReviewerDecision(
+          'US-001-T01',
+          {
+            ...digestBoundPass,
+            artifactSha256: '0'.repeat(64),
+          },
+          'Expected sample behavior',
+          { currentSourceDigest: digestAfterSrcEdit, rootDir: tmpRoot, verifyArtifactsOnDisk: true }
+        ),
+      /Artifact SHA-256 mismatch/
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 
   // Dynamic invariants computed directly from independent-review.json (never hardcoded to 0)
   const validatedDecisions = manifest.uiAcceptanceRecords.map((rec: {
@@ -420,7 +515,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     const validated = validateReviewerDecision(
       rec.acceptanceId,
       reviewerDoc.decisions[rec.acceptanceId],
-      rec.assertion.expectedResult
+      rec.assertion.expectedResult,
+      { currentSourceDigest: manifest.summary.sourceDigest }
     );
     assert.equal(rec.independentAcceptance, validated.status);
     assert.equal(rec.independentReview.status, validated.status);
@@ -489,15 +585,33 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   const allVerifiedSummary = computeIndependentAcceptanceSummary([validHumanPass, validHumanPass]);
   assert.equal(allVerifiedSummary.independentAcceptanceStatusLabel, '2/2 VERIFIED');
 
-  // Reject invalid reviewer inputs: AI/bot self-approval, stale SHA mismatch, missing artifact/observed, or bad status
+  // Reject invalid reviewer inputs: AI/bot self-approval, stale SHA mismatch, weak/copied observed, synthetic/traversal artifact, duplicate JSON keys, SKIP/TODO tests
   assert.throws(
     () =>
       validateReviewerDecision(
         sampleRec.acceptanceId,
-        { ...validHumanPass, reviewerIdentity: 'gemini' },
+        { ...validHumanPass, reviewerIdentity: 'ChatGPT QA Bot' },
         sampleRec.assertion.expectedResult
       ),
     /independent human\/external reviewerIdentity/
+  );
+  assert.throws(
+    () =>
+      validateReviewerDecision(
+        sampleRec.acceptanceId,
+        { ...validHumanPass, observed: 'ok' },
+        sampleRec.assertion.expectedResult
+      ),
+    /substantive observed result/
+  );
+  assert.throws(
+    () =>
+      validateReviewerDecision(
+        sampleRec.acceptanceId,
+        { ...validHumanPass, observed: sampleRec.assertion.expectedResult },
+        sampleRec.assertion.expectedResult
+      ),
+    /Synthetic\/copied observed result/
   );
   assert.throws(
     () =>
@@ -513,11 +627,29 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     () =>
       validateReviewerDecision(
         sampleRec.acceptanceId,
-        { ...validHumanPass, artifact: '' },
+        { ...validHumanPass, artifact: '../escape/fake-shot.png' },
         sampleRec.assertion.expectedResult
       ),
-    /requires artifact reference/
+    /Invalid or synthetic artifact path/
   );
+  assert.throws(() => parseStrictJson('{"records":{"A":1,"A":2}}', 'dup-test'), /Duplicate JSON key 'A'/);
+
+  const tapWithSkip = [
+    '# sourceSha: 74ecadd6',
+    `# sourceDigest: ${manifest.summary.sourceDigest}`,
+    ...EXPECTED_TIMEZONES.flatMap((tz) => [
+      `# timezone: ${tz}`,
+      '# testFile: src/features/sample.test.tsx',
+      tz === 'UTC' ? 'ok 1 - sample test # SKIP skipped in UTC' : 'ok 1 - sample test',
+    ]),
+  ].join('\n');
+  const parsedSkipReport = parseTapOrJsonTestReport(tapWithSkip);
+  assert.equal(parsedSkipReport.hasSkippedOrTodo, true);
+  const evalSkip = evaluateUnitTestResults(
+    [{ file: 'src/features/sample.test.tsx', testNames: ['sample test'] }],
+    { testReport: parsedSkipReport, testFresh: true }
+  );
+  assert.equal(evalSkip[0].status, 'FAIL');
 
   for (const finding of manifest.auditFindings) {
     assert.ok(finding.mappedTests.unitTests.length > 0, `${finding.auditId} must map at least one unit test`);
@@ -527,6 +659,3 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     assert.equal('status' in finding, false, `${finding.auditId} must not hardcode top-level status outside executedEvidence`);
   }
 });
-
-
-

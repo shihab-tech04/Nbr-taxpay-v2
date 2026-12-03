@@ -5,6 +5,7 @@ import { CertificateAllocations } from './CertificateAllocations';
 import { useBrandLogos } from '../../features/home/hooks/useBrandLogos';
 import { AppIconButton } from '../../design-system/buttons';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { TravelManifestBlock } from '../payments/TravelManifestBlock';
 import {
   formatBankRefDisplay,
@@ -18,6 +19,7 @@ interface CertificatePaperProps {
   cert: PaymentCertificateRecord;
   paperRef?: React.Ref<HTMLElement>;
   focusedTin?: string;
+  maskPayerTin?: boolean;
   onCopySuccess?: (refId: string) => void;
 }
 
@@ -25,6 +27,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   cert,
   paperRef,
   focusedTin,
+  maskPayerTin = false,
   onCopySuccess,
 }) => {
   const { t, i18n } = useTranslation();
@@ -126,7 +129,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
         <div><span className="text-slate-600 block">{isBn ? 'পেমেন্ট পদ্ধতি' : 'Payment method'}</span><strong>{formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
         <div><span className="text-slate-600 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-In Taxpayer')}</strong></div>
-        <div><span className="text-slate-600 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin || 'Walk-In'}</strong></div>
+        <div><span className="text-slate-600 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin ? (maskPayerTin ? maskTinForDisplay(cert.taxpayerTin) : cert.taxpayerTin) : 'Walk-In'}</strong></div>
         <div><span className="text-slate-600 block">{t('assessmentYear')}</span><strong className="font-mono">{cert.assessmentYears}</strong></div>
         {cert.receiptMobile && (
           <div><span className="text-slate-600 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</span><strong className="font-mono break-all">{cert.receiptMobile}</strong></div>
