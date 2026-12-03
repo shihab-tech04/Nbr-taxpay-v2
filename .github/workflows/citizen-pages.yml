@@ -108,7 +108,9 @@ jobs:
       - name: Run unit and interaction tests across timezones
         run: |
           set -euo pipefail
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           printf '# sourceSha: %s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/unit-test-evidence.tap"
+          printf '# sourceDigest: %s\n' "$source_digest" >> "$RUNNER_TEMP/unit-test-evidence.tap"
           test_files=$(node -e 'const p=require("./package.json"); process.stdout.write(p.scripts.test.replace(/^tsx\s+--test\s+/,"").trim());')
           for tz in UTC Asia/Dhaka America/Los_Angeles America/New_York; do
             echo "Running tests under TZ=$tz"
@@ -152,15 +154,18 @@ jobs:
       - name: Run interactive browser regression suite
         run: |
           set -euo pipefail
-          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --source-sha="$GITHUB_SHA" --json-out="$RUNNER_TEMP/browser-evidence.json"
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
+          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/browser-evidence.json"
       - name: Generate SHA-bound evidence manifest for run
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           node scripts/generate-evidence-manifest.mjs \
             --test-report="$RUNNER_TEMP/unit-test-evidence.tap" \
             --browser-report="$RUNNER_TEMP/browser-evidence.json" \
             --source-sha="$GITHUB_SHA" \
+            --source-digest="$source_digest" \
             --ci-run="$GITHUB_RUN_ID" \
             --ci-job="build" \
             --out="$RUNNER_TEMP/evidence-manifest-run.json"

@@ -394,6 +394,7 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     validateReviewerDecision,
     computeIndependentAcceptanceSummary,
     computeSourceDigest,
+    listSourceDigestFiles,
     parseStrictJson,
     parseTapOrJsonTestReport,
     evaluateUnitTestResults,
@@ -408,17 +409,24 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.equal(manifest.summary.auditFindingsTotal, 15);
   assert.match(manifest.summary.sourceDigest, /^[0-9a-f]{64}$/);
   assert.equal(manifest.summary.sourceDigest, computeSourceDigest(root));
+  const rootDigestFiles = listSourceDigestFiles(root);
+  assert.equal(rootDigestFiles.includes('.github/workflows/citizen-pages.yml'), true);
+  assert.equal(rootDigestFiles.includes('docs/requirements/evidence-manifest.json'), false);
+  assert.equal(rootDigestFiles.some((f: string) => f.startsWith('public/assets/')), false);
   assert.equal(Object.keys(receiptDoc.records).length, 60);
   assert.equal(reviewerDoc.schemaVersion, '2.0.0');
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
 
-  // Deterministic sourceDigest stability across doc/review edits vs invalidation on src/ edits
+  // Deterministic sourceDigest stability across doc/review/ignored/CRLF edits vs invalidation on src/ or workflow edits
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-a12-'));
   try {
     fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'public/assets/aistudio'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, '.github/workflows'), { recursive: true });
     fs.mkdirSync(path.join(tmpRoot, 'docs/requirements'), { recursive: true });
     fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 1;\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.github/workflows/citizen-pages.yml'), 'name: CI\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'docs/EXECUTION_LEDGER.md'), '# initial ledger\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'docs/DEFECT_TRACKING_MATRIX.md'), '# initial matrix\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'docs/NEXT_TASK.md'), '# initial next\n', 'utf8');
@@ -429,11 +437,24 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     fs.writeFileSync(path.join(tmpRoot, 'docs/DEFECT_TRACKING_MATRIX.md'), '# updated matrix commit\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'docs/NEXT_TASK.md'), '# updated next commit\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'docs/requirements/independent-review.json'), '{"decisions":{"a":1}}\n', 'utf8');
-    assert.equal(computeSourceDigest(tmpRoot), digestBeforeDocEdit, 'Mutable docs and review ledger edits must not alter sourceDigest');
+    fs.writeFileSync(path.join(tmpRoot, 'docs/requirements/evidence-manifest.json'), '{"circular":true}\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'public/assets/aistudio/attachment.txt'), 'untracked ai studio upload\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'public/version.txt'), 'abc123\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'src/debug.log'), 'temp log\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 1;\r\n', 'utf8');
+    assert.equal(
+      computeSourceDigest(tmpRoot),
+      digestBeforeDocEdit,
+      'Mutable docs, ignored public/assets uploads, temp logs, self manifest, and CRLF line endings must not alter sourceDigest'
+    );
+
+    fs.writeFileSync(path.join(tmpRoot, '.github/workflows/citizen-pages.yml'), 'name: CI updated\n', 'utf8');
+    const digestAfterWorkflowEdit = computeSourceDigest(tmpRoot);
+    assert.notEqual(digestAfterWorkflowEdit, digestBeforeDocEdit, 'Changes in citizen-pages.yml must invalidate sourceDigest');
 
     fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 2;\n', 'utf8');
     const digestAfterSrcEdit = computeSourceDigest(tmpRoot);
-    assert.notEqual(digestAfterSrcEdit, digestBeforeDocEdit, 'Changes in src/ must invalidate sourceDigest');
+    assert.notEqual(digestAfterSrcEdit, digestAfterWorkflowEdit, 'Changes in src/ must invalidate sourceDigest');
 
     // Artifact on-disk & SHA-256 verification
     const artifactRel = 'reports/review-pass.png';

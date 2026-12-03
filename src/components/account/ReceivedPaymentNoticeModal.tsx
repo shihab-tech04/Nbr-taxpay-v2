@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Award, Bell } from 'lucide-react';
 import { AppToast } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
-import { exportCertificateElementToPdf, printCertificateElement } from '../../shared/certificatePdfExport';
+import { exportCertificateElementToPdf } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import type { QueuedFirstLoginNotice } from '../../shared/firstLoginNotices';
 import { ReceivedNoticeListCard } from './ReceivedNoticeListCard';
@@ -72,13 +72,6 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
   const activeCert = activeCertNotice?.receivedEntry
     ? buildPaymentCertificateRecord(activeCertNotice.receivedEntry.redactedTransaction, true)
     : null;
-  const handlePrint = async () => {
-    if (!activeCert) return;
-    setExportError(null);
-    if (!(await printCertificateElement(activeCert, paperRef.current))) {
-      setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
-    }
-  };
   const handleDownload = async () => {
     if (!activeCert) return;
     setExportError(null);
@@ -129,7 +122,6 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
             isBn={isBn}
             canToggleRead={Boolean(activeCertNotice.notificationId)}
             onToggleRead={() => handleToggleCertRead(activeCertNotice)}
-            onPrint={() => void handlePrint()}
             onDownload={() => void handleDownload()}
             onReportPayment={onReportPayment ? () => handleReportFromModal(activeCertNotice) : undefined}
           />
@@ -172,7 +164,13 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
           )}
         </div>
       </AppDialog>
-      <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
+      <AppToast
+        open={Boolean(toastMsg)}
+        onClose={() => setToastMsg(null)}
+        message={toastMsg}
+        severity="success"
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      />
     </>
   );
 };

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { ArrowRight, Gift, Plane } from 'lucide-react';
 import { AppCardButton } from '../../../../design-system/buttons';
+import { registerPaymentModalActivity } from '../../../../shared/paymentModalActivity';
 import type { HomeCopy } from '../../model/home.types';
 import { HomeDialogShell } from './HomeDialogShell';
 
@@ -23,6 +24,7 @@ export function OtherTaxDialog({
 }) {
   const isBn = c.langSwitch !== 'বাংলা';
   const resolvedBackLabel = backLabel ?? (isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access');
+  useLayoutEffect(() => (open ? registerPaymentModalActivity() : undefined), [open]);
   const choices = [
     {
       key: 'travel',

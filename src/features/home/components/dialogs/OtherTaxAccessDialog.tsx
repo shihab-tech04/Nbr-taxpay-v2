@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PaymentAccessFooter, PaymentAccessStep } from '../../../../components/payments/PaymentAccessStep';
 import { getPaymentAccessCopy, usePaymentLoginFlow } from '../../../../components/payments/paymentEntryLogic';
+import { registerPaymentModalActivity } from '../../../../shared/paymentModalActivity';
 import type { HomeCopy } from '../../model/home.types';
 import { HomeDialogShell } from './HomeDialogShell';
 
@@ -25,6 +26,7 @@ export function OtherTaxAccessDialog({
   const copy = getPaymentAccessCopy('other_tax', isBn);
   const formId = 'other-tax-access-login-form';
   const loginFlow = usePaymentLoginFlow({ onAuthSuccess: onAuthenticated });
+  useLayoutEffect(() => (open ? registerPaymentModalActivity() : undefined), [open]);
 
   return (
     <HomeDialogShell

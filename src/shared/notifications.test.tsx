@@ -307,7 +307,6 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
         isBn={false}
         canToggleRead
         onToggleRead={() => {}}
-        onPrint={() => {}}
         onDownload={() => {}}
         onReportPayment={() => {}}
       />
@@ -318,9 +317,8 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(inModalCertHtml, /received-notice-toggle-read/);
   assert.match(inModalCertHtml, /Mark as Unread/);
   assert.match(inModalCertHtml, /received-notice-cert-report/);
-  assert.match(inModalCertHtml, /Print/);
   assert.match(inModalCertHtml, /Download PDF/);
-  assert.doesNotMatch(inModalCertHtml, /Apply for Correction|Tasnim|Farhana|18,500/);
+  assert.doesNotMatch(inModalCertHtml, />Print<|>Pay Again<|Apply for Correction|Tasnim|Farhana|18,500/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {
@@ -587,6 +585,36 @@ test('PR #1170: subscribeScopedDomainSync reacts to matching scope storage updat
     Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
   }
 });
+test('V1 PR #1196: paymentModalActivity defers FirstLoginNoticeDialog while any payment modal is open without acknowledging notices', async () => {
+  const { registerPaymentModalActivity } = await import('./paymentModalActivity');
+  const { FirstLoginNoticeDialog } = await import('../components/account/FirstLoginNoticeDialog');
+  const notices = getNoticesForTin('882349102384');
+  let acknowledged = 0;
 
+  const releaseA = registerPaymentModalActivity();
+  const releaseB = registerPaymentModalActivity();
+  try {
+    const deferredHtml = renderWithProviders(
+      <FirstLoginNoticeDialog notices={notices} onAcknowledge={() => { acknowledged += 1; }} disablePortal />
+    );
+    assert.equal(deferredHtml, '');
+    assert.equal(acknowledged, 0);
 
+    // Releasing only one nested modal keeps deferral active
+    releaseA();
+    const stillDeferredHtml = renderWithProviders(
+      <FirstLoginNoticeDialog notices={notices} onAcknowledge={() => { acknowledged += 1; }} disablePortal />
+    );
+    assert.equal(stillDeferredHtml, '');
+  } finally {
+    releaseA();
+    releaseB();
+  }
 
+  // Once all payment modals close, the queued notice renders intact
+  const restoredHtml = renderWithProviders(
+    <FirstLoginNoticeDialog notices={notices} onAcknowledge={() => { acknowledged += 1; }} disablePortal />
+  );
+  assert.match(restoredHtml, /first-login-notice-dialog/);
+  assert.equal(acknowledged, 0);
+});

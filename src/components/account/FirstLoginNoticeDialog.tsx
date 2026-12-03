@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bell, CheckCircle } from 'lucide-react';
 import type { QueuedFirstLoginNotice } from '../../shared/firstLoginNotices';
+import { usePaymentModalActive } from '../../shared/paymentModalActivity';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { ReceivedPaymentNoticeModal } from './ReceivedPaymentNoticeModal';
@@ -27,10 +28,14 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const paymentModalActive = usePaymentModalActive();
   const [activeRecipientSnapshot, setActiveRecipientSnapshot] = useState<readonly QueuedFirstLoginNotice[] | null>(null);
   const current = notices[0];
   const recipientNotices = notices.filter((n) => n.kind === 'recipient');
   const inRecipientMode = Boolean(activeRecipientSnapshot) || current?.kind === 'recipient';
+
+  // Defer incoming notice presentation during active payment dialogs without acknowledging or dismissing unseen arrivals.
+  if (paymentModalActive) return null;
 
   if (inRecipientMode) {
     const handleDismissBatch = (ids: readonly string[], skipIds: readonly string[]) => {

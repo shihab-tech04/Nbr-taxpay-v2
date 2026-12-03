@@ -27,7 +27,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
   };
 
   return (
-    <nav className="hidden lg:flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 xl:gap-x-3 min-w-0 text-sm font-medium">
+    <nav className="hidden lg:flex flex-nowrap items-center justify-center gap-x-2 xl:gap-x-3.5 min-w-0 text-sm font-medium">
       <Link to="/" className={linkClass('/')}>
         {t('home')}
       </Link>
@@ -38,7 +38,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
         {t('travelTax')}
       </Link>
       <Link to="/gift-tax" className={linkClass('/gift-tax')}>
-        {t('giftTax')}
+        {isBn ? 'দানকর' : 'Gift Tax'}
       </Link>
       {isAuthenticated && (
         <>
@@ -46,7 +46,7 @@ export const NavbarDesktopLinks: React.FC<NavbarDesktopLinksProps> = ({
             {t('dashboard')}
           </Link>
           <Link to="/profile" className={linkClass('/profile')}>
-            {t('profile')}
+            {isBn ? 'প্রোফাইল' : 'Profile'}
           </Link>
         </>
       )}

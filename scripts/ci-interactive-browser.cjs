@@ -283,7 +283,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           await dialog.getByText(expectedBn).first().waitFor({ state: 'visible' });
           await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
           await langBtn.click();
-          const expectedEn = route === '/gift-tax' ? /Gift Tax/ : route === '/travel-tax' ? /Travel Tax/ : /All Tax Payments/;
+          const expectedEn = route === '/gift-tax' ? /Gift tax/i : route === '/travel-tax' ? /Travel Tax/ : /All Tax Payments/;
           await dialog.getByText(expectedEn).first().waitFor({ state: 'visible' });
         }
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
@@ -1022,6 +1022,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await noticeDialog.getByTestId('received-notice-certificate-view').waitFor({ state: 'visible' });
     await noticeDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.equal(await noticeDialog.getByRole('button', { name: /Apply for Correction/i }).count(), 0);
+    assert.equal(await noticeDialog.getByRole('button', { name: /^Print$/i }).count(), 0);
+    assert.equal(await noticeDialog.getByRole('button', { name: /Pay Again/i }).count(), 0);
     assert.match(await noticeDialog.getByTestId('received-notice-toggle-read').innerText(), /Mark as Unread/i);
     await noticeDialog.getByTestId('received-notice-toggle-read').click();
     assert.match(await noticeDialog.getByTestId('received-notice-toggle-read').innerText(), /Mark as Read/i);
@@ -2745,8 +2747,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     return 'CI interactive browser checks (Isolated Scenarios: A01, A02, A03, A06, A10, A13, A14, A15) PASS';
   } finally {
     const resolvedSourceSha = options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null;
+    const resolvedSourceDigest = options.sourceDigest || process.env.SOURCE_DIGEST || null;
     const reportPayload = {
       sourceSha: resolvedSourceSha,
+      sourceDigest: resolvedSourceDigest,
       generatedAt: new Date().toISOString(),
       totalConsoleErrors: errors.length,
       scenarios: scenarioEvidence,
@@ -2772,6 +2776,8 @@ if (require.main === module) {
   const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
   const shaArg = process.argv.find((a) => a.startsWith('--source-sha='));
   const sourceSha = shaArg ? shaArg.slice('--source-sha='.length) : undefined;
+  const digestArg = process.argv.find((a) => a.startsWith('--source-digest='));
+  const sourceDigest = digestArg ? digestArg.slice('--source-digest='.length) : undefined;
   (async () => {
     const { createServer } = await import('vite');
     const viteServer = await createServer({
@@ -2782,7 +2788,7 @@ if (require.main === module) {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha });
+      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha, sourceDigest });
       console.log(summary);
     } finally {
       await browser.close();

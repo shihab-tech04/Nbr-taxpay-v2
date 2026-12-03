@@ -47,7 +47,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
     <div data-testid="travel-stage-1" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-bold">{isBn ? 'ধাপ ১: যাত্রীর তথ্য' : 'Stage 1: Passenger Information'}</h2>
+          <h2 className="text-lg font-bold">{isBn ? 'ধাপ ১: যাত্রীর তথ্য' : 'Stage 1: Passenger information'}</h2>
           <p className="text-sm text-slate-500">
             {isBn ? 'পরবর্তী ধাপে যেতে প্রতিটি যাত্রী নিশ্চিত করুন। চূড়ান্ত কর পরবর্তী ধাপে ভ্রমণের তারিখের ভিত্তিতে হিসাব করা হবে।' : 'Confirm each passenger before adding another or continuing. Illustrative tax is calculated on the travel date in the next stage.'}
           </p>

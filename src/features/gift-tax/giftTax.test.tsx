@@ -1565,3 +1565,69 @@ test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), re
   }
 });
 
+test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-details-assessment-year, and keeps full names on Final preview', async () => {
+  const { maskSelectedPartyName } = await import('../../shared/tinDisplay');
+  assert.equal(maskSelectedPartyName('Md. Rafiqul Islam'), 'M** R****** I****');
+  assert.equal(maskSelectedPartyName('A'), '*');
+  assert.equal(maskSelectedPartyName(''), '');
+  assert.match(maskSelectedPartyName('রফিকুল ইসলাম'), /^র\*+ ই\*+$/);
+
+  const donor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
+  const donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+
+  const confirmedStage1Html = await renderGift(
+    <GiftTaxPartiesStep
+      donor={donor} donee={donee} donorTinInput="" doneeTinInput=""
+      donorLookupResult={null} doneeLookupResult={null} donorLookupError="" doneeLookupError=""
+      relationship="Mother" relationshipTag="" undoParty={null} errors={{}}
+      onChangeDonorTin={() => {}} onChangeDoneeTin={() => {}} onSearchDonor={() => {}} onSearchDonee={() => {}}
+      onAddDonor={() => {}} onAddDonee={() => {}} onEditParty={() => {}} onRemoveParty={() => {}}
+      onUndoRemove={() => {}} onSelectRelationship={() => {}} onChangeRelationshipTag={() => {}} onNext={() => {}}
+    />,
+    'en'
+  );
+  assert.match(confirmedStage1Html, /gift-confirmed-name-donor">M\*\* R\*\*\*\*\*\* I\*\*\*\*</);
+  assert.match(confirmedStage1Html, /gift-confirmed-name-donee">M\*\*\* F\*\*\*\*\* B\*\*\*\*</);
+  assert.doesNotMatch(confirmedStage1Html, /Md\. Rafiqul Islam|Mrs\. Fatema Begum/);
+
+  const rail1Html = await renderGift(
+    <GiftTaxRightRailExtras
+      stage={1} donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
+      undoParty={null} onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+    />,
+    'en'
+  );
+  assert.match(rail1Html, /gift-masked-name-donor">M\*\* R\*\*\*\*\*\* I\*\*\*\*</);
+  assert.match(rail1Html, /gift-masked-name-donee">M\*\*\* F\*\*\*\*\* B\*\*\*\*</);
+  assert.doesNotMatch(rail1Html, /Md\. Rafiqul Islam|Mrs\. Fatema Begum/);
+
+  const calc = calculateGiftTaxAmount('520001');
+  const rail2Html = await renderGift(
+    <GiftTaxRightRailExtras
+      stage={2} donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-07-01" calculation={calc} undoParty={null}
+      onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}}
+    />,
+    'en'
+  );
+  assert.match(rail2Html, /gift-summary-donor-name">M\*\* R\*\*\*\*\*\* I\*\*\*\*</);
+  assert.match(rail2Html, /gift-summary-donee-name">M\*\*\* F\*\*\*\*\* B\*\*\*\*</);
+  assert.match(rail2Html, /Assessment year/);
+  assert.match(rail2Html, /data-testid="gift-details-assessment-year"[^>]*>2027-28</);
+  assert.doesNotMatch(rail2Html, /Md\. Rafiqul Islam|Mrs\. Fatema Begum/);
+
+  // Complete unmasked names are preserved on Final preview for verification before payment
+  const previewHtml = await renderGift(
+    <GiftTaxPreviewStep
+      donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
+      giftDate="2026-07-01" remarks=""
+      payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }}
+      errors={{}} calculation={calc}
+      onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}}
+      onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}}
+    />,
+    'en'
+  );
+  assert.match(previewHtml, /Md\. Rafiqul Islam/);
+  assert.match(previewHtml, /Mrs\. Fatema Begum/);
+});

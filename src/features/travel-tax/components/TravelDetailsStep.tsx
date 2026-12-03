@@ -69,7 +69,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
     <div data-testid="travel-stage-2" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-bold">{isBn ? 'ধাপ ২: ভ্রমণের তথ্য' : 'Stage 2: Travel Details'}</h2>
+          <h2 className="text-lg font-bold">{isBn ? 'ধাপ ২: ভ্রমণের তথ্য' : 'Stage 2: Travel details'}</h2>
           <p className="text-sm text-slate-500">
             {isBn ? 'স্থল বা জলপথ, বন্দর, গন্তব্য এবং ভ্রমণের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Choose Land or Water mode, departure port, destination, and planned travel date (Dhaka timezone).'}
           </p>

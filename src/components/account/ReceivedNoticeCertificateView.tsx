@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Mail, MailOpen, Printer, ShieldAlert } from 'lucide-react';
+import { Download, Mail, MailOpen, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
@@ -70,7 +70,6 @@ interface ReceivedNoticeCertificateActionsProps {
   isBn: boolean;
   canToggleRead: boolean;
   onToggleRead: () => void;
-  onPrint: () => void;
   onDownload: () => void;
   onReportPayment?: () => void;
 }
@@ -81,7 +80,6 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
   isBn,
   canToggleRead,
   onToggleRead,
-  onPrint,
   onDownload,
   onReportPayment,
 }) => (
@@ -112,25 +110,16 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
           : (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')}
       </AppButton>
     )}
+    {/* Notification certificate footer excludes Print and Pay Again per V1 PR #1195; other certificate contexts retain their existing actions. */}
     {hasCertificate && (
-      <>
-        <AppButton
-          actionType="secondary"
-          size="small"
-          startIcon={<Printer size={15} />}
-          onClick={onPrint}
-        >
-          {isBn ? 'প্রিন্ট' : 'Print'}
-        </AppButton>
-        <AppButton
-          actionType="primary"
-          size="small"
-          startIcon={<Download size={15} />}
-          onClick={onDownload}
-        >
-          {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
-        </AppButton>
-      </>
+      <AppButton
+        actionType="primary"
+        size="small"
+        startIcon={<Download size={15} />}
+        onClick={onDownload}
+      >
+        {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
+      </AppButton>
     )}
   </div>
 );

@@ -129,12 +129,12 @@ export function CitizenDualBrandLockup({
           alt={nbrAlt}
           width={793}
           height={157}
-          className="hidden min-[380px]:block size-[28px] sm:h-auto sm:w-[148px] shrink-0 object-cover sm:object-contain object-left"
+          className="hidden min-[380px]:block size-[28px] sm:h-auto sm:w-[136px] lg:w-[116px] xl:w-[148px] shrink-0 object-cover sm:object-contain object-left"
         />
         <span aria-hidden="true" className="hidden min-[380px]:block h-7 sm:h-8 w-px shrink-0 bg-[#dfe5ee] dark:bg-slate-700" />
         <CitizenSohojkorLogo
           testId="navbar-sohojkor-logo"
-          className="block h-7 w-[72px] sm:h-10 sm:w-[104px] shrink-0 object-contain object-left rounded"
+          className="block h-7 w-[72px] sm:h-10 sm:w-[96px] lg:w-[86px] xl:w-[104px] shrink-0 object-contain object-left rounded"
         />
       </CitizenBrandHomeLink>
     );

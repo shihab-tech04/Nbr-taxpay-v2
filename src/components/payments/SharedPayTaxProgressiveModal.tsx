@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
+import { registerPaymentModalActivity } from '../../shared/paymentModalActivity';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { useOptionalPreferences } from '../../shared/PreferencesContext';
 import type { UserGuideId } from '../../shared/publicContent';
@@ -44,6 +45,7 @@ export interface SharedPayTaxProgressiveModalProps {
   summaryPendingTotalText?: string;
   summaryFooterNote?: string;
   summaryCustomContent?: React.ReactNode;
+  mobileSummaryExtra?: React.ReactNode;
   helpGuideId?: UserGuideId;
   modalVariant?: ProgressiveModalVariant;
   accentTone?: ProgressiveAccentTone;
@@ -60,7 +62,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   open, onClose, onBack, backLabel, closeLabel, disablePortal = true, isDirty = false, confirmCloseMessage,
   onSaveDraft, dirtyCancelLabel, icon, title, subtitle, stepIndicator, summaryTitle, summaryMetaBadges = [],
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
-  summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId,
+  summaryPendingTotalText, summaryFooterNote, summaryCustomContent, mobileSummaryExtra, helpGuideId,
   modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
   showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, previewLockBody = PUBLIC_PREVIEW, children,
 }) => {
@@ -68,6 +70,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   const prefs = useOptionalPreferences();
   const isBn = i18n.language === 'bn';
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  useLayoutEffect(() => (open ? registerPaymentModalActivity() : undefined), [open]);
   const handleToggleLanguage = () => {
     const next = isBn ? 'en' : 'bn';
     if (prefs) prefs.setLanguage(next);
@@ -115,6 +118,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
 
   const mobileSummaryFooter = (
     <div data-testid="progressive-modal-mobile-footer" className="lg:hidden sticky bottom-0 px-4 py-3 bg-[#f7f9fc] dark:bg-slate-900 border-t border-[#e2e7ec] dark:border-slate-800 z-10 space-y-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]">
+      {!mobileExpanded && mobileSummaryExtra && <div className="pb-2 border-b border-[#e2e7ec] dark:border-slate-800">{mobileSummaryExtra}</div>}
       {mobileExpanded && <div data-testid="progressive-mobile-summary-expanded" className="pb-2 border-b border-[#e2e7ec] dark:border-slate-800">{summaryBody}</div>}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">

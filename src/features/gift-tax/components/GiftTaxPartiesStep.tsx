@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
+import { maskSelectedPartyName, maskTinForDisplay } from '../../../shared/tinDisplay';
 import { GIFT_SUGGESTED_TINS, canUndoGiftPartyRemoval, getGroupedGiftRelationshipOptions, isGiftRelationshipValid } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, RemovedPartyUndoState } from '../giftTaxTypes';
@@ -99,9 +100,12 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
           {donorConfirmedHidden && <CheckCircle2 size={18} className="text-[#2c5ead]" />}
         </div>
 
-        {donorConfirmedHidden ? (
+        {donorConfirmedHidden && p.donor ? (
           <div className="p-3.5 rounded-xl bg-[#f7faff] dark:bg-slate-800/70 border border-[#cedded] dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
-            <span className="text-[#22354d] dark:text-slate-200">{isBn ? 'যোগ করা হয়েছে। ডান পাশের দাতা কার্ডে তথ্য দেখুন।' : 'Already added. See the Donor card in the payment summary.'}</span>
+            <div className="min-w-0">
+              <div className="font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
+              <div className="font-mono text-[#526880] dark:text-slate-400">{maskTinForDisplay(p.donor.tin)}</div>
+            </div>
             {p.ownDonorLocked && p.onChangeDeclaredRole ? (
               <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onChangeDeclaredRole?.('facilitator')} data-testid="gift-change-role-donor-btn">
                 {isBn ? 'ভূমিকা পরিবর্তন করুন' : 'Change role'}
@@ -135,9 +139,12 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
           {doneeConfirmedHidden && <CheckCircle2 size={18} className="text-[#8251b4]" />}
         </div>
 
-        {doneeConfirmedHidden ? (
+        {doneeConfirmedHidden && p.donee ? (
           <div className="p-3.5 rounded-xl bg-[#fbf9fe] dark:bg-purple-950/20 border border-[#dfd4ee] dark:border-purple-900/50 flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donee-confirmed">
-            <span className="text-[#22354d] dark:text-slate-200">{isBn ? 'যোগ করা হয়েছে। ডান পাশের গ্রহীতা কার্ডে তথ্য দেখুন।' : 'Already added. See the Donee card in the payment summary.'}</span>
+            <div className="min-w-0">
+              <div className="font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
+              <div className="font-mono text-[#526880] dark:text-slate-400">{maskTinForDisplay(p.donee.tin)}</div>
+            </div>
             <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donee')} data-testid="gift-edit-donee-btn">{isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'}</AppButton>
           </div>
         ) : (

@@ -22,18 +22,71 @@ const SOURCE_DIGEST_FILES = [
   'index.html',
   'package.json',
   'bun.lock',
+  'package-lock.json',
   'tsconfig.json',
   'vite.config.ts',
   'eslint.config.js',
+  '.github/workflows/citizen-pages.yml',
   'docs/requirements/acceptance.csv',
   'docs/requirements/features.csv',
   'docs/requirements/stories.csv',
   'docs/requirements/journeys.csv',
   'docs/requirements/receipt-reconciliation.json',
 ];
-const SOURCE_DIGEST_IGNORED_NAMES = new Set(['.DS_Store', 'node_modules', 'dist', '.git', '.playwright-cli']);
+const SOURCE_DIGEST_IGNORED_NAMES = new Set([
+  '.DS_Store',
+  'node_modules',
+  'dist',
+  'build',
+  'coverage',
+  '.git',
+  '.playwright-cli',
+  '.aistudio',
+  'reports',
+]);
+const SOURCE_DIGEST_EXCLUDED_PREFIXES = ['public/assets/'];
+const SOURCE_DIGEST_EXCLUDED_PATHS = new Set([
+  'public/version.txt',
+  'docs/requirements/evidence-manifest.json',
+  'docs/requirements/independent-review.json',
+]);
+const SOURCE_DIGEST_IGNORED_FILE_PATTERN = /(?:^|\/)(?:\.env(?!\.example$).*|.*\.(?:log|tmp|bak|orig|swp))$/i;
+const TEXT_NORMALIZED_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.css',
+  '.html',
+  '.svg',
+  '.csv',
+  '.yml',
+  '.yaml',
+  '.txt',
+  '.lock',
+  '.md',
+]);
 
-export function computeSourceDigest(rootDir = ROOT) {
+function isExcludedFromSourceDigest(relPath) {
+  if (SOURCE_DIGEST_EXCLUDED_PATHS.has(relPath)) return true;
+  if (SOURCE_DIGEST_EXCLUDED_PREFIXES.some((prefix) => relPath.startsWith(prefix))) return true;
+  if (SOURCE_DIGEST_IGNORED_FILE_PATTERN.test(relPath)) return true;
+  return false;
+}
+
+function normalizeDigestBytes(relPath, rawBuf) {
+  const ext = path.extname(relPath).toLowerCase();
+  if (!TEXT_NORMALIZED_EXTENSIONS.has(ext) || rawBuf.includes(0)) {
+    return rawBuf;
+  }
+  const text = rawBuf.toString('utf8').replace(/\r\n?/g, '\n');
+  return Buffer.from(text, 'utf8');
+}
+
+export function listSourceDigestFiles(rootDir = ROOT) {
   const files = [];
   const walkDir = (dirPath) => {
     if (!fs.existsSync(dirPath)) return;
@@ -42,10 +95,14 @@ export function computeSourceDigest(rootDir = ROOT) {
     for (const entry of entries) {
       if (SOURCE_DIGEST_IGNORED_NAMES.has(entry.name)) continue;
       const fullPath = path.join(dirPath, entry.name);
+      const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
       if (entry.isDirectory()) {
+        if (SOURCE_DIGEST_EXCLUDED_PREFIXES.some((prefix) => `${relPath}/`.startsWith(prefix))) continue;
         walkDir(fullPath);
       } else if (entry.isFile()) {
-        files.push(path.relative(rootDir, fullPath).replace(/\\/g, '/'));
+        if (!isExcludedFromSourceDigest(relPath)) {
+          files.push(relPath);
+        }
       }
     }
   };
@@ -53,15 +110,21 @@ export function computeSourceDigest(rootDir = ROOT) {
     walkDir(path.join(rootDir, dirRel));
   }
   for (const fileRel of SOURCE_DIGEST_FILES) {
+    if (isExcludedFromSourceDigest(fileRel)) continue;
     const abs = path.join(rootDir, fileRel);
     if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
       files.push(fileRel);
     }
   }
-  const uniqueSorted = [...new Set(files)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...new Set(files)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+export function computeSourceDigest(rootDir = ROOT) {
+  const uniqueSorted = listSourceDigestFiles(rootDir);
   const hash = crypto.createHash('sha256');
   for (const relPath of uniqueSorted) {
-    const buf = fs.readFileSync(path.join(rootDir, relPath));
+    const rawBuf = fs.readFileSync(path.join(rootDir, relPath));
+    const buf = normalizeDigestBytes(relPath, rawBuf);
     hash.update(`${relPath}\0${buf.byteLength}\0`);
     hash.update(buf);
   }
@@ -565,9 +628,14 @@ function loadExecutionReports(opts, expectedSourceDigest) {
       testFresh = false;
       staleReasons.push('stale_test_report_sha');
     }
-    if (expectedSourceDigest && testReport.sourceDigest && testReport.sourceDigest !== expectedSourceDigest) {
-      testFresh = false;
-      staleReasons.push('stale_test_report_digest');
+    if (expectedSourceDigest) {
+      if (!testReport.sourceDigest && opts.sourceSha) {
+        testFresh = false;
+        staleReasons.push('missing_test_report_digest');
+      } else if (testReport.sourceDigest && testReport.sourceDigest !== expectedSourceDigest) {
+        testFresh = false;
+        staleReasons.push('stale_test_report_digest');
+      }
     }
     if (testReport.hasSkippedOrTodo) {
       staleReasons.push('skipped_or_todo_unit_tests');
@@ -582,9 +650,14 @@ function loadExecutionReports(opts, expectedSourceDigest) {
       browserFresh = false;
       staleReasons.push('stale_browser_report_sha');
     }
-    if (expectedSourceDigest && browserReport.sourceDigest && browserReport.sourceDigest !== expectedSourceDigest) {
-      browserFresh = false;
-      staleReasons.push('stale_browser_report_digest');
+    if (expectedSourceDigest) {
+      if (!browserReport.sourceDigest && opts.sourceSha) {
+        browserFresh = false;
+        staleReasons.push('missing_browser_report_digest');
+      } else if (browserReport.sourceDigest && browserReport.sourceDigest !== expectedSourceDigest) {
+        browserFresh = false;
+        staleReasons.push('stale_browser_report_digest');
+      }
     }
   }
 

@@ -18,3 +18,26 @@ export function maskTinForDisplay(tin: string | null | undefined): string {
   }
   return clean.length <= 3 ? '*'.repeat(clean.length) : clean;
 }
+
+/**
+ * Presentation-only word mask for confirmed/selected taxpayer names in payment entry cards.
+ * Keeps complete unmasked identity for edits, final previews, and certificates.
+ */
+export function maskSelectedPartyName(name: string | null | undefined): string {
+  const clean = String(name ?? '');
+  if (!clean.trim()) return '';
+  const SegmenterCtor = (Intl as typeof Intl & {
+    Segmenter?: new (
+      locales?: string | string[],
+      options?: { granularity?: 'grapheme' | 'word' | 'sentence' }
+    ) => { segment: (input: string) => Iterable<{ segment: string }> };
+  }).Segmenter;
+  const segmenter = SegmenterCtor ? new SegmenterCtor(undefined, { granularity: 'grapheme' }) : null;
+  return clean.replace(/\S+/gu, (word) => {
+    const chars = segmenter ? Array.from(segmenter.segment(word), (part) => part.segment) : Array.from(word);
+    return chars.length > 1 && /^\p{L}/u.test(chars[0])
+      ? `${chars[0]}${'*'.repeat(chars.length - 1)}`
+      : '*'.repeat(chars.length);
+  });
+}
+
