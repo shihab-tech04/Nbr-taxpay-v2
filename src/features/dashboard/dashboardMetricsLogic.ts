@@ -42,7 +42,8 @@ export function collectDashboardAssessmentYears(
 export function resolveDefaultDashboardAssessmentYear(
   transactions: readonly PaymentTransaction[],
   availableYears: readonly string[],
-  activeScope: string
+  activeScope: string,
+  receivedEntries: readonly ReceivedPaymentEntry[] = []
 ): string {
   const completedYears = new Set<string>();
   for (const tx of transactions) {
@@ -52,6 +53,17 @@ export function resolveDefaultDashboardAssessmentYear(
       const norm = normalizeAssessmentYear(item.assessmentYear);
       if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && item.amount > 0) {
         completedYears.add(norm);
+      }
+    }
+  }
+  if (completedYears.size === 0) {
+    for (const entry of receivedEntries) {
+      if (entry.redactedTransaction.status !== 'Completed') continue;
+      for (const item of entry.redactedTransaction.items) {
+        const norm = normalizeAssessmentYear(item.assessmentYear);
+        if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && item.amount > 0) {
+          completedYears.add(norm);
+        }
       }
     }
   }

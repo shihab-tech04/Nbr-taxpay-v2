@@ -14,6 +14,7 @@ import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardCorrectionSummary } from './components/DashboardCorrectionSummary';
 import { DashboardRecipientsSection } from './components/DashboardRecipientsSection';
 import { DashboardTaxJourneySection } from './components/DashboardTaxJourneySection';
+import { DashboardAccountServiceRecords } from './components/DashboardAccountServiceRecords';
 import { RecentPaymentsTable } from './components/RecentPaymentsTable';
 import { collectDashboardAssessmentYears, computeDashboardMetricsForYear, resolveDefaultDashboardAssessmentYear } from './dashboardMetricsLogic';
 import { computeDashboardOverviewProjections, formatTaxpayerGreeting } from './dashboardOverviewLogic';
@@ -42,8 +43,8 @@ export const DashboardView: React.FC = () => {
     [activeScope, receivedEntries, transactions]
   );
   const defaultAy = useMemo(
-    () => resolveDefaultDashboardAssessmentYear(transactions, availableYears, activeScope),
-    [activeScope, availableYears, transactions]
+    () => resolveDefaultDashboardAssessmentYear(transactions, availableYears, activeScope, receivedEntries),
+    [activeScope, availableYears, receivedEntries, transactions]
   );
   const activeAy = selectedAy && availableYears.includes(selectedAy) ? selectedAy : defaultAy;
   const yearMetrics = useMemo(
@@ -116,41 +117,17 @@ export const DashboardView: React.FC = () => {
 
         <div data-testid="taxpayer-overview-bento" className="space-y-6">
           <DashboardMetrics
-            totalPaid={yearMetrics.totalPaid}
-            completedChallansCount={yearMetrics.completedChallansCount}
-            draftsCount={nonGiftDraftsCount}
-            beneficiariesCount={beneficiaries.length}
-            correctionsCount={corrections.length}
-            selectedYear={yearMetrics.selectedYear}
-            availableYears={availableYears}
-            onYearChange={setSelectedAy}
-            selfPaid={yearMetrics.selfPaid}
-            paidForOthers={yearMetrics.paidForOthers}
-            receivedTotal={yearMetrics.receivedTotal}
-            serviceBreakdown={overviewProjections.serviceBreakdown}
-            largestServiceShare={overviewProjections.largestServiceShare}
+            totalPaid={yearMetrics.totalPaid} completedChallansCount={yearMetrics.completedChallansCount}
+            draftsCount={nonGiftDraftsCount} beneficiariesCount={beneficiaries.length} correctionsCount={corrections.length}
+            selectedYear={yearMetrics.selectedYear} availableYears={availableYears} onYearChange={setSelectedAy}
+            selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} receivedTotal={yearMetrics.receivedTotal}
+            serviceBreakdown={overviewProjections.serviceBreakdown} largestServiceShare={overviewProjections.largestServiceShare}
             latestPayment={overviewProjections.latestPayment}
           />
-
-          <DashboardCorrectionSummary
-            corrections={corrections}
-            unsolicitedReports={unsolicitedReports}
-            accountEvents={accountEvents}
-            drafts={drafts}
-            eligibleWalkInTxs={eligibleWalkInTxs}
-          />
-
-          <DashboardRecipientsSection
-            totalPaid={yearMetrics.totalPaid}
-            selfPaid={yearMetrics.selfPaid}
-            paidForOthers={yearMetrics.paidForOthers}
-            topBeneficiaries={overviewProjections.topBeneficiaries}
-          />
-
-          <DashboardTaxJourneySection
-            items={overviewProjections.journeyItems}
-            onSelectTransaction={(tx) => setSelectedReceipt({ tx, recipientMode: false, scope: activeScope })}
-          />
+          <DashboardCorrectionSummary corrections={corrections} unsolicitedReports={unsolicitedReports} accountEvents={accountEvents} drafts={drafts} eligibleWalkInTxs={eligibleWalkInTxs} />
+          <DashboardRecipientsSection totalPaid={yearMetrics.totalPaid} selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} topBeneficiaries={overviewProjections.topBeneficiaries} />
+          <DashboardTaxJourneySection items={overviewProjections.journeyItems} onSelectTransaction={(tx) => setSelectedReceipt({ tx, recipientMode: false, scope: activeScope })} />
+          <DashboardAccountServiceRecords transactions={transactions} receivedEntries={receivedEntries} activeScope={activeScope} onOpenRecord={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope })} />
         </div>
 
         <section className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">

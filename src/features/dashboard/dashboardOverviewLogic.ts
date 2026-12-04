@@ -84,10 +84,13 @@ export function computeDashboardOverviewProjections(params: {
   const { activeScope, userTin, transactions, beneficiaries, selectedYear, language = 'en', t } = params;
   const cleanUserTin = userTin.trim();
   const targetAy = normalizeAssessmentYear(selectedYear) || DEFAULT_DASHBOARD_AY;
-  const beneficiaryByTin = new Map<string, Beneficiary>();
+  const beneficiariesByTin = new Map<string, Beneficiary[]>();
   for (const ben of beneficiaries) {
     const clean = ben.tin.trim();
-    if (clean && !beneficiaryByTin.has(clean)) beneficiaryByTin.set(clean, ben);
+    if (!clean) continue;
+    const list = beneficiariesByTin.get(clean) ?? [];
+    list.push(ben);
+    beneficiariesByTin.set(clean, list);
   }
 
   const serviceTotals = new Map<DashboardServiceKey, { minor: number; txIds: Set<string> }>();
@@ -156,14 +159,7 @@ export function computeDashboardOverviewProjections(params: {
       const entry = serviceTotals.get(key);
       const minor = entry?.minor ?? 0;
       const sharePercent = grandTotalMinor > 0 ? Math.round((minor * 10000) / grandTotalMinor) / 100 : 0;
-      return {
-        key,
-        labelEn: SERVICE_META[key].en,
-        labelBn: SERVICE_META[key].bn,
-        amount: minor / 100,
-        count: entry?.txIds.size ?? 0,
-        sharePercent,
-      };
+      return { key, labelEn: SERVICE_META[key].en, labelBn: SERVICE_META[key].bn, amount: minor / 100, count: entry?.txIds.size ?? 0, sharePercent };
     })
     .filter((row) => row.amount > 0)
     .sort((a, b) => b.amount - a.amount);
@@ -171,21 +167,14 @@ export function computeDashboardOverviewProjections(params: {
   const rankedRecipients = [...recipientTotals.entries()].sort((a, b) => b[1].minor - a[1].minor);
   const topMinor = rankedRecipients[0]?.[1].minor ?? 0;
   const topBeneficiaries: DashboardTopBeneficiary[] = rankedRecipients.slice(0, 5).map(([tin, info]) => {
-    const saved = beneficiaryByTin.get(tin);
+    const matches = beneficiariesByTin.get(tin) ?? [];
     const maskedTin = maskTinForDisplay(tin);
-    const displayName = saved?.name?.trim() || info.fallbackName || maskedTin;
-    const relationshipLabel = saved
-      ? (t ? formatBeneficiaryDisplayTag(saved, t) : saved.relationship === 'Others' && saved.relationshipNote?.trim() ? saved.relationshipNote.trim() : saved.relationship)
+    const displayName = matches.find((m) => m.name?.trim())?.name.trim() || info.fallbackName || maskedTin;
+    const tagSet = new Set(matches.map((m) => (t ? formatBeneficiaryDisplayTag(m, t) : m.relationship === 'Others' && m.relationshipNote?.trim() ? m.relationshipNote.trim() : m.relationship)));
+    const relationshipLabel = matches.length > 0
+      ? (tagSet.size === 1 ? [...tagSet][0] : (language === 'bn' ? 'নিজের / শ্রেণিবিহীন' : 'Own / unassigned'))
       : (language === 'bn' ? 'করদাতা' : 'Taxpayer');
-    return {
-      tin,
-      displayName,
-      maskedTin,
-      relationshipLabel,
-      totalAmount: info.minor / 100,
-      paymentCount: info.txIds.size,
-      relativePercent: topMinor > 0 ? Math.round((info.minor * 100) / topMinor) : 0,
-    };
+    return { tin, displayName, maskedTin, relationshipLabel, totalAmount: info.minor / 100, paymentCount: info.txIds.size, relativePercent: topMinor > 0 ? Math.round((info.minor * 100) / topMinor) : 0 };
   });
 
   return {

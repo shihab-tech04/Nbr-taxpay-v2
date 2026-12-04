@@ -851,3 +851,99 @@ test('Execution 05 Slice 03: Batch 03 multi-account seeds, received-only AY dash
   assert.equal(bnOverview.topBeneficiaries[1].relationshipLabel, 'করদাতা');
   await i18n.changeLanguage('en');
 });
+
+test('Execution 08 Slice 02: received-only default AY, conflicting relationship tags, DashboardMetrics loading/error states, and Account Service Records', async () => {
+  const { resolveDefaultDashboardAssessmentYear } = await import('../dashboard/dashboardMetricsLogic');
+  const { computeDashboardOverviewProjections } = await import('../dashboard/dashboardOverviewLogic');
+  const { buildAccountServiceRecordRows, filterAndSortServiceRecords } = await import('../dashboard/accountServiceRecordsLogic');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { DashboardAccountServiceRecords } = await import('../dashboard/components/DashboardAccountServiceRecords');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+
+  // 1. Received-only account defaults to latest AY with completed received activity
+  const user1Received = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam');
+  assert.equal(resolveDefaultDashboardAssessmentYear([], ['2026-2027', '2025-2026'], 'acct_882349102384', user1Received), '2026-2027');
+
+  // 2. Conflicting saved beneficiary classifications for the same TIN fall back to Own / unassigned (EN) and নিজের / শ্রেণিবিহীন (BN) without double-counting
+  const conflictTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-conflict-rel',
+    ownerScope: 'acct_882349102384',
+    beneficiaryTin: '992384102938',
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '992384102938', taxpayerName: 'Farhana Islam', amount: 12000 }],
+    totalAmount: 12000,
+  };
+  const conflictBeneficiaries = [
+    { id: 'b-c1', name: 'Farhana Islam', tin: '992384102938', relationship: 'Spouse' as const, createdAt: '2026-01-01' },
+    { id: 'b-c2', name: 'Farhana Islam', tin: '992384102938', relationship: 'Clients' as const, createdAt: '2026-01-02' },
+  ];
+  const enConflict = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384', userTin: '882349102384', transactions: [conflictTx],
+    beneficiaries: conflictBeneficiaries, selectedYear: '2026-2027', language: 'en',
+  });
+  assert.equal(enConflict.topBeneficiaries.length, 1);
+  assert.equal(enConflict.topBeneficiaries[0].totalAmount, 12000);
+  assert.equal(enConflict.topBeneficiaries[0].relationshipLabel, 'Own / unassigned');
+
+  await i18n.changeLanguage('bn');
+  const bnConflict = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384', userTin: '882349102384', transactions: [conflictTx],
+    beneficiaries: conflictBeneficiaries, selectedYear: '2026-2027', language: 'bn', t: i18n.getFixedT('bn'),
+  });
+  assert.equal(bnConflict.topBeneficiaries[0].relationshipLabel, 'নিজের / শ্রেণিবিহীন');
+  await i18n.changeLanguage('en');
+
+  // 3. DashboardMetrics loading, error, and received-only states
+  const loadingHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0} loadState="loading" />
+    </MemoryRouter>
+  );
+  assert.match(loadingHtml, /Loading your recorded payment activity…/);
+  assert.match(loadingHtml, /data-testid="dashboard-overview-total"[^>]*>—</);
+
+  const errorHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0} loadState="error" />
+    </MemoryRouter>
+  );
+  assert.match(errorHtml, /role="alert"/);
+  assert.match(errorHtml, /Payment records could not be loaded/);
+
+  const receivedOnlyNoticeHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0} receivedTotal={8500} />
+    </MemoryRouter>
+  );
+  assert.match(receivedOnlyNoticeHtml, /No direct payments recorded for this assessment year; received allocations are shown separately\./);
+
+  // 4. Account service records merge scoped payer + received rows, isolate foreign scopes, mask TINs, and support search/status filtering
+  const leakedForeignTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-foreign-leak',
+    transactionRef: 'SOHO-FOREIGN-999',
+    ownerScope: 'acct_112233445566',
+    taxpayerTin: '112233445566',
+    taxpayerName: 'Leaked Account',
+  };
+  const serviceRows = buildAccountServiceRecordRows([conflictTx, leakedForeignTx], user1Received, 'acct_882349102384');
+  assert.equal(serviceRows.some((r) => r.reference === 'SOHO-FOREIGN-999'), false);
+  assert.equal(serviceRows.some((r) => r.role === 'payer' && r.counterpartyLabel.includes('992*********')), true);
+  assert.equal(serviceRows.some((r) => r.role === 'recipient' && r.reference === 'SOHO-2026-66201'), true);
+  assert.equal(filterAndSortServiceRecords(serviceRows, 'SOHO-2026-66201', 'Completed', 'newest').length, 1);
+
+  const serviceRecordsHtml = renderWithProviders(
+    <DashboardAccountServiceRecords
+      transactions={[conflictTx, leakedForeignTx]}
+      receivedEntries={user1Received}
+      activeScope="acct_882349102384"
+      onOpenRecord={() => {}}
+    />
+  );
+  assert.match(serviceRecordsHtml, /data-testid="dashboard-account-service-records"/);
+  assert.match(serviceRecordsHtml, /data-testid="dashboard-service-records-table"/);
+  assert.match(serviceRecordsHtml, /Account service records/);
+  assert.match(serviceRecordsHtml, /SOHO-2026-66201/);
+  assert.doesNotMatch(serviceRecordsHtml, /SOHO-FOREIGN-999|992384102938/);
+});
+

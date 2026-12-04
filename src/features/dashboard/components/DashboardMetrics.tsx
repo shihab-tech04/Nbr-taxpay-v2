@@ -24,42 +24,39 @@ interface DashboardMetricsProps {
   serviceBreakdown?: readonly DashboardServiceBreakdownItem[];
   largestServiceShare?: number;
   latestPayment?: { amount: number; createdAt: string } | null;
+  loadState?: 'ready' | 'loading' | 'error';
 }
 
 export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
-  totalPaid,
-  completedChallansCount,
-  draftsCount,
-  beneficiariesCount,
-  correctionsCount,
-  selectedYear = DEFAULT_DASHBOARD_AY,
-  availableYears = [DEFAULT_DASHBOARD_AY],
-  onYearChange,
-  selfPaid,
-  paidForOthers,
-  receivedTotal,
-  serviceBreakdown = [],
-  largestServiceShare = 0,
-  latestPayment = null,
+  totalPaid, completedChallansCount, draftsCount, beneficiariesCount, correctionsCount,
+  selectedYear = DEFAULT_DASHBOARD_AY, availableYears = [DEFAULT_DASHBOARD_AY], onYearChange,
+  selfPaid, paidForOthers, receivedTotal, serviceBreakdown = [], largestServiceShare = 0,
+  latestPayment = null, loadState = 'ready',
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const hasScopedOverview = correctionsCount !== undefined;
   const formattedShare = `${largestServiceShare % 1 ? largestServiceShare.toFixed(1) : largestServiceShare.toFixed(0)}%`;
+  const hasReceivedOnly = completedChallansCount === 0 && (receivedTotal ?? 0) > 0;
+  const statusLine = loadState === 'error'
+    ? (isBn ? 'পেমেন্ট রেকর্ড লোড হয়নি। পেমেন্ট ইতিহাস থেকে আবার চেষ্টা করুন।' : 'Payment records could not be loaded. Try again from payment history.')
+    : loadState === 'loading'
+      ? (isBn ? 'আপনার পেমেন্ট কার্যক্রম লোড হচ্ছে…' : 'Loading your recorded payment activity…')
+      : latestPayment
+        ? (isBn ? `সর্বশেষ পেমেন্ট: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, true)}` : `Latest payment activity: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, false)}`)
+        : hasReceivedOnly
+          ? (isBn ? 'এই করবর্ষে কোনো সরাসরি পেমেন্ট নেই; পৃথক প্রাপ্ত বরাদ্দ নিচে দেখানো হয়েছে।' : 'No direct payments recorded for this assessment year; received allocations are shown separately.')
+          : (isBn ? 'এই করবর্ষে কোনো পেমেন্ট রেকর্ড নেই।' : 'No payments have been recorded for this assessment year.');
 
   return (
     <section aria-label={isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'} className="space-y-5">
       {hasScopedOverview && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="taxpay-type-h1 font-bold text-citizen-text dark:text-white">
-              {isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'}
-            </h1>
+            <h1 className="taxpay-type-h1 font-bold text-citizen-text dark:text-white">{isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'}</h1>
             <p className="text-sm text-citizen-muted dark:text-slate-400">
-              {isBn
-                ? 'আপনার করবর্ষের পেমেন্ট, প্রাপক ও পরবর্তী করণীয়।'
-                : 'Payments, recipients and follow-ups for your assessment year.'}
+              {isBn ? 'আপনার করবর্ষের পেমেন্ট, প্রাপক ও পরবর্তী করণীয়।' : 'Payments, recipients and follow-ups for your assessment year.'}
             </p>
           </div>
           {onYearChange && (
@@ -77,39 +74,21 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       )}
 
       {hasScopedOverview && (
-        <div
-          data-testid="dashboard-payments-glance"
-          className="rounded-2xl border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
-        >
+        <div data-testid="dashboard-payments-glance" className="rounded-2xl border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7 space-y-3 min-w-0">
               <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-taxpay-primary dark:text-blue-400">
                 <WalletCards size={17} aria-hidden="true" />
                 {isBn ? `মোট নথিভুক্ত · ${selectedYear}` : `TOTAL RECORDED · ${selectedYear}`}
               </p>
-              <h2 className="taxpay-type-h2 font-semibold text-citizen-text dark:text-white">
-                {isBn ? 'এক নজরে আপনার পেমেন্ট' : 'Payments at a glance'}
-              </h2>
+              <h2 className="taxpay-type-h2 font-semibold text-citizen-text dark:text-white">{isBn ? 'এক নজরে আপনার পেমেন্ট' : 'Payments at a glance'}</h2>
               <p className="text-sm text-citizen-muted dark:text-slate-400">
-                {isBn
-                  ? 'অ্যাপের পেমেন্ট কার্যক্রম — নিশ্চিত কর ক্রেডিট নয়'
-                  : 'Application payment activity — application activity, not confirmed tax credits'}
+                {isBn ? 'অ্যাপের পেমেন্ট কার্যক্রম — নিশ্চিত কর ক্রেডিট নয়' : 'Application payment activity — application activity, not confirmed tax credits'}
               </p>
-              <div
-                data-testid="dashboard-overview-total"
-                className="text-3xl sm:text-4xl font-extrabold text-taxpay-primary dark:text-blue-400 taxpay-type-financial"
-              >
-                ৳ {totalPaid.toLocaleString()}
+              <div data-testid="dashboard-overview-total" className="text-3xl sm:text-4xl font-extrabold text-taxpay-primary dark:text-blue-400 taxpay-type-financial">
+                {loadState === 'ready' ? `৳ ${totalPaid.toLocaleString()}` : '—'}
               </div>
-              <p className="text-sm text-citizen-muted dark:text-slate-400">
-                {latestPayment
-                  ? isBn
-                    ? `সর্বশেষ পেমেন্ট: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, true)}`
-                    : `Latest payment activity: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, false)}`
-                  : isBn
-                    ? 'এই করবর্ষে কোনো পেমেন্ট রেকর্ড নেই।'
-                    : 'No payments have been recorded for this assessment year.'}
-              </p>
+              <p role={loadState === 'error' ? 'alert' : 'status'} className="text-sm text-citizen-muted dark:text-slate-400">{statusLine}</p>
               {selfPaid !== undefined && paidForOthers !== undefined && (
                 <div className="pt-1 text-sm text-citizen-text dark:text-slate-300 space-y-1 taxpay-type-financial">
                   <div>

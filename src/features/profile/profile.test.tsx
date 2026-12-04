@@ -34,8 +34,8 @@ test('PROFILE_24_FIELD_MANIFEST matches exact 24 unique keys, Previous TIN first
     identity: ['taxpayerName', 'tin'],
     summary: ['tinType', 'taxesCircle', 'registeredOn', 'lastLoginAt'],
     personal: ['taxpayerStatus', 'tinSubtype', 'userType', 'localTaxpayer'],
-    contact: ['mobileNumber', 'emailAddress', 'registeredAddress', 'currentAddress'],
-    jurisdiction: ['taxesZone', 'taxesRange', 'district', 'country'],
+    contact: ['mobileNumber', 'emailAddress', 'registeredAddress', 'currentAddress', 'district', 'country'],
+    jurisdiction: ['taxesZone', 'taxesRange'],
     certificate: [
       'previousTin',
       'certificateIssuedOn',
@@ -169,10 +169,25 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
   const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
   assert.deepEqual(
     PROFILE_DISPLAY_SUMMARY_FIELDS.map((f) => f.key),
-    ['tinType', 'taxesCircle', 'taxesZone', 'taxesRange', 'registeredOn', 'lastLoginAt']
+    ['tinType', 'taxesZone', 'taxesRange', 'taxesCircle', 'registeredOn', 'lastLoginAt']
   );
-  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[2].labelEn, 'Tax Zone');
-  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[3].labelEn, 'Tax Range');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[0].labelEn, 'TIN type');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[1].labelEn, 'Tax Zone');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[2].labelEn, 'Tax Range');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[3].labelEn, 'Taxes circle');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[4].labelEn, 'Registered since');
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS[5].labelEn, 'Last account login');
+
+  // Verify displayed groups + summary cover exactly 24 unique approved fields (V1 57a49a88)
+  const displayedKeys = [
+    ...PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'identity').map((f) => f.key),
+    ...PROFILE_DISPLAY_SUMMARY_FIELDS.map((f) => f.key),
+    ...PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'personal').map((f) => f.key),
+    ...PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'contact').map((f) => f.key),
+    ...PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'certificate').map((f) => f.key),
+  ];
+  assert.equal(displayedKeys.length, 24);
+  assert.equal(new Set(displayedKeys).size, 24);
 
   await i18n.changeLanguage('en');
   const summaryHtml = renderToStaticMarkup(
@@ -190,9 +205,11 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
     </I18nextProvider>
   );
   assert.match(summaryHtml, /xl:grid-cols-6/);
-  assert.match(summaryHtml, /data-testid="profile-field-taxesZone"/);
+  assert.match(
+    summaryHtml,
+    /data-testid="profile-field-tinType"[\s\S]*?data-testid="profile-field-taxesZone"[\s\S]*?data-testid="profile-field-taxesRange"[\s\S]*?data-testid="profile-field-taxesCircle"[\s\S]*?data-testid="profile-field-registeredOn"[\s\S]*?data-testid="profile-field-lastLoginAt"/
+  );
   assert.match(summaryHtml, /Tax Zone/);
-  assert.match(summaryHtml, /data-testid="profile-field-taxesRange"/);
   assert.match(summaryHtml, /Tax Range/);
   assert.match(summaryHtml, /data-testid="profile-download-btn"/);
   assert.match(summaryHtml, /Download profile/);

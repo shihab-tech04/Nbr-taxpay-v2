@@ -68,17 +68,17 @@ export const PROFILE_24_FIELD_MANIFEST: readonly ProfileFieldMeta[] = [
   { key: 'userType', labelEn: 'User type', labelBn: 'ব্যবহারকারীর ধরন', group: 'personal', source: 'tin_profile' },
   { key: 'localTaxpayer', labelEn: 'Local taxpayer', labelBn: 'স্থানীয় করদাতা', group: 'personal', source: 'tin_profile' },
 
-  // Group 4: Contact & Addresses
+  // Group 4: Contact & Addresses (includes District & Country per V1 57a49a88 24-field display layout)
   { key: 'mobileNumber', labelEn: 'Mobile number', labelBn: 'মোবাইল নম্বর', group: 'contact', source: 'tin_profile', maskable: true, copyable: true },
   { key: 'emailAddress', labelEn: 'Email address', labelBn: 'ইমেইল ঠিকানা', group: 'contact', source: 'tin_profile', maskable: true, copyable: true },
   { key: 'registeredAddress', labelEn: 'Registered / permanent address', labelBn: 'নিবন্ধিত / স্থায়ী ঠিকানা', group: 'contact', source: 'certificate' },
   { key: 'currentAddress', labelEn: 'Current address', labelBn: 'বর্তমান ঠিকানা', group: 'contact', source: 'certificate' },
+  { key: 'district', labelEn: 'District', labelBn: 'জেলা', group: 'contact', source: 'tin_profile' },
+  { key: 'country', labelEn: 'Country', labelBn: 'দেশ', group: 'contact', source: 'tin_profile' },
 
-  // Group 5: Tax Jurisdiction
+  // Group 5: Tax Jurisdiction (surfaced in top 6-field summary bar per V1 57a49a88)
   { key: 'taxesZone', labelEn: 'Taxes zone', labelBn: 'কর অঞ্চল', group: 'jurisdiction', source: 'certificate' },
   { key: 'taxesRange', labelEn: 'Taxes range', labelBn: 'কর রেঞ্জ', group: 'jurisdiction', source: 'tin_profile' },
-  { key: 'district', labelEn: 'District', labelBn: 'জেলা', group: 'jurisdiction', source: 'tin_profile' },
-  { key: 'country', labelEn: 'Country', labelBn: 'দেশ', group: 'jurisdiction', source: 'tin_profile' },
 
   // Group 6: Certificate Details (Previous TIN first)
   { key: 'previousTin', labelEn: 'Previous TIN', labelBn: 'পূর্ববর্তী টিআইএন', group: 'certificate', source: 'certificate', maskable: true, copyable: true },
@@ -91,9 +91,9 @@ export const PROFILE_24_FIELD_MANIFEST: readonly ProfileFieldMeta[] = [
 
 export const PROFILE_DISPLAY_SUMMARY_KEYS: readonly (keyof TaxpayerProfile24)[] = [
   'tinType',
-  'taxesCircle',
   'taxesZone',
   'taxesRange',
+  'taxesCircle',
   'registeredOn',
   'lastLoginAt',
 ];

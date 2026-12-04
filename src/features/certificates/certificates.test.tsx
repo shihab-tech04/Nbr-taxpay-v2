@@ -251,7 +251,7 @@ test('universal certificate removes verbose preview paragraph, enforces >=14px t
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(dialogHtml, /Record type: Simulated payment\./);
+  assert.match(dialogHtml, /Record type: Simulated payment · No Treasury scroll issued\./);
   assert.match(dialogHtml, /This is not a government tax-credit certificate or proof of bank or Treasury settlement\./);
   assert.match(dialogHtml, /No official verification QR is issued for this sample\./);
   // Verbose preview paragraph removed
@@ -857,8 +857,53 @@ test('Batch 07: CertificatePaper reuses CertificateBrandHeader, renders Travel T
   );
   assert.match(bnHtml, /বাংলাদেশি \(Bangladesh\) · বয়স: 38/);
   assert.match(bnHtml, /বিদেশি \(United Kingdom\) · বয়স: 31/);
+  assert.match(bnHtml, /পাসপোর্ট: ••••1111/);
+  assert.match(bnHtml, />যাত্রী</);
+  assert.match(bnHtml, />যাত্রার তারিখ</);
   assert.match(bnHtml, />আবার চেষ্টা করুন</);
   await i18n.changeLanguage('en');
 });
+
+test('Execution 08 Slice 03: V1 57a49a88 certificate service subtitles, Source Tax withholding notice, and Travel vs non-Travel headers', async () => {
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const sourceTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ex08-source-tax',
+    transactionRef: 'SOHO-2026-TDS-EX08',
+    category: 'source_tax' as const,
+  };
+  const sourceCert = buildPaymentCertificateRecord(sourceTx, true)!;
+  assert.equal(sourceCert.category, 'source_tax');
+
+  await i18n.changeLanguage('en');
+  const enSourceHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={sourceCert} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(enSourceHtml, /Source Tax \(TDS\)/);
+  assert.match(enSourceHtml, />Taxpayer \/ e-TIN</);
+  assert.match(enSourceHtml, />Assessment year</);
+  assert.match(enSourceHtml, /No Treasury scroll issued\./);
+  assert.match(enSourceHtml, /data-testid="certificate-source-tax-notice"/);
+  assert.match(enSourceHtml, /Withholding-agent tax credit is not established by this record\./);
+
+  await i18n.changeLanguage('bn');
+  const bnSourceHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={sourceCert} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnSourceHtml, /উৎসে কর \(টিডিএস\)/);
+  assert.match(bnSourceHtml, />করদাতা \/ ই-টিআইএন</);
+  assert.match(bnSourceHtml, /ট্রেজারি স্ক্রল ইস্যু হয়নি।/);
+  assert.match(bnSourceHtml, /এই রেকর্ডে কর কর্তনকারীর ব্যক্তিগত কর ক্রেডিট প্রতিষ্ঠিত হয় না।/);
+  await i18n.changeLanguage('en');
+});
+
 
 

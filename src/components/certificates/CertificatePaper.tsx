@@ -39,6 +39,13 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
     totalAmount: cert.totalAmount,
     paymentChannel: cert.paymentChannel,
   });
+  const serviceSubtitle = cert.travelDetails || cert.category === 'travel_tax'
+    ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax')
+    : cert.category === 'source_tax'
+      ? (isBn ? 'উৎসে কর (টিডিএস)' : 'Source Tax (TDS)')
+      : cert.category === 'gift_tax'
+        ? (isBn ? 'দানকর' : 'Gift Tax')
+        : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment');
 
   const handleCopyRef = async () => {
     let ok = false;
@@ -85,7 +92,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       <CertificateBrandHeader
         isBn={isBn}
         title={zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary') : title}
-        subtitle={cert.travelDetails ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax') : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment')}
+        subtitle={serviceSubtitle}
         assessmentYearLine={`${t('assessmentYear')}: ${cert.assessmentYears}`}
       >
         <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-[#eaf2ff] border border-[#cfe0f8] rounded-lg p-3">
@@ -162,8 +169,19 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       )}
 
       <footer data-testid="certificate-lifecycle-note" className="border-t border-slate-200 pt-3 space-y-1.5 text-sm leading-relaxed text-slate-700">
-        <p data-testid="certificate-record-type">{zeroTax ? (isBn ? 'রেকর্ডের ধরন: শূন্য-কর মূল্যায়ন।' : 'Record type: Zero-tax assessment.') : (isBn ? 'রেকর্ডের ধরন: নমুনা পেমেন্ট।' : 'Record type: Simulated payment.')}</p>
+        <p data-testid="certificate-record-type">
+          {zeroTax
+            ? (isBn ? 'রেকর্ডের ধরন: শূন্য-কর মূল্যায়ন।' : 'Record type: Zero-tax assessment.')
+            : (isBn ? 'রেকর্ডের ধরন: নমুনা পেমেন্ট · ট্রেজারি স্ক্রল ইস্যু হয়নি।' : 'Record type: Simulated payment · No Treasury scroll issued.')}
+        </p>
         <p>{isBn ? 'এটি সরকারি কর-ক্রেডিট সনদ বা ব্যাংক/ট্রেজারি নিষ্পত্তির প্রমাণ নয়।' : 'This is not a government tax-credit certificate or proof of bank or Treasury settlement.'}</p>
+        {cert.category === 'source_tax' && (
+          <p data-testid="certificate-source-tax-notice">
+            {isBn
+              ? 'এই রেকর্ডে কর কর্তনকারীর ব্যক্তিগত কর ক্রেডিট প্রতিষ্ঠিত হয় না।'
+              : 'Withholding-agent tax credit is not established by this record.'}
+          </p>
+        )}
         <p>{isBn ? 'এই নমুনার জন্য কোনো সরকারি যাচাইকরণ কিউআর কোড ইস্যু করা হয় না।' : 'No official verification QR is issued for this sample.'}</p>
         <p className="font-mono break-all">{cert.certificateId}</p>
       </footer>

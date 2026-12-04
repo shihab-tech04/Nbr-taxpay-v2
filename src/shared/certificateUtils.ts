@@ -11,6 +11,7 @@ export interface PaymentCertificateRecord {
   createdAt: string;
   paymentChannelMode?: 'NOW' | 'OTC';
   paymentChannel: PaymentTransaction['paymentChannel'];
+  category?: PaymentTransaction['category'];
   ownerScope: string;
   taxpayerTin: string;
   taxpayerName: string;
@@ -65,6 +66,7 @@ export function buildPaymentCertificateRecord(tx: PaymentTransaction, fallbackAu
     createdAt: tx.createdAt,
     paymentChannelMode: isZeroTax ? undefined : tx.paymentChannelMode,
     paymentChannel: isZeroTax ? 'Zero-Tax' : tx.paymentChannel,
+    category: tx.category,
     ownerScope,
     taxpayerTin: tx.taxpayerTin,
     taxpayerName: tx.taxpayerName,
