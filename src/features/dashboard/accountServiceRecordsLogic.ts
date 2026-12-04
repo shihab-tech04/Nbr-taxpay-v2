@@ -2,7 +2,7 @@ import { findReceivedNotification } from '../../components/payments/unifiedPayme
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
-import type { AppNotification, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
+import type { AppNotification, PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
 
 export type CoreAccountServiceCode = Exclude<TaxHeadCategory, 'gift_tax'>;
 export interface ServiceRecordRow {
@@ -70,6 +70,21 @@ export function resolveAccountServiceCategory(raw?: TaxHeadCategory): TaxHeadCat
   return raw && raw in ACCOUNT_SERVICE_LABELS ? raw : 'tax_with_return';
 }
 
+function resolveRowCategories(items: readonly PaymentLineItem[], fallback?: TaxHeadCategory): TaxHeadCategory[] {
+  const unique = Array.from(new Set(items.map((item) => resolveAccountServiceCategory(item.category ?? fallback))));
+  return unique.length > 0 ? unique : [resolveAccountServiceCategory(fallback)];
+}
+
+function formatServiceDetailList(items: readonly PaymentLineItem[], isBn: boolean, fallback: string): string {
+  if (items.length === 0) return fallback;
+  return items
+    .map((item) => {
+      const codePrefix = item.headCode ? `${formatSourceHeadSection(item.headCode)} — ` : '';
+      return `${codePrefix}${isBn ? item.headNameBn : item.headNameEn}`;
+    })
+    .join(', ');
+}
+
 export function buildAccountServiceRecordRows(
   transactions: readonly PaymentTransaction[],
   receivedEntries: readonly ReceivedPaymentEntry[],
@@ -79,16 +94,17 @@ export function buildAccountServiceRecordRows(
   const payerRows: ServiceRecordRow[] = transactions
     .filter((tx) => !tx.ownerScope || tx.ownerScope === activeScope)
     .map((tx) => {
-      const serviceKey = resolveAccountServiceCategory(tx.items[0]?.category ?? tx.category);
-      const svc = ACCOUNT_SERVICE_LABELS[serviceKey];
-      const first = tx.items[0];
-      const codePrefix = first?.headCode ? `${formatSourceHeadSection(first.headCode)} — ` : '';
+      const cats = resolveRowCategories(tx.items, tx.category);
+      const serviceKey = cats[0];
+      const serviceEn = cats.map((cat) => ACCOUNT_SERVICE_LABELS[cat].en).join(' · ');
+      const serviceBn = cats.map((cat) => ACCOUNT_SERVICE_LABELS[cat].bn).join(' · ');
       const ay = Array.from(new Set(tx.items.map((i) => i.assessmentYear).filter(Boolean))).join(', ') || '—';
       const party = tx.beneficiaryName || tx.taxpayerName || '—';
       const tin = tx.beneficiaryTin || tx.taxpayerTin;
       return {
-        id: `payer-${tx.id}`, reference: tx.transactionRef, serviceKey, serviceEn: svc.en, serviceBn: svc.bn,
-        headDetailEn: first ? `${codePrefix}${first.headNameEn}` : svc.en, headDetailBn: first ? `${codePrefix}${first.headNameBn}` : svc.bn,
+        id: `payer-${tx.id}`, reference: tx.transactionRef, serviceKey, serviceEn, serviceBn,
+        headDetailEn: formatServiceDetailList(tx.items, false, serviceEn),
+        headDetailBn: formatServiceDetailList(tx.items, true, serviceBn),
         assessmentYear: ay, recordedAt: tx.createdAt, role: 'payer',
         counterpartyLabel: tin ? `${party} (${maskTinForDisplay(tin)})` : party, status: tx.status, amount: tx.totalAmount, sourceTx: tx,
       };
@@ -96,15 +112,16 @@ export function buildAccountServiceRecordRows(
 
   const receivedRows: ServiceRecordRow[] = receivedEntries.map((entry) => {
     const items = entry.redactedTransaction.items;
-    const first = items[0];
-    const serviceKey = resolveAccountServiceCategory(first?.category ?? entry.redactedTransaction.category);
-    const svc = ACCOUNT_SERVICE_LABELS[serviceKey];
+    const cats = resolveRowCategories(items, entry.redactedTransaction.category);
+    const serviceKey = cats[0];
     const notif = findReceivedNotification(entry, notifications);
-    const headDetailEn = items.length > 0 ? items.map((i) => `${formatSourceHeadSection(i.headCode)} — ${i.headNameEn}`).join(', ') : entry.headSummaryEn;
-    const headDetailBn = items.length > 0 ? items.map((i) => `${formatSourceHeadSection(i.headCode)} — ${i.headNameBn}`).join(', ') : entry.headSummaryBn;
     return {
-      id: `recv-${entry.id}`, reference: entry.originalTransactionRef, serviceKey, serviceEn: svc.en, serviceBn: svc.bn,
-      headDetailEn, headDetailBn, assessmentYear: entry.assessmentYears.join(', ') || '—',
+      id: `recv-${entry.id}`, reference: entry.originalTransactionRef, serviceKey,
+      serviceEn: cats.map((cat) => ACCOUNT_SERVICE_LABELS[cat].en).join(' · '),
+      serviceBn: cats.map((cat) => ACCOUNT_SERVICE_LABELS[cat].bn).join(' · '),
+      headDetailEn: formatServiceDetailList(items, false, entry.headSummaryEn),
+      headDetailBn: formatServiceDetailList(items, true, entry.headSummaryBn),
+      assessmentYear: entry.assessmentYears.join(', ') || '—',
       recordedAt: entry.createdAt, role: 'recipient', counterpartyLabel: `${entry.payerName} (${maskTinForDisplay(entry.payerTin)})`,
       status: entry.redactedTransaction.status, amount: entry.allocatedAmount, sourceTx: entry.redactedTransaction,
       notificationId: notif?.id ?? `notif-recv-${entry.originalTransactionRef}-${entry.recipientTin}`, isUnread: notif ? !notif.readAt : true,
@@ -122,11 +139,27 @@ export function summarizeAccountServiceRecords(rows: readonly ServiceRecordRow[]
   let hasTravelTax = false;
   let attentionCount = 0;
   for (const row of rows) {
-    if (row.serviceKey !== 'gift_tax') coreSet.add(row.serviceKey);
+    const items = row.sourceTx?.items ?? [];
+    const cats = items.length > 0 ? resolveRowCategories(items, row.serviceKey) : [row.serviceKey];
+    for (const cat of cats) {
+      if (cat !== 'gift_tax') coreSet.add(cat);
+    }
     if (row.status !== 'Completed') { attentionCount += 1; continue; }
-    const minor = Number.isFinite(row.amount) ? Math.round(row.amount * 100) : 0;
-    if (row.serviceKey === 'travel_tax') { travelTaxMinor += minor; hasTravelTax = true; }
-    else if (row.serviceKey !== 'gift_tax') { incomeTaxMinor += minor; hasIncomeTax = true; }
+    const rowMinor = Number.isFinite(row.amount) ? Math.round(row.amount * 100) : 0;
+    const itemsMinor = items.reduce((s, i) => s + (Number.isFinite(i.amount) ? Math.round(i.amount * 100) : 0), 0);
+    if (items.length > 0 && itemsMinor === rowMinor) {
+      for (const item of items) {
+        const cat = resolveAccountServiceCategory(item.category ?? row.serviceKey);
+        const minor = Number.isFinite(item.amount) ? Math.round(item.amount * 100) : 0;
+        if (minor <= 0 || cat === 'gift_tax') continue;
+        if (cat === 'travel_tax') { travelTaxMinor += minor; hasTravelTax = true; }
+        else { incomeTaxMinor += minor; hasIncomeTax = true; }
+      }
+    } else if (row.serviceKey === 'travel_tax') {
+      travelTaxMinor += rowMinor; hasTravelTax = true;
+    } else if (row.serviceKey !== 'gift_tax') {
+      incomeTaxMinor += rowMinor; hasIncomeTax = true;
+    }
   }
   return { totalCount: rows.length, distinctCoreServices: coreSet.size, incomeTaxMinor, hasIncomeTax, travelTaxMinor, hasTravelTax, attentionCount };
 }

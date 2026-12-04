@@ -1,13 +1,16 @@
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
-import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
+import { classifySourceHeadReference } from '../../shared/v11SourceHeads';
 import { formatTakaAmount } from '../payments/transactionDisplayUtils';
 
 function formatCertHeadCodeLine(code: string | undefined, isBn: boolean): string {
-  const formatted = formatSourceHeadSection(code, true);
-  if (/^sec\.\s*/i.test(formatted) || /^section\b/i.test(formatted) || /^ধারা(?:\s|$|-)/.test(formatted)) {
-    return formatted;
+  const cls = classifySourceHeadReference(code, 'source-section');
+  if (cls.kind === 'accounting-code') {
+    return `${isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}${cls.formatted}`;
   }
-  return `${isBn ? 'অর্থনৈতিক কোড: ' : 'Economic code: '}${formatted}`;
+  if (cls.kind === 'source-section' || cls.kind === 'explicit-section-label' || cls.kind === 'sro' || cls.kind === 'empty') {
+    return cls.formatted;
+  }
+  return `${isBn ? 'কোড: ' : 'Code: '}${cls.formatted}`;
 }
 
 export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: PaymentCertificateRecord; isBn: boolean; focusedTin?: string }) {

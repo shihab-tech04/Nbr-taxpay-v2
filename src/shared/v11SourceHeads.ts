@@ -54,6 +54,24 @@ export function getVerifiedHeadReferences(head: V11Head): Readonly<{
   });
 }
 
+export type SourceHeadFormatContext = 'source-section' | 'economic-code';
+export type SourceHeadClassificationKind =
+  | 'empty'
+  | 'source-section'
+  | 'explicit-section-label'
+  | 'sro'
+  | 'accounting-code'
+  | 'numeric-artifact'
+  | 'unknown';
+
+export interface SourceHeadClassification {
+  readonly kind: SourceHeadClassificationKind;
+  readonly raw: string;
+  readonly formatted: string;
+  readonly isCatalogued: boolean;
+  readonly unverifiedLegalStatus: true;
+}
+
 const APPROVED_STATUTORY_SECTIONS = new Set([
   '74', '64', '68A', '68B', '63', '135', '52(1)(a)', '52(1)(b)', '52(1)(c)', '52(1)(d)',
   '52A', '52AA', '52AAA', '52B', '52C', '52D', '52DD', '52F', '52I', '52JJ', '52K', '52M',
@@ -64,32 +82,80 @@ const APPROVED_STATUTORY_SECTIONS = new Set([
   '173', '180', '82BB', '16A', '16F', '16G', '19AAAA', '19AAAAA', '19BBBBB', '19DD',
 ]);
 
+const isSroCode = (value: string): boolean => /^sro\b/i.test(value) || /^sro\d/i.test(value) || /^এসআরও/.test(value);
+const isExplicitSectionLabel = (value: string): boolean => /^sec\.\s*/i.test(value) || /^section\b/i.test(value) || /^ধারা(?:\s|$|-)/.test(value);
+const extractExplicitSectionCode = (value: string): string =>
+  value.replace(/^sec\.\s*/i, '').replace(/^section\s+/i, '').replace(/^ধারা(?:\s+|-)?/, '').trim();
+
+const CATALOGUE_SOURCE_CODE_BY_LOWER = new Map<string, string>();
+const CATALOGUE_SRO_CODE_BY_LOWER = new Map<string, string>();
+const CATALOGUE_SOURCE_CODE_BN = new Set<string>();
+const CATALOGUE_SRO_CODE_BN = new Set<string>();
+
+for (const head of V11_SOURCE_HEADS) {
+  const codeEn = head.codeEn.trim();
+  if (codeEn) {
+    if (isSroCode(codeEn)) CATALOGUE_SRO_CODE_BY_LOWER.set(codeEn.toLowerCase(), codeEn);
+    else CATALOGUE_SOURCE_CODE_BY_LOWER.set(codeEn.toLowerCase(), codeEn);
+  }
+  const codeBn = head.code.trim();
+  if (codeBn && !/^\d+(?:\.\d+)?$/.test(codeBn)) {
+    if (isSroCode(codeBn)) CATALOGUE_SRO_CODE_BN.add(codeBn);
+    else CATALOGUE_SOURCE_CODE_BN.add(codeBn);
+  }
+}
+
 export function isEconomicAccountingCode(code: string | undefined): boolean {
   const normalized = code?.trim() ?? '';
   return /^\d{6,}$/.test(normalized) || /^\d+(?:-\d+)+$/.test(normalized) || /^0\d{3,}$/.test(normalized);
 }
 
-/** M-07 display-only prefix for the original catalogue reference. Never prefixes economic codes or double-prefixes existing sections. */
-export const formatSourceHeadSection = (code: string | undefined, isEconomicCode: boolean = false): string => {
-  const normalized = code?.trim();
-  if (!normalized || normalized === '—' || normalized === '-') return normalized || '—';
-  if (isEconomicCode || isEconomicAccountingCode(normalized)) return normalized;
-  if (
-    /^sec\.\s*/i.test(normalized) ||
-    /^section\b/i.test(normalized) ||
-    /^ধারা(?:\s|$|-)/.test(normalized) ||
-    /^sro\b/i.test(normalized) ||
-    /^sro\d/i.test(normalized) ||
-    /^এসআরও/.test(normalized) ||
-    /^sim-/i.test(normalized) ||
-    /^\d+\.\d+$/.test(normalized)
-  ) {
-    return normalized;
+export function classifySourceHeadReference(
+  code: string | undefined,
+  contextOrIsEconomic: boolean | SourceHeadFormatContext = 'source-section'
+): SourceHeadClassification {
+  const raw = code?.trim() ?? '';
+  const isEconomicContext = contextOrIsEconomic === true || contextOrIsEconomic === 'economic-code';
+  if (!raw || raw === '—' || raw === '-') {
+    return { kind: 'empty', raw, formatted: raw || '—', isCatalogued: false, unverifiedLegalStatus: true };
   }
-  const isCatalogueRef = V11_SOURCE_HEADS.some(
-    (h) => h.codeEn.toLowerCase() === normalized.toLowerCase() || h.code === normalized
-  );
-  if (isCatalogueRef || APPROVED_STATUTORY_SECTIONS.has(normalized)) return 'Sec. ' + normalized;
-  return normalized;
-};
+  if (isExplicitSectionLabel(raw)) {
+    const inner = extractExplicitSectionCode(raw);
+    const isCatalogued = Boolean(
+      inner && (CATALOGUE_SOURCE_CODE_BY_LOWER.has(inner.toLowerCase()) || CATALOGUE_SOURCE_CODE_BN.has(inner) || APPROVED_STATUTORY_SECTIONS.has(inner))
+    );
+    return { kind: 'explicit-section-label', raw, formatted: raw, isCatalogued, unverifiedLegalStatus: true };
+  }
+  if (isSroCode(raw)) {
+    const isCatalogued = CATALOGUE_SRO_CODE_BY_LOWER.has(raw.toLowerCase()) || CATALOGUE_SRO_CODE_BN.has(raw);
+    return { kind: 'sro', raw, formatted: raw, isCatalogued, unverifiedLegalStatus: true };
+  }
+  if (/^\d+\.\d+$/.test(raw)) {
+    return { kind: 'numeric-artifact', raw, formatted: raw, isCatalogued: false, unverifiedLegalStatus: true };
+  }
+  if (/^sim-/i.test(raw)) {
+    return { kind: 'unknown', raw, formatted: raw, isCatalogued: false, unverifiedLegalStatus: true };
+  }
+  if (isEconomicAccountingCode(raw)) {
+    return { kind: 'accounting-code', raw, formatted: raw, isCatalogued: false, unverifiedLegalStatus: true };
+  }
+  const matchedEn = CATALOGUE_SOURCE_CODE_BY_LOWER.get(raw.toLowerCase()) ?? (APPROVED_STATUTORY_SECTIONS.has(raw) ? raw : undefined);
+  const matchedBn = CATALOGUE_SOURCE_CODE_BN.has(raw);
+  if (matchedEn || matchedBn) {
+    return {
+      kind: 'source-section',
+      raw,
+      formatted: isEconomicContext ? raw : matchedEn ? `Sec. ${matchedEn}` : raw,
+      isCatalogued: true,
+      unverifiedLegalStatus: true,
+    };
+  }
+  return { kind: 'unknown', raw, formatted: raw, isCatalogued: false, unverifiedLegalStatus: true };
+}
+
+/** M-07 display-only prefix for the original catalogue reference. Never prefixes economic codes or double-prefixes existing sections. */
+export const formatSourceHeadSection = (
+  code: string | undefined,
+  contextOrIsEconomic: boolean | SourceHeadFormatContext = 'source-section'
+): string => classifySourceHeadReference(code, contextOrIsEconomic).formatted;
 

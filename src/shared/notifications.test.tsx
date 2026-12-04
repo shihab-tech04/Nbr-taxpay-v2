@@ -701,3 +701,89 @@ test('Batch 07: ReceivedNoticeCertificateView exposes inline Retry on export err
   assert.doesNotMatch(bnErrHtml, />প্রিন্ট<|>পুনরায় পেমেন্ট<|>Print<|>Pay Again</);
 });
 
+test('Execution 10 Slice 01: recipient multi-item allocation isolation, read/unread reconcile persistence, and cross-scope denial', async () => {
+  const { buildRecipientNotification } = await import('./notificationBuilders');
+  const { reconcileScopedNotifications, markScopedNotificationRead, toggleScopedNotificationRead } = await import('./notificationReconcile');
+  const { isScopedRecipientTransaction } = await import('../components/receiptModalUtils');
+
+  const scope = 'acct_882349102384';
+  const baseSeed = getSeedForScope(scope);
+  const baseTx = baseSeed.transactions[0];
+  const multiRecipientTx = {
+    ...baseTx,
+    ownerScope: 'acct_992384102938',
+    id: 'tx-ex10-multi-rec',
+    transactionRef: 'SOHO-2026-EX10MREC',
+    taxpayerTin: '992384102938',
+    taxpayerName: 'Farhana Islam',
+    beneficiaryTin: '882349102384',
+    beneficiaryName: 'Md. Rafiqul Islam',
+    totalAmount: 10000,
+    receiptEmail: undefined,
+    receiptMobile: undefined,
+    nbrNoticeReference: undefined,
+    remarks: undefined,
+    items: [
+      { ...baseTx.items[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', assessmentYear: '2025-2026', amount: 3000 },
+      { ...baseTx.items[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', assessmentYear: '2026-2027', amount: 7000 },
+    ],
+  };
+
+  // Correct owner recipient succeeds while foreign account or walkin fails closed
+  assert.equal(
+    isScopedRecipientTransaction(multiRecipientTx, { tin: '882349102384' }, {
+      isAuthenticated: true,
+      activeRecipientTin: '882349102384',
+      activeScope: 'acct_882349102384',
+    }),
+    true
+  );
+  assert.equal(
+    isScopedRecipientTransaction(multiRecipientTx, { tin: '882349102384' }, {
+      isAuthenticated: true,
+      activeRecipientTin: '112233445566',
+      activeScope: 'acct_112233445566',
+    }),
+    false
+  );
+  assert.equal(
+    isScopedRecipientTransaction({ ...multiRecipientTx, receiptEmail: 'leak@example.com' }, { tin: '882349102384' }, {
+      isAuthenticated: true,
+      activeRecipientTin: '882349102384',
+      activeScope: 'acct_882349102384',
+    }),
+    false
+  );
+
+  // Read/unread toggle persists faithfully across reconcileScopedNotifications reloads
+  const recvEntry = {
+    id: 'entry-ex10',
+    originalTransactionRef: 'SOHO-2026-EX10MREC',
+    challanNumber: multiRecipientTx.challanNumber,
+    createdAt: multiRecipientTx.createdAt,
+    payerTin: multiRecipientTx.taxpayerTin,
+    payerName: multiRecipientTx.taxpayerName,
+    recipientTin: '882349102384',
+    paymentChannel: multiRecipientTx.paymentChannel,
+    allocatedAmount: 10000,
+    headSummaryEn: 'Tax with Return',
+    headSummaryBn: 'রিটার্নের সঙ্গে কর',
+    assessmentYears: ['2025-2026', '2026-2027'],
+    redactedTransaction: multiRecipientTx,
+  };
+  const customNotif = buildRecipientNotification(scope, recvEntry);
+  assert.match(customNotif.bodyEn, /AY 2025-2026, 2026-2027/);
+  const dataWithCustom = { ...baseSeed, notifications: [customNotif, ...baseSeed.notifications] };
+  const markedRead = markScopedNotificationRead(scope, dataWithCustom, '882349102384', 'Md. Rafiqul Islam', customNotif.id, '2026-08-20T00:00:00Z');
+  const readAfterReload = reconcileScopedNotifications(scope, markedRead, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(readAfterReload.find((n) => n.id === customNotif.id)?.readAt, '2026-08-20T00:00:00Z');
+
+  const toggledUnread = toggleScopedNotificationRead(scope, markedRead, '882349102384', 'Md. Rafiqul Islam', customNotif.id, '2026-08-20T01:00:00Z');
+  const unreadAfterReload = reconcileScopedNotifications(scope, toggledUnread, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(unreadAfterReload.find((n) => n.id === customNotif.id)?.readAt, undefined);
+
+  // Non-target scope never inherits User1's recipient notification
+  const user2Recs = reconcileScopedNotifications('acct_900000000002', baseSeed, '900000000002', 'Second User', false);
+  assert.equal(user2Recs.some((n) => n.ownerScope === scope), false);
+});
+

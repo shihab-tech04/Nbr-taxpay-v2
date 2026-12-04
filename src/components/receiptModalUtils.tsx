@@ -139,8 +139,8 @@ export function buildReceiptLineColumns(params: {
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
             <div className="text-sm text-slate-500 font-mono">
               {isEconomicAccountingCode(item.headCode)
-                ? `${isBn ? 'অর্থনৈতিক কোড' : 'Economic code'}: ${formatSourceHeadSection(item.headCode, true)}`
-                : `${isBn ? 'কোড' : 'Code'}: ${formatSourceHeadSection(item.headCode)}`}
+                ? `${isBn ? 'অর্থনৈতিক কোড' : 'Economic code'}: ${formatSourceHeadSection(item.headCode, 'economic-code')}`
+                : `${isBn ? 'কোড' : 'Code'}: ${formatSourceHeadSection(item.headCode, 'source-section')}`}
               {item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}
             </div>
             {item.remarks && (

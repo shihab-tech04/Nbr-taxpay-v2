@@ -126,7 +126,8 @@ test('PaymentCertificateDialog renders universal certificate paper and TaxCredit
   assert.match(dialogHtml, /Line 1 EN\nলাইন ২ বাংলা/);
   assert.match(dialogHtml, /Payment email/);
   assert.match(dialogHtml, /rafiqul@nbr\.gov\.bd/);
-  assert.match(dialogHtml, /Economic code:/);
+  assert.match(dialogHtml, /Sec\. 74/);
+  assert.doesNotMatch(dialogHtml, /Economic code: 74/);
   assert.match(dialogHtml, /data-testid="certificate-record-type"/);
   assert.match(dialogHtml, /No official verification QR is issued for this sample\./);
   assert.match(dialogHtml, /Download PDF/);
@@ -967,6 +968,67 @@ test('Execution 09 Slice 03: certificate source-head vs economic-code distinctio
   );
   assert.match(retryHtml, /data-testid="certificate-export-retry-btn"/);
   assert.equal(retryCount, 0);
+});
+
+test('Execution 10 Slice 01: V1 cc0450df classifySourceHeadReference guards numeric artifacts, accounting codes, sections & sentence-case labels', async () => {
+  const { classifySourceHeadReference } = await import('../../shared/v11SourceHeads');
+  const { CertificateAllocations } = await import('../../components/certificates/CertificateAllocations');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+
+  assert.deepEqual(classifySourceHeadReference(undefined), {
+    kind: 'empty', raw: '', formatted: '—', isCatalogued: false, unverifiedLegalStatus: true,
+  });
+  assert.deepEqual(classifySourceHeadReference('74'), {
+    kind: 'source-section', raw: '74', formatted: 'Sec. 74', isCatalogued: true, unverifiedLegalStatus: true,
+  });
+  assert.equal(classifySourceHeadReference('74', 'economic-code').formatted, '74');
+  assert.equal(classifySourceHeadReference('Sec. 74').kind, 'explicit-section-label');
+  assert.equal(classifySourceHeadReference('SRO214').kind, 'sro');
+  assert.equal(classifySourceHeadReference('1144102').kind, 'accounting-code');
+  assert.equal(classifySourceHeadReference('0130').kind, 'accounting-code');
+  assert.equal(classifySourceHeadReference('1-1141-0001-0111').kind, 'accounting-code');
+  assert.deepEqual(classifySourceHeadReference('50.0'), {
+    kind: 'numeric-artifact', raw: '50.0', formatted: '50.0', isCatalogued: false, unverifiedLegalStatus: true,
+  });
+  assert.equal(classifySourceHeadReference('SIM-001').kind, 'unknown');
+
+  const txWithMixedRefs = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ex10-mixed-refs',
+    transactionRef: 'SOHO-2026-EX10REF',
+    receiptMobile: '01711000111',
+    nbrNoticeReference: 'INV-EX10-99',
+    totalAmount: 9000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্নের সঙ্গে কর', amount: 3000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], headId: '8', headCode: '50.0', headNameEn: 'Deduction from Salary', headNameBn: 'বেতন হতে উৎস কর', amount: 4000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], headId: 'travel', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', amount: 2000 },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(txWithMixedRefs, true)!;
+  await i18n.changeLanguage('en');
+  const allocHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificateAllocations cert={cert} isBn={false} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(allocHtml, />Sec\. 74</);
+  assert.match(allocHtml, />Code: 50\.0</);
+  assert.match(allocHtml, />Economic code: 1144102</);
+  assert.doesNotMatch(allocHtml, /Economic code: 74|Economic code: 50\.0|Sec\. 50\.0/);
+
+  const paperHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={cert} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(paperHtml, /Bank reference/);
+  assert.match(paperHtml, /Receipt mobile/);
+  assert.match(paperHtml, /Payer reference/);
 });
 
 

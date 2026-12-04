@@ -26,6 +26,29 @@ export function filterTransactionsByOptionalAy(
   );
 }
 
+function sumEntryCompletedMinor(entry: ReceivedPaymentEntry, targetAy?: string): number {
+  if (entry.redactedTransaction.status !== 'Completed') return 0;
+  if (!targetAy) {
+    const minor = Number.isFinite(entry.allocatedAmount) ? Math.round(entry.allocatedAmount * 100) : 0;
+    return minor > 0 ? minor : 0;
+  }
+  const items = entry.redactedTransaction.items;
+  if (items.length > 0) {
+    let minorSum = 0;
+    for (const item of items) {
+      if (normalizeAssessmentYear(item.assessmentYear) !== targetAy) continue;
+      if (!Number.isFinite(item.amount)) continue;
+      const minor = Math.round(item.amount * 100);
+      if (minor > 0) minorSum += minor;
+    }
+    return minorSum;
+  }
+  const matchesEntryAy = entry.assessmentYears.some((ay) => normalizeAssessmentYear(ay) === targetAy);
+  if (!matchesEntryAy || !Number.isFinite(entry.allocatedAmount)) return 0;
+  const fallbackMinor = Math.round(entry.allocatedAmount * 100);
+  return fallbackMinor > 0 ? fallbackMinor : 0;
+}
+
 export function summarizeReceivedForAy(
   entries: readonly ReceivedPaymentEntry[],
   notifications: readonly AppNotification[],
@@ -39,12 +62,8 @@ export function summarizeReceivedForAy(
       )
     : [...entries];
 
-  const sumCompletedMinor = (list: readonly ReceivedPaymentEntry[]) =>
-    list.reduce((sum, entry) => {
-      if (entry.redactedTransaction.status !== 'Completed') return sum;
-      const minor = Number.isFinite(entry.allocatedAmount) ? Math.round(entry.allocatedAmount * 100) : 0;
-      return minor > 0 ? sum + minor : sum;
-    }, 0);
+  const sumCompletedMinor = (list: readonly ReceivedPaymentEntry[], ayTarget?: string) =>
+    list.reduce((sum, entry) => sum + sumEntryCompletedMinor(entry, ayTarget), 0);
 
   const countUnread = (list: readonly ReceivedPaymentEntry[]) =>
     list.filter((entry) => {
@@ -55,7 +74,7 @@ export function summarizeReceivedForAy(
   return {
     selectedYear: target,
     selectedAyEntries,
-    selectedAyCompletedMinor: sumCompletedMinor(selectedAyEntries),
+    selectedAyCompletedMinor: sumCompletedMinor(selectedAyEntries, target || undefined),
     selectedAyCount: selectedAyEntries.length,
     selectedAyUnreadCount: countUnread(selectedAyEntries),
     allCompletedMinor: sumCompletedMinor(entries),

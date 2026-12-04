@@ -127,19 +127,19 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       </section>
       <section data-certificate-continuation-hide="true" className="grid grid-cols-1 sm:grid-cols-2 min-[651px]:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
         <div><span className="text-slate-600 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
-        <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
+        <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
         <div><span className="text-slate-600 block">{isBn ? 'পেমেন্ট পদ্ধতি' : 'Payment method'}</span><strong>{formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
-        <div><span className="text-slate-600 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-In Taxpayer')}</strong></div>
+        <div><span className="text-slate-600 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-in taxpayer')}</strong></div>
         <div><span className="text-slate-600 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin ? (maskPayerTin ? maskTinForDisplay(cert.taxpayerTin) : cert.taxpayerTin) : 'Walk-In'}</strong></div>
         <div><span className="text-slate-600 block">{t('assessmentYear')}</span><strong className="font-mono">{cert.assessmentYears}</strong></div>
         {cert.receiptMobile && (
-          <div><span className="text-slate-600 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</span><strong className="font-mono break-all">{cert.receiptMobile}</strong></div>
+          <div><span className="text-slate-600 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt mobile'}</span><strong className="font-mono break-all">{cert.receiptMobile}</strong></div>
         )}
         {cert.receiptEmail && (
           <div><span className="text-slate-600 block">{isBn ? 'পেমেন্টের ইমেইল' : 'Payment email'}</span><strong className="break-all">{cert.receiptEmail}</strong></div>
         )}
         {cert.nbrNoticeReference && (
-          <div><span className="text-slate-600 block">{isBn ? 'রেফারেন্স' : 'Payer Reference'}</span><strong className="break-words">{cert.nbrNoticeReference}</strong></div>
+          <div><span className="text-slate-600 block">{isBn ? 'রেফারেন্স' : 'Payer reference'}</span><strong className="break-words">{cert.nbrNoticeReference}</strong></div>
         )}
         {cert.beneficiaryTin && (
           <div className="sm:col-span-2 min-[651px]:col-span-3">

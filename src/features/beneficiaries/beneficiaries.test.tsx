@@ -1044,4 +1044,77 @@ test('Execution 09 Slice 02: V1 8 service types, KPI minor totals, Next Steps, R
   assert.match(user4EmptyHtml, /No payment activities found/);
 });
 
+test('Execution 10 Slice 01: mixed-AY received register totals and multi-category payer service aggregation', async () => {
+  const {
+    buildAccountServiceRecordRows,
+    filterAndSortServiceRecords,
+    summarizeAccountServiceRecords,
+  } = await import('../dashboard/accountServiceRecordsLogic');
+  const { summarizeReceivedForAy } = await import('../dashboard/receivedRegisterSummary');
+  const { USER1_NOTIFICATIONS } = await import('../../shared/scopedAccountFixtures');
+
+  const mixedAyReceivedEntry = {
+    id: 'recv-mixed-ay',
+    originalTransactionRef: 'SOHO-2026-MIXEDAY',
+    challanNumber: 'NBR-CHL-MIXED01',
+    createdAt: '2026-08-18T10:00:00Z',
+    payerTin: '992384102938',
+    payerName: 'Farhana Islam',
+    recipientTin: '882349102384',
+    paymentChannel: 'bKash' as const,
+    allocatedAmount: 8500,
+    headSummaryEn: 'Tax with Return, Advance Income Tax',
+    headSummaryBn: 'রিটার্নের সঙ্গে কর, অগ্রিম আয়কর',
+    assessmentYears: ['2025-2026', '2026-2027'],
+    redactedTransaction: {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'tx-mixed-ay-recv',
+      transactionRef: 'SOHO-2026-MIXEDAY',
+      totalAmount: 8500,
+      receiptMobile: undefined,
+      receiptEmail: undefined,
+      nbrNoticeReference: undefined,
+      remarks: undefined,
+      items: [
+        { ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2025-2026', taxpayerTin: '882349102384', amount: 3000 },
+        { ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '882349102384', amount: 5500 },
+      ],
+    },
+  };
+
+  const mixedAySummary2627 = summarizeReceivedForAy([mixedAyReceivedEntry], USER1_NOTIFICATIONS, '2026-2027');
+  assert.equal(mixedAySummary2627.selectedAyCount, 1);
+  assert.equal(mixedAySummary2627.selectedAyCompletedMinor, 550000);
+  assert.equal(mixedAySummary2627.allCompletedMinor, 850000);
+
+  const mixedAySummary2526 = summarizeReceivedForAy([mixedAyReceivedEntry], USER1_NOTIFICATIONS, '2025-2026');
+  assert.equal(mixedAySummary2526.selectedAyCount, 1);
+  assert.equal(mixedAySummary2526.selectedAyCompletedMinor, 300000);
+
+  const combinedPayerTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-combined-multi-cat',
+    transactionRef: 'SOHO-2026-COMBO1',
+    ownerScope: 'acct_882349102384',
+    category: 'tax_with_return',
+    totalAmount: 6000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'tax_with_return', headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্নের সঙ্গে কর', amount: 4000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'travel_tax', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', amount: 2000 },
+    ],
+  };
+
+  const comboRows = buildAccountServiceRecordRows([combinedPayerTx], [], 'acct_882349102384', []);
+  assert.equal(comboRows.length, 1);
+  assert.match(comboRows[0].serviceEn, /Tax with return · Travel tax/);
+  assert.match(comboRows[0].headDetailEn, /Sec\. 74 — Tax with Return, 1144102 — Travel Tax/);
+  assert.equal(filterAndSortServiceRecords(comboRows, 'Travel tax', 'Completed', 'newest').length, 1);
+
+  const comboSummary = summarizeAccountServiceRecords(comboRows);
+  assert.equal(comboSummary.totalCount, 1);
+  assert.equal(comboSummary.distinctCoreServices, 2);
+  assert.equal(comboSummary.incomeTaxMinor, 400000);
+  assert.equal(comboSummary.travelTaxMinor, 200000);
+});
+
 

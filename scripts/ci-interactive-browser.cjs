@@ -2097,6 +2097,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await dashUnified.waitFor({ state: 'visible' });
     assert.equal(await dashUnified.locator('tbody tr').first().locator('button').count(), 1);
     await page.getByTestId('dashboard-tab-received').click();
+    await page.getByTestId('dashboard-received-ay-summary').waitFor({ state: 'visible' });
     assert.match(await dashUnified.locator('tbody').innerText(), /SOHO-2026-66201/);
     assert.match(await dashUnified.locator('tbody').innerText(), /445\*{9}/);
     await page.getByTestId('dashboard-tab-mine').click();
@@ -2180,6 +2181,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const payCertDialog = page.locator('#payment-certificate-dialog');
     await payCertDialog.waitFor({ state: 'visible' });
     assert.match(await payCertDialog.innerText(), /Sohojkor Payment Certificate/);
+    assert.match(await payCertDialog.innerText(), /Sec\.\s*74/);
+    assert.doesNotMatch(await payCertDialog.innerText(), /Economic code:\s*74/);
     await payCertDialog.getByTestId('universal-certificate-header').waitFor({ state: 'visible' });
     await payCertDialog.getByTestId('certificate-record-type').waitFor({ state: 'visible' });
     assert.equal(await payCertDialog.getByTestId('certificate-simulation-disclaimer').count(), 0);
