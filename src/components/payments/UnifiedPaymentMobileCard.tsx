@@ -22,6 +22,7 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
   const isBn = i18n.language === 'bn';
   const st = getTxStatusDisplay(row.status, isBn);
   const summary = formatMultiTaxpayerSummary(row.taxpayers, isBn);
+  const showTarget = !row.recipientMode && (row.ownershipKind === 'facilitated' || row.ownershipKind === 'combined' || summary.extraCount > 0);
 
   return (
     <div
@@ -47,12 +48,17 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
           <span className="text-slate-500 dark:text-slate-400 block">
             {isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}
           </span>
-          <span>
+          <div>
             {row.facilitatorName}
             {row.facilitatorTinMasked ? ` (${row.facilitatorTinMasked})` : ''}
-          </span>
-          {!row.recipientMode && summary.moreLabel && (
-            <span className="ml-1 font-semibold text-[#2c5ead] dark:text-blue-300">{summary.moreLabel}</span>
+          </div>
+          {showTarget && summary.primaryText && (
+            <div className="text-sm text-[#2c5ead] dark:text-blue-300">
+              {summary.primaryText}
+              {summary.moreLabel && (
+                <span className="ml-1 font-semibold">{summary.moreLabel}</span>
+              )}
+            </div>
           )}
         </div>
         <div>
@@ -75,7 +81,9 @@ export const UnifiedPaymentMobileCard: React.FC<UnifiedPaymentMobileCardProps> =
             className={`px-2 py-0.5 rounded-full border text-sm font-medium ${
               st.isPending
                 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                : row.status === 'Failed'
+                  ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
             }`}
           >
             {st.label}

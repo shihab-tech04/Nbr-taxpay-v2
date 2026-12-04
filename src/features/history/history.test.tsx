@@ -1430,3 +1430,93 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   }
 });
 
+test('Execution 06 Slice 03: UnifiedActivitySection mobile pagination, unread styling, extended filters, and Failed mobile badge parity', async () => {
+  const { UnifiedActivitySection } = await import('./UnifiedActivitySection');
+  const { UnifiedPaymentMobileCard } = await import('../../components/payments/UnifiedPaymentMobileCard');
+  const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: user3Seed.transactions }],
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+
+  // Failed status on mobile card renders rose pill parity
+  const failedTx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-failed-1', status: 'Failed' as const };
+  const [failedRow] = buildMyPaymentRows([failedTx], { userTin: '882349102384', corrections: [], isBn: false });
+  const failedCardHtml = renderHistory(<UnifiedPaymentMobileCard row={failedRow} onOpenDetails={() => {}} />);
+  assert.match(failedCardHtml, /bg-rose-50/);
+  assert.match(failedCardHtml, /Failed/);
+
+  // UnifiedActivityEntries support taxHead, beneficiaryTin, and relationshipTag filters from HistoryFiltersBar
+  const unified = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions,
+    receivedEntries: recEntries,
+    corrections: user1Seed.corrections,
+    unsolicitedReports: [],
+    unverifiedInquiries: [],
+    accountEvents: user1Seed.accountEvents ?? [],
+    isBn: false,
+  });
+
+  const byBeneficiary = filterUnifiedActivityEntries(unified, {
+    search: '',
+    dateRange: { from: '', to: '' },
+    kindFilter: 'all',
+    status: 'all',
+    assessmentYear: 'all',
+    beneficiaryTin: '992384102938',
+    beneficiaries: INITIAL_BENEFICIARIES,
+    isBn: false,
+  });
+  assert.ok(byBeneficiary.length >= 1);
+  assert.ok(byBeneficiary.every((i) => i.recipientTin.includes('992384102938') || i.sourceTransaction?.giftDetails?.doneeTin === '992384102938'));
+
+  const byRelTag = filterUnifiedActivityEntries(unified, {
+    search: '',
+    dateRange: { from: '', to: '' },
+    kindFilter: 'all',
+    status: 'all',
+    assessmentYear: 'all',
+    relationshipTag: 'rel:Mother',
+    beneficiaries: INITIAL_BENEFICIARIES,
+    isBn: false,
+  });
+  assert.ok(byRelTag.length >= 1);
+
+  const byTaxHead = filterUnifiedActivityEntries(unified, {
+    search: '',
+    dateRange: { from: '', to: '' },
+    kindFilter: 'all',
+    status: 'all',
+    assessmentYear: 'all',
+    taxHead: INITIAL_TRANSACTIONS[0].items[0].headCode,
+    isBn: false,
+  });
+  assert.ok(byTaxHead.length >= 1);
+
+  // UnifiedActivitySection renders mobile pagination, masked TINs, and Gmail-style unread state
+  const actHtml = renderHistory(
+    <MemoryRouter initialEntries={['/history?tab=activity']}>
+      <UnifiedActivitySection
+        items={unified}
+        kindFilter="all"
+        onChangeKindFilter={() => {}}
+        unreadReceivedRefs={new Set(['SOHO-2026-66201'])}
+        onViewReceipt={() => {}}
+      />
+    </MemoryRouter>
+  );
+  assert.match(actHtml, /unified-activity-mobile-pagination/);
+  assert.match(actHtml, /data-unread="true"/);
+  assert.match(actHtml, /882\*{9}/);
+  assert.doesNotMatch(actHtml, /882349102384/);
+});
+

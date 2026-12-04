@@ -345,18 +345,21 @@ test('Slice 02 Remarks: preserves 450-char & 1800-byte limits, UTF-16 caret offs
   // Draft restore & final document receipt persistence preserve multiline remarks verbatim
   void i18n.changeLanguage('en');
   const multilineRemarks = 'Invoice #2026-09\nচতুর্থ কিস্তি পরিশোধ';
-  const draftSave = saveDraftInDomain(EMPTY_WALKIN_DATA, {
-    category: 'advance_tax',
-    taxpayerTin: '882349102384',
-    taxpayerName: 'Md. Rafiqul Islam',
-    remarks: multilineRemarks,
-    items: [{
-      headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর',
-      assessmentYear: '2026-2027', amount: 12000, taxpayerTin: '882349102384',
-      taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: multilineRemarks,
-    }],
-    totalAmount: 12000,
-  });
+  const draftSave = saveDraftInDomain(
+    EMPTY_WALKIN_DATA,
+    {
+      title: 'Advance Tax Draft',
+      category: 'advance_tax',
+      remarks: multilineRemarks,
+      items: [{
+        headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর',
+        assessmentYear: '2026-2027', amount: 12000, taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: multilineRemarks,
+      }],
+    },
+    'walkin'
+  );
+  assert.ok(draftSave.saved);
   assert.equal(draftSave.saved.remarks, multilineRemarks);
 
   const tx = createExperimentalTransaction({

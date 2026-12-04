@@ -51,8 +51,8 @@ export const DashboardView: React.FC = () => {
     [activeAy, activeScope, receivedEntries, transactions, user.tin]
   );
   const overviewProjections = useMemo(
-    () => computeDashboardOverviewProjections({ activeScope, userTin: user.tin, transactions, beneficiaries, selectedYear: activeAy }),
-    [activeAy, activeScope, beneficiaries, transactions, user.tin]
+    () => computeDashboardOverviewProjections({ activeScope, userTin: user.tin, transactions, beneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }),
+    [activeAy, activeScope, beneficiaries, isBn, t, transactions, user.tin]
   );
 
   const handlePayAgain = (tx: PaymentTransaction) => {

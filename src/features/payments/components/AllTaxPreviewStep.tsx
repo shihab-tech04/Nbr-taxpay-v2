@@ -112,7 +112,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
               <AppTextField
-                label={isBn ? `আপনার নাম (পরিশোধকারী)${isFacilitation ? ' *' : ' (ঐচ্ছিক)'}` : `Your name (payer)${isFacilitation ? ' *' : ' (optional)'}`}
+                label={isBn ? `আপনার নাম (পরিশোধকারী)${isFacilitation ? '' : ' (ঐচ্ছিক)'}` : `Your name (payer)${isFacilitation ? '' : ' (optional)'}`}
                 value={confirmedGuestPayer ? confirmedGuestPayer.name : payerName}
                 required={isFacilitation && !confirmedGuestPayer}
                 error={Boolean(payerContactErrors.payerName)}
@@ -124,7 +124,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
               />
 
               <AppTextField
-                label={isBn ? 'রসিদের জন্য মোবাইল নম্বর *' : 'Mobile number for receipt *'}
+                label={isBn ? 'রসিদের জন্য মোবাইল নম্বর' : 'Mobile number for receipt'}
                 value={payerPhone}
                 required={!hasConfirmedAccountMobile}
                 error={Boolean(payerContactErrors.phone)}

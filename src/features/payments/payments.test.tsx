@@ -814,6 +814,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   );
   assert.match(guestPreviewHtml, /alltax-guest-payer-tin-box/);
   assert.match(guestPreviewHtml, /Mobile number for receipt/);
+  assert.doesNotMatch(guestPreviewHtml, /Mobile number for receipt\s*\*[^<]*\*|Your name \(payer\)\s*\*[^<]*\*|Payer TIN \(optional\)[^<]*\*/);
 
   const channelHtml = renderPaymentsWithProviders(<AllTaxChannelStep channelMode="NOW" paymentChannel="" totalAmount={15000} itemCount={1} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />);
   assert.equal((channelHtml.match(/type="radio"/g) ?? []).length, 2 + getMethodsForChannelMode('NOW').length);

@@ -77,13 +77,13 @@ export const HistoryView: React.FC = () => {
   const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, receivedEntries]);
   const myPaymentRows = useMemo(() => buildMyPaymentRows(filtered, { userTin: user.tin, corrections, isBn }), [corrections, filtered, isBn, user.tin]);
   const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, unverifiedInquiries, user.name, user.tin]);
-  const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, isBn }), [activeFilters.search, activityKindFilter, filters.assessmentYear, filters.dateRange, filters.status, isBn, unifiedItems]);
+  const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, taxHead: filters.taxHead, beneficiaryTin: filters.beneficiaryTin, relationshipTag: filters.relationshipTag, beneficiaries, isBn }), [activeFilters.search, activityKindFilter, beneficiaries, filters.assessmentYear, filters.beneficiaryTin, filters.dateRange, filters.relationshipTag, filters.status, filters.taxHead, isBn, unifiedItems]);
+  const unreadReceivedRefs = useMemo(() => new Set(notifications.filter((n) => n.kind === 'recipient' && !n.readAt && n.targetRef).map((n) => n.targetRef!)), [notifications]);
   const ledgerEvents = useMemo(() => projectCitizenLedgerEvents({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, user.name, user.tin]);
   const canUseSimulation = isAuthenticated && activeScope === 'acct_882349102384';
   const simulationMode = canUseSimulation && ledgerSourceMode === 'simulation';
   const simulationEvents = useMemo(() => (simulationMode ? buildUser1SimulationLedgerEvents(isBn ? 'bn' : 'en') : []), [isBn, simulationMode]);
   const ledgerLifecycle = useHistoryLedgerLifecycle({ activeScope, isAuthenticated, simulationMode, notificationsError, retryLoadNotifications, isBn });
-
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
     const result = claimWalkInTransactionDetailed(tx, user.tin);
@@ -178,7 +178,7 @@ export const HistoryView: React.FC = () => {
             onExportToast={setToastMsg}
           />
         ) : (
-          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: activeScope }); }} />
+          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: activeScope }); }} />
         )}
       </div>
       <ReceiptModal

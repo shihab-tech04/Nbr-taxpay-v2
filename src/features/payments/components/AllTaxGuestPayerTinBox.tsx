@@ -56,6 +56,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
         id="alltax-guest-payer-tin"
         label={isBn ? 'পরিশোধকারীর নিজের টিআইএন (ঐচ্ছিক)' : 'Payer TIN (optional)'}
         searchLabel={isBn ? 'পরিশোধকারীর টিআইএন খুঁজুন' : 'Search payer TIN'}
+        required={false}
         value={guestPayerTin}
         onChange={(v) => { onChangeGuestPayerTin(v); setLookupResult(null); setLookupError(''); }}
         onSearch={handleSearch}

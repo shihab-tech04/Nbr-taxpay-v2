@@ -810,4 +810,40 @@ test('Execution 05 Slice 03: Batch 03 multi-account seeds, received-only AY dash
   );
   assert.match(registerSignedOutHtml, /Login to view received payments/);
   assert.doesNotMatch(registerSignedOutHtml, /SOHO-2026-66201/);
+
+  // Execution 06 Slice 02: Bengali localization of saved beneficiary relationship and fallback Taxpayer label
+  const { computeDashboardOverviewProjections } = await import('../dashboard/dashboardOverviewLogic');
+  await i18n.changeLanguage('bn');
+  const bnT = i18n.getFixedT('bn');
+  const bnOverview = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: [
+      {
+        ...INITIAL_TRANSACTIONS[0],
+        id: 'tx-rel-saved',
+        ownerScope: 'acct_882349102384',
+        beneficiaryTin: '992384102938',
+        items: [{ ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '992384102938', taxpayerName: 'Farhana Islam', amount: 5000 }],
+        totalAmount: 5000,
+      },
+      {
+        ...INITIAL_TRANSACTIONS[0],
+        id: 'tx-rel-unsaved',
+        ownerScope: 'acct_882349102384',
+        beneficiaryTin: '777788889999',
+        items: [{ ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2026-2027', taxpayerTin: '777788889999', taxpayerName: 'Unlisted Party', amount: 2500 }],
+        totalAmount: 2500,
+      },
+    ],
+    beneficiaries: [
+      { id: 'b-spouse', name: 'Farhana Islam', tin: '992384102938', relationship: 'Spouse', createdAt: '2026-01-01' },
+    ],
+    selectedYear: '2026-2027',
+    language: 'bn',
+    t: bnT,
+  });
+  assert.equal(bnOverview.topBeneficiaries[0].relationshipLabel, 'স্বামী/স্ত্রী');
+  assert.equal(bnOverview.topBeneficiaries[1].relationshipLabel, 'করদাতা');
+  await i18n.changeLanguage('en');
 });

@@ -1,4 +1,5 @@
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import { formatBeneficiaryDisplayTag } from '../../shared/beneficiaryUtils';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { DEFAULT_DASHBOARD_AY, normalizeAssessmentYear } from './dashboardMetricsLogic';
 
@@ -77,8 +78,10 @@ export function computeDashboardOverviewProjections(params: {
   transactions: readonly PaymentTransaction[];
   beneficiaries: readonly Beneficiary[];
   selectedYear: string;
+  language?: 'en' | 'bn';
+  t?: (key: string) => string;
 }): DashboardOverviewProjections {
-  const { activeScope, userTin, transactions, beneficiaries, selectedYear } = params;
+  const { activeScope, userTin, transactions, beneficiaries, selectedYear, language = 'en', t } = params;
   const cleanUserTin = userTin.trim();
   const targetAy = normalizeAssessmentYear(selectedYear) || DEFAULT_DASHBOARD_AY;
   const beneficiaryByTin = new Map<string, Beneficiary>();
@@ -171,10 +174,8 @@ export function computeDashboardOverviewProjections(params: {
     const maskedTin = maskTinForDisplay(tin);
     const displayName = saved?.name?.trim() || info.fallbackName || maskedTin;
     const relationshipLabel = saved
-      ? saved.relationship === 'Others' && saved.relationshipNote?.trim()
-        ? saved.relationshipNote.trim()
-        : saved.relationship
-      : 'Taxpayer';
+      ? (t ? formatBeneficiaryDisplayTag(saved, t) : saved.relationship === 'Others' && saved.relationshipNote?.trim() ? saved.relationshipNote.trim() : saved.relationship)
+      : (language === 'bn' ? 'করদাতা' : 'Taxpayer');
     return {
       tin,
       displayName,
