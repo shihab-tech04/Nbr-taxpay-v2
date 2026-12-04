@@ -905,5 +905,70 @@ test('Execution 08 Slice 03: V1 57a49a88 certificate service subtitles, Source T
   await i18n.changeLanguage('en');
 });
 
+test('Execution 09 Slice 03: certificate source-head vs economic-code distinction, BN/EN long remarks, print/PDF filename & retry bounds', async () => {
+  const { CertificateAllocations } = await import('../../components/certificates/CertificateAllocations');
+  const { exportCertificateElementToPdf, printCertificateElement } = await import('../../shared/certificatePdfExport');
+  const { buildReceiptLineColumns } = await import('../../components/receiptModalUtils');
+  const { CertificateExportErrorAlert } = await import('../../components/certificates/CertificateExportErrorAlert');
+
+  // Distinguish economic codes vs double-prefixed statutory section refs in CertificateAllocations & ReceiptModal columns
+  const mixedCodeTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ex09-codes',
+    transactionRef: 'SOHO-2026-CODE09',
+    remarks: 'বাংলা মন্তব্য প্রিভিউ — '.repeat(12).trim(),
+    totalAmount: 5500,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', amount: 2500 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], headId: '125', headCode: 'Sec. 74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্নের সঙ্গে কর', amount: 3000 },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(mixedCodeTx, true)!;
+  assert.equal(cert.certificateId, 'CERT-SOHO-2026-CODE09');
+
+  await i18n.changeLanguage('en');
+  const allocHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificateAllocations cert={cert} isBn={false} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(allocHtml, /Economic code: 1144102/);
+  assert.doesNotMatch(allocHtml, /Sec\. 1144102|Sec\. Sec\.|Economic code: Sec\./);
+
+  const cols = buildReceiptLineColumns({ isBn: false, t: i18n.t });
+  const ecoCellHtml = renderToStaticMarkup(cols[0].cell!(mixedCodeTx.items[0], 0) as React.ReactElement);
+  const secCellHtml = renderToStaticMarkup(cols[0].cell!(mixedCodeTx.items[1], 1) as React.ReactElement);
+  assert.match(ecoCellHtml, /Economic code: 1144102/);
+  assert.match(secCellHtml, /Code: Sec\. 74/);
+  assert.doesNotMatch(secCellHtml, /Sec\. Sec\./);
+
+  // Build reproducible PDF lines & valid %PDF-1.4 payload preserving BN remarks + formatted codes without Sec. 1144102
+  const pdfLines = buildCertificatePdfLines(cert);
+  const joinedLines = pdfLines.join('\n');
+  assert.match(joinedLines, /\[1144102\] Travel Tax/);
+  assert.doesNotMatch(joinedLines, /Sec\. 1144102|Sec\. Sec\./);
+  assert.match(joinedLines, /বাংলা মন্তব্য প্রিভিউ/);
+  const pdfBytes = buildSamplePdfBytes(pdfLines);
+  assert.ok(pdfBytes.byteLength > 200);
+  assert.equal(new TextDecoder().decode(pdfBytes.slice(0, 5)), '%PDF-');
+
+  // Absent paper returns false cleanly for both PDF export & printCertificateElement so caller triggers Retry alert
+  assert.equal(await exportCertificateElementToPdf(cert, null), false);
+  assert.equal(await printCertificateElement(cert, null), false);
+  let retryCount = 0;
+  const retryHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificateExportErrorAlert error="Could not prepare print view. Please retry." isBn={false} onRetry={() => { retryCount += 1; }} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(retryHtml, /data-testid="certificate-export-retry-btn"/);
+  assert.equal(retryCount, 0);
+});
+
+
 
 

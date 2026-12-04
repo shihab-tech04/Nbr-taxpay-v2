@@ -2133,7 +2133,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     for (const key of ['taxpayerName', 'tin', 'tinType', 'taxesCircle', 'taxesZone', 'taxesRange', 'registeredOn', 'lastLoginAt', 'mobileNumber', 'emailAddress', 'taxOfficePhone', 'previousTin']) {
       await page.getByTestId(`profile-field-${key}`).waitFor({ state: 'visible' });
     }
-    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 22);
+    assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 24);
+    assert.equal(await page.locator('[data-testid="profile-group-contact"] [data-testid="profile-field-district"]').count(), 1);
+    assert.equal(await page.locator('[data-testid="profile-group-contact"] [data-testid="profile-field-country"]').count(), 1);
     assert.equal(await page.locator('[data-testid="profile-group-jurisdiction"]').count(), 0);
     assert.equal(await page.locator('[data-testid="profile-summary-bar"] [data-testid="profile-field-taxesZone"]').count(), 1);
     assert.equal(await page.locator('[data-testid="profile-summary-bar"] [data-testid="profile-field-taxesRange"]').count(), 1);

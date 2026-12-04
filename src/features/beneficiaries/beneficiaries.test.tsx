@@ -942,8 +942,106 @@ test('Execution 08 Slice 02: received-only default AY, conflicting relationship 
   );
   assert.match(serviceRecordsHtml, /data-testid="dashboard-account-service-records"/);
   assert.match(serviceRecordsHtml, /data-testid="dashboard-service-records-table"/);
+  assert.match(serviceRecordsHtml, /data-testid="dashboard-service-kpi-grid"/);
+  assert.match(serviceRecordsHtml, /data-testid="dashboard-service-next-steps"/);
   assert.match(serviceRecordsHtml, /Account service records/);
   assert.match(serviceRecordsHtml, /SOHO-2026-66201/);
   assert.doesNotMatch(serviceRecordsHtml, /SOHO-FOREIGN-999|992384102938/);
 });
+
+test('Execution 09 Slice 02: V1 8 service types, KPI minor totals, Next Steps, Received AY summary, User1/non-User1 isolation & error recovery', async () => {
+  const {
+    CORE_ACCOUNT_SERVICE_CODES,
+    buildAccountServiceNextActions,
+    buildAccountServiceRecordRows,
+    summarizeAccountServiceRecords,
+  } = await import('../dashboard/accountServiceRecordsLogic');
+  const { DashboardAccountServiceRecords } = await import('../dashboard/components/DashboardAccountServiceRecords');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { RecentPaymentsTable } = await import('../dashboard/components/RecentPaymentsTable');
+  const { summarizeReceivedForAy } = await import('../dashboard/receivedRegisterSummary');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+  const { USER1_NOTIFICATIONS } = await import('../../shared/scopedAccountFixtures');
+
+  const user1Received = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam');
+  assert.equal(CORE_ACCOUNT_SERVICE_CODES.length, 8);
+
+  const eightServiceTxs: PaymentTransaction[] = [
+    ...CORE_ACCOUNT_SERVICE_CODES.map((cat, idx) => ({
+      ...INITIAL_TRANSACTIONS[0],
+      id: `svc-tx-${idx}`,
+      transactionRef: `SOHO-SVC-${idx + 1}`,
+      ownerScope: 'acct_882349102384',
+      category: cat,
+      status: idx === 3 ? ('Failed' as const) : idx === 6 ? ('Pending' as const) : ('Completed' as const),
+      createdAt: `2026-08-0${idx + 1}T10:00:00Z`,
+      totalAmount: idx === 7 ? 1500.5 : 1000.25,
+      items: [{
+        ...INITIAL_TRANSACTIONS[0].items[0],
+        category: cat,
+        headCode: idx === 7 ? '1144102' : INITIAL_TRANSACTIONS[0].items[0].headCode,
+        amount: idx === 7 ? 1500.5 : 1000.25,
+      }],
+    })),
+  ];
+
+  const rows = buildAccountServiceRecordRows(eightServiceTxs, user1Received, 'acct_882349102384', USER1_NOTIFICATIONS);
+  const summary = summarizeAccountServiceRecords(rows);
+  assert.equal(summary.distinctCoreServices, 8);
+  assert.equal(summary.attentionCount, 2);
+  // Income completed (5 payer * 1000.25 = 5001.25 + 8500 received = 13501.25 -> 1350125 minor); Travel (1500.50 -> 150050 minor)
+  assert.equal(summary.incomeTaxMinor, 1350125);
+  assert.equal(summary.travelTaxMinor, 150050);
+
+  const nextActions = buildAccountServiceNextActions(rows);
+  assert.equal(nextActions[0].reason, 'failed');
+  assert.equal(nextActions[0].kind, 'review');
+  assert.equal(nextActions[1].reason, 'pending');
+  assert.equal(nextActions[2].reason, 'previous');
+
+  const emptyNext = buildAccountServiceNextActions([]);
+  assert.equal(emptyNext.length, 1);
+  assert.equal(emptyNext[0].reason, 'first');
+
+  const recvRow = rows.find((r) => r.role === 'recipient')!;
+  assert.equal(recvRow.notificationId, 'notif-recv-SOHO-2026-66201-882349102384');
+
+  // Loading, Error + Retry, and Empty UI states for DashboardAccountServiceRecords & DashboardMetrics
+  const emptySvcHtml = renderWithProviders(
+    <DashboardAccountServiceRecords transactions={[]} receivedEntries={[]} activeScope="acct_900000000014" onOpenRecord={() => {}} />
+  );
+  assert.match(emptySvcHtml, /No stored service activity is available for this account\./);
+  assert.match(emptySvcHtml, /0 of 8 service types/);
+
+  const errSvcHtml = renderWithProviders(
+    <DashboardAccountServiceRecords transactions={[]} receivedEntries={[]} activeScope="acct_882349102384" loadState="error" onRetry={() => {}} onOpenRecord={() => {}} />
+  );
+  assert.match(errSvcHtml, /data-testid="dashboard-service-records-retry"/);
+  assert.match(errSvcHtml, /Could not load account service records\./);
+
+  const errMetricsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0} loadState="error" onRetry={() => {}} />
+    </MemoryRouter>
+  );
+  assert.match(errMetricsHtml, /data-testid="dashboard-metrics-retry"/);
+
+  // Selected AY received summary separates User1 2025-2026 (0 received, auto-expand note available) vs 2026-2027 (8,500) vs empty non-User1 account
+  const ay2526Summary = summarizeReceivedForAy(user1Received, USER1_NOTIFICATIONS, '2025-2026');
+  assert.equal(ay2526Summary.selectedAyCount, 0);
+  assert.equal(ay2526Summary.allCount, 1);
+  assert.equal(ay2526Summary.allCompletedMinor, 850000);
+  assert.equal(ay2526Summary.shouldAutoExpandAllYears, true);
+
+  const ay2627Summary = summarizeReceivedForAy(user1Received, USER1_NOTIFICATIONS, '2026-2027');
+  assert.equal(ay2627Summary.selectedAyCount, 1);
+  assert.equal(ay2627Summary.selectedAyCompletedMinor, 850000);
+  assert.equal(ay2627Summary.shouldAutoExpandAllYears, false);
+
+  const user4EmptyHtml = renderWithProviders(
+    <RecentPaymentsTable transactions={[]} receivedEntries={[]} selectedYear="2026-2027" userTin="9000000000014" isAuthenticated onSelectTx={() => {}} />
+  );
+  assert.match(user4EmptyHtml, /No payment activities found/);
+});
+
 

@@ -1222,7 +1222,7 @@ test('R08: All 170 heads preserve unverified crosswalk, 164 active refs match ID
     <TaxHeadLawInfo language="bn" headId={125} sourceCode="74" headName="রিটার্নের সঙ্গে কর" />,
     'bn'
   );
-  assert.match(standaloneInfoBn, /আইনি তথ্য: 74 — রিটার্নের সঙ্গে কর/);
+  assert.match(standaloneInfoBn, /আইনি তথ্য: Sec\. 74 — রিটার্নের সঙ্গে কর/);
   assert.equal(getPaymentHeadLawClassification(125, '74', 'en')?.status, 'reference');
 });
 
@@ -1460,6 +1460,16 @@ test('Cycle 03 (#1143 M-07): formatSourceHeadSection renders Sec. UI prefix with
 
   assert.equal(formatSourceHeadSection('74'), 'Sec. 74');
   assert.equal(formatSourceHeadSection('52(1)(a)'), 'Sec. 52(1)(a)');
+  assert.equal(formatSourceHeadSection('74', true), '74');
+  assert.equal(formatSourceHeadSection('Sec. 74'), 'Sec. 74');
+  assert.equal(formatSourceHeadSection('Section 74'), 'Section 74');
+  assert.equal(formatSourceHeadSection('ধারা ৭৪'), 'ধারা ৭৪');
+  assert.equal(formatSourceHeadSection('SRO214'), 'SRO214');
+  assert.equal(formatSourceHeadSection('1144102'), '1144102');
+  assert.equal(formatSourceHeadSection('1141110'), '1141110');
+  assert.equal(formatSourceHeadSection('0130'), '0130');
+  assert.equal(formatSourceHeadSection('1-1141-0001-0111'), '1-1141-0001-0111');
+  assert.equal(formatSourceHeadSection('CUSTOM-74'), 'CUSTOM-74');
   assert.equal(formatSourceHeadSection(undefined), '—');
   assert.equal(V11_SOURCE_HEADS[0].codeEn, '16A');
   assert.equal(getVerifiedHeadReferences(V11_SOURCE_HEADS[0]).verifiedAct2023Section, null);

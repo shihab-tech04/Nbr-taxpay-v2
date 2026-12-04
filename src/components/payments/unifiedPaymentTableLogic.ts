@@ -1,6 +1,7 @@
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { findActiveReportForRef, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
+import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
 import type { AppNotification, CorrectionRequest, PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
 import { formatChallanDisplay, formatChannelSummary, isZeroTaxRecord } from './transactionDisplayUtils';
 import {
@@ -41,7 +42,7 @@ function summarizeTxHead(tx: PaymentTransaction, isBn: boolean): string {
   }
   const first = tx.items[0];
   if (!first) return tx.category.replace(/_/g, ' ');
-  const label = `[${first.headCode}] ${isBn ? first.headNameBn : first.headNameEn}`;
+  const label = `${formatSourceHeadSection(first.headCode)} — ${isBn ? first.headNameBn : first.headNameEn}`;
   if (tx.category === 'gift_tax' && tx.giftDetails) {
     const meta = [tx.giftDetails.giftDate, tx.giftDetails.remarks].filter(Boolean).join(' · ');
     return meta ? `${label} (${meta})` : label;
@@ -120,7 +121,9 @@ export function buildReceivedPaymentRows(
       ownershipLabel: isBn ? 'প্রাপ্ত পেমেন্ট' : 'Received payment',
       assessmentYear: entry.assessmentYears.join(', ') || '—',
       taxTypeLabel: resolveUnifiedTaxTypeLabel(tx.items, tx.category, isBn),
-      headDetail: isBn ? entry.headSummaryBn : entry.headSummaryEn,
+      headDetail: tx.items.length > 0
+        ? tx.items.map((i) => `${formatSourceHeadSection(i.headCode)} — ${isBn ? i.headNameBn : i.headNameEn}`).join(', ')
+        : (isBn ? entry.headSummaryBn : entry.headSummaryEn),
       allocationAmount: entry.allocatedAmount,
       allocationSubtext: isBn ? 'আপনার নিশ্চিতকৃত অংশ' : 'Your confirmed share',
       createdAt: entry.createdAt,

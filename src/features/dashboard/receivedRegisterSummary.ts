@@ -1,0 +1,66 @@
+import { findReceivedNotification } from '../../components/payments/unifiedPaymentHelpers';
+import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
+import type { AppNotification, PaymentTransaction } from '../../types/tax';
+import { normalizeAssessmentYear } from './dashboardMetricsLogic';
+
+export interface ReceivedAySummary {
+  selectedYear: string;
+  selectedAyEntries: ReceivedPaymentEntry[];
+  selectedAyCompletedMinor: number;
+  selectedAyCount: number;
+  selectedAyUnreadCount: number;
+  allCompletedMinor: number;
+  allCount: number;
+  allUnreadCount: number;
+  shouldAutoExpandAllYears: boolean;
+}
+
+export function filterTransactionsByOptionalAy(
+  transactions: readonly PaymentTransaction[],
+  selectedYear?: string
+): PaymentTransaction[] {
+  if (!selectedYear) return [...transactions];
+  const target = normalizeAssessmentYear(selectedYear);
+  return transactions.filter((tx) =>
+    tx.items.some((item) => normalizeAssessmentYear(item.assessmentYear) === target)
+  );
+}
+
+export function summarizeReceivedForAy(
+  entries: readonly ReceivedPaymentEntry[],
+  notifications: readonly AppNotification[],
+  selectedYear?: string
+): ReceivedAySummary {
+  const target = normalizeAssessmentYear(selectedYear);
+  const selectedAyEntries = target
+    ? entries.filter((entry) =>
+        entry.assessmentYears.some((ay) => normalizeAssessmentYear(ay) === target) ||
+        entry.redactedTransaction.items.some((it) => normalizeAssessmentYear(it.assessmentYear) === target)
+      )
+    : [...entries];
+
+  const sumCompletedMinor = (list: readonly ReceivedPaymentEntry[]) =>
+    list.reduce((sum, entry) => {
+      if (entry.redactedTransaction.status !== 'Completed') return sum;
+      const minor = Number.isFinite(entry.allocatedAmount) ? Math.round(entry.allocatedAmount * 100) : 0;
+      return minor > 0 ? sum + minor : sum;
+    }, 0);
+
+  const countUnread = (list: readonly ReceivedPaymentEntry[]) =>
+    list.filter((entry) => {
+      const notif = findReceivedNotification(entry, notifications);
+      return notif ? !notif.readAt : true;
+    }).length;
+
+  return {
+    selectedYear: target,
+    selectedAyEntries,
+    selectedAyCompletedMinor: sumCompletedMinor(selectedAyEntries),
+    selectedAyCount: selectedAyEntries.length,
+    selectedAyUnreadCount: countUnread(selectedAyEntries),
+    allCompletedMinor: sumCompletedMinor(entries),
+    allCount: entries.length,
+    allUnreadCount: countUnread(entries),
+    shouldAutoExpandAllYears: Boolean(target) && selectedAyEntries.length === 0 && entries.length > 0,
+  };
+}

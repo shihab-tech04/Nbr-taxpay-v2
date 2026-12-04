@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import type { AppColumn } from '../design-system/tables';
 import { isTransactionReconciled } from '../shared/certificateUtils';
 import type { ReceivedPaymentEntry } from '../shared/receivedPaymentsLogic';
+import { formatSourceHeadSection, isEconomicAccountingCode } from '../shared/v11SourceHeads';
 import type { PaymentLineItem, PaymentTransaction } from '../types/tax';
 import type { ReceiptModalActionsProps } from './ReceiptModalActions';
 import { formatTakaAmount } from './payments/transactionDisplayUtils';
@@ -137,7 +138,9 @@ export function buildReceiptLineColumns(params: {
           <div className={isFocused ? 'border-l-2 border-[#2c5ead] pl-2' : undefined}>
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
             <div className="text-sm text-slate-500 font-mono">
-              {isBn ? 'কোড' : 'Code'}: {item.headCode}
+              {isEconomicAccountingCode(item.headCode)
+                ? `${isBn ? 'অর্থনৈতিক কোড' : 'Economic code'}: ${formatSourceHeadSection(item.headCode, true)}`
+                : `${isBn ? 'কোড' : 'Code'}: ${formatSourceHeadSection(item.headCode)}`}
               {item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}
             </div>
             {item.remarks && (

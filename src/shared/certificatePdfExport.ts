@@ -175,7 +175,17 @@ export async function printCertificateElement(
         typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve()
       )
     );
-    target.addEventListener('afterprint', () => frame.remove(), { once: true });
+    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    target.addEventListener(
+      'afterprint',
+      () => {
+        frame.remove();
+        if (previousActive && previousActive.isConnected) {
+          previousActive.focus();
+        }
+      },
+      { once: true }
+    );
     target.focus();
     target.print();
     return true;

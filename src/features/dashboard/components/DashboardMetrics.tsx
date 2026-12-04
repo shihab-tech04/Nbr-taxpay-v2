@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CircleHelp, WalletCards } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppSelectField } from '../../../design-system/forms';
+import { formatTakaAmount } from '../../../components/payments/transactionDisplayUtils';
 import { formatPaymentDateTime } from '../../../components/payments/unifiedPaymentHelpers';
 import { DEFAULT_DASHBOARD_AY } from '../dashboardMetricsLogic';
 import type { DashboardServiceBreakdownItem } from '../dashboardOverviewLogic';
@@ -25,13 +26,14 @@ interface DashboardMetricsProps {
   largestServiceShare?: number;
   latestPayment?: { amount: number; createdAt: string } | null;
   loadState?: 'ready' | 'loading' | 'error';
+  onRetry?: () => void;
 }
 
 export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
   totalPaid, completedChallansCount, draftsCount, beneficiariesCount, correctionsCount,
   selectedYear = DEFAULT_DASHBOARD_AY, availableYears = [DEFAULT_DASHBOARD_AY], onYearChange,
   selfPaid, paidForOthers, receivedTotal, serviceBreakdown = [], largestServiceShare = 0,
-  latestPayment = null, loadState = 'ready',
+  latestPayment = null, loadState = 'ready', onRetry,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -40,11 +42,11 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
   const formattedShare = `${largestServiceShare % 1 ? largestServiceShare.toFixed(1) : largestServiceShare.toFixed(0)}%`;
   const hasReceivedOnly = completedChallansCount === 0 && (receivedTotal ?? 0) > 0;
   const statusLine = loadState === 'error'
-    ? (isBn ? 'পেমেন্ট রেকর্ড লোড হয়নি। পেমেন্ট ইতিহাস থেকে আবার চেষ্টা করুন।' : 'Payment records could not be loaded. Try again from payment history.')
+    ? (isBn ? 'পেমেন্ট রেকর্ড লোড হয়নি। আবার চেষ্টা করুন অথবা পেমেন্ট ইতিহাস দেখুন।' : 'Payment records could not be loaded. Please retry or check payment history.')
     : loadState === 'loading'
       ? (isBn ? 'আপনার পেমেন্ট কার্যক্রম লোড হচ্ছে…' : 'Loading your recorded payment activity…')
       : latestPayment
-        ? (isBn ? `সর্বশেষ পেমেন্ট: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, true)}` : `Latest payment activity: ৳ ${latestPayment.amount.toLocaleString()} · ${formatPaymentDateTime(latestPayment.createdAt, false)}`)
+        ? (isBn ? `সর্বশেষ পেমেন্ট: ৳ ${formatTakaAmount(latestPayment.amount)} · ${formatPaymentDateTime(latestPayment.createdAt, true)}` : `Latest payment activity: ৳ ${formatTakaAmount(latestPayment.amount)} · ${formatPaymentDateTime(latestPayment.createdAt, false)}`)
         : hasReceivedOnly
           ? (isBn ? 'এই করবর্ষে কোনো সরাসরি পেমেন্ট নেই; পৃথক প্রাপ্ত বরাদ্দ নিচে দেখানো হয়েছে।' : 'No direct payments recorded for this assessment year; received allocations are shown separately.')
           : (isBn ? 'এই করবর্ষে কোনো পেমেন্ট রেকর্ড নেই।' : 'No payments have been recorded for this assessment year.');
@@ -86,17 +88,24 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
                 {isBn ? 'অ্যাপের পেমেন্ট কার্যক্রম — নিশ্চিত কর ক্রেডিট নয়' : 'Application payment activity — application activity, not confirmed tax credits'}
               </p>
               <div data-testid="dashboard-overview-total" className="text-3xl sm:text-4xl font-extrabold text-taxpay-primary dark:text-blue-400 taxpay-type-financial">
-                {loadState === 'ready' ? `৳ ${totalPaid.toLocaleString()}` : '—'}
+                {loadState === 'ready' ? `৳ ${formatTakaAmount(totalPaid)}` : '—'}
               </div>
-              <p role={loadState === 'error' ? 'alert' : 'status'} className="text-sm text-citizen-muted dark:text-slate-400">{statusLine}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p role={loadState === 'error' ? 'alert' : 'status'} className="text-sm text-citizen-muted dark:text-slate-400">{statusLine}</p>
+                {loadState === 'error' && onRetry && (
+                  <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-metrics-retry" onClick={onRetry}>
+                    {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
+                  </AppButton>
+                )}
+              </div>
               {selfPaid !== undefined && paidForOthers !== undefined && (
                 <div className="pt-1 text-sm text-citizen-text dark:text-slate-300 space-y-1 taxpay-type-financial">
                   <div>
-                    {isBn ? 'নিজের জন্য' : 'Self'}: ৳ {selfPaid.toLocaleString()} · {isBn ? 'অন্যের জন্য' : 'Others'}: ৳ {paidForOthers.toLocaleString()}
+                    {isBn ? 'নিজের জন্য' : 'Self'}: ৳ {formatTakaAmount(selfPaid)} · {isBn ? 'অন্যের জন্য' : 'Others'}: ৳ {formatTakaAmount(paidForOthers)}
                   </div>
                   {receivedTotal !== undefined && receivedTotal > 0 && (
                     <div className="text-taxpay-primary dark:text-blue-400 font-medium">
-                      {isBn ? 'পৃথক প্রাপ্ত বরাদ্দ' : 'Received separately'}: ৳ {receivedTotal.toLocaleString()}
+                      {isBn ? 'পৃথক প্রাপ্ত বরাদ্দ' : 'Received separately'}: ৳ {formatTakaAmount(receivedTotal)}
                     </div>
                   )}
                 </div>
@@ -138,7 +147,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
                           {isBn ? svc.labelBn : svc.labelEn}
                         </span>
                         <span className="shrink-0 font-semibold text-citizen-text dark:text-white taxpay-type-financial">
-                          ৳ {svc.amount.toLocaleString()} ({svc.sharePercent % 1 ? svc.sharePercent.toFixed(1) : svc.sharePercent.toFixed(0)}%)
+                          ৳ {formatTakaAmount(svc.amount)} ({svc.sharePercent % 1 ? svc.sharePercent.toFixed(1) : svc.sharePercent.toFixed(0)}%)
                         </span>
                       </div>
                       <div className="h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden" aria-hidden="true">

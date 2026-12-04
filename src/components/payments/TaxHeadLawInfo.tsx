@@ -5,6 +5,7 @@ import { AppIconButton } from '../../design-system/buttons';
 import type { Language } from '../../types/tax';
 import { getRecordedLedgerLawReference } from '../../shared/ledgerLawReferences';
 import { getPaymentHeadLawClassification } from '../../shared/paymentHeadLawReferences';
+import { formatSourceHeadSection } from '../../shared/v11SourceHeads';
 
 type Props = {
   language: Language;
@@ -22,7 +23,7 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
   const { language, className = '' } = props;
   const isLedger = typeof props.ledgerSection === 'string';
   const headId = props.headId;
-  const label = isLedger ? props.ledgerSection : `${props.sourceCode} — ${props.headName}`;
+  const label = isLedger ? formatSourceHeadSection(props.ledgerSection) : `${formatSourceHeadSection(props.sourceCode)} — ${props.headName}`;
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const tooltip = useRef<HTMLSpanElement>(null);

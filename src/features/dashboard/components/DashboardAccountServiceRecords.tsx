@@ -1,19 +1,32 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Layers, RotateCcw } from 'lucide-react';
+import { formatTakaAmount } from '../../../components/payments/transactionDisplayUtils';
+import { formatPaymentDateTime } from '../../../components/payments/unifiedPaymentHelpers';
 import { AppButton } from '../../../design-system/buttons';
+import { AppStateView } from '../../../design-system/feedback';
 import { AppSelectField, AppTextField } from '../../../design-system/forms';
 import { AppTable, type AppColumn, type TablePaginationState } from '../../../design-system/tables';
-import { formatPaymentDateTime } from '../../../components/payments/unifiedPaymentHelpers';
 import type { ReceivedPaymentEntry } from '../../../shared/receivedPaymentsLogic';
-import type { PaymentTransaction } from '../../../types/tax';
-import { buildAccountServiceRecordRows, filterAndSortServiceRecords, type ServiceRecordRow } from '../accountServiceRecordsLogic';
+import type { AppNotification, PaymentTransaction } from '../../../types/tax';
+import {
+  buildAccountServiceNextActions,
+  buildAccountServiceRecordRows,
+  filterAndSortServiceRecords,
+  summarizeAccountServiceRecords,
+  type ServiceRecordRow,
+} from '../accountServiceRecordsLogic';
+import { AccountServiceRecordsOverview } from './AccountServiceRecordsOverview';
 
 interface DashboardAccountServiceRecordsProps {
   transactions: readonly PaymentTransaction[];
   receivedEntries: readonly ReceivedPaymentEntry[];
   activeScope: string;
+  notifications?: readonly AppNotification[];
+  loadState?: 'ready' | 'loading' | 'error';
+  onRetry?: () => void;
   onOpenRecord: (tx: PaymentTransaction, recipientMode: boolean, notificationId?: string) => void;
+  onBrowseServices?: () => void;
 }
 
 const STATUS_STYLE: Record<ServiceRecordRow['status'], string> = {
@@ -23,7 +36,7 @@ const STATUS_STYLE: Record<ServiceRecordRow['status'], string> = {
 };
 
 export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRecordsProps> = ({
-  transactions, receivedEntries, activeScope, onOpenRecord,
+  transactions, receivedEntries, activeScope, notifications = [], loadState = 'ready', onRetry, onOpenRecord, onBrowseServices,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -32,23 +45,15 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [pagination, setPagination] = useState<TablePaginationState>({ page: 0, rowsPerPage: 5 });
 
-  const allRows = useMemo(
-    () => buildAccountServiceRecordRows(transactions, receivedEntries, activeScope),
-    [activeScope, receivedEntries, transactions]
-  );
-  const filtered = useMemo(
-    () => filterAndSortServiceRecords(allRows, search, statusFilter, sortOrder),
-    [allRows, search, sortOrder, statusFilter]
-  );
+  const allRows = useMemo(() => buildAccountServiceRecordRows(transactions, receivedEntries, activeScope, notifications), [activeScope, notifications, receivedEntries, transactions]);
+  const summary = useMemo(() => summarizeAccountServiceRecords(allRows), [allRows]);
+  const nextActions = useMemo(() => buildAccountServiceNextActions(allRows), [allRows]);
+  const filtered = useMemo(() => filterAndSortServiceRecords(allRows, search, statusFilter, sortOrder), [allRows, search, sortOrder, statusFilter]);
   const pagedRows = useMemo(() => {
     const safePage = filtered.length > 0 && pagination.page * pagination.rowsPerPage >= filtered.length
-      ? Math.max(0, Math.ceil(filtered.length / pagination.rowsPerPage) - 1)
-      : pagination.page;
+      ? Math.max(0, Math.ceil(filtered.length / pagination.rowsPerPage) - 1) : pagination.page;
     return filtered.slice(safePage * pagination.rowsPerPage, (safePage + 1) * pagination.rowsPerPage);
   }, [filtered, pagination.page, pagination.rowsPerPage]);
-
-  const distinctServices = useMemo(() => new Set(allRows.map((r) => r.serviceEn)).size, [allRows]);
-  const attentionCount = useMemo(() => allRows.filter((r) => r.status !== 'Completed').length, [allRows]);
   const hasFilters = Boolean(search.trim()) || statusFilter !== 'all' || sortOrder !== 'newest';
 
   const columns: AppColumn<ServiceRecordRow>[] = [
@@ -58,7 +63,8 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       className: 'min-w-[200px]',
       cell: (row) => (
         <div className="min-w-0">
-          <div className="font-semibold text-citizen-text dark:text-white break-words">{isBn ? row.serviceBn : row.serviceEn}</div>
+          <div className={`text-citizen-text dark:text-white break-words ${row.isUnread ? 'font-bold' : 'font-semibold'}`}>{isBn ? row.serviceBn : row.serviceEn}</div>
+          <div className="text-sm text-citizen-muted dark:text-slate-300 break-words">{isBn ? row.headDetailBn : row.headDetailEn}</div>
           <div className="text-sm font-mono text-citizen-muted dark:text-slate-400 break-all">{row.reference}</div>
         </div>
       ),
@@ -80,9 +86,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       className: 'min-w-[190px]',
       cell: (row) => (
         <div className="text-sm">
-          <div className="font-medium text-citizen-text dark:text-slate-200">
-            {row.role === 'payer' ? (isBn ? 'পরিশোধকারী' : 'Payer') : (isBn ? 'প্রাপক (প্রাপ্ত)' : 'Recipient (Received)')}
-          </div>
+          <div className="font-medium text-citizen-text dark:text-slate-200">{row.role === 'payer' ? (isBn ? 'পরিশোধকারী' : 'Payer') : (isBn ? 'প্রাপক (প্রাপ্ত)' : 'Recipient (Received)')}</div>
           <div className="text-citizen-muted dark:text-slate-400 break-words">{row.counterpartyLabel}</div>
         </div>
       ),
@@ -102,7 +106,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       header: isBn ? 'পরিমাণ' : 'Amount',
       align: 'right',
       className: 'min-w-[115px]',
-      cell: (row) => <strong className="font-mono whitespace-nowrap taxpay-type-financial">৳ {row.amount.toLocaleString()}</strong>,
+      cell: (row) => <strong className="font-mono whitespace-nowrap taxpay-type-financial">৳ {formatTakaAmount(row.amount)}</strong>,
     },
     {
       key: 'action',
@@ -126,9 +130,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
             {isBn ? 'অ্যাকাউন্ট সেবার রেকর্ড' : 'Account service records'}
           </h2>
           <p className="text-sm text-citizen-muted dark:text-slate-400">
-            {isBn
-              ? `${allRows.length}টি নথিভুক্ত রেকর্ড · ${distinctServices}টি স্বতন্ত্র কর সেবা${attentionCount > 0 ? ` · ${attentionCount}টি পর্যালোচনাযোগ্য` : ''}`
-              : `${allRows.length} scoped record(s) · ${distinctServices} distinct service(s)${attentionCount > 0 ? ` · ${attentionCount} needing attention` : ''}`}
+            {isBn ? 'নথিভুক্ত সেবার রেকর্ড — সরকারি কর ক্রেডিট বা নিষ্পত্তির প্রমাণ নয়।' : 'Recorded account service activity — not government tax credits or confirmed Treasury settlement.'}
           </p>
         </div>
         {hasFilters && (
@@ -138,47 +140,30 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <AppTextField
-          label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'}
-          placeholder={isBn ? 'সেবা, রেফারেন্স বা করবর্ষ খুঁজুন' : 'Search service, reference or year'}
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }}
-        />
-        <AppSelectField
-          label={isBn ? 'রেকর্ডের অবস্থা' : 'Record status'}
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value as 'all' | ServiceRecordRow['status']); setPagination((p) => ({ ...p, page: 0 })); }}
-          options={[
-            { value: 'all', label: isBn ? 'সব অবস্থা' : 'All statuses' },
-            { value: 'Completed', label: isBn ? 'নথিভুক্ত' : 'Recorded' },
-            { value: 'Pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' },
-            { value: 'Failed', label: isBn ? 'ব্যর্থ' : 'Failed' },
-          ]}
-        />
-        <AppSelectField
-          label={isBn ? 'সাজানোর ক্রম' : 'Sort records'}
-          value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
-          options={[
-            { value: 'newest', label: isBn ? 'নতুন আগে' : 'Newest first' },
-            { value: 'oldest', label: isBn ? 'পুরোনো আগে' : 'Oldest first' },
-          ]}
-        />
-      </div>
-
-      <AppTable
-        columns={columns}
-        data={pagedRows}
-        keyExtractor={(row) => row.id}
-        totalRows={filtered.length}
-        pagination={pagination}
-        onPageChange={(page) => setPagination((p) => ({ ...p, page }))}
-        onRowsPerPageChange={(rowsPerPage) => setPagination({ page: 0, rowsPerPage })}
-        tableTestId="dashboard-service-records-table"
-        paginationTestId="dashboard-service-records-pagination"
-        emptyMessage={isBn ? 'এই অ্যাকাউন্টের জন্য কোনো সেবার রেকর্ড পাওয়া যায়নি।' : 'No account service records found for this filter.'}
-      />
+      {loadState === 'loading' ? (
+        <p role="status" className="text-sm text-citizen-muted dark:text-slate-400 py-4">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড হচ্ছে…' : 'Loading account service records…'}</p>
+      ) : loadState === 'error' ? (
+        <div role="alert" data-testid="dashboard-service-records-error" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-rose-900 dark:text-rose-200">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}</p>
+          {onRetry && <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-service-records-retry" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
+        </div>
+      ) : (
+        <>
+          <AccountServiceRecordsOverview summary={summary} nextActions={nextActions} isBn={isBn} onOpenRecord={onOpenRecord} onBrowseServices={onBrowseServices} />
+          {allRows.length === 0 ? (
+            <AppStateView variant="empty" className="my-0 max-w-none" title={isBn ? 'এই অ্যাকাউন্টে কোনো সংরক্ষিত সেবার কার্যক্রম নেই।' : 'No stored service activity is available for this account.'} description={isBn ? 'কর পরিশোধ করলে প্রতিটি সেবার শ্রেণিবদ্ধ রেকর্ড এখানে দেখা যাবে।' : 'Completed or pending service records will appear here once recorded for this account.'} />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <AppTextField label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'} placeholder={isBn ? 'সেবা, রেফারেন্স বা করবর্ষ খুঁজুন' : 'Search service, reference or year'} value={search} onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }} />
+                <AppSelectField label={isBn ? 'রেকর্ডের অবস্থা' : 'Record status'} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'all' | ServiceRecordRow['status']); setPagination((p) => ({ ...p, page: 0 })); }} options={[{ value: 'all', label: isBn ? 'সব অবস্থা' : 'All statuses' }, { value: 'Completed', label: isBn ? 'নথিভুক্ত' : 'Recorded' }, { value: 'Pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' }, { value: 'Failed', label: isBn ? 'ব্যর্থ' : 'Failed' }]} />
+                <AppSelectField label={isBn ? 'সাজানোর ক্রম' : 'Sort records'} value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} options={[{ value: 'newest', label: isBn ? 'নতুন আগে' : 'Newest first' }, { value: 'oldest', label: isBn ? 'পুরোনো আগে' : 'Oldest first' }]} />
+              </div>
+              <AppTable columns={columns} data={pagedRows} keyExtractor={(row) => row.id} totalRows={filtered.length} pagination={pagination} onPageChange={(page) => setPagination((p) => ({ ...p, page }))} onRowsPerPageChange={(rowsPerPage) => setPagination({ page: 0, rowsPerPage })} tableTestId="dashboard-service-records-table" paginationTestId="dashboard-service-records-pagination" emptyMessage={isBn ? 'অনুসন্ধান ও ফিল্টারে কোনো সেবার রেকর্ড পাওয়া যায়নি।' : 'No service records match your search and filters.'} />
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 };

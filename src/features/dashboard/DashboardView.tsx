@@ -25,7 +25,7 @@ export const DashboardView: React.FC = () => {
   const navigate = useNavigate();
   const {
     user, activeScope, isAuthenticated, transactions, receivedPayments, beneficiaries, drafts,
-    corrections, unsolicitedReports, accountEvents, notifications, toggleNotificationRead,
+    corrections, unsolicitedReports, accountEvents, notifications, notificationsError, retryLoadNotifications, markNotificationRead, toggleNotificationRead,
   } = useApp();
   const [selectedReceipt, setSelectedReceipt] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
   const [selectedAy, setSelectedAy] = useState<string | null>(null);
@@ -55,6 +55,11 @@ export const DashboardView: React.FC = () => {
     () => computeDashboardOverviewProjections({ activeScope, userTin: user.tin, transactions, beneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }),
     [activeAy, activeScope, beneficiaries, isBn, t, transactions, user.tin]
   );
+
+  const handleOpenRecord = (tx: PaymentTransaction, recipientMode = false, notificationId?: string) => {
+    if (recipientMode && notificationId) markNotificationRead(notificationId);
+    setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope });
+  };
 
   const handlePayAgain = (tx: PaymentTransaction) => {
     if (tx.status !== 'Completed') return;
@@ -98,6 +103,7 @@ export const DashboardView: React.FC = () => {
   const activeRecipientNotif = scopedSelectedReceipt?.recipientMode
     ? notifications.find((n) => n.id === scopedSelectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === scopedSelectedReceipt.tx.transactionRef))
     : undefined;
+  const loadState = notificationsError ? 'error' : 'ready';
 
   return (
     <div className="min-h-screen bg-citizen-bg dark:bg-slate-950 text-citizen-text dark:text-slate-100 py-6 sm:py-8 px-3 sm:px-6 lg:px-10">
@@ -122,12 +128,12 @@ export const DashboardView: React.FC = () => {
             selectedYear={yearMetrics.selectedYear} availableYears={availableYears} onYearChange={setSelectedAy}
             selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} receivedTotal={yearMetrics.receivedTotal}
             serviceBreakdown={overviewProjections.serviceBreakdown} largestServiceShare={overviewProjections.largestServiceShare}
-            latestPayment={overviewProjections.latestPayment}
+            latestPayment={overviewProjections.latestPayment} loadState={loadState} onRetry={retryLoadNotifications}
           />
           <DashboardCorrectionSummary corrections={corrections} unsolicitedReports={unsolicitedReports} accountEvents={accountEvents} drafts={drafts} eligibleWalkInTxs={eligibleWalkInTxs} />
           <DashboardRecipientsSection totalPaid={yearMetrics.totalPaid} selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} topBeneficiaries={overviewProjections.topBeneficiaries} />
-          <DashboardTaxJourneySection items={overviewProjections.journeyItems} onSelectTransaction={(tx) => setSelectedReceipt({ tx, recipientMode: false, scope: activeScope })} />
-          <DashboardAccountServiceRecords transactions={transactions} receivedEntries={receivedEntries} activeScope={activeScope} onOpenRecord={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope })} />
+          <DashboardTaxJourneySection items={overviewProjections.journeyItems} onSelectTransaction={(tx) => handleOpenRecord(tx, false)} />
+          <DashboardAccountServiceRecords transactions={transactions} receivedEntries={[]} activeScope={activeScope} notifications={notifications} loadState={loadState} onRetry={retryLoadNotifications} onOpenRecord={handleOpenRecord} onBrowseServices={() => navigate('/all-taxes')} />
         </div>
 
         <section className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
@@ -135,7 +141,7 @@ export const DashboardView: React.FC = () => {
             <div>
               <h2 className="taxpay-type-h3 font-semibold text-citizen-text dark:text-white">{t('recentActivity')}</h2>
               <p className="text-sm text-citizen-muted dark:text-slate-400">
-                {isBn ? 'সাম্প্রতিক সম্পন্ন নমুনা কর চালান ও লেনদেন রেফারেন্স।' : 'Latest completed tax challans and transaction references.'}
+                {isBn ? `করবর্ষ ${activeAy} এবং প্রাপ্ত পেমেন্ট নিবন্ধনের রেকর্ড।` : `Payer records for AY ${activeAy} and dedicated received-payment notice register.`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -152,10 +158,12 @@ export const DashboardView: React.FC = () => {
             receivedEntries={receivedEntries}
             corrections={corrections}
             beneficiaries={beneficiaries}
+            notifications={notifications}
+            selectedYear={activeAy}
             userTin={user.tin}
             userName={user.name}
             isAuthenticated={isAuthenticated}
-            onSelectTx={(tx, recipientMode, notificationId) => setSelectedReceipt({ tx, recipientMode, notificationId, scope: activeScope })}
+            onSelectTx={handleOpenRecord}
           />
         </section>
       </div>
