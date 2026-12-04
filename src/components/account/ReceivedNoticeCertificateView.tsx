@@ -4,6 +4,7 @@ import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
 import type { QueuedFirstLoginNotice } from '../../shared/firstLoginNotices';
+import { CertificateExportErrorAlert } from '../certificates/CertificateExportErrorAlert';
 import { CertificatePaper } from '../certificates/CertificatePaper';
 import { ReceivedPaymentNoticeDetails } from '../history/ReceivedPaymentNoticeDetails';
 
@@ -14,6 +15,7 @@ interface ReceivedNoticeCertificateViewProps {
   exportError: string | null;
   isBn: boolean;
   onCopySuccess: (id: string) => void;
+  onRetryDownload?: () => void;
 }
 
 export const ReceivedNoticeCertificateView: React.FC<ReceivedNoticeCertificateViewProps> = ({
@@ -23,16 +25,13 @@ export const ReceivedNoticeCertificateView: React.FC<ReceivedNoticeCertificateVi
   exportError,
   isBn,
   onCopySuccess,
+  onRetryDownload,
 }) => {
   const entry = notice.receivedEntry;
 
   return (
     <div data-testid="received-notice-certificate-view" className="space-y-3">
-      {exportError && (
-        <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">
-          {exportError}
-        </div>
-      )}
+      <CertificateExportErrorAlert error={exportError} isBn={isBn} onRetry={onRetryDownload} />
       {cert && entry ? (
         <CertificatePaper
           cert={cert}

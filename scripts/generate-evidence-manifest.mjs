@@ -18,11 +18,10 @@ const WEAK_PROVENANCE_PATTERN = /^(n\/a|na|none|ok|test|manual)$/i;
 const SYNTHETIC_ARTIFACT_PATTERN = /\b(dummy|fake|placeholder|synthetic|todo|tbd|example)\b/i;
 
 const SOURCE_DIGEST_DIRS = ['src', 'public', 'scripts'];
+const SOURCE_DIGEST_LOCKFILES = ['bun.lock', 'package-lock.json'];
 const SOURCE_DIGEST_FILES = [
   'index.html',
   'package.json',
-  'bun.lock',
-  'package-lock.json',
   'tsconfig.json',
   'vite.config.ts',
   'eslint.config.js',
@@ -116,19 +115,41 @@ export function listSourceDigestFiles(rootDir = ROOT) {
       files.push(fileRel);
     }
   }
+  for (const lockRel of SOURCE_DIGEST_LOCKFILES) {
+    if (isExcludedFromSourceDigest(lockRel)) continue;
+    const abs = path.join(rootDir, lockRel);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      files.push(lockRel);
+      break;
+    }
+  }
   return [...new Set(files)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-export function computeSourceDigest(rootDir = ROOT) {
+export function computeSourceDigestDetails(rootDir = ROOT) {
   const uniqueSorted = listSourceDigestFiles(rootDir);
   const hash = crypto.createHash('sha256');
+  const files = [];
   for (const relPath of uniqueSorted) {
     const rawBuf = fs.readFileSync(path.join(rootDir, relPath));
     const buf = normalizeDigestBytes(relPath, rawBuf);
     hash.update(`${relPath}\0${buf.byteLength}\0`);
     hash.update(buf);
+    files.push({
+      path: relPath,
+      bytes: buf.byteLength,
+      sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+    });
   }
-  return hash.digest('hex');
+  return {
+    sourceDigest: hash.digest('hex'),
+    fileCount: files.length,
+    files,
+  };
+}
+
+export function computeSourceDigest(rootDir = ROOT) {
+  return computeSourceDigestDetails(rootDir).sourceDigest;
 }
 
 export function parseStrictJson(rawText, label = 'JSON') {
@@ -241,9 +262,10 @@ export function parseStrictJson(rawText, label = 'JSON') {
 }
 
 function parseCliArgs(argv) {
-  const opts = { check: false, verifyReleaseGate: null, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
+  const opts = { check: false, printDigestFiles: false, verifyReleaseGate: null, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
   for (const arg of argv) {
     if (arg === '--check') opts.check = true;
+    else if (arg === '--print-digest-files') opts.printDigestFiles = true;
     else if (arg.startsWith('--verify-release-gate=')) opts.verifyReleaseGate = path.resolve(ROOT, arg.slice('--verify-release-gate='.length));
     else if (arg.startsWith('--source-sha=')) opts.sourceSha = arg.slice('--source-sha='.length) || null;
     else if (arg.startsWith('--source-digest=')) opts.sourceDigest = arg.slice('--source-digest='.length) || null;
@@ -1171,6 +1193,10 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
 
 function main() {
   const opts = parseCliArgs(process.argv.slice(2));
+  if (opts.printDigestFiles) {
+    console.log(JSON.stringify(computeSourceDigestDetails(ROOT), null, 2));
+    return;
+  }
   if (opts.verifyReleaseGate) {
     if (!fs.existsSync(opts.verifyReleaseGate)) {
       throw new Error(`Release gate manifest does not exist: ${opts.verifyReleaseGate}`);
@@ -1404,7 +1430,19 @@ function main() {
     if (!fs.existsSync(OUTPUT_JSON)) throw new Error('docs/requirements/evidence-manifest.json does not exist.');
     const existing = fs.readFileSync(OUTPUT_JSON, 'utf8');
     if (existing !== formatted) {
-      throw new Error('docs/requirements/evidence-manifest.json is out of date. Run: node scripts/generate-evidence-manifest.mjs');
+      let existingDigest = 'unreadable';
+      try {
+        existingDigest = JSON.parse(existing)?.summary?.sourceDigest || 'missing';
+      } catch {
+        existingDigest = 'invalid-json';
+      }
+      const digestDetails = computeSourceDigestDetails(ROOT);
+      throw new Error(
+        `docs/requirements/evidence-manifest.json is out of date ` +
+          `(committed sourceDigest=${existingDigest}, actual sourceDigest=${sourceDigest}, ` +
+          `digestFileCount=${digestDetails.fileCount}). ` +
+          `Run: node scripts/generate-evidence-manifest.mjs (or --print-digest-files to inspect per-file hashes)`
+      );
     }
     console.log('evidence-manifest check PASSED:', JSON.stringify(manifest.summary));
     return;

@@ -1669,7 +1669,7 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
       remarks="Gift deed #441"
       payer={{ payerName: 'Tasnim', payerMobile: '01711223344', payerEmail: 'tasnim@example.com', payerReference: '', payerTin: '' }}
       isAuthenticated
-      accountUser={{ name: 'Tasnim', tin: '112233445566', phone: '01711223344', email: 'tasnim@example.com' }}
+      accountUser={{ name: 'Tasnim', tin: '112233445566', phone: '+880 1711-223344', email: 'tasnim@example.com' }}
       errors={{}}
       calculation={payableCalc}
       onChangeRemarks={() => {}}
@@ -1694,6 +1694,8 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
   assert.match(payableHtml, /gift-edit-valuation-btn/);
   assert.match(payableHtml, /data-payer-mode="account_facilitator"/);
   assert.match(payableHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(payableHtml, /01711223344/);
+  assert.doesNotMatch(payableHtml, /88017112233/);
 
   // Zero-tax close-family exemption omits payment payer block & shows zero-tax notice/action
   const exemptCalc = calculateGiftTaxAmount('300000', { exemptionApplied: true });

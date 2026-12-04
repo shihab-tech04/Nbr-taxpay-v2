@@ -766,3 +766,99 @@ test('Real A4 pagination pipeline (withCertificatePages) splits multi-page certi
   }
 });
 
+test('Batch 07: CertificatePaper reuses CertificateBrandHeader, renders Travel Tax passenger nationality & age in EN/BN, and CertificateExportErrorAlert provides inline Retry', async () => {
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const { CertificateExportErrorAlert } = await import('../../components/certificates/CertificateExportErrorAlert');
+
+  const travelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-b07-travel-nat-age',
+    transactionRef: 'SOHO-2026-TRV-B07',
+    category: 'travel_tax' as const,
+    totalAmount: 3000,
+    items: [
+      {
+        headId: 'h5',
+        headCode: '1144102',
+        passengerId: 'pax-bd',
+        headNameEn: 'Travel Tax - Land',
+        headNameBn: 'ভ্রমণ কর - স্থলপথ',
+        assessmentYear: '2026-2027',
+        amount: 1000,
+      },
+      {
+        headId: 'h5',
+        headCode: '1144102',
+        passengerId: 'pax-fr',
+        headNameEn: 'Travel Tax - Land',
+        headNameBn: 'ভ্রমণ কর - স্থলপথ',
+        assessmentYear: '2026-2027',
+        amount: 2000,
+      },
+    ],
+    travelDetails: {
+      travelMode: 'Land' as const,
+      departurePort: 'Benapole',
+      destination: 'Kolkata',
+      travelDate: '2026-12-10',
+      passengers: [
+        {
+          id: 'pax-bd',
+          passengerName: 'Md. Rafiqul Islam',
+          passportType: 'BD' as const,
+          passportMasked: '••••1111',
+          dob: '1988-05-14',
+          nationality: 'Bangladesh',
+          ageOnTravelDate: 38,
+          amount: 1000,
+          confirmed: true,
+        },
+        {
+          id: 'pax-fr',
+          passengerName: 'Alex Morgan',
+          passportType: 'Foreign' as const,
+          passportMasked: '••••9999',
+          dob: '1995-03-20',
+          nationality: 'United Kingdom',
+          ageOnTravelDate: 31,
+          amount: 2000,
+          confirmed: true,
+        },
+      ],
+    },
+  };
+  const cert = buildPaymentCertificateRecord(travelTx, true)!;
+  assert.ok(cert);
+
+  await i18n.changeLanguage('en');
+  const enHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={cert} />
+        <CertificateExportErrorAlert error="Could not export PDF. Please retry." isBn={false} onRetry={() => {}} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(enHtml, /data-testid="universal-certificate-header"/);
+  assert.match(enHtml, /Bangladeshi \(Bangladesh\) · Age: 38/);
+  assert.match(enHtml, /Foreign \(United Kingdom\) · Age: 31/);
+  assert.match(enHtml, /data-testid="certificate-export-error"/);
+  assert.match(enHtml, /data-testid="certificate-export-retry-btn"/);
+  assert.match(enHtml, />Retry</);
+
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={cert} />
+        <CertificateExportErrorAlert error="পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।" isBn onRetry={() => {}} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnHtml, /বাংলাদেশি \(Bangladesh\) · বয়স: 38/);
+  assert.match(bnHtml, /বিদেশি \(United Kingdom\) · বয়স: 31/);
+  assert.match(bnHtml, />আবার চেষ্টা করুন</);
+  await i18n.changeLanguage('en');
+});
+
+

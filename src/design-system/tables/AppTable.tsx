@@ -31,29 +31,16 @@ export interface AppTableProps<T> {
   onRetry?: () => void;
   retryLabel?: string;
   className?: string;
+  tableTestId?: string;
+  paginationTestId?: string;
   getRowClassName?: (row: T, index: number) => string;
   getRowProps?: (row: T, index: number) => Record<string, string | boolean | undefined>;
 }
 
 export function AppTable<T>({
-  columns,
-  data,
-  keyExtractor,
-  sortState,
-  onSort,
-  pagination,
-  onPageChange,
-  onRowsPerPageChange,
-  totalRows,
-  isLoading = false,
-  isError = false,
-  errorMessage,
-  emptyMessage,
-  onRetry,
-  retryLabel,
-  className = '',
-  getRowClassName,
-  getRowProps,
+  columns, data, keyExtractor, sortState, onSort, pagination, onPageChange, onRowsPerPageChange,
+  totalRows, isLoading = false, isError = false, errorMessage, emptyMessage, onRetry, retryLabel,
+  className = '', tableTestId, paginationTestId, getRowClassName, getRowProps,
 }: AppTableProps<T>) {
   const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -74,9 +61,10 @@ export function AppTable<T>({
   return (
     <Paper
       elevation={0}
+      data-testid={tableTestId}
       className={`rounded-2xl ${CITIZEN_TABLE_TOKENS.container} ${className}`}
     >
-      <TableContainer className="overflow-x-auto">
+      <TableContainer tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c5ead]">
         <Table size="small" aria-label="data table">
           <TableHead className={CITIZEN_TABLE_TOKENS.thead}>
             <TableRow>
@@ -87,7 +75,7 @@ export function AppTable<T>({
                   <TableCell
                     key={String(col.key)}
                     align={align}
-                    sx={{ px: 1.25, py: 1.5 }}
+                    sx={{ px: { xs: 1, sm: 1.25 }, py: { xs: 1, sm: 1.5 } }}
                     className={`${CITIZEN_TABLE_TOKENS.theadCell} whitespace-normal leading-tight`}
                   >
                     {col.sortable && onSort ? (
@@ -146,7 +134,7 @@ export function AppTable<T>({
                       <TableCell
                         key={String(col.key)}
                         align={align}
-                        sx={{ px: 1.25, py: 1.5 }}
+                        sx={{ px: { xs: 1, sm: 1.25 }, py: { xs: 1, sm: 1.5 } }}
                         className={`${CITIZEN_TABLE_TOKENS.bodyText} ${col.className ?? ''}`}
                       >
                         {cellContent}
@@ -168,6 +156,7 @@ export function AppTable<T>({
       {pagination && !isLoading && !isError && (
         <TablePagination
           component="div"
+          data-testid={paginationTestId}
           count={effectiveTotal}
           page={safePage}
           rowsPerPage={pagination.rowsPerPage}

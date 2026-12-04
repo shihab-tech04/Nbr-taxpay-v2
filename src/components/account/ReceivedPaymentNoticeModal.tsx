@@ -136,6 +136,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
               exportError={exportError}
               isBn={isBn}
               onCopySuccess={(id) => setToastMsg(isBn ? `${id} কপি হয়েছে` : `Copied ${id} to clipboard`)}
+              onRetryDownload={() => void handleDownload()}
             />
           ) : (
             <>

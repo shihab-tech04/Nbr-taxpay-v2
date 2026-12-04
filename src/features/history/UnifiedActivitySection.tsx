@@ -1,11 +1,10 @@
 import React from 'react';
-import { useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSelectField } from '../../design-system/forms';
-import { AppTable, AppTablePagination, useTableState, type AppColumn } from '../../design-system/tables';
+import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { formatPaymentDateTime } from '../../components/payments/unifiedPaymentTableLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import type { PaymentTransaction, UnifiedActivityItem, UnifiedActivityKind } from '../../types/tax';
@@ -36,8 +35,6 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
-  const isMobileViewport = useMediaQuery('(max-width:767.95px)', { noSsr: true });
-  const showMobilePagination = isMobileViewport || typeof window === 'undefined';
   const isUnreadItem = (item: UnifiedActivityItem) => item.kind === 'received' && Boolean(unreadReceivedRefs?.has(item.originalRef));
 
   const renderActions = (item: UnifiedActivityItem) => (
@@ -82,7 +79,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
-      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
+      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400 whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
@@ -122,36 +119,22 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
         </div>
       </div>
 
-      <div className="hidden md:block">
-        <AppTable columns={columns} data={pagedData} keyExtractor={(i) => i.id} sortState={sortState} onSort={handleSort} pagination={isMobileViewport ? undefined : pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'} getRowClassName={(i) => (isUnreadItem(i) ? 'bg-[#eef4fc]/70 dark:bg-blue-950/30 font-semibold' : '')} getRowProps={(i) => ({ 'data-unread': isUnreadItem(i) ? 'true' : 'false' })} />
-      </div>
-
-      <div className="md:hidden space-y-3" data-testid="unified-activity-mobile">
-        {pagedData.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
-            {isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'}
-          </div>
-        ) : (
-          <>
-            {pagedData.map((item) => (
-              <div key={item.id} data-unread={isUnreadItem(item) ? 'true' : 'false'} className={`p-4 rounded-2xl border space-y-2 text-sm ${isUnreadItem(item) ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-300 dark:border-blue-800 font-semibold' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div><span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-semibold">{getKindLabel(item.kind, isBn)}</span><div className="font-mono font-bold mt-1">{item.originalRef}</div></div>
-                  {item.allocatedAmount !== null && <strong className="font-mono text-[#2c5ead] dark:text-blue-400">৳ {item.allocatedAmount.toLocaleString()}</strong>}
-                </div>
-                <div className="text-sm text-slate-600 dark:text-slate-300">{item.payerName} ({maskCellTin(item.payerTin)}) → {item.recipientName} ({maskCellTin(item.recipientTin)})</div>
-                <div className="text-sm">{isBn ? item.headSummaryBn : item.headSummaryEn} · <time dateTime={item.createdAt} className="font-mono">{formatPaymentDateTime(item.createdAt, isBn)}</time> · {item.status}</div>
-                {renderActions(item)}
-              </div>
-            ))}
-            {showMobilePagination && (
-              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <AppTablePagination page={pagination.page + 1} pageSize={pagination.rowsPerPage} totalItems={totalRows} onPageChange={(nextPage) => handlePageChange(nextPage - 1)} onPageSizeChange={handleRowsPerPageChange} pageSizes={[5, 10, 25, 50]} alwaysShow language={isBn ? 'bn' : 'en'} dataTestId="unified-activity-mobile-pagination" />
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      <AppTable
+        columns={columns}
+        data={pagedData}
+        keyExtractor={(i) => i.id}
+        sortState={sortState}
+        onSort={handleSort}
+        pagination={pagination}
+        onPageChange={handlePageChange}
+        onRowsPerPageChange={handleRowsPerPageChange}
+        totalRows={totalRows}
+        tableTestId="unified-activity-table"
+        paginationTestId="unified-activity-table-pagination"
+        emptyMessage={isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'}
+        getRowClassName={(i) => (isUnreadItem(i) ? 'bg-[#eef4fc]/70 dark:bg-blue-950/30 font-semibold' : '')}
+        getRowProps={(i) => ({ 'data-unread': isUnreadItem(i) ? 'true' : 'false' })}
+      />
     </div>
   );
 };

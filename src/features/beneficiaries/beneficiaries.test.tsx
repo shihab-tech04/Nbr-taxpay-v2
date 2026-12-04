@@ -295,6 +295,10 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
       onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}}
     />
   );
+  assert.match(tableHtml, /data-testid="beneficiaries-unified-table"/);
+  assert.match(tableHtml, /data-testid="beneficiaries-unified-table-pagination"/);
+  assert.match(tableHtml, /<table\b/);
+  assert.doesNotMatch(tableHtml, /sm:hidden/);
   assert.match(tableHtml, /Mrs\. Fatema Begum · Mother/);
   assert.match(tableHtml, />992384102938</);
   assert.doesNotMatch(tableHtml, /TIN:\s*992384102938/);

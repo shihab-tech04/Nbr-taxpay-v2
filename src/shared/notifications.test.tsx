@@ -618,3 +618,86 @@ test('V1 PR #1196: paymentModalActivity defers FirstLoginNoticeDialog while any 
   assert.match(restoredHtml, /first-login-notice-dialog/);
   assert.equal(acknowledged, 0);
 });
+
+test('Batch 07: ReceivedNoticeCertificateView exposes inline Retry on export error and strictly excludes Print and Pay Again in EN & BN', async () => {
+  const { getReceivedPaymentsForTin } = await import('./receivedPaymentsLogic');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildPaymentCertificateRecord } = await import('./certificateUtils');
+  const { ReceivedNoticeCertificateView, ReceivedNoticeCertificateActions } = await import('../components/account/ReceivedNoticeCertificateView');
+
+  const seed = getSeedForScope('acct_882349102384');
+  const reconciled = reconcileScopedNotifications('acct_882349102384', seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const recEntries = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam', false);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: [],
+    acknowledgedIds: [],
+    notifications: reconciled,
+    receivedEntries: recEntries,
+    isPreview: false,
+  });
+  const notice = queue.find((n) => Boolean(n.receivedEntry))!;
+  assert.ok(notice);
+  const cert = buildPaymentCertificateRecord(notice.receivedEntry!.redactedTransaction, true)!;
+
+  const enErrHtml = renderWithProviders(
+    <>
+      <ReceivedNoticeCertificateView
+        notice={notice}
+        cert={cert}
+        paperRef={{ current: null }}
+        exportError="Could not export PDF. Please retry."
+        isBn={false}
+        onCopySuccess={() => {}}
+        onRetryDownload={() => {}}
+      />
+      <ReceivedNoticeCertificateActions
+        hasCertificate
+        isUnread
+        isBn={false}
+        canToggleRead
+        onToggleRead={() => {}}
+        onDownload={() => {}}
+        onReportPayment={() => {}}
+      />
+    </>
+  );
+  assert.match(enErrHtml, /data-testid="certificate-export-error"/);
+  assert.match(enErrHtml, /data-testid="certificate-export-retry-btn"/);
+  assert.match(enErrHtml, />Retry</);
+  assert.match(enErrHtml, /Mark as Read/);
+  assert.match(enErrHtml, /Report Payment/);
+  assert.match(enErrHtml, /Download PDF/);
+  assert.doesNotMatch(enErrHtml, />Print<|>Pay Again</);
+
+  const bnErrHtml = renderWithProviders(
+    <>
+      <ReceivedNoticeCertificateView
+        notice={notice}
+        cert={cert}
+        paperRef={{ current: null }}
+        exportError="পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+        isBn
+        onCopySuccess={() => {}}
+        onRetryDownload={() => {}}
+      />
+      <ReceivedNoticeCertificateActions
+        hasCertificate
+        isUnread={false}
+        isBn
+        canToggleRead
+        onToggleRead={() => {}}
+        onDownload={() => {}}
+        onReportPayment={() => {}}
+      />
+    </>
+  );
+  assert.match(bnErrHtml, /আবার চেষ্টা করুন/);
+  assert.match(bnErrHtml, /অপঠিত হিসেবে চিহ্নিত করুন/);
+  assert.match(bnErrHtml, /পেমেন্ট রিপোর্ট করুন/);
+  assert.match(bnErrHtml, /পিডিএফ ডাউনলোড/);
+  assert.doesNotMatch(bnErrHtml, />প্রিন্ট<|>পুনরায় পেমেন্ট<|>Print<|>Pay Again</);
+});
+

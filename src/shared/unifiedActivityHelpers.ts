@@ -2,27 +2,75 @@ import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../design
 import type { Beneficiary, PaymentTransaction, UnifiedActivityItem } from '../types/tax';
 import { resolveBeneficiaryTagKey } from './beneficiaryUtils';
 
+export function normalizeTinToken(raw?: string | null): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed || trimmed === '—' || /^walk-?in$/i.test(trimmed)) return '';
+  return trimmed.replace(/^SAVED_TIN:/i, '').trim();
+}
+
+export function extractTinTokens(raw?: string | null): string[] {
+  if (!raw) return [];
+  return raw.split(',').map((part) => normalizeTinToken(part)).filter(Boolean);
+}
+
+function extractYearTokens(raw?: string | null): string[] {
+  if (!raw) return [];
+  return raw.split(',').map((part) => part.trim()).filter((part) => Boolean(part) && part !== '—');
+}
+
+function extractBracketHeadCodes(summary: string): string[] {
+  const codes: string[] = [];
+  const re = /\[([^\]]+)\]/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(summary)) !== null) {
+    const code = match[1].trim();
+    if (code) codes.push(code);
+  }
+  return codes;
+}
+
+function collectActivityTinSet(item: UnifiedActivityItem): Set<string> {
+  const tins = new Set<string>();
+  const addAll = (raw?: string | null) => {
+    for (const tok of extractTinTokens(raw)) tins.add(tok);
+  };
+  addAll(item.payerTin);
+  addAll(item.recipientTin);
+  const tx = item.sourceTransaction;
+  if (tx) {
+    addAll(tx.taxpayerTin);
+    addAll(tx.beneficiaryTin);
+    addAll(tx.giftDetails?.doneeTin);
+    addAll(tx.giftDetails?.throughTin);
+    for (const line of tx.items) addAll(line.taxpayerTin);
+  }
+  return tins;
+}
+
 export function isOtherPaidTransaction(tx: PaymentTransaction, userTin: string): boolean {
   if (tx.category === 'gift_tax') return true;
-  const itemTins = tx.items.map((it) => it.taxpayerTin?.trim()).filter((tin): tin is string => Boolean(tin));
-  const ownerTin = userTin.trim() || tx.taxpayerTin.trim();
+  const itemTins = tx.items.map((it) => normalizeTinToken(it.taxpayerTin)).filter(Boolean);
+  const ownerTin = normalizeTinToken(userTin) || normalizeTinToken(tx.taxpayerTin);
   if (itemTins.length > 0) {
     return itemTins.some((tin) => tin !== ownerTin);
   }
-  return Boolean(tx.beneficiaryTin && tx.beneficiaryTin.trim() !== ownerTin);
+  const benTin = normalizeTinToken(tx.beneficiaryTin);
+  return Boolean(benTin && benTin !== ownerTin);
 }
 
 export function summarizeRecipients(tx: PaymentTransaction, isBn: boolean): { name: string; tin: string } {
   if (tx.giftDetails?.doneeName) {
-    return { name: tx.giftDetails.doneeName, tin: tx.giftDetails.doneeTin || tx.beneficiaryTin || '—' };
+    const doneeTin = normalizeTinToken(tx.giftDetails.doneeTin) || normalizeTinToken(tx.beneficiaryTin) || '—';
+    return { name: tx.giftDetails.doneeName, tin: doneeTin };
   }
   const distinct = new Map<string, string>();
   for (const item of tx.items) {
-    const tin = item.taxpayerTin?.trim() || tx.beneficiaryTin?.trim() || tx.taxpayerTin.trim();
-    const name = item.taxpayerName?.trim() || tx.beneficiaryName?.trim() || tx.taxpayerName.trim();
+    const tin = normalizeTinToken(item.taxpayerTin) || normalizeTinToken(tx.beneficiaryTin) || normalizeTinToken(tx.taxpayerTin);
+    const rawName = item.taxpayerName?.trim() || tx.beneficiaryName?.trim() || tx.taxpayerName.trim();
+    const name = /^SAVED_TIN:/i.test(rawName) ? (isBn ? 'সংরক্ষিত করদাতা' : 'Saved Taxpayer') : rawName;
     if (tin) distinct.set(tin, name || tin);
   }
-  if (distinct.size === 0) return { name: tx.taxpayerName || (isBn ? 'নিজস্ব' : 'Self'), tin: tx.taxpayerTin || '—' };
+  if (distinct.size === 0) return { name: tx.taxpayerName || (isBn ? 'নিজস্ব' : 'Self'), tin: normalizeTinToken(tx.taxpayerTin) || '—' };
   const entries = Array.from(distinct.entries());
   if (entries.length === 1) return { name: entries[0][1], tin: entries[0][0] };
   return { name: isBn ? `${entries.length} জন করদাতা` : `${entries.length} recipients`, tin: entries.map(([t]) => t).join(', ') };
@@ -33,15 +81,10 @@ function matchesActivityRelationshipTag(
   tagKey: string,
   beneficiaries: readonly Beneficiary[]
 ): boolean {
-  const tins = [
-    item.payerTin,
-    item.recipientTin,
-    ...(item.sourceTransaction?.items.map((i) => i.taxpayerTin ?? '') ?? []),
-  ]
-    .flatMap((raw) => raw.split(',').map((part) => part.trim()))
-    .filter(Boolean);
+  const tinSet = collectActivityTinSet(item);
   for (const b of beneficiaries) {
-    if (tins.includes(b.tin.trim()) && resolveBeneficiaryTagKey(b) === tagKey) return true;
+    const benTin = normalizeTinToken(b.tin);
+    if (benTin && tinSet.has(benTin) && resolveBeneficiaryTagKey(b) === tagKey) return true;
   }
   const gd = item.sourceTransaction?.giftDetails;
   if (gd?.relationship) {
@@ -69,32 +112,26 @@ export function filterUnifiedActivityEntries(
   }
 ): UnifiedActivityItem[] {
   const q = params.search.trim().toLowerCase();
+  const targetYear = params.assessmentYear.trim();
+  const targetHead = params.taxHead?.trim();
   return items.filter((item) => {
     if (params.kindFilter !== 'all' && item.kind !== params.kindFilter) return false;
     if (!isDateWithinInclusiveRange(item.createdAt, params.dateRange)) return false;
     if (params.status !== 'all' && item.status !== params.status) return false;
-    if (params.assessmentYear !== 'all' && !item.assessmentYear.includes(params.assessmentYear)) return false;
-    if (params.taxHead && params.taxHead !== 'all') {
+    if (targetYear !== 'all' && !extractYearTokens(item.assessmentYear).includes(targetYear)) return false;
+    if (targetHead && targetHead !== 'all') {
       const hasHead = item.sourceTransaction
-        ? item.sourceTransaction.items.some((i) => i.headCode === params.taxHead)
-        : item.headSummaryEn.includes(`[${params.taxHead}]`) || item.headSummaryBn.includes(`[${params.taxHead}]`);
+        ? item.sourceTransaction.items.some((i) => i.headCode.trim() === targetHead)
+        : extractBracketHeadCodes(item.headSummaryEn).includes(targetHead) ||
+          extractBracketHeadCodes(item.headSummaryBn).includes(targetHead);
       if (!hasHead) return false;
     }
     if (params.beneficiaryTin && params.beneficiaryTin !== 'all') {
       if (params.beneficiaryTin === '__self__') {
-        if (item.kind !== 'self_paid' && item.kind !== 'account_event') return false;
+        if (item.kind !== 'self_paid' && item.kind !== 'account_event' && item.kind !== 'correction' && item.kind !== 'inquiry') return false;
       } else {
-        const needle = params.beneficiaryTin.trim();
-        const matchesTin =
-          item.payerTin.includes(needle) ||
-          item.recipientTin.includes(needle) ||
-          Boolean(
-            item.sourceTransaction &&
-              (item.sourceTransaction.beneficiaryTin === needle ||
-                item.sourceTransaction.taxpayerTin === needle ||
-                item.sourceTransaction.items.some((i) => i.taxpayerTin?.trim() === needle))
-          );
-        if (!matchesTin) return false;
+        const needle = normalizeTinToken(params.beneficiaryTin);
+        if (!needle || !collectActivityTinSet(item).has(needle)) return false;
       }
     }
     if (params.relationshipTag && params.relationshipTag !== 'all') {

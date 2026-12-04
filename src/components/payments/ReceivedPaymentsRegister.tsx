@@ -137,7 +137,7 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
         rows={rows}
         onOpenDetails={handleOpenDetails}
         initialRowsPerPage={initialRowsPerPage}
-        mobileTestId="received-mobile-cards"
+        tableTestId="received-unified-table"
         emptyMessage={
           isBn
             ? 'আপনার টিআইএন-এ কোনো নিশ্চিত প্রাপ্ত পেমেন্ট পাওয়া যায়নি।'

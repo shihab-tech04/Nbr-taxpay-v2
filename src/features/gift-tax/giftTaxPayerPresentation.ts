@@ -59,6 +59,14 @@ export interface GiftTaxPayerPresentation {
 const digitsOnly = (value: string | null | undefined, maxLength: number): string =>
   (value ?? '').replace(/\D/g, '').slice(0, maxLength);
 
+const normalizeGiftMobile = (value: string | null | undefined): string => {
+  const digits = (value ?? '').replace(/\D/g, '');
+  if (digits.startsWith('8801') && digits.length >= 13) {
+    return `0${digits.slice(3, 13)}`;
+  }
+  return digits.slice(0, 11);
+};
+
 export const deriveGiftTaxPayerPresentation = ({
   flowType,
   role,
@@ -70,10 +78,10 @@ export const deriveGiftTaxPayerPresentation = ({
   const donorTin = digitsOnly(donor?.tin, 13);
   const accountName = accountUser?.name.trim() ?? '';
   const accountTin = digitsOnly(accountUser?.tin, 13);
-  const accountMobile = digitsOnly(accountUser?.phone, 11);
+  const accountMobile = normalizeGiftMobile(accountUser?.phone);
   const accountEmail = accountUser?.email.trim() ?? '';
   const draftName = payer.payerName.trim();
-  const draftMobile = digitsOnly(payer.payerMobile, 11);
+  const draftMobile = normalizeGiftMobile(payer.payerMobile);
   const draftEmail = payer.payerEmail.trim();
   const draftTin = digitsOnly(payer.payerTin, 13);
 

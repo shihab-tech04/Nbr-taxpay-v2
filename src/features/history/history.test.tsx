@@ -1305,7 +1305,7 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   assert.match(ownCombinedHtml, /Combined Tax/);
   assert.match(ownCombinedHtml, /112\*{9}/);
   assert.match(ownCombinedHtml, /\+1 more/);
-  assert.match(ownCombinedHtml, /history-mobile-cards-pagination/);
+  assert.match(ownCombinedHtml, /history-unified-table-pagination/);
   assert.doesNotMatch(ownCombinedHtml, /112233445566|556677889900/);
 
   // V1 #1172 (ec5dd90) SAVED_TIN:<digits> recipient reference masks raw TIN while preserving allocation totals
@@ -1356,18 +1356,21 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   assert.match(ledgerHtml, /Balance|Debit|Credit/i);
   assert.doesNotMatch(ledgerHtml, /Your Allocation/);
 
-  // A07: Mobile pagination renders page 1 of 2 for 15 rows and shares pagination controls with desktop table
+  // A07 reconciled: unified table pagination renders page 1 of 2 for 15 rows across desktop and mobile without separate card stacks
   const fifteenRows = Array.from({ length: 15 }, (_, idx) => ({
     ...mixedRows[0],
     id: `mob-row-${idx + 1}`,
     reference: `SOHO-MOB-${String(idx + 1).padStart(2, '0')}`,
   }));
-  const pagedMobileHtml = renderHistory(<UnifiedPaymentTable rows={fifteenRows} onOpenDetails={() => {}} />);
-  assert.match(pagedMobileHtml, /history-mobile-cards-pagination/);
-  assert.match(pagedMobileHtml, /Showing 1.*10 of 15 records/);
-  assert.match(pagedMobileHtml, /SOHO-MOB-01/);
-  assert.match(pagedMobileHtml, /SOHO-MOB-10/);
-  assert.doesNotMatch(pagedMobileHtml, /SOHO-MOB-11/);
+  const pagedUnifiedHtml = renderHistory(<UnifiedPaymentTable rows={fifteenRows} onOpenDetails={() => {}} />);
+  assert.match(pagedUnifiedHtml, /history-unified-table/);
+  assert.match(pagedUnifiedHtml, /history-unified-table-pagination/);
+  assert.match(pagedUnifiedHtml, /<table\b/);
+  assert.match(pagedUnifiedHtml, /1–10 of 15/);
+  assert.match(pagedUnifiedHtml, /SOHO-MOB-01/);
+  assert.match(pagedUnifiedHtml, /SOHO-MOB-10/);
+  assert.doesNotMatch(pagedUnifiedHtml, /SOHO-MOB-11/);
+  assert.doesNotMatch(pagedUnifiedHtml, /history-mobile-cards/);
 
   // Cross-account received payments reactivity: writing a facilitated payment into another user's scope notifies active recipient subscribers and increments storageRevision without dummy refreshSignal
   const { writeScopedDomainData, readScopedDomainData, getDomainStorageRevision, subscribeScopedDomainSync } = await import('../../shared/scopedDomainStorage');
@@ -1430,11 +1433,12 @@ test('Execution 08: Received Payments omits Read Status & Payment Status filters
   }
 });
 
-test('Execution 06 Slice 03: UnifiedActivitySection mobile pagination, unread styling, extended filters, and Failed mobile badge parity', async () => {
+test('Execution 07 Slice 02: UnifiedActivitySection unified table, exact TIN/head/AY/relationship filters across all 5 event types (including negative & SAVED_TIN), and full-filtered CSV export', async () => {
   const { UnifiedActivitySection } = await import('./UnifiedActivitySection');
-  const { UnifiedPaymentMobileCard } = await import('../../components/payments/UnifiedPaymentMobileCard');
+  const { UnifiedPaymentTable } = await import('../../components/payments/UnifiedPaymentTable');
   const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
   const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const { buildHistoryFilterOptions, buildUnifiedActivityCsv, filterHistoryTransactions, INITIAL_HISTORY_FILTERS } = await import('./historyExport');
 
   const user1Seed = getSeedForScope('acct_882349102384');
   const user3Seed = getSeedForScope('acct_445566778899');
@@ -1444,65 +1448,137 @@ test('Execution 06 Slice 03: UnifiedActivitySection mobile pagination, unread st
     'Md. Rafiqul Islam'
   );
 
-  // Failed status on mobile card renders rose pill parity
+  // Failed status on unified table renders rose badge parity
   const failedTx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-failed-1', status: 'Failed' as const };
   const [failedRow] = buildMyPaymentRows([failedTx], { userTin: '882349102384', corrections: [], isBn: false });
-  const failedCardHtml = renderHistory(<UnifiedPaymentMobileCard row={failedRow} onOpenDetails={() => {}} />);
-  assert.match(failedCardHtml, /bg-rose-50/);
-  assert.match(failedCardHtml, /Failed/);
+  const failedTableHtml = renderHistory(<UnifiedPaymentTable rows={[failedRow]} onOpenDetails={() => {}} />);
+  assert.match(failedTableHtml, /bg-rose-50/);
+  assert.match(failedTableHtml, /Failed/);
 
-  // UnifiedActivityEntries support taxHead, beneficiaryTin, and relationshipTag filters from HistoryFiltersBar
+  // Combined (self + SAVED_TIN beneficiary) + Facilitated (SAVED_TIN) + Self-paid + Received + Nonpayment events
+  const savedTinFacilitatedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-saved-fac-1',
+    transactionRef: 'SOHO-SAVED-FAC-1',
+    createdAt: '2026-08-20T10:00:00Z',
+    beneficiaryTin: 'SAVED_TIN:992384102938',
+    beneficiaryName: 'SAVED_TIN:992384102938',
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2026-2027', taxpayerTin: 'SAVED_TIN:992384102938', taxpayerName: 'SAVED_TIN:992384102938', amount: 4000 },
+    ],
+    totalAmount: 4000,
+  };
+  const combinedSelfAndOtherTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-comb-self-other',
+    transactionRef: 'SOHO-COMB-SELF-OTHER',
+    createdAt: '2026-08-22T10:00:00Z',
+    beneficiaryTin: undefined,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], headCode: '74', assessmentYear: '2025-2026', taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', amount: 10000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', taxpayerTin: '773492019283', taxpayerName: 'Mr. Kamal Hossain', amount: 2000 },
+    ],
+    totalAmount: 12000,
+  };
+  const allTxs = [...user1Seed.transactions, savedTinFacilitatedTx, combinedSelfAndOtherTx];
+
+  // SAVED_TIN normalization in filterHistoryTransactions & buildHistoryFilterOptions
+  const opts = buildHistoryFilterOptions(allTxs, recEntries, false, INITIAL_BENEFICIARIES);
+  assert.equal(opts.beneficiaries.filter((b) => b.value === '992384102938').length, 1);
+  assert.equal(opts.beneficiaries.some((b) => b.value.startsWith('SAVED_TIN:')), false);
+  const histSavedMatch = filterHistoryTransactions(allTxs, { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '992384102938' }, false, INITIAL_BENEFICIARIES);
+  assert.ok(histSavedMatch.some((tx) => tx.transactionRef === 'SOHO-SAVED-FAC-1'));
+  // Negative partial TIN match must return 0
+  assert.equal(filterHistoryTransactions(allTxs, { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '992384' }, false, INITIAL_BENEFICIARIES).length, 0);
+
   const unified = buildUnifiedActivityEntries({
     isAuthenticated: true,
     activeScope: 'acct_882349102384',
     userTin: '882349102384',
     userName: 'Md. Rafiqul Islam',
-    transactions: user1Seed.transactions,
+    transactions: allTxs,
     receivedEntries: recEntries,
     corrections: user1Seed.corrections,
-    unsolicitedReports: [],
+    unsolicitedReports: [
+      {
+        id: 'ur-exact-1',
+        ticketNumber: 'URPT-2026-8811',
+        recipientScope: 'acct_882349102384',
+        recipientTin: '882349102384',
+        originalTransactionRef: 'SOHO-2026-66201',
+        challanNumber: 'NBR-CHL-2026-662010',
+        payerTin: '445566778899',
+        payerName: 'Karim Chowdhury',
+        allocatedAmount: 8500,
+        reason: 'unauthorized_tin_use',
+        details: 'Unauthorized',
+        status: 'Reported',
+        createdAt: '2026-09-02T10:00:00Z',
+      },
+    ],
     unverifiedInquiries: [],
     accountEvents: user1Seed.accountEvents ?? [],
     isBn: false,
   });
 
-  const byBeneficiary = filterUnifiedActivityEntries(unified, {
-    search: '',
-    dateRange: { from: '', to: '' },
-    kindFilter: 'all',
-    status: 'all',
-    assessmentYear: 'all',
-    beneficiaryTin: '992384102938',
-    beneficiaries: INITIAL_BENEFICIARIES,
-    isBn: false,
-  });
-  assert.ok(byBeneficiary.length >= 1);
-  assert.ok(byBeneficiary.every((i) => i.recipientTin.includes('992384102938') || i.sourceTransaction?.giftDetails?.doneeTin === '992384102938'));
+  const baseFilter = { search: '', dateRange: { from: '', to: '' }, kindFilter: 'all', status: 'all', assessmentYear: 'all', beneficiaries: INITIAL_BENEFICIARIES, isBn: false };
 
-  const byRelTag = filterUnifiedActivityEntries(unified, {
-    search: '',
-    dateRange: { from: '', to: '' },
-    kindFilter: 'all',
-    status: 'all',
-    assessmentYear: 'all',
-    relationshipTag: 'rel:Mother',
-    beneficiaries: INITIAL_BENEFICIARIES,
-    isBn: false,
-  });
-  assert.ok(byRelTag.length >= 1);
+  // 1. Exact TIN matching (including SAVED_TIN: input & combined batch & received & unsolicited, rejecting partial substrings)
+  const byMotherExact = filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '992384102938' });
+  assert.ok(byMotherExact.some((i) => i.originalRef === 'SOHO-SAVED-FAC-1'));
+  assert.equal(byMotherExact.some((i) => i.originalRef === 'SOHO-COMB-SELF-OTHER'), false);
+  const bySavedTinPrefix = filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: 'SAVED_TIN:992384102938' });
+  assert.deepEqual(bySavedTinPrefix.map((i) => i.id), byMotherExact.map((i) => i.id));
+  const byCombinedBeneficiary = filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '773492019283' });
+  assert.deepEqual(byCombinedBeneficiary.map((i) => i.originalRef), ['SOHO-COMB-SELF-OTHER']);
+  const byReceivedPayer = filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '445566778899' });
+  assert.ok(byReceivedPayer.some((i) => i.kind === 'received' && i.originalRef === 'SOHO-2026-66201'));
+  assert.ok(byReceivedPayer.some((i) => i.kind === 'unsolicited' && i.originalRef === 'SOHO-2026-66201'));
+  assert.equal(byReceivedPayer.some((i) => i.kind === 'self_paid'), false);
+  // Negative partial TIN substring match returns 0
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '992384' }).length, 0);
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '445566' }).length, 0);
+  // __self__ includes self_paid / correction / account_event and excludes other_paid / received / unsolicited
+  const selfOnlyAct = filterUnifiedActivityEntries(unified, { ...baseFilter, beneficiaryTin: '__self__' });
+  assert.ok(selfOnlyAct.some((i) => i.kind === 'self_paid'));
+  assert.ok(selfOnlyAct.some((i) => i.kind === 'account_event'));
+  assert.equal(selfOnlyAct.some((i) => i.kind === 'other_paid' || i.kind === 'received' || i.kind === 'unsolicited'), false);
 
-  const byTaxHead = filterUnifiedActivityEntries(unified, {
-    search: '',
-    dateRange: { from: '', to: '' },
-    kindFilter: 'all',
-    status: 'all',
-    assessmentYear: 'all',
-    taxHead: INITIAL_TRANSACTIONS[0].items[0].headCode,
-    isBn: false,
-  });
-  assert.ok(byTaxHead.length >= 1);
+  // 2. Exact tax-head matching (rejects partial substrings like '7' vs '74' or '114' vs '1144102')
+  const byHead74 = filterUnifiedActivityEntries(unified, { ...baseFilter, taxHead: '74' });
+  assert.ok(byHead74.some((i) => i.kind === 'self_paid'));
+  assert.ok(byHead74.some((i) => i.originalRef === 'SOHO-COMB-SELF-OTHER'));
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, taxHead: '7' }).length, 0);
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, taxHead: '114' }).length, 0);
+  const byHead1144102 = filterUnifiedActivityEntries(unified, { ...baseFilter, taxHead: '1144102' });
+  assert.deepEqual(byHead1144102.map((i) => i.originalRef), ['SOHO-COMB-SELF-OTHER']);
 
-  // UnifiedActivitySection renders mobile pagination, masked TINs, and Gmail-style unread state
+  // 3. Exact assessment-year token matching (rejects partial substrings like '2026')
+  assert.ok(filterUnifiedActivityEntries(unified, { ...baseFilter, assessmentYear: '2026-2027' }).length >= 2);
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, assessmentYear: '2026' }).length, 0);
+
+  // 4. Exact relationship matching (including SAVED_TIN beneficiary & negative unmatched tag)
+  const byMotherTag = filterUnifiedActivityEntries(unified, { ...baseFilter, relationshipTag: 'rel:Mother' });
+  assert.ok(byMotherTag.some((i) => i.originalRef === 'SOHO-SAVED-FAC-1'));
+  assert.equal(byMotherTag.some((i) => i.originalRef === 'SOHO-COMB-SELF-OTHER'), false);
+  assert.equal(filterUnifiedActivityEntries(unified, { ...baseFilter, relationshipTag: 'rel:Spouse' }).length, 0);
+
+  // 5. Full filtered Activity CSV export includes all matching rows beyond page limit (14 rows > page size 10)
+  const fifteenActivityItems = Array.from({ length: 15 }, (_, idx) => ({
+    ...unified[0],
+    id: `act-csv-${idx + 1}`,
+    originalRef: idx === 0 ? '=HYPERLINK("http://bad")' : `SOHO-ACT-CSV-${idx + 1}`,
+    status: idx === 14 ? 'Pending' : 'Completed',
+  }));
+  const filteredFourteen = filterUnifiedActivityEntries(fifteenActivityItems, { ...baseFilter, status: 'Completed' });
+  assert.equal(filteredFourteen.length, 14);
+  const actCsv = buildUnifiedActivityCsv(filteredFourteen, false);
+  const actCsvLines = actCsv.trim().split('\n');
+  assert.equal(actCsvLines.length, 15); // header + all 14 filtered rows
+  assert.match(actCsvLines[1], /'=HYPERLINK/);
+  assert.doesNotMatch(actCsv, /SOHO-ACT-CSV-15/);
+
+  // 6. UnifiedActivitySection renders unified table with pagination, masked TINs, Gmail unread state, and zero separate mobile cards
   const actHtml = renderHistory(
     <MemoryRouter initialEntries={['/history?tab=activity']}>
       <UnifiedActivitySection
@@ -1514,7 +1590,10 @@ test('Execution 06 Slice 03: UnifiedActivitySection mobile pagination, unread st
       />
     </MemoryRouter>
   );
-  assert.match(actHtml, /unified-activity-mobile-pagination/);
+  assert.match(actHtml, /unified-activity-table/);
+  assert.match(actHtml, /unified-activity-table-pagination/);
+  assert.match(actHtml, /<table\b/);
+  assert.doesNotMatch(actHtml, /unified-activity-mobile/);
   assert.match(actHtml, /data-unread="true"/);
   assert.match(actHtml, /882\*{9}/);
   assert.doesNotMatch(actHtml, /882349102384/);

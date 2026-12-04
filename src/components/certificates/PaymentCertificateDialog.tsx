@@ -8,6 +8,7 @@ import { exportCertificateElementToPdf, printCertificateElement } from '../../sh
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import { isZeroTaxRecord } from '../payments/transactionDisplayUtils';
 import { ReceiptModalActions } from '../ReceiptModalActions';
+import { CertificateExportErrorAlert } from './CertificateExportErrorAlert';
 import { CertificatePaper } from './CertificatePaper';
 
 interface PaymentCertificateDialogProps {
@@ -30,6 +31,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   const paperRef = useRef<HTMLElement>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [lastFailedAction, setLastFailedAction] = useState<'pdf' | 'print' | null>(null);
 
   if (!transaction) return null;
 
@@ -39,10 +41,12 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   const handleDownload = async () => {
     if (!cert) return;
     setExportError(null);
+    setLastFailedAction(null);
     const ok = await exportCertificateElementToPdf(cert, paperRef.current, 'certificate');
     if (ok) {
       setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
     } else {
+      setLastFailedAction('pdf');
       setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export PDF. Please retry.');
     }
   };
@@ -50,8 +54,10 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   const handlePrint = async () => {
     if (!cert) return;
     setExportError(null);
+    setLastFailedAction(null);
     const ok = await printCertificateElement(cert, paperRef.current);
     if (!ok) {
+      setLastFailedAction('print');
       setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
     }
   };
@@ -112,11 +118,11 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
           />
         ) : (
           <div className="space-y-3">
-            {exportError && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">
-                {exportError}
-              </div>
-            )}
+            <CertificateExportErrorAlert
+              error={exportError}
+              isBn={isBn}
+              onRetry={lastFailedAction === 'print' ? () => void handlePrint() : lastFailedAction === 'pdf' ? () => void handleDownload() : undefined}
+            />
             <CertificatePaper
               cert={cert}
               paperRef={paperRef}

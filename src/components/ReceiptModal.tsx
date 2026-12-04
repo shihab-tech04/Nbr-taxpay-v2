@@ -17,6 +17,7 @@ import { findActiveReportForRef } from '../shared/unsolicitedReportsLogic';
 import { ReceiptModalActions } from './ReceiptModalActions';
 import { buildReceiptLineColumns, buildRecipientReportEntry, hasVisibleReceiptModalActions, isScopedRecipientTransaction, resolveReceiptModalHeading } from './receiptModalUtils';
 import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromTxModal';
+import { CertificateExportErrorAlert } from './certificates/CertificateExportErrorAlert';
 import { CertificatePaper } from './certificates/CertificatePaper';
 import { CorrectionRequestModal } from './corrections/CorrectionRequestModal';
 import { UnsolicitedReportDialog } from './history/UnsolicitedReportDialog';
@@ -51,13 +52,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [savePayeeOpen, setSavePayeeOpen] = useState(false);
   const [unsolicitedOpen, setUnsolicitedOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportErr, setExportErr] = useState<{ msg: string; action: 'pdf' | 'print' } | null>(null);
   const paperRef = useRef<HTMLElement>(null);
-
   const columns = buildReceiptLineColumns({ isBn, t, focusedRecipient });
   const { sortState, handleSort, sortedData } = useTableState(transaction?.items ?? [], { columns, initialSort: { columnKey: 'headNameEn', direction: 'asc' } });
   if (!transaction) return null;
-
   const effectiveAuth = Boolean(isAuthenticated && (!session || session.isAuthenticated));
   const sessionTin = session ? (session.isAuthenticated ? session.user.tin.trim() : '') : undefined;
   const propTin = activeRecipientTin?.trim();
@@ -88,14 +87,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const handleDownloadPdf = async () => {
     if (!cert) return;
-    setExportError(null);
+    setExportErr(null);
     if (await exportCertificateElementToPdf(cert, paperRef.current)) setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
-    else setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.');
+    else setExportErr({ action: 'pdf', msg: isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.' });
   };
   const handlePrint = async () => {
     if (!cert) return;
-    setExportError(null);
-    if (!(await printCertificateElement(cert, paperRef.current))) setExportError(isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.');
+    setExportErr(null);
+    if (!(await printCertificateElement(cert, paperRef.current))) setExportErr({ action: 'print', msg: isBn ? 'প্রিন্ট প্রিভিউ তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not prepare print view. Please retry.' });
   };
 
   const canReportPayment = Boolean(domainState || onReportUnsolicited);
@@ -134,7 +133,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         ) : undefined}
       >
         <div className="space-y-6">
-          {exportError && <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">{exportError}</div>}
+          <CertificateExportErrorAlert error={exportErr?.msg ?? null} isBn={isBn} onRetry={exportErr ? () => void (exportErr.action === 'print' ? handlePrint() : handleDownloadPdf()) : undefined} />
           {!recipientScopeValid ? (
             <div role="alert" data-testid="recipient-unscoped-record-alert" className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200">
               {isBn ? 'এই প্রাপক রেকর্ডটি একক প্রাপকের জন্য যাচাইকৃত নয়। গোপনীয়তা সুরক্ষার কারণে বিবরণ ও সনদ প্রদর্শন বন্ধ রাখা হয়েছে।' : 'This recipient record is not scoped to a single verified recipient allocation. Details and certificate actions are blocked to protect taxpayer privacy.'}

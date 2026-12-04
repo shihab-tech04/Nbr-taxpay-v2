@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
 import { CertificateAllocations } from './CertificateAllocations';
-import { useBrandLogos } from '../../features/home/hooks/useBrandLogos';
+import { CertificateBrandHeader } from './CertificateBrandHeader';
 import { AppIconButton } from '../../design-system/buttons';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
@@ -32,8 +32,6 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
-  const brand = useBrandLogos();
-  const [logoFailed, setLogoFailed] = useState(false);
   const title = isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate';
   const amount = (value: number) => `৳ ${formatTakaAmount(value)}`;
   const [copyStatus, setCopyStatus] = useState<'idle' | 'done' | 'failed'>('idle');
@@ -84,21 +82,17 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       aria-label={title}
       className="payment-certificate-paper payment-certificate-document bg-white text-slate-900 rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4 text-sm"
     >
-      <header className="space-y-3 border-b border-slate-200 pb-4" data-testid="universal-certificate-header">
-        <div className="grid grid-cols-2 items-center gap-3 min-[651px]:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)] min-[651px]:items-start">
-          <img src={brand.nbrLogoUrl} alt={isBn ? 'জাতীয় রাজস্ব বোর্ড, বাংলাদেশ' : 'National Board of Revenue, Bangladesh'} width={793} height={157} className="col-start-1 row-start-1 block w-full max-h-[52px] h-auto object-contain object-left bg-white" />
-          <div className="col-span-2 row-start-2 min-w-0 text-center break-words min-[651px]:col-span-1 min-[651px]:col-start-2 min-[651px]:row-start-1">
-            <h3 className="text-[clamp(18px,2.4vw,24px)] font-bold leading-tight">{zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary') : title}</h3>
-            <p className="mt-1 text-sm">{cert.travelDetails ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax') : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment')}</p>
-            <p className="text-sm">{t('assessmentYear')}: {cert.assessmentYears}</p>
-          </div>
-          <img src={logoFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl} onError={() => setLogoFailed(true)} alt={isBn ? 'সহজকর' : 'Sohojkor'} className="col-start-2 row-start-1 block w-full max-h-[52px] h-auto object-contain object-right bg-white min-[651px]:col-start-3" />
-        </div>
+      <CertificateBrandHeader
+        isBn={isBn}
+        title={zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary') : title}
+        subtitle={cert.travelDetails ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax') : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment')}
+        assessmentYearLine={`${t('assessmentYear')}: ${cert.assessmentYears}`}
+      >
         <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-[#eaf2ff] border border-[#cfe0f8] rounded-lg p-3">
           <span className="font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</span>
           <strong data-testid="payment-certificate-total" className="text-xl font-bold font-mono break-all">{amount(cert.totalAmount)}</strong>
         </div>
-      </header>
+      </CertificateBrandHeader>
       <section className="grid grid-cols-1 min-[651px]:grid-cols-3 gap-3 rounded-lg bg-slate-50 border border-slate-200 p-3">
         <div data-testid="payment-certificate-reference">
           <span className="block text-slate-700">{isBn ? 'সনদ রেফারেন্স' : 'Certificate reference'}</span>

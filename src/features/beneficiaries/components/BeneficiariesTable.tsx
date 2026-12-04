@@ -51,7 +51,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       sortable: true,
       accessor: (b) => (b.listId ? listNameById.get(b.listId) ?? '' : ''),
       cell: (b) => (
-        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sm font-medium">
+        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sm font-medium whitespace-nowrap">
           {(b.listId && listNameById.get(b.listId)) || (isBn ? 'অনির্ধারিত' : 'Unassigned')}
         </span>
       ),
@@ -61,7 +61,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       header: t('phone'),
       sortable: true,
       accessor: (b) => b.phone ?? '',
-      cell: (b) => <span className="font-mono">{b.phone?.trim() || '—'}</span>,
+      cell: (b) => <span className="font-mono whitespace-nowrap">{b.phone?.trim() || '—'}</span>,
     },
     {
       key: 'actions',
@@ -70,7 +70,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       cell: (b) => {
         const displayName = formatBeneficiaryDisplayName(b, t);
         return (
-          <div className="inline-flex items-center justify-end gap-1.5">
+          <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
             <AppButton actionType="primary" size="small" endIcon={<ArrowRight size={13} />} onClick={() => onMakePayment(b)}>
               {isBn ? 'কর দিন' : 'Make Payment'}
             </AppButton>
@@ -123,35 +123,19 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="hidden sm:block">
-        <AppTable columns={columns} data={pagedData} keyExtractor={(b) => b.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো বেনিফিশিয়ারি পাওয়া যায়নি।' : 'No beneficiaries found.'} />
-      </div>
-      <div className="sm:hidden space-y-3">
-        {pagedData.map((b) => {
-          const displayName = formatBeneficiaryDisplayName(b, t);
-          return (
-            <div key={b.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
-              <div className="flex justify-between items-start gap-2">
-                <div className="flex items-start gap-2">
-                  <AppCheckbox label={<span className="sr-only">{`Select ${displayName}`}</span>} checked={selectedSet.has(b.id)} previewRestricted className="[&_.MuiFormControlLabel-root]:!mr-0" onChange={(e) => onToggleSelect(b.id, e.target.checked)} />
-                  <div>
-                    <div className="font-bold text-slate-900 dark:text-white">{b.name.trim() ? `${b.name.trim()} · ${formatBeneficiaryDisplayTag(b, t)}` : formatBeneficiaryDisplayTag(b, t)}</div>
-                    <div className="font-mono text-[#2c5ead] dark:text-blue-400">{b.tin}</div>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{(b.listId && listNameById.get(b.listId)) || '—'}</span>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <AppButton actionType="primary" size="small" onClick={() => onMakePayment(b)}>{isBn ? 'কর দিন' : 'Make Payment'}</AppButton>
-                <AppButton actionType="secondary" size="small" onClick={() => onViewTimeline(b)}>{isBn ? 'সময়রেখা' : 'Timeline'}</AppButton>
-                <AppButton actionType="secondary" size="small" previewRestricted onClick={() => onRequestEdit(b)}>{t('edit')}</AppButton>
-                <AppButton actionType="secondary" intent="destructive" size="small" previewRestricted onClick={() => onRequestDelete(b)}>{t('delete')}</AppButton>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <AppTable
+      columns={columns}
+      data={pagedData}
+      keyExtractor={(b) => b.id}
+      sortState={sortState}
+      onSort={handleSort}
+      pagination={pagination}
+      onPageChange={handlePageChange}
+      onRowsPerPageChange={handleRowsPerPageChange}
+      totalRows={totalRows}
+      tableTestId="beneficiaries-unified-table"
+      paginationTestId="beneficiaries-unified-table-pagination"
+      emptyMessage={isBn ? 'কোনো বেনিফিশিয়ারি পাওয়া যায়নি।' : 'No beneficiaries found.'}
+    />
   );
 };

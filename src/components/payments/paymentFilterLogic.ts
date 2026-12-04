@@ -4,6 +4,7 @@ import { formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey } from '../../sha
 import type { ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { recordedTransactionYears } from '../../shared/transactionTableSummary';
+import { extractTinTokens, normalizeTinToken } from '../../shared/unifiedActivityHelpers';
 import type { Beneficiary, PaymentTransaction, UnifiedActivityItem } from '../../types/tax';
 
 export interface HistoryFilterState {
@@ -28,52 +29,45 @@ export function hasActiveHistoryFilters(filters: HistoryFilterState): boolean {
 }
 
 export function countActiveAdvancedFilters(filters: HistoryFilterState, isReceivedTab = false): number {
-  return [
-    Boolean(filters.dateRange.from || filters.dateRange.to),
-    filters.taxHead !== 'all',
-    filters.assessmentYear !== 'all',
-    filters.beneficiaryTin !== 'all',
-    filters.relationshipTag !== 'all',
-    !isReceivedTab && filters.status !== 'all',
-  ].filter(Boolean).length;
+  return [Boolean(filters.dateRange.from || filters.dateRange.to), filters.taxHead !== 'all', filters.assessmentYear !== 'all', filters.beneficiaryTin !== 'all', filters.relationshipTag !== 'all', !isReceivedTab && filters.status !== 'all'].filter(Boolean).length;
 }
 
 function collectTxBeneficiaryTinsLocal(tx: PaymentTransaction): string[] {
   const tins = new Set<string>();
-  if (tx.beneficiaryTin?.trim()) tins.add(tx.beneficiaryTin.trim());
-  if (tx.giftDetails?.throughTin?.trim()) tins.add(tx.giftDetails.throughTin.trim());
+  const payerTin = normalizeTinToken(tx.taxpayerTin);
+  for (const t of [...extractTinTokens(tx.beneficiaryTin), ...extractTinTokens(tx.giftDetails?.doneeTin), ...extractTinTokens(tx.giftDetails?.throughTin)]) {
+    if (t !== payerTin) tins.add(t);
+  }
   for (const item of tx.items) {
-    const tin = item.taxpayerTin?.trim();
-    if (tin && tin !== tx.taxpayerTin.trim()) tins.add(tin);
+    const tin = normalizeTinToken(item.taxpayerTin);
+    if (tin && tin !== payerTin) tins.add(tin);
   }
   return [...tins];
 }
 
+function pushTag(map: Map<string, string>, ref: Pick<Beneficiary, 'relationship' | 'relationshipNote'>, t: (k: string) => string) {
+  const key = resolveBeneficiaryTagKey(ref);
+  if (!map.has(key)) map.set(key, formatBeneficiaryDisplayTag(ref, t));
+}
+
 function collectTagsForTx(tx: PaymentTransaction, beneficiaries: readonly Beneficiary[], t: (k: string) => string = (k) => k) {
   const map = new Map<string, string>();
-  const push = (ref: Pick<Beneficiary, 'relationship' | 'relationshipNote'>) => {
-    const key = resolveBeneficiaryTagKey(ref);
-    if (!map.has(key)) map.set(key, formatBeneficiaryDisplayTag(ref, t));
-  };
   if (tx.category === 'gift_tax' && tx.giftDetails) {
-    if (tx.giftDetails.relationship) push({ relationship: tx.giftDetails.relationship as Beneficiary['relationship'], relationshipNote: tx.giftDetails.relationshipTag?.trim() });
-    else if (tx.giftDetails.relationshipTag?.trim()) push({ relationship: 'Others', relationshipNote: tx.giftDetails.relationshipTag.trim() });
+    if (tx.giftDetails.relationship) pushTag(map, { relationship: tx.giftDetails.relationship as Beneficiary['relationship'], relationshipNote: tx.giftDetails.relationshipTag?.trim() }, t);
+    else if (tx.giftDetails.relationshipTag?.trim()) pushTag(map, { relationship: 'Others', relationshipNote: tx.giftDetails.relationshipTag.trim() }, t);
   }
-  const tins = new Set([...collectTxBeneficiaryTinsLocal(tx), tx.taxpayerTin.trim()].filter(Boolean));
-  for (const b of beneficiaries) if (tins.has(b.tin.trim())) push(b);
+  const tins = new Set([...collectTxBeneficiaryTinsLocal(tx), normalizeTinToken(tx.taxpayerTin)].filter(Boolean));
+  for (const b of beneficiaries) if (tins.has(normalizeTinToken(b.tin))) pushTag(map, b, t);
   return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
 }
 
 function collectTagsForReceived(entry: ReceivedPaymentEntry, beneficiaries: readonly Beneficiary[], t: (k: string) => string = (k) => k) {
   const map = new Map<string, string>();
-  const push = (ref: Pick<Beneficiary, 'relationship' | 'relationshipNote'>) => {
-    const key = resolveBeneficiaryTagKey(ref);
-    if (!map.has(key)) map.set(key, formatBeneficiaryDisplayTag(ref, t));
-  };
-  for (const b of beneficiaries) if (b.tin.trim() === entry.payerTin.trim()) push(b);
+  const payerTin = normalizeTinToken(entry.payerTin);
+  for (const b of beneficiaries) if (normalizeTinToken(b.tin) === payerTin) pushTag(map, b, t);
   const g = entry.redactedTransaction.giftDetails;
-  if (g?.relationship) push({ relationship: g.relationship as Beneficiary['relationship'], relationshipNote: g.relationshipTag });
-  else if (g?.relationshipTag?.trim()) push({ relationship: 'Others', relationshipNote: g.relationshipTag.trim() });
+  if (g?.relationship) pushTag(map, { relationship: g.relationship as Beneficiary['relationship'], relationshipNote: g.relationshipTag }, t);
+  else if (g?.relationshipTag?.trim()) pushTag(map, { relationship: 'Others', relationshipNote: g.relationshipTag.trim() }, t);
   return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
 }
 
@@ -93,22 +87,29 @@ export function buildHistoryFilterOptions(transactions: readonly PaymentTransact
   const aySet = new Set<string>();
   const benMap = new Map<string, string>();
   const tagMap = new Map<string, string>();
+  const addBenOpt = (rawTin?: string, rawName?: string) => {
+    const tin = normalizeTinToken(rawTin);
+    if (!tin) return;
+    const cleanName = rawName && !/^SAVED_TIN:/i.test(rawName.trim()) ? rawName.trim() : '';
+    benMap.set(tin, `${cleanName || maskTinForDisplay(tin)} (${maskTinForDisplay(tin)})`);
+  };
   for (const b of beneficiaries) tagMap.set(resolveBeneficiaryTagKey(b), formatBeneficiaryDisplayTag(b, t));
   for (const tx of transactions) {
+    const payerTin = normalizeTinToken(tx.taxpayerTin);
     for (const item of tx.items) {
       if (item.headCode) headMap.set(item.headCode, `[${item.headCode}] ${isBn ? item.headNameBn : item.headNameEn}`);
       if (item.assessmentYear) aySet.add(item.assessmentYear);
-      const itemTin = item.taxpayerTin?.trim();
-      if (itemTin && itemTin !== tx.taxpayerTin.trim()) benMap.set(itemTin, `${item.taxpayerName?.trim() || maskTinForDisplay(itemTin)} (${maskTinForDisplay(itemTin)})`);
+      const itemTin = normalizeTinToken(item.taxpayerTin);
+      if (itemTin && itemTin !== payerTin) addBenOpt(itemTin, item.taxpayerName);
     }
-    if (tx.beneficiaryTin?.trim()) { const bt = tx.beneficiaryTin.trim(); benMap.set(bt, `${tx.beneficiaryName?.trim() || maskTinForDisplay(bt)} (${maskTinForDisplay(bt)})`); }
-    if (tx.giftDetails?.throughTin?.trim()) { const gt = tx.giftDetails.throughTin.trim(); benMap.set(gt, `${tx.giftDetails.throughName || maskTinForDisplay(gt)} (${maskTinForDisplay(gt)})`); }
+    if (tx.beneficiaryTin) addBenOpt(tx.beneficiaryTin, tx.beneficiaryName);
+    if (tx.giftDetails?.throughTin) addBenOpt(tx.giftDetails.throughTin, tx.giftDetails.throughName);
     collectTagsForTx(tx, beneficiaries, t).forEach((tag) => { if (!tagMap.has(tag.key)) tagMap.set(tag.key, tag.label); });
   }
   for (const entry of receivedEntries) {
     entry.assessmentYears.forEach((ay) => aySet.add(ay));
     entry.redactedTransaction.items.forEach((it) => { if (it.headCode) headMap.set(it.headCode, `[${it.headCode}] ${isBn ? it.headNameBn : it.headNameEn}`); });
-    if (entry.payerTin) benMap.set(entry.payerTin, `${entry.payerName} (${maskTinForDisplay(entry.payerTin)})`);
+    if (entry.payerTin) addBenOpt(entry.payerTin, entry.payerName);
     collectTagsForReceived(entry, beneficiaries, t).forEach((tag) => { if (!tagMap.has(tag.key)) tagMap.set(tag.key, tag.label); });
   }
   return {
@@ -120,33 +121,31 @@ export function buildHistoryFilterOptions(transactions: readonly PaymentTransact
 }
 
 export function filterHistoryTransactions(transactions: readonly PaymentTransaction[], filters: HistoryFilterState, isBn: boolean, beneficiaries: readonly Beneficiary[] = []): PaymentTransaction[] {
+  const targetBenTin = filters.beneficiaryTin !== 'all' && filters.beneficiaryTin !== '__self__' ? normalizeTinToken(filters.beneficiaryTin) : '';
   return transactions.filter((tx) => {
-    if (!matchesHistorySearch(tx, filters.search, isBn)) return false;
-    if (!isDateWithinInclusiveRange(tx.createdAt, filters.dateRange)) return false;
+    if (!matchesHistorySearch(tx, filters.search, isBn) || !isDateWithinInclusiveRange(tx.createdAt, filters.dateRange)) return false;
     if (filters.status !== 'all' && tx.status !== filters.status) return false;
-    if (filters.taxHead !== 'all' && !tx.items.some((i) => i.headCode === filters.taxHead)) return false;
-    if (filters.assessmentYear !== 'all' && !tx.items.some((i) => i.assessmentYear === filters.assessmentYear)) return false;
+    if (filters.taxHead !== 'all' && !tx.items.some((i) => i.headCode.trim() === filters.taxHead.trim())) return false;
+    if (filters.assessmentYear !== 'all' && !tx.items.some((i) => i.assessmentYear.trim() === filters.assessmentYear.trim())) return false;
     if (filters.beneficiaryTin !== 'all') {
       const benTins = collectTxBeneficiaryTinsLocal(tx);
       if (filters.beneficiaryTin === '__self__') { if (benTins.length > 0) return false; }
-      else if (!benTins.includes(filters.beneficiaryTin)) return false;
+      else if (!targetBenTin || !benTins.includes(targetBenTin)) return false;
     }
-    if (filters.relationshipTag !== 'all' && !collectTagsForTx(tx, beneficiaries).some((tag) => tag.key === filters.relationshipTag)) return false;
-    return true;
+    return filters.relationshipTag === 'all' || collectTagsForTx(tx, beneficiaries).some((tag) => tag.key === filters.relationshipTag);
   });
 }
 
 export function filterReceivedEntries(entries: readonly ReceivedPaymentEntry[], filters: HistoryFilterState, isBn: boolean, beneficiaries: readonly Beneficiary[] = []): ReceivedPaymentEntry[] {
   const q = filters.search.trim().toLowerCase();
+  const targetBenTin = filters.beneficiaryTin !== 'all' && filters.beneficiaryTin !== '__self__' ? normalizeTinToken(filters.beneficiaryTin) : '';
   return entries.filter((entry) => {
-    if (!isDateWithinInclusiveRange(entry.createdAt, filters.dateRange)) return false;
-    if (filters.status === 'Pending') return false;
-    if (filters.taxHead !== 'all' && !entry.redactedTransaction.items.some((i) => i.headCode === filters.taxHead)) return false;
-    if (filters.assessmentYear !== 'all' && !entry.assessmentYears.includes(filters.assessmentYear)) return false;
-    if (filters.beneficiaryTin !== 'all' && filters.beneficiaryTin !== '__self__' && entry.payerTin !== filters.beneficiaryTin) return false;
+    if (!isDateWithinInclusiveRange(entry.createdAt, filters.dateRange) || filters.status === 'Pending') return false;
+    if (filters.taxHead !== 'all' && !entry.redactedTransaction.items.some((i) => i.headCode.trim() === filters.taxHead.trim())) return false;
+    if (filters.assessmentYear !== 'all' && !entry.assessmentYears.includes(filters.assessmentYear.trim())) return false;
+    if (filters.beneficiaryTin !== 'all' && filters.beneficiaryTin !== '__self__' && (!targetBenTin || normalizeTinToken(entry.payerTin) !== targetBenTin)) return false;
     if (filters.relationshipTag !== 'all' && !collectTagsForReceived(entry, beneficiaries).some((tag) => tag.key === filters.relationshipTag)) return false;
-    if (!q) return true;
-    return [entry.originalTransactionRef, entry.challanNumber, entry.payerName, entry.payerTin, isBn ? entry.headSummaryBn : entry.headSummaryEn, entry.assessmentYears.join(', ')].some((s) => s.toLowerCase().includes(q));
+    return !q || [entry.originalTransactionRef, entry.challanNumber, entry.payerName, entry.payerTin, isBn ? entry.headSummaryBn : entry.headSummaryEn, entry.assessmentYears.join(', ')].some((s) => s.toLowerCase().includes(q));
   });
 }
 
@@ -160,11 +159,10 @@ export function buildHistoryCsv(transactions: readonly PaymentTransaction[], isB
   const headers = ['Reference', 'Challan Number', 'Date', 'Status', 'Payment Channel', 'Payer Name', 'Payer TIN', 'Beneficiary / Counterparty', 'Tax Head', 'Assessment Year', 'Amount (BDT)'];
   const rows = transactions.map((tx) => {
     const zero = isZeroTaxRecord(tx);
-    const status = getTxStatusDisplay(tx.status, false).label;
     const ben = tx.beneficiaryName ? `${tx.beneficiaryName}${tx.beneficiaryTin ? ` (${tx.beneficiaryTin})` : ''}` : 'Self / —';
     const head = tx.items.map((i) => `[${i.headCode}] ${isBn ? i.headNameBn : i.headNameEn}`).join('; ') || tx.category;
     const ay = Array.from(new Set(tx.items.map((i) => i.assessmentYear).filter(Boolean))).join(', ') || '—';
-    return [tx.transactionRef, tx.challanNumber || (zero ? 'Not Issued (Zero-Tax)' : tx.status === 'Pending' ? 'Pending OTC Confirmation' : '—'), tx.createdAt.slice(0, 10), status, tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel, tx.taxpayerName || (tx.originMode === 'signed_in' ? 'Not provided' : 'Walk-In'), tx.taxpayerTin || (tx.originMode === 'signed_in' ? 'Not provided' : 'Walk-In'), ben, head, ay, tx.totalAmount].map(escapeCsvCell).join(',');
+    return [tx.transactionRef, tx.challanNumber || (zero ? 'Not Issued (Zero-Tax)' : tx.status === 'Pending' ? 'Pending OTC Confirmation' : '—'), tx.createdAt.slice(0, 10), getTxStatusDisplay(tx.status, false).label, tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel, tx.taxpayerName || (tx.originMode === 'signed_in' ? 'Not provided' : 'Walk-In'), tx.taxpayerTin || (tx.originMode === 'signed_in' ? 'Not provided' : 'Walk-In'), ben, head, ay, tx.totalAmount].map(escapeCsvCell).join(',');
   });
   return [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
 }

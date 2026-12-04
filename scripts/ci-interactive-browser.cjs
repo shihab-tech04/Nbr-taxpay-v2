@@ -2612,18 +2612,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('home2-dual-logo').click();
     assert.equal(new URL(page.url()).pathname, '/');
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
-    const mobilePager = page.getByTestId('history-mobile-cards-pagination');
-    await mobilePager.waitFor({ state: 'visible' });
-    await mobilePager.getByRole('combobox').click();
+    const unifiedTable = page.getByTestId('history-unified-table');
+    await unifiedTable.waitFor({ state: 'visible' });
+    assert.equal(await unifiedTable.locator('table').count(), 1, 'A07 mobile /history must render unified <table>');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'A07 mobile /history must avoid page-level horizontal overflow');
+    const unifiedPager = page.getByTestId('history-unified-table-pagination');
+    await unifiedPager.waitFor({ state: 'visible' });
+    await unifiedPager.getByRole('combobox').click();
     await page.getByRole('option', { name: '25', exact: true }).click();
-    assert.equal((await mobilePager.getByRole('combobox').innerText()).trim(), '25');
-    await mobilePager.getByRole('combobox').click();
+    assert.equal((await unifiedPager.getByRole('combobox').innerText()).trim(), '25');
+    await unifiedPager.getByRole('combobox').click();
+    await page.getByRole('option', { name: '5', exact: true }).click();
+    assert.equal((await unifiedPager.getByRole('combobox').innerText()).trim(), '5');
+    await unifiedPager.getByRole('combobox').click();
     await page.getByRole('option', { name: '10', exact: true }).click();
-    assert.equal((await mobilePager.getByRole('combobox').innerText()).trim(), '10');
-    // Verify Details modal opens cleanly from mobile card
-    await page.getByTestId('history-mobile-cards').getByRole('button', { name: /Details/i }).first().click();
+    assert.equal((await unifiedPager.getByRole('combobox').innerText()).trim(), '10');
+    // Verify Details modal opens cleanly from unified table row at 390px
+    await unifiedTable.getByRole('button', { name: /Details/i }).first().click();
     await page.getByRole('dialog').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
+    // Verify Activity and Beneficiaries unified tables on 390px with zero page overflow
+    await page.getByTestId('history-tab-activity').click();
+    await page.getByTestId('unified-activity-table').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('unified-activity-table').locator('table').count(), 1, 'Mobile Activity must render unified <table>');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Mobile Activity must avoid page-level horizontal overflow');
+    await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
+    await page.getByTestId('beneficiaries-unified-table').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('beneficiaries-unified-table').locator('table').count(), 1, 'Mobile Beneficiaries must render unified <table>');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Mobile Beneficiaries must avoid page-level horizontal overflow');
 
     // Verify real HomePage inert modal backdrop renders behind /all-taxes, /travel-tax, /gift-tax, and /login across desktop and mobile
     for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

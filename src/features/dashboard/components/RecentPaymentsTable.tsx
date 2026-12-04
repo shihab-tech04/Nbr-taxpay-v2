@@ -109,7 +109,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
           rows={myRows}
           onOpenDetails={(row) => onSelectTx(row.sourceTransaction, false)}
           initialRowsPerPage={5}
-          mobileTestId="dashboard-mobile-cards"
+          tableTestId="dashboard-unified-table"
           emptyMessage={isBn ? 'কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।' : 'No payment activities found.'}
         />
       ) : (

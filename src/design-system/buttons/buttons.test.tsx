@@ -446,6 +446,7 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     validateReviewerDecision,
     computeIndependentAcceptanceSummary,
     computeSourceDigest,
+    computeSourceDigestDetails,
     listSourceDigestFiles,
     parseStrictJson,
     parseTapOrJsonTestReport,
@@ -511,9 +512,38 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     const digestAfterWorkflowEdit = computeSourceDigest(tmpRoot);
     assert.notEqual(digestAfterWorkflowEdit, digestAfterProdAssetEdit, 'Changes in citizen-pages.yml must invalidate sourceDigest');
 
+    fs.writeFileSync(path.join(tmpRoot, 'bun.lock'), '{\n  "lockfileVersion": 1\n}\n', 'utf8');
+    const digestWithBunLock = computeSourceDigest(tmpRoot);
+    fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{"name":"stray-npm-lock","lockfileVersion":3}\n', 'utf8');
+    assert.equal(
+      computeSourceDigest(tmpRoot),
+      digestWithBunLock,
+      'Stray package-lock.json must not alter sourceDigest when canonical bun.lock is present'
+    );
+    assert.equal(listSourceDigestFiles(tmpRoot).includes('package-lock.json'), false);
+    fs.writeFileSync(path.join(tmpRoot, 'bun.lock'), '{\n  "lockfileVersion": 2\n}\n', 'utf8');
+    const digestAfterBunLockEdit = computeSourceDigest(tmpRoot);
+    assert.notEqual(digestAfterBunLockEdit, digestWithBunLock, 'Changes in canonical bun.lock must invalidate sourceDigest');
+
+    // Clean-checkout reproducibility: copying only listSourceDigestFiles() reproduces exact digest & per-file hashes
+    const cleanCheckoutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-clean-checkout-'));
+    try {
+      const sourceDetails = computeSourceDigestDetails(tmpRoot);
+      for (const fileInfo of sourceDetails.files) {
+        const dest = path.join(cleanCheckoutDir, fileInfo.path);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(path.join(tmpRoot, fileInfo.path), dest);
+      }
+      const cleanDetails = computeSourceDigestDetails(cleanCheckoutDir);
+      assert.equal(cleanDetails.sourceDigest, sourceDetails.sourceDigest);
+      assert.deepEqual(cleanDetails.files, sourceDetails.files);
+    } finally {
+      fs.rmSync(cleanCheckoutDir, { recursive: true, force: true });
+    }
+
     fs.writeFileSync(path.join(tmpRoot, 'src/index.ts'), 'export const v = 2;\n', 'utf8');
     const digestAfterSrcEdit = computeSourceDigest(tmpRoot);
-    assert.notEqual(digestAfterSrcEdit, digestAfterWorkflowEdit, 'Changes in src/ must invalidate sourceDigest');
+    assert.notEqual(digestAfterSrcEdit, digestAfterBunLockEdit, 'Changes in src/ must invalidate sourceDigest');
 
     // Artifact on-disk & SHA-256 verification
     const artifactRel = 'reports/review-pass.png';

@@ -122,14 +122,15 @@ export function computeDashboardOverviewProjections(params: {
         .replace(/^SAVED_TIN:/i, '')
         .trim();
       if (recTin && recTin !== cleanUserTin) {
+        const cleanCandidate = (raw?: string) => (raw && !/^SAVED_TIN:/i.test(raw.trim()) ? raw.trim() : '');
         const recAcc = recipientTotals.get(recTin) ?? {
           minor: 0,
           txIds: new Set<string>(),
-          fallbackName: (item.taxpayerName || tx.beneficiaryName || '').trim(),
+          fallbackName: cleanCandidate(item.taxpayerName) || cleanCandidate(tx.beneficiaryName),
         };
         recAcc.minor += minor;
         recAcc.txIds.add(tx.id);
-        if (!recAcc.fallbackName && item.taxpayerName?.trim()) recAcc.fallbackName = item.taxpayerName.trim();
+        if (!recAcc.fallbackName && cleanCandidate(item.taxpayerName)) recAcc.fallbackName = cleanCandidate(item.taxpayerName);
         recipientTotals.set(recTin, recAcc);
       }
     }
