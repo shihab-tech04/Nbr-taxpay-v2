@@ -65,6 +65,8 @@ test('verifySimulationOtp and sanitizeReturnPath enforce validation and open-red
   assert.equal(sanitizeReturnPath('/certificates'), '/certificates');
   assert.equal(sanitizeReturnPath('/history?claimRef=SOHO-2026-98124'), '/history?claimRef=SOHO-2026-98124');
   assert.equal(sanitizeReturnPath('/history?activityView=received'), '/history?activityView=received');
+  assert.equal(sanitizeReturnPath('/history?tab=received&ref=SOHO-2026-66201'), '/history?tab=received&ref=SOHO-2026-66201');
+  assert.equal(sanitizeReturnPath('/ledger'), '/ledger');
   assert.equal(sanitizeReturnPath('/all-taxes?draftId=draft-101'), '/all-taxes?draftId=draft-101');
   assert.equal(
     sanitizeReturnPath('/travel-tax?draftId=trv-1&reuseRef=SOHO-1&beneficiaryId=b1&ticketId=TKT-1'),

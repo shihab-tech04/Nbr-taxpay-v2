@@ -145,13 +145,13 @@ export function summarizeAccountServiceRecords(rows: readonly ServiceRecordRow[]
       if (cat !== 'gift_tax') coreSet.add(cat);
     }
     if (row.status !== 'Completed') { attentionCount += 1; continue; }
-    const rowMinor = Number.isFinite(row.amount) ? Math.round(row.amount * 100) : 0;
-    const itemsMinor = items.reduce((s, i) => s + (Number.isFinite(i.amount) ? Math.round(i.amount * 100) : 0), 0);
+    const rowMinor = Number.isFinite(row.amount) ? Math.max(0, Math.round(row.amount * 100)) : 0;
+    const itemsMinor = items.reduce((s, i) => s + (Number.isFinite(i.amount) ? Math.max(0, Math.round(i.amount * 100)) : 0), 0);
     if (items.length > 0 && itemsMinor === rowMinor) {
       for (const item of items) {
         const cat = resolveAccountServiceCategory(item.category ?? row.serviceKey);
         const minor = Number.isFinite(item.amount) ? Math.round(item.amount * 100) : 0;
-        if (minor <= 0 || cat === 'gift_tax') continue;
+        if (minor < 0 || cat === 'gift_tax') continue;
         if (cat === 'travel_tax') { travelTaxMinor += minor; hasTravelTax = true; }
         else { incomeTaxMinor += minor; hasIncomeTax = true; }
       }

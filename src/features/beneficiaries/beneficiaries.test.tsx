@@ -1117,4 +1117,100 @@ test('Execution 10 Slice 01: mixed-AY received register totals and multi-categor
   assert.equal(comboSummary.travelTaxMinor, 200000);
 });
 
+test('Execution 11 Slice 01: zero-tax travel records, inconsistent allocation totals, legacy itemless entries, and parent identity preservation', async () => {
+  const {
+    buildAccountServiceRecordRows,
+    summarizeAccountServiceRecords,
+  } = await import('../dashboard/accountServiceRecordsLogic');
+  const { summarizeReceivedForAy } = await import('../dashboard/receivedRegisterSummary');
+  const { projectTransactionEvents } = await import('../history/historyTxProjection');
+  const { resolveRecipientAllocation } = await import('../../shared/beneficiaryUtils');
+  const { isTransactionReconciled, buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
 
+  const zeroTravelWithItems: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-zero-travel-items',
+    transactionRef: 'SOHO-2026-ZERO-TRV',
+    ownerScope: 'acct_882349102384',
+    category: 'travel_tax',
+    paymentChannel: 'Zero-Tax',
+    totalAmount: 0,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'travel_tax', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', amount: 0 },
+    ],
+  };
+  const zeroRows = buildAccountServiceRecordRows([zeroTravelWithItems], [], 'acct_882349102384', []);
+  const zeroSummary = summarizeAccountServiceRecords(zeroRows);
+  assert.equal(zeroSummary.distinctCoreServices, 1);
+  assert.equal(zeroSummary.hasTravelTax, true);
+  assert.equal(zeroSummary.travelTaxMinor, 0);
+
+  const inconsistentTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-inconsistent-total',
+    transactionRef: 'SOHO-2026-MISMATCH',
+    ownerScope: 'acct_882349102384',
+    category: 'advance_tax',
+    totalAmount: 9500,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'advance_tax', headCode: '64', taxpayerTin: '112233445566', amount: 4000 },
+    ],
+  };
+  assert.equal(isTransactionReconciled(inconsistentTx), false);
+  assert.equal(buildPaymentCertificateRecord(inconsistentTx, true), null);
+  assert.equal(resolveRecipientAllocation(inconsistentTx, '112233445566'), null);
+
+  const mismatchSummary = summarizeAccountServiceRecords(
+    buildAccountServiceRecordRows([inconsistentTx], [], 'acct_882349102384', [])
+  );
+  assert.equal(mismatchSummary.incomeTaxMinor, 950000);
+
+  const mismatchEvents: Array<{ id: string; amountMinor: number | null; reference?: string; taxEventId?: string }> = [];
+  projectTransactionEvents(inconsistentTx, 'acct_882349102384', false, (evt) => mismatchEvents.push(evt));
+  assert.equal(mismatchEvents.length, 1);
+  assert.equal(mismatchEvents[0].id, 'evt-tx-tx-inconsistent-total');
+  assert.equal(mismatchEvents[0].amountMinor, 950000);
+  assert.equal(mismatchEvents[0].reference, 'SOHO-2026-MISMATCH');
+  assert.equal(mismatchEvents[0].taxEventId, 'tx-inconsistent-total');
+
+  const legacyItemlessTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-legacy-no-items',
+    transactionRef: 'SOHO-2026-LEGACY01',
+    ownerScope: 'acct_882349102384',
+    category: 'penalty',
+    totalAmount: 3200,
+    items: [],
+  };
+  const legacyEvents: Array<{ id: string; amountMinor: number | null; reference?: string }> = [];
+  projectTransactionEvents(legacyItemlessTx, 'acct_882349102384', false, (evt) => legacyEvents.push(evt));
+  assert.equal(legacyEvents.length, 1);
+  assert.equal(legacyEvents[0].id, 'evt-tx-tx-legacy-no-items');
+  assert.equal(legacyEvents[0].amountMinor, 320000);
+  assert.equal(legacyEvents[0].reference, 'SOHO-2026-LEGACY01');
+
+  const legacyReceivedEntry = {
+    id: 'recv-legacy-no-items',
+    originalTransactionRef: 'SOHO-2026-RECV-LEG',
+    challanNumber: 'NBR-CHL-LEG01',
+    createdAt: '2026-08-19T10:00:00Z',
+    payerTin: '992384102938',
+    payerName: 'Farhana Islam',
+    recipientTin: '882349102384',
+    paymentChannel: 'SonaliBank' as const,
+    allocatedAmount: 4250,
+    headSummaryEn: 'Tax with Return',
+    headSummaryBn: 'রিটার্নের সঙ্গে কর',
+    assessmentYears: ['2026-2027'],
+    redactedTransaction: {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'tx-recv-leg',
+      transactionRef: 'SOHO-2026-RECV-LEG',
+      totalAmount: 4250,
+      items: [],
+    },
+  };
+  const legacyRecvSummary = summarizeReceivedForAy([legacyReceivedEntry], [], '2026-2027');
+  assert.equal(legacyRecvSummary.selectedAyCount, 1);
+  assert.equal(legacyRecvSummary.selectedAyCompletedMinor, 425000);
+});

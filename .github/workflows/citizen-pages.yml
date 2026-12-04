@@ -156,6 +156,16 @@ jobs:
           set -euo pipefail
           source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/browser-evidence.json"
+      - name: Run PDF, Print & Notification isolation verification
+        run: |
+          set -euo pipefail
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
+          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-pdf-print-verification.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/pdf-print-evidence.json"
+      - name: Run 14-viewport responsive & accessibility matrix
+        run: |
+          set -euo pipefail
+          source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
+          NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-viewport-matrix.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/viewport-matrix-evidence.json"
       - name: Generate SHA-bound evidence manifest for run
         if: ${{ !cancelled() }}
         run: |
@@ -164,6 +174,8 @@ jobs:
           node scripts/generate-evidence-manifest.mjs \
             --test-report="$RUNNER_TEMP/unit-test-evidence.tap" \
             --browser-report="$RUNNER_TEMP/browser-evidence.json" \
+            --pdf-print-report="$RUNNER_TEMP/pdf-print-evidence.json" \
+            --viewport-report="$RUNNER_TEMP/viewport-matrix-evidence.json" \
             --source-sha="$GITHUB_SHA" \
             --source-digest="$source_digest" \
             --ci-run="$GITHUB_RUN_ID" \
@@ -172,7 +184,7 @@ jobs:
           (
             cd "$RUNNER_TEMP"
             files=()
-            for f in unit-test-evidence.tap browser-evidence.json evidence-manifest-run.json; do
+            for f in unit-test-evidence.tap browser-evidence.json pdf-print-evidence.json viewport-matrix-evidence.json evidence-manifest-run.json; do
               if [ -f "$f" ]; then files+=("$f"); fi
             done
             if [ "${#files[@]}" -gt 0 ]; then
@@ -186,6 +198,8 @@ jobs:
           path: |
             ${{ runner.temp }}/unit-test-evidence.tap
             ${{ runner.temp }}/browser-evidence.json
+            ${{ runner.temp }}/pdf-print-evidence.json
+            ${{ runner.temp }}/viewport-matrix-evidence.json
             ${{ runner.temp }}/evidence-manifest-run.json
             ${{ runner.temp }}/evidence-SHA256SUMS
             reports/
@@ -195,6 +209,8 @@ jobs:
           set -euo pipefail
           test -f "$RUNNER_TEMP/unit-test-evidence.tap"
           test -f "$RUNNER_TEMP/browser-evidence.json"
+          test -f "$RUNNER_TEMP/pdf-print-evidence.json"
+          test -f "$RUNNER_TEMP/viewport-matrix-evidence.json"
           test -f "$RUNNER_TEMP/evidence-manifest-run.json"
           test -f "$RUNNER_TEMP/evidence-SHA256SUMS"
           (cd "$RUNNER_TEMP" && sha256sum -c evidence-SHA256SUMS)

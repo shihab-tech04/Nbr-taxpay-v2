@@ -1,0 +1,361 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const VIEWPORTS_14 = [320, 360, 390, 414, 480, 650, 651, 767, 768, 1023, 1024, 1280, 1440, 1920];
+
+function viewportHeightFor(width) {
+  if (width <= 360) return 640;
+  if (width <= 650) return 812;
+  if (width <= 1024) return 900;
+  return 900;
+}
+
+function loadPlaywrightChromium() {
+  try {
+    const pw = require('playwright');
+    return { chromium: pw.chromium, launchOptions: {} };
+  } catch {
+    const pw = require('/usr/local/share/bun-global/node_modules/playwright-core');
+    const bundled = '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
+    const launchOptions = fs.existsSync(bundled) ? { executablePath: bundled, headless: true } : { headless: true };
+    return { chromium: pw.chromium, launchOptions };
+  }
+}
+
+async function selectUser1Demo(page) {
+  const input = page.locator('#demo-account-autocomplete');
+  await input.waitFor({ state: 'visible', timeout: 8000 });
+  await input.click();
+  await input.fill('user1');
+  const opt = page.locator('[role="option"]').filter({ hasText: /user1.*882349102384/i }).first();
+  await opt.waitFor({ state: 'visible', timeout: 5000 });
+  await opt.click();
+}
+
+async function loginAndDismissNotices(page, baseUrl) {
+  await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+  const logoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout|লগআউট/i });
+  if ((await logoutBtn.count()) > 0 && (await logoutBtn.isVisible().catch(() => false))) {
+    await logoutBtn.click();
+  }
+  await selectUser1Demo(page);
+  await page.getByLabel(/^Password/i).fill('user1');
+  await page.getByRole('button', { name: /Continue with OTP/i }).click();
+  await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+  await page.getByRole('button', { name: /Verify code/i }).click();
+  await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
+  for (let i = 0; i < 6; i += 1) {
+    const dlg = page.locator('#first-login-notice-dialog');
+    if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+    if (!(await dlg.isVisible().catch(() => false))) break;
+    await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+    await page.waitForTimeout(80);
+  }
+}
+
+async function seedPaginatedHistoryTransactions(page) {
+  return page.evaluate(() => {
+    const key = 'sohojkor_domain_acct_882349102384';
+    const raw = window.localStorage.getItem(key);
+    const data = raw ? JSON.parse(raw) : { transactions: [] };
+    const base = Array.isArray(data.transactions) ? data.transactions.filter((t) => !String(t.id).startsWith('tx-vp-page-')) : [];
+    const extra = Array.from({ length: 12 }, (_, idx) => ({
+      id: `tx-vp-page-${idx + 1}`,
+      transactionRef: `SOHO-2026-VP${String(idx + 1).padStart(3, '0')}`,
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      ownerScope: 'acct_882349102384',
+      originMode: 'signed_in',
+      category: 'advance_tax',
+      items: [{
+        headId: '121',
+        headCode: '64',
+        headNameEn: 'Advance Tax',
+        headNameBn: 'অগ্রিম আয়কর',
+        assessmentYear: '2026-2027',
+        amount: 2000 + idx * 100,
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+        category: 'advance_tax',
+      }],
+      totalAmount: 2000 + idx * 100,
+      paymentChannel: 'bKash',
+      paymentChannelMode: 'NOW',
+      status: 'Completed',
+      createdAt: `2024-01-${String(10 + idx).padStart(2, '0')}T10:00:00Z`,
+      challanNumber: `NBR-CHL-VP-${idx + 1}`,
+      bankRef: `BK-VP-${idx + 1}`,
+    }));
+    data.transactions = [...extra, ...base];
+    window.localStorage.setItem(key, JSON.stringify(data));
+    return data.transactions.length;
+  });
+}
+
+async function measureViewportHealth(page) {
+  return page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const vw = window.innerWidth;
+    const sw = document.documentElement.scrollWidth;
+    const header = document.querySelector('header');
+    const headerOverflow = header ? header.scrollWidth > vw : false;
+    const clippedControls = Array.from(document.querySelectorAll('header a, header button')).filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && (r.left < -1 || r.right > vw + 1);
+    }).length;
+    return { vw, sw, docOverflow: sw > vw, headerOverflow, clippedControls };
+  });
+}
+
+async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4176', options = {}) {
+  const errors = [];
+  const checks = [];
+  const viewportResults = [];
+  const onPageError = (err) => errors.push(err.message);
+  const onConsole = (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  };
+  page.on('pageerror', onPageError);
+  page.on('console', onConsole);
+
+  const recordCheck = async (id, fn) => {
+    const start = Date.now();
+    try {
+      const detail = await fn();
+      checks.push({ id, status: 'PASS', durationMs: Date.now() - start, detail });
+    } catch (err) {
+      checks.push({ id, status: 'FAIL', durationMs: Date.now() - start, detail: err?.message || String(err) });
+      throw err;
+    }
+  };
+
+  try {
+    await recordCheck('M01-home2-14-viewports-and-650-651-help-boundary', async () => {
+      await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+      await page.getByTestId('home2-root').waitFor({ state: 'visible' });
+      for (const width of VIEWPORTS_14) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `Home2 docOverflow at ${width}px (scrollWidth=${health.sw})`);
+        assert.equal(health.headerOverflow, false, `Home2 headerOverflow at ${width}px`);
+        assert.equal(health.clippedControls, 0, `Home2 clippedControls at ${width}px`);
+        viewportResults.push({ width, route: '/', ...health });
+
+        if (width === 650 || width === 651) {
+          await page.getByTestId('home2-card-chat-action').click();
+          const helpPanel = page.locator('#public-help-panel');
+          await helpPanel.waitFor({ state: 'visible', timeout: 5000 });
+          const ariaModal = await helpPanel.getAttribute('aria-modal');
+          assert.equal(ariaModal, width === 650 ? 'true' : 'false', `HelpChatDialog aria-modal at ${width}px`);
+          const helpBox = await helpPanel.boundingBox();
+          assert.ok(helpBox && helpBox.width <= width && helpBox.height <= viewportHeightFor(width), `HelpChatDialog out of viewport at ${width}px`);
+          await page.keyboard.press('Escape');
+          await helpPanel.waitFor({ state: 'hidden', timeout: 3000 });
+        }
+      }
+      return `Verified Home2 across all ${VIEWPORTS_14.length} viewports + 650px/651px modal boundary`;
+    });
+
+    await loginAndDismissNotices(page, baseUrl);
+    const totalSeeded = await seedPaginatedHistoryTransactions(page);
+    assert.ok(totalSeeded >= 14, `Expected >=14 seeded history records for pagination, got ${totalSeeded}`);
+
+    await recordCheck('M02-history-14-viewports-table-scroll-and-pagination', async () => {
+      await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+      await page.locator('tbody tr').first().waitFor({ state: 'visible' });
+      for (const width of VIEWPORTS_14) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/history docOverflow at ${width}px (scrollWidth=${health.sw})`);
+        assert.equal(health.headerOverflow, false, `/history headerOverflow at ${width}px`);
+        assert.equal(health.clippedControls, 0, `/history clippedControls at ${width}px`);
+        if (width <= 650) {
+          const tableMetrics = await page.evaluate(() => {
+            const container = document.querySelector('.MuiTableContainer-root');
+            if (!container) return { exists: false, overflowsInsideContainer: false, canScroll: false };
+            const prev = container.scrollLeft;
+            container.scrollLeft = 40;
+            const moved = container.scrollLeft > prev;
+            container.scrollLeft = 0;
+            return {
+              exists: true,
+              overflowsInsideContainer: container.scrollWidth > container.clientWidth,
+              canScroll: moved,
+            };
+          });
+          assert.equal(tableMetrics.exists, true);
+          assert.equal(tableMetrics.overflowsInsideContainer, true, `AppTable container must contain wide table at ${width}px`);
+          assert.equal(tableMetrics.canScroll, true, `AppTable container must scroll horizontally at ${width}px`);
+        }
+        viewportResults.push({ width, route: '/history', ...health });
+      }
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      assert.equal(await page.locator('tbody tr').count(), 10, 'Default pagination page 1 must show 10 rows');
+      await page.getByRole('button', { name: /Go to next page/i }).click();
+      assert.equal(await page.locator('tbody tr').count(), totalSeeded - 10, 'Page 2 must show remaining rows');
+      await page.getByRole('combobox', { name: /Rows per page/i }).click();
+      await page.getByRole('option', { name: '25' }).click();
+      assert.equal(await page.locator('tbody tr').count(), totalSeeded, 'Rows per page = 25 must show all rows');
+      await page.getByRole('combobox', { name: /Rows per page/i }).click();
+      await page.getByRole('option', { name: '10' }).click();
+      assert.equal(await page.locator('tbody tr').count(), 10);
+      return `Verified /history across all ${VIEWPORTS_14.length} viewports, horizontal AppTable scroll, and pagination (10/page -> p2 -> 25/page)`;
+    });
+
+    await recordCheck('M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area', async () => {
+      // Check 650px bottom sheet + safe area vs 651px centered dialog on ReceiptModal + nested CorrectionRequestModal LIFO
+      for (const vpWidth of [390, 650, 651, 1280]) {
+        await page.setViewportSize({ width: vpWidth, height: viewportHeightFor(vpWidth) });
+        const targetBtn = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /^Details$/i });
+        await targetBtn.scrollIntoViewIfNeeded();
+        await targetBtn.click();
+        const receiptModal = page.locator('#receipt-modal');
+        await receiptModal.waitFor({ state: 'visible', timeout: 5000 });
+
+        const sheetMeta = await receiptModal.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const st = getComputedStyle(el);
+          return {
+            width: Math.round(rect.width),
+            vw: window.innerWidth,
+            isBottomAnchored: Math.abs(window.innerHeight - rect.bottom) <= 2,
+            hasSafeAreaStyle: el.getAttribute('style')?.includes('safe-area-inset-bottom') || st.paddingBottom !== '',
+          };
+        });
+        if (vpWidth <= 650) {
+          assert.ok(sheetMeta.width >= vpWidth - 2 && sheetMeta.width <= vpWidth, `Bottom sheet must fill ${vpWidth}px width, got ${sheetMeta.width}`);
+          assert.equal(sheetMeta.isBottomAnchored, true, `Bottom sheet at ${vpWidth}px must anchor to viewport bottom`);
+        } else {
+          assert.ok(sheetMeta.width < vpWidth, `Centered desktop modal at ${vpWidth}px must be constrained below ${vpWidth}px`);
+        }
+
+        // Verify keyboard Tab containment inside #receipt-modal
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        const focusInside = await receiptModal.evaluate((el) => el.contains(document.activeElement));
+        assert.equal(focusInside, true, `Tab navigation must stay within #receipt-modal at ${vpWidth}px`);
+
+        // Nested dialog: CorrectionRequestModal -> Escape closes nested first (2 -> 1 -> 0) and restores focus
+        await receiptModal.getByTestId('receipt-apply-correction-btn').click();
+        const corrModal = page.locator('#correction-request-modal');
+        await corrModal.waitFor({ state: 'visible', timeout: 5000 });
+        assert.equal(await page.locator('[role="dialog"]').count(), 2, 'Expected 2 stacked dialogs open');
+        await page.keyboard.press('Escape');
+        await corrModal.waitFor({ state: 'detached', timeout: 4000 });
+        assert.equal(await receiptModal.isVisible(), true, 'Parent #receipt-modal must remain open after closing nested dialog');
+        await page.keyboard.press('Escape');
+        await receiptModal.waitFor({ state: 'detached', timeout: 4000 });
+        assert.equal(await page.locator('[role="dialog"]').count(), 0);
+        const restoredToTrigger = await targetBtn.evaluate((el) => document.activeElement === el);
+        assert.equal(restoredToTrigger, true, `Escape closing parent dialog must restore focus to trigger at ${vpWidth}px`);
+      }
+
+      // Check SharedPayTaxProgressiveModal bottom sheet & safe area at 390px
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+      const payModal = page.locator('#shared-pay-tax-modal');
+      await payModal.waitFor({ state: 'visible', timeout: 5000 });
+      const paySheet = await payModal.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { width: Math.round(r.width), bottomGap: Math.round(window.innerHeight - r.bottom), safeStyle: el.getAttribute('style') || '' };
+      });
+      assert.ok(paySheet.width >= 388 && paySheet.width <= 390);
+      assert.ok(paySheet.bottomGap <= 2);
+      assert.match(paySheet.safeStyle, /safe-area-inset-bottom/);
+      return 'Verified keyboard Tab/Escape focus containment, nested modal LIFO stack, 650/651 sheet boundary & safe-area layout';
+    });
+
+    await recordCheck('M04-en-bn-light-dark-200pct-zoom-and-reload-recovery', async () => {
+      // Test EN/BN and Light/Dark across key routes at mobile (320px), tablet (768px), desktop (1440px), ultra-wide (1920px)
+      for (const route of ['/dashboard', '/history']) {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+        for (const width of [320, 768, 1440, 1920]) {
+          await page.setViewportSize({ width, height: viewportHeightFor(width) });
+          await page.getByRole('button', { name: /Toggle Theme/i }).click();
+          await page.locator('header button[title*="Language"]').click();
+          const darkBn = await measureViewportHealth(page);
+          assert.equal(darkBn.docOverflow, false, `${route} Dark+BN docOverflow at ${width}px`);
+          await page.getByRole('button', { name: /Toggle Theme/i }).click();
+          await page.locator('header button[title*="Language"]').click();
+          const lightEn = await measureViewportHealth(page);
+          assert.equal(lightEn.docOverflow, false, `${route} Light+EN docOverflow at ${width}px`);
+        }
+      }
+
+      // 200% Zoom reflow (640x450 effective viewport matching 1280x900 @ 200% zoom, plus CSS zoom check)
+      await page.setViewportSize({ width: 640, height: 450 });
+      for (const route of ['/', '/dashboard', '/history']) {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+        const zoom200 = await measureViewportHealth(page);
+        assert.equal(zoom200.docOverflow, false, `200% zoom reflow failed (overflow) on ${route}`);
+        assert.equal(zoom200.clippedControls, 0, `200% zoom clipped header controls on ${route}`);
+      }
+
+      // Reload recovery preserves signed-in state & current route cleanly
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('tbody tr').first().waitFor({ state: 'visible' });
+      assert.match(page.url(), /\/history/);
+      assert.equal((await measureViewportHealth(page)).docOverflow, false);
+      return 'Verified EN/BN, Light/Dark, 200% zoom reflow, and reload recovery across core routes';
+    });
+
+    assert.deepEqual(errors, [], `Unexpected console/page errors: ${errors.join(' | ')}`);
+    return `14-Viewport Matrix Verification PASS (${VIEWPORTS_14.length} viewports, ${checks.length}/4 checks, 0 overflow, 0 errors)`;
+  } finally {
+    const reportPayload = {
+      sourceSha: options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null,
+      sourceDigest: options.sourceDigest || process.env.SOURCE_DIGEST || null,
+      generatedAt: new Date().toISOString(),
+      viewportsCovered: VIEWPORTS_14,
+      totalConsoleErrors: errors.length,
+      checks,
+      viewportMeasurements: viewportResults,
+    };
+    const jsonOutPath = options.jsonOutPath || process.env.CI_VIEWPORT_REPORT_PATH;
+    if (jsonOutPath) {
+      fs.mkdirSync(path.dirname(jsonOutPath), { recursive: true });
+      fs.writeFileSync(jsonOutPath, `${JSON.stringify(reportPayload, null, 2)}\n`, 'utf8');
+    }
+    page.off('pageerror', onPageError);
+    page.off('console', onConsole);
+  }
+}
+
+module.exports = { VIEWPORTS_14, runViewportMatrixVerification };
+
+if (require.main === module) {
+  const { chromium, launchOptions } = loadPlaywrightChromium();
+  const baseUrlArg = process.argv.find((a) => a.startsWith('--base-url='));
+  const jsonArg = process.argv.find((a) => a.startsWith('--json-out='));
+  const shaArg = process.argv.find((a) => a.startsWith('--source-sha='));
+  const digestArg = process.argv.find((a) => a.startsWith('--source-digest='));
+  const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
+  const sourceSha = shaArg ? shaArg.slice('--source-sha='.length) : undefined;
+  const sourceDigest = digestArg ? digestArg.slice('--source-digest='.length) : undefined;
+  (async () => {
+    let viteServer = null;
+    let targetUrl = baseUrlArg ? baseUrlArg.slice('--base-url='.length) : '';
+    if (!targetUrl) {
+      const { createServer } = await import('vite');
+      viteServer = await createServer({ server: { host: '127.0.0.1', port: 4176, strictPort: true } });
+      await viteServer.listen();
+      targetUrl = 'http://127.0.0.1:4176';
+    }
+    const browser = await chromium.launch(launchOptions);
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const summary = await runViewportMatrixVerification(page, targetUrl, { jsonOutPath, sourceSha, sourceDigest });
+      console.log(summary);
+    } finally {
+      await browser.close();
+      if (viteServer) await viteServer.close();
+    }
+  })().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}

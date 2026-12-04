@@ -1031,6 +1031,26 @@ test('Execution 10 Slice 01: V1 cc0450df classifySourceHeadReference guards nume
   assert.match(paperHtml, /Payer reference/);
 });
 
+test('Execution 11 Slice 01: explicit economic-code context vs source-section formatting preserves stored identifiers', async () => {
+  const { classifySourceHeadReference, formatSourceHeadSection } = await import('../../shared/v11SourceHeads');
+  const { buildReceiptLineColumns } = await import('../../components/receiptModalUtils');
 
+  assert.equal(classifySourceHeadReference('64', 'economic-code').formatted, '64');
+  assert.equal(classifySourceHeadReference('64', 'source-section').formatted, 'Sec. 64');
+  assert.equal(formatSourceHeadSection('1144102', 'economic-code'), '1144102');
+  assert.equal(formatSourceHeadSection('50.0', 'economic-code'), '50.0');
+  assert.equal(formatSourceHeadSection('Sec. 74', 'economic-code'), 'Sec. 74');
+  assert.equal(formatSourceHeadSection('SRO214', 'source-section'), 'SRO214');
 
-
+  const cols = buildReceiptLineColumns({ isBn: false, t: ((k: string) => k) as never });
+  const cell = cols[0].cell!;
+  const ecoHtml = renderToStaticMarkup(
+    cell({ ...INITIAL_TRANSACTIONS[0].items[0], headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর' }, 0) as React.ReactElement
+  );
+  const secHtml = renderToStaticMarkup(
+    cell({ ...INITIAL_TRANSACTIONS[0].items[0], headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্নের সঙ্গে কর' }, 0) as React.ReactElement
+  );
+  assert.match(ecoHtml, /Economic code: 1144102/);
+  assert.match(secHtml, /Code: Sec\. 74/);
+  assert.doesNotMatch(secHtml, /Economic code: Sec\. 74/);
+});

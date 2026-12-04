@@ -866,7 +866,13 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   );
 
   // Slice 02: Mandatory exact-head A12 release evidence gate & workflow ordering
-  const { evaluateReleaseEvidenceGate } = await import('../../../scripts/generate-evidence-manifest.mjs');
+  const {
+    evaluateReleaseEvidenceGate,
+    PDF_PRINT_CHECK_IDS,
+    VIEWPORT_MATRIX_CHECK_IDS,
+    REQUIRED_14_VIEWPORTS,
+    BATCH09_METADATA_FIELDS,
+  } = await import('../../../scripts/generate-evidence-manifest.mjs');
   const workflowSrc = fs.readFileSync(path.resolve(root, '.github/workflows/citizen-pages.yml'), 'utf8');
   const evidenceUploadIdx = workflowSrc.indexOf('name: citizen-acceptance-evidence');
   const releaseGateIdx = workflowSrc.indexOf('Enforce mandatory exact-head A12 release evidence gate');
@@ -883,6 +889,10 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.match(workflowSrc, /artifact_name:\s*github-pages/);
   assert.match(workflowSrc, /sha256sum -c evidence-SHA256SUMS/);
   assert.match(workflowSrc, /--verify-release-gate=/);
+  assert.match(workflowSrc, /scripts\/ci-pdf-print-verification\.cjs/);
+  assert.match(workflowSrc, /scripts\/ci-viewport-matrix\.cjs/);
+  assert.match(workflowSrc, /--pdf-print-report=/);
+  assert.match(workflowSrc, /--viewport-report=/);
 
   const syntheticSha = '0c2e4151ee782c0d696af322c0978111915d4f7d';
   const digest = manifest.summary.sourceDigest;
@@ -902,6 +912,14 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       ...manifest.summary,
       executedEvidenceCounts: { pass: 813, fail: 0, unverified: 0 },
       browserCheckpointCounts: { total: BROWSER_SCENARIO_IDS.length, pass: BROWSER_SCENARIO_IDS.length, fail: 0, unverified: 0 },
+      pdfPrintCheckpointCounts: { total: PDF_PRINT_CHECK_IDS.length, pass: PDF_PRINT_CHECK_IDS.length, fail: 0, unverified: 0 },
+      viewportMatrixCheckpointCounts: {
+        totalChecks: VIEWPORT_MATRIX_CHECK_IDS.length,
+        passChecks: VIEWPORT_MATRIX_CHECK_IDS.length,
+        failChecks: 0,
+        unverifiedChecks: 0,
+        viewportsVerified: REQUIRED_14_VIEWPORTS.length,
+      },
       allRequiredCheckpointsPassed: true,
       executedRunMetadata: {
         sourceSha: syntheticSha,
@@ -915,6 +933,10 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
         testReportTimezoneScoped: true,
         browserReportSourceSha: syntheticSha,
         browserReportSourceDigest: digest,
+        pdfPrintReportSourceSha: syntheticSha,
+        pdfPrintReportSourceDigest: digest,
+        viewportReportSourceSha: syntheticSha,
+        viewportReportSourceDigest: digest,
         staleReasons: [],
       },
     },
@@ -944,6 +966,7 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     })),
     uiAcceptanceRecords: manifest.uiAcceptanceRecords.map((rec: { executedEvidence: { unitTestResults: Array<Record<string, unknown>>; browserResults: Array<Record<string, unknown>> } }) => ({
       ...rec,
+      testedSha: syntheticSha,
       executedEvidence: {
         ...rec.executedEvidence,
         status: 'PASS',
@@ -975,6 +998,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   });
   assert.equal(validGate.passed, true, `Expected valid synthetic gate manifest to pass: ${validGate.failures.join('; ')}`);
   assert.equal(validGate.checks?.independentAcceptanceStatusLabel, manifest.summary.independentAcceptanceStatusLabel);
+  assert.equal(validGate.checks?.pdfPrintChecksPassed, PDF_PRINT_CHECK_IDS.length);
+  assert.equal(validGate.checks?.viewportsVerified, REQUIRED_14_VIEWPORTS.length);
 
   // Reject wrong sourceSha
   const wrongShaGate = evaluateReleaseEvidenceGate(validGateManifest, {
@@ -1032,6 +1057,25 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   });
   assert.equal(flagFalseGate.passed, false);
   assert.ok(flagFalseGate.failures.some((msg: string) => /allRequiredCheckpointsPassed/i.test(msg)));
+
+  // Reject incomplete PDF/Print or 14-viewport reports
+  const missingPdfManifest = buildPassingGateManifest();
+  missingPdfManifest.summary.pdfPrintCheckpointCounts = { total: 5, pass: 4, fail: 0, unverified: 1 };
+  const missingPdfGate = evaluateReleaseEvidenceGate(missingPdfManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(missingPdfGate.passed, false);
+  assert.ok(missingPdfGate.failures.some((msg: string) => /PDF\/Print/i.test(msg)));
+
+  const missingVpManifest = buildPassingGateManifest();
+  missingVpManifest.summary.viewportMatrixCheckpointCounts = { ...missingVpManifest.summary.viewportMatrixCheckpointCounts, viewportsVerified: 12 };
+  const missingVpGate = evaluateReleaseEvidenceGate(missingVpManifest, {
+    expectedSourceSha: syntheticSha,
+    expectedSourceDigest: digest,
+  });
+  assert.equal(missingVpGate.passed, false);
+  assert.ok(missingVpGate.failures.some((msg: string) => /Viewport matrix/i.test(msg)));
 
   // Phase 2 Execution 02 Slice 01 & 02: Single semantic token registry parity and A12 acceptance mapping integrity
   for (const mode of ['light', 'dark'] as const) {
@@ -1184,6 +1228,22 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
         `${rec.acceptanceId} mapped regression row must keep directRequirementAssertionStatus UNVERIFIED`
       );
     }
+
+    const rawRec = rec as unknown as Record<string, unknown>;
+    for (const field of BATCH09_METADATA_FIELDS) {
+      assert.ok(field in rawRec, `${rec.acceptanceId} must expose Batch 09 metadata field '${field}'`);
+      if (field === 'testedSha') {
+        assert.equal(rawRec.testedSha, null, `${rec.acceptanceId}: committed static manifest must keep testedSha=null`);
+      } else {
+        const val = String(rawRec[field] || '').trim();
+        assert.ok(val.length > 0, `${rec.acceptanceId}: Batch 09 field '${field}' must be non-empty`);
+      }
+    }
+    assert.notEqual(
+      String(rawRec.observedResult).trim().toLowerCase(),
+      rec.assertion.expectedResult.trim().toLowerCase(),
+      `${rec.acceptanceId}: observedResult must not duplicate expectedResult verbatim`
+    );
   }
   assert.equal(directCount, 15, 'Only the 15 rows with explicit row-level direct assertions may be classified as DIRECT_REQUIREMENT_ASSERTION');
   assert.equal(mappedRegressionCount, 798, 'Remaining 798 UI acceptance rows must be classified as MAPPED_REGRESSION_SUITE');

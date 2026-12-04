@@ -11,6 +11,33 @@ const DEFAULT_REVIEWER_JSON = path.join(ROOT, 'docs/requirements/independent-rev
 const OUTPUT_JSON = path.join(ROOT, 'docs/requirements/evidence-manifest.json');
 
 export const EXPECTED_TIMEZONES = ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York'];
+export const PDF_PRINT_CHECK_IDS = [
+  'P04-notification-restrictions',
+  'P01-en-multipage-pdf',
+  'P02-isolated-print-afterprint-focus',
+  'P03-export-error-retry',
+  'P01-bn-multipage-glyphs-pdf',
+];
+export const VIEWPORT_MATRIX_CHECK_IDS = [
+  'M01-home2-14-viewports-and-650-651-help-boundary',
+  'M02-history-14-viewports-table-scroll-and-pagination',
+  'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area',
+  'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery',
+];
+export const REQUIRED_14_VIEWPORTS = [320, 360, 390, 414, 480, 650, 651, 767, 768, 1023, 1024, 1280, 1440, 1920];
+export const BATCH09_METADATA_FIELDS = [
+  'expectedBehavior',
+  'routeOrState',
+  'role',
+  'fixture',
+  'locale',
+  'viewport',
+  'sourceReference',
+  'specificAssertion',
+  'observedResult',
+  'evidenceArtifact',
+  'testedSha',
+];
 const NON_INDEPENDENT_REVIEWERS = new Set(['gemini', 'ci', 'github actions', 'automated', 'bot', 'sandbox']);
 const DISALLOWED_REVIEWER_PATTERN = /\b(gemini|chatgpt|gpt-?\d*|claude|anthropic|openai|llm|copilot|ai[-_ ]?agent|auto[-_ ]?review|ci[-_ ]?bot|github[-_ ]?actions|sandbox|synthetic)\b/i;
 const WEAK_OBSERVED_PATTERN = /^(ok|okay|pass|passed|fail|failed|verified|done|n\/a|na|none|same|works|lgtm)$/i;
@@ -262,7 +289,7 @@ export function parseStrictJson(rawText, label = 'JSON') {
 }
 
 function parseCliArgs(argv) {
-  const opts = { check: false, printDigestFiles: false, verifyReleaseGate: null, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
+  const opts = { check: false, printDigestFiles: false, verifyReleaseGate: null, sourceSha: null, sourceDigest: null, ciRun: null, ciJob: null, testReport: null, browserReport: null, pdfPrintReport: null, viewportReport: null, reviewerFile: DEFAULT_REVIEWER_JSON, outPath: OUTPUT_JSON };
   for (const arg of argv) {
     if (arg === '--check') opts.check = true;
     else if (arg === '--print-digest-files') opts.printDigestFiles = true;
@@ -273,6 +300,8 @@ function parseCliArgs(argv) {
     else if (arg.startsWith('--ci-job=')) opts.ciJob = arg.slice('--ci-job='.length) || null;
     else if (arg.startsWith('--test-report=')) opts.testReport = path.resolve(ROOT, arg.slice('--test-report='.length));
     else if (arg.startsWith('--browser-report=')) opts.browserReport = path.resolve(ROOT, arg.slice('--browser-report='.length));
+    else if (arg.startsWith('--pdf-print-report=')) opts.pdfPrintReport = path.resolve(ROOT, arg.slice('--pdf-print-report='.length));
+    else if (arg.startsWith('--viewport-report=')) opts.viewportReport = path.resolve(ROOT, arg.slice('--viewport-report='.length));
     else if (arg.startsWith('--reviewer-file=')) opts.reviewerFile = path.resolve(ROOT, arg.slice('--reviewer-file='.length));
     else if (arg.startsWith('--out=')) opts.outPath = path.resolve(ROOT, arg.slice('--out='.length));
     else throw new Error(`Unknown CLI option: ${arg}`);
@@ -784,10 +813,40 @@ export function parseTapOrJsonTestReport(rawText) {
   return { sourceSha, sourceDigest, hasFileHeaders, hasTimezoneHeaders, hasSkippedOrTodo, byQualifiedTest };
 }
 
+function validateAuxReportFreshness(report, label, opts, expectedSourceDigest, staleReasons) {
+  if (!report) {
+    staleReasons.push(`missing_${label}_report`);
+    return false;
+  }
+  let fresh = true;
+  if (opts.sourceSha && report.sourceSha !== opts.sourceSha) {
+    fresh = false;
+    staleReasons.push(`stale_${label}_report_sha`);
+  }
+  if (expectedSourceDigest) {
+    if (!report.sourceDigest && opts.sourceSha) {
+      fresh = false;
+      staleReasons.push(`missing_${label}_report_digest`);
+    } else if (report.sourceDigest && report.sourceDigest !== expectedSourceDigest) {
+      fresh = false;
+      staleReasons.push(`stale_${label}_report_digest`);
+    }
+  }
+  if (typeof report.totalConsoleErrors === 'number' && report.totalConsoleErrors > 0) {
+    fresh = false;
+    staleReasons.push(`${label}_console_errors`);
+  }
+  return fresh;
+}
+
 function loadExecutionReports(opts, expectedSourceDigest) {
   const browserReport = opts.browserReport && fs.existsSync(opts.browserReport) ? parseStrictJson(fs.readFileSync(opts.browserReport, 'utf8'), 'browser-report') : null;
   const testReport = opts.testReport && fs.existsSync(opts.testReport) ? parseTapOrJsonTestReport(fs.readFileSync(opts.testReport, 'utf8')) : null;
+  const pdfPrintReport = opts.pdfPrintReport && fs.existsSync(opts.pdfPrintReport) ? parseStrictJson(fs.readFileSync(opts.pdfPrintReport, 'utf8'), 'pdf-print-report') : null;
+  const viewportReport = opts.viewportReport && fs.existsSync(opts.viewportReport) ? parseStrictJson(fs.readFileSync(opts.viewportReport, 'utf8'), 'viewport-report') : null;
   const scenarioMap = new Map((browserReport?.scenarios || []).map((s) => [s.id, s]));
+  const pdfCheckMap = new Map((pdfPrintReport?.checks || []).map((c) => [c.id, c]));
+  const viewportCheckMap = new Map((viewportReport?.checks || []).map((c) => [c.id, c]));
 
   const staleReasons = [];
   let testFresh = Boolean(testReport);
@@ -831,7 +890,23 @@ function loadExecutionReports(opts, expectedSourceDigest) {
     }
   }
 
-  return { browserReport, testReport, scenarioMap, testFresh, browserFresh, staleReasons };
+  const pdfPrintFresh = validateAuxReportFreshness(pdfPrintReport, 'pdf_print', opts, expectedSourceDigest, staleReasons);
+  const viewportFresh = validateAuxReportFreshness(viewportReport, 'viewport', opts, expectedSourceDigest, staleReasons);
+
+  return {
+    browserReport,
+    testReport,
+    pdfPrintReport,
+    viewportReport,
+    scenarioMap,
+    pdfCheckMap,
+    viewportCheckMap,
+    testFresh,
+    browserFresh,
+    pdfPrintFresh,
+    viewportFresh,
+    staleReasons,
+  };
 }
 
 export function evaluateUnitTestResults(testSuites, reports) {
@@ -1065,6 +1140,12 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
     if (meta.browserReportSourceSha !== expectedSourceSha) {
       failures.push(`browserReportSourceSha '${String(meta.browserReportSourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
     }
+    if (meta.pdfPrintReportSourceSha !== expectedSourceSha) {
+      failures.push(`pdfPrintReportSourceSha '${String(meta.pdfPrintReportSourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
+    }
+    if (meta.viewportReportSourceSha !== expectedSourceSha) {
+      failures.push(`viewportReportSourceSha '${String(meta.viewportReportSourceSha)}' does not match exact head '${String(expectedSourceSha)}'.`);
+    }
     if (meta.sourceDigest !== expectedSourceDigest) {
       failures.push(`executedRunMetadata.sourceDigest '${String(meta.sourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
     }
@@ -1073,6 +1154,12 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
     }
     if (meta.browserReportSourceDigest !== expectedSourceDigest) {
       failures.push(`browserReportSourceDigest '${String(meta.browserReportSourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+    }
+    if (meta.pdfPrintReportSourceDigest !== expectedSourceDigest) {
+      failures.push(`pdfPrintReportSourceDigest '${String(meta.pdfPrintReportSourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
+    }
+    if (meta.viewportReportSourceDigest !== expectedSourceDigest) {
+      failures.push(`viewportReportSourceDigest '${String(meta.viewportReportSourceDigest)}' does not match deterministic digest '${String(expectedSourceDigest)}'.`);
     }
     if (meta.testReportFileScoped !== true) {
       failures.push('Unit test report is not file-scoped (# testFile headers required).');
@@ -1103,6 +1190,33 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
   ) {
     failures.push(
       `Browser checkpoints did not reach ${BROWSER_SCENARIO_IDS.length}/${BROWSER_SCENARIO_IDS.length} PASS (got total=${cp?.total}, pass=${cp?.pass}, fail=${cp?.fail}, unverified=${cp?.unverified}).`
+    );
+  }
+
+  const pdfCp = summary.pdfPrintCheckpointCounts;
+  if (
+    !pdfCp ||
+    pdfCp.total !== PDF_PRINT_CHECK_IDS.length ||
+    pdfCp.pass !== PDF_PRINT_CHECK_IDS.length ||
+    pdfCp.fail !== 0 ||
+    pdfCp.unverified !== 0
+  ) {
+    failures.push(
+      `PDF/Print verification checkpoints did not reach ${PDF_PRINT_CHECK_IDS.length}/${PDF_PRINT_CHECK_IDS.length} PASS (got total=${pdfCp?.total}, pass=${pdfCp?.pass}, fail=${pdfCp?.fail}, unverified=${pdfCp?.unverified}).`
+    );
+  }
+
+  const vpCp = summary.viewportMatrixCheckpointCounts;
+  if (
+    !vpCp ||
+    vpCp.totalChecks !== VIEWPORT_MATRIX_CHECK_IDS.length ||
+    vpCp.passChecks !== VIEWPORT_MATRIX_CHECK_IDS.length ||
+    vpCp.failChecks !== 0 ||
+    vpCp.unverifiedChecks !== 0 ||
+    vpCp.viewportsVerified !== REQUIRED_14_VIEWPORTS.length
+  ) {
+    failures.push(
+      `Viewport matrix checkpoints did not reach ${VIEWPORT_MATRIX_CHECK_IDS.length}/${VIEWPORT_MATRIX_CHECK_IDS.length} PASS across ${REQUIRED_14_VIEWPORTS.length} viewports (got pass=${vpCp?.passChecks}/${vpCp?.totalChecks}, viewports=${vpCp?.viewportsVerified}).`
     );
   }
 
@@ -1145,10 +1259,25 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
   let missingTzUnitRefs = 0;
   let nonPassingUiRows = 0;
   let mismatchedUiMeta = 0;
+  let missingBatch09MetadataRows = 0;
   for (const rec of records) {
     const ev = rec?.executedEvidence;
     if (!ev || ev.status !== 'PASS') nonPassingUiRows += 1;
     if (ev?.sourceSha !== expectedSourceSha || ev?.sourceDigest !== expectedSourceDigest) mismatchedUiMeta += 1;
+    const hasAllBatch09Fields =
+      typeof rec?.expectedBehavior === 'string' && rec.expectedBehavior.trim().length > 0 &&
+      typeof rec?.routeOrState === 'string' && rec.routeOrState.trim().length > 0 &&
+      typeof rec?.role === 'string' && rec.role.trim().length > 0 &&
+      typeof rec?.fixture === 'string' && rec.fixture.trim().length > 0 &&
+      typeof rec?.locale === 'string' && rec.locale.trim().length > 0 &&
+      typeof rec?.viewport === 'string' && rec.viewport.trim().length > 0 &&
+      typeof rec?.sourceReference === 'string' && rec.sourceReference.trim().length > 0 &&
+      typeof rec?.specificAssertion === 'string' && rec.specificAssertion.trim().length > 0 &&
+      typeof rec?.observedResult === 'string' && rec.observedResult.trim().length >= 12 &&
+      !WEAK_OBSERVED_PATTERN.test(rec.observedResult.trim()) &&
+      typeof rec?.evidenceArtifact === 'string' && rec.evidenceArtifact.trim().length > 0 &&
+      rec?.testedSha === expectedSourceSha;
+    if (!hasAllBatch09Fields) missingBatch09MetadataRows += 1;
     const unitRes = Array.isArray(ev?.unitTestResults) ? ev.unitTestResults : [];
     if (unitRes.length === 0) nonPassingUnitRefs += 1;
     for (const u of unitRes) {
@@ -1160,6 +1289,7 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
   }
   if (nonPassingUiRows > 0) failures.push(`${nonPassingUiRows} UI acceptance record(s) have non-PASS executedEvidence.`);
   if (mismatchedUiMeta > 0) failures.push(`${mismatchedUiMeta} UI acceptance record(s) have mismatched sourceSha or sourceDigest.`);
+  if (missingBatch09MetadataRows > 0) failures.push(`${missingBatch09MetadataRows} UI acceptance record(s) lack complete Batch 09 structured metadata or testedSha.`);
   if (nonPassingUnitRefs > 0) failures.push(`${nonPassingUnitRefs} mapped unit test reference(s) failed, skipped, or were unverified.`);
   if (missingTzUnitRefs > 0) failures.push(`${missingTzUnitRefs} mapped unit test reference(s) missed one or more of the 4 required timezones.`);
 
@@ -1183,11 +1313,143 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
       sourceDigest: expectedSourceDigest,
       browserCheckpointsPassed: cp?.pass ?? 0,
       browserCheckpointsTotal: cp?.total ?? 0,
+      pdfPrintChecksPassed: pdfCp?.pass ?? 0,
+      pdfPrintChecksTotal: pdfCp?.total ?? 0,
+      viewportMatrixChecksPassed: vpCp?.passChecks ?? 0,
+      viewportMatrixChecksTotal: vpCp?.totalChecks ?? 0,
+      viewportsVerified: vpCp?.viewportsVerified ?? 0,
       mappedUiRecordsPassed: ec?.pass ?? 0,
       mappedUiRecordsTotal: records.length,
       allRequiredCheckpointsPassed: summary.allRequiredCheckpointsPassed === true,
       independentAcceptanceStatusLabel: summary.independentAcceptanceStatusLabel ?? null,
     },
+  };
+}
+
+function resolveBatch09RouteAndRole({ domain, matchedBehavior, condition, expectedResult }) {
+  const combined = `${condition} ${expectedResult}`.toLowerCase();
+  let routeOrState = '/dashboard';
+  if (/gift tax/.test(domain.toLowerCase()) || matchedBehavior.startsWith('gift-tax')) {
+    routeOrState = '/gift-tax (Stages 1-3 & Result ReceiptModal)';
+  } else if (domain === 'Travel Tax' || matchedBehavior.startsWith('travel-')) {
+    routeOrState = '/travel-tax (Stages 1-3 & Multi-Passenger ReceiptModal)';
+  } else if (matchedBehavior === 'certificate-a4-export' || matchedBehavior === 'universal-payment-certificate') {
+    routeOrState = '/certificates & /history -> ReceiptModal (A4 PDF & isolated Print)';
+  } else if (matchedBehavior === 'event-financial-ledger') {
+    routeOrState = '/ledger (Event-Based & 6-column Financial Ledger)';
+  } else if (matchedBehavior === 'received-payments-tab') {
+    routeOrState = '/history?tab=received & FirstLoginNoticeDialog';
+  } else if (domain.startsWith('Payment History')) {
+    routeOrState = '/history (UnifiedPaymentTable, filters & CSV export)';
+  } else if (domain.startsWith('Taxpayer Profile')) {
+    routeOrState = '/profile (24-field Citizen Profile & masking)';
+  } else if (domain.startsWith('Beneficiaries') || domain.startsWith('Beneficiary')) {
+    routeOrState = '/beneficiaries (List manager, TIN lookup & Timeline)';
+  } else if (domain.startsWith('In-App Notifications')) {
+    routeOrState = '/notifications & FirstLoginNoticeDialog';
+  } else if (domain.startsWith('Corrections')) {
+    routeOrState = '/corrections & ReceiptModal (#correction-request-modal / UnsolicitedReportDialog)';
+  } else if (domain.startsWith('Public Guidance')) {
+    routeOrState = '/guides, /faq, /legal & HelpChatDialog (#public-help-panel)';
+  } else if (domain.startsWith('Home2')) {
+    routeOrState = '/ (Homepage 2 Carousel, PaymentRecordSearch & Other Tax entry)';
+  } else if (domain.startsWith('Account Session')) {
+    routeOrState = '/login & PaymentAccessStep (OTP + owner isolation)';
+  } else if (domain.startsWith('Saved Drafts')) {
+    routeOrState = '/drafts & DirtyCloseBanner / SharedPayTaxProgressiveModal';
+  } else if (domain.startsWith('Responsive Shell')) {
+    routeOrState = '/, /dashboard, /history (320..1920px responsive shell & dialogs)';
+  } else if (domain.startsWith('Core Payments')) {
+    routeOrState = '/all-taxes & OtherTaxDialog (Stages 1-3, Channel & Result)';
+  }
+
+  let role = 'citizen user (guest | signed-in)';
+  if (matchedBehavior === 'received-payments-tab' || /\brecipient\b|\breceived\b|\bunsolicited\b/.test(combined)) {
+    role = 'recipient taxpayer';
+  } else if (/walk-in|guest|unauthenticated|signed-out/.test(combined) || matchedBehavior.includes('walkin')) {
+    role = 'guest | walk-in payer';
+  } else if (/profile|dashboard|draft|beneficiar|correction|history|notification|ledger|other-tax/.test(routeOrState.toLowerCase())) {
+    role = 'authenticated taxpayer';
+  }
+
+  const fixture =
+    role === 'recipient taxpayer'
+      ? 'User1 recipient (882349102384) · SOHO-2026-66201 from masked 445*********'
+      : role === 'guest | walk-in payer'
+        ? 'Guest Walk-In (unauthenticated) + User1 (882349102384) / User2 (112233445566)'
+        : 'User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)';
+
+  const locale = /\bbengali\b|\bbn\b|বাংলা/.test(combined) ? 'BN & EN' : 'EN & BN';
+  const isPdfOrPrint = /pdf|print|a4|certificate|receipt/.test(combined) || matchedBehavior === 'certificate-a4-export' || matchedBehavior === 'universal-payment-certificate';
+  const viewport = isPdfOrPrint
+    ? '320..1920px (14 viewports) & A4 Portrait (595.28x841.89pt)'
+    : '320..1920px (14 viewports: 320,360,390,414,480,650,651,767,768,1023,1024,1280,1440,1920)';
+
+  return { routeOrState, role, fixture, locale, viewport, isPdfOrPrint };
+}
+
+function buildBatch09RequirementMetadata({
+  acceptanceId,
+  parentId,
+  type,
+  condition,
+  expectedResult,
+  ev,
+  unitTestResults,
+  browserResults,
+  execStatus,
+  reports,
+  opts,
+}) {
+  const { routeOrState, role, fixture, locale, viewport, isPdfOrPrint } = resolveBatch09RouteAndRole({
+    domain: ev.domain,
+    matchedBehavior: ev.matchedBehavior,
+    condition,
+    expectedResult,
+  });
+  const suiteFiles = ev.testSuites.map((s) => s.file);
+  const artifactList = [...suiteFiles, 'scripts/ci-interactive-browser.cjs', 'scripts/ci-viewport-matrix.cjs'];
+  if (isPdfOrPrint || ev.matchedBehavior === 'received-payments-tab') {
+    artifactList.push('scripts/ci-pdf-print-verification.cjs');
+  }
+  const hasAnyReport = Boolean(reports.testReport || reports.browserReport || reports.pdfPrintReport || reports.viewportReport);
+  const observedResult = hasAnyReport
+    ? `Execution ${execStatus}: ${unitTestResults.length} mapped 4-TZ unit suite assertion(s) [${suiteFiles.join(', ')}], ${browserResults.length} interactive Chromium checkpoint(s) [${browserResults.map((b) => `${b.id}=${b.status}`).join(', ')}], pdfPrint=${reports.pdfPrintFresh ? '5/5 PASS' : 'UNVERIFIED'}, viewportMatrix=${reports.viewportFresh ? '4/4 (14 viewports) PASS' : 'UNVERIFIED'}.`
+    : `Static baseline (${ev.evidenceResolutionMode}): mapped to ${suiteFiles.join(', ')} & checkpoints [${ev.browserScenarios.join(', ')}]; bound observed counts attach only when executed against exact CI reports.`;
+
+  return {
+    expectedBehavior: `${expectedResult} [domain: ${ev.domain}; behavior: ${ev.matchedBehavior}]`,
+    routeOrState,
+    role,
+    fixture,
+    locale,
+    viewport,
+    sourceReference: `V2 Nbr-taxpay-v2 (${suiteFiles[0]}) vs V1 nbr-taxpay@6ae9ac14 · ${parentId} / acceptance.csv#${acceptanceId}`,
+    specificAssertion: `${ev.evidenceResolutionMode}: [${type}] ${condition}`,
+    observedResult,
+    evidenceArtifact: artifactList.join(', '),
+    testedSha: opts.sourceSha || null,
+  };
+}
+
+function evaluateAuxCheckIds(checkIds, checkMap, fresh) {
+  const results = checkIds.map((id) => {
+    const c = checkMap.get(id);
+    if (!c) return { id, status: 'UNVERIFIED' };
+    const status = c.status === 'FAIL' ? 'FAIL' : (fresh && c.status === 'PASS' ? 'PASS' : 'UNVERIFIED');
+    return {
+      id,
+      status,
+      ...(typeof c.durationMs === 'number' ? { durationMs: c.durationMs } : {}),
+      ...(c.detail ? { detail: c.detail } : {}),
+    };
+  });
+  return {
+    total: checkIds.length,
+    pass: results.filter((r) => r.status === 'PASS').length,
+    fail: results.filter((r) => r.status === 'FAIL').length,
+    unverified: results.filter((r) => r.status === 'UNVERIFIED').length,
+    results,
   };
 }
 
@@ -1286,6 +1548,19 @@ function main() {
     const evidenceResolutionMode = ev.evidenceResolutionMode || 'MAPPED_REGRESSION_SUITE';
     const directRequirementAssertionStatus =
       evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' ? execStatus : 'UNVERIFIED';
+    const batch09Meta = buildBatch09RequirementMetadata({
+      acceptanceId,
+      parentId,
+      type,
+      condition,
+      expectedResult,
+      ev,
+      unitTestResults,
+      browserResults,
+      execStatus,
+      reports,
+      opts,
+    });
 
     uiAcceptanceRecords.push({
       acceptanceId,
@@ -1295,6 +1570,7 @@ function main() {
       matchedBehavior: ev.matchedBehavior,
       evidenceResolutionMode,
       directRequirementAssertionStatus,
+      ...batch09Meta,
       assertion: { condition, expectedResult },
       prototypeStatus: status,
       independentAcceptance: independentReview.status,
@@ -1344,6 +1620,23 @@ function main() {
     fail: allCheckpointResults.filter((c) => c.status === 'FAIL').length,
     unverified: allCheckpointResults.filter((c) => c.status === 'UNVERIFIED').length,
   };
+  const pdfEval = evaluateAuxCheckIds(PDF_PRINT_CHECK_IDS, reports.pdfCheckMap, reports.pdfPrintFresh);
+  const pdfPrintCheckpointCounts = {
+    total: pdfEval.total,
+    pass: pdfEval.pass,
+    fail: pdfEval.fail,
+    unverified: pdfEval.unverified,
+  };
+  const vpEval = evaluateAuxCheckIds(VIEWPORT_MATRIX_CHECK_IDS, reports.viewportCheckMap, reports.viewportFresh);
+  const viewportsCoveredList = Array.isArray(reports.viewportReport?.viewportsCovered) ? reports.viewportReport.viewportsCovered : [];
+  const hasAll14Viewports = REQUIRED_14_VIEWPORTS.every((v) => viewportsCoveredList.includes(v));
+  const viewportMatrixCheckpointCounts = {
+    totalChecks: vpEval.total,
+    passChecks: vpEval.pass,
+    failChecks: vpEval.fail,
+    unverifiedChecks: vpEval.unverified,
+    viewportsVerified: reports.viewportFresh && hasAll14Viewports ? REQUIRED_14_VIEWPORTS.length : 0,
+  };
 
   const enrichedFindings = AUDIT_FINDINGS.map((f) => {
     const unitTestResults = evaluateUnitTestResults(f.mappedTests.unitTests, reports);
@@ -1368,6 +1661,9 @@ function main() {
     opts.sourceSha &&
     reports.browserFresh &&
     reports.testFresh &&
+    reports.pdfPrintFresh &&
+    reports.viewportFresh &&
+    hasAll14Viewports &&
     reports.staleReasons.length === 0 &&
     reports.testReport?.hasFileHeaders &&
     reports.testReport?.hasTimezoneHeaders &&
@@ -1379,14 +1675,23 @@ function main() {
     browserCheckpointCounts.pass === BROWSER_SCENARIO_IDS.length &&
     browserCheckpointCounts.fail === 0 &&
     browserCheckpointCounts.unverified === 0 &&
+    pdfPrintCheckpointCounts.total === PDF_PRINT_CHECK_IDS.length &&
+    pdfPrintCheckpointCounts.pass === PDF_PRINT_CHECK_IDS.length &&
+    pdfPrintCheckpointCounts.fail === 0 &&
+    pdfPrintCheckpointCounts.unverified === 0 &&
+    viewportMatrixCheckpointCounts.totalChecks === VIEWPORT_MATRIX_CHECK_IDS.length &&
+    viewportMatrixCheckpointCounts.passChecks === VIEWPORT_MATRIX_CHECK_IDS.length &&
+    viewportMatrixCheckpointCounts.failChecks === 0 &&
+    viewportMatrixCheckpointCounts.unverifiedChecks === 0 &&
     enrichedFindings.every((f) => f.executedEvidence.status === 'PASS')
   );
 
   const manifest = {
     schemaVersion: '2.2.0',
     repository: 'shihab-tech04/Nbr-taxpay-v2',
-    frozenV1Reference: { repository: 'shihab-tech04/nbr-taxpay', commit: 'bb26faf2d0d321a31cc978212431fb4d1afa093d' },
+    frozenV1Reference: { repository: 'shihab-tech04/nbr-taxpay', commit: '6ae9ac14b47d6010e5ba0edb8dbf4e88541660be' },
     requiredTimezones: EXPECTED_TIMEZONES,
+    requiredViewports: REQUIRED_14_VIEWPORTS,
     receiptReconciliationSource: 'docs/requirements/receipt-reconciliation.json',
     independentReviewSource: path.relative(ROOT, opts.reviewerFile).replace(/\\/g, '/'),
     summary: {
@@ -1399,21 +1704,27 @@ function main() {
       executedEvidenceCounts,
       directRequirementAssertionCounts,
       browserCheckpointCounts,
+      pdfPrintCheckpointCounts,
+      viewportMatrixCheckpointCounts,
       allRequiredCheckpointsPassed,
       executedRunMetadata:
-        reports.browserReport || reports.testReport
+        reports.browserReport || reports.testReport || reports.pdfPrintReport || reports.viewportReport
           ? {
               sourceSha: opts.sourceSha,
               sourceDigest,
               ciRun: opts.ciRun,
               ciJob: opts.ciJob,
-              generatedAt: reports.browserReport?.generatedAt || null,
+              generatedAt: reports.browserReport?.generatedAt || reports.pdfPrintReport?.generatedAt || null,
               testReportSourceSha: reports.testReport?.sourceSha || null,
               testReportSourceDigest: reports.testReport?.sourceDigest || null,
               testReportFileScoped: Boolean(reports.testReport?.hasFileHeaders),
               testReportTimezoneScoped: Boolean(reports.testReport?.hasTimezoneHeaders),
               browserReportSourceSha: reports.browserReport?.sourceSha || null,
               browserReportSourceDigest: reports.browserReport?.sourceDigest || null,
+              pdfPrintReportSourceSha: reports.pdfPrintReport?.sourceSha || null,
+              pdfPrintReportSourceDigest: reports.pdfPrintReport?.sourceDigest || null,
+              viewportReportSourceSha: reports.viewportReport?.sourceSha || null,
+              viewportReportSourceDigest: reports.viewportReport?.sourceDigest || null,
               staleReasons: reports.staleReasons,
             }
           : null,

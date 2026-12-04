@@ -2801,5 +2801,14 @@ test('US-168 & F-167: Optional walk-in payer TIN allows blank continuation, reje
   }
 });
 
+test('Execution 11 Slice 01: text/sourceCode without matching headId never infers verified statutory reference', async () => {
+  const { getPaymentHeadLawClassification } = await import('../../shared/paymentHeadLawReferences');
+  const { getRecordedLedgerLawReference } = await import('../../shared/ledgerLawReferences');
 
-
+  assert.equal(getPaymentHeadLawReference(99999, '74', 'en'), null);
+  assert.equal(getPaymentHeadLawReference(121, '74', 'en'), null);
+  assert.equal(getPaymentHeadLawClassification(99999, '74', 'bn'), null);
+  assert.equal(getPaymentHeadLawClassification(125, '74', 'en')?.crosswalkStatus, 'UNVERIFIED');
+  assert.equal(getRecordedLedgerLawReference('Sec. 74', 'en'), null);
+  assert.equal(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 173-174', 'en')?.crosswalkStatus, 'UNVERIFIED');
+});
