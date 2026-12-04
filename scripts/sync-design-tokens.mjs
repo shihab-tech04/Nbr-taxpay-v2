@@ -13,7 +13,7 @@ export function loadDesignTokensRegistry(rootDir = process.cwd()) {
 
 export function buildDesignTokensCss(tokens = loadDesignTokensRegistry()) {
   const { brand, status, light, dark } = tokens.palette;
-  const { controlRadius, cardRadius, modalRadius, mobileSheetTopRadius, shadows } = tokens.shape;
+  const { controlRadius, cardRadius, modalRadius, mobileSheetTopRadius, shadows, zIndex } = tokens.shape;
   const { fontFamily, fontFamilyBn, cssResponsive } = tokens.typography;
 
   return [
@@ -76,6 +76,9 @@ export function buildDesignTokensCss(tokens = loadDesignTokensRegistry()) {
     `  --taxpay-shadow-control: ${shadows.control};`,
     `  --taxpay-shadow-card: ${shadows.card};`,
     `  --taxpay-shadow-modal: ${shadows.modal};`,
+    `  --taxpay-z-modal-base: ${zIndex.modalBase};`,
+    `  --taxpay-z-modal-max: ${zIndex.modalMax};`,
+    `  --taxpay-z-modal-popup: ${zIndex.modalPopup};`,
     `  --taxpay-font-en: ${fontFamily};`,
     `  --taxpay-font-bn: ${fontFamilyBn};`,
     '  --taxpay-font-sans: var(--taxpay-font-en);',

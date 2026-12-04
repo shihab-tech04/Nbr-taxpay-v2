@@ -253,6 +253,7 @@ import {
   hasBlockingSubOverlay,
   isFocusInExternalModalPopup,
 } from './useModalHooks';
+import { isVisibleSubOverlay, SUB_OVERLAY_SELECTOR } from './modalSubOverlay';
 import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
 import { hasActivePaymentModal, registerPaymentModalActivity } from '../../shared/paymentModalActivity';
 
@@ -266,12 +267,37 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   controller.register('modal-base');
   assert.equal(controller.isTopmost('modal-base'), true);
   assert.equal(controller.getIndex('modal-base'), 0);
-  assert.equal(computeModalZIndex(controller.getIndex('modal-base')), 1300);
+  assert.equal(computeModalZIndex(controller.getIndex('modal-base')), MODAL_TOKENS.zIndex.modalBase);
 
   controller.register('modal-nested');
   assert.equal(controller.isTopmost('modal-base'), false);
   assert.equal(controller.isTopmost('modal-nested'), true);
-  assert.equal(computeModalZIndex(controller.getIndex('modal-nested')), 1310);
+  assert.equal(
+    computeModalZIndex(controller.getIndex('modal-nested')),
+    MODAL_TOKENS.zIndex.modalBase + MODAL_TOKENS.zIndex.modalStep
+  );
+  assert.equal(computeModalZIndex(99), MODAL_TOKENS.zIndex.modalMax);
+  assert.ok(
+    MODAL_TOKENS.zIndex.modalPopup > MODAL_TOKENS.zIndex.modalMax,
+    'Semantic modalPopup z-index must sit above modalMax so dialog-owned select/menu/date/autocomplete portals render over nested dialogs'
+  );
+  const lightTheme = getTheme('light');
+  assert.equal(
+    (lightTheme.components?.MuiPopover?.styleOverrides?.root as Record<string, unknown> | undefined)?.zIndex,
+    MODAL_TOKENS.zIndex.modalPopup
+  );
+  assert.equal(
+    (lightTheme.components?.MuiMenu?.styleOverrides?.root as Record<string, unknown> | undefined)?.zIndex,
+    MODAL_TOKENS.zIndex.modalPopup
+  );
+  assert.equal(
+    (lightTheme.components?.MuiAutocomplete?.styleOverrides?.popper as Record<string, unknown> | undefined)?.zIndex,
+    MODAL_TOKENS.zIndex.modalPopup
+  );
+  assert.equal(
+    (lightTheme.components?.MuiPickerPopper?.styleOverrides?.root as Record<string, unknown> | undefined)?.zIndex,
+    MODAL_TOKENS.zIndex.modalPopup
+  );
 
   // Duplicate register is a no-op
   controller.register('modal-nested');
@@ -307,9 +333,11 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   // Blocking sub-overlay & external popup focus detection (V1 697aa618: Autocomplete/Select/TIN suggestions)
   let capturedSelector = '';
   assert.equal(hasBlockingSubOverlay({ querySelector: (sel) => { capturedSelector = sel; return {}; } }), true);
+  assert.equal(capturedSelector, SUB_OVERLAY_SELECTOR);
   assert.match(capturedSelector, /\.taxpayer-tin-lookup__suggestions/);
   assert.match(capturedSelector, /\[data-searchable-popup-id\]/);
   assert.equal(hasBlockingSubOverlay({ querySelector: () => null }), false);
+  assert.equal(isVisibleSubOverlay(null), false);
   assert.equal(
     hasBlockingSubOverlay({
       querySelector: () => ({}),
@@ -361,5 +389,3 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   assert.match(MODAL_SURFACE_CLASSES.footerDefault, /bg-citizen-surface-subtle/);
   assert.match(MODAL_SURFACE_CLASSES.footerV1, /bg-citizen-surface-subtle/);
 });
-
-

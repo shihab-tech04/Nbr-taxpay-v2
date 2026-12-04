@@ -2,7 +2,7 @@ import type { Components, Theme } from '@mui/material/styles';
 import type {} from '@mui/x-date-pickers/themeAugmentation';
 import { buildFocusVisibleStyle, buildSelectionFocusRing } from './interactionStates';
 import type { ThemeColorTokens } from './palette';
-import { FORM_TOKENS } from './spacingAndShape';
+import { FORM_TOKENS, MODAL_TOKENS } from './spacingAndShape';
 
 export function getDatePickerComponents(
   colors: ThemeColorTokens
@@ -92,7 +92,7 @@ export function getDatePickerComponents(
     MuiPickerPopper: {
       styleOverrides: {
         root: {
-          zIndex: 1500,
+          zIndex: MODAL_TOKENS.zIndex.modalPopup,
         },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,

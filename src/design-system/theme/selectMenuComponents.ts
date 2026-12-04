@@ -1,6 +1,6 @@
 import type { Components, Theme } from '@mui/material/styles';
 import type { ThemeColorTokens } from './palette';
-import { FORM_TOKENS } from './spacingAndShape';
+import { FORM_TOKENS, MODAL_TOKENS } from './spacingAndShape';
 
 export function getSelectMenuComponents(
   colors: ThemeColorTokens
@@ -34,14 +34,14 @@ export function getSelectMenuComponents(
     MuiPopover: {
       styleOverrides: {
         root: {
-          zIndex: 1500,
+          zIndex: MODAL_TOKENS.zIndex.modalPopup,
         },
       },
     },
     MuiMenu: {
       styleOverrides: {
         root: {
-          zIndex: 1500,
+          zIndex: MODAL_TOKENS.zIndex.modalPopup,
         },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,

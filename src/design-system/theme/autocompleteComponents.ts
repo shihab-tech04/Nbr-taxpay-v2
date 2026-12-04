@@ -1,7 +1,7 @@
 import type { Components, Theme } from '@mui/material/styles';
 import { buildFocusVisibleStyle } from './interactionStates';
 import type { ThemeColorTokens } from './palette';
-import { FORM_TOKENS } from './spacingAndShape';
+import { FORM_TOKENS, MODAL_TOKENS } from './spacingAndShape';
 
 export function getAutocompleteComponents(
   colors: ThemeColorTokens
@@ -26,7 +26,7 @@ export function getAutocompleteComponents(
           },
         },
         popper: {
-          zIndex: 1500,
+          zIndex: MODAL_TOKENS.zIndex.modalPopup,
         },
         paper: {
           borderRadius: FORM_TOKENS.borderRadius,

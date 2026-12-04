@@ -44,6 +44,7 @@ export const MODAL_TOKENS = {
   modalRadius: designTokens.shape.modalRadius,
   mobileSheetTopRadius: designTokens.shape.mobileSheetTopRadius,
   shadows: designTokens.shape.shadows,
+  zIndex: designTokens.shape.zIndex,
   widths: {
     compact: 444,
     login: 700,
@@ -127,5 +128,8 @@ export function getCitizenCssVariables(mode: 'light' | 'dark' = 'light'): Record
     '--taxpay-shadow-control': MODAL_TOKENS.shadows.control,
     '--taxpay-shadow-card': MODAL_TOKENS.shadows.card,
     '--taxpay-shadow-modal': MODAL_TOKENS.shadows.modal,
+    '--taxpay-z-modal-base': String(MODAL_TOKENS.zIndex.modalBase),
+    '--taxpay-z-modal-max': String(MODAL_TOKENS.zIndex.modalMax),
+    '--taxpay-z-modal-popup': String(MODAL_TOKENS.zIndex.modalPopup),
   };
 }

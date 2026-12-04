@@ -61,6 +61,9 @@
   --taxpay-shadow-control: 0 1px rgb(0 0 0 / 5%);
   --taxpay-shadow-card: 0 1px rgb(0 0 0 / 5%);
   --taxpay-shadow-modal: 0 6px 20px rgb(0 0 0 / 12%);
+  --taxpay-z-modal-base: 1300;
+  --taxpay-z-modal-max: 1490;
+  --taxpay-z-modal-popup: 1500;
   --taxpay-font-en: 'Poppins', 'Noto Sans Bengali', sans-serif;
   --taxpay-font-bn: 'Noto Sans Bengali', 'Poppins', sans-serif;
   --taxpay-font-sans: var(--taxpay-font-en);

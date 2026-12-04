@@ -1,5 +1,6 @@
 import React from 'react';
 import { Snackbar, Alert } from '@mui/material';
+import { MODAL_TOKENS } from '../theme';
 
 export interface AppToastProps {
   open: boolean;
@@ -24,7 +25,7 @@ export const AppToast: React.FC<AppToastProps> = ({
       autoHideDuration={autoHideDuration}
       onClose={onClose}
       anchorOrigin={anchorOrigin}
-      sx={{ zIndex: 1500 }}
+      sx={{ zIndex: MODAL_TOKENS.zIndex.modalPopup }}
     >
       <Alert
         onClose={onClose}

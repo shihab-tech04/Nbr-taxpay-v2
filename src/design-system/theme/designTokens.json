@@ -71,6 +71,12 @@
       "control": "0 1px rgb(0 0 0 / 5%)",
       "card": "0 1px rgb(0 0 0 / 5%)",
       "modal": "0 6px 20px rgb(0 0 0 / 12%)"
+    },
+    "zIndex": {
+      "modalBase": 1300,
+      "modalStep": 10,
+      "modalMax": 1490,
+      "modalPopup": 1500
     }
   },
   "typography": {
