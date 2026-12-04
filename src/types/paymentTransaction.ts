@@ -21,6 +21,9 @@ export interface PaymentLineItem {
   range?: string | null;
   category?: TaxHeadCategory;
   remarks?: string;
+  economicCode?: string;
+  sectionReference?: string;
+  codeProvenance?: 'economic-code' | 'source-section';
 }
 
 export interface TravelPassengerRecord {

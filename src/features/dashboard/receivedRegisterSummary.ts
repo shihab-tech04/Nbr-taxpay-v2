@@ -13,6 +13,7 @@ export interface ReceivedAySummary {
   allCount: number;
   allUnreadCount: number;
   shouldAutoExpandAllYears: boolean;
+  unallocatedMixedAyCount: number;
 }
 
 export function filterTransactionsByOptionalAy(
@@ -43,8 +44,11 @@ function sumEntryCompletedMinor(entry: ReceivedPaymentEntry, targetAy?: string):
     }
     return minorSum;
   }
-  const matchesEntryAy = entry.assessmentYears.some((ay) => normalizeAssessmentYear(ay) === targetAy);
-  if (!matchesEntryAy || !Number.isFinite(entry.allocatedAmount)) return 0;
+  const uniqueNormalizedAys = Array.from(
+    new Set(entry.assessmentYears.map((ay) => normalizeAssessmentYear(ay)).filter(Boolean))
+  );
+  if (uniqueNormalizedAys.length !== 1 || uniqueNormalizedAys[0] !== targetAy) return 0;
+  if (!Number.isFinite(entry.allocatedAmount)) return 0;
   const fallbackMinor = Math.round(entry.allocatedAmount * 100);
   return fallbackMinor > 0 ? fallbackMinor : 0;
 }
@@ -71,6 +75,12 @@ export function summarizeReceivedForAy(
       return notif ? !notif.readAt : true;
     }).length;
 
+  const unallocatedMixedAyCount = selectedAyEntries.filter((entry) => {
+    if (entry.redactedTransaction.items.length > 0 || entry.redactedTransaction.status !== 'Completed') return false;
+    const uniqueAys = new Set(entry.assessmentYears.map((ay) => normalizeAssessmentYear(ay)).filter(Boolean));
+    return Boolean(target) && uniqueAys.size > 1 && uniqueAys.has(target);
+  }).length;
+
   return {
     selectedYear: target,
     selectedAyEntries,
@@ -81,5 +91,6 @@ export function summarizeReceivedForAy(
     allCount: entries.length,
     allUnreadCount: countUnread(entries),
     shouldAutoExpandAllYears: Boolean(target) && selectedAyEntries.length === 0 && entries.length > 0,
+    unallocatedMixedAyCount,
   };
 }

@@ -110,6 +110,7 @@ export function collectReceivedPaymentEntries(
         ...(includeGiftContext ? { giftDate: tx.giftDate, giftDetails: tx.giftDetails } : {}),
         ...(scopedTravelDetails ? { travelDetails: scopedTravelDetails } : {}),
         items: allocation.items.map((item) => ({
+          ...(item.allocationId ? { allocationId: item.allocationId } : {}),
           headId: item.headId,
           headCode: item.headCode,
           headNameEn: item.headNameEn,
@@ -120,6 +121,9 @@ export function collectReceivedPaymentEntries(
           taxpayerName: resolvedRecipientName,
           category: item.category,
           remarks: item.remarks,
+          ...(item.economicCode ? { economicCode: item.economicCode } : {}),
+          ...(item.sectionReference ? { sectionReference: item.sectionReference } : {}),
+          ...(item.codeProvenance ? { codeProvenance: item.codeProvenance } : {}),
           ...(item.passengerId ? { passengerId: item.passengerId } : {}),
         })),
         totalAmount: allocation.allocatedAmount,

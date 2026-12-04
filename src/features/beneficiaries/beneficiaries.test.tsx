@@ -1214,3 +1214,150 @@ test('Execution 11 Slice 01: zero-tax travel records, inconsistent allocation to
   assert.equal(legacyRecvSummary.selectedAyCount, 1);
   assert.equal(legacyRecvSummary.selectedAyCompletedMinor, 425000);
 });
+
+test('Execution 12 Slice 01: mixed-AY itemless duplication guard, mixed macro category fallback guard, and zero-tax travel dashboard components', async () => {
+  const {
+    buildAccountServiceRecordRows,
+    summarizeAccountServiceRecords,
+  } = await import('../dashboard/accountServiceRecordsLogic');
+  const {
+    computeDashboardMetricsForYear,
+    resolveDefaultDashboardAssessmentYear,
+  } = await import('../dashboard/dashboardMetricsLogic');
+  const { computeDashboardOverviewProjections } = await import('../dashboard/dashboardOverviewLogic');
+  const { summarizeReceivedForAy } = await import('../dashboard/receivedRegisterSummary');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { DashboardTaxJourneySection } = await import('../dashboard/components/DashboardTaxJourneySection');
+
+  // 1. Mixed-AY itemless received entry must NOT duplicate full amount into both assessment years
+  const mixedItemlessEntry = {
+    id: 'recv-mixed-itemless',
+    originalTransactionRef: 'SOHO-2026-MIXITEMLESS',
+    challanNumber: 'NBR-CHL-MIX00',
+    createdAt: '2026-08-20T10:00:00Z',
+    payerTin: '992384102938',
+    payerName: 'Farhana Islam',
+    recipientTin: '882349102384',
+    paymentChannel: 'bKash' as const,
+    allocatedAmount: 8500,
+    headSummaryEn: 'Combined Legacy',
+    headSummaryBn: 'সম্মিলিত',
+    assessmentYears: ['2025-2026', '2026-2027'],
+    redactedTransaction: {
+      ...INITIAL_TRANSACTIONS[0],
+      id: 'tx-recv-mixed-itemless',
+      transactionRef: 'SOHO-2026-MIXITEMLESS',
+      totalAmount: 8500,
+      items: [],
+    },
+  };
+  const sum2526 = summarizeReceivedForAy([mixedItemlessEntry], [], '2025-2026');
+  const sum2627 = summarizeReceivedForAy([mixedItemlessEntry], [], '2026-2027');
+  assert.equal(sum2526.selectedAyCompletedMinor, 0);
+  assert.equal(sum2627.selectedAyCompletedMinor, 0);
+  assert.equal(sum2526.unallocatedMixedAyCount, 1);
+  assert.equal(sum2627.unallocatedMixedAyCount, 1);
+  assert.equal(sum2627.allCompletedMinor, 850000);
+
+  // 2. Mixed macro-category transaction with inconsistent item sum must NOT dump full row amount into incomeTaxMinor
+  const mixedMacroMismatchTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-mixed-macro-mismatch',
+    transactionRef: 'SOHO-2026-MIXMACRO',
+    ownerScope: 'acct_882349102384',
+    category: 'tax_with_return',
+    totalAmount: 9500,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'tax_with_return', amount: 3000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], category: 'travel_tax', headCode: '1144102', amount: 1500 },
+    ],
+  };
+  const macroSummary = summarizeAccountServiceRecords(
+    buildAccountServiceRecordRows([mixedMacroMismatchTx], [], 'acct_882349102384', [])
+  );
+  assert.equal(macroSummary.hasIncomeTax, true);
+  assert.equal(macroSummary.hasTravelTax, true);
+  assert.equal(macroSummary.incomeTaxMinor, 0);
+  assert.equal(macroSummary.travelTaxMinor, 0);
+
+  // 3. Completed Zero-Tax travel transaction is preserved across AY default, completedChallansCount, My Tax Journey & DashboardMetrics UI
+  const zeroTravelTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-zero-travel-complete',
+    transactionRef: 'SOHO-2026-ZTRV01',
+    ownerScope: 'acct_882349102384',
+    category: 'travel_tax',
+    paymentChannel: 'Zero-Tax',
+    paymentChannelMode: undefined,
+    challanNumber: '',
+    bankRef: '',
+    totalAmount: 0,
+    items: [
+      {
+        ...INITIAL_TRANSACTIONS[0].items[0],
+        headId: 'h5',
+        headCode: '1144102',
+        economicCode: '1144102',
+        category: 'travel_tax',
+        headNameEn: 'Travel Tax - Land (Exempt Child)',
+        headNameBn: 'ভ্রমণ কর - স্থলপথ (অব্যাহতিপ্রাপ্ত শিশু)',
+        assessmentYear: '2026-2027',
+        amount: 0,
+      },
+    ],
+  };
+  assert.equal(
+    resolveDefaultDashboardAssessmentYear([zeroTravelTx], ['2026-2027', '2025-2026'], 'acct_882349102384', []),
+    '2026-2027'
+  );
+  const zeroMetrics = computeDashboardMetricsForYear({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: [zeroTravelTx],
+    receivedEntries: [],
+    selectedYear: '2026-2027',
+  });
+  assert.equal(zeroMetrics.completedChallansCount, 1);
+  assert.equal(zeroMetrics.totalPaid, 0);
+
+  const zeroOverview = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: [zeroTravelTx],
+    beneficiaries: [],
+    selectedYear: '2026-2027',
+  });
+  assert.equal(zeroOverview.serviceBreakdown.length, 1);
+  assert.equal(zeroOverview.serviceBreakdown[0].key, 'travel_tax');
+  assert.equal(zeroOverview.serviceBreakdown[0].count, 1);
+  assert.equal(zeroOverview.journeyItems.length, 1);
+  assert.equal(zeroOverview.journeyItems[0].id, 'tx-zero-travel-complete');
+
+  const dashHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics
+        totalPaid={zeroMetrics.totalPaid}
+        completedChallansCount={zeroMetrics.completedChallansCount}
+        draftsCount={0}
+        beneficiariesCount={0}
+        correctionsCount={0}
+        selectedYear="2026-2027"
+        availableYears={['2026-2027']}
+        onYearChange={() => {}}
+        selfPaid={0}
+        paidForOthers={0}
+        receivedTotal={0}
+        serviceBreakdown={zeroOverview.serviceBreakdown}
+        latestPayment={zeroOverview.latestPayment}
+      />
+      <DashboardTaxJourneySection
+        items={zeroOverview.journeyItems}
+        onSelectTransaction={() => {}}
+      />
+    </MemoryRouter>
+  );
+  assert.match(dashHtml, /data-testid="dashboard-service-breakdown"/);
+  assert.match(dashHtml, /Travel Tax/);
+  assert.match(dashHtml, /journey-details-SOHO-2026-ZTRV01/);
+});
+

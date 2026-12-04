@@ -1060,7 +1060,7 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
 
   // Reject incomplete PDF/Print or 14-viewport reports
   const missingPdfManifest = buildPassingGateManifest();
-  missingPdfManifest.summary.pdfPrintCheckpointCounts = { total: 5, pass: 4, fail: 0, unverified: 1 };
+  missingPdfManifest.summary.pdfPrintCheckpointCounts = { total: PDF_PRINT_CHECK_IDS.length, pass: PDF_PRINT_CHECK_IDS.length - 1, fail: 0, unverified: 1 };
   const missingPdfGate = evaluateReleaseEvidenceGate(missingPdfManifest, {
     expectedSourceSha: syntheticSha,
     expectedSourceDigest: digest,

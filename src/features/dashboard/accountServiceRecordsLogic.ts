@@ -152,13 +152,13 @@ export function summarizeAccountServiceRecords(rows: readonly ServiceRecordRow[]
         const cat = resolveAccountServiceCategory(item.category ?? row.serviceKey);
         const minor = Number.isFinite(item.amount) ? Math.round(item.amount * 100) : 0;
         if (minor < 0 || cat === 'gift_tax') continue;
-        if (cat === 'travel_tax') { travelTaxMinor += minor; hasTravelTax = true; }
-        else { incomeTaxMinor += minor; hasIncomeTax = true; }
+        if (cat === 'travel_tax') { travelTaxMinor += minor; hasTravelTax = true; } else { incomeTaxMinor += minor; hasIncomeTax = true; }
       }
-    } else if (row.serviceKey === 'travel_tax') {
-      travelTaxMinor += rowMinor; hasTravelTax = true;
-    } else if (row.serviceKey !== 'gift_tax') {
-      incomeTaxMinor += rowMinor; hasIncomeTax = true;
+    } else {
+      const hasTravel = cats.includes('travel_tax');
+      const hasIncome = cats.some((cat) => cat !== 'gift_tax' && cat !== 'travel_tax');
+      if (hasTravel) { hasTravelTax = true; if (!hasIncome) travelTaxMinor += rowMinor; }
+      if (hasIncome) { hasIncomeTax = true; if (!hasTravel) incomeTaxMinor += rowMinor; }
     }
   }
   return { totalCount: rows.length, distinctCoreServices: coreSet.size, incomeTaxMinor, hasIncomeTax, travelTaxMinor, hasTravelTax, attentionCount };

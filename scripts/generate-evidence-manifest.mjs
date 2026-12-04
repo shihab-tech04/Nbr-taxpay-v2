@@ -17,12 +17,16 @@ export const PDF_PRINT_CHECK_IDS = [
   'P02-isolated-print-afterprint-focus',
   'P03-export-error-retry',
   'P01-bn-multipage-glyphs-pdf',
+  'P05-rendered-pdf-raster-inspection',
 ];
 export const VIEWPORT_MATRIX_CHECK_IDS = [
   'M01-home2-14-viewports-and-650-651-help-boundary',
   'M02-history-14-viewports-table-scroll-and-pagination',
   'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area',
   'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery',
+  'M05-dashboard-profile-beneficiaries-matrix',
+  'M06-payment-forms-previews-dropdowns-matrix',
+  'M07-loading-error-empty-states-matrix',
 ];
 export const REQUIRED_14_VIEWPORTS = [320, 360, 390, 414, 480, 650, 651, 767, 768, 1023, 1024, 1280, 1440, 1920];
 export const BATCH09_METADATA_FIELDS = [
@@ -1414,7 +1418,7 @@ function buildBatch09RequirementMetadata({
   }
   const hasAnyReport = Boolean(reports.testReport || reports.browserReport || reports.pdfPrintReport || reports.viewportReport);
   const observedResult = hasAnyReport
-    ? `Execution ${execStatus}: ${unitTestResults.length} mapped 4-TZ unit suite assertion(s) [${suiteFiles.join(', ')}], ${browserResults.length} interactive Chromium checkpoint(s) [${browserResults.map((b) => `${b.id}=${b.status}`).join(', ')}], pdfPrint=${reports.pdfPrintFresh ? '5/5 PASS' : 'UNVERIFIED'}, viewportMatrix=${reports.viewportFresh ? '4/4 (14 viewports) PASS' : 'UNVERIFIED'}.`
+    ? `Execution ${execStatus}: ${unitTestResults.length} mapped 4-TZ unit suite assertion(s) [${suiteFiles.join(', ')}], ${browserResults.length} interactive Chromium checkpoint(s) [${browserResults.map((b) => `${b.id}=${b.status}`).join(', ')}], pdfPrint=${reports.pdfPrintFresh ? `${PDF_PRINT_CHECK_IDS.length}/${PDF_PRINT_CHECK_IDS.length} PASS` : 'UNVERIFIED'}, viewportMatrix=${reports.viewportFresh ? `${VIEWPORT_MATRIX_CHECK_IDS.length}/${VIEWPORT_MATRIX_CHECK_IDS.length} (14 viewports) PASS` : 'UNVERIFIED'}.`
     : `Static baseline (${ev.evidenceResolutionMode}): mapped to ${suiteFiles.join(', ')} & checkpoints [${ev.browserScenarios.join(', ')}]; bound observed counts attach only when executed against exact CI reports.`;
 
   return {

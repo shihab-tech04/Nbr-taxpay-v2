@@ -109,13 +109,14 @@ export function computeDashboardOverviewProjections(params: {
       if (normalizeAssessmentYear(item.assessmentYear) !== targetAy) continue;
       if (!Number.isFinite(item.amount)) continue;
       const minor = Math.round(item.amount * 100);
-      if (minor <= 0) continue;
+      const svcKey = classifyServiceKey(item.category || tx.category);
+      const isZeroTravel = svcKey === 'travel_tax' && minor === 0;
+      if (minor <= 0 && !isZeroTravel) continue;
 
       matchedItems.push(item);
       txAyMinor += minor;
       grandTotalMinor += minor;
 
-      const svcKey = classifyServiceKey(item.category || tx.category);
       const svcAcc = serviceTotals.get(svcKey) ?? { minor: 0, txIds: new Set<string>() };
       svcAcc.minor += minor;
       svcAcc.txIds.add(tx.id);
@@ -138,7 +139,7 @@ export function computeDashboardOverviewProjections(params: {
       }
     }
 
-    if (txAyMinor > 0) {
+    if (matchedItems.length > 0) {
       const primaryItem = matchedItems[0];
       const extraCount = matchedItems.length - 1;
       journeyItems.push({
@@ -161,8 +162,8 @@ export function computeDashboardOverviewProjections(params: {
       const sharePercent = grandTotalMinor > 0 ? Math.round((minor * 10000) / grandTotalMinor) / 100 : 0;
       return { key, labelEn: SERVICE_META[key].en, labelBn: SERVICE_META[key].bn, amount: minor / 100, count: entry?.txIds.size ?? 0, sharePercent };
     })
-    .filter((row) => row.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.amount - a.amount || b.count - a.count);
 
   const rankedRecipients = [...recipientTotals.entries()].sort((a, b) => b[1].minor - a[1].minor);
   const topMinor = rankedRecipients[0]?.[1].minor ?? 0;

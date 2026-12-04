@@ -1054,3 +1054,159 @@ test('Execution 11 Slice 01: explicit economic-code context vs source-section fo
   assert.match(secHtml, /Code: Sec\. 74/);
   assert.doesNotMatch(secHtml, /Economic code: Sec\. 74/);
 });
+
+test('Execution 12 Slice 01: authoritative headId+name provenance integration across certificates, receipts, PDF & scope isolation', async () => {
+  const { CertificateAllocations } = await import('../../components/certificates/CertificateAllocations');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const { ReceivedNoticeCertificateView } = await import('../../components/account/ReceivedNoticeCertificateView');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+  const { formatCertificateLineReferences } = await import('../../shared/certificateProvenance');
+
+  // 1. Authoritative headId + headNameEn resolves dual sectionReference + economicCode; mismatched headId NEVER infers section from text alone
+  const provenanceTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ex12-prov',
+    transactionRef: 'SOHO-2026-EX12PROV',
+    totalAmount: 10000,
+    items: [
+      {
+        headId: '140',
+        headCode: '1-1141-0025-0407',
+        economicCode: '1-1141-0025-0407',
+        headNameEn: 'Penalty for non compliance of notice',
+        headNameBn: 'নোটিশ অমান্য করার জরিমানা',
+        assessmentYear: '2026-2027',
+        amount: 2500,
+      },
+      {
+        headId: '99999',
+        headCode: '1-1141-0015-0201',
+        economicCode: '1-1141-0015-0201',
+        headNameEn: 'Tax with return',
+        headNameBn: 'রিটার্নের সাথে পরিশোধিত কর',
+        assessmentYear: '2026-2027',
+        amount: 3500,
+      },
+      {
+        headId: '121',
+        headCode: '64',
+        codeProvenance: 'economic-code' as const,
+        headNameEn: 'Advance Tax',
+        headNameBn: 'অগ্রিম আয়কর',
+        assessmentYear: '2026-2027',
+        amount: 2000,
+      },
+      {
+        headId: '148',
+        headCode: 'SRO214',
+        economicCode: 'SRO214',
+        sectionReference: 'SRO214',
+        headNameEn: 'Presumptive tax on inland water carriers',
+        headNameBn: 'অভ্যন্তরীণ নৌযানের অনুমিত আয়কর',
+        assessmentYear: '2026-2027',
+        amount: 2000,
+      },
+    ],
+  };
+
+  assert.deepEqual(formatCertificateLineReferences(provenanceTx.items[0], false), ['Sec. 126', 'Economic code: 1-1141-0025-0407']);
+  assert.deepEqual(formatCertificateLineReferences(provenanceTx.items[0], true), ['Sec. 126', 'অর্থনৈতিক কোড: 1-1141-0025-0407']);
+  // Mismatched headId must NOT infer Sec. 74 from headNameEn text
+  assert.deepEqual(formatCertificateLineReferences(provenanceTx.items[1], false), ['Economic code: 1-1141-0015-0201']);
+  // Economic-code provenance for '64' must NEVER promote to Sec. 64 or Economic code: 64
+  assert.deepEqual(formatCertificateLineReferences(provenanceTx.items[2], false), ['64']);
+
+  const cert = buildPaymentCertificateRecord(provenanceTx, true)!;
+  assert.equal(cert.items[0].sectionReference, '126');
+  assert.equal(cert.items[1].sectionReference, undefined);
+
+  await i18n.changeLanguage('en');
+  const allocHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificateAllocations cert={cert} isBn={false} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(allocHtml, /Sec\. 126/);
+  assert.match(allocHtml, /Economic code: 1-1141-0025-0407/);
+  assert.match(allocHtml, /Economic code: 1-1141-0015-0201/);
+  assert.doesNotMatch(allocHtml, /Sec\. 74|Sec\. 64|Economic code: 64/);
+
+  await i18n.changeLanguage('bn');
+  const bnPaperHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={cert} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnPaperHtml, /অর্থনৈতিক কোড: 1-1141-0025-0407/);
+  await i18n.changeLanguage('en');
+
+  // 2. ReceiptModal and ReceivedNoticeCertificateView consumer checks
+  const receiptHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={provenanceTx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(receiptHtml, /Sec\. 126/);
+  assert.match(receiptHtml, /Economic code: 1-1141-0025-0407/);
+
+  const user1Received = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam');
+  const sampleReceivedEntry = user1Received[0];
+  assert.ok(sampleReceivedEntry);
+  let copiedRef = '';
+  const noticeViewHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceivedNoticeCertificateView
+          notice={{
+            id: 'n-prov',
+            kind: 'recipient',
+            titleEn: 'Received payment',
+            titleBn: 'প্রাপ্ত পেমেন্ট',
+            bodyEn: 'Body',
+            bodyBn: 'বার্তা',
+            issuedAt: sampleReceivedEntry.createdAt,
+            receivedEntry: sampleReceivedEntry,
+          }}
+          cert={buildPaymentCertificateRecord(sampleReceivedEntry.redactedTransaction, true)}
+          paperRef={{ current: null }}
+          exportError={null}
+          isBn={false}
+          onCopySuccess={(id) => { copiedRef = id; }}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.equal(copiedRef, '');
+  assert.match(noticeViewHtml, /data-testid="received-notice-certificate-view"/);
+  assert.match(noticeViewHtml, /Sec\. 64/);
+
+  // 3. PaymentCertificateDialog enforces account-scope isolation when activeScope mismatches ownerScope
+  const blockedForeignHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog
+          open
+          disablePortal
+          onClose={() => {}}
+          transaction={INITIAL_TRANSACTIONS[0]}
+          isAuthenticated
+          activeScope="acct_112233445566"
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(blockedForeignHtml, /Certificate Preview Unavailable/);
+  assert.doesNotMatch(blockedForeignHtml, /data-testid="payment-certificate-paper"|882349102384/);
+
+  // 4. Build PDF lines surface both authoritative section & economic code while preserving non-inferred entries
+  const pdfLines = buildCertificatePdfLines(cert).join('\n');
+  assert.match(pdfLines, /\[Sec\. 126 \| 1-1141-0025-0407\]/);
+  assert.match(pdfLines, /\[1-1141-0015-0201\] Tax with return/);
+});
+

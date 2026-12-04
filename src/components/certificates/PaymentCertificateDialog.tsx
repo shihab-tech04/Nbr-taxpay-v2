@@ -6,6 +6,7 @@ import { AppStateView, AppToast } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
 import { exportCertificateElementToPdf, printCertificateElement } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
+import { useOptionalDomainState } from '../../shared/DomainStateContext';
 import { isZeroTaxRecord } from '../payments/transactionDisplayUtils';
 import { ReceiptModalActions } from '../ReceiptModalActions';
 import { CertificateExportErrorAlert } from './CertificateExportErrorAlert';
@@ -16,6 +17,7 @@ interface PaymentCertificateDialogProps {
   onClose: () => void;
   transaction: PaymentTransaction | null;
   isAuthenticated: boolean;
+  activeScope?: string;
   disablePortal?: boolean;
 }
 
@@ -24,10 +26,13 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
   onClose,
   transaction,
   isAuthenticated,
+  activeScope,
   disablePortal = false,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
+  const domainState = useOptionalDomainState();
+  const resolvedScope = activeScope ?? domainState?.activeScope;
   const paperRef = useRef<HTMLElement>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -35,7 +40,10 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
 
   if (!transaction) return null;
 
-  const cert = buildPaymentCertificateRecord(transaction, isAuthenticated);
+  const isForeignScope = Boolean(
+    resolvedScope && transaction.ownerScope && transaction.ownerScope !== resolvedScope
+  );
+  const cert = isForeignScope ? null : buildPaymentCertificateRecord(transaction, isAuthenticated);
   const zeroTax = isZeroTaxRecord(transaction);
 
   const handleDownload = async () => {

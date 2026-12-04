@@ -2,7 +2,7 @@ import { isValidYmd } from '../design-system/dates/dateUtils';
 import type { GiftDetails } from '../types/giftTax';
 import type { PaymentLineItem, PaymentTransaction, TravelDetails } from '../types/tax';
 import { resolveAccountStorageScope } from './accountSession';
-import { formatSourceHeadSection } from './v11SourceHeads';
+import { enrichCertificateLineProvenance, formatCertificatePdfHeadBadge } from './certificateProvenance';
 
 export interface PaymentCertificateRecord {
   certificateId: string;
@@ -76,7 +76,7 @@ export function buildPaymentCertificateRecord(tx: PaymentTransaction, fallbackAu
     giftDate: tx.giftDate && isValidYmd(tx.giftDate) ? tx.giftDate : undefined,
     giftDetails: tx.giftDetails,
     travelDetails: tx.travelDetails,
-    items: tx.items,
+    items: tx.items.map(enrichCertificateLineProvenance),
     assessmentYears: years.join(', ') || '—',
     totalAmount: tx.totalAmount,
     ...(tx.receiptMobile ? { receiptMobile: tx.receiptMobile } : {}),
@@ -145,7 +145,7 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
     const ownerTag = item.taxpayerTin ? ` [${item.taxpayerName ?? ''} ${item.taxpayerTin}]` : '';
     const noteTag = item.remarks ? ` — Note: ${item.remarks}` : '';
     lines.push(
-      `Item ${idx + 1}:${ownerTag} [${formatSourceHeadSection(item.headCode)}] ${item.headNameEn} / ${item.headNameBn} (${item.assessmentYear}) — ৳ ${item.amount.toLocaleString('en-US')}${noteTag}`
+      `Item ${idx + 1}:${ownerTag} [${formatCertificatePdfHeadBadge(item)}] ${item.headNameEn} / ${item.headNameBn} (${item.assessmentYear}) — ৳ ${item.amount.toLocaleString('en-US')}${noteTag}`
     );
   });
   if (cert.remarks) lines.push(`Payment Remarks / Invoice Reference: ${cert.remarks}`);

@@ -51,7 +51,8 @@ export function resolveDefaultDashboardAssessmentYear(
     if (tx.status !== 'Completed') continue;
     for (const item of tx.items) {
       const norm = normalizeAssessmentYear(item.assessmentYear);
-      if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && item.amount > 0) {
+      const isZeroTravel = (item.category === 'travel_tax' || tx.category === 'travel_tax') && item.amount === 0;
+      if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && (item.amount > 0 || isZeroTravel)) {
         completedYears.add(norm);
       }
     }
@@ -61,7 +62,8 @@ export function resolveDefaultDashboardAssessmentYear(
       if (entry.redactedTransaction.status !== 'Completed') continue;
       for (const item of entry.redactedTransaction.items) {
         const norm = normalizeAssessmentYear(item.assessmentYear);
-        if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && item.amount > 0) {
+        const isZeroTravel = (item.category === 'travel_tax' || entry.redactedTransaction.category === 'travel_tax') && item.amount === 0;
+        if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && (item.amount > 0 || isZeroTravel)) {
           completedYears.add(norm);
         }
       }
@@ -104,7 +106,8 @@ export function computeDashboardMetricsForYear(params: {
       if (normalizeAssessmentYear(item.assessmentYear) !== targetAy) continue;
       if (!Number.isFinite(item.amount)) continue;
       const minor = Math.round(item.amount * 100);
-      if (minor <= 0) continue;
+      const isZeroTravel = (item.category === 'travel_tax' || tx.category === 'travel_tax') && minor === 0;
+      if (minor <= 0 && !isZeroTravel) continue;
 
       totalPaidMinor += minor;
       txMatched = true;
