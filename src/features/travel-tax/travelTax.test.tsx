@@ -736,3 +736,69 @@ test('Execution 07 (#1165): Signed-in Travel Tax preview renders read-only facil
   assert.equal(footerChannelHtml, '');
 });
 
+test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands (0%/50%/100%), confirmation progress, Water route, masked passport, and zero-tax recovery', async () => {
+  const { TravelPassengerBreakdownTable } = await import('./components/TravelPassengerBreakdownTable');
+  const passengers = [
+    { id: 'inf', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Baby Ayaan', dob: '2023-02-01', ageOnTravelDate: 3, amount: 0 },
+    { id: 'chd', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'Rafi Child', dob: '2016-06-01', ageOnTravelDate: 10, amount: 500 },
+    { id: 'adt', passportType: 'Foreign' as const, passportNumber: 'US99887766', passportMasked: '••••7766', passengerName: 'Tariq Adult', dob: '1988-05-14', nationality: 'United States', ageOnTravelDate: 38, amount: 1000 },
+  ];
+
+  const enBreakdown = renderTravelWith(
+    <TravelPassengerBreakdownTable
+      passengers={passengers}
+      passengerConfirmations={{ inf: true }}
+      onTogglePassengerConfirmation={() => {}}
+      language="en"
+    />,
+    'light',
+    'en'
+  );
+  assert.match(enBreakdown, /data-testid="individual-confirm-progress"[^>]*>1 of 3 confirmed</);
+  assert.match(enBreakdown, /data-testid="confirm-passenger-0"/);
+  assert.match(enBreakdown, /data-testid="confirm-passenger-1"/);
+  assert.match(enBreakdown, /data-testid="confirm-passenger-2"/);
+  assert.match(enBreakdown, /0–5 yrs · Exempt \(0% illustrative\)/);
+  assert.match(enBreakdown, /6–12 yrs · 50% rate \(illustrative\)/);
+  assert.match(enBreakdown, /13\+ yrs · Full illustrative rate/);
+  assert.match(enBreakdown, /••••2223/);
+  assert.match(enBreakdown, /••••7766/);
+
+  const bnBreakdown = renderTravelWith(
+    <TravelPassengerBreakdownTable
+      passengers={passengers}
+      passengerConfirmations={{ inf: true, chd: true }}
+      onTogglePassengerConfirmation={() => {}}
+      language="bn"
+    />,
+    'light',
+    'bn'
+  );
+  assert.match(bnBreakdown, /data-testid="individual-confirm-progress"[^>]*>2 \/ 3 জন নিশ্চিতকৃত</);
+
+  const waterGuestPreview = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[passengers[0]]}
+      details={{ travelMode: 'Water', departurePort: 'Sadarghat River Terminal', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      totalAmount={0}
+      receiptMobile=""
+      passengerConfirmations={{ inf: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />,
+    'light',
+    'en'
+  );
+  assert.match(waterGuestPreview, /Water/);
+  assert.match(waterGuestPreview, /Sadarghat River Terminal/);
+  assert.match(waterGuestPreview, /2026–27/);
+  assert.match(waterGuestPreview, /data-testid="travel-zero-tax-preview-notice"/);
+  assert.match(waterGuestPreview, /Complete Zero-Tax Assessment/);
+});
+
+

@@ -43,10 +43,10 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
   const maskedDonorName = maskSelectedPartyName(donor.name) || '—';
   const maskedDoneeName = maskSelectedPartyName(donee.name) || '—';
   const zoneCls = (verified: boolean) =>
-    `font-semibold ${verified ? 'text-[#1a2b47] dark:text-white' : 'text-amber-700 dark:text-amber-300'}`;
+    `font-semibold ${verified ? 'text-citizen-text dark:text-white' : 'text-amber-700 dark:text-amber-300'}`;
 
   return (
-    <div className="divide-y divide-[#e4eaf3] dark:divide-slate-800">
+    <div className="divide-y divide-citizen-border dark:divide-slate-800">
       <AppUnifiedPreviewTable variant="columnar" ariaLabel={isBn ? 'দাতা ও গ্রহীতার তথ্য' : 'Donor and donee information'}>
         <thead>
           <tr>
@@ -58,13 +58,13 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
         <tbody>
           <tr>
             <th scope="row">{isBn ? 'মাস্ককৃত নাম' : 'Masked name'}</th>
-            <td data-testid="gift-preview-donor-name" className="font-semibold text-[#1a2b47] dark:text-white">{maskedDonorName}</td>
-            <td data-testid="gift-preview-donee-name" className="font-semibold text-[#1a2b47] dark:text-white">{maskedDoneeName}</td>
+            <td data-testid="gift-preview-donor-name" className="font-semibold text-citizen-text dark:text-white">{maskedDonorName}</td>
+            <td data-testid="gift-preview-donee-name" className="font-semibold text-citizen-text dark:text-white">{maskedDoneeName}</td>
           </tr>
           <tr>
             <th scope="row">{isBn ? 'মাস্ককৃত টিআইএন' : 'Masked TIN'}</th>
-            <td data-testid="gift-preview-donor" className="font-mono font-semibold text-[#1a2b47] dark:text-white">{maskTinForDisplay(donor.tin)}</td>
-            <td data-testid="gift-preview-donee" className="font-mono font-semibold text-[#1a2b47] dark:text-white">{maskTinForDisplay(donee.tin)}</td>
+            <td data-testid="gift-preview-donor" className="font-mono font-semibold text-citizen-text dark:text-white">{maskTinForDisplay(donor.tin)}</td>
+            <td data-testid="gift-preview-donee" className="font-mono font-semibold text-citizen-text dark:text-white">{maskTinForDisplay(donee.tin)}</td>
           </tr>
           <tr>
             <th scope="row">{isBn ? 'কর অঞ্চল' : 'Tax zone'}</th>
@@ -120,7 +120,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
         <tbody>
           <tr>
             <th scope="row">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption Status'}</th>
-            <td data-testid="gift-preview-exemption-status" className="text-right font-semibold text-[#6c3e9e] dark:text-purple-300">
+            <td data-testid="gift-preview-exemption-status" className="text-right font-semibold text-purple-800 dark:text-purple-300">
               <span data-testid="gift-exemption-preview">{exemptionStatusText}</span>
             </td>
           </tr>
@@ -145,7 +145,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
         </tbody>
       </AppUnifiedPreviewTable>
 
-      <p data-testid="gift-preview-metadata-notice" className="px-4 py-2.5 text-sm text-[#506176] m-0 bg-[#fafbfc] dark:bg-slate-800/40 dark:text-slate-300">
+      <p data-testid="gift-preview-metadata-notice" className="px-4 py-2.5 text-sm text-citizen-muted m-0 bg-citizen-surface-subtle dark:bg-slate-800/40 dark:text-slate-300">
         {isBn
           ? 'কর অঞ্চল ও সার্কেল যাচাইকৃত করদাতা প্রোফাইলে থাকলে প্রদর্শিত হয়; করবর্ষ নির্ধারিত দান তারিখ থেকে প্রাক্কলিত।'
           : 'Tax zone and circle appear only when available from verified taxpayer data; assessment year is projected from the gift date.'}

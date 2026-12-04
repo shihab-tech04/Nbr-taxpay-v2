@@ -728,4 +728,86 @@ test('PAR-013..015/041..042: V1 dashboard overview projections, greeting, servic
   await i18n.changeLanguage('en');
 });
 
+test('Execution 05 Slice 03: Batch 03 multi-account seeds, received-only AY dashboard state, and ReceivedPaymentsRegister isolation', async () => {
+  const { computeDashboardMetricsForYear } = await import('../dashboard/dashboardMetricsLogic');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+  const { ReceivedPaymentsRegister } = await import('../../components/payments/ReceivedPaymentsRegister');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
 
+  // Synthetic secondary & third-party accounts stay strictly isolated from user1
+  const secSeed = getSeedForScope('acct_112233445566');
+  const thirdSeed = getSeedForScope('acct_445566778899');
+  assert.ok(secSeed.transactions.length >= 1);
+  assert.equal(secSeed.transactions.every((tx) => tx.ownerScope === 'acct_112233445566'), true);
+  assert.equal(thirdSeed.transactions.some((tx) => tx.transactionRef === 'SOHO-2026-66201'), true);
+  assert.equal(getSeedForScope('acct_112233445566', true).transactions.length, 0);
+
+  // User1 receives only their own completed share (৳ 8,500 from SOHO-2026-66201), never Pending 66202 or Farhana's allocation
+  const user1Received = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam');
+  assert.equal(user1Received.some((e) => e.originalTransactionRef === 'SOHO-2026-66201' && e.allocatedAmount === 8500), true);
+  assert.equal(user1Received.some((e) => e.originalTransactionRef === 'SOHO-2026-66202'), false);
+  assert.equal(user1Received.some((e) => e.recipientTin === '556677889900'), false);
+
+  // Received-only AY: totalPaid stays 0 while receivedTotal displays Received separately without fabricating paid totals
+  const receivedOnlyCalc = computeDashboardMetricsForYear({
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    transactions: [],
+    receivedEntries: user1Received,
+    selectedYear: '2026-2027',
+  });
+  assert.equal(receivedOnlyCalc.totalPaid, 0);
+  assert.equal(receivedOnlyCalc.selfPaid, 0);
+  assert.equal(receivedOnlyCalc.paidForOthers, 0);
+  assert.equal(receivedOnlyCalc.completedChallansCount, 0);
+  assert.equal(receivedOnlyCalc.receivedTotal, 8500);
+
+  const receivedOnlyHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics
+        totalPaid={receivedOnlyCalc.totalPaid}
+        completedChallansCount={receivedOnlyCalc.completedChallansCount}
+        draftsCount={0}
+        beneficiariesCount={0}
+        correctionsCount={0}
+        selectedYear="2026-2027"
+        availableYears={['2026-2027']}
+        onYearChange={() => {}}
+        selfPaid={receivedOnlyCalc.selfPaid}
+        paidForOthers={receivedOnlyCalc.paidForOthers}
+        receivedTotal={receivedOnlyCalc.receivedTotal}
+      />
+    </MemoryRouter>
+  );
+  assert.match(receivedOnlyHtml, /Received separately: ৳ 8,500/);
+  assert.match(receivedOnlyHtml, /Make your first payment/);
+
+  // ReceivedPaymentsRegister renders redacted allocation for signed-in user1 and auth-gates signed-out viewers
+  const registerSignedInHtml = renderWithProviders(
+    <ReceivedPaymentsRegister
+      isAuthenticated
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      searchQuery=""
+      dateRange={{ from: '', to: '' }}
+      filteredEntries={user1Received}
+      onViewReceipt={() => {}}
+    />
+  );
+  assert.match(registerSignedInHtml, /SOHO-2026-66201/);
+  assert.match(registerSignedInHtml, /882\*{9}/);
+  assert.doesNotMatch(registerSignedInHtml, /Farhana Rahman|556677889900/);
+
+  const registerSignedOutHtml = renderWithProviders(
+    <ReceivedPaymentsRegister
+      isAuthenticated={false}
+      userTin=""
+      userName=""
+      searchQuery=""
+      dateRange={{ from: '', to: '' }}
+      onViewReceipt={() => {}}
+    />
+  );
+  assert.match(registerSignedOutHtml, /Login to view received payments/);
+  assert.doesNotMatch(registerSignedOutHtml, /SOHO-2026-66201/);
+});

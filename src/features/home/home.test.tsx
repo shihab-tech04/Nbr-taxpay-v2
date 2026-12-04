@@ -1191,7 +1191,76 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
   }
 });
 
+test('Execution 05 Slice 03: A01 single header/main/footer on inner routes, A02-A06 1024px single-row EN/BN nav, and private deep-link signed-out isolation', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { CitizenShellLayout } = await import('../../components/shell/CitizenShellLayout');
+  const { Navbar } = await import('../../components/Navbar');
+  const { NavbarDesktopLinks } = await import('../../components/NavbarDesktopLinks');
+  const { Footer } = await import('../../components/Footer');
+  const { DashboardView } = await import('../dashboard/DashboardView');
+  const { ProfileView } = await import('../profile/ProfileView');
+  const { NotificationsView } = await import('../notifications/NotificationsView');
+  const { CorrectionsView } = await import('../corrections/CorrectionsView');
 
+  // A01: Inner route with DashboardView renders strictly 1 <header>, 1 <main>, and 1 <footer>
+  const dashboardShellHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/dashboard'] },
+        React.createElement(CitizenShellLayout, {
+          mode: 'inner',
+          navbar: React.createElement(Navbar),
+          footer: React.createElement(Footer),
+          children: React.createElement(DashboardView),
+        })
+      )
+    )
+  );
+  assert.equal((dashboardShellHtml.match(/<header\b/g) ?? []).length, 1);
+  assert.equal((dashboardShellHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.equal((dashboardShellHtml.match(/<footer\b/g) ?? []).length, 1);
 
+  // A02-A06: Single-row flex-nowrap desktop nav at 1024px+ (lg:flex) with nowrap items in both EN and BN
+  const prevLang = i18n.language;
+  try {
+    for (const lang of ['en', 'bn'] as const) {
+      await i18n.changeLanguage(lang);
+      const navHtml = renderHomeWithTheme(
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/dashboard'] },
+          React.createElement(NavbarDesktopLinks, {
+            currentPath: '/dashboard',
+            currentSearch: '',
+            isAuthenticated: true,
+          })
+        )
+      );
+      assert.match(navHtml, /hidden lg:flex flex-nowrap items-center/);
+      assert.match(navHtml, /h-\[36px\][^"]*whitespace-nowrap shrink-0/);
+      assert.match(navHtml, /data-testid="navbar-pay-trigger"/);
+    }
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
 
-
+  // V1 d728ebcd private deep-link signed-out isolation: zero sample taxpayer leaks
+  for (const [route, viewNode] of [
+    ['/dashboard', React.createElement(DashboardView)],
+    ['/profile', React.createElement(ProfileView)],
+    ['/notifications', React.createElement(NotificationsView)],
+    ['/corrections', React.createElement(CorrectionsView)],
+  ] as const) {
+    const html = renderHomeWithTheme(
+      React.createElement(
+        AppProvider,
+        null,
+        React.createElement(MemoryRouter, { initialEntries: [route] }, viewNode)
+      )
+    );
+    assert.doesNotMatch(html, /Md\. Rafiqul Islam|882349102384|SOHO-2026-98124/);
+  }
+});

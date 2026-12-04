@@ -1015,6 +1015,120 @@ test('F-016: Eligible guest payment discovery, explicit claim ownership, preserv
   }
 });
 
+test('Slice 02 All Tax: AllTaxPreviewTable, AllTaxPreviewStep & AllTaxRemarksCard verify grouped subtotals, jurisdiction fallback, multiline remarks, guest/facilitator info, and cross-taxpayer reconciliation', async () => {
+  const { AllTaxPreviewTable } = await import('./components/AllTaxPreviewTable');
+  const { AllTaxRemarksCard } = await import('./components/AllTaxRemarksCard');
+
+  const retHead = findEligibleAllTaxHead('74')!;
+  const advHead = findEligibleAllTaxHead('64')!;
+  const grouped = groupItemsByTaxpayer(
+    [
+      {
+        headId: retHead.id, headCode: retHead.code, headNameEn: retHead.nameEn, headNameBn: retHead.nameBn,
+        assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 25000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+        category: retHead.category, remarks: '',
+      },
+      {
+        headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn,
+        assessmentYear: '2025-2026', amount: 15000, taxpayerTin: '999888777666', taxpayerName: 'Unlisted Recipient',
+        category: advHead.category, remarks: '',
+      },
+    ],
+    [
+      { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' },
+      { tin: '999888777666', name: 'Unlisted Recipient', source: 'one_time' },
+    ]
+  );
+  const total = grouped.reduce((s, g) => s + g.subtotal, 0);
+  assert.equal(total, 40000);
+
+  const tableHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewTable
+      groupedBreakdown={grouped}
+      totalAmount={total}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+    />,
+    'en'
+  );
+  assert.match(tableHtml, /alltax-preview-breakdown/);
+  assert.match(tableHtml, /Edit taxpayers/);
+  assert.match(tableHtml, /alltax-preview-jurisdiction-882349102384[^>]*>[\s\S]*Tax Zone-05, Dhaka/);
+  assert.match(tableHtml, /alltax-preview-jurisdiction-999888777666[^>]*>[\s\S]*Not available/);
+  assert.match(tableHtml, /৳ 25,000/);
+  assert.match(tableHtml, /৳ 15,000/);
+  assert.match(tableHtml, /৳ 40,000/);
+  assert.match(tableHtml, /Forty Thousand Taka Only/i);
+
+  const multiline = 'Cross-taxpayer settlement\nAY verification confirmed';
+  const stepSignedInHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep
+      isAuthenticated
+      hasConfirmedAccountMobile
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      accountEmail="rafiq@example.com"
+      payerName="Md. Rafiqul Islam"
+      payerPhone="+8801712345678"
+      payerEmail="rafiq@example.com"
+      remarks={multiline}
+      isFacilitation
+      payerContactErrors={{}}
+      groupedBreakdown={grouped}
+      totalAmount={total}
+      onChangePayerName={() => {}}
+      onChangePayerPhone={() => {}}
+      onChangePayerEmail={() => {}}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+      onBack={() => {}}
+      onProceedToChannel={() => {}}
+    />,
+    'en'
+  );
+  assert.match(stepSignedInHtml, /data-testid="signed-in-facilitator-details"/);
+  assert.match(stepSignedInHtml, /alltax-preview-recipients-tag[^>]*>Recipient\(s\): 1</);
+  assert.match(stepSignedInHtml, /alltax-preview-remarks[^>]*>Cross-taxpayer settlement\nAY verification confirmed</);
+
+  const guestPreviewHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep
+      isAuthenticated={false}
+      userTin=""
+      userName=""
+      payerName="Walk-in Payer"
+      payerPhone="01711223344"
+      payerEmail=""
+      remarks=""
+      isFacilitation
+      payerContactErrors={{ phone: 'Enter a valid 11-digit mobile number' }}
+      groupedBreakdown={grouped}
+      totalAmount={total}
+      onChangePayerName={() => {}}
+      onChangePayerPhone={() => {}}
+      onChangePayerEmail={() => {}}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+      onBack={() => {}}
+      onProceedToChannel={() => {}}
+    />,
+    'en'
+  );
+  assert.match(guestPreviewHtml, /Walk-In Guest \(Walk-in Payer\)/);
+  assert.match(guestPreviewHtml, /Enter a valid 11-digit mobile number/);
+
+  const remarksCardHtml = renderPaymentsWithProviders(
+    <AllTaxRemarksCard
+      remarks={'A'.repeat(455)}
+      remarksStatus={{ valid: false, charCount: 455, byteCount: 455, error: 'Remarks too long' }}
+      onChangeRemarks={() => {}}
+    />,
+    'en'
+  );
+  assert.match(remarksCardHtml, /role="alert"/);
+  assert.match(remarksCardHtml, /Remarks too long/);
+});
+
+
 test('R08: All 170 heads preserve unverified crosswalk, 164 active refs match ID+code with bdlaws URLs, 4 historical_only + 2 owner_review classified, and trigger stays outside checkbox label', async () => {
   const { getPaymentHeadLawClassification } = await import('../../shared/paymentHeadLawReferences');
   const expected = [[8, '50', '86'], [10, '50B', '87'], [75, '53F', '102'], [121, '64', '154–155'], [122, '68A', '152'], [123, '68B', '153'], [125, '74', '173–174'], [4, '19AAAA', '1st Schedule (Part 3)'], [51, '52M', '95'], [124, '73A', '162']] as const;

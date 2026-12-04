@@ -3,7 +3,7 @@ import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import { useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
-import { getThemeColors, TIN_TOKENS } from '../theme';
+import { getThemeColors, MODAL_TOKENS, TIN_TOKENS } from '../theme';
 
 interface AppTinSuggestionsPopperProps {
   id: string;
@@ -45,7 +45,7 @@ export const AppTinSuggestionsPopper: React.FC<AppTinSuggestionsPopperProps> = (
         { name: 'preventOverflow', enabled: true, options: { boundary: 'viewport', padding: 8 } },
       ]}
       sx={{
-        zIndex: (muiTheme) => muiTheme.zIndex.modal + 10,
+        zIndex: MODAL_TOKENS.zIndex.modalPopup,
         width: anchorWidth ? `${anchorWidth}px` : undefined,
         maxWidth: 'calc(100vw - 16px)',
       }}

@@ -140,7 +140,7 @@ export const deriveGiftTaxPayerPresentation = ({
         maskedTin: maskTinForDisplay(resolvedTin),
         mobile: resolvedMobile,
         email: accountEmail,
-        restoredPaymentEmail: resolveRestoredPaymentContactEmail(draftEmail, accountEmail),
+        restoredPaymentEmail: resolveRestoredPaymentContactEmail(draftEmail, accountEmail) ?? null,
       },
     };
   }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { CITIZEN_TABLE_TOKENS } from './tableTypes';
 
 export interface AppLedgerTableShellProps {
   isEmpty: boolean;
@@ -31,8 +32,8 @@ export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
 }) => {
   if (isEmpty) {
     return (
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <p role="status" className="taxpay-table-state p-6 text-sm text-slate-500 dark:text-slate-400">
+      <div className={`rounded-2xl ${CITIZEN_TABLE_TOKENS.container}`}>
+        <p role="status" className={`taxpay-table-state p-6 ${CITIZEN_TABLE_TOKENS.mutedText}`}>
           {emptyMessage}
         </p>
       </div>
@@ -41,11 +42,11 @@ export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
 
   return (
     <div
-      className={`taxpay-ledger-records ${containerRoundedClassName} border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden`}
+      className={`taxpay-ledger-records ${containerRoundedClassName} ${CITIZEN_TABLE_TOKENS.container}`}
     >
       {scrollNote ? (
         <p
-          className="taxpay-register-scroll-note hidden md:block px-4 py-2 text-sm text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40"
+          className={`taxpay-register-scroll-note hidden md:block px-4 py-2 ${CITIZEN_TABLE_TOKENS.mutedText} ${CITIZEN_TABLE_TOKENS.subtleBar}`}
           role="note"
         >
           {scrollNote}
@@ -59,7 +60,7 @@ export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
       >
         <table data-testid={tableTestId} aria-label={tableAriaLabel} className={tableClassName}>
           {desktopHead}
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">{desktopBody}</tbody>
+          <tbody className={CITIZEN_TABLE_TOKENS.bodyDivider}>{desktopBody}</tbody>
         </table>
       </div>
 

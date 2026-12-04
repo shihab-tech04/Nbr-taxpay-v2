@@ -1627,7 +1627,7 @@ test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-de
   );
   assert.doesNotMatch(valuationHtml, /gift-stage2-ay-badge|Sample AY|নমুনা করবর্ষ/);
 
-  // Complete unmasked names are preserved on Final preview for verification before payment
+  // GiftTaxPreviewTable intentionally masks donor/donee names on Stage 3 preview
   const previewHtml = await renderGift(
     <GiftTaxPreviewStep
       donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
@@ -1639,6 +1639,90 @@ test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-de
     />,
     'en'
   );
-  assert.match(previewHtml, /Md\. Rafiqul Islam/);
-  assert.match(previewHtml, /Mrs\. Fatema Begum/);
+  assert.match(previewHtml, /gift-preview-donor-name[^>]*>M\*\* R\*\*\*\*\*\* I\*\*\*\*</);
+  assert.match(previewHtml, /gift-preview-donee-name[^>]*>M\*\*\* F\*\*\*\*\* B\*\*\*\*</);
+  assert.doesNotMatch(previewHtml, /Md\. Rafiqul Islam|Mrs\. Fatema Begum/);
 });
+
+test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/unavailable jurisdiction, role, exemption, AY, payer binding, edit actions, and zero-tax', async () => {
+  const verifiedDonor = {
+    tin: '882349102384',
+    name: 'Md. Rafiqul Islam',
+    zone: 'Tax Zone-01, Dhaka',
+    circle: 'Circle-014',
+    verificationState: 'verified' as const,
+  };
+  const unverifiedDonee = {
+    tin: '992384102938',
+    name: 'Mrs. Fatema Begum',
+  };
+  const payableCalc = calculateGiftTaxAmount('2500000', { exemptionApplied: false });
+  const payableHtml = await renderGift(
+    <GiftTaxPreviewStep
+      donor={verifiedDonor}
+      donee={unverifiedDonee}
+      relationship="Others"
+      relationshipTag="Business Partner"
+      giftDate="2026-07-15"
+      declaredRole="facilitator"
+      claimExemption={false}
+      remarks="Gift deed #441"
+      payer={{ payerName: 'Tasnim', payerMobile: '01711223344', payerEmail: 'tasnim@example.com', payerReference: '', payerTin: '' }}
+      isAuthenticated
+      accountUser={{ name: 'Tasnim', tin: '112233445566', phone: '01711223344', email: 'tasnim@example.com' }}
+      errors={{}}
+      calculation={payableCalc}
+      onChangeRemarks={() => {}}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.match(payableHtml, /gift-preview-donor-zone[^>]*>Tax Zone-01, Dhaka</);
+  assert.match(payableHtml, /gift-preview-donor-circle[^>]*>Circle-014</);
+  assert.match(payableHtml, /gift-preview-donee-zone[^>]*>Not verified</);
+  assert.match(payableHtml, /gift-preview-donee-circle[^>]*>Not verified</);
+  assert.match(payableHtml, /gift-preview-relationship[^>]*>Others · Business Partner</);
+  assert.match(payableHtml, /gift-preview-declared-role[^>]*>Facilitator</);
+  assert.match(payableHtml, /gift-preview-ay[^>]*>2027-28</);
+  assert.match(payableHtml, /gift-preview-rates[^>]*>5%, 10%, 15%</);
+  assert.match(payableHtml, /gift-preview-tax-total/);
+  assert.match(payableHtml, /gift-edit-parties-btn/);
+  assert.match(payableHtml, /gift-edit-valuation-btn/);
+  assert.match(payableHtml, /data-payer-mode="account_facilitator"/);
+  assert.match(payableHtml, /data-testid="signed-in-facilitator-details"/);
+
+  // Zero-tax close-family exemption omits payment payer block & shows zero-tax notice/action
+  const exemptCalc = calculateGiftTaxAmount('300000', { exemptionApplied: true });
+  const exemptHtml = await renderGift(
+    <GiftTaxPreviewStep
+      donor={verifiedDonor}
+      donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
+      relationship="Spouse"
+      relationshipTag=""
+      giftDate="2026-07-15"
+      declaredRole="donor"
+      claimExemption
+      remarks=""
+      payer={{ payerName: '', payerMobile: '', payerEmail: '', payerReference: '', payerTin: '' }}
+      errors={{}}
+      calculation={exemptCalc}
+      onChangeRemarks={() => {}}
+      onChangePayerField={() => {}}
+      onEditParties={() => {}}
+      onEditValuation={() => {}}
+      onBack={() => {}}
+      onProceed={() => {}}
+    />,
+    'en'
+  );
+  assert.equal(exemptCalc.calculatedTax, 0);
+  assert.match(exemptHtml, /gift-exemption-preview[^>]*>Confirmed for sample only/);
+  assert.match(exemptHtml, /gift-zero-tax-notice/);
+  assert.match(exemptHtml, /Review Simulated No-Tax Summary/);
+  assert.doesNotMatch(exemptHtml, /gift-tax-payer-stage/);
+});
+

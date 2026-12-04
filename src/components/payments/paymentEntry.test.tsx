@@ -252,3 +252,137 @@ test('A03 previewLockBody disables modal body and footer controls while keeping 
   assert.match(actionsFieldsetMatch[0], />Continue</);
 });
 
+test('Slice 02 Remarks: preserves 450-char & 1800-byte limits, UTF-16 caret offset, paste clamping, historical over-limit values, and draft/receipt persistence', async () => {
+  const {
+    MAX_PAYMENT_REMARKS_CHARACTERS,
+    MAX_PAYMENT_REMARKS_UTF8_BYTES,
+    applyPaymentRemarksInput,
+    clampPaymentRemarksToLimit,
+    isPaymentRemarksValid,
+    paymentRemarksCounter,
+    paymentRemarksLength,
+    paymentRemarksUtf8Bytes,
+  } = await import('../../shared/challanRemarks');
+  const { PaymentRemarksField } = await import('./PaymentRemarksField');
+  const { codepointIndexToUtf16Offset, syncTextAreaDomState } = await import('./usePaymentRemarksField');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const { EMPTY_WALKIN_DATA } = await import('../../shared/scopedDomainSeeds');
+  const { createExperimentalTransaction } = await import('../../shared/mockLedgerAdapter');
+  const { ReceiptModal } = await import('../ReceiptModal');
+
+  assert.equal(MAX_PAYMENT_REMARKS_CHARACTERS, 450);
+  assert.equal(MAX_PAYMENT_REMARKS_UTF8_BYTES, 16000);
+
+  // Surrogate-pair emoji (😀 is 1 codepoint, 2 UTF-16 code units, 4 UTF-8 bytes)
+  const mixedText = 'বাং😀লা';
+  assert.equal(paymentRemarksLength(mixedText), 6);
+  assert.equal(codepointIndexToUtf16Offset(mixedText, 4), 5);
+  assert.equal(paymentRemarksUtf8Bytes('😀'.repeat(450)), 1800);
+  assert.equal(isPaymentRemarksValid('😀'.repeat(450)), true);
+  assert.equal(clampPaymentRemarksToLimit('😀'.repeat(451)), '😀'.repeat(450));
+
+  // Bengali 3-byte codepoints: 450 Bengali codepoints = 1350 bytes <= 1800 bytes
+  const bn450 = 'ক'.repeat(450);
+  assert.equal(isPaymentRemarksValid(bn450), true);
+  const blockedAppend = applyPaymentRemarksInput(bn450, `${bn450}খ`);
+  assert.equal(blockedAppend.prevented, true);
+  assert.equal(blockedAppend.value, bn450);
+  assert.equal(blockedAppend.caretCodepointIndex, 450);
+
+  // Mid-string paste replacement clamps inserted slice cleanly and computes exact caret index
+  const base448 = `${'A'.repeat(446)}YZ`;
+  const midPaste = applyPaymentRemarksInput(base448, `${'A'.repeat(446)}😀😀😀YZ`);
+  assert.equal(midPaste.prevented, true);
+  assert.equal(midPaste.value, `${'A'.repeat(446)}😀😀YZ`);
+  assert.equal(midPaste.caretCodepointIndex, 448);
+
+  // syncTextAreaDomState sets DOM value and UTF-16 caret offset after clamping/surrogate paste
+  const selectionCalls: Array<[number, number]> = [];
+  const fakeTextarea = {
+    value: `${'A'.repeat(446)}😀😀😀YZ`,
+    setSelectionRange: (start: number, end: number) => {
+      selectionCalls.push([start, end]);
+    },
+  } as unknown as HTMLTextAreaElement;
+  syncTextAreaDomState(fakeTextarea, midPaste.value, midPaste.caretCodepointIndex);
+  assert.equal(fakeTextarea.value, `${'A'.repeat(446)}😀😀YZ`);
+  assert.deepEqual(selectionCalls[0], [450, 450]); // 446 + (2 * 2 UTF-16 units) = 450
+
+  // Selection replacement at 450-char boundary succeeds when replacing >= inserted codepoints
+  const replaced = applyPaymentRemarksInput(bn450, `${'ক'.repeat(445)}খগ`);
+  assert.equal(replaced.prevented, false);
+  assert.equal(paymentRemarksLength(replaced.value), 447);
+
+  // Historical over-limit value is preserved without silent truncation; shortening allowed, additions blocked
+  const historical460 = 'ক'.repeat(460);
+  const tryAdd = applyPaymentRemarksInput(historical460, `${historical460}খ`);
+  assert.equal(tryAdd.prevented, true);
+  assert.equal(tryAdd.value, historical460);
+  const tryShorten = applyPaymentRemarksInput(historical460, 'ক'.repeat(458));
+  assert.equal(tryShorten.prevented, false);
+  assert.equal(tryShorten.value, 'ক'.repeat(458));
+
+  // PaymentRemarksField renders validation alert for historical over-limit value + BN counter + multiline persistence
+  void i18n.changeLanguage('bn');
+  const overLimitBnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentRemarksField
+          id="remarks-over-test"
+          language="bn"
+          value={historical460}
+          onChange={() => {}}
+          rows={3}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(overLimitBnHtml, /role="alert"/);
+  assert.match(overLimitBnHtml, /aria-invalid="true"/);
+  assert.match(overLimitBnHtml, new RegExp(paymentRemarksCounter(historical460, 'bn').replace('/', '\\/')));
+  assert.match(overLimitBnHtml, new RegExp(historical460));
+
+  // Draft restore & final document receipt persistence preserve multiline remarks verbatim
+  void i18n.changeLanguage('en');
+  const multilineRemarks = 'Invoice #2026-09\nচতুর্থ কিস্তি পরিশোধ';
+  const draftSave = saveDraftInDomain(EMPTY_WALKIN_DATA, {
+    category: 'advance_tax',
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    remarks: multilineRemarks,
+    items: [{
+      headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর',
+      assessmentYear: '2026-2027', amount: 12000, taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam', category: 'advance_tax', remarks: multilineRemarks,
+    }],
+    totalAmount: 12000,
+  });
+  assert.equal(draftSave.saved.remarks, multilineRemarks);
+
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in',
+    category: 'advance_tax',
+    items: draftSave.saved.items,
+    totalAmount: 12000,
+    paymentChannelMode: 'NOW',
+    paymentChannel: 'bKash',
+    status: 'Completed',
+    remarks: multilineRemarks,
+  });
+  const receiptHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(receiptHtml, /Invoice #2026-09/);
+  assert.match(receiptHtml, /চতুর্থ কিস্তি পরিশোধ/);
+});
+
+

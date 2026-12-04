@@ -389,3 +389,20 @@ test('Phase 2 Execution 02 Slice 01: V1 73414f00 equivalent modal stack (LIFO z-
   assert.match(MODAL_SURFACE_CLASSES.footerDefault, /bg-citizen-surface-subtle/);
   assert.match(MODAL_SURFACE_CLASSES.footerV1, /bg-citizen-surface-subtle/);
 });
+
+test('Slice 03 B06: Dialog-owned dropdowns, date pickers, autocomplete, and suggestion poppers use MODAL_TOKENS.zIndex.modalPopup above nested modals', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const popperFiles = [
+    'src/design-system/dates/AppDatePicker.tsx',
+    'src/design-system/forms/AppAutocomplete.tsx',
+    'src/design-system/forms/AppTinSuggestionsPopper.tsx',
+    'src/features/travel-tax/components/TravelPassportSuggestionsPopper.tsx',
+  ];
+  for (const rel of popperFiles) {
+    const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.match(src, /MODAL_TOKENS\.zIndex\.modalPopup/, `${rel} must use MODAL_TOKENS.zIndex.modalPopup`);
+    assert.doesNotMatch(src, /zIndex\.modal\s*\+\s*10/, `${rel} must not use zIndex.modal + 10 (sits behind nested modals)`);
+  }
+});
+

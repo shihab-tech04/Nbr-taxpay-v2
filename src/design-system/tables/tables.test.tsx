@@ -149,3 +149,47 @@ test('AppTable renders loading, error, empty, EN and BN pagination states correc
   assert.match(bnHtml, /মোট 3/);
   await i18n.changeLanguage('en');
 });
+
+test('Slice 02: AppUnifiedPreviewTable renders columnar & kv variants and shares CITIZEN_TABLE_TOKENS foundation', async () => {
+  const { AppUnifiedPreviewTable } = await import('./AppUnifiedPreviewTable');
+  const { CITIZEN_TABLE_TOKENS } = await import('./tableTypes');
+  assert.match(CITIZEN_TABLE_TOKENS.container, /border-citizen-border.*bg-citizen-surface/);
+  assert.match(CITIZEN_TABLE_TOKENS.subtleBar, /bg-citizen-surface-subtle.*border-citizen-border/);
+  assert.match(CITIZEN_TABLE_TOKENS.thead, /bg-citizen-surface-subtle/);
+  assert.match(CITIZEN_TABLE_TOKENS.bodyText, /text-citizen-text/);
+  assert.match(CITIZEN_TABLE_TOKENS.mutedText, /text-citizen-muted/);
+
+  const columnarHtml = renderToStaticMarkup(
+    <AppUnifiedPreviewTable variant="columnar" ariaLabel="Tax breakdown" testId="preview-col-table">
+      <thead>
+        <tr>
+          <th scope="col">Head</th>
+          <th scope="col">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Advance Tax</td>
+          <td>৳ 5,000</td>
+        </tr>
+      </tbody>
+    </AppUnifiedPreviewTable>
+  );
+  assert.match(columnarHtml, /data-testid="preview-col-table"/);
+  assert.match(columnarHtml, /aria-label="Tax breakdown"/);
+  assert.match(columnarHtml, /Advance Tax/);
+
+  const kvHtml = renderToStaticMarkup(
+    <AppUnifiedPreviewTable variant="kv" ariaLabel="Key value details" testId="preview-kv-table">
+      <tbody>
+        <tr>
+          <th scope="row">Tax Zone</th>
+          <td>Tax Zone-01, Dhaka</td>
+        </tr>
+      </tbody>
+    </AppUnifiedPreviewTable>
+  );
+  assert.match(kvHtml, /data-testid="preview-kv-table"/);
+  assert.match(kvHtml, /Tax Zone-01, Dhaka/);
+});
+

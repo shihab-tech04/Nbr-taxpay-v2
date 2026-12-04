@@ -62,10 +62,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
       <div>
-        <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+        <h3 className="text-base font-bold text-citizen-text dark:text-white m-0">
           {isBn ? 'দান ও করের তথ্য' : 'Gift & tax information'}
         </h3>
-        <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">
+        <p className="text-sm text-citizen-muted dark:text-slate-400 m-0 mt-0.5">
           {isBn ? 'দানের বিবরণ লিখুন ও যাচাই করুন।' : 'Enter and review the details of the gift.'}
         </p>
       </div>
@@ -113,27 +113,27 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         onConfirmExemption={onConfirmExemption} onCancelExemption={onCancelExemption}
       />
 
-      <div className="p-4 bg-[#f7faff] dark:bg-slate-900 rounded-xl border border-[#dbe3ef] dark:border-slate-700 border-l-[4px] border-l-[#8251b4] space-y-3 text-sm" data-testid="gift-illustrative-estimate">
+      <div className="p-4 bg-citizen-surface-subtle dark:bg-slate-900 rounded-xl border border-citizen-border dark:border-slate-700 border-l-4 border-l-[#8251b4] space-y-3 text-sm" data-testid="gift-illustrative-estimate">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
-            <span className="font-bold text-[#17243c] dark:text-white block">
+            <span className="font-bold text-citizen-text dark:text-white block">
               {isBn ? 'উদাহরণমূলক প্রগতিশীল কর প্রাক্কলন' : 'Illustrative Progressive Gift Tax Estimate'}
             </span>
-            <span className="text-sm text-[#526880] dark:text-slate-400 block">
+            <span className="text-sm text-citizen-muted dark:text-slate-400 block">
               {isBn
                 ? `অব্যাহতি সীমা: ৳ ${formatGiftTaka(GIFT_EXEMPT_ALLOWANCE)} · প্রকৃত অব্যাহতিপ্রাপ্ত: ৳ ${formatGiftTaka(calculation.actualExemptedAmount)} · করযোগ্য: ৳ ${formatGiftTaka(calculation.taxableAmount)} · হার: ${ratesText}`
                 : `Allowance Limit: ৳ ${formatGiftTaka(GIFT_EXEMPT_ALLOWANCE)} · Actual Exempted: ৳ ${formatGiftTaka(calculation.actualExemptedAmount)} · Taxable: ৳ ${formatGiftTaka(calculation.taxableAmount)} · Rates: ${ratesText}`}
             </span>
           </div>
-          <strong className="text-2xl font-bold font-mono text-[#6c3e9e] dark:text-purple-300 whitespace-nowrap" data-testid="gift-calculated-tax">
+          <strong className="text-2xl font-bold font-mono text-purple-800 dark:text-purple-300 whitespace-nowrap" data-testid="gift-calculated-tax">
             ৳ {formatGiftTaka(calculation.calculatedTax)}
           </strong>
         </div>
 
         {calculation.brackets.length > 0 && (
-          <div className="pt-2.5 border-t border-[#e2e7ec] dark:border-slate-800 space-y-1.5 font-mono text-sm">
+          <div className="pt-2.5 border-t border-citizen-border dark:border-slate-800 space-y-1.5 font-mono text-sm">
             {calculation.brackets.map((b) => (
-              <div key={b.id} className="flex justify-between gap-2 text-[#273b50] dark:text-slate-300">
+              <div key={b.id} className="flex justify-between gap-2 text-citizen-text dark:text-slate-300">
                 <span>{isBn ? b.labelBn : b.labelEn} (৳ {formatGiftTaka(b.taxableSlice)})</span>
                 <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
               </div>
@@ -141,7 +141,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           </div>
         )}
 
-        <div className="pt-2.5 border-t border-[#e2e7ec] dark:border-slate-800 flex items-start gap-2 text-sm text-[#704719] dark:text-amber-200">
+        <div className="pt-2.5 border-t border-citizen-border dark:border-slate-800 flex items-start gap-2 text-sm text-amber-900 dark:text-amber-200">
           <Info size={16} className="shrink-0 mt-0.5" />
           <span>{t('giftTaxNonStatutoryDisclaimer')}</span>
         </div>

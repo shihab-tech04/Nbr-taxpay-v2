@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AppSkeleton, AppStateView } from '../feedback';
-import type { AppColumn, TablePaginationState, TableSortState } from './tableTypes';
+import { CITIZEN_TABLE_TOKENS, type AppColumn, type TablePaginationState, type TableSortState } from './tableTypes';
 
 export interface AppTableProps<T> {
   columns: readonly AppColumn<T>[];
@@ -74,11 +74,11 @@ export function AppTable<T>({
   return (
     <Paper
       elevation={0}
-      className={`rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 ${className}`}
+      className={`rounded-2xl ${CITIZEN_TABLE_TOKENS.container} ${className}`}
     >
       <TableContainer className="overflow-x-auto">
         <Table size="small" aria-label="data table">
-          <TableHead className="bg-slate-50 dark:bg-slate-800">
+          <TableHead className={CITIZEN_TABLE_TOKENS.thead}>
             <TableRow>
               {columns.map((col) => {
                 const isSorted = sortState?.columnKey === col.key;
@@ -88,7 +88,7 @@ export function AppTable<T>({
                     key={String(col.key)}
                     align={align}
                     sx={{ px: 1.25, py: 1.5 }}
-                    className="font-semibold text-slate-700 dark:text-slate-300 text-sm whitespace-normal leading-tight"
+                    className={`${CITIZEN_TABLE_TOKENS.theadCell} whitespace-normal leading-tight`}
                   >
                     {col.sortable && onSort ? (
                       <TableSortLabel
@@ -133,7 +133,7 @@ export function AppTable<T>({
                 <TableRow
                   key={keyExtractor(row, idx)}
                   {...(getRowProps?.(row, idx) ?? {})}
-                  className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${getRowClassName?.(row, idx) ?? ''}`}
+                  className={`${CITIZEN_TABLE_TOKENS.rowHover} ${getRowClassName?.(row, idx) ?? ''}`}
                 >
                   {columns.map((col) => {
                     const align = col.align ?? 'left';
@@ -147,7 +147,7 @@ export function AppTable<T>({
                         key={String(col.key)}
                         align={align}
                         sx={{ px: 1.25, py: 1.5 }}
-                        className={`text-sm text-slate-700 dark:text-slate-300 ${col.className ?? ''}`}
+                        className={`${CITIZEN_TABLE_TOKENS.bodyText} ${col.className ?? ''}`}
                       >
                         {cellContent}
                       </TableCell>

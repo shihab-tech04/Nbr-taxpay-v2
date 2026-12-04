@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { MODAL_TOKENS } from '../theme';
 import { useSharedDateControlState, type AppDateControlProps } from './dateFieldShared';
 
 export type AppDatePickerProps = AppDateControlProps;
@@ -63,7 +64,7 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
               setOpen(false);
             }
           },
-          sx: { zIndex: (theme) => theme.zIndex.modal + 10 },
+          sx: { zIndex: MODAL_TOKENS.zIndex.modalPopup },
           modifiers: [
             { name: 'flip', enabled: true },
             { name: 'preventOverflow', enabled: true, options: { padding: 8 } },

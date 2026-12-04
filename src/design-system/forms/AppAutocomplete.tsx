@@ -6,6 +6,7 @@ import {
   isFieldLockedByPreviewPolicy,
   type PublicCapability,
 } from '../../shared/previewPolicy';
+import { MODAL_TOKENS } from '../theme';
 import { AppTextField } from './AppTextField';
 import { renderAutocompleteGroup, renderAutocompleteOption } from './autocompleteRenderers';
 import {
@@ -134,7 +135,7 @@ export const AppAutocomplete: React.FC<AppAutocompleteProps> = ({
         popper: {
           placement: 'bottom-start',
           sx: {
-            zIndex: (theme) => theme.zIndex.modal + 10,
+            zIndex: MODAL_TOKENS.zIndex.modalPopup,
             maxWidth: 'calc(100vw - 16px)',
           },
           modifiers: [
