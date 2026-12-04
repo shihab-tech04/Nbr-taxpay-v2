@@ -1620,7 +1620,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const challanSelect = corrDialog.getByRole('combobox', { name: /Payment \/ Challan Reference/i });
     await challanSelect.waitFor({ state: 'visible' });
     await challanSelect.click();
-    await page.getByRole('option', { name: /SOHO-2026-98119/i }).click();
+    await page.getByRole('option', { name: /SOHO-2026-\d+ · ৳ 10,000/i }).click();
     const allocSelect = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
     await allocSelect.waitFor({ state: 'visible' });
     await allocSelect.click();

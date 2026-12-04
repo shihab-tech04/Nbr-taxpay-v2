@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 export interface ModalStackController {
-  register: (id: string) => void;
-  unregister: (id: string) => void;
-  getOrder: () => readonly string[];
-  getIndex: (id: string) => number;
-  isTopmost: (id: string) => boolean;
-  subscribe: (listener: () => void) => () => void;
+  register: (id: string) => void; unregister: (id: string) => void;
+  getOrder: () => readonly string[]; getIndex: (id: string) => number;
+  isTopmost: (id: string) => boolean; subscribe: (listener: () => void) => () => void;
 }
 
 export function createModalStackController(): ModalStackController {
@@ -16,18 +13,14 @@ export function createModalStackController(): ModalStackController {
   return {
     register(id: string) { if (!id || order.includes(id)) return; order = [...order, id]; notify(); },
     unregister(id: string) { if (!order.includes(id)) return; order = order.filter((i) => i !== id); notify(); },
-    getOrder: () => order,
-    getIndex: (id: string) => order.indexOf(id),
+    getOrder: () => order, getIndex: (id: string) => order.indexOf(id),
     isTopmost: (id: string) => order.length > 0 && order[order.length - 1] === id,
     subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
   };
 }
 
 export const sharedModalStack = createModalStackController();
-
-export function computeModalZIndex(stackIndex: number): number {
-  return Math.min(1300 + Math.max(0, stackIndex) * 10, 1490);
-}
+export const computeModalZIndex = (stackIndex: number): number => Math.min(1300 + Math.max(0, stackIndex) * 10, 1490);
 
 export interface ScrollLockDocumentLike {
   documentElement: { style: { overflow: string; overscrollBehavior: string } };
@@ -43,10 +36,8 @@ export function acquireModalScrollLock(doc: ScrollLockDocumentLike): () => void 
     scrollLockState.set(doc, state);
   }
   state.count += 1;
-  doc.documentElement.style.overflow = 'hidden';
-  doc.documentElement.style.overscrollBehavior = 'contain';
-  doc.body.style.overflow = 'hidden';
-  doc.body.style.overscrollBehavior = 'contain';
+  doc.documentElement.style.overflow = 'hidden'; doc.documentElement.style.overscrollBehavior = 'contain';
+  doc.body.style.overflow = 'hidden'; doc.body.style.overscrollBehavior = 'contain';
   let released = false;
   return () => {
     if (released) return;
@@ -55,46 +46,30 @@ export function acquireModalScrollLock(doc: ScrollLockDocumentLike): () => void 
     if (!cur) return;
     cur.count = Math.max(0, cur.count - 1);
     if (cur.count === 0) {
-      doc.documentElement.style.overflow = cur.htmlOverflow;
-      doc.documentElement.style.overscrollBehavior = cur.htmlOverscroll;
-      doc.body.style.overflow = cur.bodyOverflow;
-      doc.body.style.overscrollBehavior = cur.bodyOverscroll;
+      doc.documentElement.style.overflow = cur.htmlOverflow; doc.documentElement.style.overscrollBehavior = cur.htmlOverscroll;
+      doc.body.style.overflow = cur.bodyOverflow; doc.body.style.overscrollBehavior = cur.bodyOverscroll;
       scrollLockState.delete(doc);
     }
   };
 }
 
 const SUB_OVERLAY_SELECTOR = '[role="listbox"], [role="menu"], .MuiPickersPopper-root, .MuiAutocomplete-popper, [data-searchable-popup-id], .taxpayer-tin-lookup__suggestions, [data-modal-sub-overlay="true"]';
-export interface SubOverlayElementLike {
-  closest?: (sel: string) => unknown;
-  getBoundingClientRect?: () => { width: number; height: number };
-}
-export interface SubOverlayDocumentLike {
-  querySelector: (sel: string) => unknown;
-  querySelectorAll?: (sel: string) => ArrayLike<unknown> | Iterable<unknown>;
-}
+export interface SubOverlayElementLike { closest?: (sel: string) => unknown; getBoundingClientRect?: () => { width: number; height: number }; }
+export interface SubOverlayDocumentLike { querySelector: (sel: string) => unknown; querySelectorAll?: (sel: string) => ArrayLike<unknown> | Iterable<unknown>; }
 const isVisibleSubOverlay = (node: unknown): boolean => {
   if (!node || typeof node !== 'object') return false;
   const el = node as SubOverlayElementLike;
-  if (typeof el.closest === 'function' && (el.closest('[aria-hidden="true"]') || el.closest('[inert]'))) {
-    return false;
-  }
+  if (typeof el.closest === 'function' && (el.closest('[aria-hidden="true"]') || el.closest('[inert]'))) return false;
   if (typeof window !== 'undefined' && typeof Element !== 'undefined' && node instanceof Element) {
     const style = window.getComputedStyle(node);
     if (style.display === 'none' || style.visibility === 'hidden') return false;
-    if (typeof el.getBoundingClientRect === 'function') {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return false;
-    }
+    const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+    if (rect && (rect.width <= 0 || rect.height <= 0)) return false;
   }
   return true;
 };
-export const hasBlockingSubOverlay = (doc: SubOverlayDocumentLike): boolean => {
-  if (typeof doc.querySelectorAll === 'function') {
-    return Array.from(doc.querySelectorAll(SUB_OVERLAY_SELECTOR)).some((node) => isVisibleSubOverlay(node));
-  }
-  return isVisibleSubOverlay(doc.querySelector(SUB_OVERLAY_SELECTOR));
-};
+export const hasBlockingSubOverlay = (doc: SubOverlayDocumentLike): boolean =>
+  typeof doc.querySelectorAll === 'function' ? Array.from(doc.querySelectorAll(SUB_OVERLAY_SELECTOR)).some(isVisibleSubOverlay) : isVisibleSubOverlay(doc.querySelector(SUB_OVERLAY_SELECTOR));
 export const isFocusInExternalModalPopup = (el: { closest?: (sel: string) => unknown } | null): boolean => Boolean(el?.closest?.(SUB_OVERLAY_SELECTOR));
 
 function isEligibleFocusTrigger(node: Element | null, modalId?: string): node is HTMLElement {
@@ -174,12 +149,7 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
   return { handleTransitionExited, stackIndex, isTopmost, modalZIndex: computeModalZIndex(stackIndex) };
 }
 
-export function useDirtyCloseGuard(
-  open: boolean,
-  isDirty: boolean,
-  onClose: () => void,
-  options: { disableBackdropClick?: boolean; disableEscapeKeyDown?: boolean } = {}
-) {
+export function useDirtyCloseGuard(open: boolean, isDirty: boolean, onClose: () => void, options: { disableBackdropClick?: boolean; disableEscapeKeyDown?: boolean } = {}) {
   const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previousInsideFocusRef = useRef<HTMLElement | null>(null);
