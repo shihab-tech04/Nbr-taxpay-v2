@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField, maskTinForDisplay } from '../../../design-system/forms';
+import { AppUnifiedPreviewTable } from '../../../design-system/tables';
 import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
+import { paymentRemarksLabel } from '../../../shared/challanRemarks';
 import { shouldShowPreviewEmailField } from '../allTaxPreviewValidation';
 import type { PayerContactErrors, TaxpayerGroupedSummary } from '../allTaxRowLogic';
 import type { ConfirmedGuestPayer } from '../useAllTaxPayerState';
@@ -158,12 +160,19 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
 
       {Boolean(remarks) && (
         <section className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <h4 className="min-h-[48px] px-4 py-2.5 m-0 flex items-center border-b border-[#e2e7ec] dark:border-slate-800 bg-[#fafbfc] dark:bg-slate-800/70 text-sm font-bold text-[#17243c] dark:text-white">
-            {isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}
-          </h4>
-          <p data-testid="alltax-preview-remarks" className="px-4 py-3.5 text-sm text-[#273b50] dark:text-slate-200 whitespace-pre-wrap break-words m-0">
-            {remarks}
-          </p>
+          <AppUnifiedPreviewTable
+            variant="kv"
+            ariaLabel={paymentRemarksLabel(isBn ? 'bn' : 'en')}
+          >
+            <tbody>
+              <tr>
+                <th scope="row">{paymentRemarksLabel(isBn ? 'bn' : 'en')}</th>
+                <td data-testid="alltax-preview-remarks" className="whitespace-pre-wrap break-words">
+                  {remarks}
+                </td>
+              </tr>
+            </tbody>
+          </AppUnifiedPreviewTable>
         </section>
       )}
 

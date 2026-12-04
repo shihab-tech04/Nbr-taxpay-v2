@@ -1,6 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
+import { AppUnifiedPreviewTable } from '../../../design-system/tables';
+import { maskSelectedPartyName } from '../../../shared/tinDisplay';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
 import {
@@ -24,15 +26,7 @@ interface GiftTaxPreviewTableProps {
 }
 
 export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
-  donor,
-  donee,
-  relationship,
-  relationshipTag,
-  giftDate,
-  assessmentYear,
-  declaredRole,
-  claimExemption,
-  calculation,
+  donor, donee, relationship, relationshipTag, giftDate, assessmentYear, declaredRole, claimExemption, calculation,
 }) => {
   const { i18n } = useTranslation();
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
@@ -41,81 +35,121 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
     relationship === 'Others' && relationshipTag.trim()
       ? `${getRelationshipLabel(relationship, lang)} · ${relationshipTag.trim()}`
       : getRelationshipLabel(relationship, lang);
-  const { zoneText, zoneVerified, circleText, circleVerified } = resolveDonorZoneCircleDisplay(donor, isBn);
+  const donorZone = resolveDonorZoneCircleDisplay(donor, isBn);
+  const doneeZone = resolveDonorZoneCircleDisplay(donee, isBn);
   const resolvedAy = resolveGiftAssessmentYear(assessmentYear, giftDate) ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable');
   const ratesText = calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
   const exemptionStatusText = getGiftExemptionStatusDisplay(claimExemption, calculation.exemptionApplied, isBn);
+  const maskedDonorName = maskSelectedPartyName(donor.name) || '—';
+  const maskedDoneeName = maskSelectedPartyName(donee.name) || '—';
+  const zoneCls = (verified: boolean) =>
+    `font-semibold ${verified ? 'text-[#1a2b47] dark:text-white' : 'text-amber-700 dark:text-amber-300'}`;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm border-collapse">
-        <tbody className="divide-y divide-[#e4eaf3] dark:divide-slate-800">
+    <div className="divide-y divide-[#e4eaf3] dark:divide-slate-800">
+      <AppUnifiedPreviewTable variant="columnar" ariaLabel={isBn ? 'দাতা ও গ্রহীতার তথ্য' : 'Donor and donee information'}>
+        <thead>
           <tr>
-            <th className="w-[42%] px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
-              {isBn ? 'দাতা (যার পক্ষে — চালানের ৩য় কলাম)' : 'Donor (On Behalf Of — challan column 3)'}
-            </th>
-            <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
-              {donor.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(donor.tin)})</span>
-            </td>
+            <th scope="col">{isBn ? 'তথ্য' : 'Field'}</th>
+            <th scope="col">{isBn ? 'দাতা' : 'Donor'}</th>
+            <th scope="col">{isBn ? 'গ্রহীতা' : 'Donee'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{isBn ? 'মাস্ককৃত নাম' : 'Masked name'}</th>
+            <td data-testid="gift-preview-donor-name" className="font-semibold text-[#1a2b47] dark:text-white">{maskedDonorName}</td>
+            <td data-testid="gift-preview-donee-name" className="font-semibold text-[#1a2b47] dark:text-white">{maskedDoneeName}</td>
           </tr>
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দাতার অঞ্চল' : 'Donor Zone'}</th>
-            <td className={`px-4 py-3 text-right font-semibold ${zoneVerified ? 'text-[#1a2b47] dark:text-white' : 'text-amber-700 dark:text-amber-300'}`} data-testid="gift-preview-donor-zone">{zoneText}</td>
+            <th scope="row">{isBn ? 'মাস্ককৃত টিআইএন' : 'Masked TIN'}</th>
+            <td data-testid="gift-preview-donor" className="font-mono font-semibold text-[#1a2b47] dark:text-white">{maskTinForDisplay(donor.tin)}</td>
+            <td data-testid="gift-preview-donee" className="font-mono font-semibold text-[#1a2b47] dark:text-white">{maskTinForDisplay(donee.tin)}</td>
           </tr>
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দাতার সার্কেল' : 'Donor Circle'}</th>
-            <td className={`px-4 py-3 text-right font-semibold ${circleVerified ? 'text-[#1a2b47] dark:text-white' : 'text-amber-700 dark:text-amber-300'}`} data-testid="gift-preview-donor-circle">{circleText}</td>
+            <th scope="row">{isBn ? 'কর অঞ্চল' : 'Tax zone'}</th>
+            <td data-testid="gift-preview-donor-zone" className={zoneCls(donorZone.zoneVerified)}>{donorZone.zoneText}</td>
+            <td data-testid="gift-preview-donee-zone" className={zoneCls(doneeZone.zoneVerified)}>{doneeZone.zoneText}</td>
           </tr>
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400 align-top">
-              {isBn ? 'গ্রহীতা (মাধ্যম — চালানের ২য় কলাম)' : 'Donee (Through — challan column 2)'}
-            </th>
-            <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">
-              {donee.name} <span className="font-mono font-normal text-[#566982] dark:text-slate-400">({maskTinForDisplay(donee.tin)})</span>
-            </td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</th>
-            <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white">{relSummary}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'ঘোষিত ভূমিকা' : 'Declared Role'}</th>
-            <td className="px-4 py-3 text-right font-semibold text-[#1a2b47] dark:text-white" data-testid="gift-preview-declared-role">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের পরিমাণ' : 'Gift amount'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">৳ {formatGiftTaka(calculation.giftAmount)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white">{formatYmdDisplay(giftDate, lang)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'প্রাক্কলিত করবর্ষ (নমুনা AY)' : 'Sample Assessment Year'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white" data-testid="gift-preview-ay">{resolvedAy}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption Status'}</th>
-            <td className="px-4 py-3 text-right font-semibold text-[#6c3e9e] dark:text-purple-300" data-testid="gift-preview-exemption-status">{exemptionStatusText}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'মৌলিক অব্যাহতি সীমা' : 'Exempt Allowance Limit'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">৳ {formatGiftTaka(calculation.allowanceLimit)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ' : 'Actual Exempted Amount'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400" data-testid="gift-preview-actual-exempted">৳ {formatGiftTaka(calculation.actualExemptedAmount)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'করযোগ্য পরিমাণ' : 'Taxable Amount'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white" data-testid="gift-preview-taxable">৳ {formatGiftTaka(calculation.taxableAmount)}</td>
-          </tr>
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold text-[#566982] dark:text-slate-400">{isBn ? 'প্রযোজ্য করের হার' : 'Applied Tax Rates'}</th>
-            <td className="px-4 py-3 text-right font-mono font-semibold text-[#1a2b47] dark:text-white" data-testid="gift-preview-rates">{ratesText}</td>
+            <th scope="row">{isBn ? 'কর সার্কেল' : 'Tax circle'}</th>
+            <td data-testid="gift-preview-donor-circle" className={zoneCls(donorZone.circleVerified)}>{donorZone.circleText}</td>
+            <td data-testid="gift-preview-donee-circle" className={zoneCls(doneeZone.circleVerified)}>{doneeZone.circleText}</td>
           </tr>
         </tbody>
-      </table>
+      </AppUnifiedPreviewTable>
+
+      <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'দানের তথ্য' : 'Gift information'}>
+        <tbody>
+          <tr>
+            <th scope="row">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
+            <td data-testid="gift-preview-date" className="text-right font-mono font-semibold">{formatYmdDisplay(giftDate, lang)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'প্রাক্কলিত করবর্ষ (নমুনা AY)' : 'Sample Assessment Year'}</th>
+            <td data-testid="gift-preview-ay" className="text-right font-mono font-semibold">{resolvedAy}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</th>
+            <td data-testid="gift-preview-relationship" className="text-right font-semibold">{relSummary}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'দানের পরিমাণ' : 'Gift amount'}</th>
+            <td data-testid="gift-preview-gift-amount" className="text-right font-mono font-semibold">৳ {formatGiftTaka(calculation.giftAmount)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'ঘোষিত ভূমিকা' : 'Declared Role'}</th>
+            <td data-testid="gift-preview-declared-role" className="text-right font-semibold">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'কর দায় যার উপর' : 'Tax liability belongs to'}</th>
+            <td className="text-right font-semibold">{isBn ? `দাতা (${maskedDonorName})` : `Donor (${maskedDonorName})`}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'মাধ্যম (চালানের ২য় কলাম)' : 'Through (challan column 2)'}</th>
+            <td className="text-right font-semibold">{maskedDoneeName}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'যার পক্ষে (চালানের ৩য় কলাম)' : 'On Behalf Of (challan column 3)'}</th>
+            <td className="text-right font-semibold">{maskedDonorName}</td>
+          </tr>
+        </tbody>
+      </AppUnifiedPreviewTable>
+
+      <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'কর হিসাব' : 'Tax calculation'}>
+        <tbody>
+          <tr>
+            <th scope="row">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption Status'}</th>
+            <td data-testid="gift-preview-exemption-status" className="text-right font-semibold text-[#6c3e9e] dark:text-purple-300">
+              <span data-testid="gift-exemption-preview">{exemptionStatusText}</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'মৌলিক অব্যাহতি সীমা' : 'Exempt Allowance Limit'}</th>
+            <td className="text-right font-mono font-semibold">৳ {formatGiftTaka(calculation.allowanceLimit)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ' : 'Actual Exempted Amount'}</th>
+            <td data-testid="gift-preview-actual-exempted" className="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+              ৳ {formatGiftTaka(calculation.actualExemptedAmount)}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'করযোগ্য পরিমাণ' : 'Taxable Amount'}</th>
+            <td data-testid="gift-preview-taxable" className="text-right font-mono font-semibold">৳ {formatGiftTaka(calculation.taxableAmount)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{isBn ? 'প্রযোজ্য করের হার' : 'Applied Tax Rates'}</th>
+            <td data-testid="gift-preview-rates" className="text-right font-mono font-semibold">{ratesText}</td>
+          </tr>
+        </tbody>
+      </AppUnifiedPreviewTable>
+
+      <p data-testid="gift-preview-metadata-notice" className="px-4 py-2.5 text-sm text-[#506176] m-0 bg-[#fafbfc] dark:bg-slate-800/40 dark:text-slate-300">
+        {isBn
+          ? 'কর অঞ্চল ও সার্কেল যাচাইকৃত করদাতা প্রোফাইলে থাকলে প্রদর্শিত হয়; করবর্ষ নির্ধারিত দান তারিখ থেকে প্রাক্কলিত।'
+          : 'Tax zone and circle appear only when available from verified taxpayer data; assessment year is projected from the gift date.'}
+      </p>
     </div>
   );
 };

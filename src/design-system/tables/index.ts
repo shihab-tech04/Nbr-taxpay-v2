@@ -4,3 +4,5 @@ export * from './AppTable';
 export * from './AppLedgerTableShell';
 export * from './AppTablePagination';
 export * from './useTableState';
+export * from './AppUnifiedPreviewTable';
+

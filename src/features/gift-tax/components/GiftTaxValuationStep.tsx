@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
 import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppDatePicker, AppTextArea, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { GIFT_EXEMPT_ALLOWANCE, GIFT_MAX_REMARKS_UNITS, formatGiftTaka, getUnicodeCharCount } from '../giftTaxLogic';
+import { AppDatePicker, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
+import { PaymentRemarksField } from '../../../components/payments/PaymentRemarksField';
+import { GIFT_EXEMPT_ALLOWANCE, formatGiftTaka } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 import { GiftTaxRoleExemptionControls } from './GiftTaxRoleExemptionControls';
@@ -87,11 +88,17 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           maxDate={getDhakaTodayYmd()} error={Boolean(errors.giftDate)} helperText={errors.giftDate || t('giftDateHelper')} required testId="gift-date-input"
         />
         <div className="sm:col-span-2">
-          <AppTextArea
-            id="gift-tax-remarks" label={isBn ? 'চালানের মন্তব্য (ঐচ্ছিক)' : 'Challan Remarks (optional)'} value={remarks} rows={2} fullWidth sx={fieldSx}
-            onChange={(e) => onChangeRemarks(e.target.value)} placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
-            error={Boolean(errors.remarks)} helperText={errors.remarks || `${getUnicodeCharCount(remarks)}/${GIFT_MAX_REMARKS_UNITS}`}
-            slotProps={{ htmlInput: { 'data-testid': 'gift-remarks-input' } }}
+          <PaymentRemarksField
+            id="gift-tax-remarks"
+            language={lang}
+            value={remarks}
+            onChange={onChangeRemarks}
+            rows={2}
+            variant="inline"
+            externalError={errors.remarks ?? null}
+            inputTestId="gift-remarks-input"
+            subLabel={isBn ? 'চালানের মন্তব্য (ঐচ্ছিক)' : 'Challan Remarks (optional)'}
+            placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
           />
         </div>
       </div>

@@ -2,10 +2,15 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import { ArrowRight, CheckCircle, Edit3 } from 'lucide-react';
+import {
+  PaymentReviewDetails,
+  PaymentReviewTotal,
+} from '../../../components/payments/PaymentPreviewSections';
+import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { AppButton } from '../../../design-system/buttons';
 import { AppTextField } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
-import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
+import { AppUnifiedPreviewTable } from '../../../design-system/tables';
 import { getTravelRateBandLabel } from '../travelTaxMessages';
 import {
   TRAVEL_TAX_ECONOMIC_CODE,
@@ -45,6 +50,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
     ? (isBn ? 'জলপথ (Water)' : 'Water')
     : (isBn ? 'স্থলপথ (Land)' : 'Land');
   const confirmedCount = passengers.filter((p) => Boolean(passengerConfirmations[p.id])).length;
+  const notAvailable = isBn ? 'পাওয়া যায়নি' : 'Not available';
 
   return (
     <div data-testid="travel-stage-3" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
@@ -55,74 +61,121 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         </span>
       </div>
 
-      {submitError && <Alert severity="error" data-testid="travel-presubmit-error">{submitError}</Alert>}
+      {submitError ? <Alert severity="error" data-testid="travel-presubmit-error">{submitError}</Alert> : null}
 
-      <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2.5 text-sm">
-        <div className="flex items-center justify-between">
-          <strong className="text-slate-900 dark:text-white">{isBn ? 'ভ্রমণের পথ, তারিখ ও কর তথ্য' : 'Route, Travel Date & Tax Details'}</strong>
-          <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditDetails}>{t('edit')}</AppButton>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 font-mono text-slate-600 dark:text-slate-300">
-          <div>{isBn ? 'মাধ্যম:' : 'Mode:'} <strong>{modeDisplay}</strong></div>
-          <div>{isBn ? 'বন্দর:' : 'Port:'} <strong>{details.departurePort}</strong></div>
-          <div>{isBn ? 'গন্তব্য:' : 'Destination:'} <strong>{details.destination}</strong></div>
-          <div>{isBn ? 'তারিখ:' : 'Date:'} <strong>{details.travelDate}</strong></div>
-        </div>
-        <div data-testid="travel-preview-jurisdiction" className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700 font-mono text-slate-600 dark:text-slate-300">
-          <div>{isBn ? 'কর অঞ্চল:' : 'Tax Zone:'} <strong>{isBn ? 'পাওয়া যায়নি' : 'Not available'}</strong></div>
-          <div>{isBn ? 'কর সার্কেল:' : 'Tax Circle:'} <strong>{isBn ? 'পাওয়া যায়নি' : 'Not available'}</strong></div>
-          <div>{isBn ? 'করবর্ষ:' : 'Assessment Year:'} <strong>{TRAVEL_TAX_YEAR}</strong></div>
-        </div>
-      </div>
+      <PaymentReviewDetails
+        language={lang}
+        actions={
+          <>
+            <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditPassengers}>
+              {isBn ? 'যাত্রী সম্পাদনা' : 'Edit passengers'}
+            </AppButton>
+            <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditDetails}>
+              {t('edit')}
+            </AppButton>
+          </>
+        }
+      >
+        <AppUnifiedPreviewTable
+          variant="kv"
+          testId="travel-preview-jurisdiction"
+          ariaLabel={isBn ? 'ভ্রমণের বিবরণ' : 'Travel details'}
+        >
+          <tbody>
+            <tr>
+              <th scope="row">{isBn ? 'ভ্রমণ' : 'Travel'}</th>
+              <td className="font-mono">{modeDisplay}</td>
+            </tr>
+            <tr>
+              <th scope="row">{isBn ? 'যাত্রা বন্দর' : 'Departure port'}</th>
+              <td className="font-mono">{details.departurePort}</td>
+            </tr>
+            <tr>
+              <th scope="row">{isBn ? 'গন্তব্য / তারিখ' : 'Destination / date'}</th>
+              <td className="font-mono">{details.destination} / {details.travelDate}</td>
+            </tr>
+            <tr>
+              <th scope="row">{isBn ? 'কর অঞ্চল:' : 'Tax Zone:'}</th>
+              <td className="font-mono">{notAvailable}</td>
+            </tr>
+            <tr>
+              <th scope="row">{isBn ? 'কর সার্কেল:' : 'Tax Circle:'}</th>
+              <td className="font-mono">{notAvailable}</td>
+            </tr>
+            <tr>
+              <th scope="row">{isBn ? 'করবর্ষ:' : 'Assessment Year:'}</th>
+              <td className="font-mono">{TRAVEL_TAX_YEAR}</td>
+            </tr>
+          </tbody>
+        </AppUnifiedPreviewTable>
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <strong className="text-sm text-slate-700 dark:text-slate-200 block">
-              {isBn ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ' : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}
-            </strong>
-            <span data-testid="individual-confirm-progress" className="text-sm text-slate-500 font-mono">
-              {isBn ? `${confirmedCount} / ${passengers.length} জন নিশ্চিতকৃত` : `${confirmedCount} of ${passengers.length} confirmed`}
-            </span>
-          </div>
-          <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditPassengers}>{t('edit')}</AppButton>
+        <div className="px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <strong className="text-[#17243c] dark:text-slate-200">
+            {isBn ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ' : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}
+          </strong>
+          <span data-testid="individual-confirm-progress" className="text-sm text-slate-500 font-mono">
+            {isBn ? `${confirmedCount} / ${passengers.length} জন নিশ্চিতকৃত` : `${confirmedCount} of ${passengers.length} confirmed`}
+          </span>
         </div>
 
-        {passengers.map((p, idx) => (
-          <div key={p.id} className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 text-sm font-mono border border-slate-200/80 dark:border-slate-700">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <strong className="text-slate-900 dark:text-white block">#{idx + 1} {p.passengerName}</strong>
-                <div className="text-sm text-slate-500 break-words">
-                  {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · {p.passportMasked} · DOB {p.dob} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
-                </div>
-                <div className="text-sm text-[#2c5ead] dark:text-blue-300">
-                  {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
-                </div>
-              </div>
-              <strong className="shrink-0 text-[#2c5ead] dark:text-blue-300 whitespace-nowrap">৳ {p.amount.toLocaleString()}</strong>
-            </div>
-            <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700 font-sans">
-              <AppCheckbox
-                data-testid={`confirm-passenger-${idx}`}
-                checked={Boolean(passengerConfirmations[p.id])}
-                previewRestricted
-                onChange={(_, checked) => onTogglePassengerConfirmation(p.id, checked)}
-                label={
-                  isBn
-                    ? `#${idx + 1} ${p.passengerName} (${p.passportMasked}) ও কর ৳ ${p.amount.toLocaleString()} নিশ্চিত করছি`
-                    : `Confirm passenger #${idx + 1}: ${p.passengerName} (${p.passportMasked}) — ৳ ${p.amount.toLocaleString()}`
-                }
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+        <AppUnifiedPreviewTable
+          variant="columnar"
+          ariaLabel={isBn ? 'যাত্রীভিত্তিক ভ্রমণ কর' : 'Passenger-wise travel tax amounts'}
+        >
+          <thead>
+            <tr>
+              <th scope="col">{isBn ? 'যাত্রী' : 'Passenger'}</th>
+              <th scope="col">{isBn ? 'পাসপোর্ট' : 'Passport'}</th>
+              <th scope="col">{isBn ? 'বয়স ও হার' : 'Age & rate'}</th>
+              <th scope="col" className="text-right">{isBn ? 'কর' : 'Tax'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {passengers.map((p, idx) => (
+              <tr key={p.id}>
+                <td>
+                  <div className="space-y-1">
+                    <strong className="text-slate-900 dark:text-white block">#{idx + 1} {p.passengerName}</strong>
+                    <div className="text-sm text-slate-500">
+                      {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · DOB {p.dob}
+                    </div>
+                    <AppCheckbox
+                      data-testid={`confirm-passenger-${idx}`}
+                      checked={Boolean(passengerConfirmations[p.id])}
+                      previewRestricted
+                      onChange={(_, checked) => onTogglePassengerConfirmation(p.id, checked)}
+                      label={
+                        isBn
+                          ? `#${idx + 1} ${p.passengerName} (${p.passportMasked}) ও কর ৳ ${p.amount.toLocaleString()} নিশ্চিত করছি`
+                          : `Confirm passenger #${idx + 1}: ${p.passengerName} (${p.passportMasked}) — ৳ ${p.amount.toLocaleString()}`
+                      }
+                    />
+                  </div>
+                </td>
+                <td className="font-mono">{p.passportMasked}</td>
+                <td className="font-mono">
+                  <div>{isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}</div>
+                  <div className="text-[#2c5ead] dark:text-blue-300 font-semibold">
+                    {getTravelRateBandLabel(p.ageOnTravelDate, lang)}
+                  </div>
+                </td>
+                <td className="text-right font-mono font-bold text-[#2c5ead] dark:text-blue-300 whitespace-nowrap">
+                  ৳ {p.amount.toLocaleString()}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </AppUnifiedPreviewTable>
 
-      <div className="p-4 bg-[#eaf2ff] dark:bg-blue-950/40 rounded-xl border border-[#cfe0f8] dark:border-blue-800 flex justify-between items-center gap-3">
-        <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}</span>
-        <strong className="shrink-0 text-xl font-mono text-[#2c5ead] dark:text-blue-300">৳ {totalAmount.toLocaleString()}</strong>
-      </div>
+        <PaymentReviewTotal
+          language={lang}
+          amount={totalAmount}
+          label={isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}
+          formattedValue={`৳ ${totalAmount.toLocaleString()}`}
+          amountTestId="travel-preview-total"
+          inWordsTestId="travel-preview-total-in-words"
+        />
+      </PaymentReviewDetails>
 
       {totalAmount === 0 && (
         <Alert severity="info" data-testid="travel-zero-tax-preview-notice">
