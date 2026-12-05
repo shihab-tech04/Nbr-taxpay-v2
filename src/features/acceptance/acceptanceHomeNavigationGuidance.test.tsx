@@ -117,9 +117,8 @@ test('ACC-HOME-01: Home 2 five-banner palette, fixed left copy & 2 CTAs, logo pu
   }
 });
 
-test('ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, legal boundary & public incident intake (48 rows)', () => {
+test('ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, legal boundary & public incident intake (45 rows)', () => {
   const CASES: readonly { id: string; type: AcceptanceType }[] = [
-    { id: 'F-001-T01', type: 'SUCCESS' }, { id: 'F-001-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-001-T03', type: 'RECOVERY' },
     { id: 'F-002-T01', type: 'SUCCESS' }, { id: 'F-002-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-002-T03', type: 'RECOVERY' },
     { id: 'F-139-T01', type: 'SUCCESS' }, { id: 'F-139-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-139-T03', type: 'RECOVERY' },
     { id: 'F-140-T01', type: 'SUCCESS' }, { id: 'F-140-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-140-T03', type: 'RECOVERY' },
@@ -136,7 +135,7 @@ test('ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, l
     { id: 'US-139-T01', type: 'SUCCESS' }, { id: 'US-139-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'US-139-T03', type: 'RECOVERY/RETRY' },
     { id: 'US-140-T01', type: 'SUCCESS' }, { id: 'US-140-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'US-140-T03', type: 'RECOVERY/RETRY' },
   ];
-  assert.equal(CASES.length, 48);
+  assert.equal(CASES.length, 45);
 
   assert.equal(USER_GUIDES.length, 11);
   assert.deepEqual(validatePublicContentIntegrity(), []);

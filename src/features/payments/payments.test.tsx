@@ -2424,8 +2424,7 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
   }
 });
 
-test('US-001-T01..T03: Guest Tax with Return completes transaction, rejects unverified claim, recovers on verified sign-in, and opens original Combined Payment Certificate', async () => {
-  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+function installPaymentStorageMock() {
   const prevWindow = (globalThis as unknown as { window?: unknown }).window;
   const localMap = new Map<string, string>();
   const sessionMap = new Map<string, string>();
@@ -2441,6 +2440,16 @@ test('US-001-T01..T03: Guest Tax with Return completes transaction, rejects unve
       removeItem: (k: string) => { sessionMap.delete(k); },
     },
   };
+  return () => {
+    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+  };
+}
+
+test('US-001-T01: Guest Tax with Return completes payment, emits confirmation & Payment Certificate, and opens same payment in verified account history', async () => {
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const restoreWindow = installPaymentStorageMock();
   try {
     const returnHead = findEligibleAllTaxHead('125');
     assert.ok(returnHead && returnHead.category === 'tax_with_return');
@@ -2456,7 +2465,125 @@ test('US-001-T01..T03: Guest Tax with Return completes transaction, rejects unve
     assert.equal(builtItem.ok, true);
     if (!builtItem.ok) return;
 
-    // Positive (US-001-T01): Guest completes Tax with Return and receives 1 confirmation + 1 automatic Combined Payment Certificate
+    const emptyWalkIn = readScopedDomainData('walkin', { isPreview: false });
+    const persisted = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+        ownerScope: 'walkin',
+        originMode: 'walk_in',
+        walkInSessionId: walkInSid,
+        idempotencyKey: 'us001-t01-return-key',
+        category: 'tax_with_return',
+        items: [builtItem.item],
+        totalAmount: 18500,
+        paymentChannelMode: 'NOW',
+        paymentChannel: 'bKash',
+        status: 'Completed',
+      },
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      currentData: emptyWalkIn,
+      inFlightMap: new Map(),
+    });
+    const guestReturnTx = persisted.tx;
+    const guestCert = buildPaymentCertificateRecord(guestReturnTx, false);
+    assert.ok(guestCert, 'Completed guest Tax with Return must generate 1 Payment Certificate');
+    assert.equal(guestCert.transactionRef, guestReturnTx.transactionRef);
+    assert.equal(guestCert.challanNumber, guestReturnTx.challanNumber);
+    assert.equal(guestCert.totalAmount, 18500);
+
+    const eligible = listEligibleWalkInTransactions('882349102384', '+8801712345678', false);
+    assert.equal(eligible.some((tx) => tx.transactionRef === guestReturnTx.transactionRef), true);
+    const verifiedClaim = claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '882349102384');
+    assert.equal(verifiedClaim.ok, true);
+    const accountAfterClaim = readScopedDomainData('acct_882349102384', { isPreview: false });
+    const historyMatch = accountAfterClaim.transactions.find((t) => t.transactionRef === guestReturnTx.transactionRef);
+    assert.ok(historyMatch, 'Verified matching account history must open the exact original guest payment');
+    assert.equal(historyMatch.challanNumber, guestReturnTx.challanNumber);
+    const historyCert = buildPaymentCertificateRecord(historyMatch, true);
+    assert.equal(historyCert?.certificateId, guestCert.certificateId);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-001-T02: Tax with Return rejects second AY or non-Return head for same taxpayer and blocks mismatched account claim before submission', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const nonReturnHead = findEligibleAllTaxHead('121')!;
+    const builtItem = validateAndBuildTaxItem({
+      selectedHeadId: returnHead.id,
+      amountInput: '18500',
+      assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      remarks: '',
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+    });
+    assert.equal(builtItem.ok, true);
+    if (!builtItem.ok) return;
+
+    assert.deepEqual(
+      validateCombinedLineAddition([builtItem.item], { ...builtItem.item, assessmentYear: '2025-2026' }),
+      { ok: false, reason: 'return_single_ay_per_taxpayer' }
+    );
+    const nonReturnSameTaxpayer = validateAndBuildTaxItem({
+      selectedHeadId: nonReturnHead.id,
+      amountInput: '4000',
+      assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      remarks: '',
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+    });
+    assert.equal(nonReturnSameTaxpayer.ok, true);
+    if (!nonReturnSameTaxpayer.ok) return;
+    assert.deepEqual(
+      validateCombinedLineAddition([builtItem.item], nonReturnSameTaxpayer.item),
+      { ok: false, reason: 'return_cannot_mix_same_taxpayer' }
+    );
+
+    const walkInSid = rotateWalkInSessionId();
+    const guestReturnTx = createExperimentalTransaction({
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      ownerScope: 'walkin',
+      originMode: 'walk_in',
+      walkInSessionId: walkInSid,
+      category: 'tax_with_return',
+      items: [builtItem.item],
+      totalAmount: 18500,
+      paymentChannelMode: 'NOW',
+      paymentChannel: 'bKash',
+      status: 'Completed',
+    });
+    writeScopedDomainData('walkin', {
+      beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
+      transactions: [guestReturnTx],
+    });
+    assert.equal(claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '112233445566').ok, false);
+    assert.equal(listEligibleWalkInTransactions('112233445566', '+8801812345678', false).length, 0);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-001-T03: Interrupted guest Tax with Return reopens by saved reference and verified sign-in without duplicating payment', async () => {
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const walkInSid = rotateWalkInSessionId();
+    const builtItem = validateAndBuildTaxItem({
+      selectedHeadId: returnHead.id,
+      amountInput: '18500',
+      assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      remarks: '',
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+    });
+    assert.equal(builtItem.ok, true);
+    if (!builtItem.ok) return;
     const guestReturnTx = createExperimentalTransaction({
       taxpayerTin: '882349102384',
       taxpayerName: 'Md. Rafiqul Islam',
@@ -2475,244 +2602,293 @@ test('US-001-T01..T03: Guest Tax with Return completes transaction, rejects unve
       transactions: [guestReturnTx],
     });
 
-    const guestCert = buildPaymentCertificateRecord(guestReturnTx);
-    assert.ok(guestCert, 'Completed guest Tax with Return must generate 1 Combined Payment Certificate');
-    assert.equal(guestCert.transactionRef, guestReturnTx.transactionRef);
-    assert.equal(guestCert.challanNumber, guestReturnTx.challanNumber);
-    assert.equal(guestCert.totalAmount, 18500);
+    const recoveredWalkIn = listEligibleWalkInTransactions('882349102384', '+8801712345678', false);
+    assert.equal(recoveredWalkIn.length, 1);
+    assert.equal(recoveredWalkIn[0].transactionRef, guestReturnTx.transactionRef);
 
-    // Negative (US-001-T02): Adding a second AY or non-Return head to the same taxpayer's Tax with Return is rejected before financial submission
-    const secondAyReturnCandidate: PaymentLineItem = {
-      ...builtItem.item,
-      assessmentYear: '2025-2026',
-    };
-    assert.deepEqual(
-      validateCombinedLineAddition([builtItem.item], secondAyReturnCandidate),
-      { ok: false, reason: 'return_single_ay_per_taxpayer' },
-      'US-001-T02: Second assessment year for same taxpayer Return must be rejected'
-    );
-    const nonReturnHead = findEligibleAllTaxHead('121')!;
-    const nonReturnSameTaxpayer = validateAndBuildTaxItem({
-      selectedHeadId: nonReturnHead.id,
-      amountInput: '4000',
-      assessmentYear: CURRENT_ASSESSMENT_YEAR,
-      remarks: '',
-      taxpayerTin: '882349102384',
-      taxpayerName: 'Md. Rafiqul Islam',
-    });
-    assert.equal(nonReturnSameTaxpayer.ok, true);
-    if (!nonReturnSameTaxpayer.ok) return;
-    assert.deepEqual(
-      validateCombinedLineAddition([builtItem.item], nonReturnSameTaxpayer.item),
-      { ok: false, reason: 'return_cannot_mix_same_taxpayer' },
-      'US-001-T02: Mixing Return and non-Return head for the same taxpayer must be rejected'
-    );
-    // Reconciled V1 rule: approved cross-taxpayer Return + non-Return combination remains permitted
-    const nonReturnOtherTaxpayer = validateAndBuildTaxItem({
-      selectedHeadId: nonReturnHead.id,
-      amountInput: '4000',
-      assessmentYear: CURRENT_ASSESSMENT_YEAR,
-      remarks: '',
-      taxpayerTin: '112233445566',
-      taxpayerName: 'Farhana Akter',
-    });
-    assert.equal(nonReturnOtherTaxpayer.ok, true);
-    if (!nonReturnOtherTaxpayer.ok) return;
-    assert.deepEqual(
-      validateCombinedLineAddition([builtItem.item], nonReturnOtherTaxpayer.item),
-      { ok: true },
-      'Approved V1 cross-taxpayer Return/non-Return combination rule must be preserved'
-    );
-    // Negative (US-001-T02 / ownership): Typing TIN without verified account sign-in or claiming from mismatched account is rejected
-    const wrongOwnerClaim = claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '112233445566');
-    assert.equal(wrongOwnerClaim.ok, false);
-    assert.equal(listEligibleWalkInTransactions('112233445566', '+8801812345678', false).length, 0);
-
-    // Recovery (US-001-T03): Interrupted after guest confirmation, verified taxpayer signs in later, claims exact original transaction and opens original Combined Payment Certificate without duplicate payment
-    const eligibleForVerifiedOwner = listEligibleWalkInTransactions('882349102384', '+8801712345678', false);
-    assert.equal(eligibleForVerifiedOwner.length, 1);
-    assert.equal(eligibleForVerifiedOwner[0].transactionRef, guestReturnTx.transactionRef);
-
-    const verifiedClaim = claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '882349102384');
-    assert.equal(verifiedClaim.ok, true);
-    if (verifiedClaim.ok) {
-      assert.equal(verifiedClaim.transaction.transactionRef, guestReturnTx.transactionRef);
-      assert.equal(verifiedClaim.transaction.challanNumber, guestReturnTx.challanNumber);
-      const claimedCert = buildPaymentCertificateRecord(verifiedClaim.transaction);
-      assert.ok(claimedCert);
-      assert.equal(claimedCert.certificateId, guestCert.certificateId);
-      assert.equal(claimedCert.transactionRef, guestCert.transactionRef);
+    const firstClaim = claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '882349102384');
+    assert.equal(firstClaim.ok, true);
+    if (firstClaim.ok) {
+      const cert = buildPaymentCertificateRecord(firstClaim.transaction, true);
+      assert.equal(cert?.transactionRef, guestReturnTx.transactionRef);
     }
     assert.deepEqual(claimWalkInTransactionWithResult(guestReturnTx.transactionRef, '882349102384'), { ok: false, reason: 'duplicate_claim' });
+    const matchingInHistory = readScopedDomainData('acct_882349102384', { isPreview: false }).transactions.filter(
+      (t) => t.transactionRef === guestReturnTx.transactionRef
+    );
+    assert.equal(matchingInHistory.length, 1);
   } finally {
-    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
-    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+    restoreWindow();
   }
 });
 
-test('US-002-T01..T03 & US-006: Other Tax multi-beneficiary multi-head multi-AY batch rejects duplicate beneficiary/head/AY and Return head without losing valid lines', () => {
-  const head64 = findEligibleAllTaxHead('121'); // Sec 64 Advance Tax
-  const head50 = findEligibleAllTaxHead('8');   // Sec 50 TDS Salary
-  const returnHead = findEligibleAllTaxHead('125'); // Sec 173 Tax with Return
-  assert.ok(head64 && head50 && returnHead);
+test('US-002-T01: Guest Other Tax submits multiple eligible heads and AYs as one parent with combined certificate and payer history lines', async () => {
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const head64 = findEligibleAllTaxHead('121')!;
+    const head50 = findEligibleAllTaxHead('8')!;
+    const line1 = validateAndBuildTaxItem({
+      selectedHeadId: head64.id, amountInput: '12000', assessmentYear: '2026-2027', remarks: '',
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+    });
+    const line2 = validateAndBuildTaxItem({
+      selectedHeadId: head50.id, amountInput: '8000', assessmentYear: '2025-2026', remarks: '',
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+    });
+    const line3 = validateAndBuildTaxItem({
+      selectedHeadId: head64.id, amountInput: '15000', assessmentYear: '2026-2027', remarks: '',
+      taxpayerTin: '112233445566', taxpayerName: 'Farhana Akter',
+    });
+    assert.equal(line1.ok && line2.ok && line3.ok, true);
+    if (!line1.ok || !line2.ok || !line3.ok) return;
 
-  // Positive (US-002-T01 / US-006-T01): Build valid multi-head, multi-AY, multi-beneficiary Other Tax batch
+    const batch = [line1.item, line2.item, line3.item];
+    assert.equal(calculateItemsTotal(batch), 35000);
+    const walkInSid = rotateWalkInSessionId();
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+        ownerScope: 'walkin',
+        originMode: 'walk_in',
+        walkInSessionId: walkInSid,
+        idempotencyKey: 'us002-t01-batch-key',
+        category: deriveParentCategory(batch),
+        items: batch,
+        totalAmount: 35000,
+        paymentChannelMode: 'NOW',
+        paymentChannel: 'Nagad',
+        status: 'Completed',
+      },
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      currentData: readScopedDomainData('walkin', { isPreview: false }),
+      inFlightMap: new Map(),
+    });
+    assert.equal(isTransactionReconciled(tx), true);
+
+    const combinedCert = buildPaymentCertificateRecord(tx, false);
+    assert.ok(combinedCert);
+    assert.equal(combinedCert.items.length, 3);
+    assert.equal(combinedCert.totalAmount, 35000);
+
+    const claimed = claimWalkInTransactionWithResult(tx.transactionRef, '882349102384');
+    assert.equal(claimed.ok, true);
+    const savedInHistory = readScopedDomainData('acct_882349102384', { isPreview: false }).transactions.find(
+      (t) => t.transactionRef === tx.transactionRef
+    );
+    assert.ok(savedInHistory);
+    assert.equal(savedInHistory.items.length, 3);
+    assert.deepEqual(
+      savedInHistory.items.map((i) => `${i.headCode}:${i.assessmentYear}:${i.taxpayerTin}`),
+      ['64:2026-2027:882349102384', '50:2025-2026:882349102384', '64:2026-2027:112233445566']
+    );
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-002-T02: Mixed Other Tax batch rejects duplicate beneficiary/head/AY line and Return head without losing valid lines', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const head50 = findEligibleAllTaxHead('8')!;
+  const returnHead = findEligibleAllTaxHead('125')!;
   const line1 = validateAndBuildTaxItem({
     selectedHeadId: head64.id, amountInput: '12000', assessmentYear: '2026-2027', remarks: '',
     taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
   });
-  assert.equal(line1.ok, true);
-  if (!line1.ok) return;
-
   const line2 = validateAndBuildTaxItem({
     selectedHeadId: head50.id, amountInput: '8000', assessmentYear: '2025-2026', remarks: '',
     taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
   });
-  assert.equal(line2.ok, true);
-  if (!line2.ok) return;
-  assert.deepEqual(validateCombinedLineAddition([line1.item], line2.item), { ok: true });
-
-  const line3OtherBeneficiary = validateAndBuildTaxItem({
+  const line3 = validateAndBuildTaxItem({
     selectedHeadId: head64.id, amountInput: '15000', assessmentYear: '2026-2027', remarks: '',
     taxpayerTin: '112233445566', taxpayerName: 'Farhana Akter',
   });
-  assert.equal(line3OtherBeneficiary.ok, true);
-  if (!line3OtherBeneficiary.ok) return;
-  assert.deepEqual(validateCombinedLineAddition([line1.item, line2.item], line3OtherBeneficiary.item), { ok: true });
+  assert.equal(line1.ok && line2.ok && line3.ok, true);
+  if (!line1.ok || !line2.ok || !line3.ok) return;
 
-  const validBatch = [line1.item, line2.item, line3OtherBeneficiary.item];
-  assert.equal(validBatch.length, 3);
+  const validBatch = [line1.item, line2.item, line3.item];
+  assert.deepEqual(validateCombinedLineAddition(validBatch, { ...line1.item, amount: 9000 }), { ok: false, reason: 'duplicate_line' });
 
-  // Negative (US-002-T02): Duplicate beneficiary + head + AY line is rejected without mutating validBatch
-  const dupAttempt = validateCombinedLineAddition(validBatch, { ...line1.item, amount: 9000 });
-  assert.deepEqual(dupAttempt, { ok: false, reason: 'duplicate_line' });
-
-  // Negative (US-002-T02): Attempting to add Return head inside mixed non-Return batch is rejected without losing valid lines
   const returnCandidate = validateAndBuildTaxItem({
     selectedHeadId: returnHead.id, amountInput: '10000', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '',
     taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
   });
   assert.equal(returnCandidate.ok, true);
   if (!returnCandidate.ok) return;
-  const returnInBatchAttempt = validateCombinedLineAddition(validBatch, returnCandidate.item);
-  assert.deepEqual(returnInBatchAttempt, { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
-  assert.equal(validBatch.length, 3, 'Existing valid lines remain intact after duplicate/Return rejection');
-
-  // Recovery (US-002-T03): Remove or edit a line and complete the combined Other Tax transaction with all remaining lines intact
-  const editedBatch = [validBatch[0], validBatch[2]];
-  const combinedTx = createExperimentalTransaction({
-    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: 'walkin', originMode: 'walk_in',
-    category: deriveParentCategory(editedBatch), items: editedBatch, totalAmount: 27000,
-    paymentChannelMode: 'NOW', paymentChannel: 'Nagad', status: 'Completed',
-  });
-  assert.equal(combinedTx.items.length, 2);
-  assert.equal(combinedTx.totalAmount, 27000);
-  assert.equal(isTransactionReconciled(combinedTx), true);
+  assert.deepEqual(validateCombinedLineAddition(validBatch, returnCandidate.item), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
+  assert.equal(validBatch.length, 3);
 });
 
-test('US-005-T01..T03 & F-026..F-031: Exclusive Tax with Return enforces 1 beneficiary and 1 AY for guest and signed-in payers, blocks mixed heads, and recovers after removing prohibited selections', async () => {
-  const { resolveAccountStorageScope } = await import('../../shared/accountSession');
-  const returnHead = findEligibleAllTaxHead('125');
-  const otherHead = findEligibleAllTaxHead('121');
-  assert.ok(returnHead && otherHead);
+test('US-002-T03: Network-interrupted Other Tax submission retries safely with same idempotencyKey maintaining one parent and all valid lines', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const head64 = findEligibleAllTaxHead('121')!;
+    const head50 = findEligibleAllTaxHead('8')!;
+    const l1 = validateAndBuildTaxItem({
+      selectedHeadId: head64.id, amountInput: '12000', assessmentYear: '2026-2027', remarks: '',
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+    });
+    const l2 = validateAndBuildTaxItem({
+      selectedHeadId: head50.id, amountInput: '15000', assessmentYear: '2025-2026', remarks: '',
+      taxpayerTin: '112233445566', taxpayerName: 'Farhana Akter',
+    });
+    assert.equal(l1.ok && l2.ok, true);
+    if (!l1.ok || !l2.ok) return;
 
-  // 1) Guest (walk-in) condition: unauthenticated payer, walkin scope, manual receipt mobile, blank optional payer TIN
-  const guestScope = resolveAccountStorageScope(false, '882349102384');
-  assert.equal(guestScope, 'walkin');
-  const guestItem = validateAndBuildTaxItem({
+    const batch = [l1.item, l2.item];
+    const walkInSid = rotateWalkInSessionId();
+    const inFlightMap = new Map<string, PaymentTransaction>();
+    const txInput = {
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      ownerScope: 'walkin' as const,
+      originMode: 'walk_in' as const,
+      walkInSessionId: walkInSid,
+      idempotencyKey: 'us002-t03-retry-key',
+      category: deriveParentCategory(batch),
+      items: batch,
+      totalAmount: 27000,
+      paymentChannelMode: 'NOW' as const,
+      paymentChannel: 'Nagad' as const,
+      status: 'Completed' as const,
+    };
+
+    // First attempt fails after scoped write simulating transport interruption (rolls back cleanly)
+    assert.throws(() =>
+      persistIdempotentTransaction({
+        txData: txInput,
+        activeScope: 'walkin',
+        isAuthenticated: false,
+        currentData: readScopedDomainData('walkin', { isPreview: false }),
+        inFlightMap,
+        hooks: {
+          onAfterScopedWrite: () => {
+            throw new Error('Simulated network loss before ack');
+          },
+        },
+      })
+    );
+    assert.equal(readScopedDomainData('walkin', { isPreview: false }).transactions.length, 0);
+
+    // Retry with same idempotencyKey persists once; second duplicate retry returns identical parent without cloning
+    const retryOk = persistIdempotentTransaction({
+      txData: txInput,
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      currentData: readScopedDomainData('walkin', { isPreview: false }),
+      inFlightMap,
+    });
+    const replay = persistIdempotentTransaction({
+      txData: txInput,
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      currentData: retryOk.nextData ?? readScopedDomainData('walkin', { isPreview: false }),
+      inFlightMap,
+    });
+    assert.equal(replay.tx.transactionRef, retryOk.tx.transactionRef);
+    const stored = readScopedDomainData('walkin', { isPreview: false }).transactions;
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].items.length, 2);
+    assert.equal(stored[0].totalAmount, 27000);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-005-T01: Exclusive Tax with Return supports single beneficiary and single AY for guest and signed-in payers', async () => {
+  const { resolveAccountStorageScope } = await import('../../shared/accountSession');
+  const returnHead = findEligibleAllTaxHead('125')!;
+  const item = validateAndBuildTaxItem({
     selectedHeadId: returnHead.id, amountInput: '25000', assessmentYear: CURRENT_ASSESSMENT_YEAR,
     remarks: '', taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
   });
-  assert.equal(guestItem.ok, true);
-  if (!guestItem.ok) return;
-  assert.equal(
-    deriveAutomaticPaymentScope({ isAuthenticated: false, userTin: '', selectedTaxpayers: [{ tin: '882349102384' }] }),
-    'own'
-  );
-  const guestStage3 = validateStage3PayerDetails({
-    isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Md. Rafiqul Islam',
-    payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
-    isFacilitation: false, items: [guestItem.item], isBn: false,
-  });
-  assert.deepEqual(guestStage3, {}, 'Guest exclusive Return with valid mobile and blank payer TIN must pass Stage 3');
-  const guestTx = createExperimentalTransaction({
-    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: guestScope, originMode: 'walk_in',
-    category: deriveParentCategory([guestItem.item]), items: [guestItem.item], totalAmount: 25000,
-    paymentChannelMode: 'NOW', paymentChannel: 'bKash', status: 'Completed',
-  });
-  assert.equal(guestTx.category, 'tax_with_return');
-  assert.equal(guestTx.originMode, 'walk_in');
+  assert.equal(item.ok, true);
+  if (!item.ok) return;
 
-  // 2) Signed-in condition: authenticated taxpayer, account-scoped storage, confirmed account mobile, own + facilitation scope
+  assert.equal(resolveAccountStorageScope(false, '882349102384'), 'walkin');
+  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: false, userTin: '', selectedTaxpayers: [{ tin: '882349102384' }] }), 'own');
+  assert.deepEqual(
+    validateStage3PayerDetails({
+      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Md. Rafiqul Islam',
+      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
+      isFacilitation: false, items: [item.item], isBn: false,
+    }),
+    {}
+  );
   const signedInScope = resolveAccountStorageScope(true, '882349102384');
   assert.equal(signedInScope, 'acct_882349102384');
-  const signedInStage3 = validateStage3PayerDetails({
-    isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: 'Md. Rafiqul Islam',
-    payerPhone: '+8801712345678', payerEmail: 'rafiqul@example.com', guestPayerTin: '', hasConfirmedGuestPayer: false,
-    isFacilitation: false, items: [guestItem.item], isBn: false,
-  });
-  assert.deepEqual(signedInStage3, {}, 'Signed-in exclusive Return with confirmed account mobile must pass Stage 3');
-  const signedInTx = createExperimentalTransaction({
-    taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: signedInScope, originMode: 'signed_in',
-    category: deriveParentCategory([guestItem.item]), items: [guestItem.item], totalAmount: 25000,
-    paymentChannelMode: 'NOW', paymentChannel: 'SonaliBank', status: 'Completed',
-  });
-  assert.equal(signedInTx.category, 'tax_with_return');
-  assert.equal(signedInTx.originMode, 'signed_in');
-
-  // Negative (US-005-T02): Cannot add a second AY or non-Return head on the same taxpayer
   assert.deepEqual(
-    validateCombinedLineAddition([guestItem.item], { ...guestItem.item, assessmentYear: '2025-2026' }),
+    validateStage3PayerDetails({
+      isAuthenticated: true, hasConfirmedAccountMobile: true, payerName: 'Md. Rafiqul Islam',
+      payerPhone: '+8801712345678', payerEmail: 'rafiqul@example.com', guestPayerTin: '', hasConfirmedGuestPayer: false,
+      isFacilitation: false, items: [item.item], isBn: false,
+    }),
+    {}
+  );
+});
+
+test('US-005-T02: Tax with Return rejects second AY and non-Return head on same taxpayer at frontend validation while preserving V1 cross-taxpayer facilitation rule', () => {
+  const returnHead = findEligibleAllTaxHead('125')!;
+  const otherHead = findEligibleAllTaxHead('121')!;
+  const item = validateAndBuildTaxItem({
+    selectedHeadId: returnHead.id, amountInput: '25000', assessmentYear: CURRENT_ASSESSMENT_YEAR,
+    remarks: '', taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+  });
+  assert.equal(item.ok, true);
+  if (!item.ok) return;
+
+  assert.deepEqual(
+    validateCombinedLineAddition([item.item], { ...item.item, assessmentYear: '2025-2026' }),
     { ok: false, reason: 'return_single_ay_per_taxpayer' }
   );
-  const mixedHeadCandidate: PaymentLineItem = {
+  const mixedSameTaxpayer: PaymentLineItem = {
     headId: otherHead.id, headCode: otherHead.code, headNameEn: otherHead.nameEn, headNameBn: otherHead.nameBn,
     assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: otherHead.category, remarks: '',
   };
   assert.deepEqual(
-    validateCombinedLineAddition([guestItem.item], mixedHeadCandidate),
+    validateCombinedLineAddition([item.item], mixedSameTaxpayer),
     { ok: false, reason: 'return_cannot_mix_same_taxpayer' }
   );
-  // Approved V1 cross-taxpayer Return + non-Return combination rule preserved for signed-in facilitation
-  const crossTaxpayerOther: PaymentLineItem = { ...mixedHeadCandidate, taxpayerTin: '112233445566' };
   assert.equal(
     deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: [{ tin: '882349102384' }, { tin: '112233445566' }] }),
     'facilitation'
   );
-  assert.deepEqual(validateCombinedLineAddition([guestItem.item], crossTaxpayerOther), { ok: true });
-
-  // Recovery (US-005-T03): Back/clear incompatible non-Return selections restores valid exclusive Return
-  const tp = { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' as const };
-  const afterSelectingOther = applyBatchHeadSelection({ headRows: [], taxpayer: tp, candidateHeads: [otherHead], isBn: false });
-  assert.equal(afterSelectingOther.nextRows.length, 1);
-  const blockedReturnMix = applyBatchHeadSelection({ headRows: afterSelectingOther.nextRows, taxpayer: tp, candidateHeads: [returnHead], isBn: false });
-  assert.equal(blockedReturnMix.addedCount, 0);
-  assert.match(blockedReturnMix.bannerMessage, /Cannot mix Tax with Return/i);
-
-  const cleared = clearTaxpayerHeadSelections(afterSelectingOther.nextRows, tp.tin);
-  const recoveredExclusiveReturn = applyBatchHeadSelection({ headRows: cleared.nextRows, taxpayer: tp, candidateHeads: [returnHead], isBn: false });
-  assert.equal(recoveredExclusiveReturn.nextRows.length, 1);
-  assert.equal(recoveredExclusiveReturn.nextRows[0].headId, returnHead.id);
-  assert.equal(recoveredExclusiveReturn.nextRows[0].assessmentYear, CURRENT_ASSESSMENT_YEAR);
+  assert.deepEqual(validateCombinedLineAddition([item.item], { ...mixedSameTaxpayer, taxpayerTin: '112233445566' }), { ok: true });
 });
 
-test('US-168 & F-167: Optional walk-in payer TIN allows blank continuation, rejects invalid lookup without blocking recovery, and restricts account history claiming to verified sign-in', async () => {
-  const { lookupTinIdentity, resolveAccountStorageScope } = await import('../../shared/accountSession');
-  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
-  const localMap = new Map<string, string>();
-  const sessionMap = new Map<string, string>();
-  (globalThis as unknown as { window: unknown }).window = {
-    localStorage: {
-      getItem: (k: string) => localMap.get(k) ?? null,
-      setItem: (k: string, v: string) => { localMap.set(k, v); },
-      removeItem: (k: string) => { localMap.delete(k); },
-    },
-    sessionStorage: {
-      getItem: (k: string) => sessionMap.get(k) ?? null,
-      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
-      removeItem: (k: string) => { sessionMap.delete(k); },
-    },
-  };
+test('US-005-T03: Go back from invalid combination, remove prohibited selections, and resubmit one valid exclusive Tax with Return transaction', () => {
+  const returnHead = findEligibleAllTaxHead('125')!;
+  const otherHead = findEligibleAllTaxHead('121')!;
+  const tp = { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' as const };
+
+  const afterOther = applyBatchHeadSelection({ headRows: [], taxpayer: tp, candidateHeads: [otherHead], isBn: false });
+  assert.equal(afterOther.nextRows.length, 1);
+  const blockedMix = applyBatchHeadSelection({ headRows: afterOther.nextRows, taxpayer: tp, candidateHeads: [returnHead], isBn: false });
+  assert.equal(blockedMix.addedCount, 0);
+  assert.match(blockedMix.bannerMessage, /Cannot mix Tax with Return/i);
+
+  const cleared = clearTaxpayerHeadSelections(afterOther.nextRows, tp.tin);
+  const recovered = applyBatchHeadSelection({ headRows: cleared.nextRows, taxpayer: tp, candidateHeads: [returnHead], isBn: false });
+  assert.equal(recovered.nextRows.length, 1);
+  assert.equal(recovered.nextRows[0].headId, returnHead.id);
+  const built = validateAndBuildTaxItem({
+    selectedHeadId: recovered.nextRows[0].headId,
+    amountInput: '25000',
+    assessmentYear: CURRENT_ASSESSMENT_YEAR,
+    remarks: '',
+    taxpayerTin: tp.tin,
+    taxpayerName: tp.name,
+  });
+  assert.equal(built.ok, true);
+});
+
+test('US-168-T01 / F-167-T01: Walk-in Other Tax permits blank optional payer TIN or confirmed 12-digit payer TIN stored separately from recipient and linked on verified sign-in', async () => {
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const restoreWindow = installPaymentStorageMock();
   try {
     const head64 = findEligibleAllTaxHead('121')!;
     const otherTaxItem = validateAndBuildTaxItem({
@@ -2722,56 +2898,31 @@ test('US-168 & F-167: Optional walk-in payer TIN allows blank continuation, reje
     assert.equal(otherTaxItem.ok, true);
     if (!otherTaxItem.ok) return;
 
-    // T01 (blank optional payer TIN): Walk-in Other Tax succeeds when payer TIN is left empty
-    const blankPayerTinErrors = validateStage3PayerDetails({
-      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
-      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
-      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
-    });
-    assert.deepEqual(blankPayerTinErrors, {}, 'Blank optional walk-in payer TIN must not be forced');
+    assert.deepEqual(
+      validateStage3PayerDetails({
+        isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
+        payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
+        isFacilitation: true, items: [otherTaxItem.item], isBn: false,
+      }),
+      {}
+    );
 
-    // T02 (invalid payer TIN lookup + unauthenticated non-ownership): Unknown TIN fails closed & blocks unconfirmed submission
-    assert.equal(lookupTaxpayerDirectoryRecord('999999999999'), null, 'Unknown 12-digit payer TIN must fail directory lookup');
-    assert.equal(lookupTinIdentity('999999999999'), null, 'Unknown 12-digit payer TIN must fail account lookup');
-    const unconfirmedInvalidErrors = validateStage3PayerDetails({
-      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
-      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '999999999999', hasConfirmedGuestPayer: false,
-      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
-    });
-    assert.ok(unconfirmedInvalidErrors.guestPayerTin, 'Unconfirmed invalid payer TIN must produce validation error');
-    assert.equal(resolveAccountStorageScope(false, '882349102384'), 'walkin', 'Typed TIN alone without authentication never opens account scope');
-
-    // T03 (recovery): Clearing failed lookup restores valid walk-in, and confirming valid 12-digit payer TIN attaches facilitating payer for authenticated claim only
-    const recoveredBlankErrors = validateStage3PayerDetails({
-      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
-      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
-      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
-    });
-    assert.deepEqual(recoveredBlankErrors, {}, 'Clearing failed payer TIN lookup must allow walk-in recovery');
-
-    const verifiedPayerIdentity = lookupTaxpayerDirectoryRecord('882349102384');
-    assert.ok(verifiedPayerIdentity && verifiedPayerIdentity.tin === '882349102384');
-    const confirmedPayerErrors = validateStage3PayerDetails({
-      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: verifiedPayerIdentity.name,
-      payerPhone: '01712345678', payerEmail: '', guestPayerTin: verifiedPayerIdentity.tin, hasConfirmedGuestPayer: true,
-      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
-    });
-    assert.deepEqual(confirmedPayerErrors, {}, 'Confirmed valid walk-in payer TIN must pass Stage 3');
-
-    const walkInSid = rotateWalkInSessionId();
+    const verifiedPayer = lookupTaxpayerDirectoryRecord('882349102384');
+    assert.ok(verifiedPayer && verifiedPayer.tin === '882349102384');
     const resolvedParties = resolveAllTaxPayerAndRecipients({
       isAuthenticated: false,
       userTin: '',
       userName: '',
       selectedTaxpayers: [{ tin: '112233445566', name: 'Farhana Akter' }],
       items: [otherTaxItem.item],
-      payerNameOverride: verifiedPayerIdentity.name,
-      confirmedGuestPayer: { tin: verifiedPayerIdentity.tin, name: verifiedPayerIdentity.name },
+      payerNameOverride: verifiedPayer.name,
+      confirmedGuestPayer: { tin: verifiedPayer.tin, name: verifiedPayer.name },
     });
-    assert.equal(resolvedParties.payerTin, verifiedPayerIdentity.tin);
+    assert.equal(resolvedParties.payerTin, '882349102384');
     assert.equal(resolvedParties.beneficiaryTin, '112233445566');
 
-    const walkInOtherTx = createExperimentalTransaction({
+    const walkInSid = rotateWalkInSessionId();
+    const tx = createExperimentalTransaction({
       taxpayerTin: resolvedParties.payerTin, taxpayerName: resolvedParties.payerName,
       beneficiaryTin: resolvedParties.beneficiaryTin, beneficiaryName: resolvedParties.beneficiaryName,
       ownerScope: 'walkin', originMode: 'walk_in', walkInSessionId: walkInSid,
@@ -2780,24 +2931,93 @@ test('US-168 & F-167: Optional walk-in payer TIN allows blank continuation, reje
     });
     writeScopedDomainData('walkin', {
       beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
-      transactions: [walkInOtherTx],
+      transactions: [tx],
     });
 
-    // Unrelated account cannot claim; verified payer signs in and claims exact original transaction once
-    assert.equal(claimWalkInTransactionWithResult(walkInOtherTx.transactionRef, '556677889900').ok, false);
-    const eligible = listEligibleWalkInTransactions(verifiedPayerIdentity.tin, '+8801712345678', false);
-    assert.equal(eligible.length, 1);
-    assert.equal(eligible[0].transactionRef, walkInOtherTx.transactionRef);
-    const claimed = claimWalkInTransactionWithResult(walkInOtherTx.transactionRef, verifiedPayerIdentity.tin);
+    const claimed = claimWalkInTransactionWithResult(tx.transactionRef, verifiedPayer.tin);
     assert.equal(claimed.ok, true);
-    if (claimed.ok) {
-      assert.equal(claimed.transaction.transactionRef, walkInOtherTx.transactionRef);
-      assert.equal(claimed.transaction.taxpayerTin, verifiedPayerIdentity.tin);
-      assert.equal(claimed.transaction.beneficiaryTin, '112233445566');
-    }
+    const payerHistory = readScopedDomainData('acct_882349102384', { isPreview: false }).transactions;
+    const match = payerHistory.find((t) => t.transactionRef === tx.transactionRef);
+    assert.ok(match);
+    assert.equal(match.taxpayerTin, '882349102384');
+    assert.equal(match.beneficiaryTin, '112233445566');
+    assert.ok(buildPaymentCertificateRecord(match, true));
   } finally {
-    if (prevWindow === undefined) delete (globalThis as unknown as { window?: unknown }).window;
-    else (globalThis as unknown as { window: unknown }).window = prevWindow;
+    restoreWindow();
+  }
+});
+
+test('US-168-T02 / F-167-T02: Walk-in Other Tax rejects unconfirmed invalid payer TIN without forcing entry or granting history access from typed TIN alone', async () => {
+  const { lookupTinIdentity, resolveAccountStorageScope } = await import('../../shared/accountSession');
+  const head64 = findEligibleAllTaxHead('121')!;
+  const otherTaxItem = validateAndBuildTaxItem({
+    selectedHeadId: head64.id, amountInput: '14000', assessmentYear: CURRENT_ASSESSMENT_YEAR,
+    remarks: '', taxpayerTin: '112233445566', taxpayerName: 'Farhana Akter',
+  });
+  assert.equal(otherTaxItem.ok, true);
+  if (!otherTaxItem.ok) return;
+
+  assert.equal(lookupTaxpayerDirectoryRecord('999999999999'), null);
+  assert.equal(lookupTinIdentity('999999999999'), null);
+  const invalidErrors = validateStage3PayerDetails({
+    isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
+    payerPhone: '01712345678', payerEmail: '', guestPayerTin: '999999999999', hasConfirmedGuestPayer: false,
+    isFacilitation: true, items: [otherTaxItem.item], isBn: false,
+  });
+  assert.ok(invalidErrors.guestPayerTin);
+  assert.equal(resolveAccountStorageScope(false, '882349102384'), 'walkin');
+  assert.deepEqual(
+    validateStage3PayerDetails({
+      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
+      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
+      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
+    }),
+    {}
+  );
+});
+
+test('US-168-T03 / F-167-T03: Walk-in Other Tax recovers from failed payer TIN lookup and defers history claiming strictly to verified sign-in', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const head64 = findEligibleAllTaxHead('121')!;
+    const otherTaxItem = validateAndBuildTaxItem({
+      selectedHeadId: head64.id, amountInput: '14000', assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      remarks: '', taxpayerTin: '112233445566', taxpayerName: 'Farhana Akter',
+    });
+    assert.equal(otherTaxItem.ok, true);
+    if (!otherTaxItem.ok) return;
+
+    const failedLookup = validateStage3PayerDetails({
+      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
+      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '999999999999', hasConfirmedGuestPayer: false,
+      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
+    });
+    assert.ok(failedLookup.guestPayerTin);
+
+    const recovered = validateStage3PayerDetails({
+      isAuthenticated: false, hasConfirmedAccountMobile: false, payerName: 'Walk-in Payer',
+      payerPhone: '01712345678', payerEmail: '', guestPayerTin: '', hasConfirmedGuestPayer: false,
+      isFacilitation: true, items: [otherTaxItem.item], isBn: false,
+    });
+    assert.deepEqual(recovered, {});
+
+    const walkInSid = rotateWalkInSessionId();
+    const tx = createExperimentalTransaction({
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam',
+      beneficiaryTin: '112233445566', beneficiaryName: 'Farhana Akter',
+      ownerScope: 'walkin', originMode: 'walk_in', walkInSessionId: walkInSid,
+      category: 'advance_tax', items: [otherTaxItem.item], totalAmount: 14000,
+      paymentChannelMode: 'NOW', paymentChannel: 'bKash', status: 'Completed',
+    });
+    writeScopedDomainData('walkin', {
+      beneficiaryLists: [], beneficiaries: [], drafts: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [],
+      transactions: [tx],
+    });
+    assert.equal(claimWalkInTransactionWithResult(tx.transactionRef, '556677889900').ok, false);
+    assert.equal(listEligibleWalkInTransactions('882349102384', '+8801712345678', false).length, 1);
+    assert.equal(claimWalkInTransactionWithResult(tx.transactionRef, '882349102384').ok, true);
+  } finally {
+    restoreWindow();
   }
 });
 

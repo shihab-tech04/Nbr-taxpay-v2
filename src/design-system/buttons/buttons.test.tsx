@@ -906,11 +906,21 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.ok(unexecutedGate.failures.some((msg: string) => /executedRunMetadata/i.test(msg)));
 
   // Build complete synthetic passing CI-run manifest (preserving honest 0/813 UNVERIFIED independent acceptance)
-  const buildPassingGateManifest = () => ({
+  const buildPassingGateManifest = () => {
+    const directMappedRows = manifest.summary.directRequirementAssertionCounts.directMappedRows;
+    const legacyMappedRegressionRows = manifest.summary.directRequirementAssertionCounts.legacyMappedRegressionRows;
+    return {
     ...manifest,
     summary: {
       ...manifest.summary,
       executedEvidenceCounts: { pass: 813, fail: 0, unverified: 0 },
+      directRequirementAssertionCounts: {
+        directMappedRows,
+        legacyMappedRegressionRows,
+        directPass: directMappedRows,
+        directFail: 0,
+        directUnverified: 0,
+      },
       browserCheckpointCounts: { total: BROWSER_SCENARIO_IDS.length, pass: BROWSER_SCENARIO_IDS.length, fail: 0, unverified: 0 },
       pdfPrintCheckpointCounts: { total: PDF_PRINT_CHECK_IDS.length, pass: PDF_PRINT_CHECK_IDS.length, fail: 0, unverified: 0 },
       viewportMatrixCheckpointCounts: {
@@ -964,8 +974,9 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
         })),
       },
     })),
-    uiAcceptanceRecords: manifest.uiAcceptanceRecords.map((rec: { executedEvidence: { unitTestResults: Array<Record<string, unknown>>; browserResults: Array<Record<string, unknown>> } }) => ({
+    uiAcceptanceRecords: manifest.uiAcceptanceRecords.map((rec: { evidenceResolutionMode: string; executedEvidence: { unitTestResults: Array<Record<string, unknown>>; browserResults: Array<Record<string, unknown>> } }) => ({
       ...rec,
+      directRequirementAssertionStatus: rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' ? 'PASS' : 'UNVERIFIED',
       testedSha: syntheticSha,
       executedEvidence: {
         ...rec.executedEvidence,
@@ -989,7 +1000,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
         })),
       },
     })),
-  });
+  };
+  };
 
   const validGateManifest = buildPassingGateManifest();
   const validGate = evaluateReleaseEvidenceGate(validGateManifest, {
@@ -1182,17 +1194,65 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     }
   };
 
-  for (const id of ['US-001-T01', 'US-001-T02', 'US-001-T03']) {
-    assertDirectRow(id, 'walkin-return-claim-combined-certificate', 'src/features/payments/payments.test.tsx', 'US-001-T01..T03', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
+  const {
+    EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
+    validateDirectRequirementRegistry,
+  } = await import('../../../scripts/requirement-assertion-registry.mjs');
+  const { resolveAcceptanceEvidence } = await import('../../../scripts/generate-evidence-manifest.mjs');
+
+  for (const id of ['F-001-T01', 'F-001-T02', 'F-001-T03']) {
+    const rec = byId.get(id) as CanonicalAcceptanceRecord | undefined;
+    assert.ok(rec, `${id} must exist in uiAcceptanceRecords`);
+    const mapped = assertCanonicalMappedTests(rec.mappedTests, id);
+    assert.equal(rec.evidenceResolutionMode, 'DIRECT_REQUIREMENT_ASSERTION', `${id} must be DIRECT_REQUIREMENT_ASSERTION`);
+    assert.equal(mapped.testSuites[0].file, 'src/features/home/home.test.tsx', `${id} must resolve to home.test.tsx, not ACC-HELP-01`);
+    assert.equal(
+      mapped.testSuites.some((s) => s.testNames.some((n) => n.startsWith('ACC-HELP-01'))),
+      false,
+      `${id} must never map to ACC-HELP-01`
+    );
+  }
+  const accHelpSrc = fs.readFileSync(path.resolve(root, 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx'), 'utf8');
+  const accHelpSection = accHelpSrc.slice(accHelpSrc.indexOf('ACC-HELP-01:'));
+  for (const id of ['F-001-T01', 'F-001-T02', 'F-001-T03']) {
+    assert.equal(accHelpSection.includes(id), false, `ACC-HELP-01 must no longer list ${id}`);
+  }
+
+  for (const id of ['US-001-T01', 'US-001-T03']) {
+    assertDirectRow(id, id === 'US-001-T01' ? 'walkin-return-claim-combined-certificate' : 'walkin-return-claim-recovery', 'src/features/payments/payments.test.tsx', `${id}:`, ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
   }
   for (const id of ['US-002-T01', 'US-002-T02', 'US-002-T03']) {
-    assertDirectRow(id, 'other-tax-combined-allocations-validation', 'src/features/payments/payments.test.tsx', 'US-002-T01..T03', ['B04-all-tax-walkin', 'B06-history-receipts']);
+    const behavior = id === 'US-002-T01'
+      ? 'other-tax-combined-allocations-validation'
+      : id === 'US-002-T02'
+        ? 'other-tax-duplicate-and-return-rejection'
+        : 'other-tax-idempotent-retry';
+    assertDirectRow(
+      id,
+      behavior,
+      'src/features/payments/payments.test.tsx',
+      `${id}:`,
+      id === 'US-002-T01' ? ['B04-all-tax-walkin', 'B06-history-receipts'] : ['B04-all-tax-walkin']
+    );
   }
-  for (const id of ['US-005-T01', 'US-005-T02', 'US-005-T03']) {
-    assertDirectRow(id, 'exclusive-tax-with-return-rules', 'src/features/payments/payments.test.tsx', 'US-005-T01..T03', ['B04-all-tax-walkin']);
+  assertDirectRow('US-005-T03', 'exclusive-tax-with-return-recovery', 'src/features/payments/payments.test.tsx', 'US-005-T03:', ['B04-all-tax-walkin']);
+  for (const [id, behavior, scenarios] of [
+    ['US-168-T01', 'walkin-optional-payer-tin-claim', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']],
+    ['US-168-T02', 'walkin-optional-payer-tin-negative', ['B04-all-tax-walkin']],
+    ['US-168-T03', 'walkin-optional-payer-tin-recovery', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']],
+    ['F-167-T01', 'walkin-optional-payer-tin-claim', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']],
+    ['F-167-T02', 'walkin-optional-payer-tin-negative', ['B04-all-tax-walkin']],
+    ['F-167-T03', 'walkin-optional-payer-tin-recovery', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']],
+  ] as const) {
+    assertDirectRow(id, behavior, 'src/features/payments/payments.test.tsx', 'US-168-', scenarios);
   }
-  for (const id of ['US-168-T01', 'US-168-T02', 'US-168-T03', 'F-167-T01', 'F-167-T02', 'F-167-T03']) {
-    assertDirectRow(id, 'walkin-optional-payer-tin-claim', 'src/features/payments/payments.test.tsx', 'US-168 & F-167', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
+
+  // Revalidated partial/scope-constrained mappings stay MAPPED_REGRESSION_SUITE (never promoted)
+  for (const id of ['US-001-T02', 'US-005-T01', 'US-005-T02']) {
+    const rec = byId.get(id) as CanonicalAcceptanceRecord | undefined;
+    assert.ok(rec, `${id} must exist in uiAcceptanceRecords`);
+    assert.equal(rec.evidenceResolutionMode, 'MAPPED_REGRESSION_SUITE', `${id} must remain MAPPED_REGRESSION_SUITE`);
+    assert.equal(rec.directRequirementAssertionStatus, 'UNVERIFIED', `${id} must remain directRequirementAssertionStatus UNVERIFIED`);
   }
 
   let directCount = 0;
@@ -1220,6 +1280,10 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     );
     if (rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION') {
       directCount += 1;
+      assert.ok(
+        EXPLICIT_DIRECT_REQUIREMENT_REGISTRY.has(rec.acceptanceId),
+        `${rec.acceptanceId} is marked DIRECT_REQUIREMENT_ASSERTION without an entry in EXPLICIT_DIRECT_REQUIREMENT_REGISTRY`
+      );
     } else {
       mappedRegressionCount += 1;
       assert.equal(
@@ -1245,8 +1309,118 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       `${rec.acceptanceId}: observedResult must not duplicate expectedResult verbatim`
     );
   }
-  assert.equal(directCount, 813, 'All 813 UI acceptance rows with explicit per-ID acceptance assertions are classified as DIRECT_REQUIREMENT_ASSERTION');
-  assert.equal(mappedRegressionCount, 0, 'Zero legacy fallback-only regression rows remain unmapped to explicit per-ID tests');
+  assert.ok(directCount > 0, 'At least one explicitly validated requirement assertion must exist');
+  assert.equal(directCount, EXPLICIT_DIRECT_REQUIREMENT_REGISTRY.size, 'directCount must equal validated explicit registry size (no regex auto-promotion)');
+  assert.equal(directCount + mappedRegressionCount, 813, 'All 813 UI acceptance rows must be accounted for');
+  assert.equal(manifest.summary.directRequirementAssertionCounts.directMappedRows, directCount);
+  assert.equal(manifest.summary.directRequirementAssertionCounts.legacyMappedRegressionRows, mappedRegressionCount);
+
+  // R2 Negative Tests: regex alone cannot promote, registry rejects coarse/mismatched/missing rationale, TAP parser catches nested/duplicate/incomplete plans, gate blocks forged direct promotion
+  const accHomeFallback = resolveAcceptanceEvidence(
+    { acceptanceId: 'F-002-T01', parentId: 'F-002', type: 'POSITIVE', condition: 'Open user guides', expectedResult: 'Guides render cleanly' },
+    new Map(),
+    new Map(),
+    new Map()
+  );
+  assert.equal(accHomeFallback.evidenceResolutionMode, 'MAPPED_REGRESSION_SUITE', 'Unregistered acceptance row must stay MAPPED_REGRESSION_SUITE even when referenced in acceptance/*.test.tsx');
+
+  const sampleDirectEntry = EXPLICIT_DIRECT_REQUIREMENT_REGISTRY.get('F-001-T01')!;
+  const csvRowMap = new Map([['F-001-T01', { status: 'VERIFIED_UI_PROTOTYPE', condition: sampleDirectEntry.condition, expectedResult: sampleDirectEntry.expectedResult }]]);
+  assert.throws(
+    () =>
+      validateDirectRequirementRegistry(
+        new Map([['F-001-T01', { ...sampleDirectEntry, testFile: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', assertionKey: 'ACC-HELP-01: fake loop' }]]),
+        csvRowMap,
+        root
+      ),
+    /coarse multi-row ACC-\*/
+  );
+  assert.throws(
+    () => validateDirectRequirementRegistry(new Map([['F-001-T01', { ...sampleDirectEntry, rationale: 'short' }]]), csvRowMap, root),
+    /substantive rationale/
+  );
+  assert.throws(
+    () => validateDirectRequirementRegistry(new Map([['F-001-T01', { ...sampleDirectEntry, expectedResult: 'Tampered expected result' }]]), csvRowMap, root),
+    /expectedResult mismatch/
+  );
+
+  // TAP hardened parser negative cases: nested failure, nested SKIP, duplicate title in same TZ, incomplete TAP plan, Bail out!
+  const nestedFailTap = [
+    `# sourceSha: ${syntheticSha}`,
+    `# sourceDigest: ${digest}`,
+    ...EXPECTED_TIMEZONES.flatMap((tz) => [
+      `# timezone: ${tz}`,
+      '# testFile: src/features/sample.test.tsx',
+      'TAP version 13',
+      ...(tz === 'UTC'
+        ? [
+            '    # Subtest: inner nested check',
+            '    not ok 1 - nested assertion fails inside parent',
+            'ok 1 - parent case',
+          ]
+        : ['ok 1 - parent case']),
+      '1..1',
+    ]),
+  ].join('\n');
+  const parsedNestedFail = parseTapOrJsonTestReport(nestedFailTap);
+  assert.equal(parsedNestedFail.hasNestedFailures, true);
+  assert.equal(
+    evaluateUnitTestResults([{ file: 'src/features/sample.test.tsx', testNames: ['parent case'] }], { testReport: parsedNestedFail, testFresh: true })[0].status,
+    'FAIL'
+  );
+
+  const dupTitleTap = [
+    `# sourceSha: ${syntheticSha}`,
+    `# sourceDigest: ${digest}`,
+    ...EXPECTED_TIMEZONES.flatMap((tz) => [
+      `# timezone: ${tz}`,
+      '# testFile: src/features/sample.test.tsx',
+      'ok 1 - duplicate case title',
+      ...(tz === 'UTC' ? ['ok 2 - duplicate case title', '1..2'] : ['1..1']),
+    ]),
+  ].join('\n');
+  const parsedDupTitle = parseTapOrJsonTestReport(dupTitleTap);
+  assert.equal(parsedDupTitle.hasDuplicateTestTitles, true);
+  assert.equal(
+    evaluateUnitTestResults([{ file: 'src/features/sample.test.tsx', testNames: ['duplicate case title'] }], { testReport: parsedDupTitle, testFresh: true })[0].status,
+    'FAIL'
+  );
+
+  const incompletePlanTap = [
+    `# sourceSha: ${syntheticSha}`,
+    `# sourceDigest: ${digest}`,
+    '# timezone: UTC',
+    '# testFile: src/features/sample.test.tsx',
+    'ok 1 - only one result ran',
+    '1..3',
+  ].join('\n');
+  const parsedIncompletePlan = parseTapOrJsonTestReport(incompletePlanTap);
+  assert.equal(parsedIncompletePlan.hasIncompleteTapPlan, true);
+  assert.equal(
+    parseTapOrJsonTestReport('TAP version 13\nBail out! Crashed mid-suite\n').hasBailOut,
+    true
+  );
+
+  // Release gate must reject promoted MAPPED_REGRESSION_SUITE rows and directCount mismatches
+  const promotedRegressionManifest = buildPassingGateManifest();
+  const regressionIdx = promotedRegressionManifest.uiAcceptanceRecords.findIndex(
+    (r: { evidenceResolutionMode: string }) => r.evidenceResolutionMode === 'MAPPED_REGRESSION_SUITE'
+  );
+  assert.ok(regressionIdx >= 0);
+  promotedRegressionManifest.uiAcceptanceRecords[regressionIdx] = {
+    ...promotedRegressionManifest.uiAcceptanceRecords[regressionIdx],
+    directRequirementAssertionStatus: 'PASS',
+  };
+  const promotedGate = evaluateReleaseEvidenceGate(promotedRegressionManifest, { expectedSourceSha: syntheticSha, expectedSourceDigest: digest });
+  assert.equal(promotedGate.passed, false);
+  assert.ok(promotedGate.failures.some((msg: string) => /illegally claimed verified directRequirementAssertionStatus/i.test(msg)));
+
+  const forgedDirectCountManifest = buildPassingGateManifest();
+  forgedDirectCountManifest.summary.directRequirementAssertionCounts.directMappedRows = 813;
+  const forgedDirectCountGate = evaluateReleaseEvidenceGate(forgedDirectCountManifest, { expectedSourceSha: syntheticSha, expectedSourceDigest: digest });
+  assert.equal(forgedDirectCountGate.passed, false);
+  assert.ok(forgedDirectCountGate.failures.some((msg: string) => /Direct requirement registry invariant failed/i.test(msg)));
+
   assert.equal(
     browserScriptSrc.includes('if (await allocSelect.count())'),
     false,
@@ -1271,4 +1445,75 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     'Every discovered src/**/*.test.{ts,tsx} file must be registered in package.json scripts.test'
   );
 });
+
+test('R1: Deterministic release-prepare guards reject stale manifest, unregistered tests, and omitted digest/release files', async () => {
+  const { checkTestRegistration, verifyCleanCheckoutEquivalence } = await import('../../../scripts/release-prepare.mjs');
+  const { computeSourceDigest } = await import('../../../scripts/generate-evidence-manifest.mjs');
+  const pkgJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+  assert.equal(pkgJson.scripts?.['release:prepare'], 'node scripts/release-prepare.mjs');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-r1-negative-'));
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'src/features/demo'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'scripts'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, '.github/workflows'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'docs/requirements'), { recursive: true });
+
+    fs.writeFileSync(path.join(tmpDir, 'src/features/demo/demo.test.tsx'), 'export const ok = true;\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'src/features/demo/unregistered.test.tsx'), 'export const orphan = true;\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({
+      scripts: { test: 'tsx --test src/features/demo/demo.test.tsx' },
+    }), 'utf8');
+
+    assert.throws(
+      () => checkTestRegistration(tmpDir),
+      /Unregistered test file\(s\) missing from package\.json scripts\.test: src\/features\/demo\/unregistered\.test\.tsx/
+    );
+
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({
+      scripts: { test: 'tsx --test src/features/demo/demo.test.tsx src/features/demo/unregistered.test.tsx' },
+    }), 'utf8');
+    assert.deepEqual(checkTestRegistration(tmpDir), [
+      'src/features/demo/demo.test.tsx',
+      'src/features/demo/unregistered.test.tsx',
+    ]);
+
+    // Stale manifest + omitted required release file rejection
+    fs.writeFileSync(path.join(tmpDir, 'bun.lock'), '{}\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'scripts/requirement-assertion-registry.mjs'), 'export {};\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'scripts/generate-evidence-manifest.mjs'), 'export {};\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, '.github/workflows/citizen-pages.yml'), 'name: CI\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'docs/requirements/independent-review.json'), '{"decisions":{}}\n', 'utf8');
+
+    const digestV1 = computeSourceDigest(tmpDir);
+    fs.writeFileSync(
+      path.join(tmpDir, 'docs/requirements/evidence-manifest.json'),
+      JSON.stringify({ summary: { sourceDigest: digestV1, executedRunMetadata: null } }),
+      'utf8'
+    );
+
+    // Mutate digest-bearing registry script -> committed static manifest becomes stale
+    fs.writeFileSync(path.join(tmpDir, 'scripts/requirement-assertion-registry.mjs'), 'export const v = 2;\n', 'utf8');
+    assert.throws(
+      () => verifyCleanCheckoutEquivalence(tmpDir, { checkGitTracked: false }),
+      /Static manifest sourceDigest mismatch/
+    );
+
+    // Update manifest digest, then omit required bun.lock -> fails omitted file check
+    const digestV2 = computeSourceDigest(tmpDir);
+    fs.writeFileSync(
+      path.join(tmpDir, 'docs/requirements/evidence-manifest.json'),
+      JSON.stringify({ summary: { sourceDigest: digestV2, executedRunMetadata: null } }),
+      'utf8'
+    );
+    fs.rmSync(path.join(tmpDir, 'bun.lock'));
+    assert.throws(
+      () => verifyCleanCheckoutEquivalence(tmpDir, { checkGitTracked: false }),
+      /Required release file missing on disk: bun\.lock/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 

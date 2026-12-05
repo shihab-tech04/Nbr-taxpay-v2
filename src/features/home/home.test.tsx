@@ -1264,3 +1264,208 @@ test('Execution 05 Slice 03: A01 single header/main/footer on inner routes, A02-
     assert.doesNotMatch(html, /Md\. Rafiqul Islam|882349102384|SOHO-2026-98124/);
   }
 });
+
+test('F-001-T01: Public Home 2 desktop and mobile EN/BN renders guest Pay Tax, record lookup, all six approved benefits, and hides legacy Home 1/3 sections', async () => {
+  const prevLang = i18n.language;
+  try {
+    const expectedBenefitTitlesEn = [
+      'All tax payments',
+      'Payment history',
+      'Tax certificates',
+      'Corrections & requests',
+      'Pay again',
+      'Saved drafts',
+    ];
+    const expectedBenefitTitlesBn = [
+      'সকল কর পরিশোধ',
+      'পেমেন্টের ইতিহাস',
+      'কর সনদ',
+      'সংশোধন ও অনুরোধ',
+      'আবার পরিশোধ',
+      'সংরক্ষিত খসড়া',
+    ];
+
+    for (const [lang, expectedTitles, payText] of [
+      ['en', expectedBenefitTitlesEn, 'Pay Income Tax'],
+      ['bn', expectedBenefitTitlesBn, 'আয়কর পরিশোধ করুন'],
+    ] as const) {
+      await i18n.changeLanguage(lang);
+      const desktopHtml = renderHomeWithTheme(
+        React.createElement(HomeDesktopLayout, {
+          c: homeCopy[lang],
+          language: lang,
+          onToggleLang: () => {},
+          onAction: () => {},
+          onSearch: () => {},
+          signedIn: false,
+          sliderPaused: true,
+        })
+      );
+      const mobileHtml = renderHomeWithTheme(
+        React.createElement(HomeMobileLayout, {
+          c: homeCopy[lang],
+          language: lang,
+          onToggleLang: () => {},
+          onAction: () => {},
+          onSearch: () => {},
+          signedIn: false,
+          sliderPaused: true,
+        })
+      );
+      for (const html of [desktopHtml, mobileHtml]) {
+        const plainHtmlText = html.replace(/&amp;/g, '&');
+        assert.match(plainHtmlText, new RegExp(payText));
+        assert.match(plainHtmlText, /data-testid="home2-pay"/);
+        assert.match(plainHtmlText, /data-testid="home2-other"/);
+        assert.match(plainHtmlText, /data-testid="home2-reference"/);
+        assert.match(plainHtmlText, /data-testid="home2-service-grid"/);
+        for (const title of expectedTitles) {
+          assert.ok(plainHtmlText.includes(title), `${lang}: missing approved benefit slot '${title}'`);
+        }
+        // Two excluded sections (legacy Home 1/Home 3 and private beneficiary/dashboard metrics) remain absent
+        assert.doesNotMatch(html, /Home 1|Home 3|Original Home|Taxpayer Dashboard|Saved Beneficiaries/i);
+      }
+    }
+
+    assert.deepEqual(resolveHomeActionTarget('pay', false), { kind: 'navigate', path: '/all-taxes', contract: 'guest' });
+    assert.deepEqual(resolveHomeActionTarget('other', false), { kind: 'dialog', dialog: 'other' });
+    const match = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+      isPreviewMode: false,
+      serviceAvailable: true,
+      signedIn: true,
+    });
+    assert.equal(match?.kind, 'matched_sample');
+    if (match?.kind === 'matched_sample') {
+      assert.equal(match.transaction.transactionRef, 'SOHO-2026-98124');
+    }
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
+});
+
+test('F-001-T02: Public Home 2 invalid or restricted record lookup never leaks private status/history and keeps profile benefits hidden from guests', async () => {
+  const prevLang = i18n.language;
+  try {
+    await i18n.changeLanguage('en');
+    const unauthorized = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+      isPreviewMode: false,
+      serviceAvailable: true,
+      signedIn: false,
+    });
+    assert.equal(unauthorized?.kind, 'unauthorized');
+    assert.equal('transaction' in (unauthorized ?? {}), false);
+
+    const previewLocked = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+      isPreviewMode: true,
+      serviceAvailable: true,
+      signedIn: true,
+    });
+    assert.equal(previewLocked?.kind, 'service_unavailable');
+    assert.equal('transaction' in (previewLocked ?? {}), false);
+
+    assert.equal(
+      evaluateRecordLookup('BAD@REF!', INITIAL_TRANSACTIONS, {
+        isPreviewMode: false,
+        serviceAvailable: true,
+        signedIn: true,
+      })?.kind,
+      'invalid'
+    );
+    assert.equal(
+      evaluateRecordLookup('123', INITIAL_TRANSACTIONS, {
+        isPreviewMode: false,
+        serviceAvailable: true,
+        signedIn: true,
+      })?.kind,
+      'too_short'
+    );
+
+    const guestDesktop = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c: homeCopy.en,
+        language: 'en',
+        onToggleLang: () => {},
+        onAction: () => {},
+        onSearch: () => {},
+        signedIn: false,
+        sliderPaused: true,
+      })
+    );
+    assert.match(guestDesktop, /Login to your dashboard/);
+    assert.doesNotMatch(guestDesktop, /882349102384|NBR-CHL-2026|SOHO-2026-98124|BeneficiariesView/);
+    assert.equal(isRestrictedOperationAllowed('beneficiary_write', true), false);
+    assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
+});
+
+test('F-001-T03: Public Home 2 reload and search/banner failure preserves approved layout and allows retry', async () => {
+  const backupSlides = buildPublishedBackupSlides('/Nbr-taxpay-v2/');
+  assert.equal(backupSlides.length, 5);
+  const unavailableHtml = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides: [],
+      fixedSlide: backupSlides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'unavailable',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(unavailableHtml, /Pay and Manage Your Taxes Digitally/);
+  assert.match(unavailableHtml, /Banner information is temporarily unavailable/);
+  assert.match(unavailableHtml, /Retry banner loading/);
+  assert.match(unavailableHtml, /data-testid="home2-pay"/);
+
+  const searchHtml = renderHomeWithTheme(
+    React.createElement(PaymentRecordSearch, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      onSearch: () => {},
+    })
+  );
+  assert.match(searchHtml, /Find a payment record/);
+  assert.match(searchHtml, /data-testid="home2-reference"/);
+
+  assert.equal(sanitizeReferenceQuery('   '), '');
+  const serviceDown = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: true,
+  });
+  assert.equal(serviceDown?.kind, 'service_unavailable');
+  const retryRecovered = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(retryRecovered?.kind, 'matched_sample');
+
+  const firstRender = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  const reloadRender = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  assert.equal(firstRender, reloadRender);
+});
+

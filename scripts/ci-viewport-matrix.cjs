@@ -303,8 +303,191 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       return 'Verified EN/BN, Light/Dark, 200% zoom reflow, and reload recovery across core routes';
     });
 
+    await recordCheck('M05-dashboard-profile-beneficiaries-matrix', async () => {
+      const keyWidths = [320, 390, 650, 651, 768, 1024, 1280, 1440, 1920];
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of keyWidths) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/dashboard docOverflow at ${width}px (scrollWidth=${health.sw})`);
+        assert.equal(health.headerOverflow, false, `/dashboard headerOverflow at ${width}px`);
+        assert.equal(health.clippedControls, 0, `/dashboard clippedControls at ${width}px`);
+      }
+
+      // Check Dark+BN dashboard at mobile 320px and desktop 1280px, then restore Light+EN
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        await page.getByRole('button', { name: /Toggle Theme/i }).click();
+        await page.locator('header button[title*="Language"]').click();
+        const darkBn = await measureViewportHealth(page);
+        assert.equal(darkBn.docOverflow, false, `/dashboard Dark+BN docOverflow at ${width}px`);
+        await page.getByRole('button', { name: /Toggle Theme/i }).click();
+        await page.locator('header button[title*="Language"]').click();
+      }
+
+      await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+      await page.getByTestId('profile-summary-bar').waitFor({ state: 'visible', timeout: 5000 });
+      const profileFieldCount = await page.locator('[data-testid^="profile-field-"]').count();
+      assert.ok(profileFieldCount >= 24, `Expected >=24 profile fields on /profile, got ${profileFieldCount}`);
+      for (const width of [320, 650, 651, 1280, 1920]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/profile docOverflow at ${width}px`);
+        assert.equal(health.clippedControls, 0, `/profile clippedControls at ${width}px`);
+      }
+
+      await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
+      await page.getByTestId('beneficiaries-shared-toolbar').waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of [320, 390, 650, 651, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/beneficiaries docOverflow at ${width}px`);
+        assert.equal(health.clippedControls, 0, `/beneficiaries clippedControls at ${width}px`);
+      }
+      for (const vpWidth of [390, 1280]) {
+        await page.setViewportSize({ width: vpWidth, height: viewportHeightFor(vpWidth) });
+        await page.getByRole('button', { name: /Add (?:New )?Beneficiary/i }).click();
+        const addDlg = page.locator('#add-beneficiary-dialog');
+        await addDlg.waitFor({ state: 'visible', timeout: 5000 });
+        const box = await addDlg.boundingBox();
+        assert.ok(box && box.x >= -1 && box.x + box.width <= vpWidth + 1, `#add-beneficiary-dialog exceeds ${vpWidth}px`);
+        await page.keyboard.press('Escape');
+        await addDlg.waitFor({ state: 'detached', timeout: 4000 });
+      }
+      return 'Verified /dashboard, /profile (24 fields), and /beneficiaries across key breakpoints, Dark+BN & dialog geometry';
+    });
+
+    await recordCheck('M06-payment-forms-previews-dropdowns-matrix', async () => {
+      await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+      const allTaxModal = page.locator('#shared-pay-tax-modal');
+      await allTaxModal.waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of [320, 390, 1280, 1920]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/all-taxes docOverflow at ${width}px`);
+        const dlgBox = await allTaxModal.boundingBox();
+        assert.ok(dlgBox && dlgBox.width <= width + 1, `#shared-pay-tax-modal overflows ${width}px`);
+      }
+
+      // Advance through Stages 1 -> 2 -> 3 Preview with multiline EN/BN remarks and check 320px/1280px wrapping
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const allTaxStartNew = page.getByTestId('alltax-start-new-btn');
+      if (await allTaxStartNew.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await allTaxStartNew.click();
+      }
+      await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+      await page.getByTestId('alltax-continue-heads-btn').click();
+      await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByTestId('head-checkbox-125').click();
+      await page.getByTestId('head-amount-input-125').fill('2500');
+      await page.getByTestId('alltax-parent-remarks-input').fill('Viewport wrap note\nবাংলা প্রিভিউ মন্তব্য লাইন');
+      await page.getByTestId('alltax-continue-preview-btn').click();
+      await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `AllTax Stage 3 preview docOverflow at ${width}px`);
+        const remarksBox = await page.getByTestId('alltax-preview-remarks').boundingBox();
+        assert.ok(remarksBox && remarksBox.width <= width, `AllTax preview remarks overflows at ${width}px`);
+      }
+
+      // Gift Tax layout check across 320, 390, 1280, 1920
+      await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
+      const giftModal = page.locator('#shared-pay-tax-modal');
+      await giftModal.waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of [320, 390, 1280, 1920]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const health = await measureViewportHealth(page);
+        assert.equal(health.docOverflow, false, `/gift-tax docOverflow at ${width}px`);
+        const dlgBox = await giftModal.boundingBox();
+        assert.ok(dlgBox && dlgBox.width <= width + 1, `/gift-tax modal overflows ${width}px`);
+      }
+
+      // Travel Tax modal + passport autocomplete dropdown bounds across 390px and 1280px
+      await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+      const travelModal = page.locator('#shared-pay-tax-modal');
+      await travelModal.waitFor({ state: 'visible', timeout: 5000 });
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const passportInput = page.getByRole('combobox', { name: /Passport Number/i });
+        await passportInput.click();
+        await passportInput.fill('TEST23');
+        const listbox = page.locator('#bd-passport-suggestions');
+        await listbox.waitFor({ state: 'visible', timeout: 4000 });
+        const box = await listbox.boundingBox();
+        assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, `Travel Tax listbox overflows ${width}px`);
+        await page.keyboard.press('Escape');
+        await listbox.waitFor({ state: 'hidden', timeout: 3000 });
+      }
+      return 'Verified AllTax/Gift/Travel modal geometries, Stage 3 multiline preview wrapping & dropdown listbox bounds';
+    });
+
+    await recordCheck('M07-loading-error-empty-states-matrix', async () => {
+      // Home2 search validation / error states (too_short, invalid, not_found) at 320px & 1280px
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+        for (const query of ['abc', '@@bad@@', 'SOHO-9999-MISSING']) {
+          const searchField = page.getByTestId('home2-reference').first();
+          await searchField.fill(query);
+          await searchField.press('Enter');
+          const alertDlg = page.locator('[role="dialog"]').first();
+          await alertDlg.waitFor({ state: 'visible', timeout: 4000 });
+          const dlgBox = await alertDlg.boundingBox();
+          assert.ok(dlgBox && dlgBox.width <= width + 1, `Search error dialog for '${query}' overflows ${width}px`);
+          const health = await measureViewportHealth(page);
+          assert.equal(health.docOverflow, false, `Search error docOverflow at ${width}px`);
+          await page.keyboard.press('Escape');
+          await alertDlg.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+        }
+      }
+
+      // Sign out of User1 and sign into clean secondary account (user3) to verify unlinked profile & empty states across 320px & 1280px
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+      const logoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout|লগআউট/i });
+      if ((await logoutBtn.count()) > 0 && (await logoutBtn.isVisible().catch(() => false))) {
+        await logoutBtn.click();
+      }
+      const accInput = page.locator('#demo-account-autocomplete');
+      await accInput.waitFor({ state: 'visible', timeout: 8000 });
+      await accInput.click();
+      await accInput.fill('user3');
+      const user3Opt = page.locator('[role="option"]').filter({ hasText: /user3/i }).first();
+      await user3Opt.waitFor({ state: 'visible', timeout: 5000 });
+      await user3Opt.click();
+      await page.getByLabel(/^Password/i).fill('user3');
+      await page.getByRole('button', { name: /Continue with OTP/i }).click();
+      await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+      await page.getByRole('button', { name: /Verify code/i }).click();
+      await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
+      const noticeDlg = page.locator('#first-login-notice-dialog');
+      if (await noticeDlg.isVisible().catch(() => false)) {
+        await noticeDlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+      }
+
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+        await page.getByTestId('registration-not-linked').waitFor({ state: 'visible', timeout: 5000 });
+        assert.equal((await measureViewportHealth(page)).docOverflow, false, `user3 /profile docOverflow at ${width}px`);
+
+        await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+        assert.equal(await page.locator('tbody tr').count(), 0, 'Fresh user3 /history must render empty state with 0 rows');
+        assert.equal((await measureViewportHealth(page)).docOverflow, false, `user3 empty /history docOverflow at ${width}px`);
+
+        await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
+        assert.equal((await measureViewportHealth(page)).docOverflow, false, `user3 empty /beneficiaries docOverflow at ${width}px`);
+
+        await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+        assert.equal((await measureViewportHealth(page)).docOverflow, false, `user3 /notifications docOverflow at ${width}px`);
+      }
+      return 'Verified Home2 lookup error dialogs, secondary unlinked profile banner, and empty /history, /beneficiaries & /notifications states across 320px/1280px';
+    });
+
     assert.deepEqual(errors, [], `Unexpected console/page errors: ${errors.join(' | ')}`);
-    return `14-Viewport Matrix Verification PASS (${VIEWPORTS_14.length} viewports, ${checks.length}/4 checks, 0 overflow, 0 errors)`;
+    return `14-Viewport Matrix Verification PASS (${VIEWPORTS_14.length} viewports, ${checks.length}/7 checks, 0 overflow, 0 errors)`;
   } finally {
     const reportPayload = {
       sourceSha: options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null,

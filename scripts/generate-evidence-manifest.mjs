@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
+  validateDirectRequirementRegistry,
+} from './requirement-assertion-registry.mjs';
 
 const ROOT = process.cwd();
 const ACCEPTANCE_CSV = path.join(ROOT, 'docs/requirements/acceptance.csv');
@@ -390,10 +394,50 @@ const S = {
   paymentsStages: { file: 'src/features/payments/payments.test.tsx', testNames: ['AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared channel/result/receipt components', 'Execution 08: Walk-in Save Draft prohibition, Draft revision conflict, Pay Again no-duplicate clone & single-flight submit lock'] },
   paymentsDrafts: { file: 'src/features/payments/payments.test.tsx', testNames: ['US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rendering, and F-079/F-080 draft revision conflict control', 'Execution 08: Walk-in Save Draft prohibition, Draft revision conflict, Pay Again no-duplicate clone & single-flight submit lock'] },
   paymentsClaim: { file: 'src/features/payments/payments.test.tsx', testNames: ['Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity', 'F-016: Eligible guest payment discovery, explicit claim ownership, preserved references, and deduped payment notification'] },
-  us001GuestReturnClaim: { file: 'src/features/payments/payments.test.tsx', testNames: ['US-001-T01..T03: Guest Tax with Return completes transaction, rejects unverified claim, recovers on verified sign-in, and opens original Combined Payment Certificate', 'Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity'] },
-  us002OtherTaxBatchValidation: { file: 'src/features/payments/payments.test.tsx', testNames: ['US-002-T01..T03 & US-006: Other Tax multi-beneficiary multi-head multi-AY batch rejects duplicate beneficiary/head/AY and Return head without losing valid lines', 'allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 7-group order, blocked #5/#150, empty signed-in seed, max 5 frequent heads, Return AY, scope & Stage 3 rules'] },
-  us005ExclusiveReturnRules: { file: 'src/features/payments/payments.test.tsx', testNames: ['US-005-T01..T03 & F-026..F-031: Exclusive Tax with Return enforces 1 beneficiary and 1 AY for guest and signed-in payers, blocks mixed heads, and recovers after removing prohibited selections', 'Execution 07 (#1165): SignedInFacilitatorDetailsCard enforces owner-bound read-only display, restored draft email, and All Tax cross-taxpayer Return rules'] },
-  us168OptionalPayerTin: { file: 'src/features/payments/payments.test.tsx', testNames: ['US-168 & F-167: Optional walk-in payer TIN allows blank continuation, rejects invalid lookup without blocking recovery, and restricts account history claiming to verified sign-in', 'Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity'] },
+  f001Home: {
+    file: 'src/features/home/home.test.tsx',
+    testNames: [
+      'F-001-T01: Public Home 2 desktop and mobile EN/BN renders guest Pay Tax, record lookup, all six approved benefits, and hides legacy Home 1/3 sections',
+      'F-001-T02: Public Home 2 invalid or restricted record lookup never leaks private status/history and keeps profile benefits hidden from guests',
+      'F-001-T03: Public Home 2 reload and search/banner failure preserves approved layout and allows retry',
+    ],
+  },
+  us001GuestReturnClaim: {
+    file: 'src/features/payments/payments.test.tsx',
+    testNames: [
+      'US-001-T01: Guest Tax with Return completes payment, emits confirmation & Payment Certificate, and opens same payment in verified account history',
+      'US-001-T02: Tax with Return rejects second AY or non-Return head for same taxpayer and blocks mismatched account claim before submission',
+      'US-001-T03: Interrupted guest Tax with Return reopens by saved reference and verified sign-in without duplicating payment',
+      'Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity',
+    ],
+  },
+  us002OtherTaxBatchValidation: {
+    file: 'src/features/payments/payments.test.tsx',
+    testNames: [
+      'US-002-T01: Guest Other Tax submits multiple eligible heads and AYs as one parent with combined certificate and payer history lines',
+      'US-002-T02: Mixed Other Tax batch rejects duplicate beneficiary/head/AY line and Return head without losing valid lines',
+      'US-002-T03: Network-interrupted Other Tax submission retries safely with same idempotencyKey maintaining one parent and all valid lines',
+      'allTaxCatalogue, allTaxLogic & row engine enforce exact 170/168 V1 heads, 7-group order, blocked #5/#150, empty signed-in seed, max 5 frequent heads, Return AY, scope & Stage 3 rules',
+    ],
+  },
+  us005ExclusiveReturnRules: {
+    file: 'src/features/payments/payments.test.tsx',
+    testNames: [
+      'US-005-T01: Exclusive Tax with Return supports single beneficiary and single AY for guest and signed-in payers',
+      'US-005-T02: Tax with Return rejects second AY and non-Return head on same taxpayer at frontend validation while preserving V1 cross-taxpayer facilitation rule',
+      'US-005-T03: Go back from invalid combination, remove prohibited selections, and resubmit one valid exclusive Tax with Return transaction',
+      'Execution 07 (#1165): SignedInFacilitatorDetailsCard enforces owner-bound read-only display, restored draft email, and All Tax cross-taxpayer Return rules',
+    ],
+  },
+  us168OptionalPayerTin: {
+    file: 'src/features/payments/payments.test.tsx',
+    testNames: [
+      'US-168-T01 / F-167-T01: Walk-in Other Tax permits blank optional payer TIN or confirmed 12-digit payer TIN stored separately from recipient and linked on verified sign-in',
+      'US-168-T02 / F-167-T02: Walk-in Other Tax rejects unconfirmed invalid payer TIN without forcing entry or granting history access from typed TIN alone',
+      'US-168-T03 / F-167-T03: Walk-in Other Tax recovers from failed payer TIN lookup and defers history claiming strictly to verified sign-in',
+      'Walk-in claim rejects mismatched owner, forged ref, stale session, and preserves original payer identity',
+    ],
+  },
   giftTax: { file: 'src/features/gift-tax/giftTax.test.tsx', testNames: ['Gift Tax progressive brackets, decimal paisa precision, distinct TINs, grouped relationships, and Undo guard (G6)', 'Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, Role/Claim Exemption, collapsible slabs & R05 receipt rules'] },
   giftTaxMatrix: { file: 'src/features/gift-tax/giftTax.test.tsx', testNames: ['Cycle 03 (#1129 & #1137): Gift Tax role-first Donor lock, collapsible Schedule 3 slab breakdown, conditional journey, and EN/BN Sample Gift Tax certificate', 'Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and signed-in read-only facilitator/payer details parity', 'Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), refresh recovery, retry, cancel/edit recalculate & duplicate prevention'] },
   travelPorts: { file: 'src/features/travel-tax/travelTax.test.tsx', testNames: ['F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free-text port without tax-zone inference, and mode switching clears incompatible ports', 'F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unknown rejection, foreign fields, destination/date, and Water draft/reuse recovery'] },
@@ -437,7 +481,7 @@ const S = {
   accHist03: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-03: Disconnected sync idempotency, owner scope isolation, and fail-closed corruption guards (18 rows)'] },
   accHist04: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & Unverified inquiries preserve ledger immutability (26 rows)'] },
   accHome01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-HOME-01: Home 2 five-banner palette, fixed left copy & 2 CTAs, logo publishing, and safe reference lookup (60 rows)'] },
-  accHelp01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, legal boundary & public incident intake (48 rows)'] },
+  accHelp01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, legal boundary & public incident intake (45 rows)'] },
   accShell01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-SHELL-01: Responsive citizen shell, mobile bottom dock, inert modal backdrop & keyboard accessibility (15 rows)'] },
   accPay01: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-01: Other Tax combined multi-beneficiary multi-head multi-AY rules, 170/168 catalogue, 256 cap & single combined certificate (39 rows)'] },
   accPay02: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-02: Exclusive Tax with Return enforces single taxpayer & single AY and recovers valid exclusive submission (17 rows)'] },
@@ -495,62 +539,68 @@ const AUDIT_FINDINGS = [
   { auditId: 'A15', title: 'Font stack consolidated to Poppins + Noto Sans Bengali only', disposition: 'CORRECTED', mappedTests: { unitTests: verifyTestSuiteRefs([S.buttonsA06]), browserScenarios: verifyBrowserScenarioRefs(['A02-A06-inner-shell-320-1280']) } },
 ];
 
-const DIRECT_GUEST_RETURN_CLAIM_EVIDENCE = {
+const REGRESSION_HOME_BENEFITS_LOOKUP = {
+  domain: 'Home2 Carousel, Brand Assets & Reference Lookup',
+  matchedBehavior: 'home-benefits-lookup-contract',
+  evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
+  testSuites: [S.f001Home, S.homeLookup],
+  browserScenarios: ['A10-Home2-copy-A06', 'B10-home2-guidance-mobile-backdrop'],
+};
+
+const REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE = {
   domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
   matchedBehavior: 'walkin-return-claim-combined-certificate',
-  evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+  evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us001GuestReturnClaim, S.certificates],
   browserScenarios: ['B04-all-tax-walkin', 'B08-ledger-profile-certificates'],
 };
 
-const DIRECT_OTHER_TAX_BATCH_EVIDENCE = {
+const REGRESSION_OTHER_TAX_BATCH_EVIDENCE = {
   domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
   matchedBehavior: 'other-tax-combined-allocations-validation',
-  evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+  evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us002OtherTaxBatchValidation, S.certificates],
   browserScenarios: ['B04-all-tax-walkin', 'B06-history-receipts'],
 };
 
-const DIRECT_EXCLUSIVE_RETURN_EVIDENCE = {
+const REGRESSION_EXCLUSIVE_RETURN_EVIDENCE = {
   domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
   matchedBehavior: 'exclusive-tax-with-return-rules',
-  evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+  evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us005ExclusiveReturnRules, S.paymentsStages],
   browserScenarios: ['B04-all-tax-walkin'],
 };
 
-const DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE = {
+const REGRESSION_OPTIONAL_PAYER_TIN_EVIDENCE = {
   domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
   matchedBehavior: 'walkin-optional-payer-tin-claim',
-  evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+  evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us168OptionalPayerTin, S.paymentsClaim],
   browserScenarios: ['B04-all-tax-walkin', 'B08-ledger-profile-certificates'],
 };
 
-const REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE = { ...DIRECT_GUEST_RETURN_CLAIM_EVIDENCE, evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE' };
-const REGRESSION_OTHER_TAX_BATCH_EVIDENCE = { ...DIRECT_OTHER_TAX_BATCH_EVIDENCE, evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE' };
-const REGRESSION_EXCLUSIVE_RETURN_EVIDENCE = { ...DIRECT_EXCLUSIVE_RETURN_EVIDENCE, evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE' };
-const REGRESSION_OPTIONAL_PAYER_TIN_EVIDENCE = { ...DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE, evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE' };
+function buildDirectEvidenceFromRegistryEntry(entry) {
+  return {
+    domain: entry.domain,
+    matchedBehavior: entry.matchedBehavior,
+    evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+    directRegistryRationale: entry.rationale,
+    testSuites: [{ file: entry.testFile, testNames: [entry.assertionKey] }],
+    browserScenarios: entry.browserScenarios,
+  };
+}
 
 export const EXPLICIT_ACCEPTANCE_EVIDENCE_BY_ID = new Map([
-  ['US-001-T01', DIRECT_GUEST_RETURN_CLAIM_EVIDENCE],
-  ['US-001-T02', DIRECT_GUEST_RETURN_CLAIM_EVIDENCE],
-  ['US-001-T03', DIRECT_GUEST_RETURN_CLAIM_EVIDENCE],
-  ['US-002-T01', DIRECT_OTHER_TAX_BATCH_EVIDENCE],
-  ['US-002-T02', DIRECT_OTHER_TAX_BATCH_EVIDENCE],
-  ['US-002-T03', DIRECT_OTHER_TAX_BATCH_EVIDENCE],
-  ['US-005-T01', DIRECT_EXCLUSIVE_RETURN_EVIDENCE],
-  ['US-005-T02', DIRECT_EXCLUSIVE_RETURN_EVIDENCE],
-  ['US-005-T03', DIRECT_EXCLUSIVE_RETURN_EVIDENCE],
-  ['US-168-T01', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
-  ['US-168-T02', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
-  ['US-168-T03', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
-  ['F-167-T01', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
-  ['F-167-T02', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
-  ['F-167-T03', DIRECT_OPTIONAL_PAYER_TIN_EVIDENCE],
+  ['F-001-T01', REGRESSION_HOME_BENEFITS_LOOKUP],
+  ['F-001-T02', REGRESSION_HOME_BENEFITS_LOOKUP],
+  ['F-001-T03', REGRESSION_HOME_BENEFITS_LOOKUP],
+  ['US-001-T02', REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE],
+  ['US-005-T01', REGRESSION_EXCLUSIVE_RETURN_EVIDENCE],
+  ['US-005-T02', REGRESSION_EXCLUSIVE_RETURN_EVIDENCE],
 ]);
 
 export const EXPLICIT_ACCEPTANCE_EVIDENCE_BY_PARENT = new Map([
+  ['F-001', REGRESSION_HOME_BENEFITS_LOOKUP],
   ['US-001', REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE],
   ['F-011', REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE],
   ['F-016', REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE],
@@ -608,7 +658,11 @@ export const EXPLICIT_ACCEPTANCE_EVIDENCE_BY_PARENT = new Map([
   ['US-181', { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
 ]);
 
-const ACCEPTANCE_SUITE_BY_ID = (() => {
+/**
+ * Regex candidate discovery ONLY: maps acceptance/*.test.tsx references as MAPPED_REGRESSION_SUITE candidates
+ * and must NEVER promote any requirement to DIRECT_REQUIREMENT_ASSERTION.
+ */
+const ACCEPTANCE_REGRESSION_CANDIDATE_BY_ID = (() => {
   const refByTitle = new Map();
   for (const ref of Object.values(S)) {
     if (ref.file.startsWith('src/features/acceptance/')) {
@@ -639,23 +693,22 @@ const ACCEPTANCE_SUITE_BY_ID = (() => {
   return map;
 })();
 
-export function resolveAcceptanceEvidence(row, featuresById, storiesById) {
-  const directAccSuite = row.acceptanceId ? ACCEPTANCE_SUITE_BY_ID.get(row.acceptanceId) : undefined;
+export function resolveAcceptanceEvidence(row, featuresById, storiesById, validatedRegistry = EXPLICIT_DIRECT_REQUIREMENT_REGISTRY) {
+  const directEntry = row.acceptanceId && validatedRegistry instanceof Map ? validatedRegistry.get(row.acceptanceId) : undefined;
   const base = resolveAcceptanceFallbackMeta(row, featuresById, storiesById);
-  if (row.acceptanceId && EXPLICIT_ACCEPTANCE_EVIDENCE_BY_ID.has(row.acceptanceId)) {
-    if (directAccSuite && !base.testSuites.some((s) => s.file === directAccSuite.file)) {
-      return { ...base, testSuites: [...base.testSuites, directAccSuite] };
-    }
-    return base;
+  if (directEntry) {
+    return buildDirectEvidenceFromRegistryEntry(directEntry);
   }
-  if (directAccSuite) {
-    return {
-      ...base,
-      evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
-      testSuites: [directAccSuite, ...base.testSuites.filter((s) => s.file !== directAccSuite.file)],
-    };
-  }
-  return base;
+  const candidateRegressionSuite = row.acceptanceId ? ACCEPTANCE_REGRESSION_CANDIDATE_BY_ID.get(row.acceptanceId) : undefined;
+  const mergedSuites =
+    candidateRegressionSuite && !base.testSuites.some((s) => s.file === candidateRegressionSuite.file && s.testNames.some((t) => candidateRegressionSuite.testNames.includes(t)))
+      ? [...base.testSuites, candidateRegressionSuite]
+      : base.testSuites;
+  return {
+    ...base,
+    evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
+    testSuites: mergedSuites,
+  };
 }
 
 function resolveAcceptanceFallbackMeta({ acceptanceId, parentId, condition, expectedResult }, featuresById, storiesById) {
@@ -800,36 +853,76 @@ function resolveAcceptanceFallbackMeta({ acceptanceId, parentId, condition, expe
 
 export function parseTapOrJsonTestReport(rawText) {
   const trimmed = rawText.trim();
-  if (!trimmed) return { sourceSha: null, sourceDigest: null, hasFileHeaders: false, hasTimezoneHeaders: false, hasSkippedOrTodo: false, byQualifiedTest: new Map() };
+  const emptyResult = {
+    sourceSha: null,
+    sourceDigest: null,
+    hasFileHeaders: false,
+    hasTimezoneHeaders: false,
+    hasSkippedOrTodo: false,
+    hasDuplicateTestTitles: false,
+    hasIncompleteTapPlan: false,
+    hasBailOut: false,
+    hasNestedFailures: false,
+    incompletePlans: [],
+    byQualifiedTest: new Map(),
+  };
+  if (!trimmed) return emptyResult;
+
   const byQualifiedTest = new Map();
   let hasFileHeaders = false;
   let hasTimezoneHeaders = false;
   let hasSkippedOrTodo = false;
+  let hasDuplicateTestTitles = false;
+  let hasIncompleteTapPlan = false;
+  let hasBailOut = false;
+  let hasNestedFailures = false;
+  const incompletePlans = [];
 
   const ensureEntry = (key) => {
     let cur = byQualifiedTest.get(key);
     if (!cur) {
-      cur = { runs: 0, failures: 0, skippedOrTodo: 0, timezonesPassed: new Set(), timezonesFailed: new Set() };
+      cur = {
+        runs: 0,
+        failures: 0,
+        skippedOrTodo: 0,
+        nestedFailures: 0,
+        nestedSkippedOrTodo: 0,
+        duplicateRunsInTimezone: false,
+        runsByTimezone: new Map(),
+        timezonesPassed: new Set(),
+        timezonesFailed: new Set(),
+      };
       byQualifiedTest.set(key, cur);
     }
     return cur;
   };
 
-  const recordResult = ({ file, testName, timezone, ok, skippedOrTodo }) => {
+  const recordResult = ({ file, testName, timezone, ok, skippedOrTodo, nestedFailureCount = 0, nestedSkipCount = 0 }) => {
     const cleanTitle = String(testName || '').replace(/\s+/g, ' ').trim();
     if (!cleanTitle) return;
     const cleanFile = String(file || '').trim();
     if (cleanFile) hasFileHeaders = true;
     const cleanTz = String(timezone || '').trim();
     if (cleanTz) hasTimezoneHeaders = true;
+    const tzBucket = cleanTz || '__default__';
     const entry = ensureEntry(`${cleanFile}::${cleanTitle}`);
     entry.runs += 1;
-    if (skippedOrTodo) {
+    const prevTzCount = entry.runsByTimezone.get(tzBucket) || 0;
+    entry.runsByTimezone.set(tzBucket, prevTzCount + 1);
+    if (prevTzCount >= 1) {
+      entry.duplicateRunsInTimezone = true;
+      hasDuplicateTestTitles = true;
+    }
+    entry.nestedFailures += nestedFailureCount;
+    entry.nestedSkippedOrTodo += nestedSkipCount;
+    if (nestedFailureCount > 0) hasNestedFailures = true;
+    if (skippedOrTodo || nestedSkipCount > 0) {
       hasSkippedOrTodo = true;
-      entry.skippedOrTodo += 1;
+      entry.skippedOrTodo += skippedOrTodo ? 1 : 0;
+      if (cleanTz && nestedFailureCount > 0) entry.timezonesFailed.add(cleanTz);
       return;
     }
-    if (ok) {
+    if (ok && nestedFailureCount === 0) {
       if (cleanTz) entry.timezonesPassed.add(cleanTz);
     } else {
       entry.failures += 1;
@@ -852,13 +945,52 @@ export function parseTapOrJsonTestReport(rawText) {
         recordResult({ file: item.file || '', testName: item.name || item.testName, timezone: parsed.timezone || '', ok, skippedOrTodo });
       }
     }
-    return { sourceSha: parsed.sourceSha || null, sourceDigest: parsed.sourceDigest || null, hasFileHeaders, hasTimezoneHeaders, hasSkippedOrTodo, byQualifiedTest };
+    return {
+      sourceSha: parsed.sourceSha || null,
+      sourceDigest: parsed.sourceDigest || null,
+      hasFileHeaders,
+      hasTimezoneHeaders,
+      hasSkippedOrTodo,
+      hasDuplicateTestTitles,
+      hasIncompleteTapPlan,
+      hasBailOut,
+      hasNestedFailures,
+      incompletePlans,
+      byQualifiedTest,
+    };
   }
 
   let sourceSha = null;
   let sourceDigest = null;
   let currentTimezone = '';
   let currentFile = '';
+  let plannedTopLevel = null;
+  let observedTopLevel = 0;
+  let pendingNestedFailures = 0;
+  let pendingNestedSkips = 0;
+  const subtestTitleStack = [];
+
+  const flushCurrentPlan = () => {
+    if (plannedTopLevel !== null && observedTopLevel !== plannedTopLevel) {
+      hasIncompleteTapPlan = true;
+      incompletePlans.push(`${currentTimezone || 'default'}::${currentFile || 'stream'}(expected=${plannedTopLevel},observed=${observedTopLevel})`);
+    } else if (plannedTopLevel === null && observedTopLevel > 0) {
+      hasIncompleteTapPlan = true;
+      incompletePlans.push(`${currentTimezone || 'default'}::${currentFile || 'stream'}(missing-plan,observed=${observedTopLevel})`);
+    }
+    if (pendingNestedFailures > 0 || pendingNestedSkips > 0) {
+      hasIncompleteTapPlan = true;
+      if (pendingNestedFailures > 0) hasNestedFailures = true;
+      if (pendingNestedSkips > 0) hasSkippedOrTodo = true;
+      incompletePlans.push(`${currentTimezone || 'default'}::${currentFile || 'stream'}(unclosed-subtest)`);
+    }
+    plannedTopLevel = null;
+    observedTopLevel = 0;
+    pendingNestedFailures = 0;
+    pendingNestedSkips = 0;
+    subtestTitleStack.length = 0;
+  };
+
   for (const line of rawText.split(/\r?\n/)) {
     const shaMatch = line.match(/^#\s*sourceSha:\s*([0-9a-zA-Z._-]{6,64})\s*$/);
     if (shaMatch) {
@@ -872,26 +1004,87 @@ export function parseTapOrJsonTestReport(rawText) {
     }
     const tzMatch = line.match(/^#\s*timezone:\s*([^\s]+)\s*$/);
     if (tzMatch) {
+      flushCurrentPlan();
       currentTimezone = tzMatch[1];
+      currentFile = '';
       continue;
     }
     const fileMatch = line.match(/^#\s*testFile:\s*(.+?)\s*$/);
     if (fileMatch) {
+      flushCurrentPlan();
       currentFile = fileMatch[1];
+      continue;
+    }
+    if (/^\s*Bail out!/i.test(line)) {
+      hasBailOut = true;
+      hasIncompleteTapPlan = true;
+      continue;
+    }
+    const planMatch = line.match(/^1\.\.(\d+)\s*(?:#.*)?$/);
+    if (planMatch) {
+      plannedTopLevel = Number(planMatch[1]);
+      continue;
+    }
+    const indentedSubtestHeader = line.match(/^(\s+)#\s*Subtest:\s*(.+)$/);
+    if (indentedSubtestHeader) {
+      subtestTitleStack.push({ indent: indentedSubtestHeader[1].length, title: indentedSubtestHeader[2].trim() });
+      continue;
+    }
+    const indentedTapMatch = line.match(/^(\s+)(ok|not ok)\s+\d+\s+-\s+(.+)$/);
+    if (indentedTapMatch) {
+      const indentLen = indentedTapMatch[1].length;
+      while (subtestTitleStack.length > 0 && subtestTitleStack[subtestTitleStack.length - 1].indent >= indentLen) {
+        subtestTitleStack.pop();
+      }
+      const isOk = indentedTapMatch[2] === 'ok';
+      const hasDirective = /\s+#\s*(?:SKIP|TODO)\b/i.test(indentedTapMatch[3]);
+      if (hasDirective) {
+        pendingNestedSkips += 1;
+        hasSkippedOrTodo = true;
+      } else if (!isOk) {
+        pendingNestedFailures += 1;
+        hasNestedFailures = true;
+      }
       continue;
     }
     const tapMatch = line.match(/^(ok|not ok)\s+\d+\s+-\s+(.+)$/);
     if (!tapMatch) continue;
+    observedTopLevel += 1;
+    subtestTitleStack.length = 0;
     const isOk = tapMatch[1] === 'ok';
-    const hasDirective = /\s+#\s+(?:SKIP|TODO)\b/i.test(tapMatch[2]);
+    const hasDirective = /\s+#\s*(?:SKIP|TODO)\b/i.test(tapMatch[2]);
     const rawTitle = tapMatch[2]
-      .replace(/\s+#\s+(?:SKIP|TODO).*$/i, '')
+      .replace(/\s+#\s*(?:SKIP|TODO).*$/i, '')
       .replace(/\\#/g, '#')
       .replace(/\\\\/g, '\\')
       .trim();
-    recordResult({ file: currentFile, testName: rawTitle, timezone: currentTimezone, ok: isOk, skippedOrTodo: hasDirective });
+    recordResult({
+      file: currentFile,
+      testName: rawTitle,
+      timezone: currentTimezone,
+      ok: isOk,
+      skippedOrTodo: hasDirective,
+      nestedFailureCount: pendingNestedFailures,
+      nestedSkipCount: pendingNestedSkips,
+    });
+    pendingNestedFailures = 0;
+    pendingNestedSkips = 0;
   }
-  return { sourceSha, sourceDigest, hasFileHeaders, hasTimezoneHeaders, hasSkippedOrTodo, byQualifiedTest };
+  flushCurrentPlan();
+
+  return {
+    sourceSha,
+    sourceDigest,
+    hasFileHeaders,
+    hasTimezoneHeaders,
+    hasSkippedOrTodo,
+    hasDuplicateTestTitles,
+    hasIncompleteTapPlan,
+    hasBailOut,
+    hasNestedFailures,
+    incompletePlans,
+    byQualifiedTest,
+  };
 }
 
 function validateAuxReportFreshness(report, label, opts, expectedSourceDigest, staleReasons) {
@@ -948,7 +1141,24 @@ function loadExecutionReports(opts, expectedSourceDigest) {
       }
     }
     if (testReport.hasSkippedOrTodo) {
+      testFresh = false;
       staleReasons.push('skipped_or_todo_unit_tests');
+    }
+    if (testReport.hasDuplicateTestTitles) {
+      testFresh = false;
+      staleReasons.push('duplicate_unit_test_titles');
+    }
+    if (testReport.hasIncompleteTapPlan) {
+      testFresh = false;
+      staleReasons.push('incomplete_tap_plan');
+    }
+    if (testReport.hasBailOut) {
+      testFresh = false;
+      staleReasons.push('tap_bail_out');
+    }
+    if (testReport.hasNestedFailures) {
+      testFresh = false;
+      staleReasons.push('nested_subtest_failures');
     }
   }
 
@@ -1001,7 +1211,15 @@ export function evaluateUnitTestResults(testSuites, reports) {
       const timezonesPassed = obs ? EXPECTED_TIMEZONES.filter((tz) => obs.timezonesPassed.has(tz)) : [];
       const missingTimezones = obs ? EXPECTED_TIMEZONES.filter((tz) => !obs.timezonesPassed.has(tz)) : [...EXPECTED_TIMEZONES];
       let status = 'UNVERIFIED';
-      if (obs && (obs.failures > 0 || obs.timezonesFailed.size > 0 || obs.skippedOrTodo > 0)) {
+      if (
+        obs &&
+        (obs.failures > 0 ||
+          obs.nestedFailures > 0 ||
+          obs.timezonesFailed.size > 0 ||
+          obs.skippedOrTodo > 0 ||
+          obs.nestedSkippedOrTodo > 0 ||
+          obs.duplicateRunsInTimezone)
+      ) {
         status = 'FAIL';
       } else if (reports.testFresh && obs && missingTimezones.length === 0) {
         status = 'PASS';
@@ -1013,7 +1231,10 @@ export function evaluateUnitTestResults(testSuites, reports) {
         ...(obs ? {
           runs: obs.runs,
           failures: obs.failures,
+          nestedFailures: obs.nestedFailures,
           skippedOrTodo: obs.skippedOrTodo,
+          nestedSkippedOrTodo: obs.nestedSkippedOrTodo,
+          duplicateRunsInTimezone: obs.duplicateRunsInTimezone,
           timezonesPassed,
           missingTimezones,
         } : {}),
@@ -1341,9 +1562,13 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
   let nonPassingUiRows = 0;
   let mismatchedUiMeta = 0;
   let missingBatch09MetadataRows = 0;
+  let unverifiedRegressionPromotedRows = 0;
   for (const rec of records) {
     const ev = rec?.executedEvidence;
     if (!ev || ev.status !== 'PASS') nonPassingUiRows += 1;
+    if (rec?.evidenceResolutionMode !== 'DIRECT_REQUIREMENT_ASSERTION' && rec?.directRequirementAssertionStatus !== 'UNVERIFIED') {
+      unverifiedRegressionPromotedRows += 1;
+    }
     if (ev?.sourceSha !== expectedSourceSha || ev?.sourceDigest !== expectedSourceDigest) mismatchedUiMeta += 1;
     const hasAllBatch09Fields =
       typeof rec?.expectedBehavior === 'string' && rec.expectedBehavior.trim().length > 0 &&
@@ -1364,15 +1589,28 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
     for (const u of unitRes) {
       const tzPassed = Array.isArray(u.timezonesPassed) ? u.timezonesPassed : [];
       const hasAllTzs = EXPECTED_TIMEZONES.every((tz) => tzPassed.includes(tz)) && Array.isArray(u.missingTimezones) && u.missingTimezones.length === 0;
-      if (u.status !== 'PASS' || u.failures > 0 || u.skippedOrTodo > 0) nonPassingUnitRefs += 1;
+      if (u.status !== 'PASS' || u.failures > 0 || u.nestedFailures > 0 || u.skippedOrTodo > 0 || u.nestedSkippedOrTodo > 0 || u.duplicateRunsInTimezone) nonPassingUnitRefs += 1;
       if (!hasAllTzs) missingTzUnitRefs += 1;
     }
   }
   if (nonPassingUiRows > 0) failures.push(`${nonPassingUiRows} UI acceptance record(s) have non-PASS executedEvidence.`);
+  if (unverifiedRegressionPromotedRows > 0) failures.push(`${unverifiedRegressionPromotedRows} MAPPED_REGRESSION_SUITE record(s) illegally claimed verified directRequirementAssertionStatus.`);
   if (mismatchedUiMeta > 0) failures.push(`${mismatchedUiMeta} UI acceptance record(s) have mismatched sourceSha or sourceDigest.`);
   if (missingBatch09MetadataRows > 0) failures.push(`${missingBatch09MetadataRows} UI acceptance record(s) lack complete Batch 09 structured metadata or testedSha.`);
-  if (nonPassingUnitRefs > 0) failures.push(`${nonPassingUnitRefs} mapped unit test reference(s) failed, skipped, or were unverified.`);
+  if (nonPassingUnitRefs > 0) failures.push(`${nonPassingUnitRefs} mapped unit test reference(s) failed, duplicated, skipped, or were unverified.`);
   if (missingTzUnitRefs > 0) failures.push(`${missingTzUnitRefs} mapped unit test reference(s) missed one or more of the 4 required timezones.`);
+
+  const dc = summary.directRequirementAssertionCounts;
+  if (
+    !dc ||
+    dc.directMappedRows !== EXPLICIT_DIRECT_REQUIREMENT_REGISTRY.size ||
+    dc.directMappedRows + dc.legacyMappedRegressionRows !== records.length ||
+    dc.directPass !== dc.directMappedRows ||
+    dc.directFail !== 0 ||
+    dc.directUnverified !== 0
+  ) {
+    failures.push(`Direct requirement registry invariant failed (direct=${dc?.directPass}/${dc?.directMappedRows}, expected=${EXPLICIT_DIRECT_REQUIREMENT_REGISTRY.size}, regression=${dc?.legacyMappedRegressionRows}).`);
+  }
 
   const indTotal =
     Number(summary.independentAcceptanceVerifiedCount || 0) +
@@ -1564,6 +1802,10 @@ function main() {
   if (acc.header[0] !== 'acceptance_id' || acc.header[6] !== 'independent_acceptance') {
     throw new Error(`Unexpected acceptance.csv header: ${acc.header.join(',')}`);
   }
+  const acceptanceRowsById = new Map(
+    acc.data.map((r) => [r[0], { acceptanceId: r[0], parentId: r[1], type: r[2], condition: r[3], expectedResult: r[4], status: r[5], independentAcceptance: r[6] }])
+  );
+  const validatedDirectRegistry = validateDirectRequirementRegistry(EXPLICIT_DIRECT_REQUIREMENT_REGISTRY, acceptanceRowsById, ROOT);
   const features = parseCsvRows(FEATURES_CSV);
   const stories = parseCsvRows(STORIES_CSV);
   const featuresById = new Map(features.data.map((r) => [r[0], { featureId: r[0], featureName: r[1], scope: r[3], v2Slice: r[5], status: r[6] }]));
@@ -1588,7 +1830,7 @@ function main() {
     }
     if (status !== 'VERIFIED_UI_PROTOTYPE') continue;
 
-    const ev = resolveAcceptanceEvidence({ acceptanceId, parentId, type, condition, expectedResult }, featuresById, storiesById);
+    const ev = resolveAcceptanceEvidence({ acceptanceId, parentId, type, condition, expectedResult }, featuresById, storiesById, validatedDirectRegistry);
     verifyTestSuiteRefs(ev.testSuites);
     verifyBrowserScenarioRefs(ev.browserScenarios);
     const mentionsReceipt = /\breceipt\b/i.test(`${condition} ${expectedResult}`);
@@ -1690,9 +1932,15 @@ function main() {
   const directRequirementAssertionCounts = {
     directMappedRows: uiAcceptanceRecords.filter((r) => r.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION').length,
     legacyMappedRegressionRows: uiAcceptanceRecords.filter((r) => r.evidenceResolutionMode === 'MAPPED_REGRESSION_SUITE').length,
-    directPass: uiAcceptanceRecords.filter((r) => r.directRequirementAssertionStatus === 'PASS').length,
-    directFail: uiAcceptanceRecords.filter((r) => r.directRequirementAssertionStatus === 'FAIL').length,
-    directUnverified: uiAcceptanceRecords.filter((r) => r.directRequirementAssertionStatus === 'UNVERIFIED').length,
+    directPass: uiAcceptanceRecords.filter(
+      (r) => r.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && r.directRequirementAssertionStatus === 'PASS'
+    ).length,
+    directFail: uiAcceptanceRecords.filter(
+      (r) => r.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && r.directRequirementAssertionStatus === 'FAIL'
+    ).length,
+    directUnverified: uiAcceptanceRecords.filter(
+      (r) => r.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && r.directRequirementAssertionStatus === 'UNVERIFIED'
+    ).length,
   };
   const allCheckpointResults = evaluateBrowserScenarioResults(BROWSER_SCENARIO_IDS, reports);
   const browserCheckpointCounts = {

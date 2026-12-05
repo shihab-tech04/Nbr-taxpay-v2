@@ -1,5 +1,17 @@
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const fs = require('node:fs');
+
+function loadPlaywrightChromium() {
+  try {
+    const pw = require('playwright');
+    return { chromium: pw.chromium, launchOptions: {} };
+  } catch {
+    const pw = require('/usr/local/share/bun-global/node_modules/playwright-core');
+    const bundled = '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
+    const launchOptions = fs.existsSync(bundled) ? { executablePath: bundled, headless: true } : { headless: true };
+    return { chromium: pw.chromium, launchOptions };
+  }
+}
 
 async function assertNoMobileNavbarOverflow(page, routeLabel) {
   for (const vp of [
@@ -50,7 +62,8 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const { chromium, launchOptions } = loadPlaywrightChromium();
+  const browser = await chromium.launch(launchOptions);
   try {
     const page = await browser.newPage();
     await page.addInitScript(() =>

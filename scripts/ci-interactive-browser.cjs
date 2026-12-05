@@ -144,9 +144,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     }
   };
 
+  const onlyScenarios = options.onlyScenarios instanceof Set && options.onlyScenarios.size > 0 ? options.onlyScenarios : null;
   const scenarioStatusById = new Map();
   const runScenario = async (id, fn, { requires = [] } = {}) => {
-    const missingDeps = requires.filter((dep) => scenarioStatusById.get(dep) !== 'PASS');
+    if (onlyScenarios && !onlyScenarios.has(id)) {
+      scenarioStatusById.set(id, 'UNVERIFIED');
+      scenarioEvidence.push({
+        id,
+        status: 'UNVERIFIED',
+        durationMs: 0,
+        consoleErrors: 0,
+        detail: 'Skipped by explicit --only filter (not a release-gate pass)',
+      });
+      return;
+    }
+    const missingDeps = requires.filter((dep) => scenarioStatusById.get(dep) !== 'PASS' && (!onlyScenarios || onlyScenarios.has(dep)));
     if (missingDeps.length > 0) {
       scenarioStatusById.set(id, 'UNVERIFIED');
       scenarioEvidence.push({
@@ -167,9 +179,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         throw new Error(`Console/page errors during ${id}: ${newErrs.join(' | ')}`);
       }
       scenarioStatusById.set(id, 'PASS');
-      scenarioEvidence.push({ id, status: 'PASS', durationMs: Date.now() - startedAt, consoleErrors: 0, detail });
+      const dur = Date.now() - startedAt;
+      console.log(`[SCENARIO] PASS ${id} (${dur}ms)`);
+      scenarioEvidence.push({ id, status: 'PASS', durationMs: dur, consoleErrors: 0, detail });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      const dur = Date.now() - startedAt;
+      console.error(`[SCENARIO] FAIL ${id} (${dur}ms): ${msg}`);
       let screenshotPath = null;
       try {
         const fs = require('node:fs');
@@ -181,7 +197,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       scenarioEvidence.push({
         id,
         status: 'FAIL',
-        durationMs: Date.now() - startedAt,
+        durationMs: dur,
         consoleErrors: errors.length - errBaseline,
         detail: msg,
         ...(screenshotPath ? { screenshotPath } : {}),
@@ -2966,25 +2982,42 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
 module.exports = { runInteractiveChecks, collectTypographyViolations };
 
+function loadPlaywrightChromium() {
+  try {
+    const pw = require('playwright');
+    return { chromium: pw.chromium, launchOptions: {} };
+  } catch {
+    const fs = require('node:fs');
+    const pw = require('/usr/local/share/bun-global/node_modules/playwright-core');
+    const bundled = '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
+    const launchOptions = fs.existsSync(bundled) ? { executablePath: bundled, headless: true } : { headless: true };
+    return { chromium: pw.chromium, launchOptions };
+  }
+}
+
 if (require.main === module) {
-  const { chromium } = require('playwright');
+  const { chromium, launchOptions } = loadPlaywrightChromium();
   const jsonArg = process.argv.find((a) => a.startsWith('--json-out='));
   const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
   const shaArg = process.argv.find((a) => a.startsWith('--source-sha='));
   const sourceSha = shaArg ? shaArg.slice('--source-sha='.length) : undefined;
   const digestArg = process.argv.find((a) => a.startsWith('--source-digest='));
   const sourceDigest = digestArg ? digestArg.slice('--source-digest='.length) : undefined;
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlyScenarios = onlyArg
+    ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
+    : undefined;
   (async () => {
     const { createServer } = await import('vite');
     const viteServer = await createServer({
-      server: { host: '127.0.0.1', port: 4174, strictPort: true },
+      server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: false, watch: null },
     });
 
     await viteServer.listen();
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(launchOptions);
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha, sourceDigest });
+      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha, sourceDigest, onlyScenarios });
       console.log(summary);
     } finally {
       await browser.close();

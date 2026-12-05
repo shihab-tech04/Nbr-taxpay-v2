@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -183,6 +184,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
 
     let enMeta;
+    let enPdfPath = '';
     await recordCheck('P01-en-multipage-pdf', async () => {
       const row = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-PDFMULTI' });
       await row.waitFor({ state: 'visible', timeout: 5000 });
@@ -202,9 +204,9 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       const download = await dlPromise;
       const filename = download.suggestedFilename();
       assert.match(filename, /^Payment-certificate-CERT-SOHO-2026-PDFMULTI\.pdf$/);
-      const outFile = path.join(tempDir, `en-${filename}`);
-      await download.saveAs(outFile);
-      enMeta = inspectPdfBuffer(fs.readFileSync(outFile), true);
+      enPdfPath = path.join(tempDir, `en-${filename}`);
+      await download.saveAs(enPdfPath);
+      enMeta = inspectPdfBuffer(fs.readFileSync(enPdfPath), true);
       assert.ok(enMeta.pageCount >= 2, `Expected multipage EN PDF (>=2 pages), got ${enMeta.pageCount}`);
       assert.ok(enMeta.imageCount >= 2, `Expected >=2 rendered page images in EN PDF, got ${enMeta.imageCount}`);
       return `EN multipage PDF (${filename}): ${enMeta.pageCount} A4 pages, ${enMeta.imageCount} image streams, ${enMeta.bytes}B`;
@@ -302,6 +304,8 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       return `Verified Download PDF failure alert + Retry recovery (${retryMeta.bytes}B, ${retryMeta.pageCount} pages)`;
     });
 
+    let bnMeta;
+    let bnPdfPath = '';
     await recordCheck('P01-bn-multipage-glyphs-pdf', async () => {
       await page.locator('header button[title*="Language"]').click();
       const row = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-PDFMULTI' });
@@ -334,9 +338,9 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       const bnDlPromise = page.waitForEvent('download', { timeout: 25000 });
       await modal.getByRole('button', { name: /পিডিএফ ডাউনলোড/ }).click();
       const bnDownload = await bnDlPromise;
-      const bnFile = path.join(tempDir, `bn-${bnDownload.suggestedFilename()}`);
-      await bnDownload.saveAs(bnFile);
-      const bnMeta = inspectPdfBuffer(fs.readFileSync(bnFile), true);
+      bnPdfPath = path.join(tempDir, `bn-${bnDownload.suggestedFilename()}`);
+      await bnDownload.saveAs(bnPdfPath);
+      bnMeta = inspectPdfBuffer(fs.readFileSync(bnPdfPath), true);
       assert.ok(bnMeta.pageCount >= 2, `Expected multipage BN PDF (>=2 pages), got ${bnMeta.pageCount}`);
       assert.ok(bnMeta.imageCount >= 2, `Expected >=2 rendered page images in BN PDF, got ${bnMeta.imageCount}`);
 
@@ -358,8 +362,55 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       return `BN multipage PDF: ${bnMeta.pageCount} A4 pages, ${bnMeta.imageCount} image streams, ${bnMeta.bytes}B, NotoSansBengali=${bnDom.bnFontReady}`;
     });
 
+    await recordCheck('P05-rendered-pdf-raster-inspection', async () => {
+      assert.ok(enPdfPath && fs.existsSync(enPdfPath), 'EN PDF artifact missing for Ghostscript raster inspection');
+      assert.ok(bnPdfPath && fs.existsSync(bnPdfPath), 'BN PDF artifact missing for Ghostscript raster inspection');
+      const gsVersion = execFileSync('gs', ['--version'], { encoding: 'utf8' }).trim();
+      const inspectRasterPages = async (label, pdfPath, expectedPages) => {
+        const pattern = path.join(tempDir, `${label}-page-%d.png`);
+        execFileSync('gs', ['-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=png16m', '-r150', `-sOutputFile=${pattern}`, pdfPath], { stdio: 'pipe' });
+        const pngFiles = fs.readdirSync(tempDir)
+          .filter((f) => f.startsWith(`${label}-page-`) && f.endsWith('.png'))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        assert.equal(pngFiles.length, expectedPages, `${label}: Ghostscript rendered ${pngFiles.length} PNGs, expected ${expectedPages}`);
+        const pageStats = [];
+        for (const fname of pngFiles) {
+          const dataUrl = `data:image/png;base64,${fs.readFileSync(path.join(tempDir, fname)).toString('base64')}`;
+          const metrics = await page.evaluate(async (src) => {
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+              img.onload = resolve;
+              img.onerror = () => reject(new Error('Failed to decode Ghostscript PNG'));
+              img.src = src;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let inkPixels = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {
+                inkPixels += 1;
+              }
+            }
+            return { width: canvas.width, height: canvas.height, inkPixels };
+          }, dataUrl);
+          assert.ok(metrics.width >= 1150 && metrics.width <= 1350, `${label}/${fname}: unexpected 150dpi width ${metrics.width}`);
+          assert.ok(metrics.height >= 1650 && metrics.height <= 1850, `${label}/${fname}: unexpected 150dpi height ${metrics.height}`);
+          assert.ok(metrics.inkPixels >= 2000, `${label}/${fname}: rasterized PDF page appears blank/empty (${metrics.inkPixels} ink pixels)`);
+          pageStats.push(`${fname}:${metrics.width}x${metrics.height}(ink=${metrics.inkPixels})`);
+        }
+        return pageStats;
+      };
+      const enStats = await inspectRasterPages('en', enPdfPath, enMeta.pageCount);
+      const bnStats = await inspectRasterPages('bn', bnPdfPath, bnMeta.pageCount);
+      return `Ghostscript ${gsVersion} rasterized EN[${enStats.join(', ')}] + BN[${bnStats.join(', ')}] cleanly`;
+    });
+
     assert.deepEqual(errors, [], `Unexpected console/page errors: ${errors.join(' | ')}`);
-    return `PDF & Print Verification PASS (${checks.length}/5 checks: EN/BN multipage A4 PDFs, Bengali glyphs, isolated print, afterprint focus, Retry recovery, SOHO-2026-66201 isolation)`;
+    return `PDF & Print Verification PASS (${checks.length}/6 checks: EN/BN multipage A4 PDFs, Ghostscript raster inspection, Bengali glyphs, isolated print, afterprint focus, Retry recovery, SOHO-2026-66201 isolation)`;
   } finally {
     const reportPayload = {
       sourceSha: options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null,
