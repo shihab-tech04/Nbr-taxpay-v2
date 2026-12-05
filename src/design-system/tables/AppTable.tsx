@@ -75,7 +75,7 @@ export function AppTable<T>({
                   <TableCell
                     key={String(col.key)}
                     align={align}
-                    sx={{ px: { xs: 1, sm: 1.25 }, py: { xs: 1, sm: 1.5 } }}
+                    sx={{ px: { xs: 0.75, sm: 1 }, py: { xs: 1, sm: 1.5 } }}
                     className={`${CITIZEN_TABLE_TOKENS.theadCell} whitespace-normal leading-tight`}
                   >
                     {col.sortable && onSort ? (
@@ -134,7 +134,7 @@ export function AppTable<T>({
                       <TableCell
                         key={String(col.key)}
                         align={align}
-                        sx={{ px: { xs: 1, sm: 1.25 }, py: { xs: 1, sm: 1.5 } }}
+                        sx={{ px: { xs: 0.75, sm: 1 }, py: { xs: 1, sm: 1.5 } }}
                         className={`${CITIZEN_TABLE_TOKENS.bodyText} ${col.className ?? ''}`}
                       >
                         {cellContent}

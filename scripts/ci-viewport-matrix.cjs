@@ -268,23 +268,40 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
     });
 
     await recordCheck('M04-en-bn-light-dark-200pct-zoom-and-reload-recovery', async () => {
-      // Test EN/BN and Light/Dark across key routes at mobile (320px), tablet (768px), desktop (1440px), ultra-wide (1920px)
+      // Test EN/BN and Light/Dark across key routes at mobile/tablet (<=900px) and desktop (>=901px)
       for (const route of ['/dashboard', '/history']) {
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
-        for (const width of [320, 768, 1440, 1920]) {
+        for (const width of [320, 768]) {
           await page.setViewportSize({ width, height: viewportHeightFor(width) });
-          await page.getByRole('button', { name: /Toggle Theme/i }).click();
-          await page.locator('header button[title*="Language"]').click();
+          await page.getByTestId('citizen-mobile-menu-trigger').click();
+          await page.getByTestId('mobile-menu-theme-toggle').click();
+          await page.getByTestId('mobile-menu-lang-switch').click();
+          await page.getByTestId('citizen-menu-close').click();
           const darkBn = await measureViewportHealth(page);
           assert.equal(darkBn.docOverflow, false, `${route} Dark+BN docOverflow at ${width}px`);
-          await page.getByRole('button', { name: /Toggle Theme/i }).click();
-          await page.locator('header button[title*="Language"]').click();
+          await page.getByTestId('citizen-mobile-menu-trigger').click();
+          await page.getByTestId('mobile-menu-theme-toggle').click();
+          await page.getByTestId('mobile-menu-lang-switch').click();
+          await page.getByTestId('citizen-menu-close').click();
           const lightEn = await measureViewportHealth(page);
           assert.equal(lightEn.docOverflow, false, `${route} Light+EN docOverflow at ${width}px`);
         }
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+        await page.getByTestId('profile-theme-toggle').click();
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+        for (const width of [1440, 1920]) {
+          await page.setViewportSize({ width, height: viewportHeightFor(width) });
+          await page.getByTestId('rail-lang-switch').click();
+          const darkBn = await measureViewportHealth(page);
+          assert.equal(darkBn.docOverflow, false, `${route} Dark+BN docOverflow at ${width}px`);
+          await page.getByTestId('rail-lang-switch').click();
+        }
+        await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+        await page.getByTestId('profile-theme-toggle').click();
       }
 
-      // 200% Zoom reflow (640x450 effective viewport matching 1280x900 @ 200% zoom, plus CSS zoom check)
+      // 200% Zoom reflow (640x450 effective viewport matching 1280x900 @ 200% zoom)
       await page.setViewportSize({ width: 640, height: 450 });
       for (const route of ['/', '/dashboard', '/history']) {
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
@@ -304,7 +321,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
     });
 
     await recordCheck('M05-dashboard-profile-beneficiaries-matrix', async () => {
-      const keyWidths = [320, 390, 650, 651, 768, 1024, 1280, 1440, 1920];
+      const keyWidths = [320, 390, 650, 651, 768, 900, 901, 1024, 1199, 1200, 1439, 1440, 1535, 1536, 1920, 2048];
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
       await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible', timeout: 5000 });
       for (const width of keyWidths) {
@@ -313,18 +330,52 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(health.docOverflow, false, `/dashboard docOverflow at ${width}px (scrollWidth=${health.sw})`);
         assert.equal(health.headerOverflow, false, `/dashboard headerOverflow at ${width}px`);
         assert.equal(health.clippedControls, 0, `/dashboard clippedControls at ${width}px`);
+        const shellGeom = await page.evaluate(() => {
+          const rail = document.querySelector('[data-testid="taxpayer-reference-rail"]');
+          const main = document.querySelector('main');
+          return {
+            railW: rail ? Math.round(rail.getBoundingClientRect().width) : 0,
+            mainLeft: main ? Math.round(main.getBoundingClientRect().left) : 0,
+            mobileHdr: Boolean(document.querySelector('[data-testid="citizen-mobile-header"]')),
+            mobileDock: Boolean(document.querySelector('[data-testid="citizen-mobile-bottom-nav"]')),
+          };
+        });
+        if (width <= 900) {
+          assert.equal(shellGeom.railW, 0, `Rail must be hidden at ${width}px`);
+          assert.equal(shellGeom.mobileHdr, true, `Mobile header must render at ${width}px`);
+          assert.equal(shellGeom.mobileDock, true, `Mobile bottom dock must render at ${width}px`);
+        } else {
+          assert.equal(shellGeom.mobileHdr, false, `Mobile header must not render >=901px (${width}px)`);
+          assert.equal(shellGeom.mobileDock, false, `Mobile bottom dock must not render >=901px (${width}px)`);
+          assert.equal(shellGeom.mainLeft, shellGeom.railW, `Main offset must match rail width at ${width}px`);
+          if (width >= 1536) assert.equal(shellGeom.railW, 250);
+          else if (width >= 1440) assert.equal(shellGeom.railW, 240);
+          else if (width === 1439) assert.equal(shellGeom.railW, 239);
+          else if (width === 1024 || width === 901) assert.equal(shellGeom.railW, 180);
+        }
       }
 
       // Check Dark+BN dashboard at mobile 320px and desktop 1280px, then restore Light+EN
-      for (const width of [320, 1280]) {
-        await page.setViewportSize({ width, height: viewportHeightFor(width) });
-        await page.getByRole('button', { name: /Toggle Theme/i }).click();
-        await page.locator('header button[title*="Language"]').click();
-        const darkBn = await measureViewportHealth(page);
-        assert.equal(darkBn.docOverflow, false, `/dashboard Dark+BN docOverflow at ${width}px`);
-        await page.getByRole('button', { name: /Toggle Theme/i }).click();
-        await page.locator('header button[title*="Language"]').click();
-      }
+      await page.setViewportSize({ width: 320, height: viewportHeightFor(320) });
+      await page.getByTestId('citizen-mobile-menu-trigger').click();
+      await page.getByTestId('mobile-menu-theme-toggle').click();
+      await page.getByTestId('mobile-menu-lang-switch').click();
+      await page.getByTestId('citizen-menu-close').click();
+      assert.equal((await measureViewportHealth(page)).docOverflow, false, '/dashboard Dark+BN docOverflow at 320px');
+      await page.getByTestId('citizen-mobile-menu-trigger').click();
+      await page.getByTestId('mobile-menu-theme-toggle').click();
+      await page.getByTestId('mobile-menu-lang-switch').click();
+      await page.getByTestId('citizen-menu-close').click();
+
+      await page.setViewportSize({ width: 1280, height: viewportHeightFor(1280) });
+      await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+      await page.getByTestId('profile-theme-toggle').click();
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      await page.getByTestId('rail-lang-switch').click();
+      assert.equal((await measureViewportHealth(page)).docOverflow, false, '/dashboard Dark+BN docOverflow at 1280px');
+      await page.getByTestId('rail-lang-switch').click();
+      await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
+      await page.getByTestId('profile-theme-toggle').click();
 
       await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
       await page.getByTestId('profile-summary-bar').waitFor({ state: 'visible', timeout: 5000 });

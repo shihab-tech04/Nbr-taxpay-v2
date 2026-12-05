@@ -9,8 +9,12 @@ import i18n from '../../i18n/i18n';
 import { getTheme } from '../../design-system/theme';
 import { CitizenShellLayout } from '../../components/shell/CitizenShellLayout';
 import { CitizenMobileBottomNav } from '../../components/shell/CitizenMobileBottomNav';
+import { CitizenMobileHeader } from '../../components/shell/CitizenMobileHeader';
+import { CitizenMenuDialog } from '../../components/shell/CitizenMenuDialog';
+import { PublicHomeHeader } from '../../components/shell/PublicHomeHeader';
+import { TaxpayerReferenceRail } from '../../components/shell/TaxpayerReferenceRail';
 import { formatAccountShortName } from '../../components/shell/citizenNavConfig';
-import { NavbarAccountMenu } from '../../components/NavbarAccountMenu';
+import { AppProvider } from '../../shared/AppContext';
 import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardRecipientsSection } from './components/DashboardRecipientsSection';
 import { DashboardTaxJourneySection } from './components/DashboardTaxJourneySection';
@@ -109,28 +113,67 @@ const RECEIVED_ENTRY: ReceivedPaymentEntry = {
   },
 };
 
-test('Shell parity: formatAccountShortName skips honorifics, mobile dock is fixed with clearance, and skip-link exists', () => {
+test('Shell parity (NAV-01..NAV-35): formatAccountShortName, V1 left rail, mobile header/dock/dialog, PublicHomeHeader, and skip-link contract', () => {
   assert.equal(formatAccountShortName('Md. Rafiqul Islam'), 'Rafiqul');
   assert.equal(formatAccountShortName('Mrs. Salma Khatun'), 'Salma');
   assert.equal(formatAccountShortName('Dr. Kamrul Hasan'), 'Kamrul');
   assert.equal(formatAccountShortName('Tasnim Chowdhury'), 'Tasnim');
   assert.equal(formatAccountShortName(''), 'Account');
 
-  const menuClosed = renderUi(<NavbarAccountMenu isAuthenticated userName="Md. Rafiqul Islam" userTin="882349102384" onSignOut={() => {}} />);
-  assert.match(menuClosed, />Rafiqul</);
-  assert.doesNotMatch(menuClosed, />Md\.</);
+  const publicHeaderHtml = renderUi(<AppProvider><PublicHomeHeader /></AppProvider>, '/guides');
+  assert.match(publicHeaderHtml, /data-testid="public-home-header"/);
+  assert.match(publicHeaderHtml, /data-testid="navbar-brand-link"/);
+  assert.match(publicHeaderHtml, /data-testid="public-nav-home"/);
+  assert.match(publicHeaderHtml, /data-testid="public-nav-guide"/);
+  assert.match(publicHeaderHtml, /data-testid="public-header-login"/);
 
-  const shellHtml = renderUi(
-    <CitizenShellLayout mode="inner" navbar={<header>Nav</header>} footer={<footer>Foot</footer>} mobileBottomNav={<CitizenMobileBottomNav />}>
-      <div>Body</div>
-    </CitizenShellLayout>,
+  const privateShellHtml = renderUi(
+    <AppProvider>
+      <CitizenShellLayout
+        mode="private-workspace"
+        desktopRail={<TaxpayerReferenceRail />}
+        mobileHeader={<CitizenMobileHeader isTaxpayer />}
+        mobileBottomNav={<CitizenMobileBottomNav />}
+      >
+        <div>Body</div>
+      </CitizenShellLayout>
+    </AppProvider>,
     '/dashboard'
   );
-  assert.match(shellHtml, /data-testid="skip-to-main-link"/);
-  assert.match(shellHtml, /id="main-content"/);
-  assert.match(shellHtml, /pb-\[72px\]/);
-  assert.match(shellHtml, /fixed bottom-0 inset-x-0/);
-  assert.match(shellHtml, /aria-current="page"/);
+  assert.match(privateShellHtml, /data-testid="skip-to-main-link"/);
+  assert.match(privateShellHtml, /id="main-content"/);
+  assert.match(privateShellHtml, /data-testid="taxpayer-reference-rail"/);
+  assert.doesNotMatch(privateShellHtml, /data-testid="citizen-mobile-header"/);
+  assert.match(privateShellHtml, /aria-current="page"/);
+
+  const mobileHeaderHtml = renderUi(<AppProvider><CitizenMobileHeader isTaxpayer /></AppProvider>, '/dashboard');
+  assert.match(mobileHeaderHtml, /data-testid="citizen-mobile-header"/);
+  assert.match(mobileHeaderHtml, /data-testid="citizen-mobile-menu-trigger"/);
+  assert.match(mobileHeaderHtml, /data-testid="mobile-header-notifications-btn"/);
+
+  const mobileDockHtml = renderUi(<AppProvider><CitizenMobileBottomNav /></AppProvider>, '/dashboard');
+  assert.match(mobileDockHtml, /data-testid="citizen-mobile-bottom-nav"/);
+  assert.match(mobileDockHtml, /data-testid="mobile-nav-overview"[^>]*aria-current="page"/);
+  assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
+
+  const taxpayerMenuHtml = renderUi(
+    <AppProvider><CitizenMenuDialog open onClose={() => {}} isTaxpayer /></AppProvider>,
+    '/dashboard'
+  );
+  assert.match(taxpayerMenuHtml, /Services &amp; menu/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-beneficiaries"/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-certificates"/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-notifications"/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-profile"/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-settings"/);
+  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-logout"/);
+
+  const guestMenuHtml = renderUi(
+    <AppProvider><CitizenMenuDialog open onClose={() => {}} isTaxpayer={false} /></AppProvider>,
+    '/guides'
+  );
+  assert.match(guestMenuHtml, /data-testid="mobile-menu-login"/);
+  assert.doesNotMatch(guestMenuHtml, /data-testid="mobile-menu-logout"/);
 });
 
 test('F-098-T01: Taxpayer dashboard compares self-paid, paid-for-others and received totals against source allocations', () => {

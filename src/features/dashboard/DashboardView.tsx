@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, LogIn, Plus } from 'lucide-react';
+import { ArrowRight, LogIn } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ReceiptModal } from '../../components/ReceiptModal';
@@ -111,9 +111,9 @@ export const DashboardView: React.FC = () => {
   const tableState = loadState !== 'ready' ? loadState : receivedLoadState;
 
   return (
-    <div key={effectiveScope} className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-7xl mx-auto space-y-5 pb-10">
-        <section data-testid="dashboard-greeting" aria-label={isBn ? 'স্বাগতম' : 'Welcome'} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 px-0.5">
+    <div key={effectiveScope} className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+      <div className="taxpay-workspace-inner space-y-5 pb-10">
+        <section data-testid="dashboard-greeting" aria-label={isBn ? 'স্বাগতম' : 'Welcome'} className="px-0.5">
           <div className="space-y-1 min-w-0">
             <p className="text-sm text-citizen-muted">{greeting.salutation}</p>
             <p className="text-lg font-semibold text-citizen-text break-words">{greeting.welcome}</p>
@@ -122,7 +122,6 @@ export const DashboardView: React.FC = () => {
               {metadata.extraParts.join(' · ')}
             </p>
           </div>
-          <AppButton actionType="primary" geometry="action" startIcon={<Plus size={18} />} onClick={() => navigate('/all-taxes')}>{isBn ? 'নতুন কর পরিশোধ' : 'New Tax Payment'}</AppButton>
         </section>
 
         <div data-testid="taxpayer-overview-bento" data-dashboard-empty={isVerifiedEmpty ? 'true' : 'false'} className="taxpay-bento-grid">

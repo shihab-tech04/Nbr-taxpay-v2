@@ -307,7 +307,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
     let bnMeta;
     let bnPdfPath = '';
     await recordCheck('P01-bn-multipage-glyphs-pdf', async () => {
-      await page.locator('header button[title*="Language"]').click();
+      await page.getByTestId('rail-lang-switch').click();
       const row = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-PDFMULTI' });
       await row.waitFor({ state: 'visible', timeout: 5000 });
       await row.getByRole('button', { name: /বিস্তারিত/ }).click();
@@ -358,7 +358,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       });
       await page.keyboard.press('Escape');
       await modal.waitFor({ state: 'detached', timeout: 5000 });
-      await page.locator('header button[title*="Language"]').click();
+      await page.getByTestId('rail-lang-switch').click();
       return `BN multipage PDF: ${bnMeta.pageCount} A4 pages, ${bnMeta.imageCount} image streams, ${bnMeta.bytes}B, NotoSansBengali=${bnDom.bnFontReady}`;
     });
 

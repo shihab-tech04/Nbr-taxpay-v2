@@ -3,18 +3,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Alert } from '@mui/material';
 import { PUBLIC_PREVIEW } from './shared/previewMode';
 import { AppProvider, useApp } from './shared/AppContext';
 import { getTheme } from './design-system/theme';
 import { AppDateLocalizationProvider } from './design-system/dates';
-import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { Navbar } from './components/Navbar';
 import { CitizenShellLayout } from './components/shell/CitizenShellLayout';
 import { CitizenMobileBottomNav } from './components/shell/CitizenMobileBottomNav';
-import { resolveCitizenShellMode } from './components/shell/citizenShellMode';
+import { CitizenMobileHeader } from './components/shell/CitizenMobileHeader';
+import { TaxpayerReferenceRail } from './components/shell/TaxpayerReferenceRail';
+import { normalizeLegacyCitizenLocation, resolveCitizenShellMode } from './components/shell/citizenShellMode';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
 import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
@@ -50,22 +52,32 @@ const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const {
-    user, isAuthenticated, activeScope, receivedPayments, unseenNotices, acknowledgedNoticeIds, notifications,
+    user, isAuthenticated, activeScope, language, setLanguage, receivedPayments, unseenNotices, acknowledgedNoticeIds, notifications,
     acknowledgeNotices, markNotificationRead, toggleNotificationRead,
   } = useApp();
-  const shellMode = resolveCitizenShellMode(location.pathname);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainContentRef = useRef<HTMLElement | null>(null);
+  const priorPathRef = useRef<string | null>(null);
+  const isTaxpayerSession = isAuthenticated && !PUBLIC_PREVIEW;
+  const shellMode = resolveCitizenShellMode(location.pathname, isAuthenticated, PUBLIC_PREVIEW);
 
-  React.useEffect(() => {
-    if (location.pathname !== '/gift-tax') {
-      clearAcknowledgedGiftSubmission(activeScope);
+  useEffect(() => {
+    const normalized = normalizeLegacyCitizenLocation(location.pathname, location.search);
+    if (normalized.changed) navigate(`${normalized.pathname}${normalized.search}${location.hash}`, { replace: true });
+    const langParam = new URLSearchParams(location.search).get('lang');
+    if ((langParam === 'en' || langParam === 'bn') && langParam !== language) setLanguage(langParam);
+    if (location.pathname !== '/gift-tax') clearAcknowledgedGiftSubmission(activeScope);
+  }, [activeScope, language, location.hash, location.pathname, location.search, navigate, setLanguage]);
+
+  useEffect(() => {
+    const prev = priorPathRef.current;
+    if (prev !== null && prev !== location.pathname && prev !== '/login' && location.pathname !== '/login') {
+      mainContentRef.current?.focus({ preventScroll: true });
     }
-  }, [activeScope, location.pathname]);
+    priorPathRef.current = location.pathname;
+  }, [location.pathname]);
 
-  const receivedEntries = React.useMemo(
-    () => (isAuthenticated && !PUBLIC_PREVIEW ? receivedPayments : []),
-    [isAuthenticated, receivedPayments]
-  );
-
+  const receivedEntries = React.useMemo(() => (isTaxpayerSession ? receivedPayments : []), [isTaxpayerSession, receivedPayments]);
   const queuedNotices = React.useMemo(
     () => buildFirstLoginNoticeQueue({
       isAuthenticated, userTin: user.tin, staticNotices: unseenNotices,
@@ -81,25 +93,18 @@ const AppRoutes: React.FC = () => {
       for (const id of noticeIds) {
         if (skipSet.has(id)) continue;
         const matched = queuedNotices.find((n) => n.id === id);
-        if (matched?.notificationId) {
-          markNotificationRead(matched.notificationId);
-        }
+        if (matched?.notificationId) markNotificationRead(matched.notificationId);
       }
     },
     [acknowledgeNotices, markNotificationRead, queuedNotices]
   );
 
-  const handleAcknowledgeQueuedNotice = React.useCallback(
-    (noticeId: string) => handleAcknowledgeManyNotices([noticeId]),
-    [handleAcknowledgeManyNotices]
-  );
-
+  const handleAcknowledgeQueuedNotice = React.useCallback((noticeId: string) => handleAcknowledgeManyNotices([noticeId]), [handleAcknowledgeManyNotices]);
   const handleReportQueuedNotice = React.useCallback(
     (notice: QueuedFirstLoginNotice) => {
       handleAcknowledgeQueuedNotice(notice.id);
       const base = notice.targetRoute || '/history?tab=received';
-      const sep = base.includes('?') ? '&' : '?';
-      navigate(`${base}${sep}report=1`);
+      navigate(`${base}${base.includes('?') ? '&' : '?'}report=1`);
     },
     [handleAcknowledgeQueuedNotice, navigate]
   );
@@ -141,13 +146,17 @@ const AppRoutes: React.FC = () => {
   return (
     <CitizenShellLayout
       mode={shellMode}
+      language={language}
+      mainRef={mainContentRef}
       navbar={<Navbar />}
+      desktopRail={isTaxpayerSession ? <TaxpayerReferenceRail /> : undefined}
+      mobileHeader={<CitizenMobileHeader isTaxpayer={isTaxpayerSession} menuOpen={mobileMenuOpen} onMenuOpenChange={setMobileMenuOpen} />}
       footer={<Footer />}
-      mobileBottomNav={isAuthenticated && !PUBLIC_PREVIEW ? <CitizenMobileBottomNav /> : undefined}
+      mobileBottomNav={isTaxpayerSession ? <CitizenMobileBottomNav menuOpen={mobileMenuOpen} /> : undefined}
       previewBanner={previewBanner}
       modalBackdrop={<HomePage isBackgroundBackdrop />}
       firstLoginNotice={
-        isAuthenticated && !PUBLIC_PREVIEW ? (
+        isTaxpayerSession ? (
           <FirstLoginNoticeDialog
             notices={queuedNotices}
             onAcknowledge={handleAcknowledgeQueuedNotice}

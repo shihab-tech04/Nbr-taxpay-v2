@@ -7,6 +7,7 @@ import { clearGuestAllTaxRecovery, writeGuestAllTaxRecovery } from '../../shared
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
 import { usePaymentEntryController } from '../../components/payments/usePaymentEntryController';
+import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import type { PaymentDraft, TaxHeadCategory } from '../../types/tax';
 import { clearAllTaxRoundtripSnapshot, writeAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { resolveDisconnectedFrequentTaxHeadsForUser } from '../../shared/disconnectedFrequentTaxHeads';
@@ -183,7 +184,7 @@ export function useAllTaxPaymentFlow() {
     handleProceedToHeads: () => { if (selectedTaxpayers.length === 0) { setFormBannerError(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; } if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin); setFormBannerError(''); setStep('heads'); },
     handleProceedToPreview, handleProceedToChannel, handleSaveDraft: () => handleSaveDraft(false), ...headActions, ...channel,
     focusFirstErrorRow: () => { const f = headRows.find((r) => rowErrors[r.rowId]); if (!f) return; setSelectedTaxpayerTin(f.taxpayerTin); setExpandedGroups((p) => (p.includes(f.category) ? p : [...p, f.category])); headActions.triggerFocusHead(f.headId); },
-    goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(isAuthenticated ? '/dashboard' : '/'); },
+    goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); },
     goManageBeneficiaries: () => {
       writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
       navigate('/beneficiaries', { state: { fromAllTax: true } });

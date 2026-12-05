@@ -1,7 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { LogOut, ShieldAlert } from 'lucide-react';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
+import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
@@ -12,7 +14,9 @@ import { useLoginOtpFlow } from './useLoginOtpFlow';
 export const LoginView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
   const flow = useLoginOtpFlow();
+  const closeReturnPath = resolveContextualReturnPath(location.state, '/');
 
   const activeError = flow.step === 'tin' ? flow.tinError : flow.otpError;
   const mask = flow.lookupResult
@@ -31,9 +35,9 @@ export const LoginView: React.FC = () => {
         maxWidth={false}
         modalSize="login"
         title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account'}
-        onBack={flow.step === 'otp' ? flow.handleBackToCredentials : () => flow.navigate('/')}
-        backLabel={flow.step === 'otp' ? (isBn ? 'তথ্য পরিবর্তনে ফিরুন' : 'Return to credentials') : (isBn ? 'হোম পেজে ফিরুন' : 'Back to Home')}
-        onClose={() => flow.navigate('/')}
+        onBack={flow.step === 'otp' ? flow.handleBackToCredentials : () => flow.navigate(closeReturnPath)}
+        backLabel={flow.step === 'otp' ? (isBn ? 'তথ্য পরিবর্তনে ফিরুন' : 'Return to credentials') : closeReturnPath === '/' ? (isBn ? 'মূল পাতায় ফিরুন' : 'Back to Home') : (isBn ? 'আগের পেজে ফিরুন' : 'Back')}
+        onClose={() => flow.navigate(closeReturnPath)}
         closeLabel={isBn ? 'বন্ধ করুন' : 'Close login'}
         contentClassName="p-5 sm:p-6"
       >

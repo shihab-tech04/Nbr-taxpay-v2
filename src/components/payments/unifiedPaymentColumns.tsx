@@ -105,7 +105,7 @@ export function buildUnifiedPaymentColumns(params: {
       sortable: true,
       accessor: (r) => r.createdAt,
       cell: (r) => (
-        <time dateTime={r.createdAt} className={`font-mono text-sm whitespace-nowrap ${r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+        <time dateTime={r.createdAt} className={`font-mono text-sm whitespace-normal ${r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
           {r.dateTimeLabel}
         </time>
       ),

@@ -10,6 +10,7 @@ import { executePaymentAttempt } from '../../components/payments/paymentSubmissi
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { useDraftSaveState } from '../../components/payments/useDraftSaveState';
 import { usePaymentEntryController } from '../../components/payments/usePaymentEntryController';
+import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import type { PaymentTransaction } from '../../types/tax';
 import { calculateTravelBreakdown, lookupBdPassport, maxPassportLength, validateBdPassportFormat, validatePassengerDraft, validateTravelDetails } from './travelTaxLogic';
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
@@ -163,7 +164,7 @@ export function useTravelTaxFlow() {
     draftState.bindDraft(draftState.draftConflict); setConfirmedPassengers(seed.passengers); setDetailsState(seed.details); setReceiptMobile(seed.receiptMobile); setPassengerConfirmations({}); setStage(1); setStep('stages');
   };
 
-  const goDashboard = () => { clearTravelRecovery(activeScope); navigate(isAuthenticated ? '/dashboard' : '/'); };
+  const goDashboard = () => { clearTravelRecovery(activeScope); navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); };
   const resetWalkIn = () => {
     clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
     setConfirmedPassengers([]); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());

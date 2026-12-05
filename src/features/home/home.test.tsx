@@ -1003,21 +1003,42 @@ test('A03: resolveOtherTaxDialogStep and OtherTaxAccessDialog render unified Log
 test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, inert modal backdrop, and unified brand/controls', async () => {
   const { MemoryRouter } = await import('react-router-dom');
   const { CitizenShellLayout } = await import('../../components/shell/CitizenShellLayout');
-  const { resolveCitizenShellMode } = await import('../../components/shell/citizenShellMode');
+  const {
+    normalizeLegacyCitizenLocation,
+    resolveCitizenShellMode,
+    resolveContextualReturnPath,
+  } = await import('../../components/shell/citizenShellMode');
   const { Navbar } = await import('../../components/Navbar');
   const { Footer } = await import('../../components/Footer');
+  const { TaxpayerReferenceRail } = await import('../../components/shell/TaxpayerReferenceRail');
 
   assert.equal(resolveCitizenShellMode('/'), 'home');
   assert.equal(resolveCitizenShellMode('/login'), 'home-modal');
   assert.equal(resolveCitizenShellMode('/all-taxes'), 'home-modal');
   assert.equal(resolveCitizenShellMode('/travel-tax'), 'home-modal');
   assert.equal(resolveCitizenShellMode('/gift-tax'), 'home-modal');
-  assert.equal(resolveCitizenShellMode('/dashboard'), 'inner');
-  assert.equal(resolveCitizenShellMode('/profile'), 'inner');
-  assert.equal(resolveCitizenShellMode('/history'), 'inner');
-  assert.equal(resolveCitizenShellMode('/drafts'), 'inner');
+  assert.equal(resolveCitizenShellMode('/dashboard', true, false), 'private-workspace');
+  assert.equal(resolveCitizenShellMode('/profile', true, false), 'private-workspace');
+  assert.equal(resolveCitizenShellMode('/history', true, false), 'private-workspace');
+  assert.equal(resolveCitizenShellMode('/drafts', true, false), 'private-workspace');
+  assert.equal(resolveCitizenShellMode('/dashboard', false, false), 'public-info');
+  assert.equal(resolveCitizenShellMode('/dashboard', true, true), 'public-info');
+  assert.equal(resolveCitizenShellMode('/guides', true, false), 'public-info');
+  assert.equal(resolveCitizenShellMode('/support', false, false), 'public-info');
 
-  const innerHtml = renderHomeWithTheme(
+  assert.deepEqual(normalizeLegacyCitizenLocation('/home-1', '?lang=bn&fromHome2=1'), { pathname: '/', search: '?lang=bn', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/home-3', '?fromHome3=1'), { pathname: '/', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/officer_home', ''), { pathname: '/', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=taxpayer_home&lang=en'), { pathname: '/dashboard', search: '?lang=en', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=account_settings'), { pathname: '/profile', search: '?section=settings', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/dashboard', ''), { pathname: '/dashboard', search: '', changed: false });
+
+  assert.equal(resolveContextualReturnPath({ returnPath: '/guides' }, '/dashboard'), '/guides');
+  assert.equal(resolveContextualReturnPath({ returnPath: '/' }, '/dashboard'), '/');
+  assert.equal(resolveContextualReturnPath({ returnPath: 'https://evil.example' }, '/'), '/');
+  assert.equal(resolveContextualReturnPath(null, '/dashboard'), '/dashboard');
+
+  const publicInfoHtml = renderHomeWithTheme(
     React.createElement(
       AppProvider,
       null,
@@ -1025,21 +1046,41 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
         MemoryRouter,
         { initialEntries: ['/guides'] },
         React.createElement(CitizenShellLayout, {
-          mode: 'inner',
+          mode: 'public-info',
           navbar: React.createElement(Navbar),
           footer: React.createElement(Footer),
-          children: React.createElement('div', null, 'Inner content'),
+          children: React.createElement('div', null, 'Public guide content'),
         })
       )
     )
   );
-  assert.equal((innerHtml.match(/<main\b/g) ?? []).length, 1);
-  assert.equal((innerHtml.match(/<header\b/g) ?? []).length, 1);
-  assert.equal((innerHtml.match(/<footer\b/g) ?? []).length, 1);
-  assert.match(innerHtml, /data-shell-mode="inner"/);
-  assert.match(innerHtml, /data-testid="navbar-brand-link"/);
-  assert.match(innerHtml, /data-testid="navbar-lang-switch"/);
-  assert.match(innerHtml, /data-testid="footer-brand-link"/);
+  assert.equal((publicInfoHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.equal((publicInfoHtml.match(/<header\b/g) ?? []).length, 1);
+  assert.equal((publicInfoHtml.match(/<footer\b/g) ?? []).length, 1);
+  assert.match(publicInfoHtml, /data-shell-mode="public-info"/);
+  assert.match(publicInfoHtml, /data-testid="navbar-brand-link"/);
+  assert.match(publicInfoHtml, /data-testid="navbar-lang-switch"/);
+  assert.match(publicInfoHtml, /data-testid="footer-brand-link"/);
+
+  const privateWorkspaceHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/dashboard'] },
+        React.createElement(CitizenShellLayout, {
+          mode: 'private-workspace',
+          desktopRail: React.createElement(TaxpayerReferenceRail),
+          children: React.createElement('div', null, 'Dashboard body'),
+        })
+      )
+    )
+  );
+  assert.equal((privateWorkspaceHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.match(privateWorkspaceHtml, /data-shell-mode="private-workspace"/);
+  assert.match(privateWorkspaceHtml, /data-testid="taxpayer-reference-rail"/);
+  assert.doesNotMatch(privateWorkspaceHtml, /data-testid="footer-brand-link"/);
 
   const modalHtml = renderHomeWithTheme(
     React.createElement(
@@ -1075,24 +1116,30 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
   assert.doesNotMatch(modalHtml, /data-testid="footer-brand-link"/);
 });
 
-test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overview, Activity, Tax Ledger /ledger route + query aliases, Pay menu, and mobile bottom dock)', async () => {
+test('Phase 2 Execution 02 Slice 03: Authoritative V1 desktop left rail (6 items + Pay tax + Profile/Language/Logout), Tax ledger /ledger route + query aliases, and mobile bottom dock', async () => {
   const { MemoryRouter } = await import('react-router-dom');
-  const { NavbarDesktopLinks } = await import('../../components/NavbarDesktopLinks');
+  const { TaxpayerReferenceRail } = await import('../../components/shell/TaxpayerReferenceRail');
   const { CitizenMobileBottomNav } = await import('../../components/shell/CitizenMobileBottomNav');
   const {
     CITIZEN_PAY_MENU_OPTIONS,
     CITIZEN_SIGNED_IN_PRIMARY_LINKS,
+    TAXPAYER_RAIL_PRIMARY_LINKS,
     isCitizenPrimaryLinkActive,
+    isRailLinkActive,
   } = await import('../../components/shell/citizenNavConfig');
   const { HistoryView } = await import('../history/HistoryView');
   const { sanitizeReturnPath } = await import('../../shared/accountSession');
 
   assert.deepEqual(
+    TAXPAYER_RAIL_PRIMARY_LINKS.map((item) => item.id),
+    ['overview', 'beneficiaries', 'activity', 'ledger', 'certificates', 'notifications']
+  );
+  assert.deepEqual(
     CITIZEN_SIGNED_IN_PRIMARY_LINKS.map((item) => ({ id: item.id, path: item.path, en: item.en, bn: item.bn })),
     [
       { id: 'overview', path: '/dashboard', en: 'Overview', bn: 'সংক্ষিপ্ত বিবরণ' },
       { id: 'activity', path: '/history', en: 'Activity', bn: 'লেনদেন' },
-      { id: 'ledger', path: '/ledger', en: 'Tax Ledger', bn: 'কর লেজার' },
+      { id: 'ledger', path: '/ledger', en: 'Tax ledger', bn: 'কর লেজার' },
     ]
   );
   assert.deepEqual(
@@ -1100,7 +1147,7 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
     ['/all-taxes', '/travel-tax', '/gift-tax']
   );
 
-  // Active state resolution across /dashboard, /history, /ledger, and /history?tab=ledger / financial-ledger aliases
+  // Active state resolution across /dashboard, /history, /ledger, /beneficiaries, /certificates, /notifications, /profile and query aliases
   assert.equal(isCitizenPrimaryLinkActive('overview', '/dashboard', ''), true);
   assert.equal(isCitizenPrimaryLinkActive('activity', '/dashboard', ''), false);
   assert.equal(isCitizenPrimaryLinkActive('activity', '/history', ''), true);
@@ -1111,6 +1158,10 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=ledger'), true);
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?tab=financial-ledger'), true);
   assert.equal(isCitizenPrimaryLinkActive('ledger', '/history', '?activityView=financial-ledger'), true);
+  assert.equal(isRailLinkActive('beneficiaries', '/beneficiaries', ''), true);
+  assert.equal(isRailLinkActive('certificates', '/certificates', ''), true);
+  assert.equal(isRailLinkActive('notifications', '/notifications', ''), true);
+  assert.equal(isRailLinkActive('profile', '/profile', ''), true);
   assert.equal(sanitizeReturnPath('/ledger'), '/ledger');
   assert.equal(sanitizeReturnPath('/history?activityView=financial-ledger'), '/history?activityView=financial-ledger');
 
@@ -1119,46 +1170,41 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
     await i18n.changeLanguage('en');
     const desktopLedgerHtml = renderHomeWithTheme(
       React.createElement(
-        MemoryRouter,
-        { initialEntries: ['/ledger'] },
-        React.createElement(NavbarDesktopLinks, {
-          currentPath: '/ledger',
-          currentSearch: '',
-          isAuthenticated: true,
-        })
+        AppProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/ledger'] },
+          React.createElement(TaxpayerReferenceRail)
+        )
       )
     );
-    assert.match(desktopLedgerHtml, /data-testid="navbar-link-overview"[^>]*>Overview</);
-    assert.match(desktopLedgerHtml, /data-testid="navbar-link-activity"[^>]*>Activity</);
-    assert.match(desktopLedgerHtml, /data-testid="navbar-link-ledger"[^>]*aria-current="page"[^>]*>Tax Ledger</);
-    assert.match(desktopLedgerHtml, /data-testid="navbar-pay-trigger"[\s\S]*?>[\s\S]*?Pay</);
+    assert.match(desktopLedgerHtml, /data-testid="taxpayer-rail-brand"/);
+    assert.match(desktopLedgerHtml, /data-testid="taxpayer-rail-pay-trigger"[\s\S]*?Pay tax/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-overview"[\s\S]*?Overview/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-beneficiaries"[\s\S]*?Beneficiaries/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-activity"[\s\S]*?Activity/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-ledger"[^>]*aria-current="page"[\s\S]*?Tax ledger/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-certificates"[\s\S]*?Tax credit certificates/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-notifications"[\s\S]*?Notifications/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-link-profile"[\s\S]*?Profile/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-lang-switch"[\s\S]*?বাংলা/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-logout-btn"[\s\S]*?Logout/);
 
     const mobileDockHtml = renderHomeWithTheme(
       React.createElement(
-        MemoryRouter,
-        { initialEntries: ['/history?tab=ledger'] },
-        React.createElement(CitizenMobileBottomNav)
+        AppProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/history?tab=ledger'] },
+          React.createElement(CitizenMobileBottomNav)
+        )
       )
     );
     assert.match(mobileDockHtml, /data-testid="citizen-mobile-bottom-nav"/);
     assert.match(mobileDockHtml, /data-testid="mobile-nav-ledger"[^>]*aria-current="page"/);
     assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
-
-    await i18n.changeLanguage('bn');
-    const bnDesktopOverviewHtml = renderHomeWithTheme(
-      React.createElement(
-        MemoryRouter,
-        { initialEntries: ['/dashboard'] },
-        React.createElement(NavbarDesktopLinks, {
-          currentPath: '/dashboard',
-          currentSearch: '',
-          isAuthenticated: true,
-        })
-      )
-    );
-    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-overview"[^>]*aria-current="page"[^>]*>সংক্ষিপ্ত বিবরণ</);
-    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-activity"[^>]*>লেনদেন</);
-    assert.match(bnDesktopOverviewHtml, /data-testid="navbar-link-ledger"[^>]*>কর লেজার</);
 
     await i18n.changeLanguage('en');
     const standaloneLedgerViewHtml = renderHomeWithTheme(
@@ -1195,19 +1241,42 @@ test('Phase 2 Execution 02 Slice 03: Batch 02 signed-in navigation parity (Overv
   }
 });
 
-test('Execution 05 Slice 03: A01 single header/main/footer on inner routes, A02-A06 1024px single-row EN/BN nav, and private deep-link signed-out isolation', async () => {
+test('Execution 05 Slice 03: A01 single main landmark across public-info and private-workspace shells, and private deep-link signed-out isolation', async () => {
   const { MemoryRouter } = await import('react-router-dom');
   const { CitizenShellLayout } = await import('../../components/shell/CitizenShellLayout');
   const { Navbar } = await import('../../components/Navbar');
-  const { NavbarDesktopLinks } = await import('../../components/NavbarDesktopLinks');
+  const { TaxpayerReferenceRail } = await import('../../components/shell/TaxpayerReferenceRail');
+  const { CitizenMobileHeader } = await import('../../components/shell/CitizenMobileHeader');
+  const { CitizenMobileBottomNav } = await import('../../components/shell/CitizenMobileBottomNav');
   const { Footer } = await import('../../components/Footer');
   const { DashboardView } = await import('../dashboard/DashboardView');
   const { ProfileView } = await import('../profile/ProfileView');
   const { NotificationsView } = await import('../notifications/NotificationsView');
   const { CorrectionsView } = await import('../corrections/CorrectionsView');
 
-  // A01: Inner route with DashboardView renders strictly 1 <header>, 1 <main>, and 1 <footer>
-  const dashboardShellHtml = renderHomeWithTheme(
+  // Public info shell renders strictly 1 <header>, 1 <main>, and 1 <footer>
+  const publicShellHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/guides'] },
+        React.createElement(CitizenShellLayout, {
+          mode: 'public-info',
+          navbar: React.createElement(Navbar),
+          footer: React.createElement(Footer),
+          children: React.createElement('div', null, 'Guide body'),
+        })
+      )
+    )
+  );
+  assert.equal((publicShellHtml.match(/<header\b/g) ?? []).length, 1);
+  assert.equal((publicShellHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.equal((publicShellHtml.match(/<footer\b/g) ?? []).length, 1);
+
+  // Private workspace renders strictly 1 <main>, desktop rail, mobile header & dock, and zero footer duplication
+  const privateShellHtml = renderHomeWithTheme(
     React.createElement(
       AppProvider,
       null,
@@ -1215,41 +1284,21 @@ test('Execution 05 Slice 03: A01 single header/main/footer on inner routes, A02-
         MemoryRouter,
         { initialEntries: ['/dashboard'] },
         React.createElement(CitizenShellLayout, {
-          mode: 'inner',
-          navbar: React.createElement(Navbar),
-          footer: React.createElement(Footer),
+          mode: 'private-workspace',
+          desktopRail: React.createElement(TaxpayerReferenceRail),
+          mobileHeader: React.createElement(CitizenMobileHeader, { isTaxpayer: true }),
+          mobileBottomNav: React.createElement(CitizenMobileBottomNav),
           children: React.createElement(DashboardView),
         })
       )
     )
   );
-  assert.equal((dashboardShellHtml.match(/<header\b/g) ?? []).length, 1);
-  assert.equal((dashboardShellHtml.match(/<main\b/g) ?? []).length, 1);
-  assert.equal((dashboardShellHtml.match(/<footer\b/g) ?? []).length, 1);
-
-  // A02-A06: Single-row flex-nowrap desktop nav at 1024px+ (lg:flex) with nowrap items in both EN and BN
-  const prevLang = i18n.language;
-  try {
-    for (const lang of ['en', 'bn'] as const) {
-      await i18n.changeLanguage(lang);
-      const navHtml = renderHomeWithTheme(
-        React.createElement(
-          MemoryRouter,
-          { initialEntries: ['/dashboard'] },
-          React.createElement(NavbarDesktopLinks, {
-            currentPath: '/dashboard',
-            currentSearch: '',
-            isAuthenticated: true,
-          })
-        )
-      );
-      assert.match(navHtml, /hidden lg:flex flex-nowrap items-center/);
-      assert.match(navHtml, /h-\[36px\][^"]*whitespace-nowrap shrink-0/);
-      assert.match(navHtml, /data-testid="navbar-pay-trigger"/);
-    }
-  } finally {
-    await i18n.changeLanguage(prevLang);
-  }
+  assert.equal((privateShellHtml.match(/<main\b/g) ?? []).length, 1);
+  assert.equal((privateShellHtml.match(/<aside\b/g) ?? []).length, 1);
+  assert.equal((privateShellHtml.match(/<header\b/g) ?? []).length, 0);
+  assert.match(privateShellHtml, /data-testid="taxpayer-reference-rail"/);
+  assert.doesNotMatch(privateShellHtml, /data-testid="citizen-mobile-header"/);
+  assert.doesNotMatch(privateShellHtml, /data-testid="citizen-mobile-bottom-nav"/);
 
   // V1 d728ebcd private deep-link signed-out isolation: zero sample taxpayer leaks
   for (const [route, viewNode] of [

@@ -115,12 +115,18 @@ export function useHomeNavigation(isBackgroundBackdrop = false) {
     (action: HomeAction) => {
       const target = resolveHomeActionTarget(action, isAuthenticated);
       switch (target.kind) {
-        case 'navigate':
-          navigate(target.path);
+        case 'navigate': {
+          const isModalLaunch =
+            target.path.startsWith('/login') ||
+            target.path.startsWith('/all-taxes') ||
+            target.path.startsWith('/travel-tax') ||
+            target.path.startsWith('/gift-tax');
+          navigate(target.path, isModalLaunch ? { state: { returnPath: '/' } } : undefined);
           if (target.scrollTop && typeof window !== 'undefined') {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
           break;
+        }
         case 'dialog':
           if (target.dialog === 'other') {
             openOtherTax();

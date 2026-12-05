@@ -123,7 +123,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
   const ensureSignedInDashboard = async () => {
     await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-    if ((await page.getByRole('button', { name: /New Tax Payment|নতুন কর পরিশোধ/i }).count()) === 0) {
+    if ((await page.locator('[data-testid="taxpayer-rail-pay-trigger"], [data-testid="citizen-mobile-menu-trigger"]').count()) === 0) {
       await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
       const logoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout|লগআউট/i });
       if ((await logoutBtn.count()) > 0 && (await logoutBtn.isVisible().catch(() => false))) {
@@ -1185,9 +1185,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.locator('tbody tr').first().innerText(), /SOHO-2026-98124/);
     await page.getByText(/1–2 of 2/).waitFor({ state: 'visible' });
 
-    await page.locator('header button[title*="Language"]').click();
+    await page.getByTestId('rail-lang-switch').click();
     await page.getByText(/প্রতি পৃষ্ঠায় সারি:/).waitFor({ state: 'visible' });
-    await page.locator('header button[title*="Language"]').click();
+    await page.getByTestId('rail-lang-switch').click();
 
     const firstDetailsBtn = page.locator('tbody tr').first().getByRole('button', { name: /^Details$/i });
     await firstDetailsBtn.click();
@@ -1474,9 +1474,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await listDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
     // Dark mode check & responsive overflow check on Beneficiaries
-    await page.locator('header button[title="Toggle Theme"]').click();
+    await page.getByTestId('rail-link-profile').click();
+    await page.getByTestId('profile-theme-toggle').click();
+    await page.getByTestId('rail-link-beneficiaries').click();
     await assertMobileNavbar(page, 'beneficiaries-dark');
-    await page.locator('header button[title="Toggle Theme"]').click();
+    await page.getByTestId('rail-link-profile').click();
+    await page.getByTestId('profile-theme-toggle').click();
+    await page.getByTestId('rail-link-beneficiaries').click();
 
     await page.locator('thead th', { hasText: /Name & TIN/i }).locator('[role="button"]').click();
     assert.match(await page.locator('tbody tr').first().innerText(), /Tax Advisor/);
@@ -2267,8 +2271,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
     // P0: Sign into User4 and confirm complete TIN/profile/history isolation from User1 (882349102384)
-    await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Logout/i }).click();
+    await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/login?returnTo=/profile`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user4', /user4.*882349102404/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -2283,8 +2286,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('tbody tr').count(), 0);
 
-    await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Logout/i }).click();
+    await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -2528,8 +2530,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.waitForURL('**/certificates');
     await page.getByTestId('tax-credit-certificates-section').waitFor({ state: 'visible' });
 
-    await page.locator('header button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /Logout/i }).click();
+    await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
 
     await page.getByRole('button', { name: /Payment status & details/i }).click();
@@ -2620,11 +2621,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
-    await page.getByTestId('navbar-brand-link').click();
+    await page.getByTestId('taxpayer-rail-brand').click();
     await page.waitForURL(`${baseUrl}/`);
     await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
 
-    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/guides`, { waitUntil: 'networkidle' });
     await page.getByTestId('footer-brand-link').click();
     await page.waitForURL(`${baseUrl}/`);
     await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
@@ -2695,7 +2696,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.locator('[data-testid^="profile-field-"]').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
     await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-    assert.equal(await page.getByRole('button', { name: /New Tax Payment/i }).count(), 0);
+    assert.equal(await page.getByTestId('taxpayer-reference-rail').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
 
     await page.goto(`${baseUrl}/?contract=other_tax`, { waitUntil: 'networkidle' });
@@ -2772,7 +2773,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await runScenario('A01-tokens-contrast', async () => {
       await ensureSignedInDashboard();
-      const primaryBtnLoc = page.getByRole('button', { name: /New Tax Payment/i });
+      const primaryBtnLoc = page.getByTestId('taxpayer-rail-pay-trigger');
       await primaryBtnLoc.waitFor({ state: 'visible' });
       const a01Normal = await primaryBtnLoc.evaluate((btn) => {
         const rootStyle = getComputedStyle(document.documentElement);
@@ -2781,10 +2782,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           primaryVar: rootStyle.getPropertyValue('--color-taxpay-primary').trim().toUpperCase(),
           hoverVar: rootStyle.getPropertyValue('--color-taxpay-primary-hover').trim().toUpperCase(),
           activeVar: rootStyle.getPropertyValue('--color-taxpay-primary-active').trim().toUpperCase(),
+          refFocusVar: rootStyle.getPropertyValue('--reference-focus').trim().toUpperCase(),
+          controlFocusVar: rootStyle.getPropertyValue('--sobaike-control-focus').trim().toUpperCase(),
           btnBg: btnStyle.backgroundColor,
           btnColor: btnStyle.color,
           mains: document.querySelectorAll('main').length,
           headers: document.querySelectorAll('header').length,
+          rails: document.querySelectorAll('[data-testid="taxpayer-reference-rail"]').length,
           footers: document.querySelectorAll('footer').length,
           rootFontPx: parseFloat(rootStyle.fontSize),
           bodyFont: getComputedStyle(document.body).fontFamily,
@@ -2794,11 +2798,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.equal(a01Normal.primaryVar, '#2C5EAD');
       assert.equal(a01Normal.hoverVar, '#1E4484');
       assert.equal(a01Normal.activeVar, '#1B427D');
+      assert.equal(a01Normal.refFocusVar, '#5CA8D8');
+      assert.equal(a01Normal.controlFocusVar, '#3A7CA5');
       assert.equal(a01Normal.btnBg, 'rgb(44, 94, 173)');
       assert.equal(a01Normal.btnColor, 'rgb(255, 255, 255)');
-      assert.equal(a01Normal.mains, 1, 'A02 inner shell must render exactly 1 <main>');
-      assert.equal(a01Normal.headers, 1, 'A02 inner shell must render exactly 1 <header>');
-      assert.equal(a01Normal.footers, 1, 'A02 inner shell must render exactly 1 <footer>');
+      assert.equal(a01Normal.mains, 1, 'A02 desktop workspace must render exactly 1 <main>');
+      assert.equal(a01Normal.headers, 0, 'A02 desktop left-rail workspace must not render a duplicate top <header>');
+      assert.equal(a01Normal.rails, 1, 'A02 desktop workspace must render fixed V1 left rail');
+      assert.equal(a01Normal.footers, 0, 'A02 desktop left-rail workspace must omit public Footer');
       assert.equal(a01Normal.overflow, false, 'A02 inner shell must not overflow horizontally at 1280px');
       assert.equal(a01Normal.rootFontPx, 16, 'A06 root base font size must be 16px');
       assert.match(a01Normal.bodyFont, /Poppins/);
@@ -2807,26 +2814,59 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await primaryBtnLoc.hover();
       await page.waitForFunction(
         () => {
-          const el = [...document.querySelectorAll('main button')].find((b) => /New Tax Payment/i.test(b.textContent || ''));
+          const el = document.querySelector('[data-testid="taxpayer-rail-pay-trigger"]');
           return Boolean(el && getComputedStyle(el).backgroundColor === 'rgb(30, 68, 132)');
         },
         { timeout: 3000 }
       );
-      return 'Verified canonical #2C5EAD/#1E4484/#1B427D tokens and #FFFFFF CTA text contrast';
+      return 'Verified canonical #2C5EAD/#1E4484/#1B427D/#5CA8D8/#3A7CA5 tokens and V1 left-rail workspace';
     });
 
     await runScenario('A02-A06-inner-shell-320-1280', async () => {
       await ensureSignedInDashboard();
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 dashboard must have zero unauthorized sub-14px text or inputs');
 
-      // Signed-in /dashboard -> modal origin (/all-taxes), Escape dismiss returns cleanly, plus EN/BN & Light/Dark residual checks
-      const newPayTrigger = page.getByRole('button', { name: /New Tax Payment/i });
-      await newPayTrigger.click();
+      // Signed-in /dashboard -> left-rail Pay tax menu -> /all-taxes, Escape returns to originating workspace cleanly
+      await page.getByTestId('taxpayer-rail-pay-trigger').click();
+      await page.getByTestId('rail-pay-option-income-tax').click();
       await page.waitForURL('**/all-taxes');
       await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
       assert.equal(await page.locator('main').count(), 1, 'Signed-in modal route must expose single <main>');
       await page.keyboard.press('Escape');
       await page.locator('#shared-pay-tax-modal').waitFor({ state: 'hidden', timeout: 3000 });
+      await page.waitForURL('**/dashboard');
+
+      // Verify signed-in /guides PublicHomeHeader at 1024px EN/BN + Profile menu handoff to /dashboard
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.goto(`${baseUrl}/guides`, { waitUntil: 'networkidle' });
+      for (const langLabel of ['EN', 'BN']) {
+        const pubCheck = await page.evaluate(() => {
+          const header = document.querySelector('[data-testid="public-home-header"]');
+          const links = header ? [...header.querySelectorAll('nav a')] : [];
+          const rows = new Set(links.map((el) => Math.round(el.getBoundingClientRect().top / 6))).size;
+          return {
+            hasHeader: Boolean(header),
+            linkCount: links.length,
+            rows,
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+          };
+        });
+        assert.equal(pubCheck.hasHeader, true, `PublicHomeHeader (${langLabel}) must render on /guides`);
+        assert.equal(pubCheck.linkCount, 2, `PublicHomeHeader (${langLabel}) must render Home + User guide links`);
+        assert.equal(pubCheck.rows, 1, `PublicHomeHeader (${langLabel}) nav must stay single-row at 1024px`);
+        assert.equal(pubCheck.overflow, false, `/guides (${langLabel}) must not overflow at 1024px`);
+        if (langLabel === 'EN') await page.getByTestId('navbar-lang-switch').click();
+      }
+      await page.getByTestId('navbar-lang-switch').click();
+      await page.getByTestId('public-profile-menu-trigger').click();
+      await page.getByTestId('public-profile-dashboard').click();
+      await page.waitForURL('**/dashboard');
+
+      // Retired /home-3 canonicalizes cleanly to /
+      await page.goto(`${baseUrl}/home-3`, { waitUntil: 'networkidle' });
+      assert.equal(new URL(page.url()).pathname, '/');
+      await page.getByTestId('home2-root').waitFor({ state: 'visible' });
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
 
       const innerRoutes = ['/dashboard', '/certificates', '/drafts', '/history', '/profile', '/login', '/all-taxes', '/travel-tax', '/gift-tax'];
       for (const vp of [{ width: 320, height: 844 }, { width: 1280, height: 900 }]) {
@@ -2841,69 +2881,75 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           const metrics = await page.evaluate(() => {
             const vw = window.innerWidth;
             const overflow = document.documentElement.scrollWidth > vw;
-            const clippedBtns = [...document.querySelectorAll('button, a, h1, h2')].filter((el) => {
+            const clippedList = [...document.querySelectorAll('button, a, h1, h2')].filter((el) => {
               const st = getComputedStyle(el);
               if (st.display === 'none' || st.visibility === 'hidden' || el.closest('[inert]')) return false;
               if (vw < 1024 && el.closest('.MuiTableContainer-root')) return false;
               const r = el.getBoundingClientRect();
               return r.width > 0 && r.height > 0 && (r.left < -1 || r.right > vw + 1);
-            }).length;
-            return { overflow, clippedBtns, mains: document.querySelectorAll('main').length };
+            }).map((el) => `${el.tagName}:${el.getAttribute('data-testid') || el.className}:${Math.round(el.getBoundingClientRect().left)}..${Math.round(el.getBoundingClientRect().right)}/${vw}`);
+            return { overflow, clippedBtns: clippedList.length, clippedList, mains: document.querySelectorAll('main').length };
           });
           assert.equal(metrics.overflow, false, `A02 ${innerRoute} must not overflow at ${vp.width}px`);
-          assert.equal(metrics.clippedBtns, 0, `A02 ${innerRoute} controls must not clip at ${vp.width}px`);
+          assert.equal(metrics.clippedBtns, 0, `A02 ${innerRoute} controls must not clip at ${vp.width}px: ${JSON.stringify(metrics.clippedList)}`);
           assert.equal(metrics.mains, 1, `A02 ${innerRoute} (${vp.width}px) must expose single <main>`);
           const routeSub14 = await collectTypographyViolations(page);
           assert.deepEqual(routeSub14, [], `A06 ${innerRoute} at ${vp.width}px must have zero unauthorized sub-14px text/controls`);
         }
       }
 
-      // A02: Verify 1024px signed-in Navbar stays strictly single-row with zero clipping/overflow in both EN and BN
-      await page.setViewportSize({ width: 1024, height: 800 });
+      // Verify V1 desktop left rail at 901, 1024, 1440, 1536 (EN & BN) + mobile <=900 header/dock/menu dialog
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      const checkDesktopNav1024 = async (langLabel) => {
-        const navMetrics = await page.evaluate(() => {
-          const header = document.querySelector('header');
-          const nav = header ? header.querySelector('nav') : null;
-          const items = nav ? [...nav.querySelectorAll('a, button')].filter((el) => el.offsetParent !== null) : [];
-          const tops = items.map((el) => Math.round(el.getBoundingClientRect().top));
-          const distinctRows = new Set(tops.map((t) => Math.round(t / 6))).size;
-          const hRect = header ? header.getBoundingClientRect() : null;
-          const clipped = header ? [...header.querySelectorAll('a, button')].filter((el) => {
-            if (el.offsetParent === null) return false;
-            const r = el.getBoundingClientRect();
-            const outOfHeader = Boolean(hRect && (r.right > hRect.right + 1 || r.left < hRect.left - 1));
-            const navTruncated = Boolean(el.closest('nav') && el.scrollWidth > el.clientWidth + 1);
-            return outOfHeader || navTruncated;
-          }).length : 0;
-          return {
-            navCount: items.length,
-            distinctRows,
-            clipped,
-            overflow: document.documentElement.scrollWidth > window.innerWidth,
-          };
-        });
-        assert.ok(navMetrics.navCount >= 5, `A02 1024px ${langLabel} navbar must show desktop links`);
-        assert.equal(navMetrics.distinctRows, 1, `A02 1024px ${langLabel} navbar must stay single-row`);
-        assert.equal(navMetrics.clipped, 0, `A02 1024px ${langLabel} navbar must not clip any link or action`);
-        assert.equal(navMetrics.overflow, false, `A02 1024px ${langLabel} dashboard must not overflow horizontally`);
-      };
-      await checkDesktopNav1024('EN');
-      await page.getByTestId('navbar-lang-switch').click();
-      await checkDesktopNav1024('BN');
-      await page.getByTestId('navbar-lang-switch').click();
+      for (const width of [901, 1024, 1440, 1536]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const langLabel of ['EN', 'BN']) {
+          const railCheck = await page.evaluate(() => {
+            const rail = document.querySelector('[data-testid="taxpayer-reference-rail"]');
+            const main = document.querySelector('main');
+            const links = rail ? [...rail.querySelectorAll('nav button')] : [];
+            return {
+              railW: rail ? Math.round(rail.getBoundingClientRect().width) : 0,
+              mainLeft: main ? Math.round(main.getBoundingClientRect().left) : 0,
+              linkCount: links.length,
+              overflow: document.documentElement.scrollWidth > window.innerWidth,
+            };
+          });
+          assert.equal(railCheck.linkCount, 6, `Left rail (${langLabel} ${width}px) must have 6 primary links`);
+          assert.equal(railCheck.mainLeft, railCheck.railW, `Main offset must equal rail width at ${width}px`);
+          assert.equal(railCheck.overflow, false, `Workspace (${langLabel} ${width}px) must not overflow horizontally`);
+          if (langLabel === 'EN') await page.getByTestId('rail-lang-switch').click();
+        }
+        await page.getByTestId('rail-lang-switch').click();
+      }
 
-      // Residual EN -> BN and Light -> Dark check on inner dashboard & history at 320px
-      await page.setViewportSize({ width: 320, height: 844 });
-      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: /Toggle Theme/i }).click();
-      await page.locator('header button[title*="Language"]').click();
+      // Verify mobile <=900px header, bottom dock, Services & menu dialog, and Dark+BN at 320px
+      for (const width of [900, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const mob = await page.evaluate(() => ({
+          header: Boolean(document.querySelector('[data-testid="citizen-mobile-header"]')),
+          dockCount: document.querySelectorAll('[data-testid="citizen-mobile-bottom-nav"] a, [data-testid="citizen-mobile-bottom-nav"] button').length,
+          rail: document.querySelectorAll('[data-testid="taxpayer-reference-rail"]').length,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        }));
+        assert.equal(mob.header, true, `Mobile header must render at ${width}px`);
+        assert.equal(mob.dockCount, 4, `Mobile bottom dock must render 4 items at ${width}px`);
+        assert.equal(mob.rail, 0, `Desktop rail must unmount <=900px (${width}px)`);
+        assert.equal(mob.overflow, false, `Mobile workspace must not overflow at ${width}px`);
+      }
+
+      await page.getByTestId('citizen-mobile-menu-trigger').click();
+      await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'visible' });
+      await page.getByTestId('mobile-menu-theme-toggle').click();
+      await page.getByTestId('mobile-menu-lang-switch').click();
+      await page.getByTestId('citizen-menu-close').click();
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 dark+BN dashboard at 320px must have zero sub-14px text/controls');
-      await page.getByRole('button', { name: /Toggle Theme/i }).click();
-      await page.locator('header button[title*="Language"]').click();
+      await page.getByTestId('citizen-mobile-menu-trigger').click();
+      await page.getByTestId('mobile-menu-theme-toggle').click();
+      await page.getByTestId('mobile-menu-lang-switch').click();
+      await page.getByTestId('citizen-menu-close').click();
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      return 'Verified 1280px, 1024px EN/BN, & 320px EN/BN/Light/Dark inner shells, modal origin, zero overflow, and strict input/text typography';
+      return 'Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, EN/BN/Light/Dark & strict typography';
     });
 
     await runScenario('A10-Home2-copy-A06', async () => {

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
+import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off, Moon, Sun } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { useAppNavigation } from '../../design-system/navigation';
+import { usePreferences } from '../../shared/PreferencesContext';
 import { useSession } from '../../shared/SessionContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { PROFILE_24_FIELD_MANIFEST, PROFILE_DISPLAY_SUMMARY_FIELDS, type ProfileGroupKey } from './profileTypes';
@@ -19,6 +20,7 @@ export const ProfileView: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const { goBack } = useAppNavigation();
+  const { themeMode, toggleTheme } = usePreferences();
   const { user, isAuthenticated } = useSession();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -77,8 +79,8 @@ export const ProfileView: React.FC = () => {
   };
 
   return (
-    <div data-testid="taxpayer-unified-profile-page" className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-7xl mx-auto space-y-4 pb-10">
+    <div data-testid="taxpayer-unified-profile-page" className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+      <div className="taxpay-workspace-inner space-y-4 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
           <div className="flex items-center gap-3 min-w-0">
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack('/dashboard')}>
@@ -88,6 +90,17 @@ export const ProfileView: React.FC = () => {
               {isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
             </h1>
           </div>
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            data-testid="profile-theme-toggle"
+            aria-label="Toggle Theme"
+            onClick={toggleTheme}
+            startIcon={themeMode === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+          >
+            {themeMode === 'light' ? (isBn ? 'ডার্ক মোড' : 'Dark mode') : (isBn ? 'লাইট মোড' : 'Light mode')}
+          </AppButton>
         </div>
 
         <ProfileSummaryCard
