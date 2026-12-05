@@ -36,7 +36,7 @@ export const DirtyCloseAlertDialog: React.FC<DirtyCloseAlertDialogProps> = ({
 
   const isSignedInDraftFlow = Boolean(onSaveDraft);
   const widthPx = isSignedInDraftFlow ? MODAL_TOKENS.widths.confirmSignedIn : MODAL_TOKENS.widths.confirm;
-  const heading = isBn ? 'চলমান কর পরিশোধ বাতিল করবেন?' : 'Discard unfinished payment?';
+  const heading = isBn ? 'কর পরিশোধ বাদ দেবেন?' : 'Discard tax payment?';
   const defaultBody = isSignedInDraftFlow
     ? (isBn
       ? 'আপনার অসংরক্ষিত তথ্য রয়েছে। বের হওয়ার আগে খসড়া হিসেবে সংরক্ষণ করতে পারেন অথবা বাতিল করতে পারেন।'
@@ -107,7 +107,7 @@ export const DirtyCloseAlertDialog: React.FC<DirtyCloseAlertDialogProps> = ({
             data-testid="dirty-guard-discard"
             onClick={onConfirmDiscard}
           >
-            {isBn ? 'কর পরিশোধ বাতিল করুন' : 'Discard tax payment'}
+            {isBn ? 'কর পরিশোধ বাদ দিন' : 'Discard tax payment'}
           </AppButton>
         </div>
       </DialogActions>

@@ -119,7 +119,9 @@ test('LoginView starts unprefilled with password/recovery/walk-in inside V1 moda
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
   assert.match(loginHtml, /citizen-login-modal/);
   assert.match(loginHtml, /Login to your sohojkor account/);
-  assert.match(loginHtml, /TIN or User ID/);
+  assert.match(loginHtml, /User ID/);
+  assert.match(loginHtml, /Enter your User ID/);
+  assert.doesNotMatch(loginHtml, /Search &amp; Select Authorized Demo Account/);
   assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);
 
@@ -269,7 +271,9 @@ test('All 30 demo accounts have strictly unique TINs/IDs/contacts, distinct scop
     </I18nextProvider>
   );
   assert.match(loginBnHtml, /demo-account-autocomplete/);
-  assert.match(loginBnHtml, /৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট/);
+  assert.match(loginBnHtml, /ইউজার আইডি/);
+  assert.match(loginBnHtml, /আপনার ইউজার আইডি লিখুন/);
+  assert.doesNotMatch(loginBnHtml, /৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট/);
   await i18n.changeLanguage('en');
 });
 
@@ -508,6 +512,8 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
           if (rel === 'src/App.tsx' && line.includes('Experimental read-only UI preview')) return;
           // Approved exception 2: Non-visible search-recall keywords arrays in public FAQ/Guides
           if ((rel === 'src/shared/publicContent/publicFaqData.ts' || rel === 'src/shared/publicContent/publicGuidesAccounts.ts') && line.trim().startsWith('keywords:')) return;
+          // Approved exception 3: Exact V1 Home2 find-record hint copy (W005)
+          if (rel === 'src/features/home/i18n/en.ts' && line.includes('or log in to see all your payments.')) return;
           violations.push(`${rel}:${idx + 1}: ${line.trim()}`);
         });
       }

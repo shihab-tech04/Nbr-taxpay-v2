@@ -66,7 +66,7 @@ export const PROFILE_24_FIELD_MANIFEST: readonly ProfileFieldMeta[] = [
   { key: 'taxpayerStatus', labelEn: 'Taxpayer status', labelBn: 'করদাতার অবস্থা', group: 'personal', source: 'certificate' },
   { key: 'tinSubtype', labelEn: 'TIN classification', labelBn: 'টিআইএন শ্রেণি', group: 'personal', source: 'tin_profile' },
   { key: 'userType', labelEn: 'User type', labelBn: 'ব্যবহারকারীর ধরন', group: 'personal', source: 'tin_profile' },
-  { key: 'localTaxpayer', labelEn: 'Local taxpayer', labelBn: 'স্থানীয় করদাতা', group: 'personal', source: 'tin_profile' },
+  { key: 'localTaxpayer', labelEn: 'Local taxpayer', labelBn: 'স্থানীয় করদাতা', group: 'personal', source: 'tin_profile' },
 
   // Group 4: Contact & Addresses (includes District & Country per V1 57a49a88 24-field display layout)
   { key: 'mobileNumber', labelEn: 'Mobile number', labelBn: 'মোবাইল নম্বর', group: 'contact', source: 'tin_profile', maskable: true, copyable: true },

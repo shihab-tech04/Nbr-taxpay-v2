@@ -55,7 +55,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
       setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
     } else {
       setLastFailedAction('pdf');
-      setExportError(isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export PDF. Please retry.');
+      setExportError(isBn ? 'সনদ ডাউনলোড করা যায়নি। আবার চেষ্টা করুন।' : 'Unable to download the certificate. Try again.');
     }
   };
 
@@ -95,7 +95,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
             </div>
           </div>
         }
-        closeLabel={isBn ? 'সনদ বন্ধ করুন' : 'Close certificate'}
+        closeLabel={isBn ? 'মডাল বন্ধ করুন' : 'Close modal'}
         actions={
           cert ? (
             <ReceiptModalActions

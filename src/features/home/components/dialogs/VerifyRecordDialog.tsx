@@ -108,7 +108,7 @@ export function VerifyRecordDialog({
       }
     >
       <p className="text-sm leading-relaxed text-[#3e4b62]">
-        {bn ? 'চালান, টোকেন বা লেনদেন রেফারেন্স দিয়ে পেমেন্টের অবস্থা ও রসিদ খুঁজুন।' : 'Find a payment record by its challan, token or transaction reference.'}
+        {bn ? 'চালান, টোকেন বা লেনদেন রেফারেন্স দিয়ে পেমেন্টের অবস্থা ও রসিদ খুঁজুন।' : 'Find a payment record by its reference.'}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3" role="search" noValidate>
@@ -116,7 +116,7 @@ export function VerifyRecordDialog({
           id={refInputId}
           publicCapability="experimental_record_search"
           label={bn ? 'চালান, টোকেন বা লেনদেনের রেফারেন্স' : 'Challan, token or transaction reference'}
-          placeholder={c.find.placeholder}
+          placeholder={bn ? 'রেফারেন্স লিখুন' : 'Enter a reference'}
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           slotProps={{ htmlInput: { maxLength: 120, autoComplete: 'off', spellCheck: false, 'data-testid': 'verify-modal-reference' } }}
@@ -136,7 +136,7 @@ export function VerifyRecordDialog({
           helperText={
             bn
               ? 'অতিথি রসিদের জন্য ১১ সংখ্যার নম্বর; যাচাইকৃত অ্যাকাউন্টের মালিক শুধু রেফারেন্স দিয়ে খুঁজতে পারবেন।'
-              : 'Required for guest receipts (11 digits); signed-in owners can check their own session records.'
+              : 'Required for guest receipts; verified account owners can search their own records by reference.'
           }
           slotProps={{ htmlInput: { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', maxLength: 11, 'data-testid': 'verify-modal-mobile' } }}
         />

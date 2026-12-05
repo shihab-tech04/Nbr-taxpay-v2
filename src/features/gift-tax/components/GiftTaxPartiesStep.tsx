@@ -170,7 +170,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       </section>
 
       <p className="text-sm text-citizen-muted m-0">
-        {isBn ? 'শুধু নমুনা অনুসন্ধান — এনবিআর যাচাইকৃত পরিচয় নয়।' : 'Sample lookup only — not an NBR verified identity.'}
+        {isBn ? 'শুধু নমুনা অনুসন্ধান — NBR যাচাইকৃত পরিচয় নয়।' : 'Sample lookup only — not an NBR verified identity.'}
       </p>
 
       {!p.hideInlineFooter && (

@@ -42,7 +42,7 @@ async function loginAndDismissNotices(page, baseUrl) {
   await selectUser1Demo(page);
   await page.getByLabel(/^Password/i).fill('user1');
   await page.getByRole('button', { name: /Continue with OTP/i }).click();
-  await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+  await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
   await page.getByRole('button', { name: /Verify code/i }).click();
   await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
   for (let i = 0; i < 6; i += 1) {
@@ -520,7 +520,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await user3Opt.click();
       await page.getByLabel(/^Password/i).fill('user3');
       await page.getByRole('button', { name: /Continue with OTP/i }).click();
-      await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+      await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
       await page.getByRole('button', { name: /Verify code/i }).click();
       await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
       const noticeDlg = page.locator('#first-login-notice-dialog');

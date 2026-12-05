@@ -84,7 +84,7 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
       >
         {draftsReady && draftsCount === 0 && (
           <small className="taxpay-summary-metric__badge bg-citizen-surface-subtle text-citizen-muted border border-citizen-border">
-            {isBn ? 'খসড়া নেই' : 'No drafts'}
+            {isBn ? 'কোনো খসড়া নেই' : 'No drafts'}
           </small>
         )}
         <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[900px]:pr-24">

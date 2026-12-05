@@ -103,7 +103,7 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-right">
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {simulationPresentation ? t('Simulated balance for selected year', 'নির্বাচিত করবর্ষের সিমুলেটেড ব্যালেন্স')
+            {simulationPresentation ? t('Simulated balance for selected year', 'নির্বাচিত করবর্ষের সিমুলেশন ব্যালেন্স')
               : showRecordedScenarioBalance ? t('Calculated balance for selected year', 'নির্বাচিত করবর্ষের হিসাবকৃত ব্যালেন্স')
                 : t('Balance after eligible entries', 'যোগ্য এন্ট্রির পর ব্যালেন্স')}
           </p>

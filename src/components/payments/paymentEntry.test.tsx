@@ -88,7 +88,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     const enHtml = renderAccess(service, 'en');
     assert.match(enHtml, new RegExp(`data-service="${service}"`));
     assert.match(enHtml, /demo-account-autocomplete/);
-    assert.match(enHtml, /TIN or User ID/);
+    assert.match(enHtml, /User ID/);
     assert.match(enHtml, /Password/);
     assert.match(enHtml, /Recover account/);
     assert.match(enHtml, /payment-access-footer/);
@@ -98,7 +98,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     assert.match(enHtml, />Login</);
     assert.match(enHtml, />OR</);
     assert.match(enHtml, /payment-access-walkin-btn/);
-    assert.match(enHtml, />Walk-in Payment</);
+    assert.match(enHtml, />Walk-in payment</);
     assert.doesNotMatch(enHtml, /How would you like to pay\?/);
     assert.doesNotMatch(enHtml, /Continue with OTP/);
     assert.doesNotMatch(enHtml, /Sign in/i);

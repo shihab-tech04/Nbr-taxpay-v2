@@ -107,7 +107,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              {isBn ? 'অপরিচিত বা অননুমোদিত পেমেন্ট প্রতিবেদন' : 'Report Unsolicited Payment'}
+              {isBn ? 'অপরিচিত বা অননুমোদিত পেমেন্ট প্রতিবেদন' : 'Report unknown or unauthorized payment'}
             </h3>
             <p className="text-sm font-mono text-slate-500">{entry.originalTransactionRef}</p>
           </div>
@@ -156,11 +156,11 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
               </div>
             )}
             <AppSelectField
-              label={isBn ? 'প্রতিবেদনের কারণ' : 'Reason for Report'} value={reason} required error={Boolean(errors.reason)}
+              label={isBn ? 'রিপোর্টের কারণ' : 'Reason for reporting'} value={reason} required error={Boolean(errors.reason)}
               helperText={errors.reason || (isBn ? 'কেন এই পেমেন্ট অযাচিত মনে করছেন তা নির্বাচন করুন।' : 'Select why this allocation was unexpected or unauthorized.')}
               onChange={(e) => { setReason(e.target.value as UnsolicitedReportReason | ''); if (errors.reason) setErrors((p) => ({ ...p, reason: undefined })); }}
               options={[
-                { value: '', label: isBn ? '-- কারণ নির্বাচন করুন --' : '-- Select Reason --' },
+                { value: '', label: isBn ? 'কারণ নির্বাচন করুন' : 'Select a reason' },
                 ...UNSOLICITED_REPORT_REASONS.map((r) => ({ value: r.value, label: isBn ? r.labelBn : r.labelEn })),
               ]}
             />
@@ -169,7 +169,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
               slotProps={{ htmlInput: { maxLength: 500 } }}
               helperText={errors.details || `${details.length}/500 · ${isBn ? 'ঐচ্ছিক। মূল লেনদেন অপরিবর্তিত থাকবে।' : 'Optional. Original payer transaction remains unmodified.'}`}
               onChange={(e) => { setDetails(e.target.value); if (errors.details) setErrors((p) => ({ ...p, details: undefined })); }}
-              placeholder={isBn ? 'প্রাসঙ্গিক তথ্য দিন (ঐচ্ছিক)' : 'Provide any relevant information (optional)'}
+              placeholder={isBn ? 'প্রাসঙ্গিক তথ্য দিন' : 'Provide any relevant information'}
             />
           </form>
         )}

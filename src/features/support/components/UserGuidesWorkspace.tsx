@@ -93,7 +93,7 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
         />
         <AppSelectField
           publicCapability="public_help_question"
-          label={isBn ? 'বিভাগ' : 'Guide Category'}
+          label={isBn ? 'বিষয় নির্বাচন' : 'Guide Category'}
           value={category}
           onChange={(e) => setCategory(e.target.value as GuideCategoryId)}
           options={GUIDE_CATEGORY_LABELS.map((c) => ({ value: c.id, label: pickText(c.label, isBn) }))}

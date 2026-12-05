@@ -73,14 +73,14 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
   const formatAmount = (e: TaxAccountEvent) =>
     e.effectMinor !== null ? formatMinorBdt(Math.abs(e.effectMinor), language) : e.amountMinor !== null ? formatMinorBdt(e.amountMinor, language) : '—';
   const statusLabel = (e: TaxAccountEvent) =>
-    simulationPresentation && e.status === 'SCENARIO_POSTED' ? t('Simulated posting', 'সিমুলেটেড পোস্টিং') : e.status || unavailable;
+    simulationPresentation && e.status === 'SCENARIO_POSTED' ? t('Simulated posting', 'সিমুলেশন পোস্টিং') : e.status || unavailable;
 
   return (
     <AppLedgerTableShell
       isEmpty={visible.length === 0}
       emptyMessage={t(
         'No confirmed financial postings match the selected filters. Recorded payment activity remains available in Payment lifecycle.',
-        'নির্বাচিত ফিল্টারে কোনো নিশ্চিত আর্থিক পোস্টিং পাওয়া যায়নি। নথিভুক্ত পেমেন্ট কার্যক্রম পেমেন্টের ধাপ ফিল্টারে পাওয়া যাবে।'
+        'নির্বাচিত ফিল্টারে নিশ্চিত আর্থিক পোস্টিং নেই। পেমেন্টের ধাপসমূহে নথিভুক্ত কার্যক্রম দেখা যাবে।'
       )}
       tableTestId="financial-ledger-table"
       tableAriaLabel={t('Financial tax ledger', 'আর্থিক কর লেজার')}

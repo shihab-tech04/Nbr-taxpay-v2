@@ -3,14 +3,15 @@ import { CITIZEN_SEMANTIC_PALETTE } from './palette';
 
 export const FORM_TOKENS = {
   heightSmall: 40,
-  heightMedium: 48,
-  borderRadius: 12,
+  heightMedium: 56,
+  borderRadius: 8,
+  loginBorderRadius: 12,
   fontSizeInput: '0.875rem',
   fontSizeLabel: '0.875rem',
   fontSizeHelper: '0.875rem',
   paddingX: 14,
   paddingYSmall: 8.5,
-  paddingYMedium: 12,
+  paddingYMedium: 16.5,
   helperMarginTop: 4,
   adornmentGap: 8,
 } as const;

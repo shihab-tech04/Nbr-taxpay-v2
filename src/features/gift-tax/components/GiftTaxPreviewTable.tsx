@@ -50,7 +50,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
       <AppUnifiedPreviewTable variant="columnar" ariaLabel={isBn ? 'দাতা ও গ্রহীতার তথ্য' : 'Donor and donee information'}>
         <thead>
           <tr>
-            <th scope="col">{isBn ? 'তথ্য' : 'Field'}</th>
+            <th scope="col">{isBn ? 'বিবরণ' : 'Field'}</th>
             <th scope="col">{isBn ? 'দাতা' : 'Donor'}</th>
             <th scope="col">{isBn ? 'গ্রহীতা' : 'Donee'}</th>
           </tr>
@@ -102,7 +102,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
             <td data-testid="gift-preview-declared-role" className="text-right font-semibold">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</td>
           </tr>
           <tr>
-            <th scope="row">{isBn ? 'কর দায় যার উপর' : 'Tax liability belongs to'}</th>
+            <th scope="row">{isBn ? 'কর দায় যাঁর' : 'Tax liability belongs to'}</th>
             <td className="text-right font-semibold">{isBn ? `দাতা (${maskedDonorName})` : `Donor (${maskedDonorName})`}</td>
           </tr>
           <tr>

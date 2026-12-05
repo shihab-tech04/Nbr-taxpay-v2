@@ -8,10 +8,13 @@ export function getAutocompleteComponents(
 ): Pick<Components<Theme>, 'MuiAutocomplete'> {
   return {
     MuiAutocomplete: {
+      defaultProps: {
+        size: 'medium',
+      },
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            padding: '2px 10px',
+            padding: '6px 10px',
             minHeight: FORM_TOKENS.heightMedium,
           },
           '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': {
@@ -19,7 +22,7 @@ export function getAutocompleteComponents(
             minHeight: FORM_TOKENS.heightSmall,
           },
           '& .MuiOutlinedInput-root .MuiAutocomplete-input': {
-            padding: '6px 4px',
+            padding: '7.5px 4px 7.5px 5px',
           },
           '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall .MuiAutocomplete-input': {
             padding: '5px 4px',

@@ -9,7 +9,7 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
   format = 'DD/MM/YYYY',
   clearable = true,
   required = false,
-  size = 'small',
+  size = 'medium',
   fullWidth = true,
   label,
   ...rest

@@ -51,7 +51,7 @@ export const PublicHomeHeader: React.FC = () => {
       setProfileOpen(false);
       navigate('/');
     } catch {
-      setSignOutError(bn ? 'লগআউট ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
+      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
     } finally {
       setSigningOut(false);
     }

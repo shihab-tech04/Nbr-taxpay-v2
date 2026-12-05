@@ -80,7 +80,7 @@ export const DraftsView: React.FC = () => {
             </span>
           ) : (
             <AppButton actionType="primary" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(d)} sx={{ borderRadius: '8px', px: 2 }}>
-              {isBn ? 'পুনরায় শুরু' : 'Resume'}
+              {isBn ? 'চালিয়ে যান' : 'Continue'}
             </AppButton>
           )}
           <AppIconButton intent="destructive" size="small" previewRestricted aria-label={isBn ? `${d.title} খসড়া মুছুন` : `Delete draft ${d.title}`} onClick={() => { if (isRestrictedOperationAllowed('draft_write')) setDeleteTarget(d); }}>
@@ -132,7 +132,7 @@ export const DraftsView: React.FC = () => {
             <AppButton actionType="secondary" geometry="action" size="small" onClick={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}>{t('close')}</AppButton>
             {linkedDraft && linkedDraft.category !== 'gift_tax' && (
               <AppButton actionType="primary" geometry="action" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(linkedDraft)} sx={{ flex: '1 1 0' }}>
-                {isBn ? 'পুনরায় শুরু' : 'Resume'}
+                {isBn ? 'চালিয়ে যান' : 'Continue'}
               </AppButton>
             )}
           </>

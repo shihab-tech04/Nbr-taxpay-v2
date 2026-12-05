@@ -136,7 +136,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
         {claimExemption && !exemptionState.eligible && (
           <Alert severity="warning" data-testid="gift-exemption-ineligible-alert">
             {isBn
-              ? 'নির্বাচিত সম্পর্কটি এই অব্যাহতি প্রতিষ্ঠা করে না। সাধারণ কর হিসাব (৳ ২০,০০০ মৌলিক ছাড়) প্রযোজ্য থাকবে।'
+              ? 'নির্বাচিত সম্পর্ক এই অব্যাহতি প্রতিষ্ঠা করে না। সাধারণ আনুমানিক হিসাব প্রযোজ্য থাকবে।'
               : 'The selected relationship does not establish this exemption. The standard estimate remains applicable.'}
           </Alert>
         )}

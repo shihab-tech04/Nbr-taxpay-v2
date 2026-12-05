@@ -9,7 +9,7 @@ export const PUBLIC_GLOSSARY_TERMS: readonly GlossaryTermRecord[] = [
     abbr: 'TIN',
     definition: {
       en: 'A 12-digit numeric taxpayer registration identifier used to attribute income tax payments, recipients, beneficiaries, and receipts.',
-      bn: 'আয়কর পরিশোধ, প্রাপক, বেনিফিশিয়ারি ও রসিদ নির্ধারণে ব্যবহৃত ১২ ডিজিটের করদাতা নিবন্ধন নম্বর।',
+      bn: 'আয়কর পরিশোধ, প্রাপক, উপকারভোগী ও রসিদ নির্ধারণে ব্যবহৃত ১২ সংখ্যার করদাতা নিবন্ধন নম্বর।',
     },
     exampleNote: { en: 'Demo logins accept sample 12-digit TINs or User IDs; masked in shared views by default.', bn: 'প্রদর্শনী পোর্টালে নমুনা ১২ ডিজিট টিআইএন ব্যবহৃত হয় এবং সাধারণভাবে আংশিক গোপন থাকে।' },
     relatedPath: '/login',
@@ -19,11 +19,11 @@ export const PUBLIC_GLOSSARY_TERMS: readonly GlossaryTermRecord[] = [
   {
     id: 'term-ay',
     category: 'payments',
-    term: { en: 'Assessment Year', bn: 'কর বর্ষ' },
+    term: { en: 'Assessment Year', bn: 'করবর্ষ' },
     abbr: 'AY',
     definition: {
-      en: 'The fiscal assessment cycle (such as 2026-2027) to which a tax payment applies. Non-current years require explicit user confirmation before adding.',
-      bn: 'যে নির্ধারিত কর বছরের বিপরীতে কর পরিশোধ করা হয় (যেমন ২০২৬-২০২৭)। বর্তমান বছর ভিন্ন হলে পৃথক সম্মতি লাগে।',
+      en: 'The tax year (such as 2026-2027) to which a payment applies. Selecting a year other than the current year requires confirmation.',
+      bn: 'যে নির্ধারিত করবর্ষের বিপরীতে কর পরিশোধ করা হয় (যেমন ২০২৬-২০২৭)। বর্তমান বছর ভিন্ন হলে পৃথক সম্মতি লাগে।',
     },
     relatedPath: '/all-taxes',
     version: CONTENT_VERSION,

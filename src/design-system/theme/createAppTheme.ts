@@ -7,7 +7,7 @@ import { getModalAndSurfaceComponents } from './modalComponents';
 import { getThemeColors } from './palette';
 import { getSelectionComponents } from './selectionComponents';
 import { getSelectMenuComponents } from './selectMenuComponents';
-import { FORM_TOKENS } from './spacingAndShape';
+import { MODAL_TOKENS } from './spacingAndShape';
 import { getAppTypography } from './typography';
 
 export const getTheme = (mode: 'light' | 'dark', language: 'en' | 'bn' = 'en') => {
@@ -42,7 +42,7 @@ export const getTheme = (mode: 'light' | 'dark', language: 'en' | 'bn' = 'en') =
     },
     typography: getAppTypography(language),
     shape: {
-      borderRadius: FORM_TOKENS.borderRadius,
+      borderRadius: MODAL_TOKENS.controlRadius,
     },
     components: {
       ...getButtonComponents(colors),

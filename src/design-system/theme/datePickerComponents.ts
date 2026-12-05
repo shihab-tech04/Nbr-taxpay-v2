@@ -19,7 +19,7 @@ export function getDatePickerComponents(
     MuiPickersTextField: {
       defaultProps: {
         variant: 'outlined',
-        size: 'small',
+        size: 'medium',
         fullWidth: true,
       },
     },

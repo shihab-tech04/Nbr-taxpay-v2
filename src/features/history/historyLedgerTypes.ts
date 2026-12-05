@@ -48,7 +48,7 @@ export const FINANCIAL_LEDGER_FILTERS: readonly { key: FinancialLedgerFilter; en
   { key: 'corrections', en: 'Corrections', bn: 'সংশোধন' },
   { key: 'penalties', en: 'Penalties', bn: 'জরিমানা' },
   { key: 'reversals', en: 'Reversals', bn: 'প্রত্যাবর্তন' },
-  { key: 'payments', en: 'Payment lifecycle', bn: 'পেমেন্টের ধাপ' },
+  { key: 'payments', en: 'Payment lifecycle', bn: 'পেমেন্টের ধাপসমূহ' },
 ];
 
 export interface PaymentHistoryMilestone {
@@ -68,7 +68,7 @@ export const LEDGER_CATEGORIES: readonly { key: LedgerEventCategory; en: string;
   { key: 'all', en: 'All', bn: 'সব' },
   { key: 'liabilities', en: 'Liabilities', bn: 'দায়' },
   { key: 'credits', en: 'Credits', bn: 'ক্রেডিট' },
-  { key: 'payments', en: 'Payment lifecycle', bn: 'পেমেন্টের ধাপ' },
+  { key: 'payments', en: 'Payment lifecycle', bn: 'পেমেন্টের ধাপসমূহ' },
   { key: 'corrections', en: 'Corrections', bn: 'সংশোধন' },
   { key: 'refunds', en: 'Refunds', bn: 'ফেরত' },
 ];

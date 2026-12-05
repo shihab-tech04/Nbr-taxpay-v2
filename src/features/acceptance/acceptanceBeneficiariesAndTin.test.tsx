@@ -138,7 +138,7 @@ test('ACC-BEN-02: Beneficiaries CRUD, optional name, mandatory final tag, 5-list
 
   for (const spec of CASES) {
     if (spec.type === 'SUCCESS') {
-      assert.match(headerHtml, /Add New Beneficiary/, spec.id);
+      assert.match(headerHtml, /Add beneficiary/, spec.id);
       assert.doesNotMatch(headerHtml, /Excel|XLSX|Import/i, `${spec.id}: F-062 Excel import stays hidden`);
       assert.match(tableHtml, /Mrs\. Fatema Begum · Mother/, `${spec.id}: F-134 first line name · final tag`);
       assert.match(tableHtml, />992384102938</, `${spec.id}: F-134 second line raw TIN digits`);

@@ -79,7 +79,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
       onClose();
       navigate('/');
     } catch {
-      setSignOutError(bn ? 'লগআউট ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
+      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
     } finally {
       setSigningOut(false);
     }
@@ -166,14 +166,14 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
         <section className="citizen-dialog__account" aria-label={bn ? 'ভাষা ও অ্যাকাউন্ট' : 'Language and account'}>
           <div className="citizen-dialog__language-row">
             <p>{bn ? 'ভাষা' : 'Language'}</p>
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-lang-switch" title="Switch Language (EN/BN)" onClick={() => setLanguage(bn ? 'en' : 'bn')} startIcon={<Globe2 size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
+            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-lang-switch" title={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch Language (EN/BN)'} onClick={() => setLanguage(bn ? 'en' : 'bn')} startIcon={<Globe2 size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
               {bn ? 'English' : 'বাংলা'}
             </AppButton>
           </div>
 
           <div className="citizen-dialog__language-row">
             <p>{bn ? 'থিম' : 'Theme'}</p>
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-theme-toggle" aria-label="Toggle Theme" onClick={toggleTheme} startIcon={themeMode === 'light' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
+            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-theme-toggle" aria-label={bn ? 'থিম পরিবর্তন করুন' : 'Toggle Theme'} onClick={toggleTheme} startIcon={themeMode === 'light' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
               {themeMode === 'light' ? (bn ? 'ডার্ক' : 'Dark') : (bn ? 'লাইট' : 'Light')}
             </AppButton>
           </div>

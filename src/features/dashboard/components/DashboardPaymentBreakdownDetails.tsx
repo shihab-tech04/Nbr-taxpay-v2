@@ -111,7 +111,7 @@ export const DashboardPaymentBreakdownDetails: React.FC<DashboardPaymentBreakdow
           <div className="space-y-4">
             <div>
               <h3 id="dashboard-role-breakdown-title" className="taxpay-type-h4 text-citizen-text">
-                {isBn ? 'পেমেন্টের সম্পর্ক' : 'Payment relationships'}
+                {isBn ? 'পেমেন্ট সম্পর্ক' : 'Payment relationships'}
               </h3>
               <p className="text-sm text-citizen-muted">
                 {isBn ? 'আমার শুরু করা পেমেন্ট কার নামে হয়েছে?' : 'Who received the payments I initiated?'}
@@ -164,7 +164,7 @@ export const DashboardPaymentBreakdownDetails: React.FC<DashboardPaymentBreakdow
                 : 'Payments received from other people are separate from my spending. View Activity for received payments.'}
             </p>
             <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={15} />} onClick={() => navigate(scopedHistoryUrl)}>
-              {isBn ? 'পেমেন্টের ইতিহাস দেখুন' : 'View payment history'}
+              {isBn ? 'পেমেন্ট ইতিহাস দেখুন' : 'View payment history'}
             </AppButton>
           </div>
         </section>

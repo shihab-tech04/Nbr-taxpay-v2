@@ -541,18 +541,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     const accessModal = page.locator('#shared-pay-tax-modal');
     await accessModal.getByTestId('payment-access-step').waitFor({ state: 'visible' });
-    await accessModal.getByLabel(/TIN or User ID/i).fill('user1');
+    await accessModal.getByLabel(/TIN or User ID|User ID/i).fill('user1');
     await accessModal.getByLabel(/^Password/i).fill('wrongpass');
     await accessModal.getByTestId('payment-access-login-btn').click();
     await accessModal.getByRole('alert').filter({ hasText: /Incorrect User ID\/TIN or password/i }).waitFor({ state: 'visible' });
     await accessModal.getByLabel(/^Password/i).fill('user1');
     await accessModal.getByTestId('payment-access-login-btn').click();
-    await accessModal.getByLabel(/One-Time Password|OTP/i).waitFor({ state: 'visible' });
+    await accessModal.getByLabel(/One-Time Password|OTP|Demo one-time code/i).waitFor({ state: 'visible' });
     await accessModal.getByTestId('payment-access-step').getByRole('button', { name: /Back to Login/i }).click();
     await accessModal.getByLabel(/^Password/i).waitFor({ state: 'visible' });
     await accessModal.getByLabel(/^Password/i).fill('user1');
     await accessModal.getByTestId('payment-access-login-btn').click();
-    await accessModal.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await accessModal.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await accessModal.getByTestId('payment-access-login-btn').click();
     await accessModal.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
     assert.equal(new URL(page.url()).pathname, '/all-taxes');
@@ -665,11 +665,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
-    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 2: Travel details', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Travel details', exact: true }).waitFor({ state: 'visible' });
     await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ২: ভ্রমণের তথ্য', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'ভ্রমণের তথ্য', exact: true }).waitFor({ state: 'visible' });
     await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 2: Travel details', exact: true }).waitFor({ state: 'visible' });
+    await travelDialog.getByRole('heading', { level: 2, name: 'Travel details', exact: true }).waitFor({ state: 'visible' });
     await page.getByTestId('travel-port-zone-notice').waitFor({ state: 'visible' });
 
     const landPortCombo = page.getByRole('combobox', { name: /Land Port/i });
@@ -679,7 +679,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await page.getByRole('radio', { name: /By Water/i }).click();
     assert.equal(await page.getByRole('combobox', { name: /Water/i }).count(), 0);
-    const waterPortInput = page.getByRole('textbox', { name: /Water Departure Port/i });
+    const waterPortInput = page.getByRole('textbox', { name: /Water Departure Port|Departure water port/i });
     assert.equal(await waterPortInput.inputValue(), '');
     await waterPortInput.fill('Benapole');
     await page.getByLabel(/Travel Destination/i).fill('Kolkata, India');
@@ -919,8 +919,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await walkinCertDialog.getByTestId('payment-certificate-total').innerText(), /৳/);
     assert.equal(await walkinCertDialog.getByTestId('receipt-payment-remarks').textContent(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
     assert.match(await walkinCertDialog.innerText(), /guest@nbr\.gov\.bd/);
-    await walkinCertDialog.getByRole('button', { name: /^Print$/i }).waitFor({ state: 'visible' });
-    await walkinCertDialog.getByRole('button', { name: /Download PDF/i }).waitFor({ state: 'visible' });
+    await walkinCertDialog.getByRole('button', { name: /^Print( certificate)?$/i }).waitFor({ state: 'visible' });
+    await walkinCertDialog.getByRole('button', { name: /^Download( PDF)?$/i }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await walkinCertDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, walkinCertBtn, 'walk-in All Tax View Payment Certificate');
@@ -1036,10 +1036,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.setViewportSize({ width: 1280, height: 900 });
     // 6. Auth & Account journey (User1 / Rafiqul): unknown TIN fail-closed, wrong password, masked contacts, Resend, OTP, ?returnTo=, sequential FirstLoginNoticeDialog
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
-    assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), '');
+    assert.equal(await page.getByLabel(/TIN or User ID|User ID/i).inputValue(), '');
+    const loginFieldStyle = await page.getByLabel(/TIN or User ID|User ID/i).evaluate((el) => {
+      const root = el.closest('.MuiOutlinedInput-root') || el;
+      const cs = window.getComputedStyle(root);
+      return { height: Math.round(root.getBoundingClientRect().height), borderRadius: cs.borderRadius };
+    });
+    assert.equal(loginFieldStyle.height, 56, 'IF02/IF12: Login input must be 56px tall');
+    assert.equal(loginFieldStyle.borderRadius, '12px', 'IF02/IF12: Login input must preserve 12px border radius');
     assert.equal(await page.getByTestId('login-masked-contacts').count(), 0);
 
-    await page.getByLabel(/TIN or User ID/i).fill('998877665544');
+    await page.getByLabel(/TIN or User ID|User ID/i).fill('998877665544');
     await page.getByLabel(/^Password/i).fill('badpass');
     assert.equal(await page.getByTestId('login-masked-contacts').count(), 0);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -1047,9 +1054,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     // AUTH-D01..07: Check searchable bilingual account autocomplete finds user30 & user4 (882349102404) distinctly before selecting user1
     await selectDemoAccount(page, 'Taxpayer Account 30', /user30.*Taxpayer Account 30.*882349102430/i);
-    assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user30');
+    assert.equal(await page.getByLabel(/TIN or User ID|User ID/i).inputValue(), 'user30');
     await selectDemoAccount(page, '882349102404', /user4.*Nusrat Jahan.*882349102404/i);
-    assert.equal(await page.getByLabel(/TIN or User ID/i).inputValue(), 'user4');
+    assert.equal(await page.getByLabel(/TIN or User ID|User ID/i).inputValue(), 'user4');
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByTestId('login-masked-contacts').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('login-masked-contacts').innerText(), /\+880\*{10}/);
@@ -1072,25 +1079,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
 
     // OTP race check: entering 6 digits and clicking Back to Login before 750ms must cancel stale continuation/auto-verify timers
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByRole('button', { name: /^Back to Login$/i }).click();
     await page.waitForTimeout(900);
     assert.match(page.url(), /\/login/);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
 
     // Editing OTP before 750ms cancels stale auto-verify timer cleanly
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
-    await page.getByLabel(/One-Time Password|OTP/i).fill('12345');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('12345');
     await page.waitForTimeout(850);
     assert.match(page.url(), /\/login/);
 
     await page.getByRole('button', { name: /Resend OTP/i }).click();
     await page.getByTestId('otp-resent-status').waitFor({ state: 'visible' });
-    await page.getByLabel(/One-Time Password|OTP/i).fill('999999');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('999999');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.getByRole('alert').filter({ hasText: /Incorrect OTP code/i }).waitFor({ state: 'visible' });
 
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
 
@@ -1510,18 +1517,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await editBenDialog.getByRole('button', { name: /Cancel/i }).click();
     await editBenDialog.waitFor({ state: 'detached', timeout: 3000 });
 
-    const addBenBtn = page.getByRole('button', { name: /Add New Beneficiary/i });
+    const addBenBtn = page.getByRole('button', { name: /Add (New )?Beneficiary/i });
     await addBenBtn.click();
     const benDialog = page.locator('#add-beneficiary-dialog');
     await benDialog.waitFor({ state: 'visible' });
+    const benFieldStyle = await benDialog.getByLabel(/12-Digit TIN/i).evaluate((el) => {
+      const root = el.closest('.MuiOutlinedInput-root') || el;
+      const cs = window.getComputedStyle(root);
+      return { height: Math.round(root.getBoundingClientRect().height), borderRadius: cs.borderRadius };
+    });
+    assert.equal(benFieldStyle.height, 56, 'IF01/IF13: Standard citizen input must be 56px tall');
+    assert.equal(benFieldStyle.borderRadius, '8px', 'IF01/IF03: Standard citizen input must use 8px border radius');
     // F-055/F-056: relationship starts unselected (empty), no default 'Father'; validation requires explicit selection & rejects 81 chars without truncation
     await benDialog.getByLabel(/12-Digit TIN/i).fill('554433221100');
-    await benDialog.getByRole('button', { name: /^Save$/i }).click();
+    await benDialog.getByRole('button', { name: /^(Save|Add beneficiary)$/i }).click();
     await benDialog.getByText(/Relationship selection is required/i).waitFor({ state: 'visible' });
     await benDialog.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Others$/i }).click();
     await benDialog.getByLabel(/Custom Relationship/i).fill('x'.repeat(81));
-    await benDialog.getByRole('button', { name: /^Save$/i }).click();
+    await benDialog.getByRole('button', { name: /^(Save|Add beneficiary)$/i }).click();
     await benDialog.getByText(/1 and 80 characters/i).waitFor({ state: 'visible' });
     await benDialog.getByRole('combobox', { name: /Relationship/i }).click();
     await page.getByRole('option', { name: /^Siblings$/i }).click();
@@ -1596,7 +1610,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.ok(draftIdForTest, 'Saved All-Tax draft ID must exist with multiline remarks');
     await page.goto(`${baseUrl}/drafts?draftId=${encodeURIComponent(draftIdForTest)}`, { waitUntil: 'networkidle' });
     assert.equal(await page.getByTestId('draft-detail-remarks').textContent(), us181Multiline);
-    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume/i }).click();
+    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume|Continue/i }).click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), us181Multiline);
@@ -1616,7 +1630,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('draft-conflict-overwrite-btn').click();
     await page.waitForURL('**/drafts');
     await page.goto(`${baseUrl}/drafts?draftId=${encodeURIComponent(draftIdForTest)}`, { waitUntil: 'networkidle' });
-    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume/i }).click();
+    await page.locator('#draft-detail-dialog').getByRole('button', { name: /Resume|Continue/i }).click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
@@ -1665,7 +1679,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await draftConfirm.waitFor({ state: 'hidden', timeout: 3000 });
     assert.equal(await page.locator('tbody tr').count(), initialDrafts);
 
-    await page.locator('tbody tr').first().getByRole('button', { name: /Resume/i }).click();
+    await page.locator('tbody tr').first().getByRole('button', { name: /Resume|Continue/i }).click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Tax/);
@@ -1681,14 +1695,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByRole('radio', { name: /By Water/i }).click();
-    await page.getByRole('textbox', { name: /Water Departure Port/i }).fill('Mongla River Jetty');
+    await page.getByRole('textbox', { name: /Water Departure Port|Departure water port/i }).fill('Mongla River Jetty');
     await page.getByLabel(/Travel Destination/i).fill('Kolkata');
     const draftTravelDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
     await draftTravelDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type(zeroDdmmyyyy);
     await page.getByRole('button', { name: /Save as Draft/i }).click();
     await page.waitForURL('**/drafts');
-    await page.locator('tbody tr').filter({ hasText: /Travel Tax/i }).first().getByRole('button', { name: /Resume/i }).click();
+    await page.locator('tbody tr').filter({ hasText: /Travel Tax/i }).first().getByRole('button', { name: /Resume|Continue/i }).click();
     await page.waitForURL('**/travel-tax');
     await page.getByTestId('travel-revalidation-notice').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Edit passenger Md\. Rafiqul Islam/i }).click();
@@ -1697,7 +1711,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Update & Confirm Passenger/i }).click();
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     assert.equal(await page.getByRole('radio', { name: /By Water/i }).isChecked(), true);
-    assert.equal(await page.getByRole('textbox', { name: /Water Departure Port/i }).inputValue(), 'Mongla River Jetty');
+    assert.equal(await page.getByRole('textbox', { name: /Water Departure Port|Departure water port/i }).inputValue(), 'Mongla River Jetty');
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Mongla River Jetty/);
     const travelFac1 = page.getByTestId('signed-in-facilitator-details');
@@ -1954,7 +1968,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await unsolicitedDialog.getByTestId('received-payment-notice-details').waitFor({ state: 'visible' });
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
     await unsolicitedDialog.getByText(/Please select a reason/i).waitFor({ state: 'visible' });
-    await unsolicitedDialog.getByLabel(/Reason for Report/i).click();
+    await unsolicitedDialog.getByLabel(/Reason for Report(ing)?/i).click();
     await page.getByRole('option', { name: /I did not authorize this payment\./i }).click();
     await unsolicitedDialog.getByLabel(/Additional details \(optional\)/i).fill('Unauthorized advance tax deposit submitted under my TIN.');
     await unsolicitedDialog.getByTestId('unsolicited-submit-btn').click();
@@ -2212,8 +2226,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await payCertDialog.getByTestId('universal-certificate-header').waitFor({ state: 'visible' });
     await payCertDialog.getByTestId('certificate-record-type').waitFor({ state: 'visible' });
     assert.equal(await payCertDialog.getByTestId('certificate-simulation-disclaimer').count(), 0);
-    await payCertDialog.getByRole('button', { name: /^Print$/i }).waitFor({ state: 'visible' });
-    await payCertDialog.getByRole('button', { name: /Download PDF/i }).click();
+    await payCertDialog.getByRole('button', { name: /^Print( certificate)?$/i }).waitFor({ state: 'visible' });
+    await payCertDialog.getByRole('button', { name: /^Download( PDF)?$/i }).click();
     await page.getByText(/Downloaded CERT-/i).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await payCertDialog.waitFor({ state: 'hidden', timeout: 3000 });
@@ -2229,7 +2243,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
-    await page.getByLabel(/One-Time Password|OTP/i).fill('111111');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('111111');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     await noticeDialog.waitFor({ state: 'visible' });
@@ -2281,7 +2295,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/login?returnTo=/profile`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user4', /user4.*882349102404/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/profile'));
     await noticeDialog.waitFor({ state: 'visible' });
@@ -2296,7 +2310,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
     await page.reload({ waitUntil: 'networkidle' });
@@ -2625,7 +2639,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
-    await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
     for (let i = 0; i < 6; i += 1) {
@@ -2732,11 +2746,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.setViewportSize({ width: 1280, height: 900 });
 
     // Embedded OTP invalid retry, resend cooldown, and Escape cancel mid-OTP must leave user signed out
-    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID/i).fill('user2');
+    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID|User ID/i).fill('user2');
     await page.getByTestId('payment-access-step').getByLabel(/^Password/i).fill('user2');
     await page.getByTestId('payment-access-login-btn').click();
-    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).waitFor({ state: 'visible' });
-    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).fill('000000');
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP|Demo one-time code/i).waitFor({ state: 'visible' });
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('000000');
     await page.getByTestId('payment-access-login-btn').click();
     await page.getByRole('alert').filter({ hasText: /Incorrect OTP code/i }).waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Resend OTP/i }).click();
@@ -2748,10 +2762,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     // Embedded login inside OtherTaxAccessDialog as user2 -> opens OtherTaxDialog -> Gift Tax isolates user2 (not user1)
     await page.getByTestId('home2-other').click();
     await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
-    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID/i).fill('user2');
+    await page.getByTestId('payment-access-step').getByLabel(/TIN or User ID|User ID/i).fill('user2');
     await page.getByTestId('payment-access-step').getByLabel(/^Password/i).fill('user2');
     await page.getByTestId('payment-access-login-btn').click();
-    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP/i).fill('123456');
+    await page.getByTestId('payment-access-step').getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
     await page.getByTestId('payment-access-login-btn').click();
     await page.getByTestId('other-tax-chooser').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Gift Tax/i }).click();

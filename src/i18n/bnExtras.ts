@@ -6,7 +6,7 @@ export const bnExtras = {
   markAsUnread: 'অপঠিত হিসেবে চিহ্নিত করুন',
   markAllAsRead: 'সবগুলো পঠিত করুন',
   openNotificationTarget: 'বিস্তারিত দেখুন',
-  noNotificationsTitle: 'কোনো বিজ্ঞপ্তি নেই',
+  noNotificationsTitle: 'এখনো কোনো বিজ্ঞপ্তি নেই।',
   noUnreadNotificationsTitle: 'সব বিজ্ঞপ্তি পঠিত',
   noFilteredNotificationsTitle: 'কোনো মিল থাকা বিজ্ঞপ্তি নেই',
   noNotificationsDesc: 'নতুন পেমেন্ট নিশ্চিতকরণ, সংরক্ষিত খসড়া এবং সংশোধন আপডেট এখানে দেখা যাবে।',

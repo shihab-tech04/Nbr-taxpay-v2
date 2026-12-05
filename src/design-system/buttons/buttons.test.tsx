@@ -361,7 +361,9 @@ test('A06: Typography tokens enforce readable >=14px scale, Poppins/Noto Sans Be
 });
 
 test('Phase 2 Execution 01: Semantic @theme tokens, responsive type scale, dark surface vars, and BN-first MUI typography', async () => {
-  assert.equal(FORM_TOKENS.borderRadius, 12);
+  assert.equal(FORM_TOKENS.heightMedium, 56);
+  assert.equal(FORM_TOKENS.borderRadius, 8);
+  assert.equal(FORM_TOKENS.loginBorderRadius, 12);
   assert.equal(BUTTON_TOKENS.heightSmall, 44);
   assert.equal(BUTTON_TOKENS.heightMedium, 44);
   assert.equal(BUTTON_TOKENS.heightAction, 44);

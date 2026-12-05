@@ -101,7 +101,7 @@ const GiftTaxFlowContent: React.FC = () => {
           </div>
         ) : undefined}
         summaryLines={summaryLines}
-        summaryEmptyText={flow.stage === 1 ? (isBn ? 'দাতা ও গ্রহীতা যোগ করুন।' : 'No donor or donee added') : (isBn ? 'আনুমানিক কর দেখতে বৈধ দানের পরিমাণ লিখুন।' : 'Enter gift amount to preview estimate.')}
+        summaryEmptyText={flow.stage === 1 ? (isBn ? 'কোনো দাতা বা গ্রহীতা যোগ করা হয়নি' : 'No donor or donee added') : (isBn ? 'আনুমানিক কর দেখতে বৈধ দানের পরিমাণ লিখুন।' : 'Enter gift amount to preview estimate.')}
         summaryTotalLabel={isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax'}
         summaryTotalAmount={flow.completedTx?.totalAmount ?? flow.calculation.calculatedTax}
         summaryTotalValidated={flow.hasValidatedEstimate}

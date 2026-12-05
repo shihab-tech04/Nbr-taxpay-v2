@@ -35,7 +35,7 @@ async function loginUser1(page, baseUrl) {
   await selectUser1Demo(page);
   await page.getByLabel(/^Password/i).fill('user1');
   await page.getByRole('button', { name: /Continue with OTP/i }).click();
-  await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+  await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
   await page.getByRole('button', { name: /Verify code/i }).click();
   await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
 }
@@ -159,7 +159,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       const modal = page.locator('#receipt-modal');
       await modal.waitFor({ state: 'visible', timeout: 5000 });
       await modal.getByTestId('receipt-recipient-scope-banner').waitFor({ state: 'visible' });
-      assert.equal(await modal.getByRole('button', { name: /^Print$/i }).count(), 1, 'History Received Payment modal retains Print');
+      assert.equal(await modal.getByRole('button', { name: /^Print( certificate)?$/i }).count(), 1, 'History Received Payment modal retains Print');
       assert.equal(await modal.getByTestId('receipt-pay-again-btn').count(), 0, 'Received payment modal must not show Pay Again');
       assert.equal(await modal.getByTestId('receipt-save-payee-btn').count(), 0, 'Received payment modal must not show Save Payee');
       assert.equal(await modal.getByTestId('receipt-apply-correction-btn').count(), 0, 'Received payment modal must not show Correction');
@@ -167,7 +167,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       assert.equal(await modal.getByTestId('receipt-toggle-read-btn').count(), 1);
 
       const recvDownloadPromise = page.waitForEvent('download', { timeout: 20000 });
-      await modal.getByRole('button', { name: /Download PDF/i }).click();
+      await modal.getByRole('button', { name: /^Download( PDF)?$/i }).click();
       const recvDownload = await recvDownloadPromise;
       const recvFilename = recvDownload.suggestedFilename();
       assert.match(recvFilename, /^Payment-certificate-CERT-SOHO-2026-66201\.pdf$/);
@@ -200,7 +200,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       assert.match(await modal.getByTestId('payment-certificate-total').innerText(), /70,000/);
 
       const dlPromise = page.waitForEvent('download', { timeout: 25000 });
-      await modal.getByRole('button', { name: /Download PDF/i }).click();
+      await modal.getByRole('button', { name: /^Download( PDF)?$/i }).click();
       const download = await dlPromise;
       const filename = download.suggestedFilename();
       assert.match(filename, /^Payment-certificate-CERT-SOHO-2026-PDFMULTI\.pdf$/);
@@ -214,7 +214,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
 
     await recordCheck('P02-isolated-print-afterprint-focus', async () => {
       const modal = page.locator('#receipt-modal');
-      const printBtn = modal.getByRole('button', { name: /^Print$/i });
+      const printBtn = modal.getByRole('button', { name: /^Print( certificate)?$/i });
       await printBtn.waitFor({ state: 'visible' });
 
       await page.evaluate(() => {
@@ -280,7 +280,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
           throw new Error('Simulated PDF canvas failure');
         };
       });
-      await modal.getByRole('button', { name: /Download PDF/i }).click();
+      await modal.getByRole('button', { name: /^Download( PDF)?$/i }).click();
       const errBanner = modal.getByTestId('certificate-export-error');
       const retryBtn = modal.getByTestId('certificate-export-retry-btn');
       await errBanner.waitFor({ state: 'visible', timeout: 5000 });
@@ -336,7 +336,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       assert.match(bnDom.totalText, /৳\s*(70,000|৭০,০০০)/);
 
       const bnDlPromise = page.waitForEvent('download', { timeout: 25000 });
-      await modal.getByRole('button', { name: /পিডিএফ ডাউনলোড/ }).click();
+      await modal.getByRole('button', { name: /(পিডিএফ )?ডাউনলোড/ }).click();
       const bnDownload = await bnDlPromise;
       bnPdfPath = path.join(tempDir, `bn-${bnDownload.suggestedFilename()}`);
       await bnDownload.saveAs(bnPdfPath);
@@ -349,7 +349,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
         window.__origToDataURL = HTMLCanvasElement.prototype.toDataURL;
         HTMLCanvasElement.prototype.toDataURL = function () { throw new Error('Simulated BN error'); };
       });
-      await modal.getByRole('button', { name: /পিডিএফ ডাউনলোড/ }).click();
+      await modal.getByRole('button', { name: /(পিডিএফ )?ডাউনলোড/ }).click();
       const bnRetryBtn = modal.getByTestId('certificate-export-retry-btn');
       await bnRetryBtn.waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await bnRetryBtn.innerText(), /আবার চেষ্টা করুন/);

@@ -53,7 +53,7 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
       >
         <thead>
           <tr>
-            <th scope="col">{isBn ? 'করদাতা / পেমেন্টের খাত' : 'Taxpayer / Payment head'}</th>
+            <th scope="col">{isBn ? 'করদাতা / খাত' : 'Taxpayer / Payment head'}</th>
             <th scope="col">{isBn ? 'করবর্ষ' : 'Assessment year'}</th>
             <th scope="col" className="text-right">
               {isBn ? 'পরিমাণ' : 'Amount'}

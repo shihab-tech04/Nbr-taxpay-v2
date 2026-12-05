@@ -846,7 +846,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   const stage2Html = renderPaymentsWithProviders(
     <TravelDetailsStep passengers={[{ id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
-  assert.match(stage2Html, /Stage 2: Travel details/);
+  assert.match(stage2Html, /Travel details/);
   assert.match(stage2Html, /By Land/);
   assert.match(stage2Html, /Combined Illustrative Total/);
   assert.match(stage2Html, /travel-port-zone-notice/);

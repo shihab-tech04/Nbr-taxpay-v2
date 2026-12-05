@@ -106,8 +106,8 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
           <div className="p-4 space-y-4">
             <p className="text-sm text-citizen-muted dark:text-slate-400 m-0">
               {isFacilitation
-                ? (isBn ? 'সহায়তাকারীর তথ্য পেমেন্ট সনদে দেখানো হবে।' : 'Facilitator information will appear on the payment certificate.')
-                : (isBn ? 'পরিশোধকারীর তথ্য পেমেন্ট সনদে দেখানো হবে।' : 'Payer information will appear on the payment certificate.')}
+                ? (isBn ? 'সহায়তাকারীর তথ্য পেমেন্ট সার্টিফিকেটে দেখানো হবে।' : 'Facilitator information will appear on the payment certificate.')
+                : (isBn ? 'পরিশোধকারীর তথ্য পেমেন্ট সার্টিফিকেটে দেখানো হবে।' : 'Payer information will appear on the payment certificate.')}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">

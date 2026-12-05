@@ -17,17 +17,17 @@ export const UNSOLICITED_REPORT_REASONS: readonly {
   {
     value: 'unknown_payer',
     labelEn: 'I do not recognize this payment.',
-    labelBn: 'আমি এই পেমেন্টটি চিনতে পারছি না।',
+    labelBn: 'আমি এই পেমেন্টটি শনাক্ত করতে পারছি না।',
   },
   {
     value: 'unauthorized_tin_use',
     labelEn: 'I did not authorize this payment.',
-    labelBn: 'আমি এই পেমেন্টের অনুমোদন দেইনি।',
+    labelBn: 'আমি এই পেমেন্টের অনুমোদন দিইনি।',
   },
   {
     value: 'wrong_allocation_amount',
     labelEn: 'The payment details are incorrect.',
-    labelBn: 'পেমেন্টের বিবরণ সঠিক নয়।',
+    labelBn: 'পেমেন্টের তথ্য সঠিক নয়।',
   },
   {
     value: 'unrecognized_purpose',

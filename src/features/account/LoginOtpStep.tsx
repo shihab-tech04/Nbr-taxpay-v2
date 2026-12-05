@@ -62,7 +62,7 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
         )}
       </div>
       <AppNumberField
-        label={t('otpLabel')}
+        label={isBn ? 'ডেমো একবারের কোড' : 'Demo one-time code'}
         maxLength={6}
         value={otp}
         disabled={isSubmitting}
@@ -71,7 +71,12 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
         required
         error={Boolean(otpError)}
         helperText={otpError || t('otpHelperText')}
-        sx={{ '& .MuiFormHelperText-root': { fontSize: '0.875rem' } }}
+        sx={{
+          '& .MuiOutlinedInput-root': {
+            borderRadius: '12px',
+          },
+          '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
+        }}
         slotProps={{ htmlInput: { autoComplete: 'one-time-code', className: 'text-center font-mono tracking-widest text-lg' } }}
       />
       <div className="flex items-center justify-between text-sm">
@@ -88,13 +93,13 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
           {cooldownSec > 0 ? `${cooldownSec}s` : (isBn ? 'পুনরায় পাঠান' : 'Resend OTP')}
         </AppButton>
         <AppButton type="button" actionType="secondary" surface="ghost" size="small" onClick={onBackToCredentials}>
-          {hideActionButtons ? (isBn ? 'লগইনে ফিরুন' : 'Back to Login') : (isBn ? 'টিআইএন পরিবর্তন' : 'Change TIN')}
+          {hideActionButtons ? (isBn ? 'লগইনে ফিরুন' : 'Back to login') : (isBn ? 'টিআইএন পরিবর্তন' : 'Change TIN')}
         </AppButton>
       </div>
       {!hideActionButtons && (
         <div className="flex gap-3">
           <AppButton type="button" actionType="secondary" geometry="toolbar" onClick={onBackToCredentials} sx={{ width: '38%', py: 1.5, whiteSpace: 'nowrap' }}>
-            {isBn ? 'লগইনে ফিরুন' : 'Back to Login'}
+            {isBn ? 'লগইনে ফিরুন' : 'Back to login'}
           </AppButton>
           <AppButton
             type="submit"

@@ -130,8 +130,9 @@ test('PaymentCertificateDialog renders universal certificate paper and TaxCredit
   assert.doesNotMatch(dialogHtml, /Economic code: 74/);
   assert.match(dialogHtml, /data-testid="certificate-record-type"/);
   assert.match(dialogHtml, /No official verification QR is issued for this sample\./);
-  assert.match(dialogHtml, /Download PDF/);
-  assert.match(dialogHtml, /Close certificate/);
+  assert.match(dialogHtml, />Download</);
+  assert.match(dialogHtml, /Print certificate/);
+  assert.match(dialogHtml, /Close modal/);
   assert.doesNotMatch(dialogHtml, />Back</);
   assert.doesNotMatch(dialogHtml, /certificate-simulation-disclaimer/);
   assert.doesNotMatch(dialogHtml, /View Receipt|View Sample Receipt/);
@@ -178,7 +179,9 @@ test('ReceiptModal renders universal certificate directly for eligible payments 
   assert.match(certModalHtml, /data-testid="certificate-record-type"/);
   assert.match(certModalHtml, /payer@nbr\.gov\.bd/);
   assert.match(certModalHtml, /First line\nদ্বিতীয় লাইন/);
-  assert.match(certModalHtml, /Download PDF/);
+  assert.match(certModalHtml, />Download</);
+  assert.match(certModalHtml, /Print certificate/);
+  assert.match(certModalHtml, /Close modal/);
   assert.doesNotMatch(certModalHtml, />Back</);
   assert.doesNotMatch(certModalHtml, /certificate-simulation-disclaimer|View Receipt|View Sample Receipt/);
 

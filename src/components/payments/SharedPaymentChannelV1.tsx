@@ -76,7 +76,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           {channelError && <Alert severity="error" data-testid="channel-selection-error">{channelError}</Alert>}
 
           <AppRadioGroup
-            label={isBn ? '১. পেমেন্ট চ্যানেল ধরন (Pay Now / OTC)' : '1. Payment Channel (Pay Now / OTC)'}
+            label={isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel'}
             value={channelMode}
             onChange={(_, value) => onChangeChannelMode(value as PaymentChannelMode)}
             columns={2}
@@ -102,7 +102,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           ) : (
             <div className="space-y-4">
               <AppRadioGroup
-                label={isBn ? '২. পেমেন্ট মাধ্যম নির্বাচন (Method)' : '2. Payment Method'}
+                label={isBn ? 'পেমেন্টের ধরন নির্বাচন করুন' : 'Select payment type'}
                 helperText={t('selectPaymentChannelHelper')}
                 value={paymentChannel}
                 onChange={(_, value) => onChangeChannel(value as ActivePaymentChannel)}
@@ -135,7 +135,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
               {channelMode === 'OTC' && (
                 <p className="flex items-center gap-2 text-sm text-citizen-muted m-0">
                   <Info size={16} className="shrink-0" aria-hidden="true" />
-                  <span>{isBn ? 'ব্যাংক নিষ্পত্তি সংযুক্ত নেই; কাউন্টার জমা নিশ্চিত না হওয়া পর্যন্ত কর ক্রেডিট নিশ্চিত হয়নি।' : 'Bank settlement is not connected; tax credit stays Pending until branch confirmation.'}</span>
+                  <span>{isBn ? 'ব্যাংক নিষ্পত্তি সংযুক্ত নেই; কাউন্টার জমা নিশ্চিত না হওয়া পর্যন্ত কর ক্রেডিট নিশ্চিত হয়নি।' : 'Bank settlement is not connected; tax credit is not confirmed.'}</span>
                 </p>
               )}
             </div>

@@ -55,7 +55,9 @@ export const BeneficiaryFormDialog: React.FC<BeneficiaryFormDialogProps> = ({
             </AppButton>
           )}
           <AppButton type="button" actionType="secondary" geometry="action" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
-          <AppButton type="submit" form="beneficiary-form" actionType="primary" geometry="action" size="small" previewRestricted sx={{ flex: '1 1 0' }}>{t('save')}</AppButton>
+          <AppButton type="submit" form="beneficiary-form" actionType="primary" geometry="action" size="small" previewRestricted sx={{ flex: '1 1 0' }}>
+            {editingTarget ? t('save') : t('addBeneficiary')}
+          </AppButton>
         </>
       )}
     >

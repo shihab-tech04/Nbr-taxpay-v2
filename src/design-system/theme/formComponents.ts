@@ -17,7 +17,7 @@ export function getFormComponents(
     MuiTextField: {
       defaultProps: {
         variant: 'outlined',
-        size: 'small',
+        size: 'medium',
         fullWidth: true,
       },
     },

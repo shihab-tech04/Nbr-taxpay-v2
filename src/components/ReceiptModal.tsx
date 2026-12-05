@@ -89,7 +89,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     if (!cert) return;
     setExportErr(null);
     if (await exportCertificateElementToPdf(cert, paperRef.current)) setToastMsg(isBn ? `${cert.certificateId}.pdf ডাউনলোড হয়েছে` : `Downloaded ${cert.certificateId}.pdf`);
-    else setExportErr({ action: 'pdf', msg: isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Could not export certificate PDF. Please retry.' });
+    else setExportErr({ action: 'pdf', msg: isBn ? 'পিডিএফ ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Unable to download the certificate. Try again.' });
   };
   const handlePrint = async () => {
     if (!cert) return;
@@ -109,7 +109,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     <>
       <AppDialog
         open={open} onClose={onClose} modalSize="receipt" headerVariant="v1" responsiveBottomSheet disablePortal={disablePortal} id="receipt-modal"
-        closeLabel={cert ? (isBn ? 'পেমেন্ট সনদ বন্ধ করুন' : 'Close payment certificate') : (isBn ? 'বিস্তারিত বন্ধ করুন' : 'Close payment details')}
+        closeLabel={cert ? (isBn ? 'মডাল বন্ধ করুন' : 'Close modal') : (isBn ? 'বিস্তারিত বন্ধ করুন' : 'Close payment details')}
         title={
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${!recipientScopeValid || isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}`}>{!recipientScopeValid || isPending ? <Clock size={24} /> : <CheckCircle size={24} />}</div>

@@ -396,3 +396,84 @@ test('AppTinInput, AppTinLookupField, and AppTinResultCard enforce Cycle 07 mask
     }
   }
 });
+
+test('IF01-IF13 & W001-W132: Unified MUI Outlined Medium (56px / 8px radius, 12px login exception) and exact V1 UX/UI writing parity', async () => {
+  const { FORM_TOKENS, MODAL_TOKENS } = await import('../theme/spacingAndShape');
+  const { AppDateField, AppDateLocalizationProvider, AppDatePicker } = await import('../dates');
+  const { en: homeEn } = await import('../../features/home/i18n/en');
+  const { bn: homeBn } = await import('../../features/home/i18n/bn');
+  const { enTranslation } = await import('../../i18n/en');
+  const { bnTranslation } = await import('../../i18n/bn');
+  const { paymentRemarksLimitMessage } = await import('../../shared/challanRemarks');
+  const { UNSOLICITED_REPORT_REASONS } = await import('../../shared/unsolicitedReportsLogic');
+  const { PROFILE_24_FIELD_MANIFEST } = await import('../../features/profile/profileTypes');
+  const { HOME_HELP_GUIDE_BASICS } = await import('../../shared/publicContent/publicHomeHelpBasics');
+  const { PUBLIC_GLOSSARY_TERMS } = await import('../../shared/publicContent/publicGlossaryData');
+  const { FINANCIAL_LEDGER_FILTERS, LEDGER_CATEGORIES } = await import('../../features/history/historyLedgerTypes');
+
+  // IF01-IF03: Unified MUI Outlined Medium tokens + global shape isolation
+  assert.equal(FORM_TOKENS.heightMedium, 56);
+  assert.equal(FORM_TOKENS.borderRadius, 8);
+  assert.equal(FORM_TOKENS.loginBorderRadius, 12);
+  assert.equal(MODAL_TOKENS.controlRadius, 12);
+  for (const mode of ['light', 'dark'] as const) {
+    const theme = getTheme(mode);
+    assert.equal(theme.shape.borderRadius, 12);
+  }
+
+  // IF04-IF07 & W132: Standard single-line wrappers default to Medium (no MuiInputBase-sizeSmall)
+  const mediumControlsHtml = renderWithProviders(
+    <AppDateLocalizationProvider>
+      <div>
+        <AppTextField label="Standard Text" value="abc" />
+        <AppAutocomplete label="Standard Autocomplete" value={null} onChange={() => {}} options={[{ value: '1', label: 'One' }]} />
+        <AppSelectField label="Standard Select" value="1" options={[{ value: '1', label: 'One' }]} />
+        <AppDateField label="Standard Date" value="2026-12-06" onChange={() => {}} />
+        <AppDatePicker label="Standard DatePicker" value="2026-12-06" onChange={() => {}} />
+        <AppSearchField label="Standard Search" value="" />
+        <AppNumberField label="Standard Number" value="123" />
+        <AppCurrencyField label="Standard Currency" value="500" />
+        <AppPasswordField label="Standard Password" value="secret" />
+      </div>
+    </AppDateLocalizationProvider>
+  );
+  assert.doesNotMatch(mediumControlsHtml, /class="[^"]*MuiInputBase-sizeSmall/);
+  assert.match(mediumControlsHtml, /class="[^"]*MuiOutlinedInput-root/);
+
+  // W001, W002, W005, W025, W026, W030, W032, W066, W067, W077, W078, W112: Exact V1 EN/BN dictionary parity
+  assert.equal(homeEn.payTax, 'Pay Income Tax');
+  assert.equal(homeBn.payTax, 'আয়কর পরিশোধ করুন');
+  assert.match(homeEn.find.noRecordHint, /or log in to see all your payments\./);
+  assert.equal(enTranslation.history, 'Payments & activity');
+  assert.equal(enTranslation.payAgain, 'Pay again');
+  assert.equal(enTranslation.addBeneficiary, 'Add beneficiary');
+  assert.equal(enTranslation.searchHistoryLabel, 'Search payments');
+  assert.equal(enTranslation.noNotificationsTitle, 'No notifications yet.');
+  assert.equal(enTranslation.applyForCorrection, 'Apply for correction');
+  assert.equal(bnTranslation.beneficiaries, 'উপকারভোগী');
+  assert.equal(bnTranslation.addBeneficiary, 'উপকারভোগী যোগ করুন');
+  assert.equal(bnTranslation.noNotificationsTitle, 'এখনো কোনো বিজ্ঞপ্তি নেই।');
+  assert.equal(bnTranslation.father, 'বাবা');
+  assert.equal(bnTranslation.mother, 'মা');
+  assert.equal(bnTranslation.siblings, 'ভাইবোন');
+  assert.equal(bnTranslation.son, 'ছেলে');
+  assert.equal(bnTranslation.daughter, 'মেয়ে');
+
+  // W047, W060, W062, W064, W090, W091, W096-W100, W118
+  assert.equal(
+    paymentRemarksLimitMessage('en'),
+    'Maximum 450 characters allowed. Shorten the remarks to 450 characters or fewer.'
+  );
+  assert.equal(UNSOLICITED_REPORT_REASONS[0].labelBn, 'আমি এই পেমেন্টটি শনাক্ত করতে পারছি না।');
+  assert.equal(UNSOLICITED_REPORT_REASONS[1].labelBn, 'আমি এই পেমেন্টের অনুমোদন দিইনি।');
+  assert.equal(UNSOLICITED_REPORT_REASONS[2].labelBn, 'পেমেন্টের তথ্য সঠিক নয়।');
+  assert.equal(PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'localTaxpayer')?.labelBn, 'স্থানীয় করদাতা');
+  assert.equal(HOME_HELP_GUIDE_BASICS[0].description[1], 'কর পরিশোধের আগে যা যাচাই করবেন।');
+  assert.equal(PUBLIC_GLOSSARY_TERMS.find((t) => t.id === 'term-tin')?.definition.bn, 'আয়কর পরিশোধ, প্রাপক, উপকারভোগী ও রসিদ নির্ধারণে ব্যবহৃত ১২ সংখ্যার করদাতা নিবন্ধন নম্বর।');
+  assert.equal(PUBLIC_GLOSSARY_TERMS.find((t) => t.id === 'term-ay')?.term.bn, 'করবর্ষ');
+  assert.equal(PUBLIC_GLOSSARY_TERMS.find((t) => t.id === 'term-ay')?.definition.en, 'The tax year (such as 2026-2027) to which a payment applies. Selecting a year other than the current year requires confirmation.');
+  assert.equal(PUBLIC_GLOSSARY_TERMS.find((t) => t.id === 'term-ay')?.definition.bn, 'যে নির্ধারিত করবর্ষের বিপরীতে কর পরিশোধ করা হয় (যেমন ২০২৬-২০২৭)। বর্তমান বছর ভিন্ন হলে পৃথক সম্মতি লাগে।');
+  assert.equal(FINANCIAL_LEDGER_FILTERS.find((f) => f.key === 'payments')?.bn, 'পেমেন্টের ধাপসমূহ');
+  assert.equal(LEDGER_CATEGORIES.find((f) => f.key === 'payments')?.bn, 'পেমেন্টের ধাপসমূহ');
+});
+

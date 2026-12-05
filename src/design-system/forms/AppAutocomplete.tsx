@@ -60,7 +60,7 @@ export const AppAutocomplete: React.FC<AppAutocompleteProps> = ({
   readOnly = false,
   error = false,
   helperText,
-  size = 'small',
+  size = 'medium',
   fullWidth = true,
   disableClearable = false,
   publicCapability = 'none',

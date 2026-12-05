@@ -98,7 +98,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
 
         <details open className="group border-b border-citizen-border">
           <summary className="px-5 py-3 text-sm font-semibold text-citizen-text bg-citizen-surface-subtle dark:bg-slate-800/60 cursor-pointer select-none">
-            {isBn ? 'পেমেন্ট অগ্রগতি ও রেফারেন্সসমূহ' : 'Payment progress and references'}
+            {isBn ? 'পেমেন্টের অগ্রগতি ও রেফারেন্স' : 'Payment progress and references'}
           </summary>
           <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm m-0 font-mono">
             <div><dt className="text-slate-500 font-sans">{isBn ? 'চালান নম্বর' : 'Challan Number'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{challanLabel}</dd></div>

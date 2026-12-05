@@ -9,7 +9,7 @@ export const HOME_HELP_GUIDE_BASICS: readonly HomeHelpGuideEntry[] = [
     lastUpdated: CONTENT_LAST_UPDATED,
     en: 'Payment basics',
     bn: 'পেমেন্টের মূল বিষয়',
-    description: ['Know what to check before paying.', 'কর পরিশোধের আগে যা যা যাচাই করবেন।'],
+    description: ['Know what to check before paying.', 'কর পরিশোধের আগে যা যাচাই করবেন।'],
     steps: [
       {
         title: ['Choose a payment service', 'কর পরিশোধের সেবা বাছুন'],

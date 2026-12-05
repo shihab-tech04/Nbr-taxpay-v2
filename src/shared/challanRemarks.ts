@@ -37,7 +37,7 @@ export const isPaymentRemarksValid = (value: string | null | undefined): boolean
 export const paymentRemarksLimitMessage = (language: Language): string =>
   language === 'bn'
     ? 'মন্তব্য বা রেফারেন্স ৪৫০ অক্ষরের মধ্যে রাখুন।'
-    : 'Remarks or reference must be 450 characters or fewer.';
+    : 'Maximum 450 characters allowed. Shorten the remarks to 450 characters or fewer.';
 
 export const paymentRemarksLabel = (language: Language): string =>
   language === 'bn'

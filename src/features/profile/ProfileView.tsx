@@ -95,7 +95,7 @@ export const ProfileView: React.FC = () => {
             surface="outlined"
             size="small"
             data-testid="profile-theme-toggle"
-            aria-label="Toggle Theme"
+            aria-label={isBn ? 'থিম পরিবর্তন করুন' : 'Toggle Theme'}
             onClick={toggleTheme}
             startIcon={themeMode === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
           >

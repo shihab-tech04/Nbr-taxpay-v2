@@ -95,14 +95,14 @@ test('F-145 & F-146: Land retains 16 searchable bilingual ports, Water uses free
     <TravelDetailsStep passengers={[samplePassenger]} details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(landHtml, /role="combobox"/);
-  assert.match(landHtml, /Land Port/);
+  assert.match(landHtml, /Departure land port/);
   assert.match(landHtml, /without guessing official tax zones/);
 
   const waterHtml = renderTravelWith(
     <TravelDetailsStep passengers={[samplePassenger]} details={{ travelMode: 'Water', departurePort: 'Sadarghat Terminal', destination: 'Kolkata', travelDate: '2099-01-01' }} errors={{}} isAuthenticated={false} onChangeDetails={() => {}} onBack={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.doesNotMatch(waterHtml, /role="combobox"/);
-  assert.match(waterHtml, /Water Departure Port/);
+  assert.match(waterHtml, /Departure water port/);
   assert.match(waterHtml, /Sadarghat Terminal/);
   assert.match(waterHtml, /without guessing official tax zones/);
 });
@@ -112,7 +112,7 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.match(accessHtml, /payment-access-step/);
   assert.match(accessHtml, /Login to your sohojkor account/);
   assert.match(accessHtml, /payment-access-login-btn/);
-  assert.match(accessHtml, /Walk-in Payment/);
+  assert.match(accessHtml, /Walk-in payment/);
 
   const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
   assert.match(guestHtml, /Guest \/ Walk-In Entry/);

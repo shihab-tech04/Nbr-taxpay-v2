@@ -10,7 +10,7 @@ export const en: HomeCopy = {
   heroTitle: 'Pay and Manage Your Taxes Digitally',
   heroBody:
     'Choose the payment you need, see what happens next, and keep the payment reference handy when you need it.',
-  payTax: 'Pay Tax',
+  payTax: 'Pay Income Tax',
   otherTax: 'Other Tax',
   langSwitch: 'বাংলা',
   langSwitchLabel: 'Switch to Bangla',
@@ -45,7 +45,7 @@ export const en: HomeCopy = {
     unauthorizedHint:
       'Private or third-party payment records cannot be inspected without an authenticated taxpayer session.',
     noRecord: (ref: string) => `No record for “${ref}”.`,
-    noRecordHint: 'Check your challan, token or transaction reference, or login to see all your payments.',
+    noRecordHint: 'Check your challan, token or transaction reference, or log in to see all your payments.',
     sampleMatchBadge: 'Sample prototype record (not an official verified challan)',
     search: 'Search',
     clear: 'Clear search',

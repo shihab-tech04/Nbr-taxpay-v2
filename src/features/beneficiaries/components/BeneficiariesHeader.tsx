@@ -26,8 +26,8 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
         </h1>
         <p className="text-sm text-slate-500">
           {isBn
-            ? 'সহায়তাপ্রাপ্ত কর প্রদানের জন্য তালিকা ও প্রাপক পরিচালনা করুন।'
-            : 'Organize beneficiary lists and manage TIN mappings for facilitated tax payments.'}
+            ? 'সংরক্ষিত করদাতাদের সাজান এবং প্রস্তুত হলে পেমেন্টে এগিয়ে যান।'
+            : 'Organize saved taxpayers and continue to payment when you are ready.'}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

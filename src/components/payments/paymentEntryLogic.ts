@@ -80,8 +80,8 @@ export function getPaymentAccessCopy(service: PaymentAccessKind, isBn: boolean) 
     otpSubmitLabel: isBn ? 'কোড যাচাই করুন' : 'Verify code',
     verifyingLabel: isBn ? 'যাচাই হচ্ছে…' : 'Verifying…',
     orLabel: isBn ? 'অথবা' : 'OR',
-    walkInLabel: isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in Payment',
-    backToCredentialsLabel: isBn ? 'লগইনে ফিরুন' : 'Back to Login',
+    walkInLabel: isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in payment',
+    backToCredentialsLabel: isBn ? 'লগইনে ফিরুন' : 'Back to login',
     backToAccessLabel: isBn ? 'পেমেন্ট পদ্ধতি নির্বাচন করতে ফিরুন' : 'Back to payment access',
     backToOtherTaxLabel: isBn ? 'অন্যান্য কর নির্বাচনে ফিরুন' : 'Back to Other Tax',
   };

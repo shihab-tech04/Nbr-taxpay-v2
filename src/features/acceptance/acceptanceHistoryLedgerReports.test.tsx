@@ -532,7 +532,7 @@ test('ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & U
         </AppProvider>,
         'en'
       );
-      assert.match(historyHtml, /Payment History|Tax Payment History|Login|লগইন/i, spec.id);
+      assert.match(historyHtml, /Payments &amp; activity|Payments & activity|Payment History|Tax Payment History|Login|লগইন/i, spec.id);
     }
   }
 });

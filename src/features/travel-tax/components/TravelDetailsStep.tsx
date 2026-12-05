@@ -52,7 +52,8 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
 
   const landPortOptions = getPortsForMode('Land').map((port) => ({
     value: port.nameEn,
-    label: isBn ? `${port.nameBn} (${port.districtBn})` : `${port.nameEn} — ${port.districtEn}`,
+    label: isBn ? port.nameBn : port.nameEn,
+    secondary: isBn ? port.districtBn : port.districtEn,
     keywords: [port.nameEn, port.nameBn, port.districtEn, port.districtBn],
   }));
 
@@ -69,7 +70,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
     <div data-testid="travel-stage-2" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-bold">{isBn ? 'ধাপ ২: ভ্রমণের তথ্য' : 'Stage 2: Travel details'}</h2>
+          <h2 className="text-lg font-bold">{isBn ? 'ভ্রমণের তথ্য' : 'Travel details'}</h2>
           <p className="text-sm text-slate-500">
             {isBn ? 'স্থল বা জলপথ, বন্দর, গন্তব্য এবং ভ্রমণের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Choose Land or Water mode, departure port, destination, and planned travel date (Dhaka timezone).'}
           </p>
@@ -80,7 +81,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
       </div>
 
       <div>
-        <AppRadioGroup label={isBn ? 'ভ্রমণের মাধ্যম' : 'Travel Mode'} value={details.travelMode} onChange={(_, val) => handleModeChange(val as TravelMode)} columns={2}>
+        <AppRadioGroup label={isBn ? 'যাতায়াতের মাধ্যম' : 'Travel mode'} value={details.travelMode} onChange={(_, val) => handleModeChange(val as TravelMode)} columns={2}>
           <AppRadioCard value="Land" title={isBn ? 'স্থলপথ (By Land)' : 'By Land'} description={isBn ? 'অনুমোদিত ১৬টি স্থলবন্দর (নমুনা প্রাপ্তবয়স্ক হার ৳ ১,০০০)' : '16 approved land ports (Illustrative adult rate ৳ 1,000)'} />
           <AppRadioCard value="Water" title={isBn ? 'জলপথ (By Water)' : 'By Water'} description={isBn ? 'যেকোনো জলপথ বন্দরের নাম লিখুন (নমুনা হার ৳ ১,০০০)' : 'Type any waterway terminal or port name (Illustrative rate ৳ 1,000)'} />
         </AppRadioGroup>
@@ -89,7 +90,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
         {details.travelMode === 'Land' ? (
           <AppAutocomplete
-            label={isBn ? 'স্থল বন্দর' : 'Land Port'}
+            label={isBn ? 'স্থলবন্দর' : 'Departure land port'}
             value={isPortValidForMode(details.departurePort, 'Land') ? details.departurePort : null}
             previewRestricted
             onChange={(val) => onChangeDetails({ ...details, departurePort: val })}
@@ -100,7 +101,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
           />
         ) : (
           <AppTextField
-            label={isBn ? 'জলপথ বহির্গমন বন্দর' : 'Water Departure Port'}
+            label={isBn ? 'জলপথ বহির্গমন বন্দর' : 'Departure water port'}
             value={details.departurePort}
             previewRestricted
             onChange={(e) => onChangeDetails({ ...details, departurePort: e.target.value })}

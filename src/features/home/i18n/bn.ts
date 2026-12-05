@@ -16,7 +16,7 @@ export const bn: HomeCopy = {
   heroTitle: 'ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন',
   heroBody:
     'প্রয়োজনীয় পেমেন্টটি বেছে নিন, এরপর কী হবে জেনে নিন, আর দরকারের সময় পেমেন্ট রেফারেন্স হাতের কাছে রাখুন।',
-  payTax: 'কর দিন',
+  payTax: 'আয়কর পরিশোধ করুন',
   otherTax: 'অন্যান্য কর',
   langSwitch: 'English',
   langSwitchLabel: 'Switch to English',

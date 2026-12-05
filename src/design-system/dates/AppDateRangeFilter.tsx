@@ -115,7 +115,7 @@ export const AppDateRangeFilter: React.FC<AppDateRangeFilterProps> = ({
             onChange({ from: '', to: '' });
           }}
           data-testid={clearTestId}
-          sx={{ minHeight: 40, px: 1.75, whiteSpace: 'nowrap' }}
+          sx={{ minHeight: 44, px: 1.75, whiteSpace: 'nowrap' }}
         >
           {resolvedClearLabel}
         </AppButton>

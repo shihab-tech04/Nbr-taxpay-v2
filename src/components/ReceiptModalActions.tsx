@@ -121,7 +121,7 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
       {hasCertificate && (
         <>
           <AppButton actionType="secondary" geometry="action" size="small" onClick={onPrint} startIcon={<Printer size={15} />}>
-            {isBn ? 'প্রিন্ট' : 'Print'}
+            {isBn ? 'সনদ প্রিন্ট করুন' : 'Print certificate'}
           </AppButton>
           <AppButton
             actionType="primary"
@@ -131,7 +131,7 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
             startIcon={<Download size={15} />}
             sx={{ flex: '1 1 0' }}
           >
-            {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
+            {isBn ? 'ডাউনলোড' : 'Download'}
           </AppButton>
         </>
       )}
