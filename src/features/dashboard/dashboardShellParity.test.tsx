@@ -16,9 +16,24 @@ import { DashboardRecipientsSection } from './components/DashboardRecipientsSect
 import { DashboardTaxJourneySection } from './components/DashboardTaxJourneySection';
 import { DashboardCorrectionSummary } from './components/DashboardCorrectionSummary';
 import { DashboardAccountServiceRecords } from './components/DashboardAccountServiceRecords';
-import { collectDashboardAssessmentYears, computeDashboardMetricsForYear } from './dashboardMetricsLogic';
-import { computeDashboardOverviewProjections, formatTaxpayerGreeting } from './dashboardOverviewLogic';
+import {
+  collectDashboardAssessmentYears,
+  computeDashboardMetricsForYear,
+  DEFAULT_DASHBOARD_AY,
+  resolveDefaultDashboardAssessmentYear,
+} from './dashboardMetricsLogic';
+import {
+  computeDashboardOverviewProjections,
+  formatTaxpayerGreeting,
+  isReturningAccountLifecycle,
+} from './dashboardOverviewLogic';
+import {
+  canReuseDashboardTransaction,
+  classifyBentoServiceKey,
+  projectDashboardBentoAnalytics,
+} from './dashboardBentoProjection';
 import { buildDashboardAccountMetadata, computeRelationshipSpendingBreakdown } from './dashboardRelationshipLogic';
+import { applyDashboardDrilldownQueryFilter, buildInitialHistoryFiltersFromSearch } from '../history/historyQueryParams';
 import { resolveV1BackendConfig, isV1BackendConfigured } from '../../shared/v1Backend/v1BackendConfig';
 import { loadV1ConnectedDashboardSnapshot } from '../../shared/v1Backend/v1DashboardReadAdapter';
 import type { Beneficiary, PaymentTransaction, UserProfile } from '../../types/tax';
@@ -101,9 +116,7 @@ test('Shell parity: formatAccountShortName skips honorifics, mobile dock is fixe
   assert.equal(formatAccountShortName('Tasnim Chowdhury'), 'Tasnim');
   assert.equal(formatAccountShortName(''), 'Account');
 
-  const menuClosed = renderUi(
-    <NavbarAccountMenu isAuthenticated userName="Md. Rafiqul Islam" userTin="882349102384" onSignOut={() => {}} />
-  );
+  const menuClosed = renderUi(<NavbarAccountMenu isAuthenticated userName="Md. Rafiqul Islam" userTin="882349102384" onSignOut={() => {}} />);
   assert.match(menuClosed, />Rafiqul</);
   assert.doesNotMatch(menuClosed, />Md\.</);
 
@@ -122,51 +135,41 @@ test('Shell parity: formatAccountShortName skips honorifics, mobile dock is fixe
 
 test('F-098-T01: Taxpayer dashboard compares self-paid, paid-for-others and received totals against source allocations', () => {
   const metrics = computeDashboardMetricsForYear({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX],
-    receivedEntries: [RECEIVED_ENTRY],
-    selectedYear: '2026-2027',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX], receivedEntries: [RECEIVED_ENTRY], selectedYear: '2026-2027',
   });
   assert.equal(metrics.totalPaid, 18500);
   assert.equal(metrics.selfPaid, 5000);
   assert.equal(metrics.paidForOthers, 13500);
+  assert.equal(metrics.unknownRecipientPaid, 0);
   assert.equal(metrics.receivedTotal, 4200);
   assert.equal(metrics.completedChallansCount, 1);
 });
 
 test('F-098-T02: Combined parent transaction is never counted once per recipient or merged with received totals', () => {
   const metrics = computeDashboardMetricsForYear({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX],
-    receivedEntries: [RECEIVED_ENTRY],
-    selectedYear: '2026-2027',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX], receivedEntries: [RECEIVED_ENTRY], selectedYear: '2026-2027',
   });
-  assert.equal(metrics.selfPaid + metrics.paidForOthers, metrics.totalPaid);
+  assert.equal(metrics.selfPaid + metrics.paidForOthers + metrics.unknownRecipientPaid, metrics.totalPaid);
   assert.notEqual(metrics.totalPaid, 18500 * 3);
   assert.notEqual(metrics.totalPaid, 18500 + 4200);
 });
 
 test('F-098-T03: Switching assessment year recalculates payer and received metrics cleanly without double counting', () => {
   const priorYearTx: PaymentTransaction = {
-    ...COMBINED_TX,
-    id: 'tx-prev-1',
-    transactionRef: 'CH-2025-PREV1',
-    totalAmount: 9000,
-    items: [
-      { headId: 'h-prev', headCode: '1111101', headNameEn: 'Tax with Return', headNameBn: 'রিটার্ন কর', assessmentYear: '2025-2026', amount: 9000, taxpayerTin: '882349102384', category: 'tax_with_return' },
-    ],
+    ...COMBINED_TX, id: 'tx-prev-1', transactionRef: 'CH-2025-PREV1', totalAmount: 9000,
+    items: [{ headId: 'h-prev', headCode: '1111101', headNameEn: 'Tax with Return', headNameBn: 'রিটার্ন কর', assessmentYear: '2025-2026', amount: 9000, taxpayerTin: '882349102384', category: 'tax_with_return' }],
   };
   const years = collectDashboardAssessmentYears([COMBINED_TX, priorYearTx], [RECEIVED_ENTRY], 'acct_882349102384');
   assert.deepEqual(years, ['2026-2027', '2025-2026']);
+  // Populated accounts open on their latest completed activity AY; empty accounts default to configured current AY
+  assert.equal(resolveDefaultDashboardAssessmentYear([priorYearTx], ['2026-2027', '2025-2026'], 'acct_882349102384'), '2025-2026');
+  assert.equal(resolveDefaultDashboardAssessmentYear([], ['2026-2027', '2025-2026'], 'acct_882349102384'), DEFAULT_DASHBOARD_AY);
 
   const ay25 = computeDashboardMetricsForYear({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX, priorYearTx],
-    receivedEntries: [RECEIVED_ENTRY],
-    selectedYear: '2025-2026',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX, priorYearTx], receivedEntries: [RECEIVED_ENTRY], selectedYear: '2025-2026',
   });
   assert.equal(ay25.totalPaid, 9000);
   assert.equal(ay25.selfPaid, 9000);
@@ -177,87 +180,60 @@ test('F-098-T03: Switching assessment year recalculates payer and received metri
 test('US-128-T01 / F-099-T01: Signed-in dashboard shows Completed Payments, Saved Drafts, and Correction Requests triad', () => {
   const html = renderUi(
     <DashboardMetrics
-      totalPaid={18500}
-      completedChallansCount={2}
-      draftsCount={1}
-      beneficiariesCount={3}
-      correctionsCount={1}
-      selectedYear="2026-2027"
-      availableYears={['2026-2027']}
-      onYearChange={() => {}}
-      selfPaid={5000}
-      paidForOthers={13500}
+      totalPaid={18500} completedChallansCount={2} draftsCount={1} beneficiariesCount={3} correctionsCount={1}
+      selectedYear="2026-2027" availableYears={['2026-2027']} onYearChange={() => {}}
+      selfPaid={5000} paidForOthers={13500}
       serviceBreakdown={[{ key: 'income_tax', labelEn: 'Income Tax', labelBn: 'আয়কর', amount: 18500, count: 2, sharePercent: 100 }]}
-      largestServiceShare={100}
-      latestPayment={{ amount: 18500, createdAt: '2026-04-12T10:15:00Z' }}
-      loadState="ready"
+      largestServiceShare={100} latestPayment={{ amount: 18500, createdAt: '2026-04-12T10:15:00Z' }} loadState="ready"
     />
   );
+  assert.match(html, /PAYMENT ACTIVITY · 2026-2027/);
+  assert.match(html, /data-testid="dashboard-source-indicator"/);
+  assert.match(html, /data-testid="dashboard-hero-service-ring"/);
   assert.match(html, /Completed Payments/);
   assert.match(html, /Saved Drafts/);
   assert.match(html, /Correction Requests/);
   assert.doesNotMatch(html, /Unmatched/);
+  assert.doesNotMatch(html, /beneficiaries saved/);
 });
 
 test('US-128-T02 / F-099-T02: Dashboard KPI cards never fabricate counts or convert load errors to zeros', () => {
   const errorHtml = renderUi(
     <DashboardMetrics
-      totalPaid={0}
-      completedChallansCount={0}
-      draftsCount={0}
-      beneficiariesCount={0}
-      correctionsCount={0}
-      selectedYear="2026-2027"
-      availableYears={['2026-2027']}
-      onYearChange={() => {}}
-      selfPaid={0}
-      paidForOthers={0}
-      serviceBreakdown={[]}
-      largestServiceShare={0}
-      latestPayment={null}
-      loadState="error"
-      onRetry={() => {}}
+      totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0}
+      selectedYear="2026-2027" availableYears={['2026-2027']} onYearChange={() => {}}
+      selfPaid={0} paidForOthers={0} serviceBreakdown={[]} largestServiceShare={0} latestPayment={null}
+      loadState="error" onRetry={() => {}}
     />
   );
   assert.match(errorHtml, /data-testid="dashboard-metrics-retry"/);
   assert.doesNotMatch(errorHtml, /data-testid="dashboard-overview-splits"/);
+  assert.doesNotMatch(errorHtml, /data-testid="dashboard-hero-service-ring"/);
   assert.doesNotMatch(errorHtml, /No activity/);
   assert.doesNotMatch(errorHtml, /No drafts/);
   assert.match(errorHtml, /—/);
 });
 
 test('US-128-T03 / F-099-T03: Dashboard error recovery preserves Retry controls across Hero, Recipients, Journey, Follow-ups and Service Records', () => {
-  const recipientsErr = renderUi(
-    <DashboardRecipientsSection totalPaid={0} selfPaid={0} paidForOthers={0} topBeneficiaries={[]} loadState="error" onRetry={() => {}} />
-  );
+  const recipientsErr = renderUi(<DashboardRecipientsSection totalPaid={0} selfPaid={0} paidForOthers={0} topBeneficiaries={[]} loadState="error" onRetry={() => {}} />);
   assert.match(recipientsErr, /Could not load recipient activity/);
   assert.doesNotMatch(recipientsErr, /No payment relationships yet/);
 
-  const journeyErr = renderUi(
-    <DashboardTaxJourneySection items={[]} loadState="error" onRetry={() => {}} onSelectTransaction={() => {}} />
-  );
+  const journeyErr = renderUi(<DashboardTaxJourneySection items={[]} loadState="error" onRetry={() => {}} onSelectTransaction={() => {}} />);
   assert.match(journeyErr, /Could not load tax journey records/);
   assert.doesNotMatch(journeyErr, /Your tax journey is empty/);
 
-  const followUpErr = renderUi(
-    <DashboardCorrectionSummary corrections={[]} loadState="error" onRetry={() => {}} />
-  );
+  const followUpErr = renderUi(<DashboardCorrectionSummary corrections={[]} loadState="error" onRetry={() => {}} />);
   assert.match(followUpErr, /Could not load follow-up items/);
 
-  const svcUnlinked = renderUi(
-    <DashboardAccountServiceRecords transactions={[]} receivedEntries={[]} activeScope="acct_1" loadState="unlinked" onOpenRecord={() => {}} />
-  );
+  const svcUnlinked = renderUi(<DashboardAccountServiceRecords transactions={[]} receivedEntries={[]} activeScope="acct_1" loadState="unlinked" onOpenRecord={() => {}} />);
   assert.match(svcUnlinked, /dashboard-service-records-unlinked/);
 });
 
 test('F-100-T01: Dashboard projections recalculate accurately by assessment year and service category', () => {
   const proj = computeDashboardOverviewProjections({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX],
-    beneficiaries: SAMPLE_BENEFICIARIES,
-    selectedYear: '2026-2027',
-    language: 'en',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2026-2027', language: 'en',
   });
   assert.equal(proj.serviceBreakdown.length, 2);
   assert.equal(proj.serviceBreakdown[0].key, 'income_tax');
@@ -266,81 +242,58 @@ test('F-100-T01: Dashboard projections recalculate accurately by assessment year
   assert.equal(proj.serviceBreakdown[1].amount, 7000);
   assert.equal(proj.journeyItems.length, 1);
   assert.equal(proj.topBeneficiaries.length, 2);
+  assert.equal(classifyBentoServiceKey('other_tax'), 'other');
 });
 
 test('F-100-T02 / F-100-T03: Connected V1 backend config fails closed when absent or secret-keyed, and handles unlinked/unauthorized/error states without fake zeros', async () => {
   const absent = resolveV1BackendConfig({});
   assert.equal(isV1BackendConfigured(absent), false);
 
-  const secretRejected = resolveV1BackendConfig({
-    VITE_SUPABASE_URL: 'https://demo.supabase.co',
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_forbidden',
-  });
+  const secretRejected = resolveV1BackendConfig({ VITE_SUPABASE_URL: 'https://demo.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_forbidden' });
   assert.equal(isV1BackendConfigured(secretRejected), false);
 
-  const validConfig = resolveV1BackendConfig({
-    VITE_SUPABASE_URL: 'https://demo.supabase.co',
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token',
-  });
+  const validConfig = resolveV1BackendConfig({ VITE_SUPABASE_URL: 'https://demo.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token' });
   assert.equal(isV1BackendConfigured(validConfig), true);
 
-  const disabledRes = await loadV1ConnectedDashboardSnapshot({ config: absent, accessToken: null });
-  assert.equal(disabledRes.status, 'disabled');
+  assert.equal((await loadV1ConnectedDashboardSnapshot({ config: absent, accessToken: null })).status, 'disabled');
 
   const unlinkedRes = await loadV1ConnectedDashboardSnapshot({
-    config: validConfig,
-    accessToken: 'tok-1',
-    fetchImpl: async (url) => {
-      if (String(url).includes('/auth/v1/user')) {
-        return new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ code: 'P0001', message: 'No approved synthetic profile binding' }), { status: 400 });
-    },
+    config: validConfig, accessToken: 'tok-1',
+    fetchImpl: async (url) => String(url).includes('/auth/v1/user')
+      ? new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 })
+      : new Response(JSON.stringify({ code: 'P0001', message: 'No approved synthetic profile binding' }), { status: 400 }),
   });
   assert.equal(unlinkedRes.status, 'unlinked');
 
   const unauthorizedRes = await loadV1ConnectedDashboardSnapshot({
-    config: validConfig,
-    accessToken: 'tok-expired',
+    config: validConfig, accessToken: 'tok-expired',
     fetchImpl: async () => new Response(JSON.stringify({ message: 'JWT expired' }), { status: 401 }),
   });
   assert.equal(unauthorizedRes.status, 'unauthorized');
 
   const errorRes = await loadV1ConnectedDashboardSnapshot({
-    config: validConfig,
-    accessToken: 'tok-1',
-    fetchImpl: async (url) => {
-      if (String(url).includes('/auth/v1/user')) {
-        return new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ message: 'Internal Server Error' }), { status: 500 });
-    },
+    config: validConfig, accessToken: 'tok-1',
+    fetchImpl: async (url) => String(url).includes('/auth/v1/user')
+      ? new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 })
+      : new Response(JSON.stringify({ message: 'Internal Server Error' }), { status: 500 }),
   });
   assert.equal(errorRes.status, 'error');
 
   let authCheckCount = 0;
   const readyRes = await loadV1ConnectedDashboardSnapshot({
-    config: validConfig,
-    accessToken: 'tok-ok',
+    config: validConfig, accessToken: 'tok-ok',
     fetchImpl: async (url, init) => {
       const target = String(url);
       if (target.includes('/auth/v1/user')) {
         authCheckCount += 1;
         return new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 });
       }
-      if (target.includes('sim_my_taxpayer_profile')) {
-        return new Response(JSON.stringify('user1'), { status: 200 });
-      }
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user1'), { status: 200 });
       const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
       if (body.p_view === 'payer') {
         return new Response(JSON.stringify([{
-          id: 'r1',
-          transactionId: 'SIM-TX-1',
-          payer: 'user1',
-          state: 'SIMULATED',
-          createdAt: '2026-04-10T09:00:00Z',
-          totalMinor: 500000,
-          simulationOnly: true,
+          id: 'r1', transactionId: 'SIM-TX-1', payer: 'user1', state: 'SIMULATED', createdAt: '2026-04-10T09:00:00Z',
+          totalMinor: 500000, simulationOnly: true,
           allocations: [{ id: 'a1', lineNo: 1, beneficiary: 'user1', category: 'TAX_WITH_RETURN', assessmentYear: '2026-27', amountMinor: 500000 }],
         }]), { status: 200 });
       }
@@ -351,23 +304,17 @@ test('F-100-T02 / F-100-T03: Connected V1 backend config fails closed when absen
   assert.equal(authCheckCount, 2);
   if (readyRes.status === 'ready') {
     assert.equal(readyRes.profileId, 'user1');
+    assert.equal(readyRes.profileTin, null);
     assert.equal(readyRes.transactions.length, 1);
     assert.equal(readyRes.transactions[0].totalAmount, 5000);
   }
 });
 
 test('F-101-T01 / F-101-T02 / F-101-T03: Relationship spending breakdown sums payer-owned allocations without parent duplication or cross-account leakage', () => {
-  const otherAccountTx: PaymentTransaction = {
-    ...COMBINED_TX,
-    id: 'tx-foreign',
-    ownerScope: 'acct_999999999999',
-  };
+  const otherAccountTx: PaymentTransaction = { ...COMBINED_TX, id: 'tx-foreign', ownerScope: 'acct_999999999999' };
   const breakdown = computeRelationshipSpendingBreakdown({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX, otherAccountTx],
-    beneficiaries: SAMPLE_BENEFICIARIES,
-    selectedYear: '2026-2027',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX, otherAccountTx], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2026-2027',
   });
   assert.equal(breakdown.length, 2);
   assert.equal(breakdown[0].key, 'clients');
@@ -377,29 +324,175 @@ test('F-101-T01 / F-101-T02 / F-101-T03: Relationship spending breakdown sums pa
   assert.equal(breakdown.reduce((sum, item) => sum + item.amount, 0), 13500);
 
   const otherYear = computeRelationshipSpendingBreakdown({
-    activeScope: 'acct_882349102384',
-    userTin: '882349102384',
-    transactions: [COMBINED_TX],
-    beneficiaries: SAMPLE_BENEFICIARIES,
-    selectedYear: '2025-2026',
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2025-2026',
   });
   assert.deepEqual(otherYear, []);
 });
 
-test('Dashboard greeting and metadata handle returning vs new accounts and omit blank optional profile fields cleanly', () => {
+test('US-054-T01 / US-054-T02 / US-054-T03: Bento relationship projection isolates missing recipients from self, excludes self from Top beneficiaries, and supports immutable service cross-filtering', () => {
+  const missingRecipientTx: PaymentTransaction = {
+    ...COMBINED_TX, id: 'tx-missing-rec', transactionRef: 'CH-2026-NOREC', taxpayerTin: '', beneficiaryTin: '', totalAmount: 3000,
+    items: [{ headId: 'h9', headCode: '1111199', headNameEn: 'Other Levy', headNameBn: 'অন্যান্য কর', assessmentYear: '2026-2027', amount: 3000, taxpayerTin: '', category: 'other_tax' }],
+  };
+  const all = projectDashboardBentoAnalytics({
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX, missingRecipientTx], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2026-2027',
+  });
+  assert.equal(all.totalMinor, 2150000);
+  assert.equal(all.selfMinor, 500000);
+  assert.equal(all.forOthersMinor, 1350000);
+  assert.equal(all.unknownRecipientMinor, 300000);
+  assert.equal(all.unclassified.recipientMissingMinor, 300000);
+  assert.equal(all.byBeneficiary.some((b) => b.tin === '882349102384'), false);
+  assert.equal(all.byBeneficiary.length, 2);
+
+  const sourceOnly = projectDashboardBentoAnalytics({
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [COMBINED_TX, missingRecipientTx], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2026-2027', serviceFilter: 'source_tax',
+  });
+  assert.equal(sourceOnly.totalMinor, 700000);
+  assert.equal(sourceOnly.byBeneficiary.length, 1);
+  assert.equal(sourceOnly.byBeneficiary[0].tin, '334455667788');
+
+  const html = renderUi(
+    <DashboardRecipientsSection
+      totalPaid={21500} selfPaid={5000} paidForOthers={13500}
+      topBeneficiaries={[]} selectedYear="2026-2027" allProjection={all} filteredProjection={all}
+    />
+  );
+  assert.match(html, /data-testid="dashboard-payment-analytics"/);
+  assert.match(html, /data-testid="dashboard-beneficiary-breakdown"/);
+  assert.match(html, /data-testid="dashboard-recipient-advanced"/);
+  assert.match(html, /data-testid="dashboard-ranked-beneficiaries"/);
+  assert.match(html, /data-testid="dashboard-payment-extra"/);
+  assert.match(html, /data-testid="dashboard-service-breakdown"/);
+  assert.match(html, /data-testid="dashboard-role-breakdown"/);
+  assert.match(html, /Not recorded/);
+});
+
+test('US-094-T01 / US-094-T02 / US-094-T03: Payer totals, received separation, and dashboard-to-History query drilldowns agree without mutating default all-year Activity', () => {
+  const directNav = buildInitialHistoryFiltersFromSearch(new URLSearchParams(''));
+  assert.equal(directNav.assessmentYear, 'all');
+  assert.equal(directNav.status, 'all');
+  assert.equal(directNav.beneficiaryTin, 'all');
+
+  const drilldown = buildInitialHistoryFiltersFromSearch(new URLSearchParams('ay=2026-2027&status=Completed&recipientTin=223344556677'));
+  assert.equal(drilldown.assessmentYear, '2026-2027');
+  assert.equal(drilldown.status, 'Completed');
+  assert.equal(drilldown.beneficiaryTin, '223344556677');
+
+  const serviceFiltered = applyDashboardDrilldownQueryFilter([COMBINED_TX], new URLSearchParams('service=source_tax&tag=clients'), SAMPLE_BENEFICIARIES, '882349102384');
+  assert.equal(serviceFiltered.length, 1);
+  const nonMatchingTag = applyDashboardDrilldownQueryFilter([COMBINED_TX], new URLSearchParams('service=source_tax&tag=friends'), SAMPLE_BENEFICIARIES, '882349102384');
+  assert.equal(nonMatchingTag.length, 0);
+});
+
+test('US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances', () => {
+  const heroEmpty = renderUi(
+    <DashboardMetrics
+      totalPaid={0} completedChallansCount={0} draftsCount={0} beneficiariesCount={0} correctionsCount={0}
+      selectedYear="2026-2027" availableYears={['2026-2027']} onYearChange={() => {}}
+      selfPaid={0} paidForOthers={0} serviceBreakdown={[]} largestServiceShare={0} latestPayment={null} loadState="ready"
+    />
+  );
+  assert.match(heroEmpty, /৳ 0/);
+  assert.match(heroEmpty, /Make your first payment/);
+  assert.doesNotMatch(heroEmpty, /data-testid="dashboard-hero-service-ring"/);
+
+  const emptyRec = renderUi(<DashboardRecipientsSection totalPaid={0} selfPaid={0} paidForOthers={0} topBeneficiaries={[]} loadState="ready" />);
+  assert.match(emptyRec, /No payment relationships yet/);
+  assert.doesNotMatch(emptyRec, /data-testid="dashboard-payment-extra"/);
+
+  const emptyFollowups = renderUi(<DashboardCorrectionSummary corrections={[]} drafts={[]} loadState="ready" />);
+  assert.match(emptyFollowups, /data-testid="followups-tab-drafts"/);
+  assert.match(emptyFollowups, /data-testid="followups-tab-requests"/);
+  assert.doesNotMatch(emptyFollowups, />All \(/);
+  assert.match(emptyFollowups, /id="dashboard-correction-requests"/);
+
+  const draftsTabHtml = renderUi(<DashboardCorrectionSummary corrections={[]} drafts={[]} activeTab="drafts" loadState="ready" />);
+  assert.match(draftsTabHtml, /id="taxpayer-dashboard-draft-section"/);
+  assert.match(draftsTabHtml, /Start a payment/);
+});
+
+test('US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros', async () => {
+  const validConfig = resolveV1BackendConfig({ VITE_SUPABASE_URL: 'https://demo.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token' });
+  const partialRes = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig, accessToken: 'tok-partial',
+    fetchImpl: async (url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 });
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user1'), { status: 200 });
+      const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
+      if (body.p_view === 'payer') {
+        return new Response(JSON.stringify([{
+          id: 'r1', transactionId: 'SIM-TX-1', payer: 'user1', state: 'SIMULATED', createdAt: '2026-04-10T09:00:00Z',
+          totalMinor: 500000, simulationOnly: true,
+          allocations: [{ id: 'a1', lineNo: 1, beneficiary: 'user1', category: 'TAX_WITH_RETURN', assessmentYear: '2026-27', amountMinor: 500000 }],
+        }]), { status: 200 });
+      }
+      return new Response(JSON.stringify({ message: 'Received RPC timeout' }), { status: 503 });
+    },
+  });
+  assert.equal(partialRes.status, 'ready');
+  if (partialRes.status === 'ready') {
+    assert.equal(partialRes.payerStatus, 'ready');
+    assert.equal(partialRes.receivedStatus, 'error');
+    assert.equal(partialRes.transactions.length, 1);
+    assert.deepEqual(partialRes.receivedEntries, []);
+  }
+
+  let authCalls = 0;
+  const switchedSession = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig, accessToken: 'tok-race',
+    fetchImpl: async (url) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) {
+        authCalls += 1;
+        return new Response(JSON.stringify({ id: authCalls === 1 ? 'auth-u1' : 'auth-u2' }), { status: 200 });
+      }
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user1'), { status: 200 });
+      return new Response(JSON.stringify([]), { status: 200 });
+    },
+  });
+  assert.equal(switchedSession.status, 'unauthorized');
+});
+
+test('F-102-T01 / F-102-T02 / F-102-T03: My Tax Journey preserves deterministic stored chronology and gates Pay Again strictly to verified reusable transactions', () => {
+  const olderTx: PaymentTransaction = { ...COMBINED_TX, id: 'tx-old', transactionRef: 'CH-2026-OLD', createdAt: '2026-04-01T08:00:00Z' };
+  const newerIncomplete: PaymentTransaction = {
+    ...COMBINED_TX, id: 'tx-incomplete', transactionRef: 'CH-2026-NOHEAD', createdAt: '2026-04-20T09:00:00Z',
+    items: [{ ...COMBINED_TX.items[0], headCode: '' }],
+  };
+  assert.equal(canReuseDashboardTransaction(olderTx), true);
+  assert.equal(canReuseDashboardTransaction(newerIncomplete), false);
+
+  const proj = computeDashboardOverviewProjections({
+    activeScope: 'acct_882349102384', userTin: '882349102384',
+    transactions: [olderTx, newerIncomplete], beneficiaries: SAMPLE_BENEFICIARIES, selectedYear: '2026-2027',
+  });
+  assert.equal(proj.journeyItems[0].id, 'tx-incomplete');
+  assert.equal(proj.journeyItems[1].id, 'tx-old');
+
+  const journeyHtml = renderUi(
+    <DashboardTaxJourneySection items={proj.journeyItems} loadState="ready" onSelectTransaction={() => {}} onPayAgain={() => {}} />
+  );
+  assert.match(journeyHtml, /journey-pay-again-CH-2026-OLD/);
+  assert.doesNotMatch(journeyHtml, /journey-pay-again-CH-2026-NOHEAD/);
+});
+
+test('Dashboard greeting and metadata use account lifecycle rather than transaction presence and omit blank optional profile fields cleanly', () => {
+  assert.equal(isReturningAccountLifecycle({ lastLoginAt: '2026-04-10T09:00:00Z' }), true);
+  assert.equal(isReturningAccountLifecycle({ lastLoginAt: '—' }), false);
+  assert.equal(isReturningAccountLifecycle({ lastLoginAt: undefined }), false);
+
   assert.equal(formatTaxpayerGreeting('en', 10, 'Rafiqul', true).welcome, 'Welcome back, Rafiqul');
-  assert.equal(formatTaxpayerGreeting('en', 10, 'Nadia Karim', false).welcome, 'Welcome, Nadia Karim');
+  assert.equal(formatTaxpayerGreeting('en', 10, 'Farhana Karim', false).welcome, 'Welcome, Farhana Karim');
   assert.equal(formatTaxpayerGreeting('bn', 18, 'তাসনিম', false).welcome, 'স্বাগতম তাসনিম');
 
   const sparseUser: UserProfile = {
-    name: 'New User',
-    tin: '900000000003',
-    circle: '—',
-    zone: '   ',
-    phone: '',
-    email: '',
-    registeredDate: '2026-01-01',
-    taxpayerType: 'Individual',
+    name: 'New User', tin: '900000000003', circle: '—', zone: '   ', phone: '', email: '',
+    registeredDate: '2026-01-01', taxpayerType: 'Individual',
   };
   const meta = buildDashboardAccountMetadata(sparseUser, false, false);
   assert.equal(meta.maskedTin, '900*********');

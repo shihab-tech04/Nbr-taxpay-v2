@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PaymentTransaction } from '../../types/tax';
 import type { ReceivedPaymentEntry } from '../receivedPaymentsLogic';
 import { isV1BackendConfigured, readV1StoredAccessToken, resolveV1BackendConfig } from './v1BackendConfig';
@@ -6,47 +6,65 @@ import { loadV1ConnectedDashboardSnapshot, type V1DashboardReadResult } from './
 
 export type DashboardDataLoadState = 'ready' | 'loading' | 'error' | 'unlinked' | 'unauthorized';
 
-interface UseV1DashboardReadResult {
+export interface UseV1DashboardReadResult {
   isConnectedMode: boolean;
   connectedState: DashboardDataLoadState;
+  receivedLoadState: DashboardDataLoadState;
   connectedProfileId: string | null;
+  connectedProfileTin: string | null;
   connectedTransactions: readonly PaymentTransaction[];
   connectedReceivedEntries: readonly ReceivedPaymentEntry[];
   errorReason: string | null;
   retryConnectedRead: () => void;
 }
 
-const DISABLED_RESULT: V1DashboardReadResult = { status: 'disabled' };
+export const DASHBOARD_REFRESH_EVENT = 'sohojkor:dashboard-refresh';
 
-export function useV1DashboardRead(enabled: boolean): UseV1DashboardReadResult {
+interface ScopedSnapshot {
+  sessionKey: string;
+  result: V1DashboardReadResult;
+}
+
+export function useV1DashboardRead(enabled: boolean, sessionScopeKey = ''): UseV1DashboardReadResult {
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<V1DashboardReadResult>(DISABLED_RESULT);
-  const [isLoading, setIsLoading] = useState(false);
+  const [snapshot, setSnapshot] = useState<ScopedSnapshot | null>(null);
+  const requestSeqRef = useRef(0);
 
   const config = useMemo(() => resolveV1BackendConfig(), []);
   const accessToken = enabled ? readV1StoredAccessToken(config) : null;
   const isConnectedMode = enabled && isV1BackendConfigured(config) && Boolean(accessToken);
+  const currentSessionKey = isConnectedMode ? `${sessionScopeKey}:${accessToken}` : '';
 
   useEffect(() => {
-    if (!isConnectedMode) {
-      setResult((prev) => (prev.status === 'disabled' ? prev : DISABLED_RESULT));
-      setIsLoading((prev) => (prev ? false : prev));
-      return;
-    }
+    if (!isConnectedMode || !currentSessionKey) return undefined;
+    const seq = requestSeqRef.current + 1;
+    requestSeqRef.current = seq;
     let cancelled = false;
-    setIsLoading(true);
+
     void loadV1ConnectedDashboardSnapshot({ config, accessToken }).then((next) => {
-      if (!cancelled) {
-        setResult(next);
-        setIsLoading(false);
+      if (!cancelled && requestSeqRef.current === seq) {
+        setSnapshot({ sessionKey: currentSessionKey, result: next });
       }
     });
+
     return () => {
       cancelled = true;
     };
-  }, [accessToken, config, isConnectedMode, revision]);
+  }, [accessToken, config, currentSessionKey, isConnectedMode, revision]);
+
+  useEffect(() => {
+    if (!isConnectedMode || typeof window === 'undefined') return undefined;
+    const triggerRefresh = () => setRevision((prev) => prev + 1);
+    window.addEventListener(DASHBOARD_REFRESH_EVENT, triggerRefresh);
+    window.addEventListener('storage', triggerRefresh);
+    return () => {
+      window.removeEventListener(DASHBOARD_REFRESH_EVENT, triggerRefresh);
+      window.removeEventListener('storage', triggerRefresh);
+    };
+  }, [isConnectedMode]);
 
   const retryConnectedRead = useCallback(() => {
+    setSnapshot(null);
     setRevision((prev) => prev + 1);
   }, []);
 
@@ -54,7 +72,9 @@ export function useV1DashboardRead(enabled: boolean): UseV1DashboardReadResult {
     return {
       isConnectedMode: false,
       connectedState: 'ready',
+      receivedLoadState: 'ready',
       connectedProfileId: null,
+      connectedProfileTin: null,
       connectedTransactions: [],
       connectedReceivedEntries: [],
       errorReason: null,
@@ -62,11 +82,15 @@ export function useV1DashboardRead(enabled: boolean): UseV1DashboardReadResult {
     };
   }
 
-  if (isLoading) {
+  // Immediately discard any snapshot belonging to a different session/account/token
+  const activeResult = snapshot && snapshot.sessionKey === currentSessionKey ? snapshot.result : null;
+  if (!activeResult) {
     return {
       isConnectedMode: true,
       connectedState: 'loading',
+      receivedLoadState: 'loading',
       connectedProfileId: null,
+      connectedProfileTin: null,
       connectedTransactions: [],
       connectedReceivedEntries: [],
       errorReason: null,
@@ -74,30 +98,36 @@ export function useV1DashboardRead(enabled: boolean): UseV1DashboardReadResult {
     };
   }
 
-  if (result.status === 'ready') {
+  if (activeResult.status === 'ready') {
     return {
       isConnectedMode: true,
-      connectedState: 'ready',
-      connectedProfileId: result.profileId,
-      connectedTransactions: result.transactions,
-      connectedReceivedEntries: result.receivedEntries,
-      errorReason: null,
+      connectedState: activeResult.payerStatus === 'ready' ? 'ready' : 'error',
+      receivedLoadState: activeResult.receivedStatus === 'ready' ? 'ready' : 'error',
+      connectedProfileId: activeResult.profileId,
+      connectedProfileTin: activeResult.profileTin,
+      connectedTransactions: activeResult.transactions,
+      connectedReceivedEntries: activeResult.receivedEntries,
+      errorReason: activeResult.partialError,
       retryConnectedRead,
     };
   }
 
+  const mappedState: DashboardDataLoadState =
+    activeResult.status === 'unlinked'
+      ? 'unlinked'
+      : activeResult.status === 'unauthorized'
+        ? 'unauthorized'
+        : 'error';
+
   return {
     isConnectedMode: true,
-    connectedState:
-      result.status === 'unlinked'
-        ? 'unlinked'
-        : result.status === 'unauthorized'
-          ? 'unauthorized'
-          : 'error',
+    connectedState: mappedState,
+    receivedLoadState: mappedState,
     connectedProfileId: null,
+    connectedProfileTin: null,
     connectedTransactions: [],
     connectedReceivedEntries: [],
-    errorReason: 'reason' in result ? result.reason : null,
+    errorReason: 'reason' in activeResult ? activeResult.reason : null,
     retryConnectedRead,
   };
 }

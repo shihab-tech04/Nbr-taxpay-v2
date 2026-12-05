@@ -26,6 +26,7 @@ import {
 import { projectCitizenLedgerEvents } from './historyLedgerProjection';
 import { buildUser1SimulationLedgerEvents } from './user1SimulationLedger';
 import { useHistoryLedgerLifecycle } from './useHistoryLedgerLifecycle';
+import { applyDashboardDrilldownQueryFilter, buildInitialHistoryFiltersFromSearch } from './historyQueryParams';
 
 export const HistoryView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -44,7 +45,7 @@ export const HistoryView: React.FC = () => {
   const reportParam = searchParams.get('report') === '1';
   const [historyTabState, setHistoryTabState] = useState<{ path: string; tab: 'mine' | 'received' | 'activity' | 'ledger' }>(() => ({ path: location.pathname, tab: tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam || location.pathname === '/ledger' ? 'ledger' : 'mine' }));
   const [activityKindFilter, setActivityKindFilter] = useState('all');
-  const [filters, setFilters] = useState<HistoryFilterState>(INITIAL_HISTORY_FILTERS);
+  const [filters, setFilters] = useState<HistoryFilterState>(() => buildInitialHistoryFiltersFromSearch(searchParams));
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; recipientMode?: boolean; notificationId?: string; scope: string } | null>(null);
   const [dismissedRefParam, setDismissedRefParam] = useState('');
   const [dismissedClaimRefs, setDismissedClaimRefs] = useState<string[]>([]);
@@ -73,7 +74,7 @@ export const HistoryView: React.FC = () => {
 
   const activeFilters = useMemo<HistoryFilterState>(() => ({ ...filters, search: filters.search.trim() || linkedRef }), [filters, linkedRef]);
   const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t), [beneficiaries, isBn, receivedEntries, t, transactions]);
-  const filtered = useMemo(() => filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, transactions]);
+  const filtered = useMemo(() => applyDashboardDrilldownQueryFilter(filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), searchParams, beneficiaries, user.tin), [activeFilters, beneficiaries, isBn, searchParams, transactions, user.tin]);
   const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, receivedEntries]);
   const myPaymentRows = useMemo(() => buildMyPaymentRows(filtered, { userTin: user.tin, corrections, isBn }), [corrections, filtered, isBn, user.tin]);
   const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, unverifiedInquiries, user.name, user.tin]);
@@ -153,7 +154,7 @@ export const HistoryView: React.FC = () => {
               </div>
               <ContextualGuideLink guide={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} />
             </div>
-            {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); }} onExportCsv={handleExportCsv} />}
+            {effectiveTab !== 'ledger' && <HistoryFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={tabCount} isReceivedTab={effectiveTab === 'received'} onChange={(patch) => setFilters((p) => ({ ...p, ...patch }))} onReset={() => { setFilters(INITIAL_HISTORY_FILTERS); setActivityKindFilter('all'); setSearchParams({}); }} onExportCsv={handleExportCsv} />}
           </>
         )}
         {effectiveTab === 'mine' ? (

@@ -7,6 +7,7 @@ import { formatTakaAmount } from '../../../components/payments/transactionDispla
 import { formatPaymentDateTime } from '../../../components/payments/unifiedPaymentHelpers';
 import type { DashboardDataLoadState } from '../../../shared/v1Backend/useV1DashboardRead';
 import type { PaymentTransaction } from '../../../types/tax';
+import { canReuseDashboardTransaction } from '../dashboardBentoProjection';
 import type { DashboardJourneyItem } from '../dashboardOverviewLogic';
 
 interface DashboardTaxJourneySectionProps {
@@ -33,10 +34,10 @@ export const DashboardTaxJourneySection: React.FC<DashboardTaxJourneySectionProp
     <section
       data-testid="dashboard-tax-journey"
       aria-labelledby="taxpayer-recent-activity-title"
-      className="taxpay-card-flat h-full min-h-[340px] min-w-0 p-5 sm:p-6 flex flex-col space-y-4"
+      className="taxpay-card-flat h-full min-h-[320px] min-w-0 p-5 sm:p-6 flex flex-col space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="taxpayer-recent-activity-title" className="taxpay-type-h3 text-citizen-text">
+        <h2 id="taxpayer-recent-activity-title" className="text-[20px] font-semibold leading-snug text-citizen-text">
           {isBn ? 'আমার কর যাত্রা' : 'My Tax Journey'}
         </h2>
         <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={15} />} onClick={() => navigate('/history')}>
@@ -61,34 +62,37 @@ export const DashboardTaxJourneySection: React.FC<DashboardTaxJourneySectionProp
         </div>
       ) : items.length > 0 ? (
         <ol className="taxpay-unified-timeline" data-testid="dashboard-journey-list">
-          {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-citizen-text break-words">{isBn ? item.titleBn : item.titleEn}</span>
-                  <span className="inline-flex px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 text-sm font-semibold">
-                    {isBn ? 'নথিভুক্ত' : 'Recorded'}
-                  </span>
+          {items.map((item) => {
+            const reusable = Boolean(onPayAgain && canReuseDashboardTransaction(item.transaction));
+            return (
+              <li key={item.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                <div className="min-w-0 sm:flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-citizen-text break-words">{isBn ? item.titleBn : item.titleEn}</span>
+                    <span className="inline-flex px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 text-sm font-semibold">
+                      {isBn ? 'নথিভুক্ত' : 'Recorded'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-citizen-muted break-words">
+                    {formatPaymentDateTime(item.createdAt, isBn)} · {isBn ? item.subtitleBn : item.subtitleEn}
+                  </p>
                 </div>
-                <p className="text-sm text-citizen-muted">
-                  {formatPaymentDateTime(item.createdAt, isBn)} · {isBn ? item.subtitleBn : item.subtitleEn}
-                </p>
-              </div>
-              <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">
-                <strong className="text-sm sm:text-base font-bold text-citizen-text taxpay-type-financial">
-                  ৳ {formatTakaAmount(item.amount)}
-                </strong>
-                <AppButton actionType="secondary" surface="ghost" size="small" data-testid={`journey-details-${item.transaction.transactionRef}`} onClick={() => onSelectTransaction(item.transaction)}>
-                  {isBn ? 'বিস্তারিত' : 'Details'}
-                </AppButton>
-                {onPayAgain && item.transaction.status === 'Completed' && (
-                  <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RotateCcw size={13} />} data-testid={`journey-pay-again-${item.transaction.transactionRef}`} onClick={() => onPayAgain(item.transaction)}>
-                    {isBn ? 'আবার পরিশোধ' : 'Pay Again'}
+                <div className="min-w-0 max-w-full flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                  <strong className="text-sm sm:text-base font-bold text-citizen-text taxpay-type-financial">
+                    ৳ {formatTakaAmount(item.amount)}
+                  </strong>
+                  <AppButton actionType="secondary" surface="ghost" size="small" data-testid={`journey-details-${item.transaction.transactionRef}`} onClick={() => onSelectTransaction(item.transaction)}>
+                    {isBn ? 'বিস্তারিত' : 'Details'}
                   </AppButton>
-                )}
-              </div>
-            </li>
-          ))}
+                  {reusable && onPayAgain && (
+                    <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RotateCcw size={13} />} data-testid={`journey-pay-again-${item.transaction.transactionRef}`} onClick={() => onPayAgain(item.transaction)}>
+                      {isBn ? 'আবার পরিশোধ' : 'Pay Again'}
+                    </AppButton>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <div role="status" className="flex-1 flex flex-col items-center justify-center text-center py-6 px-4 space-y-2.5">

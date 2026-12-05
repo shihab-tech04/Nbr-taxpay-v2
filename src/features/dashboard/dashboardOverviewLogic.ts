@@ -1,9 +1,10 @@
-import type { Beneficiary, PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentTransaction, UserProfile } from '../../types/tax';
 import { formatBeneficiaryDisplayTag } from '../../shared/beneficiaryUtils';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
 import { DEFAULT_DASHBOARD_AY, normalizeAssessmentYear } from './dashboardMetricsLogic';
+import { classifyBentoServiceKey, type BentoServiceKey } from './dashboardBentoProjection';
 
-export type DashboardServiceKey = 'income_tax' | 'source_tax' | 'travel_tax' | 'gift_tax';
+export type DashboardServiceKey = BentoServiceKey;
 
 export interface DashboardServiceBreakdownItem {
   key: DashboardServiceKey;
@@ -48,7 +49,17 @@ const SERVICE_META: Record<DashboardServiceKey, { en: string; bn: string }> = {
   source_tax: { en: 'Source Tax (TDS)', bn: 'উৎসে কর (টিডিএস)' },
   travel_tax: { en: 'Travel Tax', bn: 'ভ্রমণ কর' },
   gift_tax: { en: 'Gift Tax', bn: 'দানকর' },
+  other: { en: 'Other Tax', bn: 'অন্যান্য কর' },
 };
+
+/**
+ * Determines returning vs first-login greeting strictly from account lifecycle
+ * metadata (prior login timestamp), never from whether transactions exist.
+ */
+export function isReturningAccountLifecycle(user: Partial<Pick<UserProfile, 'lastLoginAt'>>): boolean {
+  const raw = (user.lastLoginAt ?? '').trim();
+  return Boolean(raw && raw !== '—' && raw !== '-');
+}
 
 export function formatTaxpayerGreeting(
   language: 'en' | 'bn',
@@ -63,13 +74,6 @@ export function formatTaxpayerGreeting(
   const trimmed = (name ?? '').trim();
   const opening = language === 'bn' ? (returning ? 'আবারও স্বাগতম' : 'স্বাগতম') : (returning ? 'Welcome back' : 'Welcome');
   return { salutation, welcome: trimmed ? `${opening}${language === 'bn' ? ' ' : ', '}${trimmed}` : opening };
-}
-
-function classifyServiceKey(category?: string): DashboardServiceKey {
-  if (category === 'source_tax') return 'source_tax';
-  if (category === 'travel_tax') return 'travel_tax';
-  if (category === 'gift_tax') return 'gift_tax';
-  return 'income_tax';
 }
 
 export function computeDashboardOverviewProjections(params: {
@@ -109,7 +113,7 @@ export function computeDashboardOverviewProjections(params: {
       if (normalizeAssessmentYear(item.assessmentYear) !== targetAy) continue;
       if (!Number.isFinite(item.amount)) continue;
       const minor = Math.round(item.amount * 100);
-      const svcKey = classifyServiceKey(item.category || tx.category);
+      const svcKey = classifyBentoServiceKey(item.category || tx.category);
       const isZeroTravel = svcKey === 'travel_tax' && minor === 0;
       if (minor <= 0 && !isZeroTravel) continue;
 
@@ -155,7 +159,7 @@ export function computeDashboardOverviewProjections(params: {
     }
   }
 
-  const serviceBreakdown: DashboardServiceBreakdownItem[] = (['income_tax', 'source_tax', 'travel_tax', 'gift_tax'] as const)
+  const serviceBreakdown: DashboardServiceBreakdownItem[] = (['income_tax', 'source_tax', 'travel_tax', 'gift_tax', 'other'] as const)
     .map((key) => {
       const entry = serviceTotals.get(key);
       const minor = entry?.minor ?? 0;

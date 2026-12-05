@@ -23,7 +23,9 @@ interface DashboardMetricsProps {
   largestServiceShare?: number;
   latestPayment?: { amount: number; createdAt: string } | null;
   loadState?: DashboardDataLoadState;
+  isConnectedMode?: boolean;
   onRetry?: () => void;
+  onFocusFollowUp?: (tab: 'drafts' | 'requests') => void;
 }
 
 export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
@@ -42,7 +44,9 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
   largestServiceShare = 0,
   latestPayment = null,
   loadState = 'ready',
+  isConnectedMode = false,
   onRetry,
+  onFocusFollowUp,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -52,7 +56,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
     <section aria-label={isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'} className="space-y-4">
       {hasScopedOverview && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h1 className="taxpay-type-h1 text-citizen-text">
               {isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'}
             </h1>
@@ -61,7 +65,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
             </p>
           </div>
           {onYearChange && (
-            <div className="w-full sm:w-48">
+            <div className="w-full sm:w-48 shrink-0">
               <AppSelectField
                 label={isBn ? 'করবর্ষ' : 'Assessment year'}
                 value={selectedYear}
@@ -75,8 +79,8 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       )}
 
       {hasScopedOverview ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-7 min-w-0">
+        <div className="taxpay-bento-summary">
+          <div className="min-w-0">
             <DashboardGlanceHero
               selectedYear={selectedYear}
               totalPaid={totalPaid}
@@ -88,10 +92,11 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
               largestServiceShare={largestServiceShare}
               latestPayment={latestPayment}
               loadState={loadState}
+              isConnectedMode={isConnectedMode}
               onRetry={onRetry}
             />
           </div>
-          <div className="lg:col-span-5 min-w-0">
+          <div className="min-w-0">
             <DashboardSummaryCards
               hasScopedOverview
               stacked
@@ -100,7 +105,9 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
               draftsCount={draftsCount}
               beneficiariesCount={beneficiariesCount}
               correctionsCount={correctionsCount}
+              selectedYear={selectedYear}
               loadState={loadState}
+              onFocusFollowUp={onFocusFollowUp}
             />
           </div>
         </div>
@@ -112,6 +119,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
           draftsCount={draftsCount}
           beneficiariesCount={beneficiariesCount}
           correctionsCount={correctionsCount}
+          selectedYear={selectedYear}
           loadState={loadState}
         />
       )}

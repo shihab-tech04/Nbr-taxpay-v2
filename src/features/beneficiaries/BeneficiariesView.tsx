@@ -32,10 +32,11 @@ export const BeneficiariesView: React.FC = () => {
   } = useApp();
 
   const canReturnToPayment = Boolean((location.state as { fromAllTax?: boolean } | null)?.fromAllTax) || hasAllTaxRoundtripSnapshot(activeScope);
+  const openTinParam = useMemo(() => new URLSearchParams(location.search).get('openTin')?.trim() ?? '', [location.search]);
 
   const [selectedListId, setSelectedListId] = useState('all');
   const [selectedTagKey, setSelectedTagKey] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => openTinParam);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingTarget, setEditingTarget] = useState<Beneficiary | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -47,7 +48,7 @@ export const BeneficiariesView: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState<BeneficiaryFormErrors>({});
   const [deleteTarget, setDeleteTarget] = useState<Beneficiary | null>(null);
-  const [timelineTarget, setTimelineTarget] = useState<Beneficiary | null>(null);
+  const [timelineTarget, setTimelineTarget] = useState<Beneficiary | null>(() => (openTinParam ? beneficiaries.find((b) => b.tin.trim() === openTinParam) ?? null : null));
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 

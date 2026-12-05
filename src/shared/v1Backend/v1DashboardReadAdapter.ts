@@ -13,6 +13,8 @@ import {
 export { projectV1RowsToDashboardModels, validateV1SimulationTransaction };
 export type { V1SimulationAllocationRaw, V1SimulationTransactionRaw };
 
+export type V1ResourceStatus = 'ready' | 'error';
+
 export type V1DashboardReadResult =
   | { status: 'disabled' }
   | { status: 'unauthorized'; reason: string }
@@ -22,9 +24,13 @@ export type V1DashboardReadResult =
       status: 'ready';
       authUid: string;
       profileId: string;
+      profileTin: string | null;
       displayName: string;
       transactions: PaymentTransaction[];
       receivedEntries: ReceivedPaymentEntry[];
+      payerStatus: V1ResourceStatus;
+      receivedStatus: V1ResourceStatus;
+      partialError: string | null;
     };
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<{
@@ -37,21 +43,24 @@ async function fetchAuthUser(
   config: V1BackendConfig,
   accessToken: string,
   fetchImpl: FetchLike
-): Promise<{ ok: true; id: string; displayName: string } | { ok: false; status: number; message: string }> {
+): Promise<{ ok: true; id: string; displayName: string; tin: string | null } | { ok: false; status: number; message: string }> {
   const res = await fetchImpl(`${config.url}/auth/v1/user`, {
     method: 'GET',
     cache: 'no-store',
     headers: { apikey: config.publishableKey, Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) return { ok: false, status: res.status, message: `Auth check failed (${res.status})` };
-  const payload = (await res.json()) as { id?: unknown; user_metadata?: { taxpay_display_name?: unknown } };
+  const payload = (await res.json()) as { id?: unknown; user_metadata?: { taxpay_display_name?: unknown; taxpayer_tin?: unknown } };
   if (typeof payload?.id !== 'string' || !payload.id.trim()) {
     return { ok: false, status: 401, message: 'Invalid authenticated user payload' };
   }
   const metaName = typeof payload.user_metadata?.taxpay_display_name === 'string'
     ? payload.user_metadata.taxpay_display_name.trim()
     : '';
-  return { ok: true, id: payload.id.trim(), displayName: metaName };
+  const metaTin = typeof payload.user_metadata?.taxpayer_tin === 'string' && /^\d{12,13}$/.test(payload.user_metadata.taxpayer_tin.trim())
+    ? payload.user_metadata.taxpayer_tin.trim()
+    : null;
+  return { ok: true, id: payload.id.trim(), displayName: metaName, tin: metaTin };
 }
 
 async function callSignedReadRpc(
@@ -123,12 +132,14 @@ export async function loadV1ConnectedDashboardSnapshot(options: {
       callSignedReadRpc(config, accessToken, 'sim_my_payment_history', { p_view: 'payer' }, fetchImpl),
       callSignedReadRpc(config, accessToken, 'sim_my_payment_history', { p_view: 'beneficiary' }, fetchImpl),
     ]);
+
     for (const r of [payerRes, beneficiaryRes]) {
-      if (!r.ok) {
-        return r.status === 401 || r.status === 403
-          ? { status: 'unauthorized', reason: r.message }
-          : { status: 'error', reason: r.message };
+      if (!r.ok && (r.status === 401 || r.status === 403)) {
+        return { status: 'unauthorized', reason: r.message };
       }
+    }
+    if (!payerRes.ok && !beneficiaryRes.ok) {
+      return { status: 'error', reason: payerRes.message };
     }
 
     const after = await fetchAuthUser(config, accessToken, fetchImpl);
@@ -138,18 +149,27 @@ export async function loadV1ConnectedDashboardSnapshot(options: {
 
     const payerList = payerRes.ok ? (payerRes.data === null ? [] : payerRes.data) : [];
     const beneficiaryList = beneficiaryRes.ok ? (beneficiaryRes.data === null ? [] : beneficiaryRes.data) : [];
-    if (!Array.isArray(payerList) || !Array.isArray(beneficiaryList)) {
+    if ((payerRes.ok && !Array.isArray(payerList)) || (beneficiaryRes.ok && !Array.isArray(beneficiaryList))) {
       return { status: 'error', reason: 'Invalid protected payment-history response' };
     }
 
-    const projected = projectV1RowsToDashboardModels(profileId, payerList, beneficiaryList);
+    const projected = projectV1RowsToDashboardModels(
+      profileId,
+      Array.isArray(payerList) ? payerList : [],
+      Array.isArray(beneficiaryList) ? beneficiaryList : []
+    );
+    const partialError = !payerRes.ok ? payerRes.message : !beneficiaryRes.ok ? beneficiaryRes.message : null;
     return {
       status: 'ready',
       authUid: before.id,
       profileId,
+      profileTin: before.tin,
       displayName: before.displayName,
-      transactions: projected.transactions,
-      receivedEntries: projected.receivedEntries,
+      transactions: payerRes.ok ? projected.transactions : [],
+      receivedEntries: beneficiaryRes.ok ? projected.receivedEntries : [],
+      payerStatus: payerRes.ok ? 'ready' : 'error',
+      receivedStatus: beneficiaryRes.ok ? 'ready' : 'error',
+      partialError,
     };
   } catch (err) {
     return { status: 'error', reason: err instanceof Error ? err.message : 'Dashboard read failed' };

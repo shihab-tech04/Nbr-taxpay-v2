@@ -39,38 +39,50 @@ export function collectDashboardAssessmentYears(
   return [...years].sort((a, b) => b.localeCompare(a));
 }
 
+/**
+ * Selects the latest assessment year with completed payer activity, falling back
+ * to the latest completed received-payment year, and finally DEFAULT_DASHBOARD_AY
+ * for empty/new accounts.
+ */
 export function resolveDefaultDashboardAssessmentYear(
   transactions: readonly PaymentTransaction[],
   availableYears: readonly string[],
   activeScope: string,
   receivedEntries: readonly ReceivedPaymentEntry[] = []
 ): string {
-  const completedYears = new Set<string>();
+  const payerYears = new Set<string>();
   for (const tx of transactions) {
     if (tx.ownerScope && tx.ownerScope !== activeScope) continue;
     if (tx.status !== 'Completed') continue;
     for (const item of tx.items) {
       const norm = normalizeAssessmentYear(item.assessmentYear);
-      const isZeroTravel = (item.category === 'travel_tax' || tx.category === 'travel_tax') && item.amount === 0;
-      if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && (item.amount > 0 || isZeroTravel)) {
-        completedYears.add(norm);
-      }
+      if (/^\d{4}-\d{4}$/.test(norm)) payerYears.add(norm);
     }
   }
-  if (completedYears.size === 0) {
-    for (const entry of receivedEntries) {
-      if (entry.redactedTransaction.status !== 'Completed') continue;
-      for (const item of entry.redactedTransaction.items) {
-        const norm = normalizeAssessmentYear(item.assessmentYear);
-        const isZeroTravel = (item.category === 'travel_tax' || entry.redactedTransaction.category === 'travel_tax') && item.amount === 0;
-        if (/^\d{4}-\d{4}$/.test(norm) && Number.isFinite(item.amount) && (item.amount > 0 || isZeroTravel)) {
-          completedYears.add(norm);
-        }
-      }
+  if (payerYears.size > 0) {
+    const sorted = [...payerYears].sort((a, b) => b.localeCompare(a));
+    const preferred = sorted.find((y) => availableYears.includes(y));
+    if (preferred) return preferred;
+    return sorted[0];
+  }
+
+  const receivedYears = new Set<string>();
+  for (const entry of receivedEntries) {
+    if (entry.redactedTransaction.status !== 'Completed') continue;
+    for (const item of entry.redactedTransaction.items) {
+      const norm = normalizeAssessmentYear(item.assessmentYear);
+      if (/^\d{4}-\d{4}$/.test(norm)) receivedYears.add(norm);
     }
   }
-  const latestWithPayments = [...completedYears].sort((a, b) => b.localeCompare(a))[0];
-  return latestWithPayments || availableYears[0] || DEFAULT_DASHBOARD_AY;
+  if (receivedYears.size > 0) {
+    const sorted = [...receivedYears].sort((a, b) => b.localeCompare(a));
+    const preferred = sorted.find((y) => availableYears.includes(y));
+    if (preferred) return preferred;
+    return sorted[0];
+  }
+
+  if (availableYears.includes(DEFAULT_DASHBOARD_AY)) return DEFAULT_DASHBOARD_AY;
+  return availableYears[0] || DEFAULT_DASHBOARD_AY;
 }
 
 export interface DashboardYearMetrics {
@@ -78,6 +90,7 @@ export interface DashboardYearMetrics {
   totalPaid: number;
   selfPaid: number;
   paidForOthers: number;
+  unknownRecipientPaid: number;
   receivedTotal: number;
   completedChallansCount: number;
 }
@@ -95,6 +108,8 @@ export function computeDashboardMetricsForYear(params: {
 
   let totalPaidMinor = 0;
   let selfPaidMinor = 0;
+  let paidForOthersMinor = 0;
+  let unknownRecipientMinor = 0;
   const matchedTxIds = new Set<string>();
 
   for (const tx of transactions) {
@@ -114,8 +129,12 @@ export function computeDashboardMetricsForYear(params: {
       const recipientTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '')
         .replace(/^SAVED_TIN:/i, '')
         .trim();
-      if (!recipientTin || recipientTin === cleanUserTin) {
+      if (!recipientTin) {
+        unknownRecipientMinor += minor;
+      } else if (cleanUserTin && recipientTin === cleanUserTin) {
         selfPaidMinor += minor;
+      } else {
+        paidForOthersMinor += minor;
       }
     }
     if (txMatched) matchedTxIds.add(tx.id);
@@ -136,7 +155,8 @@ export function computeDashboardMetricsForYear(params: {
     selectedYear: targetAy,
     totalPaid: totalPaidMinor / 100,
     selfPaid: selfPaidMinor / 100,
-    paidForOthers: (totalPaidMinor - selfPaidMinor) / 100,
+    paidForOthers: paidForOthersMinor / 100,
+    unknownRecipientPaid: unknownRecipientMinor / 100,
     receivedTotal: receivedMinor / 100,
     completedChallansCount: matchedTxIds.size,
   };

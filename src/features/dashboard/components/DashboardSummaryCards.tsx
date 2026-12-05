@@ -12,8 +12,10 @@ interface DashboardSummaryCardsProps {
   draftsCount: number;
   beneficiariesCount: number;
   correctionsCount?: number;
+  selectedYear?: string;
   stacked?: boolean;
   loadState?: DashboardDataLoadState;
+  onFocusFollowUp?: (tab: 'drafts' | 'requests') => void;
 }
 
 export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
@@ -23,23 +25,25 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
   draftsCount,
   beneficiariesCount,
   correctionsCount,
+  selectedYear,
   stacked = false,
   loadState = 'ready',
+  onFocusFollowUp,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const isReady = loadState === 'ready';
 
-  const cardClass =
-    'taxpay-card-flat taxpay-summary-metric w-full flex-col items-start gap-1.5 transition-colors';
+  const cardClass = 'taxpay-card-flat taxpay-summary-metric w-full flex-col items-start gap-1 transition-colors';
+  const completedUrl = selectedYear ? `/history?ay=${encodeURIComponent(selectedYear)}&status=Completed` : '/history';
 
   return (
-    <div className={stacked ? 'grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5 h-full' : 'grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6'}>
+    <div className={stacked ? 'taxpay-bento-metrics' : 'grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6'}>
       <AppCardButton
         surface="card"
         data-testid="metric-completed-payments"
-        onClick={() => navigate('/history')}
+        onClick={() => navigate(completedUrl)}
         className={cardClass}
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
@@ -48,20 +52,22 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
             {isBn ? 'কার্যক্রম নেই' : 'No activity'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-28">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[900px]:pr-24">
           <FileCheck2 size={16} aria-hidden="true" />
           {hasScopedOverview ? (isBn ? 'সম্পন্ন পেমেন্ট' : 'Completed Payments') : t('totalPaidSummary')}
         </span>
-        <div className="text-2xl sm:text-3xl font-extrabold text-citizen-primary taxpay-type-financial">
+        <div className="text-[28px] leading-tight font-extrabold text-citizen-primary taxpay-type-financial">
           {!isReady ? '—' : hasScopedOverview ? completedChallansCount : `৳ ${totalPaid.toLocaleString()}`}
         </div>
         <p className="text-sm text-citizen-muted">
           {!isReady
             ? (isBn ? 'পেমেন্টের সংখ্যা উপলব্ধ নয়' : 'Payment count unavailable')
             : isBn
-              ? `মোট ${completedChallansCount}টি সম্পন্ন নমুনা চালান`
+              ? hasScopedOverview
+                ? `${completedChallansCount}টি নথিভুক্ত চালান`
+                : `মোট ${completedChallansCount}টি সম্পন্ন নমুনা চালান`
               : hasScopedOverview
-                ? `Across ${completedChallansCount} recorded challans`
+                ? `${completedChallansCount} recorded ${completedChallansCount === 1 ? 'challan' : 'challans'}`
                 : `Across ${completedChallansCount} sample challans`}
         </p>
       </AppCardButton>
@@ -69,7 +75,7 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
       <AppCardButton
         surface="card"
         data-testid="metric-saved-drafts"
-        onClick={() => navigate('/drafts')}
+        onClick={() => (onFocusFollowUp ? onFocusFollowUp('drafts') : navigate('/drafts'))}
         className={cardClass}
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
@@ -78,19 +84,19 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
             {isBn ? 'খসড়া নেই' : 'No drafts'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-28">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[900px]:pr-24">
           <FilePenLine size={16} aria-hidden="true" />
           {t('activeDraftsCount')}
         </span>
-        <div className="text-2xl sm:text-3xl font-extrabold text-citizen-text taxpay-type-financial">
+        <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
           {isReady ? draftsCount : '—'}
         </div>
         <p className="text-sm text-citizen-muted">
           {!isReady
             ? (isBn ? 'খসড়ার সংখ্যা উপলব্ধ নয়' : 'Draft count unavailable')
             : draftsCount === 0
-              ? isBn ? 'কোনো খসড়া নেই' : 'No drafts'
-              : isBn ? 'সম্পন্ন করার জন্য অপেক্ষমাণ খসড়া' : 'Pending payment drafts ready to complete'}
+              ? (isBn ? 'কোনো খসড়া নেই' : 'No drafts')
+              : (isBn ? 'সম্পন্ন করার জন্য অপেক্ষমাণ খসড়া' : 'Saved drafts ready to resume')}
         </p>
       </AppCardButton>
 
@@ -98,24 +104,23 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
         <AppCardButton
           surface="card"
           data-testid="metric-correction-requests"
-          onClick={() => navigate('/corrections')}
+          onClick={() => (onFocusFollowUp ? onFocusFollowUp('requests') : navigate('/corrections'))}
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
         >
-          <small className="taxpay-summary-metric__badge bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
-            {isBn ? 'আবেদন দেখুন' : 'View requests'}
-          </small>
-          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-32">
+          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium">
             <ReceiptText size={16} aria-hidden="true" />
             {isBn ? 'সংশোধনের আবেদন' : 'Correction Requests'}
           </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-citizen-text taxpay-type-financial">
+          <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
             {isReady ? correctionsCount : '—'}
           </div>
           <p className="text-sm text-citizen-muted">
             {!isReady
               ? (isBn ? 'আবেদনের সংখ্যা উপলব্ধ নয়' : 'Request count unavailable')
-              : isBn ? `${beneficiariesCount}টি সংরক্ষিত প্রাপক রেকর্ড` : `View requests (${beneficiariesCount} beneficiaries saved)`}
+              : (correctionsCount ?? 0) === 0
+                ? (isBn ? 'কোনো সংশোধন আবেদন নেই' : 'No correction requests')
+                : (isBn ? 'আবেদন ও অগ্রগতি দেখুন' : 'Review open and past requests')}
           </p>
         </AppCardButton>
       ) : (
@@ -125,10 +130,8 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
         >
-          <span className="text-sm text-citizen-muted font-medium">
-            {t('beneficiariesCount')}
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-citizen-text taxpay-type-financial">
+          <span className="text-sm text-citizen-muted font-medium">{t('beneficiariesCount')}</span>
+          <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
             {isReady ? beneficiariesCount : '—'}
           </div>
           <p className="text-sm text-citizen-muted">

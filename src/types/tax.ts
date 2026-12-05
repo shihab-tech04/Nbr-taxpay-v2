@@ -21,6 +21,7 @@ export interface UserProfile {
   email: string;
   phone: string;
   registeredDate: string;
+  lastLoginAt?: string;
   taxpayerType: TaxpayerType;
 }
 

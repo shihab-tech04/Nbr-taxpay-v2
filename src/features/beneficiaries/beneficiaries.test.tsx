@@ -432,7 +432,19 @@ test('US-013/052/053/125 & US-101/122: BeneficiariesToolbar, Edit-Delete dialog,
   assert.match(summaryHtml, /data-testid="dashboard-follow-ups"/);
   assert.match(summaryHtml, /followup-continue-guest-/);
   assert.match(summaryHtml, /followup-continue-corr-/);
-  assert.match(summaryHtml, /followup-continue-draft-/);
+  const summaryDraftsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardCorrectionSummary
+        corrections={user1Seed.corrections}
+        unsolicitedReports={user1Seed.unsolicitedReports}
+        accountEvents={user1Seed.accountEvents}
+        drafts={user1Seed.drafts}
+        eligibleWalkInTxs={[INITIAL_TRANSACTIONS[0]]}
+        activeTab="drafts"
+      />
+    </MemoryRouter>
+  );
+  assert.match(summaryDraftsHtml, /followup-continue-draft-/);
 
   // §24.16: AY-scoped dashboard metrics separate self, others, and received totals in integer paisa
   const {
@@ -667,7 +679,7 @@ test('PAR-013..015/041..042: V1 dashboard overview projections, greeting, servic
     </MemoryRouter>
   );
   assert.match(metricsBreakdownHtml, /Your tax overview/);
-  assert.match(metricsBreakdownHtml, /data-testid="dashboard-service-breakdown"/);
+  assert.match(metricsBreakdownHtml, /data-testid="dashboard-hero-service-ring"/);
   assert.match(metricsBreakdownHtml, /Income Tax/);
   assert.match(metricsBreakdownHtml, /Gift Tax/);
   assert.match(metricsBreakdownHtml, /75%/);
@@ -714,7 +726,9 @@ test('PAR-013..015/041..042: V1 dashboard overview projections, greeting, servic
     </MemoryRouter>
   );
   assert.match(emptyFollowUpHtml, /data-testid="dashboard-correction-summary"/);
-  assert.match(emptyFollowUpHtml, /No saved drafts, guest claims, or correction follow-ups pending\./);
+  assert.match(emptyFollowUpHtml, /Drafts \(0\)/);
+  assert.match(emptyFollowUpHtml, /Requests \(0\)/);
+  assert.match(emptyFollowUpHtml, /No correction requests or pending follow-ups\./);
 
   // BN localization check for recipients and My Tax Journey
   await i18n.changeLanguage('bn');
@@ -1356,43 +1370,50 @@ test('Execution 12 Slice 01: mixed-AY itemless duplication guard, mixed macro ca
       />
     </MemoryRouter>
   );
-  assert.match(dashHtml, /data-testid="dashboard-service-breakdown"/);
+  assert.match(dashHtml, /data-testid="dashboard-hero-service-ring"/);
   assert.match(dashHtml, /Travel Tax/);
   assert.match(dashHtml, /journey-details-SOHO-2026-ZTRV01/);
 });
 
-test('Execution 15: DashboardCorrectionSummary renders 3-tab filter (All default) and DashboardMetrics matches User1 + empty non-User1 layout', async () => {
+test('Execution 15 / V1 User1 parity: DashboardCorrectionSummary renders 2-tab filter (Drafts + Requests) and DashboardMetrics matches User1 + empty non-User1 layout', async () => {
   const { DashboardCorrectionSummary } = await import('../dashboard/components/DashboardCorrectionSummary');
   const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
 
-  const followUpHtml = renderWithProviders(
+  const sampleCorrections = [{
+    id: 'cor-ex15',
+    transactionId: 'tx-ex15',
+    ticketNumber: 'CORR-2026-15',
+    challanNumber: 'NBR-CHL-15',
+    reason: 'AY check',
+    description: 'Update AY',
+    status: 'Under Review' as const,
+    createdAt: '2026-08-10T10:00:00Z',
+  }];
+  const sampleDrafts = [{
+    id: 'draft-ex15',
+    title: 'Advance Tax Q2',
+    category: 'advance_tax' as const,
+    items: [],
+    updatedAt: '2026-11-20',
+  }];
+
+  const followUpRequestsHtml = renderWithProviders(
     <MemoryRouter initialEntries={['/dashboard']}>
-      <DashboardCorrectionSummary
-        corrections={[{
-          id: 'cor-ex15',
-          transactionId: 'tx-ex15',
-          ticketNumber: 'CORR-2026-15',
-          challanNumber: 'NBR-CHL-15',
-          reason: 'AY check',
-          description: 'Update AY',
-          status: 'Under Review',
-          createdAt: '2026-08-10T10:00:00Z',
-        }]}
-        drafts={[{
-          id: 'draft-ex15',
-          title: 'Advance Tax Q2',
-          category: 'advance_tax',
-          items: [],
-          updatedAt: '2026-11-20',
-        }]}
-      />
+      <DashboardCorrectionSummary corrections={sampleCorrections} drafts={sampleDrafts} />
     </MemoryRouter>
   );
-  assert.match(followUpHtml, /aria-pressed="true"[^>]*>All \(2\)/);
-  assert.match(followUpHtml, /Requests \(1\)/);
-  assert.match(followUpHtml, /Drafts \(1\)/);
-  assert.match(followUpHtml, /followup-continue-corr-cor-ex15/);
-  assert.match(followUpHtml, /followup-continue-draft-draft-ex15/);
+  assert.doesNotMatch(followUpRequestsHtml, /All \(/);
+  assert.match(followUpRequestsHtml, /aria-pressed="true"[^>]*>Requests \(1\)/);
+  assert.match(followUpRequestsHtml, /Drafts \(1\)/);
+  assert.match(followUpRequestsHtml, /followup-continue-corr-cor-ex15/);
+
+  const followUpDraftsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardCorrectionSummary corrections={sampleCorrections} drafts={sampleDrafts} activeTab="drafts" />
+    </MemoryRouter>
+  );
+  assert.match(followUpDraftsHtml, /aria-pressed="true"[^>]*>Drafts \(1\)/);
+  assert.match(followUpDraftsHtml, /followup-continue-draft-draft-ex15/);
 
   const emptyMetricsHtml = renderWithProviders(
     <MemoryRouter initialEntries={['/dashboard']}>
