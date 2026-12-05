@@ -10,6 +10,11 @@ on:
         description: 'Authoritative pre-release commit SHA or ref to back up (required when triggered manually)'
         required: false
         type: string
+# Browser-safe public configuration, matching the authoritative V1 production project.
+# Do not use a service-role/secret key or expose VITE_* settings to disconnected tests.
+env:
+  SOHOJKOR_PUBLIC_SUPABASE_URL: 'https://gmuhitmaynfhipcvbvkh.supabase.co'
+  SOHOJKOR_PUBLIC_SUPABASE_KEY: 'sb_publishable_svqqJLfKtBQNuUqCqOZSqQ_r3TDoYCk'
 permissions:
   contents: read
 concurrency:
@@ -100,7 +105,45 @@ jobs:
       - name: Architecture check
         run: bun run arch:check
       - name: Evidence manifest parity check
+        id: manifest_parity
         run: node scripts/generate-evidence-manifest.mjs --check
+      - name: Report exact canonical manifest delta for repair
+        if: ${{ failure() && steps.manifest_parity.outcome == 'failure' && github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          node scripts/generate-evidence-manifest.mjs --out="$RUNNER_TEMP/canonical-manifest.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const priorText = fs.readFileSync('docs/requirements/evidence-manifest.json', 'utf8');
+          const generatedText = fs.readFileSync(process.env.RUNNER_TEMP + '/canonical-manifest.json', 'utf8');
+          const prior = JSON.parse(priorText);
+          const next = JSON.parse(generatedText);
+          const oldDigest = prior.summary.sourceDigest;
+          const newDigest = next.summary.sourceDigest;
+          const normalized = JSON.parse(priorText.replaceAll(oldDigest, newDigest));
+          const replace = {}, arrays = {};
+          for (const k of Object.keys(next)) {
+            if (JSON.stringify(normalized[k]) === JSON.stringify(next[k])) continue;
+            if (k !== 'sourceDigestInventory' && Array.isArray(next[k]) && Array.isArray(normalized[k]) && next[k].length === normalized[k].length) {
+              arrays[k] = next[k].flatMap((v, i) => JSON.stringify(v) === JSON.stringify(normalized[k][i]) ? [] : [[i,v]]);
+            } else {
+              replace[k] = next[k];
+            }
+          }
+          const rebuilt = Object.fromEntries(Object.keys(next).map(k => [k, Object.hasOwn(replace,k) ? replace[k] : normalized[k]]));
+          for (const [k, changes] of Object.entries(arrays)) for (const [i,v] of changes) rebuilt[k][i] = v;
+          if (JSON.stringify(rebuilt,null,2)+'\n' !== generatedText) throw new Error('Canonical delta reconstruction mismatch');
+          const delta = {oldDigest,newDigest,keys:Object.keys(next),replace,arrays,sha256:crypto.createHash('sha256').update(generatedText).digest('hex')};
+          const chunks = Buffer.from(JSON.stringify(delta)).toString('base64').match(/.{1,5000}/g);
+          chunks.forEach((v,i) => console.log('CANONICAL_MANIFEST_DELTA ' + i + '/' + chunks.length + ' ' + v));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() && steps.manifest_parity.outcome == 'failure' && github.event_name == 'pull_request' }}
+        with:
+          name: canonical-manifest-repair
+          path: ${{ runner.temp }}/canonical-manifest.json
+          if-no-files-found: error
       - name: Typecheck
         run: bun run typecheck
       - name: Lint
@@ -123,9 +166,16 @@ jobs:
       - name: Build Pages assets
         env:
           NODE_ENV: production
+          VITE_SUPABASE_DISABLED: 'false'
+          VITE_SUPABASE_URL: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_KEY }}
         run: |
           set -euo pipefail
+          test "$VITE_SUPABASE_URL" = 'https://gmuhitmaynfhipcvbvkh.supabase.co'
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo 'Invalid browser public key'; exit 1;; esac
           bun run build --base=/Nbr-taxpay-v2/
+          grep -RFq -- "$VITE_SUPABASE_URL" dist/assets
+          grep -RFq -- "$VITE_SUPABASE_PUBLISHABLE_KEY" dist/assets
           rm -rf dist/assets/aistudio
           touch dist/.nojekyll
           test -f dist/.nojekyll
@@ -142,6 +192,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pages-smoke" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/pages-smoke/node_modules/.bin/playwright" install --with-deps chromium
       - name: Smoke test compiled application at Pages path
+        env:
+          EXPECTED_PUBLIC_SUPABASE_URL: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_URL }}
+          EXPECTED_PUBLIC_SUPABASE_KEY: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_KEY }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/web/Nbr-taxpay-v2"
@@ -298,6 +351,24 @@ jobs:
               curl -fsS "${PAGE_URL%/}/" > /tmp/live.html
               grep -q '/Nbr-taxpay-v2/assets/' /tmp/live.html
               ! grep -q '/src/main.tsx' /tmp/live.html
+              # Verify deployed JavaScript, not just the HTML or version marker.
+              node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = new URL(process.env.PAGE_URL);
+          const html = fs.readFileSync('/tmp/live.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+\.js)"[^>]*>/g)].map(m => new URL(m[1], root));
+          if (!scripts.length) throw new Error('No live compiled JavaScript found');
+          const assets = [];
+          for (const script of scripts) {
+            if (script.origin !== root.origin || !script.pathname.startsWith(root.pathname)) throw new Error('Unexpected live asset origin/path');
+            script.searchParams.set('sha', process.env.GITHUB_SHA);
+            const response = await fetch(script, {signal: AbortSignal.timeout(20000)});
+            if (!response.ok) throw new Error('Live asset HTTP ' + response.status);
+            assets.push(await response.text());
+          }
+          if (!assets.some(v => v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_URL) && v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_KEY))) throw new Error('Deployed entry asset lacks verified public backend configuration');
+          console.log('Live compiled entry asset has the verified V1 public backend configuration');
+          NODE
               exit 0
             fi
             sleep 5
