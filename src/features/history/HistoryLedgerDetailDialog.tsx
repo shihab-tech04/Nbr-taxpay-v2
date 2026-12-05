@@ -72,8 +72,26 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           disablePortal={disablePortal}
           onClose={onCloseEvent}
           maxWidth="md"
+          headerVariant="v1"
           responsiveBottomSheet
+          id="tax-event-details-dialog"
           title={selectedEvent.title}
+          actions={onOpenPayment && selectedEvent.paymentId ? (
+            <AppButton
+              actionType="primary"
+              geometry="action"
+              size="small"
+              startIcon={<FileText size={15} />}
+              endIcon={<ArrowRight size={14} />}
+              onClick={() => {
+                const id = selectedEvent.paymentId!;
+                onCloseEvent();
+                onOpenPayment(id);
+              }}
+            >
+              {t('Open payment', 'পেমেন্ট দেখুন')}
+            </AppButton>
+          ) : undefined}
         >
           <section className="space-y-4 text-sm" data-testid="tax-event-details">
             <div className="flex items-center gap-2 text-slate-500"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
@@ -126,21 +144,6 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
                 <p className="break-all text-slate-500">{selectedEvent.linkedReferences.join(' · ')}</p>
               </div>
             ) : null}
-            {onOpenPayment && selectedEvent.paymentId && (
-              <AppButton
-                actionType="primary"
-                size="small"
-                startIcon={<FileText size={15} />}
-                endIcon={<ArrowRight size={14} />}
-                onClick={() => {
-                  const id = selectedEvent.paymentId!;
-                  onCloseEvent();
-                  onOpenPayment(id);
-                }}
-              >
-                {t('Open payment', 'পেমেন্ট দেখুন')}
-              </AppButton>
-            )}
           </section>
         </AppDialog>
       )}
@@ -151,6 +154,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           disablePortal={disablePortal}
           onClose={onClosePayment}
           maxWidth="md"
+          headerVariant="v1"
           responsiveBottomSheet
           title={t('Payment details', 'পেমেন্টের বিবরণ')}
         >

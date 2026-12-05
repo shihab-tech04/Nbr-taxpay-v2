@@ -2,7 +2,7 @@ import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/
 import { validateTin } from '../../design-system/forms';
 import type { GiftActualPayerInput } from './giftTaxPayerValidation';
 import type { GiftDeclaredRole } from './giftTaxRelationshipEligibility';
-import { APPROVED_GIFT_RELATIONSHIPS, type GiftFlowStep, type GiftPartyRecord, type GiftRelationship } from './giftTaxTypes';
+import { APPROVED_GIFT_RELATIONSHIPS, type GiftFlowStep, type GiftPartyRecord, type GiftRelationship, type GiftStage } from './giftTaxTypes';
 
 export const CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION = 2 as const;
 export type GiftSubmissionStatus = 'in_flight' | 'retryable' | 'acknowledged';
@@ -14,7 +14,7 @@ export interface GiftSubmissionAttemptRecord {
   idempotencyKey: string;
   status: GiftSubmissionStatus;
   txRef?: string;
-  stage: 1 | 2 | 3;
+  stage: GiftStage;
   step: GiftFlowStep;
   donor: GiftPartyRecord | null;
   donee: GiftPartyRecord | null;
@@ -73,7 +73,7 @@ export function isValidGiftSubmissionRecordShape(
   if (!isRecordObject(raw) || raw.ownerScope !== activeScope) return false;
   if (typeof raw.idempotencyKey !== 'string' || raw.idempotencyKey.trim().length < 8) return false;
   if (raw.status !== 'in_flight' && raw.status !== 'retryable' && raw.status !== 'acknowledged') return false;
-  if (raw.stage !== 1 && raw.stage !== 2 && raw.stage !== 3) return false;
+  if (raw.stage !== 1 && raw.stage !== 2 && raw.stage !== 3 && raw.stage !== 4) return false;
   if (raw.step !== 'stages' && raw.step !== 'SIMULATED_NO_TAX' && raw.step !== 'channel' && raw.step !== 'success') return false;
   if (!isValidPartyShape(raw.donor) || !isValidPartyShape(raw.donee) || !isValidPayerShape(raw.payer)) return false;
   if (!isValidRelationshipShape(raw.relationship) || typeof raw.relationshipTag !== 'string') return false;

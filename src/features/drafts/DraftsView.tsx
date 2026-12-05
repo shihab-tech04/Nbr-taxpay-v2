@@ -124,17 +124,18 @@ export const DraftsView: React.FC = () => {
         title={linkedDraft?.title ?? t('drafts')}
         subtitle={linkedDraft ? `${linkedDraft.category.replace(/_/g, ' ')} · ${linkedDraft.updatedAt}` : undefined}
         maxWidth="sm"
+        headerVariant="v1"
         responsiveBottomSheet
         id="draft-detail-dialog"
         actions={
-          <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}>{t('close')}</AppButton>
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" onClick={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}>{t('close')}</AppButton>
             {linkedDraft && linkedDraft.category !== 'gift_tax' && (
-              <AppButton actionType="primary" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(linkedDraft)}>
+              <AppButton actionType="primary" geometry="action" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(linkedDraft)} sx={{ flex: '1 1 0' }}>
                 {isBn ? 'পুনরায় শুরু' : 'Resume'}
               </AppButton>
             )}
-          </div>
+          </>
         }
       >
         {linkedDraft && (

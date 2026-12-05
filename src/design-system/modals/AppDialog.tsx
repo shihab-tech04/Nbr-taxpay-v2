@@ -1,18 +1,13 @@
 import React, { useEffect, useId, useRef } from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  useMediaQuery,
-} from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { MODAL_TOKENS } from '../theme';
 import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
-import { DirtyCloseBanner } from './DirtyCloseBanner';
+import { DirtyCloseAlertDialog } from './DirtyCloseAlertDialog';
 import { ModalHeaderBar } from './ModalHeaderBar';
-import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
-import { hasBlockingSubOverlay, useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+import { ModalProgressBar, type ModalProgressBarProps } from './ModalProgressBar';
+import { hasModalActions, MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasBlockingSubOverlay, useDirtyCloseGuard, useIsModalBackdrop, useModalFocusRestore } from './useModalHooks';
 
 export type AppDialogModalSize = keyof typeof MODAL_TOKENS.widths;
 
@@ -29,7 +24,7 @@ export interface AppDialogProps {
   className?: string;
   contentClassName?: string;
   headerVariant?: 'default' | 'v1';
-  progressBar?: { percent: number; barColorClass?: string; label?: string };
+  progressBar?: ModalProgressBarProps;
   fullHeightMobile?: boolean;
   disablePortal?: boolean;
   disableEscapeKeyDown?: boolean;
@@ -65,11 +60,14 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
   const isMobileViewport = useMediaQuery('(max-width:650px)', { noSsr: true });
+  const inBackdrop = useIsModalBackdrop();
+  const activeOpen = open && !inBackdrop;
   const useSheet = responsiveBottomSheet && isMobileViewport;
-  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: id });
+  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(activeOpen, { modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
-    useDirtyCloseGuard(open, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
+    useDirtyCloseGuard(activeOpen, isDirty, onClose, { disableBackdropClick, disableEscapeKeyDown });
   const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
+  const showFooter = hasModalActions(resolvedActions);
 
   const prevStepKeyRef = useRef<string | undefined>(focusStepKey);
   useEffect(() => {
@@ -82,6 +80,8 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     });
     return () => window.cancelAnimationFrame(raf);
   }, [open, focusStepKey, containerRef]);
+
+  if (inBackdrop) return null;
 
   if (useSheet) {
     return (
@@ -112,86 +112,83 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const paperSx = modalSize || mobileSheetSx ? { ...(modalSize ? { maxWidth: `${MODAL_TOKENS.widths[modalSize]}px` } : {}), ...mobileSheetSx } : undefined;
   const dialogSx = {
     ...(stackIndex > 0 ? { zIndex: modalZIndex } : {}),
-    ...(responsiveBottomSheet ? {
-      '@media (max-width:650px)': {
-        '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 },
-      },
-    } : {}),
+    ...(responsiveBottomSheet ? { '@media (max-width:650px)': { '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 } } } : {}),
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={(_event, reason) => {
-        if (!isTopmost) return;
-        if (reason === 'escapeKeyDown' && typeof document !== 'undefined' && hasBlockingSubOverlay(document)) return;
-        requestClose(reason);
-      }}
-      onTransitionExited={handleTransitionExited}
-      disableRestoreFocus
-      maxWidth={effectiveMaxWidth}
-      fullWidth={fullWidth}
-      disablePortal={disablePortal}
-      aria-labelledby={title ? titleId : undefined}
-      sx={Object.keys(dialogSx).length > 0 ? dialogSx : undefined}
-      slotProps={{
-        backdrop: stackIndex > 0 ? { invisible: true } : undefined,
-        paper: {
-          ...(id ? { id } : {}),
-          'data-modal-topmost': isTopmost ? 'true' : 'false',
-          'data-modal-stack-index': String(stackIndex),
-          className: `${MODAL_SURFACE_CLASSES.paper} overflow-hidden flex flex-col ${className}`,
-          sx: paperSx,
-        } as Record<string, unknown>,
-      }}
-    >
-      {title && (
-        <DialogTitle
-          id={titleId}
-          className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.headerV1 : MODAL_SURFACE_CLASSES.headerDefault}
-        >
-          <ModalHeaderBar
-            headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
-            onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
-            onRequestClose={() => requestClose()} headerActions={headerActions}
-          />
-        </DialogTitle>
-      )}
-      {progressBar && (
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-citizen-border shrink-0 overflow-hidden">
-          <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-citizen-primary'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
-        </div>
-      )}
-      <DialogContent
-        ref={containerRef}
-        tabIndex={-1}
-        dividers={dividers}
-        sx={contentClassName === 'p-0' ? { p: 0 } : { '&.MuiDialogContent-root': { pt: 3 } }}
-        className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain min-h-0 flex-1 focus:outline-none`}
+    <>
+      <Dialog
+        open={open}
+        onClose={(_event, reason) => {
+          if (!isTopmost || showDiscardPrompt) return;
+          if (reason === 'escapeKeyDown' && typeof document !== 'undefined' && hasBlockingSubOverlay(document)) return;
+          requestClose(reason);
+        }}
+        onTransitionExited={handleTransitionExited}
+        disableRestoreFocus
+        disableEnforceFocus={!isTopmost || showDiscardPrompt}
+        maxWidth={effectiveMaxWidth}
+        fullWidth={fullWidth}
+        disablePortal={disablePortal}
+        aria-labelledby={title ? titleId : undefined}
+        sx={Object.keys(dialogSx).length > 0 ? dialogSx : undefined}
+        slotProps={{
+          backdrop: stackIndex > 0 ? { invisible: true } : undefined,
+          paper: {
+            ...(id ? { id } : {}),
+            'data-modal-topmost': isTopmost && !showDiscardPrompt ? 'true' : 'false',
+            'data-modal-stack-index': String(stackIndex),
+            className: `${MODAL_SURFACE_CLASSES.paper} overflow-hidden flex flex-col ${className}`,
+            sx: paperSx,
+          } as Record<string, unknown>,
+        }}
       >
-        {showDiscardPrompt && (
-          <div className={contentClassName === 'p-0' ? 'p-4 sm:p-6 pb-0' : ''}>
-            <DirtyCloseBanner message={confirmCloseMessage} onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined} cancelLabel={dirtyCancelLabel} onConfirmDiscard={confirmDiscard} onCancelDiscard={() => cancelDiscard(true)} />
-          </div>
+        {title && (
+          <DialogTitle id={titleId} className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.headerV1 : MODAL_SURFACE_CLASSES.headerDefault}>
+            <ModalHeaderBar
+              headerVariant={headerVariant} titleId={titleId} title={title} subtitle={subtitle}
+              onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
+              onRequestClose={() => requestClose()} headerActions={headerActions}
+            />
+          </DialogTitle>
         )}
-        {previewLockBody ? (
-          <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
-            {children}
-          </fieldset>
-        ) : children}
-      </DialogContent>
-      {resolvedActions && (
-        <DialogActions
-          sx={headerVariant === 'v1' ? { px: { xs: 2, sm: 3 }, py: 1.75, '& > :not(style) ~ :not(style)': { ml: 0 } } : undefined}
-          className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.footerV1 : MODAL_SURFACE_CLASSES.footerDefault}
+        {progressBar && <ModalProgressBar {...progressBar} />}
+        <DialogContent
+          ref={containerRef}
+          tabIndex={-1}
+          dividers={dividers}
+          sx={contentClassName === 'p-0' ? { p: 0 } : { '&.MuiDialogContent-root': { pt: 3 } }}
+          className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain min-h-0 flex-1 focus:outline-none`}
         >
           {previewLockBody ? (
-            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0 flex items-center justify-between gap-3 flex-wrap" aria-label="Read-only prototype actions">
-              {resolvedActions}
+            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
+              {children}
             </fieldset>
-          ) : resolvedActions}
-        </DialogActions>
-      )}
-    </Dialog>
+          ) : children}
+        </DialogContent>
+        {showFooter && (
+          <DialogActions
+            sx={headerVariant === 'v1' ? { px: { xs: 2, sm: 3 }, py: 1.75, '& > :not(style) ~ :not(style)': { ml: 0 } } : { '& > :not(style) ~ :not(style)': { ml: 0 } }}
+            className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.footerV1 : MODAL_SURFACE_CLASSES.footerDefault}
+          >
+            {previewLockBody ? (
+              <fieldset disabled className="taxpay-modal-footer-fieldset m-0 min-w-0 w-full border-0 p-0 flex flex-nowrap items-center justify-between gap-3" aria-label="Read-only prototype actions">
+                {resolvedActions}
+              </fieldset>
+            ) : resolvedActions}
+          </DialogActions>
+        )}
+      </Dialog>
+      <DirtyCloseAlertDialog
+        open={showDiscardPrompt}
+        zIndex={modalZIndex + MODAL_TOKENS.zIndex.modalStep}
+        disablePortal={disablePortal}
+        message={confirmCloseMessage}
+        onSaveDraft={onSaveDraft ? () => { cancelDiscard(false); onSaveDraft(); } : undefined}
+        cancelLabel={dirtyCancelLabel}
+        onConfirmDiscard={confirmDiscard}
+        onCancelDiscard={() => cancelDiscard(true)}
+      />
+    </>
   );
 };

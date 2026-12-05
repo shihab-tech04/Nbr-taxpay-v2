@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Alert } from '@mui/material';
 import { PUBLIC_PREVIEW } from './shared/previewMode';
 import { AppProvider, useApp } from './shared/AppContext';
@@ -15,38 +15,17 @@ import { Navbar } from './components/Navbar';
 import { CitizenShellLayout } from './components/shell/CitizenShellLayout';
 import { CitizenMobileBottomNav } from './components/shell/CitizenMobileBottomNav';
 import { CitizenMobileHeader } from './components/shell/CitizenMobileHeader';
+import { CitizenRouteSwitch } from './components/shell/CitizenRouteSwitch';
 import { TaxpayerReferenceRail } from './components/shell/TaxpayerReferenceRail';
-import { normalizeLegacyCitizenLocation, resolveCitizenShellMode } from './components/shell/citizenShellMode';
+import { normalizeLegacyCitizenLocation, resolveCitizenShellMode, resolveContextualReturnPath, resolveOriginShellContext } from './components/shell/citizenShellMode';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
 import { buildFirstLoginNoticeQueue, type QueuedFirstLoginNotice } from './shared/firstLoginNotices';
 import { HomePage } from './features/home';
-import { LoginView } from './features/account/LoginView';
-import { DashboardView } from './features/dashboard/DashboardView';
-import { AllTaxPaymentsView } from './features/payments/AllTaxPaymentsView';
-import { TravelTaxView } from './features/travel-tax/TravelTaxView';
-import { GiftTaxView } from './features/gift-tax/GiftTaxView';
 import { clearAcknowledgedGiftSubmission } from './features/gift-tax/giftTaxSubmissionStorage';
-import { BeneficiariesView } from './features/beneficiaries/BeneficiariesView';
-import { HistoryView } from './features/history/HistoryView';
-import { DraftsView } from './features/drafts/DraftsView';
-import { CorrectionsView } from './features/corrections/CorrectionsView';
-import { SupportView } from './features/support/SupportView';
-import { PublicGuidesView } from './features/support/PublicGuidesView';
-import { PublicFaqGlossaryView } from './features/support/PublicFaqGlossaryView';
-import { PublicResourcesView } from './features/support/PublicResourcesView';
-import { PublicLegalView } from './features/support/PublicLegalView';
-import { PublicNotFoundView } from './features/support/PublicNotFoundView';
-import { ProfileView } from './features/profile';
-import { TaxCreditCertificatesView } from './features/certificates/TaxCreditCertificatesView';
-import { NotificationsView } from './features/notifications/NotificationsView';
 import './i18n/i18n';
 
 const Router = import.meta.env?.BASE_URL === '/' ? BrowserRouter : HashRouter;
-
-const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
-  <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">{view}</fieldset>
-) : view;
 
 const AppRoutes: React.FC = () => {
   const location = useLocation();
@@ -58,16 +37,18 @@ const AppRoutes: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainContentRef = useRef<HTMLElement | null>(null);
   const priorPathRef = useRef<string | null>(null);
+  const lastNonModalLocationRef = useRef<string>('/');
   const isTaxpayerSession = isAuthenticated && !PUBLIC_PREVIEW;
   const shellMode = resolveCitizenShellMode(location.pathname, isAuthenticated, PUBLIC_PREVIEW);
+  const normalized = normalizeLegacyCitizenLocation(location.pathname, location.search);
 
   useEffect(() => {
-    const normalized = normalizeLegacyCitizenLocation(location.pathname, location.search);
     if (normalized.changed) navigate(`${normalized.pathname}${normalized.search}${location.hash}`, { replace: true });
     const langParam = new URLSearchParams(location.search).get('lang');
     if ((langParam === 'en' || langParam === 'bn') && langParam !== language) setLanguage(langParam);
     if (location.pathname !== '/gift-tax') clearAcknowledgedGiftSubmission(activeScope);
-  }, [activeScope, language, location.hash, location.pathname, location.search, navigate, setLanguage]);
+    if (shellMode !== 'home-modal') lastNonModalLocationRef.current = `${location.pathname}${location.search}`;
+  }, [activeScope, language, location.hash, location.pathname, location.search, navigate, normalized.changed, normalized.pathname, normalized.search, setLanguage, shellMode]);
 
   useEffect(() => {
     const prev = priorPathRef.current;
@@ -115,37 +96,21 @@ const AppRoutes: React.FC = () => {
     </Alert>
   );
 
-  const routesNode = (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/login" element={<LoginView />} />
-      <Route path="/dashboard" element={previewView(<DashboardView />)} />
-      <Route path="/profile" element={previewView(<ProfileView />)} />
-      <Route path="/all-taxes" element={<AllTaxPaymentsView />} />
-      <Route path="/travel-tax" element={<TravelTaxView />} />
-      <Route path="/gift-tax" element={<GiftTaxView />} />
-      <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
-      <Route path="/history" element={previewView(<HistoryView />)} />
-      <Route path="/ledger" element={previewView(<HistoryView />)} />
-      <Route path="/drafts" element={previewView(<DraftsView />)} />
-      <Route path="/corrections" element={previewView(<CorrectionsView />)} />
-      <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
-      <Route path="/notifications" element={previewView(<NotificationsView />)} />
-      <Route path="/support" element={<SupportView />} />
-      <Route path="/guides" element={<PublicGuidesView />} />
-      <Route path="/faq" element={<PublicFaqGlossaryView />} />
-      <Route path="/resources" element={<PublicResourcesView />} />
-      <Route path="/legal" element={<PublicLegalView slug="legal" />} />
-      <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
-      <Route path="/terms" element={<PublicLegalView slug="terms" />} />
-      <Route path="/security" element={<PublicLegalView slug="security" />} />
-      <Route path="*" element={<PublicNotFoundView />} />
-    </Routes>
-  );
+  const originLocation = resolveContextualReturnPath(location.state, lastNonModalLocationRef.current || '/');
+  const originPathname = originLocation.split('?')[0] || '/';
+  const backdropContext = resolveOriginShellContext(originPathname, isAuthenticated, PUBLIC_PREVIEW);
+  const backdropNode = shellMode === 'home-modal'
+    ? (backdropContext === 'home' ? <HomePage isBackgroundBackdrop /> : <CitizenRouteSwitch routeLoc={originLocation} />)
+    : undefined;
+
+  if (normalized.changed) {
+    return <Navigate to={`${normalized.pathname}${normalized.search}${location.hash}`} replace />;
+  }
 
   return (
     <CitizenShellLayout
       mode={shellMode}
+      backdropContext={backdropContext}
       language={language}
       mainRef={mainContentRef}
       navbar={<Navbar />}
@@ -154,7 +119,7 @@ const AppRoutes: React.FC = () => {
       footer={<Footer />}
       mobileBottomNav={isTaxpayerSession ? <CitizenMobileBottomNav menuOpen={mobileMenuOpen} /> : undefined}
       previewBanner={previewBanner}
-      modalBackdrop={<HomePage isBackgroundBackdrop />}
+      modalBackdrop={backdropNode}
       firstLoginNotice={
         isTaxpayerSession ? (
           <FirstLoginNoticeDialog
@@ -168,7 +133,7 @@ const AppRoutes: React.FC = () => {
         ) : undefined
       }
     >
-      {routesNode}
+      <CitizenRouteSwitch />
     </CitizenShellLayout>
   );
 };

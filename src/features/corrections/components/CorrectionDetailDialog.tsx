@@ -21,6 +21,7 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
       title={correction?.ticketNumber || correction?.challanNumber || t('corrections')}
       subtitle={correction ? `${correction.challanNumber} · ${correction.status}` : undefined}
       maxWidth="sm"
+      headerVariant="v1"
       responsiveBottomSheet
       disablePortal={disablePortal}
       id="correction-detail-dialog"

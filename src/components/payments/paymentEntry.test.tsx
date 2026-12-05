@@ -91,9 +91,11 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     assert.match(enHtml, /TIN or User ID/);
     assert.match(enHtml, /Password/);
     assert.match(enHtml, /Recover account/);
+    assert.match(enHtml, /payment-access-footer/);
+    assert.match(enHtml, /taxpay-modal-footer-row/);
     assert.match(enHtml, /payment-access-login-btn/);
     assert.match(enHtml, />Login</);
-    assert.match(enHtml, />OR</);
+    assert.doesNotMatch(enHtml, />OR</);
     assert.match(enHtml, /payment-access-walkin-btn/);
     assert.match(enHtml, />Walk-in Payment</);
     assert.doesNotMatch(enHtml, /How would you like to pay\?/);
@@ -103,7 +105,7 @@ test('A03 PaymentAccessStep embeds V1 bilingual Login / OR / Walk-in Payment wit
     const bnCopy = getPaymentAccessCopy(service, true);
     const bnHtml = renderAccess(service, 'bn');
     assert.match(bnHtml, new RegExp(bnCopy.loginSubmitLabel));
-    assert.match(bnHtml, new RegExp(bnCopy.orLabel));
+    assert.doesNotMatch(bnHtml, new RegExp(`>${bnCopy.orLabel}<`));
     assert.match(bnHtml, new RegExp(bnCopy.walkInLabel));
     assert.doesNotMatch(bnHtml, /আপনি কীভাবে পেমেন্ট করতে চান\?/);
   }

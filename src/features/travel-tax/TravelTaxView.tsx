@@ -63,6 +63,7 @@ const TravelTaxFlowContent: React.FC = () => {
         accentTone="pay"
         progressCurrent={!gateActive && flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={3}
+        fullHeightMobile={!gateActive && flow.step === 'stages' && flow.stage === 1}
         onClose={flow.goDashboard}
         onBack={canBack ? handleModalBack : undefined}
         backLabel={flow.entry.backLabel}
@@ -83,13 +84,14 @@ const TravelTaxFlowContent: React.FC = () => {
         summaryTotalValidated={flow.hasValidatedTotal}
         footerActions={accessActive ? (
           <PaymentAccessFooter service="travel_tax" formId={flow.entry.accessFormId} step={flow.entry.loginFlow.step} isSubmitting={flow.entry.loginFlow.isSubmitting} isAuthenticated={flow.isAuthenticated} onContinueWalkIn={flow.entry.continueAsWalkIn} />
-        ) : gateActive ? undefined : (
+        ) : gateActive || flow.step === 'success' ? undefined : (
           <TravelTaxModalFooter
             step={flow.step} stage={flow.stage} isAuthenticated={flow.isAuthenticated}
             canProceedStage1={flow.confirmedPassengers.length > 0 && !flow.draft.medicalAssessment && !flow.entryOpen}
-            totalAmount={flow.breakdown.totalAmount}
+            totalAmount={flow.breakdown.totalAmount} isSubmitting={flow.isSubmitting} submitError={flow.submitError}
             onSaveDraft={flow.handleSaveDraft} onProceedStage1={flow.handleProceedFromPassengers}
             onProceedStage2={flow.handleProceedFromDetails} onProceedStage3={flow.handleProceedFromPreview}
+            onBackChannel={() => flow.setStep('stages')} onConfirmChannel={flow.handleConfirmChannelPayment}
           />
         )}
       >
@@ -136,6 +138,7 @@ const TravelTaxFlowContent: React.FC = () => {
         )}
         {!gateActive && flow.step === 'channel' && (
           <SharedPaymentChannelStep
+            hideInlineFooter
             testId="travel-tax-channel-step"
             channelMode={flow.channelMode} paymentChannel={flow.paymentChannel}
             totalAmount={flow.breakdown.totalAmount} itemCount={flow.breakdown.items.length}

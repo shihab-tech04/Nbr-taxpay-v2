@@ -77,33 +77,34 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
       onClose={resetAll}
       title={title}
       maxWidth="md"
+      headerVariant="v1"
       responsiveBottomSheet
       disablePortal={disablePortal}
       isDirty={phase !== 'submitted' && Boolean(details.trim())}
       id="public-incident-report-dialog"
       actions={
         PUBLIC_PREVIEW || phase === 'submitted' ? (
-          <AppButton type="button" actionType="primary" size="small" onClick={resetAll}>
+          <AppButton type="button" actionType="primary" geometry="action" size="small" onClick={resetAll}>
             {isBn ? 'বন্ধ করুন' : 'Done'}
           </AppButton>
         ) : phase === 'edit' ? (
-          <div className="flex justify-end gap-3 w-full">
-            <AppButton type="button" actionType="secondary" size="small" onClick={resetAll}>
+          <>
+            <AppButton type="button" actionType="secondary" geometry="action" size="small" onClick={resetAll}>
               {isBn ? 'বাতিল' : 'Cancel'}
             </AppButton>
-            <AppButton type="button" actionType="primary" size="small" data-testid="incident-review-btn" onClick={handleReview}>
+            <AppButton type="button" actionType="primary" geometry="action" size="small" data-testid="incident-review-btn" onClick={handleReview} sx={{ flex: '1 1 0' }}>
               {isBn ? 'পর্যালোচনা করুন' : 'Review report'}
             </AppButton>
-          </div>
+          </>
         ) : (
-          <div className="flex justify-end gap-3 w-full">
-            <AppButton type="button" actionType="secondary" surface="outlined" size="small" startIcon={<Edit3 size={14} />} data-testid="incident-edit-btn" onClick={() => setPhase('edit')}>
+          <>
+            <AppButton type="button" actionType="secondary" surface="outlined" geometry="action" size="small" startIcon={<Edit3 size={14} />} data-testid="incident-edit-btn" onClick={() => setPhase('edit')}>
               {isBn ? 'সম্পাদনা করুন' : 'Edit'}
             </AppButton>
-            <AppButton type="button" actionType="primary" size="small" data-testid="incident-submit-btn" onClick={handleSubmit}>
+            <AppButton type="button" actionType="primary" geometry="action" size="small" data-testid="incident-submit-btn" onClick={handleSubmit} sx={{ flex: '1 1 0' }}>
               {isBn ? 'পরীক্ষামূলক জমা দিন' : 'Submit test report'}
             </AppButton>
-          </div>
+          </>
         )
       }
     >

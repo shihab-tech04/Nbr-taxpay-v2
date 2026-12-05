@@ -35,16 +35,23 @@ export const DashboardView: React.FC = () => {
   const [focusFollowUpReq, setFocusFollowUpReq] = useState<{ tab: FollowUpTab; nonce: number } | null>(null);
 
   const v1Read = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
-  const effectiveScope = v1Read.isConnectedMode && v1Read.connectedProfileId ? `v1_${v1Read.connectedProfileId}` : activeScope;
-  const effectiveUserTin = v1Read.isConnectedMode ? (v1Read.connectedProfileTin || user.tin) : user.tin;
-  const effectiveSelfAlias = v1Read.isConnectedMode ? v1Read.connectedProfileId : null;
-  const effectiveTransactions = v1Read.isConnectedMode ? v1Read.connectedTransactions : transactions;
-  const effectiveReceivedEntries = useMemo(() => (isAuthenticated && !PUBLIC_PREVIEW ? (v1Read.isConnectedMode ? v1Read.connectedReceivedEntries : receivedPayments) : []), [isAuthenticated, receivedPayments, v1Read.connectedReceivedEntries, v1Read.isConnectedMode]);
-  const loadState = v1Read.isConnectedMode ? v1Read.connectedState : notificationsError ? 'error' : 'ready';
-  const receivedLoadState = v1Read.isConnectedMode ? v1Read.receivedLoadState : notificationsError ? 'error' : 'ready';
-  const handleRetry = v1Read.isConnectedMode ? v1Read.retryConnectedRead : retryLoadNotifications;
+  const isConnected = v1Read.isConnectedMode;
+  const effectiveScope = isConnected && v1Read.connectedProfileId ? `v1_${v1Read.connectedProfileId}` : activeScope;
+  const effectiveUserTin = isConnected ? (v1Read.connectedProfileTin ?? '') : user.tin;
+  const effectiveSelfAlias = isConnected ? v1Read.connectedProfileId : null;
+  const effectiveTransactions = isConnected ? v1Read.connectedTransactions : transactions;
+  const effectiveReceivedEntries = useMemo(() => (isAuthenticated && !PUBLIC_PREVIEW ? (isConnected ? v1Read.connectedReceivedEntries : receivedPayments) : []), [isAuthenticated, isConnected, receivedPayments, v1Read.connectedReceivedEntries]);
+  const effectiveBeneficiaries = useMemo(() => (isConnected ? [] : beneficiaries), [beneficiaries, isConnected]);
+  const effectiveDrafts = useMemo(() => (isConnected ? [] : drafts), [drafts, isConnected]);
+  const effectiveCorrections = useMemo(() => (isConnected ? [] : corrections), [corrections, isConnected]);
+  const effectiveReports = useMemo(() => (isConnected ? [] : unsolicitedReports), [isConnected, unsolicitedReports]);
+  const effectiveEvents = useMemo(() => (isConnected ? [] : accountEvents), [accountEvents, isConnected]);
+  const effectiveNotifications = useMemo(() => (isConnected ? [] : notifications), [isConnected, notifications]);
+  const loadState = isConnected ? v1Read.connectedState : notificationsError ? 'error' : 'ready';
+  const receivedLoadState = isConnected ? v1Read.receivedLoadState : notificationsError ? 'error' : 'ready';
+  const handleRetry = isConnected ? v1Read.retryConnectedRead : retryLoadNotifications;
 
-  const eligibleWalkInTxs = useMemo(() => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, effectiveTransactions) : []), [effectiveTransactions, isAuthenticated, user.phone, user.tin]);
+  const eligibleWalkInTxs = useMemo(() => (!isConnected && isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, effectiveTransactions) : []), [effectiveTransactions, isAuthenticated, isConnected, user.phone, user.tin]);
   const availableYears = useMemo(() => collectDashboardAssessmentYears(effectiveTransactions, effectiveReceivedEntries, effectiveScope), [effectiveReceivedEntries, effectiveScope, effectiveTransactions]);
   const defaultAy = useMemo(() => resolveDefaultDashboardAssessmentYear(effectiveTransactions, availableYears, effectiveScope, effectiveReceivedEntries), [availableYears, effectiveReceivedEntries, effectiveScope, effectiveTransactions]);
   const activeAy = selectedAyState?.scope === effectiveScope && availableYears.includes(selectedAyState.year) ? selectedAyState.year : defaultAy;
@@ -52,9 +59,9 @@ export const DashboardView: React.FC = () => {
   const activeService: BentoServiceKey | 'all' = serviceFilterState?.key === filterScopeKey ? serviceFilterState.service : 'all';
 
   const yearMetrics = useMemo(() => computeDashboardMetricsForYear({ activeScope: effectiveScope, userTin: effectiveUserTin, transactions: effectiveTransactions, receivedEntries: effectiveReceivedEntries, selectedYear: activeAy }), [activeAy, effectiveReceivedEntries, effectiveScope, effectiveTransactions, effectiveUserTin]);
-  const overviewProjections = useMemo(() => computeDashboardOverviewProjections({ activeScope: effectiveScope, userTin: effectiveUserTin, transactions: effectiveTransactions, beneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }), [activeAy, beneficiaries, effectiveScope, effectiveTransactions, effectiveUserTin, isBn, t]);
-  const allBento = useMemo(() => projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries, selectedYear: activeAy, serviceFilter: 'all', language: isBn ? 'bn' : 'en', t }), [activeAy, beneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
-  const filteredBento = useMemo(() => (activeService === 'all' ? allBento : projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries, selectedYear: activeAy, serviceFilter: activeService, language: isBn ? 'bn' : 'en', t })), [activeAy, activeService, allBento, beneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
+  const overviewProjections = useMemo(() => computeDashboardOverviewProjections({ activeScope: effectiveScope, userTin: effectiveUserTin, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }), [activeAy, effectiveBeneficiaries, effectiveScope, effectiveTransactions, effectiveUserTin, isBn, t]);
+  const allBento = useMemo(() => projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, serviceFilter: 'all', language: isBn ? 'bn' : 'en', t }), [activeAy, effectiveBeneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
+  const filteredBento = useMemo(() => (activeService === 'all' ? allBento : projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, serviceFilter: activeService, language: isBn ? 'bn' : 'en', t })), [activeAy, activeService, allBento, effectiveBeneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
 
   useEffect(() => {
     if (!focusFollowUpReq || typeof document === 'undefined') return undefined;
@@ -77,7 +84,7 @@ export const DashboardView: React.FC = () => {
   const handlePayAgain = (tx: PaymentTransaction) => {
     if (!canReuseDashboardTransaction(tx)) return;
     setSelectedReceipt(null);
-    navigate(tx.category === 'gift_tax' ? '/gift-tax' : tx.category === 'travel_tax' ? '/travel-tax' : '/all-taxes', { state: { reuseTxRef: tx.transactionRef } });
+    navigate(tx.category === 'gift_tax' ? '/gift-tax' : tx.category === 'travel_tax' ? '/travel-tax' : '/all-taxes', { state: { reuseTxRef: tx.transactionRef, returnPath: '/dashboard' } });
   };
 
   if (!isAuthenticated) {
@@ -101,12 +108,12 @@ export const DashboardView: React.FC = () => {
   }
 
   const greeting = formatTaxpayerGreeting(isBn ? 'bn' : 'en', new Date().getHours(), user.name, isReturningAccountLifecycle(user));
-  const metadata = buildDashboardAccountMetadata(user, isBn, v1Read.isConnectedMode);
-  const nonGiftDraftsCount = drafts.filter((d) => d.category !== 'gift_tax').length;
+  const metadata = buildDashboardAccountMetadata(user, isBn, isConnected);
+  const nonGiftDraftsCount = effectiveDrafts.filter((d) => d.category !== 'gift_tax').length;
   const isVerifiedEmpty = loadState === 'ready' && yearMetrics.completedChallansCount === 0 && allBento.totalMinor === 0;
   const scopedSelectedReceipt = selectedReceipt?.scope === activeScope ? selectedReceipt : null;
   const activeRecipientNotif = scopedSelectedReceipt?.recipientMode
-    ? notifications.find((n) => n.id === scopedSelectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === scopedSelectedReceipt.tx.transactionRef))
+    ? effectiveNotifications.find((n) => n.id === scopedSelectedReceipt.notificationId || (n.kind === 'recipient' && n.targetRef === scopedSelectedReceipt.tx.transactionRef))
     : undefined;
   const tableState = loadState !== 'ready' ? loadState : receivedLoadState;
 
@@ -128,12 +135,12 @@ export const DashboardView: React.FC = () => {
           <div className="taxpay-bento-row-summary">
             <DashboardMetrics
               totalPaid={yearMetrics.totalPaid} completedChallansCount={yearMetrics.completedChallansCount}
-              draftsCount={nonGiftDraftsCount} beneficiariesCount={beneficiaries.length} correctionsCount={corrections.length}
+              draftsCount={nonGiftDraftsCount} beneficiariesCount={effectiveBeneficiaries.length} correctionsCount={effectiveCorrections.length}
               selectedYear={yearMetrics.selectedYear} availableYears={availableYears}
               onYearChange={(year) => setSelectedAyState({ scope: effectiveScope, year })}
               selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} receivedTotal={yearMetrics.receivedTotal}
               serviceBreakdown={overviewProjections.serviceBreakdown} largestServiceShare={overviewProjections.largestServiceShare}
-              latestPayment={overviewProjections.latestPayment} loadState={loadState} isConnectedMode={v1Read.isConnectedMode}
+              latestPayment={overviewProjections.latestPayment} loadState={loadState} isConnectedMode={isConnected}
               onRetry={handleRetry} onFocusFollowUp={handleFocusFollowUp}
             />
           </div>
@@ -151,7 +158,7 @@ export const DashboardView: React.FC = () => {
               <DashboardTaxJourneySection items={overviewProjections.journeyItems} loadState={loadState} onRetry={handleRetry} onSelectTransaction={(tx) => handleOpenRecord(tx, false)} onPayAgain={handlePayAgain} />
             </div>
             <div className="taxpay-bento-lower__followups min-w-0">
-              <DashboardCorrectionSummary corrections={corrections} unsolicitedReports={unsolicitedReports} accountEvents={accountEvents} drafts={drafts} eligibleWalkInTxs={eligibleWalkInTxs} activeTab={followUpTab} onTabChange={setFollowUpTab} loadState={loadState} onRetry={handleRetry} />
+              <DashboardCorrectionSummary corrections={effectiveCorrections} unsolicitedReports={effectiveReports} accountEvents={effectiveEvents} drafts={effectiveDrafts} eligibleWalkInTxs={eligibleWalkInTxs} activeTab={followUpTab} onTabChange={setFollowUpTab} loadState={loadState} onRetry={handleRetry} />
             </div>
           </div>
         </div>
@@ -168,7 +175,7 @@ export const DashboardView: React.FC = () => {
             </div>
           </div>
           {tableState === 'ready' ? (
-            <RecentPaymentsTable transactions={effectiveTransactions} receivedEntries={effectiveReceivedEntries} corrections={corrections} beneficiaries={beneficiaries} notifications={notifications} selectedYear={activeAy} userTin={effectiveUserTin} userName={user.name} isAuthenticated={isAuthenticated} onSelectTx={handleOpenRecord} />
+            <RecentPaymentsTable transactions={effectiveTransactions} receivedEntries={effectiveReceivedEntries} corrections={effectiveCorrections} beneficiaries={effectiveBeneficiaries} notifications={effectiveNotifications} selectedYear={activeAy} userTin={effectiveUserTin} userName={user.name} isAuthenticated={isAuthenticated} onSelectTx={handleOpenRecord} />
           ) : (
             <div role={tableState === 'error' || tableState === 'unauthorized' ? 'alert' : 'status'} data-testid="dashboard-recent-table-state" className="taxpay-surface-subtle p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
               <span className="text-citizen-text font-medium">
@@ -179,7 +186,7 @@ export const DashboardView: React.FC = () => {
           )}
         </section>
       </div>
-      <ReceiptModal open={Boolean(scopedSelectedReceipt)} onClose={() => setSelectedReceipt(null)} transaction={scopedSelectedReceipt?.tx ?? null} recipientViewMode={Boolean(scopedSelectedReceipt?.recipientMode)} isAuthenticated={isAuthenticated} activeRecipientTin={user.tin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
+      <ReceiptModal open={Boolean(scopedSelectedReceipt)} onClose={() => setSelectedReceipt(null)} transaction={scopedSelectedReceipt?.tx ?? null} recipientViewMode={Boolean(scopedSelectedReceipt?.recipientMode)} isAuthenticated={isAuthenticated} activeRecipientTin={effectiveUserTin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
     </div>
   );
 };

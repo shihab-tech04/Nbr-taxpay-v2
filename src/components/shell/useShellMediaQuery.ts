@@ -111,17 +111,18 @@ export function useMobileInputFocused(): boolean {
 export function useModalDialogFocusTrap(
   open: boolean,
   onClose: () => void,
-  dialogRef: RefObject<HTMLElement | null>
+  dialogRef: RefObject<HTMLElement | null>,
+  options?: { isTopmost?: boolean; isSubOverlayBlocked?: () => boolean }
 ) {
+  const isTopmost = options?.isTopmost ?? true;
+  const isSubOverlayBlocked = options?.isSubOverlayBlocked;
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const dialog = dialogRef.current;
     dialog?.querySelector<HTMLElement>('button, a')?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmost || isSubOverlayBlocked?.()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
@@ -141,10 +142,6 @@ export function useModalDialogFocusTrap(
     };
 
     document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previous?.focus();
-    };
-  }, [dialogRef, onClose, open]);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [dialogRef, isSubOverlayBlocked, isTopmost, onClose, open]);
 }

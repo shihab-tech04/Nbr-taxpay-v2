@@ -91,6 +91,21 @@ export function VerifyRecordDialog({
       closeLabel={c.dialogs.close}
       disablePortal={disablePortal}
       maxWidth="sm"
+      actions={
+        <>
+          <AppButton actionType="secondary" palette="home" surface="soft" geometry="action" size="small" onClick={() => { handleClose(); onNavigate('/support?contract=incident'); }}>
+            {bn ? 'পেমেন্টের সমস্যা জানান' : 'Report a payment issue'}
+          </AppButton>
+          <AppButton actionType="secondary" palette="home" surface="outlined" geometry="action" size="small" onClick={() => { handleClose(); onNavigate('/history'); }}>
+            {c.dialogs.viewHistory}
+          </AppButton>
+          {!isAuthenticated && (
+            <AppButton actionType="secondary" palette="home" surface="outlined" geometry="action" size="small" onClick={() => { handleClose(); onNavigate(`/login?returnTo=${loginReturnTo}`); }}>
+              {c.dialogs.goToLogin}
+            </AppButton>
+          )}
+        </>
+      }
     >
       <p className="text-sm leading-relaxed text-[#3e4b62]">
         {bn ? 'চালান, টোকেন বা লেনদেন রেফারেন্স দিয়ে পেমেন্টের অবস্থা ও রসিদ খুঁজুন।' : 'Find a payment record by its challan, token or transaction reference.'}
@@ -166,19 +181,6 @@ export function VerifyRecordDialog({
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2 border-t border-[#dfe5ee] pt-4">
-        <AppButton actionType="secondary" palette="home" surface="soft" size="small" onClick={() => { handleClose(); onNavigate('/support?contract=incident'); }}>
-          {bn ? 'পেমেন্টের সমস্যা জানান' : 'Report a payment issue'}
-        </AppButton>
-        <AppButton actionType="secondary" palette="home" surface="outlined" size="small" onClick={() => { handleClose(); onNavigate('/history'); }}>
-          {c.dialogs.viewHistory}
-        </AppButton>
-        {!isAuthenticated && (
-          <AppButton actionType="secondary" palette="home" surface="ghost" size="small" onClick={() => { handleClose(); onNavigate(`/login?returnTo=${loginReturnTo}`); }}>
-            {c.dialogs.goToLogin}
-          </AppButton>
-        )}
-      </div>
     </HomeDialogShell>
   );
 }

@@ -11,6 +11,7 @@ import {
   type SubOverlayDocumentLike,
   type SubOverlayElementLike,
 } from './modalSubOverlay';
+import { ModalBackdropContext, useIsModalBackdrop } from './modalBackdropContext';
 
 export {
   acquireModalScrollLock,
@@ -18,7 +19,9 @@ export {
   createModalStackController,
   hasBlockingSubOverlay,
   isFocusInExternalModalPopup,
+  ModalBackdropContext,
   sharedModalStack,
+  useIsModalBackdrop,
   type ModalStackController,
   type ScrollLockDocumentLike,
   type SubOverlayDocumentLike,
@@ -39,6 +42,8 @@ function isEligibleFocusTrigger(node: Element | null, modalId?: string): node is
 
 export function useModalFocusRestore(open: boolean, options: { enabled?: boolean; modalId?: string } = {}) {
   const { enabled = true, modalId } = options;
+  const inBackdrop = useIsModalBackdrop();
+  const effectiveEnabled = enabled && !inBackdrop;
   const fallbackId = useId();
   const stackId = modalId || `modal-${fallbackId}`;
   const [, setStackTick] = useState(0);
@@ -46,27 +51,27 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
   const wasOpenRef = useRef(false);
   const pendingRestoreRef = useRef(false);
   const isMountedRef = useRef(false);
-  const isOpenRef = useRef(open && enabled);
-  isOpenRef.current = open && enabled;
+  const isOpenRef = useRef(open && effectiveEnabled);
+  isOpenRef.current = open && effectiveEnabled;
   const restoreTarget = useCallback((target: HTMLElement | null) => {
     if (target && target.isConnected) target.focus({ preventScroll: true });
   }, []);
 
   useLayoutEffect(() => {
-    if (!open || !enabled) return;
-    sharedModalStack.register(stackId);
+    if (!open || !effectiveEnabled) return;
     const unsubscribe = sharedModalStack.subscribe(() => setStackTick((t) => t + 1));
+    sharedModalStack.register(stackId);
     const releaseLock = typeof document !== 'undefined' ? acquireModalScrollLock(document) : () => {};
     return () => {
       unsubscribe();
       sharedModalStack.unregister(stackId);
       releaseLock();
     };
-  }, [open, enabled, stackId]);
+  }, [open, effectiveEnabled, stackId]);
 
   useLayoutEffect(() => {
     isMountedRef.current = true;
-    const activeOpen = open && enabled;
+    const activeOpen = open && effectiveEnabled;
     if (activeOpen && !wasOpenRef.current) {
       pendingRestoreRef.current = false;
       if (!previousFocusRef.current && typeof document !== 'undefined' && isEligibleFocusTrigger(document.activeElement, modalId)) {
@@ -74,14 +79,14 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
       }
     } else if (!activeOpen && wasOpenRef.current) {
       pendingRestoreRef.current = Boolean(previousFocusRef.current);
-    } else if (!enabled && !activeOpen) {
+    } else if (!effectiveEnabled && !activeOpen) {
       pendingRestoreRef.current = false;
       previousFocusRef.current = null;
     }
     wasOpenRef.current = activeOpen;
     return () => {
       isMountedRef.current = false;
-      if (!(wasOpenRef.current || pendingRestoreRef.current) || !enabled) return;
+      if (!(wasOpenRef.current || pendingRestoreRef.current) || !effectiveEnabled) return;
       window.requestAnimationFrame(() => {
         if (isMountedRef.current) return;
         const prev = previousFocusRef.current;
@@ -91,10 +96,10 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
         restoreTarget(prev);
       });
     };
-  }, [open, enabled, modalId, restoreTarget]);
+  }, [open, effectiveEnabled, modalId, restoreTarget]);
 
   const handleTransitionExited = useCallback(() => {
-    if (!enabled || isOpenRef.current) return;
+    if (!effectiveEnabled || isOpenRef.current) return;
     const prev = previousFocusRef.current;
     if (!prev && !pendingRestoreRef.current) return;
     previousFocusRef.current = null;
@@ -102,7 +107,7 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
     queueMicrotask(() => {
       if (!isOpenRef.current && isMountedRef.current) restoreTarget(prev);
     });
-  }, [enabled, restoreTarget]);
+  }, [effectiveEnabled, restoreTarget]);
 
   const rawIndex = sharedModalStack.getIndex(stackId);
   const stackIndex = rawIndex === -1 ? 0 : rawIndex;
@@ -143,8 +148,11 @@ export function useDirtyCloseGuard(
     const handleDocEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || hasBlockingSubOverlay(document)) return;
       const myDialog = containerRef.current?.closest('[role="dialog"], [role="alertdialog"]');
-      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'));
-      if (!myDialog || dialogs[dialogs.length - 1] !== myDialog) return;
+      if (!myDialog || myDialog.closest('[aria-hidden="true"], [inert]') || myDialog.getAttribute('data-modal-topmost') === 'false') return;
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).filter(
+        (d) => !d.closest('[aria-hidden="true"], [inert]') && d.getAttribute('data-modal-topmost') !== 'false'
+      );
+      if (dialogs[dialogs.length - 1] !== myDialog) return;
       if (document.activeElement instanceof HTMLElement && myDialog.contains(document.activeElement)) return;
       event.preventDefault();
       requestCloseRef.current('escapeKeyDown');

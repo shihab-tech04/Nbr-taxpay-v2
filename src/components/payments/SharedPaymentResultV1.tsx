@@ -128,16 +128,15 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
           </div>
         )}
 
-        <div data-testid="walkin-challan-action" className="p-5 flex flex-wrap items-center gap-3">
-          <AppButton actionType="primary" geometry="action" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt}>
-            {receiptLabel}
-          </AppButton>
-
+        <div data-testid="walkin-challan-action" className="p-5 taxpay-modal-footer-row">
           {isAuthenticated && (
-            <AppButton actionType="secondary" surface="outlined" geometry="action" onClick={onReturnDashboard} sx={{ ml: 'auto' }}>
+            <AppButton actionType="secondary" surface="outlined" geometry="action" onClick={onReturnDashboard}>
               {isBn ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to Dashboard'}
             </AppButton>
           )}
+          <AppButton actionType="primary" geometry="action" startIcon={<FileText size={16} />} endIcon={<ArrowRight size={15} />} onClick={onViewReceipt} sx={isAuthenticated ? { flex: '1 1 0' } : undefined}>
+            {receiptLabel}
+          </AppButton>
         </div>
       </div>
 
@@ -151,12 +150,12 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
             <li>{isBn ? 'আগের পেমেন্ট রেকর্ড ও চালান দেখুন' : 'View previous payment records and challans'}</li>
             <li>{isBn ? 'পেমেন্টের ইতিহাস অনুসরণ করুন' : 'Track payment history'}</li>
           </ul>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <AppButton actionType="secondary" surface="outlined" geometry="action" startIcon={<LogIn size={15} />} onClick={onSignInToClaim}>
-              {isBn ? 'অ্যাকাউন্টে যুক্ত করতে লগইন করুন' : 'Login to claim payment'}
-            </AppButton>
+          <div className="taxpay-modal-footer-row pt-1">
             <AppButton actionType="secondary" surface="ghost" geometry="action" endIcon={<ArrowRight size={15} />} onClick={onContinueWalkIn}>
               {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}
+            </AppButton>
+            <AppButton actionType="secondary" surface="outlined" geometry="action" startIcon={<LogIn size={15} />} onClick={onSignInToClaim} sx={{ flex: '1 1 0' }}>
+              {isBn ? 'অ্যাকাউন্টে যুক্ত করতে লগইন করুন' : 'Login to claim payment'}
             </AppButton>
           </div>
           <p className="text-sm text-citizen-muted m-0">

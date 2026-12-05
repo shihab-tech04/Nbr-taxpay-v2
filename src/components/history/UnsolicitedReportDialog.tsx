@@ -97,7 +97,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
 
   return (
     <AppDialog
-      open={open} onClose={resetAndClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} maxWidth="sm"
+      open={open} onClose={resetAndClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} maxWidth="sm" headerVariant="v1"
       responsiveBottomSheet disablePortal={disablePortal} id="unsolicited-report-dialog"
       closeLabel={isBn ? 'অযাচিত প্রতিবেদন বন্ধ করুন' : 'Close unsolicited report dialog'}
       title={
@@ -115,14 +115,14 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
       }
       actions={({ requestClose }) =>
         displayReport ? (
-          <AppButton actionType="primary" size="small" onClick={resetAndClose}>{t('close')}</AppButton>
+          <AppButton actionType="primary" geometry="action" size="small" onClick={resetAndClose}>{t('close')}</AppButton>
         ) : (
-          <div className="flex flex-wrap justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
-            <AppButton actionType="primary" size="small" type="submit" form="unsolicited-report-form" data-testid="unsolicited-submit-btn">
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
+            <AppButton actionType="primary" geometry="action" size="small" type="submit" form="unsolicited-report-form" data-testid="unsolicited-submit-btn" sx={{ flex: '1 1 0' }}>
               {isBn ? 'প্রতিবেদন জমা দিন' : 'Submit Report'}
             </AppButton>
-          </div>
+          </>
         )
       }
     >

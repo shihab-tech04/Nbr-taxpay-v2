@@ -12,11 +12,11 @@ export interface GiftTaxJourney {
 
 export function deriveGiftTaxJourney(
   payableMinor: number | null,
-  hasAuthorizedMandatoryPayerDetails: boolean
+  _hasAuthorizedMandatoryPayerDetails = false
 ): GiftTaxJourney | null {
   if (payableMinor === null || !Number.isSafeInteger(payableMinor) || payableMinor < 0) return null;
   const positive = payableMinor > 0;
-  const needsPayer = positive && !hasAuthorizedMandatoryPayerDetails;
+  const needsPayer = positive;
   return {
     stages: needsPayer ? ['parties', 'gift', 'payer', 'preview'] : ['parties', 'gift', 'preview'],
     nextAfterGift: needsPayer ? 'payer' : 'preview',

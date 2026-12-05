@@ -83,7 +83,7 @@ export function doesTxMatchGiftSubmissionRecord(tx: PaymentTransaction, rec: Gif
 }
 export function validateGuestGiftRecovery(raw: GuestGiftRecovery | null, todayYmd: string = getDhakaTodayYmd()): { valid: true } | { valid: false; reason: string } {
   if (!raw || typeof raw !== 'object') return { valid: false, reason: 'missing' };
-  if (raw.stage !== 1 && raw.stage !== 2 && raw.stage !== 3) return { valid: false, reason: 'invalid_stage' };
+  if (raw.stage !== 1 && raw.stage !== 2 && raw.stage !== 3 && raw.stage !== 4) return { valid: false, reason: 'invalid_stage' };
   if (raw.step !== 'stages' && raw.step !== 'SIMULATED_NO_TAX' && raw.step !== 'channel') return { valid: false, reason: 'invalid_step' };
   if (typeof raw.giftAmountInput !== 'string' || typeof raw.giftDate !== 'string' || typeof raw.description !== 'string' || typeof raw.remarks !== 'string') return { valid: false, reason: 'invalid_fields' };
   if (raw.donor !== null && !isValidPartyRecord(raw.donor)) return { valid: false, reason: 'invalid_donor' };
@@ -111,9 +111,13 @@ export function validateGuestGiftRecovery(raw: GuestGiftRecovery | null, todayYm
       giftDate: raw.giftDate, description: raw.description, remarks: raw.remarks, payer: extractPayerInput(raw), channelMode: raw.channelMode,
       paymentChannel: raw.paymentChannel, isAuthenticated: false, todayYmd,
     });
-    if (!ok || raw.stage !== 3) return { valid: false, reason: 'invalid_channel_recovery' };
-  } else if (raw.stage === 3) {
+    if (!ok || (raw.stage !== 3 && raw.stage !== 4)) return { valid: false, reason: 'invalid_channel_recovery' };
+  } else if (raw.stage >= 3) {
     if (Object.keys(validateGiftValuationStep({ giftAmountInput: raw.giftAmountInput, description: raw.description, giftDate: raw.giftDate, remarks: raw.remarks }, 'en', todayYmd)).length > 0) return { valid: false, reason: 'invalid_preview_valuation' };
+    if (raw.stage === 4) {
+      const calc = calculateGiftTaxAmount(raw.giftAmountInput, { exemptionApplied: ex.exemptionApplied });
+      if (calc.giftAmount <= 0 || calc.calculatedTax <= 0) return { valid: false, reason: 'invalid_positive_preview' };
+    }
   }
   return { valid: true };
 }
@@ -138,7 +142,7 @@ export function resolveGiftSubmissionRecovery(params: {
       clearGuestGiftRecovery();
       return { kind: 'rejected' };
     }
-    const reconciledRecord: GiftSubmissionAttemptRecord = { ...rec, stage: 3, step: 'success', status: 'acknowledged', txRef: keyMatch.transactionRef };
+    const reconciledRecord: GiftSubmissionAttemptRecord = { ...rec, step: 'success', status: 'acknowledged', txRef: keyMatch.transactionRef };
     if (rec.status !== 'acknowledged' || rec.txRef !== keyMatch.transactionRef) {
       writeGiftSubmissionRecord(params.activeScope, reconciledRecord, rec.walkInSessionId);
     }

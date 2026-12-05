@@ -719,21 +719,28 @@ test('Execution 07 (#1165): Signed-in Travel Tax preview renders read-only facil
   assert.doesNotMatch(signedInStage3Html, /Proceed to Payment Channel/);
 
   const footerStage1Html = renderTravelWith(
-    <TravelTaxModalFooter step="stages" stage={1} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+    <TravelTaxModalFooter step="stages" stage={1} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
   assert.match(footerStage1Html, /Save Draft|Save as Draft/);
   assert.match(footerStage1Html, /Proceed to Travel Details/);
 
   const footerStage3ZeroHtml = renderTravelWith(
-    <TravelTaxModalFooter step="stages" stage={3} isAuthenticated={false} canProceedStage1 totalAmount={0} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+    <TravelTaxModalFooter step="stages" stage={3} isAuthenticated={false} canProceedStage1 totalAmount={0} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
   assert.match(footerStage3ZeroHtml, /Complete Zero-Tax Assessment/);
   assert.doesNotMatch(footerStage3ZeroHtml, /Save Draft|Save as Draft/);
 
   const footerChannelHtml = renderTravelWith(
-    <TravelTaxModalFooter step="channel" stage={3} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+    <TravelTaxModalFooter step="channel" stage={3} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
-  assert.equal(footerChannelHtml, '');
+  assert.match(footerChannelHtml, /Back/);
+  assert.match(footerChannelHtml, /confirm-channel-payment-btn/);
+  assert.match(footerChannelHtml, /Confirm &amp; Pay/);
+
+  const footerSuccessHtml = renderTravelWith(
+    <TravelTaxModalFooter step="success" stage={3} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
+  );
+  assert.equal(footerSuccessHtml, '');
 });
 
 test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands (0%/50%/100%), confirmation progress, Water route, masked passport, and zero-tax recovery', async () => {

@@ -1,9 +1,11 @@
 import React from 'react';
+import { ModalBackdropContext } from '../../design-system/modals/modalBackdropContext';
 import type { CitizenShellMode } from './citizenShellMode';
 import { useDesktopWorkspaceMedia } from './useShellMediaQuery';
 
 interface CitizenShellLayoutProps {
   mode: CitizenShellMode | 'inner';
+  backdropContext?: Exclude<CitizenShellMode, 'home-modal'>;
   language?: 'en' | 'bn';
   navbar?: React.ReactNode;
   desktopRail?: React.ReactNode;
@@ -25,6 +27,7 @@ interface CitizenShellLayoutProps {
  */
 export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
   mode,
+  backdropContext = 'home',
   language = 'en',
   navbar,
   desktopRail,
@@ -50,6 +53,43 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
       ? 'taxpay-citizen-shell taxpay-public-mobile-shell flex flex-col min-h-screen'
       : 'flex flex-col min-h-screen';
 
+  const backdropNode = isHomeModal && modalBackdrop ? (
+    <ModalBackdropContext.Provider value>
+      {backdropContext === 'private-workspace' ? (
+        <div
+          aria-hidden="true"
+          inert
+          data-testid="workspace-modal-backdrop"
+          className="taxpay-citizen-shell taxpay-taxpayer-reference taxpay-authenticated-content flex flex-col min-h-screen pointer-events-none select-none"
+        >
+          {isDesktop ? desktopRail : mobileHeader}
+          <div className="taxpay-workspace-main flex-1 min-w-0">{modalBackdrop}</div>
+          {!isDesktop && mobileBottomNav}
+        </div>
+      ) : backdropContext === 'public-info' ? (
+        <div
+          aria-hidden="true"
+          inert
+          data-testid="public-modal-backdrop"
+          className="taxpay-citizen-shell taxpay-public-mobile-shell flex flex-col min-h-screen pointer-events-none select-none"
+        >
+          {isDesktop ? navbar : (mobileHeader ?? navbar)}
+          <div className="flex-grow min-w-0">{modalBackdrop}</div>
+          {footer}
+        </div>
+      ) : (
+        <div
+          aria-hidden="true"
+          inert
+          data-testid="home2-modal-backdrop"
+          className="pointer-events-none select-none"
+        >
+          {modalBackdrop}
+        </div>
+      )}
+    </ModalBackdropContext.Provider>
+  ) : null;
+
   return (
     <div
       data-testid="citizen-shell-root"
@@ -73,16 +113,7 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
 
       {previewBanner}
 
-      {isHomeModal && modalBackdrop && (
-        <div
-          aria-hidden="true"
-          inert
-          data-testid="home2-modal-backdrop"
-          className="pointer-events-none select-none"
-        >
-          {modalBackdrop}
-        </div>
-      )}
+      {backdropNode}
 
       {normalizedMode === 'home' ? (
         children

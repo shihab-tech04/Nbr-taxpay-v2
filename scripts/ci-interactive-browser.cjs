@@ -440,19 +440,22 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /0\.05/);
     await page.getByTestId('gift-amount-input').fill('520001');
     assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /25,000\.10/);
-    await page.getByTestId('gift-remarks-input').fill('  Deed note  ');
+    assert.equal(await page.getByTestId('gift-remarks-input').count(), 0);
     await page.getByTestId('gift-stage2-next-btn').click();
-    await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId('gift-final-remarks-textarea').inputValue(), '  Deed note  ');
+    await page.getByTestId('gift-tax-payer-stage').waitFor({ state: 'visible' });
     await page.getByTestId('gift-final-remarks-textarea').fill('  Deed #441\nLine 2  ');
-    assert.match(await page.getByTestId('gift-preview-tax-total').innerText(), /25,000\.10/);
-    assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
     await page.getByTestId('gift-payer-name-input').fill('Md. Karim Uddin');
     await page.getByTestId('gift-payer-mobile-input').fill('01711223344');
     await page.getByTestId('gift-payer-email-input').fill('karim@example.com');
     await page.getByTestId('gift-payer-reference-input').fill('BANK-REF-88');
     await page.getByTestId('gift-payer-tin-input').fill('554487213600');
-    await page.getByTestId('gift-close-preview-btn').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-stage3-next-btn').click();
+    await page.getByTestId('gift-stage-4').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('gift-preview-tax-total').innerText(), /25,000\.10/);
+    assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
+    assert.match(await page.getByTestId('gift-preview-payer-summary').innerText(), /Md\. Karim Uddin/);
+    assert.equal(await page.getByTestId('gift-payer-name-input').count(), 0);
+    assert.equal(await page.getByTestId('gift-close-preview-btn').count(), 0);
     await page.getByTestId('gift-proceed-channel-btn').click();
     await page.getByTestId('gift-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByRole('radio', { name: /Pay Now/i }).click();
@@ -727,7 +730,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('travel-channel-review-summary').innerText(), /Benapole/);
     await page.getByTestId('confirm-channel-payment-btn').click();
     await page.getByTestId('channel-selection-error').waitFor({ state: 'visible' });
-    await page.getByTestId('travel-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
+    await page.locator('#shared-pay-tax-modal .MuiDialogActions-root').getByRole('button', { name: /^Back$/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('confirm-passenger-0').isChecked(), true);
     assert.equal(await page.getByTestId('confirm-passenger-1').isChecked(), true);
@@ -964,7 +967,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
     await page.getByTestId('alltax-preview-continue-btn').click();
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
-    await page.getByTestId('all-tax-channel-step').getByRole('button', { name: /^Back$/i }).click();
+    await page.locator('#shared-pay-tax-modal .MuiDialogActions-root').getByRole('button', { name: /^Back$/i }).click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.getByTestId('dirty-guard-discard').click();
@@ -1868,10 +1871,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('gift-edit-valuation-btn').click();
     await page.getByTestId('gift-amount-input').fill('520001');
     await page.getByTestId('gift-stage2-next-btn').click();
-    // V1 #1165: Signed-in Gift Tax Final Preview renders owner-bound read-only Facilitator Details without editable payer inputs
+    // V1 #1165: Signed-in Gift Tax Stage 3 & Stage 4 Final Preview render owner-bound read-only Facilitator Details without editable payer inputs
+    await page.getByTestId('gift-tax-payer-stage').waitFor({ state: 'visible' });
+    await page.getByTestId('gift-stage3-next-btn').click();
+    await page.getByTestId('gift-stage-4').waitFor({ state: 'visible' });
     const giftFacCard = page.getByTestId('signed-in-facilitator-details');
     await giftFacCard.waitFor({ state: 'visible' });
-    assert.match(await page.getByTestId('gift-stage-3').innerText(), /Facilitator Details/);
+    assert.match(await page.getByTestId('gift-stage-4').innerText(), /Facilitator Details/);
     assert.match(await giftFacCard.innerText(), /882\*{9}/);
     assert.match(await giftFacCard.innerText(), /01712345678/);
     assert.equal(await page.getByTestId('gift-payer-tin-input').count(), 0);
@@ -2015,7 +2021,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const eventDetails = page.getByTestId('tax-event-details');
     await eventDetails.waitFor({ state: 'visible' });
     assert.match(await eventDetails.innerText(), /Not verified by this record/);
-    await eventDetails.getByRole('button', { name: 'Open payment', exact: true }).click();
+    await page.locator('#tax-event-details-dialog').getByRole('button', { name: 'Open payment', exact: true }).click();
     await eventDetails.waitFor({ state: 'detached' });
     await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');

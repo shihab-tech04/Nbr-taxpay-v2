@@ -77,8 +77,24 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
         onClose={() => setMoveOpen(false)}
         title={isBn ? 'নির্বাচিত প্রাপকদের তালিকায় সরান' : 'Move Selected Beneficiaries'}
         maxWidth="xs"
+        headerVariant="v1"
         responsiveBottomSheet
         id="bulk-move-beneficiary-dialog"
+        actions={
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" onClick={() => setMoveOpen(false)}>{t('cancel')}</AppButton>
+            <AppButton
+              actionType="primary"
+              geometry="action"
+              size="small"
+              previewRestricted
+              onClick={() => { onConfirmMove(targetListId || undefined); setMoveOpen(false); }}
+              sx={{ flex: '1 1 0' }}
+            >
+              {t('bulkMoveAction')}
+            </AppButton>
+          </>
+        }
       >
         <div className="space-y-4 text-sm">
           <p className="text-slate-600 dark:text-slate-300">
@@ -91,17 +107,6 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
             options={listOptions}
             onChange={(val) => setTargetListId(val)}
           />
-          <div className="flex justify-end gap-2">
-            <AppButton actionType="secondary" size="small" onClick={() => setMoveOpen(false)}>{t('cancel')}</AppButton>
-            <AppButton
-              actionType="primary"
-              size="small"
-              previewRestricted
-              onClick={() => { onConfirmMove(targetListId || undefined); setMoveOpen(false); }}
-            >
-              {t('bulkMoveAction')}
-            </AppButton>
-          </div>
         </div>
       </AppDialog>
 

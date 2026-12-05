@@ -77,6 +77,7 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
       disablePortal={disablePortal}
       onClose={() => onAcknowledge(current.id)}
       maxWidth="sm"
+      headerVariant="v1"
       responsiveBottomSheet
       id="first-login-notice-dialog"
       title={
@@ -91,17 +92,16 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
           : `Queued notice (${notices.length} remaining) · ${current.issuedAt}`
       }
       actions={
-        <div className="flex flex-wrap items-center justify-end gap-2 w-full">
-          <AppButton
-            actionType="primary"
-            size="small"
-            startIcon={<CheckCircle size={16} />}
-            data-testid="received-notice-close"
-            onClick={() => onAcknowledge(current.id)}
-          >
-            {primaryLabel}
-          </AppButton>
-        </div>
+        <AppButton
+          actionType="primary"
+          geometry="action"
+          size="small"
+          startIcon={<CheckCircle size={16} />}
+          data-testid="received-notice-close"
+          onClick={() => onAcknowledge(current.id)}
+        >
+          {primaryLabel}
+        </AppButton>
       }
     >
       <div

@@ -28,7 +28,7 @@ interface AllTaxTaxpayerStepProps {
 }
 
 export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
-  isAuthenticated, userTin, userName, userCircle = 'Circle-10', userTaxpayerType = 'Individual',
+  isAuthenticated, userTin, userName, userCircle = '', userTaxpayerType = '',
   automaticScope, beneficiaries, beneficiaryLists = [], selectedTaxpayers, onChangeSelectedTaxpayers, onRequestRemoveTaxpayer, onRequestRemoveTaxpayers,
   onSaveNewBeneficiary, onManageBeneficiaries, onNext, hideInlineFooter = false,
 }) => {

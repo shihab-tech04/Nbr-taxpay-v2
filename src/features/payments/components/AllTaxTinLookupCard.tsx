@@ -48,7 +48,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
     const found =
       lookupTaxpayerDirectoryRecord(cleanTin, isAuthenticated ? beneficiaries : []) ??
       (isV11GuestTin(cleanTin)
-        ? { tin: cleanTin, name: isBn ? `নমুনা করদাতা (${cleanTin})` : `Sample Taxpayer (${cleanTin})`, classification: 'Individual' as const }
+        ? { tin: cleanTin, name: isBn ? `নমুনা করদাতা (${cleanTin})` : `Sample Taxpayer (${cleanTin})` }
         : null);
     if (!found) {
       setLookupResult(null);

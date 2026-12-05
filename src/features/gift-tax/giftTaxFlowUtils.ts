@@ -13,7 +13,7 @@ import {
 import { resolveGiftSubmissionRecovery, validateGuestGiftRecovery } from './giftTaxRecoveryValidation';
 import { getGiftRelationshipExemptionEligibility, type GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import { clearAcknowledgedGiftSubmission, createGiftIdempotencyKey } from './giftTaxSubmissionStorage';
-import type { GiftDetails, GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
+import type { GiftDetails, GiftFlowStep, GiftPartyRecord, GiftRelationship, GiftStage } from './giftTaxTypes';
 
 export function buildGiftTransactionPayload(params: {
   donor: GiftPartyRecord; donee: GiftPartyRecord; relationship: GiftRelationship; relationshipTag: string;
@@ -116,7 +116,7 @@ export function resolveGiftTaxRouteSeed(params: {
     claimExemption: false, fullSiblingConfirmed: false, exemptionConfirmationKey: '',
     giftAmountInput: '', giftDate: '',
     description: '', remarks: '', payer: null as GiftActualPayerInput | null,
-    assessmentYear: '', stage: 1 as const, step: 'stages' as GiftFlowStep,
+    assessmentYear: '', stage: 1 as GiftStage, step: 'stages' as GiftFlowStep,
     channelMode: '' as const, paymentChannel: '' as const, idempotencyKey: createGiftIdempotencyKey(),
     completedTx: null as PaymentTransaction | null, hasUnresolvedSubmission: false,
     unresolvedRecord: null as ReturnType<typeof resolveGiftSubmissionRecovery> extends { kind: 'retry_channel'; record: infer R } ? R | null : never,
@@ -141,7 +141,7 @@ export function resolveGiftTaxRouteSeed(params: {
         fullSiblingConfirmed: Boolean(r.fullSiblingConfirmed), exemptionConfirmationKey: r.exemptionConfirmationKey ?? '',
         giftAmountInput: r.giftAmountInput, giftDate: r.giftDate, description: r.description, remarks: r.remarks, payer: r.payer,
         assessmentYear: resolveGiftAssessmentYear(r.assessmentYear, r.giftDate) ?? '',
-        stage: 3 as const, step: (subRecovery.kind === 'completed' ? 'success' : 'channel') as GiftFlowStep,
+        stage: (subRecovery.kind === 'completed' ? 4 : r.stage) as GiftStage, step: (subRecovery.kind === 'completed' ? 'success' : 'channel') as GiftFlowStep,
         channelMode: r.channelMode, paymentChannel: r.paymentChannel, idempotencyKey: r.idempotencyKey,
         completedTx: subRecovery.kind === 'completed' ? subRecovery.tx : null,
         hasUnresolvedSubmission: subRecovery.kind === 'retry_channel',
@@ -187,7 +187,7 @@ export function resolveGiftTaxRouteSeed(params: {
     giftAmountInput: gd ? String(gd.giftValue) : '', giftDate: seededDate,
     description: gd?.description ?? '', remarks: gd?.remarks ?? tx.remarks ?? '', payer: null,
     assessmentYear: giftTaxAssessmentYear(seededDate) ?? '',
-    stage: 1 as const, step: 'stages' as GiftFlowStep, channelMode: '' as const, paymentChannel: '' as const,
+    stage: 1 as GiftStage, step: 'stages' as GiftFlowStep, channelMode: '' as const, paymentChannel: '' as const,
     idempotencyKey: createGiftIdempotencyKey(), completedTx: null, hasUnresolvedSubmission: false, unresolvedRecord: null, walkInSessionId: undefined,
   };
 }

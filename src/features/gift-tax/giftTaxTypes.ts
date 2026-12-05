@@ -36,6 +36,7 @@ export interface GiftTaxCalculation {
   brackets: GiftTaxBracketLine[];
 }
 
+export type GiftStage = 1 | 2 | 3 | 4;
 export type GiftFlowStep = 'stages' | 'SIMULATED_NO_TAX' | 'channel' | 'success';
 
 export interface GiftFormErrors {

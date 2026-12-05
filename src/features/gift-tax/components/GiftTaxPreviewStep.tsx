@@ -6,15 +6,15 @@ import {
   PaymentReviewDetails,
   PaymentReviewTotal,
 } from '../../../components/payments/PaymentPreviewSections';
-import { PaymentRemarksField } from '../../../components/payments/PaymentRemarksField';
 import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { AppButton } from '../../../design-system/buttons';
+import { maskTinForDisplay } from '../../../design-system/forms';
+import { AppUnifiedPreviewTable } from '../../../design-system/tables';
 import { formatGiftTaka } from '../giftTaxLogic';
 import { deriveGiftTaxPayerPresentation } from '../giftTaxPayerPresentation';
 import type { GiftActualPayerInput } from '../giftTaxPayerValidation';
 import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
-import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
-import { GiftTaxPayerFieldsSection } from './GiftTaxPayerFieldsSection';
+import type { GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
 import { GiftTaxPreviewTable } from './GiftTaxPreviewTable';
 
 interface GiftTaxPreviewStepProps {
@@ -30,17 +30,14 @@ interface GiftTaxPreviewStepProps {
   payer: GiftActualPayerInput;
   isAuthenticated?: boolean;
   accountUser?: { name: string; tin: string; phone: string; email: string };
-  errors: GiftFormErrors;
   calculation: GiftTaxCalculation;
   submitError?: string;
   hideInlineFooter?: boolean;
-  onChangeRemarks?: (val: string) => void;
-  onChangePayerField: (field: keyof GiftActualPayerInput, val: string) => void;
   onEditParties: () => void;
   onEditValuation: () => void;
+  onEditPayer?: () => void;
   onBack: () => void;
   onProceed: () => void;
-  onClosePreview?: () => void;
 }
 
 export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
@@ -56,33 +53,22 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
     accountUser: p.accountUser ?? null,
     payer: p.payer,
   });
+  const payerTitle = resolvedRole === 'facilitator'
+    ? (isBn ? 'সহায়তাকারীর তথ্য' : 'Facilitator Details')
+    : (isBn ? 'পরিশোধকারীর তথ্য' : 'Payer Details');
 
   return (
-    <div className="space-y-5" data-testid="gift-stage-3">
+    <div className="space-y-5" data-testid={isZeroTax ? 'gift-stage-3' : 'gift-stage-4'}>
       {p.submitError ? <Alert severity="error" data-testid="payment-submit-error">{p.submitError}</Alert> : null}
 
       <PaymentReviewDetails
         language={lang}
         actions={
           <>
-            <AppButton
-              actionType="secondary"
-              surface="outlined"
-              size="small"
-              startIcon={<Pencil size={13} />}
-              onClick={p.onEditParties}
-              data-testid="gift-edit-parties-btn"
-            >
+            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditParties} data-testid="gift-edit-parties-btn">
               {isBn ? 'দাতা / গ্রহীতা' : 'Donor / Donee'}
             </AppButton>
-            <AppButton
-              actionType="secondary"
-              surface="outlined"
-              size="small"
-              startIcon={<Pencil size={13} />}
-              onClick={p.onEditValuation}
-              data-testid="gift-edit-valuation-btn"
-            >
+            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditValuation} data-testid="gift-edit-valuation-btn">
               {isBn ? 'দান ও পরিমাণ' : 'Gift & amount'}
             </AppButton>
           </>
@@ -103,11 +89,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
         <PaymentReviewTotal
           language={lang}
           amount={p.calculation.calculatedTax}
-          label={
-            isBn
-              ? 'আনুমানিক দানকরের মোট (সরকারি দায় নয়):'
-              : 'Estimated Gift Tax total (Illustrative, Not Official):'
-          }
+          label={isBn ? 'আনুমানিক দানকরের মোট (সরকারি দায় নয়):' : 'Estimated Gift Tax total (Illustrative, Not Official):'}
           formattedValue={`৳ ${formatGiftTaka(p.calculation.calculatedTax)}`}
           amountTestId="gift-preview-tax-total"
           inWordsTestId="gift-preview-total-in-words"
@@ -115,7 +97,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       </PaymentReviewDetails>
 
       {!isZeroTax && (
-        <div data-testid="gift-tax-payer-stage" data-payer-mode={payerPresentation.mode}>
+        <div className="space-y-4" data-testid="gift-preview-payer-summary" data-payer-mode={payerPresentation.mode}>
           {p.isAuthenticated && p.accountUser ? (
             <SignedInFacilitatorDetailsCard
               name={payerPresentation.facilitatorAccountDetails?.name || p.accountUser.name}
@@ -124,30 +106,48 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
               email={p.accountUser.email}
               restoredPaymentEmail={p.payer.payerEmail}
               facilitator={resolvedRole === 'facilitator'}
+              headerRight={p.onEditPayer ? (
+                <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditPayer} data-testid="gift-edit-payer-btn">
+                  {t('edit')}
+                </AppButton>
+              ) : undefined}
             />
           ) : (
-            <GiftTaxPayerFieldsSection
-              payer={p.payer}
-              errors={p.errors}
-              onChange={p.onChangePayerField}
-            />
+            <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
+              <div className="min-h-12 px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-citizen-text m-0">{payerTitle}</h3>
+                {p.onEditPayer && (
+                  <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditPayer} data-testid="gift-edit-payer-btn">
+                    {t('edit')}
+                  </AppButton>
+                )}
+              </div>
+              <AppUnifiedPreviewTable variant="kv" ariaLabel={payerTitle}>
+                <tbody>
+                  <tr><th scope="row">{isBn ? 'প্রকৃত পেমেন্টকারীর নাম' : 'Actual Payer Name'}</th><td>{p.payer.payerName.trim() || '—'}</td></tr>
+                  <tr><th scope="row">{isBn ? 'রসিদ মোবাইল নম্বর' : 'Receipt Mobile'}</th><td className="font-mono">{p.payer.payerMobile.trim() || '—'}</td></tr>
+                  <tr><th scope="row">{isBn ? 'ইমেইল ঠিকানা' : 'Email Address'}</th><td>{p.payer.payerEmail.trim() || (isBn ? 'প্রদান করা হয়নি' : 'Not provided')}</td></tr>
+                  {p.payer.payerTin.trim() && <tr><th scope="row">{isBn ? 'পেমেন্টকারীর টিআইএন' : 'Payer TIN'}</th><td className="font-mono">{maskTinForDisplay(p.payer.payerTin)}</td></tr>}
+                  {p.payer.payerReference.trim() && <tr><th scope="row">{isBn ? 'রেফারেন্স' : 'Reference'}</th><td className="break-words">{p.payer.payerReference}</td></tr>}
+                </tbody>
+              </AppUnifiedPreviewTable>
+            </section>
+          )}
+
+          {p.remarks.length > 0 && (
+            <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden" data-testid="gift-preview-remarks-section">
+              <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}>
+                <tbody>
+                  <tr>
+                    <th scope="row">{isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}</th>
+                    <td data-testid="gift-preview-remarks" className="whitespace-pre-wrap break-words">{p.remarks}</td>
+                  </tr>
+                </tbody>
+              </AppUnifiedPreviewTable>
+            </section>
           )}
         </div>
       )}
-
-      <PaymentRemarksField
-        id="gift-tax-final-remarks"
-        language={lang}
-        value={p.remarks}
-        onChange={(nextVal) => p.onChangeRemarks?.(nextVal)}
-        rows={3}
-        variant="card"
-        externalError={p.errors.remarks ?? null}
-        testId="gift-preview-remarks-section"
-        inputTestId="gift-final-remarks-textarea"
-        subLabel={isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}
-        placeholder={isBn ? 'যেমন দানের দলিল বা পেমেন্ট রেফারেন্স' : 'e.g. Gift document or payment reference'}
-      />
 
       <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200 text-sm leading-relaxed">
         {t('giftTaxDonorCreditNote')}
@@ -163,14 +163,6 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
               ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। শূন্য-কর পর্যালোচনায় কোনো সম্মতি, পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।'
               : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.'}
         </Alert>
-      )}
-
-      {p.onClosePreview && (
-        <div className="flex justify-start">
-          <AppButton actionType="secondary" surface="ghost" size="small" onClick={p.onClosePreview} data-testid="gift-close-preview-btn">
-            {isBn ? 'পর্যালোচনা বন্ধ করুন' : 'Close preview'}
-          </AppButton>
-        </div>
       )}
 
       {!p.hideInlineFooter && (

@@ -38,38 +38,48 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
   isSheet = false,
 }) => {
   if (headerVariant === 'v1') {
+    const closeBtn = showClose ? (
+      <AppIconButton size="small" aria-label={closeLabel} onClick={onRequestClose} sx={V1_ICON_BTN_SX}>
+        <X size={18} />
+      </AppIconButton>
+    ) : null;
     return (
       <>
-        <div className={`order-1 flex items-center justify-start ${onBack ? '' : 'hidden sm:flex'}`}>
-          {onBack ? (
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          {onBack && (
             <AppIconButton size="small" aria-label={backLabel} onClick={onBack} sx={V1_ICON_BTN_SX}>
               <ArrowLeft size={18} />
             </AppIconButton>
-          ) : (
-            <span className="w-[44px] h-[44px] hidden sm:inline-block" aria-hidden="true" />
           )}
-        </div>
-        <div className="order-3 sm:order-2 w-full sm:w-auto min-w-0 text-left sm:text-center pt-1 sm:pt-0">
-          <div id={isSheet ? titleId : undefined} className="text-base sm:text-lg font-bold text-citizen-text dark:text-white break-words">
-            {title}
+          <div className="min-w-0 flex-1 text-left">
+            <div id={isSheet ? titleId : undefined} className="text-base sm:text-lg font-bold text-citizen-text dark:text-white leading-snug break-words">
+              {title}
+            </div>
+            {subtitle && (
+              <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0 leading-snug break-words">
+                {subtitle}
+              </p>
+            )}
           </div>
-          {subtitle && <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0 break-words">{subtitle}</p>}
         </div>
-        <div className="order-2 sm:order-3 ml-auto sm:ml-0 flex items-center justify-end gap-1.5 shrink-0">
-          {headerActions}
-          {showClose && (
-            <AppIconButton size="small" aria-label={closeLabel} onClick={onRequestClose} sx={V1_ICON_BTN_SX}>
-              <X size={18} />
-            </AppIconButton>
-          )}
-        </div>
+        {isSheet && headerActions ? (
+          <>
+            {closeBtn}
+            <div className="basis-full flex items-center justify-end gap-1.5 pt-0.5">{headerActions}</div>
+          </>
+        ) : (headerActions || closeBtn) ? (
+          <div className="flex items-center justify-end gap-1.5 shrink-0">
+            {headerActions}
+            {closeBtn}
+          </div>
+        ) : null}
       </>
     );
   }
 
   return (
     <>
-      <div className={`flex items-center gap-2 ${isSheet ? 'min-w-0 flex-1' : 'sm:gap-3 min-w-[220px] flex-1'}`}>
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         {onBack && (
           <AppIconButton
             size="small"
@@ -80,15 +90,15 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
             <ArrowLeft size={18} />
           </AppIconButton>
         )}
-        <div className="min-w-0">
-          <div id={isSheet ? titleId : undefined} className="text-base font-bold text-citizen-text dark:text-white break-words">
+        <div className="min-w-0 flex-1 text-left">
+          <div id={isSheet ? titleId : undefined} className="text-base font-bold text-citizen-text dark:text-white leading-snug break-words">
             {title}
           </div>
-          {subtitle && <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0 leading-snug">{subtitle}</p>}
         </div>
       </div>
       {(headerActions || showClose) && (
-        <div className={`flex items-center gap-1 shrink-0 ${isSheet ? '' : 'ml-auto'}`}>
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
           {headerActions}
           {showClose && (
             <AppIconButton

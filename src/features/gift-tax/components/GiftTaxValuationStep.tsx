@@ -4,7 +4,6 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { PaymentRemarksField } from '../../../components/payments/PaymentRemarksField';
 import { GIFT_EXEMPT_ALLOWANCE, formatGiftTaka } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
@@ -22,14 +21,12 @@ interface GiftTaxValuationStepProps {
   exemptionState?: EvaluatedGiftExemptionState;
   giftAmountInput: string;
   giftDate: string;
-  remarks: string;
   calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
   hideInlineFooter?: boolean;
   roleControlMode?: 'both' | 'exemption';
   onChangeAmount: (val: string) => void;
   onChangeGiftDate: (val: string) => void;
-  onChangeRemarks: (val: string) => void;
   onChangeDeclaredRole?: (role: GiftDeclaredRole) => void;
   onToggleClaimExemption?: (checked: boolean) => void;
   onToggleFullSibling?: (checked: boolean) => void;
@@ -43,8 +40,8 @@ interface GiftTaxValuationStepProps {
 export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   donor = null, donee = null, relationship = '', relationshipTag = '',
   declaredRole = 'donor', claimExemption = false, fullSiblingConfirmed = false, exemptionConfirmChecked = false, exemptionState,
-  giftAmountInput, giftDate, remarks, calculation, errors,
-  hideInlineFooter = false, roleControlMode = 'both', onChangeAmount, onChangeGiftDate, onChangeRemarks,
+  giftAmountInput, giftDate, calculation, errors,
+  hideInlineFooter = false, roleControlMode = 'both', onChangeAmount, onChangeGiftDate,
   onChangeDeclaredRole = () => {}, onToggleClaimExemption = () => {}, onToggleFullSibling = () => {},
   onToggleConfirmChecked = () => {}, onConfirmExemption = () => {}, onCancelExemption = () => {},
   onBack, onNext,
@@ -87,20 +84,6 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           label={isBn ? 'দানের তারিখ' : 'Date of gift'} value={giftDate} onChange={onChangeGiftDate}
           maxDate={getDhakaTodayYmd()} error={Boolean(errors.giftDate)} helperText={errors.giftDate || t('giftDateHelper')} required testId="gift-date-input"
         />
-        <div className="sm:col-span-2">
-          <PaymentRemarksField
-            id="gift-tax-remarks"
-            language={lang}
-            value={remarks}
-            onChange={onChangeRemarks}
-            rows={2}
-            variant="inline"
-            externalError={errors.remarks ?? null}
-            inputTestId="gift-remarks-input"
-            subLabel={isBn ? 'চালানের মন্তব্য (ঐচ্ছিক)' : 'Challan Remarks (optional)'}
-            placeholder={isBn ? 'ঐচ্ছিক চালান মন্তব্য' : 'Optional challan remarks'}
-          />
-        </div>
       </div>
 
       <GiftTaxRoleExemptionControls

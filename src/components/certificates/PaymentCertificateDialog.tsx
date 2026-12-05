@@ -75,7 +75,8 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
       <AppDialog
         open={open}
         onClose={onClose}
-        maxWidth="md"
+        modalSize="receipt"
+        headerVariant="v1"
         responsiveBottomSheet
         disablePortal={disablePortal}
         id="payment-certificate-dialog"

@@ -45,91 +45,96 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
   const isBn = i18n?.language === 'bn';
 
   return (
-    <div className="taxpay-mobile-wrap-actions flex flex-wrap items-center justify-end gap-2 w-full">
-      <div className="flex flex-wrap justify-end gap-2">
-        {!recipientViewMode && transaction.status === 'Completed' && onPayAgain && (
-          <AppButton
-            actionType="secondary"
-            surface="soft"
-            size="small"
-            data-testid="receipt-pay-again-btn"
-            onClick={() => onPayAgain(transaction)}
-            startIcon={<RotateCcw size={15} />}
-          >
-            {t('payAgain')}
+    <>
+      {!recipientViewMode && transaction.status === 'Completed' && onPayAgain && (
+        <AppButton
+          actionType="secondary"
+          surface="soft"
+          geometry="action"
+          size="small"
+          data-testid="receipt-pay-again-btn"
+          onClick={() => onPayAgain(transaction)}
+          startIcon={<RotateCcw size={15} />}
+        >
+          {t('payAgain')}
+        </AppButton>
+      )}
+      {hasPayeeCandidates && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          previewRestricted
+          data-testid="receipt-save-payee-btn"
+          onClick={onOpenSavePayee}
+          startIcon={<UserPlus size={15} />}
+        >
+          {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}
+        </AppButton>
+      )}
+      {correctionEligible && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          previewRestricted
+          data-testid="receipt-apply-correction-btn"
+          onClick={onOpenCorrection}
+          startIcon={<FileEdit size={15} />}
+        >
+          {t('applyForCorrection')}
+        </AppButton>
+      )}
+      {recipientViewMode && isAuthenticated && onToggleRead && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          data-testid="receipt-toggle-read-btn"
+          onClick={onToggleRead}
+          startIcon={isRecordRead ? <Mail size={15} /> : <MailOpen size={15} />}
+        >
+          {isRecordRead
+            ? (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')
+            : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')}
+        </AppButton>
+      )}
+      {recipientViewMode && isAuthenticated && canReportPayment && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          previewRestricted
+          data-testid="receipt-report-unsolicited-btn"
+          onClick={onOpenReportPayment}
+          startIcon={<ShieldAlert size={15} />}
+        >
+          {activeUnsolicitedReport
+            ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`)
+            : (isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment')}
+        </AppButton>
+      )}
+      {hasCertificate && (
+        <>
+          <AppButton actionType="secondary" geometry="action" size="small" onClick={onPrint} startIcon={<Printer size={15} />}>
+            {isBn ? 'প্রিন্ট' : 'Print'}
           </AppButton>
-        )}
-        {hasPayeeCandidates && (
           <AppButton
-            actionType="secondary"
-            surface="outlined"
+            actionType="primary"
+            geometry="action"
             size="small"
-            previewRestricted
-            data-testid="receipt-save-payee-btn"
-            onClick={onOpenSavePayee}
-            startIcon={<UserPlus size={15} />}
+            onClick={onDownloadPdf}
+            startIcon={<Download size={15} />}
+            sx={{ flex: '1 1 0' }}
           >
-            {isBn ? 'প্রাপক সংরক্ষণ' : 'Save Payee'}
+            {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
           </AppButton>
-        )}
-        {correctionEligible && (
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            previewRestricted
-            data-testid="receipt-apply-correction-btn"
-            onClick={onOpenCorrection}
-            startIcon={<FileEdit size={15} />}
-          >
-            {t('applyForCorrection')}
-          </AppButton>
-        )}
-        {recipientViewMode && isAuthenticated && onToggleRead && (
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            data-testid="receipt-toggle-read-btn"
-            onClick={onToggleRead}
-            startIcon={isRecordRead ? <Mail size={15} /> : <MailOpen size={15} />}
-          >
-            {isRecordRead
-              ? (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')
-              : (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')}
-          </AppButton>
-        )}
-        {recipientViewMode && isAuthenticated && canReportPayment && (
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            previewRestricted
-            data-testid="receipt-report-unsolicited-btn"
-            onClick={onOpenReportPayment}
-            startIcon={<ShieldAlert size={15} />}
-          >
-            {activeUnsolicitedReport
-              ? (isBn ? `প্রতিবেদিত (${activeUnsolicitedReport.status})` : `Reported (${activeUnsolicitedReport.status})`)
-              : (isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment')}
-          </AppButton>
-        )}
-        {hasCertificate && (
-          <>
-            <AppButton actionType="secondary" size="small" onClick={onPrint} startIcon={<Printer size={15} />}>
-              {isBn ? 'প্রিন্ট' : 'Print'}
-            </AppButton>
-            <AppButton
-              actionType="primary"
-              size="small"
-              onClick={onDownloadPdf}
-              startIcon={<Download size={15} />}
-            >
-              {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
-            </AppButton>
-          </>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </>
   );
 };

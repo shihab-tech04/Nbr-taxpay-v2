@@ -105,43 +105,33 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
     : copy.loginSubmitLabel;
 
   return (
-    <div className="w-full flex flex-col gap-3" data-testid="payment-access-footer">
-      <AppButton
-        type="submit"
-        form={formId}
-        actionType="primary"
-        size="large"
-        fullWidth
-        previewRestricted
-        disabled={isSubmitting || isAuthenticated}
-        data-testid="payment-access-login-btn"
-        endIcon={<ArrowRight size={18} aria-hidden="true" />}
-      >
-        {submitLabel}
-      </AppButton>
-
-      <div
-        className="flex items-center gap-4 w-full text-sm font-medium text-citizen-muted"
-        aria-hidden="true"
-      >
-        <span className="h-px flex-1 bg-citizen-border" />
-        <span>{copy.orLabel}</span>
-        <span className="h-px flex-1 bg-citizen-border" />
-      </div>
-
+    <div className="taxpay-modal-footer-row" data-testid="payment-access-footer">
       <AppButton
         type="button"
         actionType="secondary"
         surface="outlined"
-        size="large"
-        fullWidth
+        geometry="action"
         disabled={isSubmitting}
         data-testid="payment-access-walkin-btn"
         onClick={onContinueWalkIn}
-        endIcon={<ArrowRight size={18} aria-hidden="true" />}
-        sx={{ borderColor: 'var(--citizen-border)' }}
+        endIcon={<ArrowRight size={16} aria-hidden="true" />}
+        sx={{ flex: '1 1 0', borderColor: 'var(--citizen-border)' }}
       >
         {copy.walkInLabel}
+      </AppButton>
+
+      <AppButton
+        type="submit"
+        form={formId}
+        actionType="primary"
+        geometry="action"
+        previewRestricted
+        disabled={isSubmitting || isAuthenticated}
+        data-testid="payment-access-login-btn"
+        endIcon={<ArrowRight size={16} aria-hidden="true" />}
+        sx={{ flex: '1 1 0' }}
+      >
+        {submitLabel}
       </AppButton>
     </div>
   );

@@ -34,7 +34,8 @@ export const GiftTaxSampleDialog: React.FC<GiftTaxSampleDialogProps> = ({
     <AppDialog
       open={Boolean(open && donor && donee)}
       onClose={onClose}
-      maxWidth="md"
+      modalSize="receipt"
+      headerVariant="v1"
       responsiveBottomSheet
       disablePortal={disablePortal}
       id="gift-tax-sample-dialog"

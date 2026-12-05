@@ -54,6 +54,7 @@ export interface SharedPayTaxProgressiveModalProps {
   showSummaryRail?: boolean;
   hideLineItemsWhenCustom?: boolean;
   footerActions?: React.ReactNode;
+  fullHeightMobile?: boolean;
   previewLockBody?: boolean;
   children: React.ReactNode;
 }
@@ -64,7 +65,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
   summaryPendingTotalText, summaryFooterNote, summaryCustomContent, mobileSummaryExtra, helpGuideId,
   modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
-  showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, previewLockBody = PUBLIC_PREVIEW, children,
+  showSummaryRail = true, hideLineItemsWhenCustom = false, footerActions, fullHeightMobile = false, previewLockBody = PUBLIC_PREVIEW, children,
 }) => {
   const { t, i18n } = useTranslation();
   const prefs = useOptionalPreferences();
@@ -93,6 +94,8 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   const progressBar =
     isEmbedded && progressCurrent && progressTotal && progressTotal > 0
       ? {
+          current: progressCurrent,
+          total: progressTotal,
           percent: (progressCurrent / progressTotal) * 100,
           barColorClass: accentTone === 'gift' ? 'bg-citizen-gift' : 'bg-taxpay-primary',
           label: stepIndicator,
@@ -135,7 +138,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   return (
     <AppDialog
       open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
-      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={showRail}
+      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={fullHeightMobile}
       headerVariant="v1" progressBar={progressBar} previewLockBody={previewLockBody}
       contentClassName={showRail || isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
       actions={footerActions}
@@ -155,7 +158,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           </AppButton>
         </div>
       }
-      title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-citizen-text m-0">{icon}<span>{title}</span></h1>}
+      title={<h1 className="flex items-start gap-2 min-w-0 max-w-full text-base sm:text-lg font-bold text-citizen-text m-0">{icon && <span className="shrink-0 mt-0.5 inline-flex">{icon}</span>}<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
       {showRail ? (

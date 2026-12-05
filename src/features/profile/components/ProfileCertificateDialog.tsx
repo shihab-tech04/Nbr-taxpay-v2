@@ -48,6 +48,7 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
       open={open}
       onClose={onClose}
       maxWidth="sm"
+      headerVariant="v1"
       responsiveBottomSheet
       id="sample-etin-certificate-dialog"
       title={
@@ -61,10 +62,11 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
         </div>
       }
       actions={
-        <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+        <>
           <AppButton
             actionType="secondary"
             surface="outlined"
+            geometry="action"
             size="small"
             data-testid="sample-cert-download-btn"
             startIcon={<Download size={16} />}
@@ -74,13 +76,15 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
           </AppButton>
           <AppButton
             actionType="primary"
+            geometry="action"
             size="small"
             startIcon={<Printer size={16} />}
             onClick={handlePrintSampleCert}
+            sx={{ flex: '1 1 0' }}
           >
             {isBn ? 'প্রিন্ট' : 'Print'}
           </AppButton>
-        </div>
+        </>
       }
     >
       <div ref={paperRef} className="space-y-4 text-sm">

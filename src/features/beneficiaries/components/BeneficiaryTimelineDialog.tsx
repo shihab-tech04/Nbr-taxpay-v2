@@ -34,6 +34,7 @@ export const BeneficiaryTimelineDialog: React.FC<BeneficiaryTimelineDialogProps>
       onClose={props.onClose}
       title={`${props.beneficiary.name.trim() || props.beneficiary.tin} · ${tagLabel}`}
       maxWidth="lg"
+      headerVariant="v1"
       responsiveBottomSheet
       id="beneficiary-timeline-dialog"
     >

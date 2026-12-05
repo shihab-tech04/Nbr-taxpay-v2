@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseBanner } from './DirtyCloseBanner';
 import { ModalHeaderBar } from './ModalHeaderBar';
-import { MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
-import { hasBlockingSubOverlay, useDirtyCloseGuard, useModalFocusRestore } from './useModalHooks';
+import { hasModalActions, MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasBlockingSubOverlay, useDirtyCloseGuard, useIsModalBackdrop, useModalFocusRestore } from './useModalHooks';
 
 export interface AppDrawerProps {
   open: boolean;
@@ -55,13 +55,17 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `drawer-title-${generatedId}`;
 
-  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: id });
+  const inBackdrop = useIsModalBackdrop();
+  const activeOpen = open && !inBackdrop;
+  const { handleTransitionExited, stackIndex, isTopmost, modalZIndex } = useModalFocusRestore(activeOpen, { modalId: id });
   const { showDiscardPrompt, containerRef, requestClose, confirmDiscard, cancelDiscard } =
-    useDirtyCloseGuard(open, isDirty, onClose, {
+    useDirtyCloseGuard(activeOpen, isDirty, onClose, {
       disableBackdropClick,
       disableEscapeKeyDown,
     });
   const resolvedActions = typeof actions === 'function' ? actions({ requestClose: () => requestClose() }) : actions;
+
+  if (inBackdrop) return null;
 
   return (
     <Drawer
@@ -74,6 +78,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       }}
       onTransitionExited={handleTransitionExited}
       disableRestoreFocus
+      disableEnforceFocus={!isTopmost || showDiscardPrompt}
       disablePortal={disablePortal}
       aria-labelledby={title ? titleId : undefined}
       sx={stackIndex > 0 ? { zIndex: modalZIndex } : undefined}
@@ -113,7 +118,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
         )}
         {children}
       </div>
-      {resolvedActions && (
+      {hasModalActions(resolvedActions) && (
         <div className={`${MODAL_SURFACE_CLASSES.footerDefault} pb-[max(1rem,env(safe-area-inset-bottom))]`}>
           {resolvedActions}
         </div>

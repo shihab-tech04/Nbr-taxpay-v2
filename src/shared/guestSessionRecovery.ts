@@ -57,7 +57,7 @@ export interface GuestGiftPartyRecord {
 
 export interface GuestGiftRecovery {
   walkInSessionId: string;
-  stage: 1 | 2 | 3;
+  stage: 1 | 2 | 3 | 4;
   step: 'stages' | 'SIMULATED_NO_TAX' | 'channel';
   donor: GuestGiftPartyRecord | null;
   donee: GuestGiftPartyRecord | null;

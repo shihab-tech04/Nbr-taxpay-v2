@@ -58,6 +58,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
         open={guidanceOpen}
         onClose={() => setGuidanceOpen(false)}
         maxWidth="sm"
+        headerVariant="v1"
         responsiveBottomSheet
         disablePortal
         id="medical-referral-guidance-dialog"
@@ -67,6 +68,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
           <AppButton
             type="button"
             actionType="primary"
+            geometry="action"
             size="small"
             data-testid="return-from-medical-guidance-btn"
             onClick={() => setGuidanceOpen(false)}

@@ -1,52 +1,57 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, CheckCircle } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { AllTaxStep } from '../allTaxFlowUtils';
 
 interface AllTaxModalFooterProps {
   step: AllTaxStep;
   isAuthenticated: boolean;
+  isSubmitting?: boolean;
+  submitError?: string;
   onSaveDraft: () => void;
   onProceedToHeads: () => void;
   onProceedToPreview: () => void;
   onBackToHeads: () => void;
   onProceedToChannel: () => void;
+  onBackToPreview: () => void;
+  onConfirmPayment: () => void;
 }
 
 export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
   step,
   isAuthenticated,
+  isSubmitting = false,
+  submitError,
   onSaveDraft,
   onProceedToHeads,
   onProceedToPreview,
   onBackToHeads,
   onProceedToChannel,
+  onBackToPreview,
+  onConfirmPayment,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
 
   if (step === 'taxpayer') {
     return (
-      <div className="w-full flex flex-wrap items-center justify-end gap-3">
-        <AppButton
-          data-testid="alltax-continue-heads-btn"
-          actionType="primary"
-          geometry="action"
-          endIcon={<ArrowRight size={16} />}
-          sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
-          onClick={onProceedToHeads}
-        >
-          {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
-        </AppButton>
-      </div>
+      <AppButton
+        data-testid="alltax-continue-heads-btn"
+        actionType="primary"
+        geometry="action"
+        endIcon={<ArrowRight size={16} />}
+        onClick={onProceedToHeads}
+      >
+        {isBn ? 'কর খাত নির্বাচনে এগিয়ে যান' : 'Continue to Payment Head'}
+      </AppButton>
     );
   }
 
   if (step === 'heads') {
     return (
-      <div className="w-full flex flex-wrap items-center justify-between gap-3">
-        {isAuthenticated ? (
+      <>
+        {isAuthenticated && (
           <AppButton
             actionType="secondary"
             geometry="action"
@@ -56,7 +61,7 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           >
             {t('saveDraftBtn')}
           </AppButton>
-        ) : <span />}
+        )}
         <AppButton
           data-testid="alltax-continue-preview-btn"
           actionType="primary"
@@ -64,27 +69,25 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToPreview}
-          sx={{ flex: '1 1 260px', maxWidth: { sm: 360 } }}
+          sx={isAuthenticated ? { flex: '1 1 0' } : undefined}
         >
           {isBn ? 'চূড়ান্ত প্রিভিউয়ে এগিয়ে যান' : 'Continue to Final Preview'}
         </AppButton>
-      </div>
+      </>
     );
   }
 
   if (step === 'preview') {
     return (
-      <div className="w-full flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackToHeads} sx={{ minWidth: 100 }}>
-            {t('back')}
+      <>
+        <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackToHeads}>
+          {t('back')}
+        </AppButton>
+        {isAuthenticated && (
+          <AppButton actionType="secondary" geometry="action" previewRestricted startIcon={<Bookmark size={16} />} onClick={onSaveDraft}>
+            {t('saveDraftBtn')}
           </AppButton>
-          {isAuthenticated && (
-            <AppButton actionType="secondary" geometry="action" previewRestricted startIcon={<Bookmark size={16} />} onClick={onSaveDraft}>
-              {t('saveDraftBtn')}
-            </AppButton>
-          )}
-        </div>
+        )}
         <AppButton
           data-testid="alltax-preview-continue-btn"
           actionType="primary"
@@ -92,11 +95,33 @@ export const AllTaxModalFooter: React.FC<AllTaxModalFooterProps> = ({
           previewRestricted
           endIcon={<ArrowRight size={16} />}
           onClick={onProceedToChannel}
-          sx={{ flex: '1 1 260px', maxWidth: { sm: 340 } }}
+          sx={{ flex: '1 1 0' }}
         >
           {isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Continue'}
         </AppButton>
-      </div>
+      </>
+    );
+  }
+
+  if (step === 'channel') {
+    return (
+      <>
+        <AppButton actionType="secondary" geometry="action" startIcon={<ArrowLeft size={15} />} onClick={onBackToPreview} disabled={isSubmitting}>
+          {t('back')}
+        </AppButton>
+        <AppButton
+          actionType="primary"
+          geometry="action"
+          previewRestricted
+          disabled={isSubmitting}
+          endIcon={<CheckCircle size={16} />}
+          onClick={onConfirmPayment}
+          data-testid="confirm-channel-payment-btn"
+          sx={{ flex: '1 1 0' }}
+        >
+          {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
+        </AppButton>
+      </>
     );
   }
 

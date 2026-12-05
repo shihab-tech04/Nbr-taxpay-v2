@@ -213,6 +213,12 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         await targetBtn.click();
         const receiptModal = page.locator('#receipt-modal');
         await receiptModal.waitFor({ state: 'visible', timeout: 5000 });
+        if (vpWidth <= 650) {
+          await page.waitForFunction(() => {
+            const el = document.querySelector('#receipt-modal');
+            return Boolean(el) && getComputedStyle(el).transform === 'none';
+          }, { timeout: 2000 });
+        }
 
         const sheetMeta = await receiptModal.evaluate((el) => {
           const rect = el.getBoundingClientRect();
@@ -257,6 +263,10 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
       const payModal = page.locator('#shared-pay-tax-modal');
       await payModal.waitFor({ state: 'visible', timeout: 5000 });
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#shared-pay-tax-modal');
+        return Boolean(el) && getComputedStyle(el).transform === 'none';
+      }, { timeout: 2000 });
       const paySheet = await payModal.evaluate((el) => {
         const r = el.getBoundingClientRect();
         return { width: Math.round(r.width), bottomGap: Math.round(window.innerHeight - r.bottom), safeStyle: el.getAttribute('style') || '' };

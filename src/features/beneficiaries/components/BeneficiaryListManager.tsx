@@ -92,11 +92,9 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
 
       <AppDialog
         open={dialogOpen} onClose={closeDialog} isDirty={subMode !== 'select' && Boolean(listNameInput.trim() || transferToListId)}
-        title={t('chooseBeneficiaryListTitle')} maxWidth="xs" responsiveBottomSheet id="choose-beneficiary-list-dialog"
+        title={t('chooseBeneficiaryListTitle')} maxWidth="xs" headerVariant="v1" responsiveBottomSheet id="choose-beneficiary-list-dialog"
         actions={({ requestClose }) => (
-          <div className="flex justify-end w-full">
-            <AppButton actionType="primary" size="small" onClick={() => requestClose()}>{isBn ? 'সম্পন্ন' : 'Done'}</AppButton>
-          </div>
+          <AppButton actionType="primary" geometry="action" size="small" onClick={() => requestClose()}>{isBn ? 'সম্পন্ন' : 'Done'}</AppButton>
         )}
       >
         <div className="space-y-4">

@@ -6,7 +6,7 @@ import { validateGiftPayerDetails, type GiftActualPayerInput } from './giftTaxPa
 import type { EvaluatedGiftExemptionState, GiftDeclaredRole } from './giftTaxRelationshipEligibility';
 import { CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION } from './giftTaxRecordShape';
 import type { GiftSubmissionAttemptRecord } from './giftTaxSubmissionStorage';
-import type { GiftFlowStep, GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from './giftTaxTypes';
+import type { GiftFlowStep, GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftStage, GiftTaxCalculation } from './giftTaxTypes';
 
 export function getGiftExemptionClaimError(
   _claimExemption: boolean,
@@ -38,7 +38,7 @@ export function buildGiftAttemptSnapshot(params: {
 }): Omit<GiftSubmissionAttemptRecord, 'ownerScope' | 'walkInSessionId' | 'updatedAt'> {
   return {
     schemaVersion: CURRENT_GIFT_SUBMISSION_SCHEMA_VERSION,
-    stage: 3,
+    stage: 4,
     step: 'channel',
     donor: params.donor,
     donee: params.donee,
@@ -85,8 +85,10 @@ export function getGiftStage2Readiness(params: {
   return { exemptionError, hasValidatedEstimate };
 }
 
-export function getGiftStepLabel(step: GiftFlowStep, stage: 1 | 2 | 3, isBn: boolean): string {
-  const bnStageDigits = ['০', '১', '২', '৩'][stage] ?? String(stage);
+export function getGiftStepLabel(step: GiftFlowStep, stage: GiftStage, isBn: boolean, totalStages: 3 | 4 = 3): string {
+  const bnDigits = ['০', '১', '২', '৩', '৪'];
+  const bnStage = bnDigits[stage] ?? String(stage);
+  const bnTotal = bnDigits[totalStages] ?? String(totalStages);
   if (step === 'SIMULATED_NO_TAX') {
     return isBn ? 'শূন্য-কর পর্যালোচনা' : 'Simulated No-Tax Review';
   }
@@ -96,7 +98,7 @@ export function getGiftStepLabel(step: GiftFlowStep, stage: 1 | 2 | 3, isBn: boo
   if (step === 'success') {
     return isBn ? 'সম্পন্ন' : 'Complete';
   }
-  return isBn ? `ধাপ ${bnStageDigits} / ৩` : `Stage ${stage} of 3`;
+  return isBn ? `ধাপ ${bnStage} / ${bnTotal}` : `Stage ${stage} of ${totalStages}`;
 }
 
 export function validateGiftSubmissionInputs(params: {
@@ -114,7 +116,7 @@ export function validateGiftSubmissionInputs(params: {
   isAuthenticated: boolean;
   activeUserTin: string;
   lang: Language;
-}): { stage: 1 | 2 | 3; errors: GiftFormErrors } | null {
+}): { stage: GiftStage; errors: GiftFormErrors } | null {
   const isBn = params.lang === 'bn';
   const exErr = getGiftExemptionClaimError(params.claimExemption, params.exemptionState, params.fullSiblingConfirmed, isBn);
   if (exErr) return { stage: 2, errors: { exemption: exErr } };

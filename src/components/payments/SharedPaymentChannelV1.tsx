@@ -29,6 +29,7 @@ export interface SharedPaymentChannelStepProps {
   acknowledgementError?: string;
   submitError?: string;
   isSubmitting?: boolean;
+  hideInlineFooter?: boolean;
   onChangeAcknowledged?: (checked: boolean) => void;
   onChangeChannelMode: (mode: PaymentChannelMode) => void;
   onChangeChannel: (channel: ActivePaymentChannel) => void;
@@ -39,7 +40,7 @@ export interface SharedPaymentChannelStepProps {
 export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = ({
   channelMode, paymentChannel, totalAmount, itemCount, itemCountLabel, testId = 'all-tax-channel-step',
   reviewSummary, channelError, requireAcknowledgement = true, acknowledged = false, acknowledgementLabel,
-  acknowledgementError, submitError, isSubmitting = false, onChangeAcknowledged,
+  acknowledgementError, submitError, isSubmitting = false, hideInlineFooter = false, onChangeAcknowledged,
   onChangeChannelMode, onChangeChannel, onBack, onConfirmPayment,
 }) => {
   const { t, i18n } = useTranslation();
@@ -173,23 +174,25 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <AppButton actionType="secondary" geometry="action" onClick={onBack} disabled={isSubmitting}>
-          {t('back')}
-        </AppButton>
-        <AppButton
-          actionType="primary"
-          geometry="action"
-          previewRestricted
-          disabled={isSubmitting}
-          endIcon={<CheckCircle size={16} />}
-          onClick={onConfirmPayment}
-          data-testid="confirm-channel-payment-btn"
-          sx={{ flex: '1 1 260px' }}
-        >
-          {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
-        </AppButton>
-      </div>
+      {!hideInlineFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <AppButton actionType="secondary" geometry="action" onClick={onBack} disabled={isSubmitting}>
+            {t('back')}
+          </AppButton>
+          <AppButton
+            actionType="primary"
+            geometry="action"
+            previewRestricted
+            disabled={isSubmitting}
+            endIcon={<CheckCircle size={16} />}
+            onClick={onConfirmPayment}
+            data-testid="confirm-channel-payment-btn"
+            sx={{ flex: '1 1 260px' }}
+          >
+            {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
+          </AppButton>
+        </div>
+      )}
     </section>
   );
 };

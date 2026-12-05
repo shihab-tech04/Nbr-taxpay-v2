@@ -6,6 +6,8 @@ import {
   ShieldAlert, Sun, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
+import { hasBlockingSubOverlay, useModalFocusRestore } from '../../design-system/modals/useModalHooks';
+import { useModalDialogFocusTrap } from './useShellMediaQuery';
 import { usePreferences } from '../../shared/PreferencesContext';
 import { useSession } from '../../shared/SessionContext';
 import { useDomainState } from '../../shared/DomainStateContext';
@@ -19,7 +21,6 @@ import {
   MOBILE_TAXPAYER_MENU_SERVICE_LINKS,
   type MobileMenuNavOption,
 } from './citizenNavConfig';
-import { useModalDialogFocusTrap } from './useShellMediaQuery';
 
 interface CitizenMenuDialogProps {
   open: boolean;
@@ -57,7 +58,11 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
 
   const bn = language === 'bn';
   const currentOrigin = `${location.pathname}${location.search}`;
-  useModalDialogFocusTrap(open, onClose, dialogRef);
+  const { isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
+  useModalDialogFocusTrap(open, onClose, dialogRef, {
+    isTopmost,
+    isSubOverlayBlocked: () => typeof document !== 'undefined' && hasBlockingSubOverlay(document),
+  });
 
   if (!open) return null;
 
@@ -106,8 +111,13 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
   };
 
   return (
-    <div className="citizen-overlay" data-testid="citizen-menu-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={dialogRef} id="citizen-menu-dialog" data-testid="citizen-menu-dialog" className="citizen-dialog" role="dialog" aria-modal="true" aria-labelledby="citizen-dialog-title">
+    <div
+      className="citizen-overlay"
+      data-testid="citizen-menu-overlay"
+      style={{ zIndex: modalZIndex }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget && isTopmost) onClose(); }}
+    >
+      <div ref={dialogRef} id="citizen-menu-dialog" data-testid="citizen-menu-dialog" data-modal-topmost={isTopmost ? 'true' : 'false'} className="citizen-dialog" role="dialog" aria-modal="true" aria-labelledby="citizen-dialog-title">
         <div className="citizen-dialog__title">
           <h2 id="citizen-dialog-title">{bn ? 'সেবা ও মেনু' : 'Services & menu'}</h2>
           <AppIconButton size="small" aria-label={bn ? 'বন্ধ করুন' : 'Close'} data-testid="citizen-menu-close" onClick={onClose}>

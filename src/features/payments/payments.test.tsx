@@ -879,10 +879,10 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(receiptHtml, /14,500/);
   assert.throws(() => createExperimentalTransaction({ ...giftTx, giftDate: '2026-02-30' }), /Invalid giftDate/);
   const calc = calculateGiftTaxAmount('500000');
-  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" remarks="" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />);
+  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />);
   assert.match(valHtml, /Illustrative Progressive Gift Tax Estimate/);
-  assert.doesNotMatch(valHtml, /gift-description-input|Gift Description/);
-  const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} errors={{}} calculation={calc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />);
+  assert.doesNotMatch(valHtml, /gift-description-input|Gift Description|gift-remarks-input/);
+  const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} calculation={calc} onEditParties={() => {}} onEditValuation={() => {}} onEditPayer={() => {}} onBack={() => {}} onProceed={() => {}} />);
   assert.match(gpHtml, /Estimated Gift Tax total \(Illustrative, Not Official\)/);
   assert.doesNotMatch(gpHtml, /Gift Description/);
   assert.match(renderPaymentsWithProviders(<SharedPaymentResultStep transaction={giftTx} isAuthenticated onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}} />), /View sample certificate|View Payment Certificate|View Payment Details/);
@@ -1687,16 +1687,16 @@ test('Execution 08: Walk-in Save Draft prohibition, Draft revision conflict, Pay
 
   // Walk-in must NEVER render Save Draft in All Tax or Travel Tax footers
   const guestAllTaxFooter = renderPaymentsWithProviders(
-    <AllTaxModalFooter step="heads" isAuthenticated={false} onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} />
+    <AllTaxModalFooter step="heads" isAuthenticated={false} onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} onBackToPreview={() => {}} onConfirmPayment={() => {}} />
   );
   assert.doesNotMatch(guestAllTaxFooter, /Save Draft|খসড়া সংরক্ষণ/);
   const signedAllTaxFooter = renderPaymentsWithProviders(
-    <AllTaxModalFooter step="heads" isAuthenticated onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} />
+    <AllTaxModalFooter step="heads" isAuthenticated onSaveDraft={() => {}} onProceedToHeads={() => {}} onProceedToPreview={() => {}} onBackToHeads={() => {}} onProceedToChannel={() => {}} onBackToPreview={() => {}} onConfirmPayment={() => {}} />
   );
   assert.match(signedAllTaxFooter, /Save Draft/);
 
   const guestTravelFooter = renderPaymentsWithProviders(
-    <TravelTaxModalFooter step="stages" stage={2} isAuthenticated={false} canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} />
+    <TravelTaxModalFooter step="stages" stage={2} isAuthenticated={false} canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
   assert.doesNotMatch(guestTravelFooter, /Save Draft|Save as Draft/);
 

@@ -406,3 +406,87 @@ test('Slice 03 B06: Dialog-owned dropdowns, date pickers, autocomplete, and sugg
   }
 });
 
+test('Unified Modal System: 0-action omits footer, 1+ action single-row footer, headerVariant=v1, ModalProgressBar aria-valuemax, and blocking DirtyCloseAlertDialog', async () => {
+  const { hasModalActions } = await import('./modalSurfaceClasses');
+  const { DirtyCloseAlertDialog } = await import('./DirtyCloseAlertDialog');
+  await i18n.changeLanguage('en');
+
+  assert.equal(hasModalActions(null), false);
+  assert.equal(hasModalActions(undefined), false);
+  assert.equal(hasModalActions(false), false);
+  assert.equal(hasModalActions(<></>), false);
+  assert.equal(hasModalActions([null, false, undefined]), false);
+  assert.equal(hasModalActions(<button type="button">OK</button>), true);
+
+  const zeroFooterDialog = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppDialog open disablePortal headerVariant="v1" onClose={() => {}} title="Zero Footer" actions={<></>}>
+        <p>Body</p>
+      </AppDialog>
+    </I18nextProvider>
+  );
+  assert.match(zeroFooterDialog, /taxpay-modal-header-v1/);
+  assert.doesNotMatch(zeroFooterDialog, /MuiDialogActions-root|taxpay-modal-footer-row/);
+
+  const singleActionDialog = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppDialog
+        open
+        disablePortal
+        headerVariant="v1"
+        onClose={() => {}}
+        title="Single Action"
+        progressBar={{ current: 3, total: 4, percent: 75, label: 'Stage 3 of 4' }}
+        actions={<button type="button">Only Action</button>}
+      >
+        <p>Body</p>
+      </AppDialog>
+    </I18nextProvider>
+  );
+  assert.match(singleActionDialog, /MuiDialogActions-root/);
+  assert.match(singleActionDialog, /taxpay-modal-footer-row/);
+  assert.match(singleActionDialog, /aria-valuemax="4"/);
+  assert.match(singleActionDialog, /aria-valuenow="3"/);
+
+  const zeroSheet = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppBottomSheet open disablePortal headerVariant="v1" onClose={() => {}} title="Sheet No Actions">
+        <p>Body</p>
+      </AppBottomSheet>
+    </I18nextProvider>
+  );
+  assert.match(zeroSheet, /taxpay-modal-header-v1/);
+  assert.doesNotMatch(zeroSheet, /taxpay-modal-footer-row/);
+
+  const dirtyAlertHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <DirtyCloseAlertDialog
+          open
+          zIndex={1400}
+          disablePortal
+          onSaveDraft={() => {}}
+          onConfirmDiscard={() => {}}
+          onCancelDiscard={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(dirtyAlertHtml, /role="alertdialog"/);
+  assert.match(dirtyAlertHtml, /aria-modal="true"/);
+  assert.match(dirtyAlertHtml, /data-testid="modal-dirty-guard"/);
+  assert.match(dirtyAlertHtml, /taxpay-modal-footer-row/);
+  assert.match(dirtyAlertHtml, /Save Draft/);
+  assert.match(dirtyAlertHtml, /Discard tax payment/);
+  assert.match(dirtyAlertHtml, /Keep editing/);
+
+  const { ModalBackdropContext } = await import('./modalBackdropContext');
+  const suppressedBackdropHtml = renderToStaticMarkup(
+    <ModalBackdropContext.Provider value>
+      <AppDialog open disablePortal onClose={() => {}} title="Backdrop Dialog"><p>Should Not Render</p></AppDialog>
+      <AppBottomSheet open disablePortal onClose={() => {}} title="Backdrop Sheet"><p>Should Not Render</p></AppBottomSheet>
+      <AppDrawer open disablePortal onClose={() => {}} title="Backdrop Drawer"><p>Should Not Render</p></AppDrawer>
+    </ModalBackdropContext.Provider>
+  );
+  assert.doesNotMatch(suppressedBackdropHtml, /Should Not Render|role="dialog"/);
+});

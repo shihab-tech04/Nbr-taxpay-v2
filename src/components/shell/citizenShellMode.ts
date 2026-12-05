@@ -38,6 +38,9 @@ const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   drafts: '/drafts',
   corrections: '/corrections',
   taxpayer_login: '/login',
+  payment_details: '/history',
+  verify: '/history',
+  journey: '/dashboard',
   guest: '/all-taxes',
   guestwh: '/all-taxes',
   travel: '/travel-tax',
@@ -45,6 +48,19 @@ const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   guidance: '/guides',
   incident: '/support',
 };
+
+export function resolveOriginShellContext(
+  originPathname: string,
+  isAuthenticated = false,
+  isPreview = false
+): Exclude<CitizenShellMode, 'home-modal'> {
+  const clean = originPathname.length > 1 ? originPathname.replace(/\/+$/, '') : originPathname;
+  if (!clean || clean === '/' || CITIZEN_HOME_MODAL_ROUTES.has(clean)) return 'home';
+  if (PRIVATE_WORKSPACE_ROUTES.has(clean) && isAuthenticated && !isPreview) {
+    return 'private-workspace';
+  }
+  return 'public-info';
+}
 
 export function resolveCitizenShellMode(
   pathname: string,

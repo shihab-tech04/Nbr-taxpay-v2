@@ -71,20 +71,19 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
       title={t('unverifiedInquiryAction')}
       subtitle={isBn ? 'অযাচাইকৃত / ওয়াক-ইন / অজানা রেফারেন্স অনুসন্ধান (শুধু পঠনযোগ্য লগ)' : 'Guest, walk-in, or unrecognized reference intake · Read-only inquiry'}
       maxWidth="sm"
+      headerVariant="v1"
       responsiveBottomSheet
       disablePortal={disablePortal}
       isDirty={isDirty}
       id="unverified-inquiry-dialog"
       actions={({ requestClose }) =>
         submitted ? (
-          <div className="flex justify-end w-full">
-            <AppButton actionType="primary" size="small" onClick={handleClose}>{t('close')}</AppButton>
-          </div>
+          <AppButton actionType="primary" geometry="action" size="small" onClick={handleClose}>{t('close')}</AppButton>
         ) : (
-          <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
-            <AppButton actionType="primary" size="small" previewRestricted onClick={() => handleSubmit()}>{t('submit')}</AppButton>
-          </div>
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" onClick={() => requestClose()}>{t('cancel')}</AppButton>
+            <AppButton actionType="primary" geometry="action" size="small" previewRestricted onClick={() => handleSubmit()} sx={{ flex: '1 1 0' }}>{t('submit')}</AppButton>
+          </>
         )
       }
     >

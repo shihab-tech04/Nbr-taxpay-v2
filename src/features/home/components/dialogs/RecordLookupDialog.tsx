@@ -38,6 +38,37 @@ export function RecordLookupDialog({
       }
       closeLabel={c.dialogs.lookupClose}
       disablePortal={disablePortal}
+      actions={
+        <>
+          <AppButton
+            actionType="secondary"
+            palette="home"
+            surface="soft"
+            geometry="action"
+            size="small"
+            onClick={() => {
+              onClose();
+              onNavigate('/login?returnTo=/history');
+            }}
+          >
+            {c.dialogs.goToLogin}
+          </AppButton>
+          <AppButton
+            actionType="secondary"
+            palette="home"
+            surface="outlined"
+            geometry="action"
+            size="small"
+            onClick={() => {
+              onClose();
+              onNavigate('/history');
+            }}
+            sx={{ flex: '1 1 0' }}
+          >
+            {c.dialogs.viewHistory}
+          </AppButton>
+        </>
+      }
     >
       {lookupOutcome && (
         <LookupOutcomeView
@@ -50,33 +81,6 @@ export function RecordLookupDialog({
           }}
         />
       )}
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        <AppButton
-          actionType="secondary"
-          palette="home"
-          surface="soft"
-          size="small"
-          onClick={() => {
-            onClose();
-            onNavigate('/login?returnTo=/history');
-          }}
-        >
-          {c.dialogs.goToLogin}
-        </AppButton>
-        <AppButton
-          actionType="secondary"
-          palette="home"
-          surface="outlined"
-          size="small"
-          onClick={() => {
-            onClose();
-            onNavigate('/history');
-          }}
-        >
-          {c.dialogs.viewHistory}
-        </AppButton>
-      </div>
     </HomeDialogShell>
   );
 }

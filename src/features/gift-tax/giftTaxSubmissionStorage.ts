@@ -14,7 +14,7 @@ import {
   type GiftSubmissionAttemptRecord,
   type GiftSubmissionStatus,
 } from './giftTaxRecordShape';
-import type { GiftFlowStep, GiftPartyRecord, GiftRelationship } from './giftTaxTypes';
+import type { GiftFlowStep, GiftPartyRecord, GiftRelationship, GiftStage } from './giftTaxTypes';
 
 export type { GiftSubmissionAttemptRecord, GiftSubmissionStatus };
 const GIFT_SUBMISSION_PREFIX = 'sohojkor_gift_submission_v1_';
@@ -172,7 +172,7 @@ export function verifyRecordedGiftTransaction(tx: PaymentTransaction, activeScop
 }
 
 export function syncGuestGiftDraftSnapshot(p: {
-  activeScope: string; isAuthenticated: boolean; stage: 1 | 2 | 3; step: GiftFlowStep;
+  activeScope: string; isAuthenticated: boolean; stage: GiftStage; step: GiftFlowStep;
   donor: GiftPartyRecord | null; donee: GiftPartyRecord | null; donorTinInput: string; doneeTinInput: string;
   relationship: GiftRelationship | ''; relationshipTag: string; declaredRole?: GiftDeclaredRole;
   claimExemption?: boolean; fullSiblingConfirmed?: boolean; exemptionConfirmationKey?: string;

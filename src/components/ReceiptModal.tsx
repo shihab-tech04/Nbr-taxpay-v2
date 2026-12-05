@@ -108,7 +108,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   return (
     <>
       <AppDialog
-        open={open} onClose={onClose} maxWidth="md" responsiveBottomSheet disablePortal={disablePortal} id="receipt-modal"
+        open={open} onClose={onClose} modalSize="receipt" headerVariant="v1" responsiveBottomSheet disablePortal={disablePortal} id="receipt-modal"
         closeLabel={cert ? (isBn ? 'পেমেন্ট সনদ বন্ধ করুন' : 'Close payment certificate') : (isBn ? 'বিস্তারিত বন্ধ করুন' : 'Close payment details')}
         title={
           <div className="flex items-center gap-3">

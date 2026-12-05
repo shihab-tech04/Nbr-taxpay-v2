@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Info } from 'lucide-react';
 import { AppDialog } from './AppDialog';
@@ -7,7 +8,7 @@ import { AppButton } from '../buttons';
 export interface AppConfirmDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   title: React.ReactNode;
   message: React.ReactNode;
   confirmLabel?: string;
@@ -31,54 +32,88 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
   disablePortal = false,
   id,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
   const isDestructive = intent === 'destructive';
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setSubmitting(false);
+      setErrorMessage(null);
+    }
+  }, [open]);
+
+  const isPending = loading || submitting;
+
+  const handleConfirm = async () => {
+    if (isPending) return;
+    setErrorMessage(null);
+    setSubmitting(true);
+    try {
+      await Promise.resolve(onConfirm());
+      onClose();
+    } catch (err) {
+      const msg = err instanceof Error && err.message
+        ? err.message
+        : (isBn ? 'অনুরোধটি সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' : 'Unable to complete the action. Please try again.');
+      setErrorMessage(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <AppDialog
       open={open}
-      onClose={onClose}
-      maxWidth="xs"
+      onClose={() => { if (!isPending) onClose(); }}
+      modalSize="confirm"
       responsiveBottomSheet
       disablePortal={disablePortal}
+      disableBackdropClick={isPending}
+      disableEscapeKeyDown={isPending}
       id={id ?? 'app-confirm-dialog'}
       title={
         <div className="flex items-center gap-2">
           {isDestructive ? (
-            <AlertTriangle className="size-5 text-rose-600" />
+            <AlertTriangle className="size-5 text-rose-600 shrink-0" />
           ) : (
-            <Info className="size-5 text-citizen-primary" />
+            <Info className="size-5 text-citizen-primary shrink-0" />
           )}
           <span>{title}</span>
         </div>
       }
       actions={
-        <div className="flex items-center justify-end gap-2.5 w-full">
+        <>
           <AppButton
             actionType="secondary"
-            size="small"
+            size="medium"
             onClick={onClose}
-            disabled={loading}
+            disabled={isPending}
           >
             {cancelLabel ?? t('cancel')}
           </AppButton>
           <AppButton
             actionType="primary"
             intent={isDestructive ? 'destructive' : 'default'}
-            size="small"
-            loading={loading}
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
+            size="medium"
+            loading={isPending}
+            disabled={isPending}
+            onClick={() => { void handleConfirm(); }}
           >
             {confirmLabel ?? (isDestructive ? t('delete') || 'Confirm' : t('confirm') || 'OK')}
           </AppButton>
-        </div>
+        </>
       }
     >
-      <div className="text-sm text-slate-600 dark:text-slate-300">
-        {message}
+      <div className="space-y-3 text-sm text-citizen-muted dark:text-slate-300">
+        {errorMessage && (
+          <Alert severity="error" role="alert" data-testid="confirm-dialog-error">
+            {errorMessage}
+          </Alert>
+        )}
+        <div>{message}</div>
       </div>
     </AppDialog>
   );

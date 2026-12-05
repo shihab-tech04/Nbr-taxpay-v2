@@ -86,6 +86,8 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
     ? (isBn ? recipientNotices[0].titleBn : recipientNotices[0].titleEn)
     : (isBn ? `প্রাপ্ত পেমেন্ট বিজ্ঞপ্তি (${recipientNotices.length}টি)` : `Received Payment Notices (${recipientNotices.length})`);
 
+  const hasCertActions = Boolean(activeCertNotice && (onReportPayment || activeCertNotice.notificationId || activeCert));
+
   return (
     <>
       <AppDialog
@@ -95,7 +97,9 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
         onBack={activeCertNotice ? () => { setSelectedNoticeId(null); setExportError(null); } : undefined}
         backLabel={isBn ? 'প্রাপ্ত পেমেন্ট তালিকায় ফিরুন' : 'Back to received payments'}
         closeLabel={isBn ? 'বিজ্ঞপ্তি বন্ধ করুন' : 'Close notification'}
-        maxWidth={activeCertNotice ? 'md' : 'sm'}
+        maxWidth={activeCertNotice ? false : 'sm'}
+        modalSize={activeCertNotice ? 'receipt' : undefined}
+        headerVariant="v1"
         responsiveBottomSheet
         id="first-login-notice-dialog"
         title={
@@ -115,7 +119,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
               ? `আপনার যাচাইকৃত টিআইএন-এ নথিভুক্ত পেমেন্ট (${recipientNotices.length}টি) · ${recipientNotices[0].issuedAt}`
               : `Recorded payments under your verified TIN (${recipientNotices.length}) · ${recipientNotices[0].issuedAt}`)
         }
-        actions={activeCertNotice ? (
+        actions={hasCertActions && activeCertNotice ? (
           <ReceivedNoticeCertificateActions
             hasCertificate={Boolean(activeCert)}
             isUnread={resolveUnread(activeCertNotice)}

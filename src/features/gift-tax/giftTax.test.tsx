@@ -22,6 +22,7 @@ import { executePaymentAttempt } from '../../components/payments/paymentSubmissi
 import { DraftsView } from '../drafts/DraftsView';
 import { GiftTaxView } from './GiftTaxView';
 import { GiftTaxPartiesStep } from './components/GiftTaxPartiesStep';
+import { GiftTaxPayerStep } from './components/GiftTaxPayerStep';
 import { GiftTaxPreviewStep } from './components/GiftTaxPreviewStep';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
 import { GiftTaxRoleExemptionControls } from './components/GiftTaxRoleExemptionControls';
@@ -305,36 +306,47 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const calc = calculateGiftTaxAmount('520001');
   const stage2Html = await renderGift(
-    <GiftTaxValuationStep giftAmountInput="520001" giftDate="2026-11-20" remarks="Deed #1" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />,
+    <GiftTaxValuationStep giftAmountInput="520001" giftDate="2026-11-20" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
   assert.match(stage2Html, /25,000\.10/);
-  assert.match(stage2Html, /Challan Remarks \(optional\)/);
+  assert.doesNotMatch(stage2Html, /Challan Remarks \(optional\)|gift-remarks-input/);
   assert.doesNotMatch(stage2Html, /Save as Draft|Save Draft/);
 
   const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
-  const stage3PaidHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Deed #1" payer={payer} errors={{}} calculation={calc} onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}} />,
+  const stage3PayerHtml = await renderGift(
+    <GiftTaxPayerStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" declaredRole="donor" payer={payer} remarks="Deed #1" errors={{}} onChangePayerField={() => {}} onChangeRemarks={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
-  assert.match(stage3PaidHtml, /gift-actual-payer-section/);
-  assert.match(stage3PaidHtml, /Challan Remarks/);
-  assert.match(stage3PaidHtml, /gift-payer-name-input/);
-  assert.match(stage3PaidHtml, /gift-payer-mobile-input/);
-  assert.match(stage3PaidHtml, /gift-payer-email-input/);
-  assert.match(stage3PaidHtml, /gift-payer-reference-input/);
-  assert.match(stage3PaidHtml, /gift-payer-tin-input/);
-  assert.match(stage3PaidHtml, /Proceed to Payment Channel/);
-  assert.doesNotMatch(stage3PaidHtml, /Save as Draft|Save Draft/);
+  assert.match(stage3PayerHtml, /gift-tax-payer-stage/);
+  assert.match(stage3PayerHtml, /gift-actual-payer-section/);
+  assert.match(stage3PayerHtml, /Challan Remarks \(optional\)/);
+  assert.match(stage3PayerHtml, /gift-payer-name-input/);
+  assert.match(stage3PayerHtml, /gift-payer-mobile-input/);
+  assert.match(stage3PayerHtml, /gift-payer-email-input/);
+  assert.match(stage3PayerHtml, /gift-payer-reference-input/);
+  assert.match(stage3PayerHtml, /gift-payer-tin-input/);
+  assert.match(stage3PayerHtml, /Continue to Final Preview/);
+
+  const stage4PaidHtml = await renderGift(
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Deed #1" payer={payer} calculation={calc} onEditParties={() => {}} onEditValuation={() => {}} onEditPayer={() => {}} onBack={() => {}} onProceed={() => {}} />,
+    'en'
+  );
+  assert.match(stage4PaidHtml, /gift-stage-4/);
+  assert.match(stage4PaidHtml, /gift-preview-payer-summary/);
+  assert.match(stage4PaidHtml, /gift-edit-payer-btn/);
+  assert.match(stage4PaidHtml, /Deed #1/);
+  assert.match(stage4PaidHtml, /Proceed to Payment Channel/);
+  assert.doesNotMatch(stage4PaidHtml, /gift-actual-payer-section|Save as Draft|Save Draft/);
 
   const zeroCalc = calculateGiftTaxAmount('18000');
   const stage3ZeroHtml = await renderGift(
-    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Occasion" payer={payer} errors={{}} calculation={zeroCalc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />,
+    <GiftTaxPreviewStep donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="Occasion" payer={payer} calculation={zeroCalc} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} />,
     'en'
   );
+  assert.match(stage3ZeroHtml, /gift-stage-3/);
   assert.match(stage3ZeroHtml, /gift-zero-tax-notice/);
-  assert.doesNotMatch(stage3ZeroHtml, /gift-preview-ack-checkbox/);
-  assert.doesNotMatch(stage3ZeroHtml, /gift-actual-payer-section/);
+  assert.doesNotMatch(stage3ZeroHtml, /gift-preview-ack-checkbox|gift-actual-payer-section/);
   assert.match(stage3ZeroHtml, /Review Simulated No-Tax Summary/);
 
   const simNoTaxHtml = await renderGift(
@@ -906,7 +918,7 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
       donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
       giftDate="2026-07-01" declaredRole="facilitator" claimExemption={false} remarks=""
       payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }}
-      errors={{}} calculation={normalCalc} onChangePayerField={() => {}} onEditParties={() => {}} onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}}
+      calculation={normalCalc} onEditParties={() => {}} onEditValuation={() => {}} onEditPayer={() => {}} onBack={() => {}} onProceed={() => {}}
     />,
     'en'
   );
@@ -1252,11 +1264,11 @@ test('Cycle 03 (#1129 & #1137): Gift Tax role-first Donor lock, collapsible Sche
   assert.match(lockedStage1Html, /gift-change-role-donor-btn/);
   assert.doesNotMatch(lockedStage1Html, /gift-edit-donor-btn/);
 
-  // Journey helper omits payer step when zero-tax or authorized payer is prefilled
+  // Journey helper renders 3 stages for zero-tax and 4 stages (parties, gift, payer, preview) for all positive-tax flows
   assert.deepEqual(deriveGiftTaxJourney(0, false)?.stages, ['parties', 'gift', 'preview']);
   assert.equal(deriveGiftTaxJourney(0, false)?.previewAction, 'generate-certificate');
   assert.deepEqual(deriveGiftTaxJourney(2500010, false)?.stages, ['parties', 'gift', 'payer', 'preview']);
-  assert.deepEqual(deriveGiftTaxJourney(2500010, true)?.stages, ['parties', 'gift', 'preview']);
+  assert.deepEqual(deriveGiftTaxJourney(2500010, true)?.stages, ['parties', 'gift', 'payer', 'preview']);
   assert.equal(deriveGiftTaxJourney(-1, true), null);
 
   // Schedule (section 3) 4-tier breakdown renders collapsible details cleanly in EN and BN
@@ -1328,7 +1340,7 @@ test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and si
   const zeroCalc = calculateGiftTaxAmount('18000');
   const payer = { payerName: 'Md. Rafiqul Islam', payerMobile: '01712345678', payerEmail: 'rafiq@example.com', payerReference: '', payerTin: '882349102384' };
 
-  // Signed-in facilitator positive-payable preview uses Shared SignedInFacilitatorDetailsCard ("Facilitator Details")
+  // Signed-in facilitator positive-payable Stage 3 & Stage 4 use Shared SignedInFacilitatorDetailsCard ("Facilitator Details")
   const signedInFacHtml = await renderGift(
     <GiftTaxPreviewStep
       isAuthenticated
@@ -1341,11 +1353,10 @@ test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and si
       giftDate="2026-04-10"
       remarks=""
       payer={payer}
-      errors={{}}
       calculation={calc}
-      onChangePayerField={() => {}}
       onEditParties={() => {}}
       onEditValuation={() => {}}
+      onEditPayer={() => {}}
       onBack={() => {}}
       onProceed={() => {}}
     />,
@@ -1371,11 +1382,10 @@ test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and si
       giftDate="2026-04-10"
       remarks=""
       payer={payer}
-      errors={{}}
       calculation={calc}
-      onChangePayerField={() => {}}
       onEditParties={() => {}}
       onEditValuation={() => {}}
+      onEditPayer={() => {}}
       onBack={() => {}}
       onProceed={() => {}}
     />,
@@ -1397,9 +1407,7 @@ test('Execution 07 (#1160 & #1165): Gift Tax linkedDonorRelationshipReset and si
       giftDate="2026-04-10"
       remarks=""
       payer={payer}
-      errors={{}}
       calculation={zeroCalc}
-      onChangePayerField={() => {}}
       onEditParties={() => {}}
       onEditValuation={() => {}}
       onBack={() => {}}
@@ -1434,6 +1442,34 @@ test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), re
   ];
   for (const s of scenarios) {
     const activeDonor = s.signedIn && s.role === 'donor' ? ownDonor : otherDonor;
+    if (s.positive) {
+      const payerStepHtml = await renderGift(
+        <GiftTaxPayerStep
+          isAuthenticated={s.signedIn}
+          declaredRole={s.role}
+          accountUser={s.signedIn ? { name: ownDonor.name, tin: ownDonor.tin, phone: '01712345678', email: 'rafiq@example.com' } : undefined}
+          donor={activeDonor}
+          donee={donee}
+          relationship="Mother"
+          relationshipTag="Mother"
+          payer={basePayer}
+          remarks="Gift declaration"
+          errors={{}}
+          onChangePayerField={() => {}}
+          onChangeRemarks={() => {}}
+          onBack={() => {}}
+          onNext={() => {}}
+        />,
+        'en'
+      );
+      assert.match(payerStepHtml, /gift-tax-payer-stage/);
+      if (s.signedIn) {
+        assert.match(payerStepHtml, /signed-in-facilitator-details/);
+      } else {
+        assert.match(payerStepHtml, /gift-actual-payer-section/);
+      }
+    }
+
     const html = await renderGift(
       <GiftTaxPreviewStep
         isAuthenticated={s.signedIn}
@@ -1446,11 +1482,10 @@ test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), re
         giftDate="2025-07-01"
         remarks="Gift declaration"
         payer={basePayer}
-        errors={{}}
         calculation={s.positive ? posCalc : zeroCalc}
-        onChangePayerField={() => {}}
         onEditParties={() => {}}
         onEditValuation={() => {}}
+        onEditPayer={() => {}}
         onBack={() => {}}
         onProceed={() => {}}
       />,
@@ -1463,7 +1498,9 @@ test('Execution 08: Gift Tax 8-scenario matrix (role x auth x zero/positive), re
       assert.match(html, /signed-in-facilitator-details/);
       assert.match(html, s.role === 'facilitator' ? /Facilitator Details/ : /Payer Details/);
     } else {
-      assert.match(html, /gift-actual-payer-section/);
+      assert.match(html, /gift-preview-payer-summary/);
+      assert.match(html, /gift-edit-payer-btn/);
+      assert.match(html, /Actual Payer Name/);
     }
     const certHtml = await renderGift(
       <GiftTaxSampleDocument
@@ -1619,23 +1656,23 @@ test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-de
   const valuationHtml = await renderGift(
     <GiftTaxValuationStep
       donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
-      giftAmountInput="520001" giftDate="2026-07-01" remarks="" calculation={calc} errors={{}}
-      onChangeAmount={() => {}} onChangeGiftDate={() => {}} onChangeRemarks={() => {}}
+      giftAmountInput="520001" giftDate="2026-07-01" calculation={calc} errors={{}}
+      onChangeAmount={() => {}} onChangeGiftDate={() => {}}
       onBack={() => {}} onNext={() => {}}
     />,
     'en'
   );
   assert.doesNotMatch(valuationHtml, /gift-stage2-ay-badge|Sample AY|নমুনা করবর্ষ/);
 
-  // GiftTaxPreviewTable intentionally masks donor/donee names on Stage 3 preview
+  // GiftTaxPreviewTable intentionally masks donor/donee names on Stage 4 preview
   const previewHtml = await renderGift(
     <GiftTaxPreviewStep
       donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
       giftDate="2026-07-01" remarks=""
       payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }}
-      errors={{}} calculation={calc}
-      onChangeRemarks={() => {}} onChangePayerField={() => {}} onEditParties={() => {}}
-      onEditValuation={() => {}} onBack={() => {}} onProceed={() => {}} onClosePreview={() => {}}
+      calculation={calc}
+      onEditParties={() => {}}
+      onEditValuation={() => {}} onEditPayer={() => {}} onBack={() => {}} onProceed={() => {}}
     />,
     'en'
   );
@@ -1670,12 +1707,10 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
       payer={{ payerName: 'Tasnim', payerMobile: '01711223344', payerEmail: 'tasnim@example.com', payerReference: '', payerTin: '' }}
       isAuthenticated
       accountUser={{ name: 'Tasnim', tin: '112233445566', phone: '+880 1711-223344', email: 'tasnim@example.com' }}
-      errors={{}}
       calculation={payableCalc}
-      onChangeRemarks={() => {}}
-      onChangePayerField={() => {}}
       onEditParties={() => {}}
       onEditValuation={() => {}}
+      onEditPayer={() => {}}
       onBack={() => {}}
       onProceed={() => {}}
     />,
@@ -1692,6 +1727,7 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
   assert.match(payableHtml, /gift-preview-tax-total/);
   assert.match(payableHtml, /gift-edit-parties-btn/);
   assert.match(payableHtml, /gift-edit-valuation-btn/);
+  assert.match(payableHtml, /gift-edit-payer-btn/);
   assert.match(payableHtml, /data-payer-mode="account_facilitator"/);
   assert.match(payableHtml, /data-testid="signed-in-facilitator-details"/);
   assert.match(payableHtml, /01711223344/);
@@ -1710,10 +1746,7 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
       claimExemption
       remarks=""
       payer={{ payerName: '', payerMobile: '', payerEmail: '', payerReference: '', payerTin: '' }}
-      errors={{}}
       calculation={exemptCalc}
-      onChangeRemarks={() => {}}
-      onChangePayerField={() => {}}
       onEditParties={() => {}}
       onEditValuation={() => {}}
       onBack={() => {}}

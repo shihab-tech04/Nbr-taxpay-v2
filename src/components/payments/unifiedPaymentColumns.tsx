@@ -132,12 +132,12 @@ export function buildUnifiedPaymentColumns(params: {
               {st.label}
             </span>
             {r.correctionStatus && (
-              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800 whitespace-nowrap">
+              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800 leading-snug">
                 {formatCorrectionStatusBadge(r.correctionStatus, isBn)}
               </span>
             )}
             {r.reportStatusLabel && (
-              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200 border-rose-200 dark:border-rose-800 whitespace-nowrap">
+              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200 border-rose-200 dark:border-rose-800 leading-snug">
                 {r.reportStatusLabel}
               </span>
             )}
@@ -150,7 +150,7 @@ export function buildUnifiedPaymentColumns(params: {
       header: t('actions'),
       align: 'right',
       cell: (r) => (
-        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onOpenDetails(r)}>
+        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onOpenDetails(r)} sx={{ px: 1.25, minWidth: 0, whiteSpace: 'nowrap' }}>
           {isBn ? 'বিস্তারিত' : 'Details'}
         </AppButton>
       ),

@@ -992,7 +992,7 @@ test('A03: resolveOtherTaxDialogStep and OtherTaxAccessDialog render unified Log
       assert.doesNotMatch(html, /How would you like to pay\?|কীভাবে পেমেন্ট করতে চান\?/);
       assert.match(
         html,
-        lang === 'en' ? /Login to your sohojkor account[\s\S]*OR[\s\S]*Walk-in Payment/ : /আপনার সহজকর অ্যাকান্টে|আপনার সহজকর অ্যাকাউন্টে লগইন করুন[\s\S]*অথবা[\s\S]*ওয়াক-ইন পেমেন্ট/
+        lang === 'en' ? /Login to your sohojkor account[\s\S]*Walk-in Payment[\s\S]*Login/ : /আপনার সহজকর অ্যাকান্টে|আপনার সহজকর অ্যাকাউন্টে লগইন করুন[\s\S]*ওয়াক-ইন পেমেন্ট[\s\S]*লগইন করুন/
       );
     }
   } finally {

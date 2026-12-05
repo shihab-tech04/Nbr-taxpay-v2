@@ -122,19 +122,19 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
 
   return (
     <AppDialog
-      open={open} onClose={handleClose} title={t('applyForCorrection')} maxWidth="sm" responsiveBottomSheet disablePortal={disablePortal} isDirty={isDirty} id="correction-request-modal"
+      open={open} onClose={handleClose} title={t('applyForCorrection')} maxWidth="sm" headerVariant="v1" responsiveBottomSheet disablePortal={disablePortal} isDirty={isDirty} id="correction-request-modal"
       subtitle={activeTx ? `${activeTx.challanNumber} · ${activeTx.transactionRef}` : undefined}
       actions={({ requestClose }) =>
         submittedTicket ? (
-          <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" onClick={handleClose}>{t('close')}</AppButton>
-            <AppButton actionType="primary" size="small" onClick={() => { const id = submittedTicket.id; handleClose(); navigate(`/corrections?ticketId=${encodeURIComponent(id)}`); }}>{t('viewCorrectionRequests')}</AppButton>
-          </div>
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" onClick={handleClose}>{t('close')}</AppButton>
+            <AppButton actionType="primary" geometry="action" size="small" sx={{ flex: '1 1 0' }} onClick={() => { const id = submittedTicket.id; handleClose(); navigate(`/corrections?ticketId=${encodeURIComponent(id)}`); }}>{t('viewCorrectionRequests')}</AppButton>
+          </>
         ) : (
-          <div className="flex justify-end gap-2 w-full">
-            <AppButton actionType="secondary" size="small" disabled={isSubmitting} onClick={() => requestClose()}>{t('cancel')}</AppButton>
-            <AppButton actionType="primary" size="small" previewRestricted disabled={isSubmitting || !activeTx || (isMultiAllocation && !currentItem)} onClick={() => handleSubmit()}>{t('submit')}</AppButton>
-          </div>
+          <>
+            <AppButton actionType="secondary" geometry="action" size="small" disabled={isSubmitting} onClick={() => requestClose()}>{t('cancel')}</AppButton>
+            <AppButton actionType="primary" geometry="action" size="small" previewRestricted disabled={isSubmitting || !activeTx || (isMultiAllocation && !currentItem)} sx={{ flex: '1 1 0' }} onClick={() => handleSubmit()}>{t('submit')}</AppButton>
+          </>
         )
       }
     >

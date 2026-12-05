@@ -152,18 +152,19 @@ export const SupportView: React.FC = () => {
           onClose={resetAndClose}
           title={modalTitle}
           maxWidth="md"
+          headerVariant="v1"
           responsiveBottomSheet
           isDirty={isDirty}
           id="support-ticket-dialog"
           actions={
-            <div className="flex justify-end gap-3 w-full">
-              <AppButton type="button" actionType="secondary" size="small" onClick={resetAndClose}>
+            <>
+              <AppButton type="button" actionType="secondary" geometry="action" size="small" onClick={resetAndClose}>
                 {t('cancel')}
               </AppButton>
-              <AppButton type="submit" form="support-ticket-form" actionType="primary" size="small" previewRestricted>
+              <AppButton type="submit" form="support-ticket-form" actionType="primary" geometry="action" size="small" previewRestricted sx={{ flex: '1 1 0' }}>
                 {t('save')}
               </AppButton>
-            </div>
+            </>
           }
         >
           <SupportTicketForm

@@ -62,11 +62,12 @@ const AllTaxFlowContent: React.FC = () => {
   const showSummaryRail = !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads');
   const footerActions = accessActive ? (
     <PaymentAccessFooter service="all_taxes" formId={flow.entry.accessFormId} step={flow.entry.loginFlow.step} isSubmitting={flow.entry.loginFlow.isSubmitting} isAuthenticated={flow.isAuthenticated} onContinueWalkIn={flow.entry.continueAsWalkIn} />
-  ) : !gateActive && (flow.step === 'taxpayer' || flow.step === 'heads' || flow.step === 'preview') ? (
+  ) : !gateActive && flow.step !== 'entry' && flow.step !== 'success' ? (
     <AllTaxModalFooter
-      step={flow.step} isAuthenticated={flow.isAuthenticated} onSaveDraft={flow.handleSaveDraft}
-      onProceedToHeads={flow.handleProceedToHeads} onProceedToPreview={flow.handleProceedToPreview}
+      step={flow.step} isAuthenticated={flow.isAuthenticated} isSubmitting={flow.isSubmitting} submitError={flow.submitError}
+      onSaveDraft={flow.handleSaveDraft} onProceedToHeads={flow.handleProceedToHeads} onProceedToPreview={flow.handleProceedToPreview}
       onBackToHeads={() => flow.setStep('heads')} onProceedToChannel={flow.handleProceedToChannel}
+      onBackToPreview={() => flow.setStep('preview')} onConfirmPayment={flow.handleConfirmPayment}
     />
   ) : undefined;
 
@@ -165,7 +166,7 @@ const AllTaxFlowContent: React.FC = () => {
         )}
         {!gateActive && flow.step === 'channel' && (
           <AllTaxChannelStep
-            channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.validItems.length}
+            hideInlineFooter channelMode={flow.channelMode} paymentChannel={flow.paymentChannel} totalAmount={flow.totalAmount} itemCount={flow.validItems.length}
             channelError={flow.channelError} requireAcknowledgement acknowledged={flow.acknowledged} acknowledgementError={flow.ackError}
             submitError={flow.submitError} isSubmitting={flow.isSubmitting}
             onChangeChannelMode={flow.setChannelMode} onChangeChannel={flow.setPaymentChannel} onChangeAcknowledged={flow.setAcknowledged}

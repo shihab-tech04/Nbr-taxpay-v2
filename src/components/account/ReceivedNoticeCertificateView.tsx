@@ -82,11 +82,12 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
   onDownload,
   onReportPayment,
 }) => (
-  <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+  <>
     {onReportPayment && (
       <AppButton
         actionType="secondary"
         surface="outlined"
+        geometry="action"
         size="small"
         startIcon={<ShieldAlert size={15} />}
         data-testid="received-notice-cert-report"
@@ -99,6 +100,7 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
       <AppButton
         actionType="secondary"
         surface="outlined"
+        geometry="action"
         size="small"
         startIcon={isUnread ? <MailOpen size={15} /> : <Mail size={15} />}
         data-testid="received-notice-toggle-read"
@@ -113,12 +115,14 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
     {hasCertificate && (
       <AppButton
         actionType="primary"
+        geometry="action"
         size="small"
         startIcon={<Download size={15} />}
         onClick={onDownload}
+        sx={{ flex: '1 1 0' }}
       >
         {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
       </AppButton>
     )}
-  </div>
+  </>
 );
