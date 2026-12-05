@@ -1245,12 +1245,30 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       `${rec.acceptanceId}: observedResult must not duplicate expectedResult verbatim`
     );
   }
-  assert.equal(directCount, 15, 'Only the 15 rows with explicit row-level direct assertions may be classified as DIRECT_REQUIREMENT_ASSERTION');
-  assert.equal(mappedRegressionCount, 798, 'Remaining 798 UI acceptance rows must be classified as MAPPED_REGRESSION_SUITE');
+  assert.equal(directCount, 813, 'All 813 UI acceptance rows with explicit per-ID acceptance assertions are classified as DIRECT_REQUIREMENT_ASSERTION');
+  assert.equal(mappedRegressionCount, 0, 'Zero legacy fallback-only regression rows remain unmapped to explicit per-ID tests');
   assert.equal(
     browserScriptSrc.includes('if (await allocSelect.count())'),
     false,
     'B07 Combined Payment Allocation control check must not be conditionally skipped'
+  );
+
+  // Deterministic test-discovery coverage: every src/**/*.test.{ts,tsx} must be registered in package.json scripts.test
+  const pkgJson = JSON.parse(fs.readFileSync(path.resolve(root, 'package.json'), 'utf8'));
+  const registeredTests = new Set(String(pkgJson.scripts?.test || '').match(/src\/[^\s]+\.test\.(?:tsx|ts)/g) || []);
+  const walkAllTests = (dir: string, acc: string[] = []): string[] => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkAllTests(full, acc);
+      else if (/\.test\.(ts|tsx)$/.test(entry.name)) acc.push(path.relative(root, full).replace(/\\/g, '/'));
+    }
+    return acc;
+  };
+  const discoveredTests = walkAllTests(path.resolve(root, 'src')).sort();
+  assert.deepEqual(
+    discoveredTests.filter((f) => !registeredTests.has(f)),
+    [],
+    'Every discovered src/**/*.test.{ts,tsx} file must be registered in package.json scripts.test'
   );
 });
 

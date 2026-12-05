@@ -421,6 +421,33 @@ const S = {
   support: { file: 'src/features/support/supportGuidance.test.tsx', testNames: ['F-139 & F-143: All 11 bilingual user guides have complete sections, valid routes, and fixed metadata', 'SSR markup renders EN/BN & Light/Dark for Guides, FAQ/Glossary, Resources, Legal and keeps public_help_question unlocked in PUBLIC_PREVIEW'] },
   supportFaq: { file: 'src/features/support/supportGuidance.test.tsx', testNames: ['F-140: Searchable categorized FAQ & Glossary cover all core terms with resettable no-match support'] },
   supportLegal: { file: 'src/features/support/supportGuidance.test.tsx', testNames: ['F-141 & F-142: Verified contacts/URLs only and explicit non-settlement prototype disclosures', 'R10 & S07/N64: Unsolicited report reasons match V1 wording and Public Incident intake enforces validation, preview unavailability, and idempotent test adapter'] },
+  accAuth01: { file: 'src/features/acceptance/acceptanceAccountProfileAuth.test.tsx', testNames: ['ACC-AUTH-01: 30 demo accounts, OTP auth, preview blocks, and single-page 24-field masked Taxpayer Profile (15 rows)'] },
+  accAuth02: { file: 'src/features/acceptance/acceptanceAccountProfileAuth.test.tsx', testNames: ['ACC-AUTH-02: First-login demo OTP sequential welcome + unread notice queue with interrupt resume (6 rows)'] },
+  accAuth03: { file: 'src/features/acceptance/acceptanceAccountProfileAuth.test.tsx', testNames: ['ACC-AUTH-03: Strict cross-account storage isolation across sign-out and sign-in recovery (12 rows)'] },
+  accAuth04: { file: 'src/features/acceptance/acceptanceAccountProfileAuth.test.tsx', testNames: ['ACC-AUTH-04: Bilingual EN/BN runtime parity and per-account language storage isolation (9 rows)'] },
+  accBen01: { file: 'src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx', testNames: ['ACC-BEN-01: Saved-first TIN lookup, 30 sample suggestions, distinct payer/recipient, and one-time vs saved flow (36 rows)'] },
+  accBen02: { file: 'src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx', testNames: ['ACC-BEN-02: Beneficiaries CRUD, optional name, mandatory final tag, 5-list cap, Edit-only Delete, dormant Excel F-062 & bulk ops (54 rows)'] },
+  accBen03: { file: 'src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx', testNames: ['ACC-BEN-03: Beneficiary timeline shows exact owner-scoped allocations and batch sums without foreign leak (15 rows)'] },
+  accDash01: { file: 'src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx', testNames: ['ACC-DASH-01: Dashboard payer totals, no double-count across recipients, card triad, empty and unavailable row states (30 rows)'] },
+  accCert01: { file: 'src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx', testNames: ['ACC-CERT-01: Universal combined Payment Certificates remain separate from deferred Tax Credit Certificates (47 rows)'] },
+  accNotif01: { file: 'src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx', testNames: ['ACC-NOTIF-01: Scoped notifications, recipient redaction, sequential ack, read toggle & unified activity timeline (51 rows)'] },
+  accCorrRec01: { file: 'src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx', testNames: ['ACC-CORR-REC-01: Corrections readback, unsolicited report tracking, Return/Office sync reconciliation & stability (32 rows)'] },
+  accHist01: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-01: History multi-criteria filters, date bounds, responsive pagination & formula-safe full CSV export (21 rows)'] },
+  accHist02: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-02: Received Payments redaction & isolation + Event/Financial Ledger non-inferential attribution (13 rows)'] },
+  accHist03: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-03: Disconnected sync idempotency, owner scope isolation, and fail-closed corruption guards (18 rows)'] },
+  accHist04: { file: 'src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx', testNames: ['ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & Unverified inquiries preserve ledger immutability (26 rows)'] },
+  accHome01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-HOME-01: Home 2 five-banner palette, fixed left copy & 2 CTAs, logo publishing, and safe reference lookup (60 rows)'] },
+  accHelp01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-HELP-01: Public guides, searchable FAQ/glossary, official resources, legal boundary & public incident intake (48 rows)'] },
+  accShell01: { file: 'src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx', testNames: ['ACC-SHELL-01: Responsive citizen shell, mobile bottom dock, inert modal backdrop & keyboard accessibility (15 rows)'] },
+  accPay01: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-01: Other Tax combined multi-beneficiary multi-head multi-AY rules, 170/168 catalogue, 256 cap & single combined certificate (39 rows)'] },
+  accPay02: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-02: Exclusive Tax with Return enforces single taxpayer & single AY and recovers valid exclusive submission (17 rows)'] },
+  accPay03: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-03: Walk-in & Guest recovery prevents unverified claim by TIN alone and binds verified sign-in ownership (15 rows)'] },
+  accPay04: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-04: Stage 3 Final Preview & multiline remarks preserve 450 Unicode chars, escape markup, and isolate across Draft & Pay Again (6 rows)'] },
+  accPay05: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-05: Pay Again clones completed batch lines without auto-submitting noncurrent AY and leaves original tx immutable (18 rows)'] },
+  accPay06: { file: 'src/features/acceptance/acceptancePaymentsAndPreview.test.tsx', testNames: ['ACC-PAY-06: Saved Draft lifecycle, revision conflicts, guest session recovery, and DirtyCloseBanner guards (27 rows)'] },
+  accTt01: { file: 'src/features/acceptance/acceptanceTravelTax.test.tsx', testNames: ['ACC-TT-01: Travel Tax ports, Land 16 vs Water free-text, destination, travel date, and mode-switch clearing (87 rows)'] },
+  accTt02: { file: 'src/features/acceptance/acceptanceTravelTax.test.tsx', testNames: ['ACC-TT-02: Travel Tax passengers, BD/Foreign validation, age-on-travel-date brackets, medical referral & confirmation gating (65 rows)'] },
+  accTt03: { file: 'src/features/acceptance/acceptanceTravelTax.test.tsx', testNames: ['ACC-TT-03: Travel Tax multi-passenger Certificate, Zero-Tax / OTC Pending honesty, and masked recovery without raw passports (22 rows)'] },
 };
 
 export const BROWSER_SCENARIO_IDS = [
@@ -581,7 +608,57 @@ export const EXPLICIT_ACCEPTANCE_EVIDENCE_BY_PARENT = new Map([
   ['US-181', { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
 ]);
 
-export function resolveAcceptanceEvidence({ acceptanceId, parentId, condition, expectedResult }, featuresById, storiesById) {
+const ACCEPTANCE_SUITE_BY_ID = (() => {
+  const refByTitle = new Map();
+  for (const ref of Object.values(S)) {
+    if (ref.file.startsWith('src/features/acceptance/')) {
+      for (const title of ref.testNames) {
+        refByTitle.set(title, ref);
+      }
+    }
+  }
+  const map = new Map();
+  const accDir = path.join(ROOT, 'src/features/acceptance');
+  if (fs.existsSync(accDir)) {
+    for (const fname of fs.readdirSync(accDir).filter((f) => f.endsWith('.test.tsx')).sort()) {
+      const src = fs.readFileSync(path.join(accDir, fname), 'utf8');
+      const matches = [...src.matchAll(/test\(\s*([`'"])([\s\S]*?)\1\s*,/g)];
+      for (let i = 0; i < matches.length; i += 1) {
+        const title = matches[i][2].replace(/\s+/g, ' ').trim();
+        const ref = refByTitle.get(title);
+        if (!ref) continue;
+        const start = matches[i].index;
+        const end = i + 1 < matches.length ? matches[i + 1].index : src.length;
+        const ids = src.slice(start, end).match(/\b(?:F|US)-\d{3}-T\d{2}\b|\bUS-HOME-\d{3}-T\d{2}\b/g) || [];
+        for (const id of ids) {
+          map.set(id, ref);
+        }
+      }
+    }
+  }
+  return map;
+})();
+
+export function resolveAcceptanceEvidence(row, featuresById, storiesById) {
+  const directAccSuite = row.acceptanceId ? ACCEPTANCE_SUITE_BY_ID.get(row.acceptanceId) : undefined;
+  const base = resolveAcceptanceFallbackMeta(row, featuresById, storiesById);
+  if (row.acceptanceId && EXPLICIT_ACCEPTANCE_EVIDENCE_BY_ID.has(row.acceptanceId)) {
+    if (directAccSuite && !base.testSuites.some((s) => s.file === directAccSuite.file)) {
+      return { ...base, testSuites: [...base.testSuites, directAccSuite] };
+    }
+    return base;
+  }
+  if (directAccSuite) {
+    return {
+      ...base,
+      evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
+      testSuites: [directAccSuite, ...base.testSuites.filter((s) => s.file !== directAccSuite.file)],
+    };
+  }
+  return base;
+}
+
+function resolveAcceptanceFallbackMeta({ acceptanceId, parentId, condition, expectedResult }, featuresById, storiesById) {
   if (acceptanceId && EXPLICIT_ACCEPTANCE_EVIDENCE_BY_ID.has(acceptanceId)) {
     return EXPLICIT_ACCEPTANCE_EVIDENCE_BY_ID.get(acceptanceId);
   }

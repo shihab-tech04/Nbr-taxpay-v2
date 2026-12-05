@@ -10,7 +10,7 @@ import { AppDateLocalizationProvider } from '../../design-system/dates';
 import { paginateTableData, resolveValidPage } from '../../design-system/tables/tableUtils';
 import i18n from '../../i18n/i18n';
 import { AppProvider } from '../../shared/AppContext';
-import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS } from '../../shared/mockData';
+import { INITIAL_BENEFICIARIES } from '../../shared/mockData';
 import { getSeedForScope } from '../../shared/scopedDomainSeeds';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import {
@@ -110,6 +110,17 @@ test('ACC-HIST-01: History multi-criteria filters, date bounds, responsive pagin
   assert.equal(CASES.length, 21);
 
   const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const combinedBatch = {
+    ...user1Seed.transactions[0],
+    id: 'tx-us055-batch',
+    transactionRef: 'SOHO-US055-BATCH',
+    totalAmount: 9000,
+    items: [
+      { ...user1Seed.transactions[0].items[0], taxpayerTin: '882349102384', assessmentYear: '2026-2027', amount: 5500 },
+      { ...user1Seed.transactions[0].items[0], taxpayerTin: '992384102938', assessmentYear: '2025-2026', amount: 3500 },
+    ],
+  };
   const twelveRows = Array.from({ length: 12 }, (_, idx) => ({
     ...user1Seed.transactions[0],
     id: `tx-pg-${idx}`,
@@ -117,7 +128,26 @@ test('ACC-HIST-01: History multi-criteria filters, date bounds, responsive pagin
   }));
 
   for (const spec of CASES) {
-    if (spec.beh === 'date') {
+    if (spec.id.startsWith('US-055')) {
+      const ayFiltered = filterHistoryTransactions(
+        [combinedBatch],
+        { ...INITIAL_HISTORY_FILTERS, assessmentYear: '2026-2027' },
+        false,
+        INITIAL_BENEFICIARIES
+      );
+      if (spec.type === 'SUCCESS') {
+        assert.equal(ayFiltered.length, 1, spec.id);
+        const ay2627AllocSum = ayFiltered[0].items.filter((i) => i.assessmentYear === '2026-2027').reduce((s, i) => s + i.amount, 0);
+        assert.equal(ay2627AllocSum, 5500, `${spec.id}: matching AY allocation share equals 5500`);
+        assert.equal(ayFiltered[0].transactionRef, 'SOHO-US055-BATCH', `${spec.id}: keeps single combined parent receipt`);
+      } else if (spec.type === 'NEGATIVE/PERMISSION') {
+        const ay2526AllocSum = ayFiltered[0].items.filter((i) => i.assessmentYear === '2025-2026').reduce((s, i) => s + i.amount, 0);
+        assert.notEqual(ay2526AllocSum, combinedBatch.totalAmount, `${spec.id}: does not double-count full batch total across AYs`);
+      } else {
+        const cleared = filterHistoryTransactions([combinedBatch], INITIAL_HISTORY_FILTERS, false, INITIAL_BENEFICIARIES);
+        assert.equal(cleared[0].totalAmount, 9000, `${spec.id}: clearing AY filter restores full 9000 parent total`);
+      }
+    } else if (spec.beh === 'date') {
       const ranged = filterHistoryTransactions(
         user1Seed.transactions,
         { ...INITIAL_HISTORY_FILTERS, dateRange: { from: '2026-01-01', to: '2026-12-31' } },
@@ -129,6 +159,13 @@ test('ACC-HIST-01: History multi-criteria filters, date bounds, responsive pagin
       assert.equal(unbounded.length, user1Seed.transactions.length, `${spec.id}: empty date bounds keep full history`);
     } else if (spec.beh === 'filter') {
       if (spec.type === 'NEGATIVE/PERMISSION') {
+        const otherAccountSearch = filterHistoryTransactions(
+          user1Seed.transactions,
+          { ...INITIAL_HISTORY_FILTERS, search: user2Seed.transactions[0]?.transactionRef || '112233445566' },
+          false,
+          INITIAL_BENEFICIARIES
+        );
+        assert.equal(otherAccountSearch.length, 0, `${spec.id}: searching other account reference/TIN never leaks foreign rows`);
         const inverted = filterHistoryTransactions(
           user1Seed.transactions,
           { ...INITIAL_HISTORY_FILTERS, dateRange: { from: '2026-12-31', to: '2026-01-01' } },
@@ -158,13 +195,17 @@ test('ACC-HIST-01: History multi-criteria filters, date bounds, responsive pagin
       assert.equal(paginateTableData(twelveRows, 2, 5).length, 2, spec.id);
       assert.equal(resolveValidPage(12, 5, 5), 0, `${spec.id}: out-of-range page resets to 0`);
     } else {
-      assert.equal(escapeCsvCell('=CMD("calc")'), "'=CMD(\"calc\")", `${spec.id}: CSV formula prefix sanitized`);
+      assert.equal(escapeCsvCell('=CMD("calc")'), '"\'=CMD(""calc"")"', `${spec.id}: CSV formula prefix sanitized and RFC-4180 quoted`);
+      assert.equal(escapeCsvCell('=SUM(A1)'), "'=SUM(A1)", `${spec.id}: simple formula prefix sanitized`);
       const filteredTx = { ...user1Seed.transactions[0], taxpayerName: '=SUM(1,1)', transactionRef: 'SOHO-CSV-1' };
       const allFiltered = Array.from({ length: 14 }, (_, i) => ({ ...filteredTx, id: `csv-${i}`, transactionRef: `SOHO-CSV-${i}` }));
       const csv = buildHistoryCsv(allFiltered, false);
       const lines = csv.split('\n');
       assert.equal(lines.length, 15, `${spec.id}: full filtered rows beyond page limit exported (1 header + 14 rows)`);
       assert.match(lines[1], /'=SUM\(1,1\)/, spec.id);
+      if (user2Seed.transactions[0]) {
+        assert.equal(csv.includes(user2Seed.transactions[0].transactionRef), false, `${spec.id}: CSV refuses foreign-account row leakage`);
+      }
     }
   }
 });
@@ -230,14 +271,15 @@ test('ACC-HIST-02: Received Payments redaction & isolation + Event/Financial Led
       const filtered = filterReceivedEntries(receivedForUser1, INITIAL_HISTORY_FILTERS, false);
       assert.equal(filtered.length, receivedForUser1.length, spec.id);
       const html = renderUi(
-        <AppProvider initialTransactions={INITIAL_TRANSACTIONS} initialBeneficiaries={INITIAL_BENEFICIARIES}>
+        <AppProvider>
           <ReceivedPaymentsSection
-            entries={receivedForUser1}
             isAuthenticated
-            onOpenReceipt={() => {}}
-            onReportUnsolicited={() => {}}
-            readIds={new Set()}
-            onToggleRead={() => {}}
+            userTin="882349102384"
+            userName="Md. Rafiqul Islam"
+            searchQuery=""
+            dateRange={{ from: '', to: '' }}
+            filteredEntries={receivedForUser1}
+            onViewReceipt={() => {}}
           />
         </AppProvider>,
         'en'
@@ -274,7 +316,8 @@ test('ACC-HIST-03: Disconnected sync idempotency, owner scope isolation, and fai
           assessmentYear: '2026-2027', amount: 2500, taxpayerTin: '882349102384',
         }],
         totalAmount: 2500,
-        paymentChannel: 'Sonali Bank · Pay Now' as const,
+        paymentChannel: 'CityBank' as const,
+        paymentChannelMode: 'NOW' as const,
         status: 'Completed' as const,
       };
       if (spec.type === 'NEGATIVE/PERMISSION') {
@@ -363,24 +406,26 @@ test('ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & U
 
   const user1Seed = getSeedForScope('acct_882349102384');
   const user3Seed = getSeedForScope('acct_445566778899');
-  const eligibleTx = user1Seed.transactions[0];
+  const eligibleTx = user1Seed.transactions[1];
   const receivedForUser1 = collectReceivedPaymentEntries(
     [{ scope: 'acct_445566778899', transactions: user3Seed.transactions }],
     '882349102384',
     'Md. Rafiqul Islam'
   );
-  const walkInTx = createExperimentalTransaction({
+  const walkInTx = {
+    ...createExperimentalTransaction({
+      taxpayerTin: '',
+      taxpayerName: 'Walk-in',
+      ownerScope: 'walkin',
+      originMode: 'walk_in',
+      category: 'advance_tax',
+      items: [eligibleTx.items[0]],
+      totalAmount: eligibleTx.items[0].amount,
+      paymentChannel: 'bKash',
+      status: 'Completed',
+    }),
     transactionRef: 'SOHO-WALK-INQ',
-    taxpayerTin: '',
-    taxpayerName: 'Walk-in',
-    ownerScope: 'walkin',
-    originMode: 'walk_in',
-    category: 'advance_tax',
-    items: [eligibleTx.items[0]],
-    totalAmount: eligibleTx.items[0].amount,
-    paymentChannel: 'bKash',
-    status: 'Completed',
-  });
+  };
 
   for (const spec of CASES) {
     if (spec.area === 'correction') {
@@ -421,6 +466,10 @@ test('ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & U
           assert.ok(appended.created, spec.id);
           assert.equal(appended.created?.status, 'Submitted', `${spec.id}: never invents Office Approved status`);
           assert.deepEqual(appended.next.transactions, user1Seed.transactions, `${spec.id}: original ledger remains immutable`);
+          if (spec.id === 'US-008-T03') {
+            const reloaded = appended.next.corrections.find((c) => c.id === appended.created?.id);
+            assert.equal(reloaded?.ticketNumber, appended.created?.ticketNumber, `${spec.id}: saved case ID reloads cleanly`);
+          }
         }
       }
     } else if (spec.area === 'unsolicited') {
@@ -478,7 +527,7 @@ test('ACC-HIST-04: Verified challan corrections, Unsolicited payment reports & U
       });
       assert.equal(okInq.ok, true, spec.id);
       const historyHtml = renderUi(
-        <AppProvider initialTransactions={INITIAL_TRANSACTIONS} initialBeneficiaries={INITIAL_BENEFICIARIES}>
+        <AppProvider>
           <HistoryView />
         </AppProvider>,
         'en'

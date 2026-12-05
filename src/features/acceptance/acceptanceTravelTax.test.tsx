@@ -332,14 +332,14 @@ test('ACC-TT-03: Travel Tax multi-passenger Certificate, Zero-Tax / OTC Pending 
         totalAmount: bd.totalAmount,
         details,
         channelMode: 'NOW',
-        channel: 'Sonali Bank · Pay Now',
+        channel: 'CityBank',
         mobileNormalized: '01711223344',
         isAuthenticated: true,
         userTin: '882349102384',
         userName: 'Md. Rafiqul Islam',
         activeScope: 'acct_882349102384',
       });
-      const tx = createExperimentalTransaction({ ...payload, transactionRef: `TRV-${spec.id}` });
+      const tx = { ...createExperimentalTransaction(payload), transactionRef: `TRV-${spec.id}` };
       const cert = buildPaymentCertificateRecord(tx, true)!;
       assert.equal(cert.items.length, 2, spec.id);
       assert.equal(cert.items[0].economicCode, '1144102', spec.id);
@@ -362,7 +362,7 @@ test('ACC-TT-03: Travel Tax multi-passenger Certificate, Zero-Tax / OTC Pending 
         userName: '',
         activeScope: 'walkin',
       });
-      const zeroTx = createExperimentalTransaction({ ...zeroPayload, transactionRef: `ZTRV-${spec.id}` });
+      const zeroTx = { ...createExperimentalTransaction(zeroPayload), transactionRef: `ZTRV-${spec.id}` };
       const zeroCert = buildPaymentCertificateRecord(zeroTx, false)!;
       assert.equal(zeroCert.challanNumber, '', `${spec.id}: Zero-Tax emits no challan`);
       assert.equal(zeroCert.bankRef, '', `${spec.id}: Zero-Tax emits no bankRef`);
@@ -373,14 +373,14 @@ test('ACC-TT-03: Travel Tax multi-passenger Certificate, Zero-Tax / OTC Pending 
         totalAmount: 1000,
         details,
         channelMode: 'OTC',
-        channel: 'Over the Counter (OTC)',
+        channel: 'SonaliBank',
         mobileNormalized: '01711223344',
         isAuthenticated: false,
         userTin: '',
         userName: '',
         activeScope: 'walkin',
       });
-      const otcTx = createExperimentalTransaction({ ...otcPayload, transactionRef: `OTC-${spec.id}` });
+      const otcTx = { ...createExperimentalTransaction(otcPayload), transactionRef: `OTC-${spec.id}` };
       assert.equal(otcTx.status, 'Pending', `${spec.id}: OTC remains Pending without certificate`);
       assert.equal(buildPaymentCertificateRecord(otcTx, false), null, spec.id);
     } else {

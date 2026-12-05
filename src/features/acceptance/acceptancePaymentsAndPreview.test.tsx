@@ -47,7 +47,7 @@ import {
 } from '../../shared/challanRemarks';
 import { recordTransactionIdempotently, saveDraftInDomain } from '../../shared/domainMutations';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
-import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS } from '../../shared/mockData';
+import { INITIAL_BENEFICIARIES } from '../../shared/mockData';
 import { buildPaymentNotification, prependScopedNotification } from '../../shared/domainNotifications';
 import {
   clearGuestAllTaxRecovery,
@@ -225,7 +225,8 @@ test('ACC-PAY-01: Other Tax combined multi-beneficiary multi-head multi-AY rules
         category: 'other_tax',
         items: check.items,
         totalAmount: 3750.75,
-        paymentChannel: 'Sonali Bank · Pay Now',
+        paymentChannel: 'CityBank',
+        paymentChannelMode: 'NOW',
         status: 'Completed',
       });
       const cert = buildPaymentCertificateRecord(tx, true);
@@ -248,19 +249,21 @@ test('ACC-PAY-01: Other Tax combined multi-beneficiary multi-head multi-AY rules
       assert.equal(fitsCombinedAllocationCapacity(257), false, spec.id);
     } else {
       const baseSeed = getSeedForScope('acct_882349102384');
-      const tx = createExperimentalTransaction({
-        idempotencyKey: `idem-${spec.id}`,
+      const tx: PaymentTransaction = {
+        ...createExperimentalTransaction({
+          idempotencyKey: `idem-${spec.id}`,
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Self User',
+          ownerScope: 'acct_882349102384',
+          originMode: 'signed_in',
+          category: 'other_tax',
+          items: [makeLineItem(advanceHead, '882349102384', 'Self', CURRENT_ASSESSMENT_YEAR, 1000)],
+          totalAmount: 1000,
+          paymentChannel: 'bKash',
+          status: 'Completed',
+        }),
         transactionRef: `SOHO-TEST-${spec.id}`,
-        taxpayerTin: '882349102384',
-        taxpayerName: 'Self User',
-        ownerScope: 'acct_882349102384',
-        originMode: 'signed_in',
-        category: 'other_tax',
-        items: [makeLineItem(advanceHead, '882349102384', 'Self', CURRENT_ASSESSMENT_YEAR, 1000)],
-        totalAmount: 1000,
-        paymentChannel: 'bKash',
-        status: 'Completed',
-      });
+      };
       const first = recordTransactionIdempotently(baseSeed, tx, 'acct_882349102384', true);
       const retry = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
       assert.equal(first.duplicated, false, spec.id);
@@ -290,6 +293,7 @@ test('ACC-PAY-02: Exclusive Tax with Return enforces single taxpayer & single AY
         selectedHeadId: returnHead.id,
         amountInput: '5000',
         assessmentYear: CURRENT_ASSESSMENT_YEAR,
+        remarks: '',
         taxpayerTin: '882349102384',
         taxpayerName: 'Self Taxpayer',
         ayConfirmed: true,
@@ -316,6 +320,28 @@ test('ACC-PAY-02: Exclusive Tax with Return enforces single taxpayer & single AY
         '112233445566'
       );
       assert.equal(mix.ok, false, `${spec.id}: Return rejects mixing non-Return head for same taxpayer`);
+      if (spec.id === 'F-031-T02') {
+        const retOtherBen = validateResumedOrReusedSeed({
+          reuseTx: {
+            ...createExperimentalTransaction({
+              taxpayerTin: '882349102384',
+              taxpayerName: 'Payer A',
+              ownerScope: 'acct_882349102384',
+              originMode: 'signed_in',
+              category: 'tax_with_return',
+              items: [makeLineItem(returnHead, '112233445566', 'Recip 1', CURRENT_ASSESSMENT_YEAR, 3000)],
+              totalAmount: 3000,
+              paymentChannel: 'bKash',
+              status: 'Completed',
+            }),
+            ownerScope: 'acct_999999999999',
+          },
+          activeScope: 'acct_882349102384',
+          isAuthenticated: true,
+          userTin: '882349102384',
+        });
+        assert.equal(retOtherBen.warning, 'owner_mismatch', `${spec.id}: foreign beneficiary Return seed rejected`);
+      }
     } else {
       const rBad = makeRow(nonReturnHead, '112233445566', 'Recip 1', CURRENT_ASSESSMENT_YEAR, '1000');
       const rRet = makeRow(returnHead, '112233445566', 'Recip 1', CURRENT_ASSESSMENT_YEAR, '2500');
@@ -323,34 +349,62 @@ test('ACC-PAY-02: Exclusive Tax with Return enforces single taxpayer & single AY
       const recovered = validateHeadRowsForProceed([rRet], false);
       assert.equal(recovered.valid, true, `${spec.id}: removing prohibited line recovers valid Return`);
       assert.equal(calculateItemsTotal(recovered.items), 2500, spec.id);
+      if (spec.id === 'F-031-T03') {
+        withMockStorage(() => {
+          const walkRet = {
+            ...createExperimentalTransaction({
+              taxpayerTin: '882349102384',
+              taxpayerName: 'Walk-in User1',
+              ownerScope: 'walkin',
+              originMode: 'walk_in',
+              category: 'tax_with_return',
+              items: [makeLineItem(returnHead, '882349102384', 'Walk-in User1', CURRENT_ASSESSMENT_YEAR, 2500)],
+              totalAmount: 2500,
+              paymentChannel: 'Nagad',
+              status: 'Completed',
+            }),
+            transactionRef: 'WALK-F031-REC',
+          };
+          const walkSeed = readScopedDomainData('walkin', { isPreview: false });
+          writeScopedDomainData('walkin', { ...walkSeed, transactions: [walkRet] });
+          const claimed = claimWalkInTransactionWithResult(walkRet.transactionRef, '882349102384');
+          assert.equal(claimed.ok, true, `${spec.id}: reopen & verified sign-in claim succeeds`);
+          const dupClaim = claimWalkInTransactionWithResult(walkRet.transactionRef, '882349102384');
+          assert.deepEqual(dupClaim, { ok: false, reason: 'duplicate_claim' }, `${spec.id}: no duplicate payment/claim`);
+        });
+      }
     }
   }
 });
 
-test('ACC-PAY-03: Walk-in & Guest recovery prevents unverified claim by TIN alone and binds verified sign-in ownership (9 rows)', () => {
+test('ACC-PAY-03: Walk-in & Guest recovery prevents unverified claim by TIN alone and binds verified sign-in ownership (15 rows)', () => {
   const CASES: readonly { id: string; type: AcceptanceType }[] = [
     { id: 'US-074-T01', type: 'SUCCESS' }, { id: 'US-074-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'US-074-T03', type: 'RECOVERY/RETRY' },
+    { id: 'US-168-T01', type: 'SUCCESS' }, { id: 'US-168-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'US-168-T03', type: 'RECOVERY/RETRY' },
     { id: 'F-011-T01', type: 'SUCCESS' }, { id: 'F-011-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-011-T03', type: 'RECOVERY' },
     { id: 'F-016-T01', type: 'SUCCESS' }, { id: 'F-016-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-016-T03', type: 'RECOVERY' },
+    { id: 'F-167-T01', type: 'SUCCESS' }, { id: 'F-167-T02', type: 'NEGATIVE/PERMISSION' }, { id: 'F-167-T03', type: 'RECOVERY' },
   ];
-  assert.equal(CASES.length, 9);
+  assert.equal(CASES.length, 15);
 
   for (const spec of CASES) {
     withMockStorage(() => {
       const returnHead = ALL_TAX_CATALOGUE.find((h) => h.category === 'tax_with_return' && !h.blocked)!;
-      const walkTx = createExperimentalTransaction({
+      const walkTx: PaymentTransaction = {
+        ...createExperimentalTransaction({
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Walk-in User1',
+          ownerScope: 'walkin',
+          originMode: 'walk_in',
+          walkInSessionId: undefined,
+          category: 'tax_with_return',
+          items: [makeLineItem(returnHead, '882349102384', 'Walk-in User1', CURRENT_ASSESSMENT_YEAR, 1500)],
+          totalAmount: 1500,
+          paymentChannel: 'Nagad',
+          status: 'Completed',
+        }),
         transactionRef: `WALK-${spec.id}`,
-        taxpayerTin: '882349102384',
-        taxpayerName: 'Walk-in User1',
-        ownerScope: 'walkin',
-        originMode: 'walk_in',
-        walkInSessionId: undefined,
-        category: 'tax_with_return',
-        items: [makeLineItem(returnHead, '882349102384', 'Walk-in User1', CURRENT_ASSESSMENT_YEAR, 1500)],
-        totalAmount: 1500,
-        paymentChannel: 'Nagad',
-        status: 'Completed',
-      });
+      };
       const walkSeed = readScopedDomainData('walkin', { isPreview: false });
       writeScopedDomainData('walkin', { ...walkSeed, transactions: [walkTx] });
 
@@ -390,7 +444,7 @@ test('ACC-PAY-04: Stage 3 Final Preview & multiline remarks preserve 450 Unicode
   const head = ALL_TAX_CATALOGUE.find((h) => h.category === 'advance_tax' && !h.blocked)!;
   const longBnEn = 'আয়কর ২০২৬-২৭ পরিশোধ\nSecond line over twenty chars <script>alert(1)</script> বাংলা মন্তব্য';
   const validItems = [makeDraftItem(head, '882349102384', 'Md. Rafiqul Islam', CURRENT_ASSESSMENT_YEAR, 2500, longBnEn)];
-  const grouped = groupItemsByTaxpayer(validItems, [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }], '882349102384');
+  const grouped = groupItemsByTaxpayer(validItems, [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]);
 
   for (const spec of CASES) {
     if (spec.type === 'SUCCESS') {
@@ -446,7 +500,6 @@ test('ACC-PAY-04: Stage 3 Final Preview & multiline remarks preserve 450 Unicode
         category: 'other_tax',
         items: validItems,
         remarks: longBnEn,
-        ownerScope: 'acct_882349102384',
       }, 'acct_882349102384');
       assert.equal(saveRes.ok, true, spec.id);
       assert.equal(saveRes.saved?.remarks, longBnEn, spec.id);
@@ -466,22 +519,24 @@ test('ACC-PAY-05: Pay Again clones completed batch lines without auto-submitting
   assert.equal(CASES.length, 18);
 
   const head = ALL_TAX_CATALOGUE.find((h) => h.category === 'advance_tax' && !h.blocked)!;
-  const multiAyCompletedTx: PaymentTransaction = createExperimentalTransaction({
+  const multiAyCompletedTx: PaymentTransaction = {
+    ...createExperimentalTransaction({
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      ownerScope: 'acct_882349102384',
+      originMode: 'signed_in',
+      category: 'other_tax',
+      items: [
+        makeLineItem(head, '882349102384', 'Md. Rafiqul Islam', CURRENT_ASSESSMENT_YEAR, 1200),
+        makeLineItem(head, '112233445566', 'Beneficiary One', '2025-2026', 800),
+      ],
+      totalAmount: 2000,
+      paymentChannel: 'bKash',
+      status: 'Completed',
+      remarks: 'Prior invoice note',
+    }),
     transactionRef: 'SOHO-2026-MULTIAY',
-    taxpayerTin: '882349102384',
-    taxpayerName: 'Md. Rafiqul Islam',
-    ownerScope: 'acct_882349102384',
-    originMode: 'signed_in',
-    category: 'other_tax',
-    items: [
-      makeLineItem(head, '882349102384', 'Md. Rafiqul Islam', CURRENT_ASSESSMENT_YEAR, 1200),
-      makeLineItem(head, '112233445566', 'Beneficiary One', '2025-2026', 800),
-    ],
-    totalAmount: 2000,
-    paymentChannel: 'bKash',
-    status: 'Completed',
-    remarks: 'Prior invoice note',
-  });
+  };
   const pendingTx: PaymentTransaction = { ...multiAyCompletedTx, id: 'tx-pending', transactionRef: 'SOHO-PEND-1', status: 'Pending' };
 
   for (const spec of CASES) {
@@ -557,7 +612,6 @@ test('ACC-PAY-06: Saved Draft lifecycle, revision conflicts, guest session recov
     title: 'Saved Partial Return',
     category: 'other_tax',
     items: [makeLineItem(head, '882349102384', 'Md. Rafiqul Islam', CURRENT_ASSESSMENT_YEAR, 1200)],
-    ownerScope: 'acct_882349102384',
   };
 
   for (const spec of CASES) {
@@ -608,7 +662,7 @@ test('ACC-PAY-06: Saved Draft lifecycle, revision conflicts, guest session recov
       assert.equal(stale.latestDraft?.title, 'Rev2', spec.id);
       assert.equal(rev2.next.transactions.length, user1Seed.transactions.length, `${spec.id}: draft never counted as completed tx`);
       const draftsHtml = renderUi(
-        <AppProvider initialTransactions={INITIAL_TRANSACTIONS} initialBeneficiaries={INITIAL_BENEFICIARIES}>
+        <AppProvider>
           <DraftsView />
         </AppProvider>
       );

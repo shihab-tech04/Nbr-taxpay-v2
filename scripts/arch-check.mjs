@@ -420,9 +420,37 @@ for (const dep of Object.keys(pkg.dependencies ?? {})) {
   }
 }
 
+const INTENTIONALLY_EXCLUDED_TESTS = new Set();
+const registeredTestTokens = String(pkg.scripts?.test ?? '')
+  .replace(/^tsx\s+--test\s+/, '')
+  .trim()
+  .split(/\s+/)
+  .filter(Boolean);
+const registeredTestSet = new Set(registeredTestTokens);
+const discoveredTestSet = new Set(testRoots.map(rel));
+
+for (const discoveredTest of discoveredTestSet) {
+  if (!registeredTestSet.has(discoveredTest) && !INTENTIONALLY_EXCLUDED_TESTS.has(discoveredTest)) {
+    violations.push(`Unregistered test file missing from package.json scripts.test: ${discoveredTest}`);
+  }
+  if (registeredTestSet.has(discoveredTest) && INTENTIONALLY_EXCLUDED_TESTS.has(discoveredTest)) {
+    violations.push(`Test file listed in both scripts.test and INTENTIONALLY_EXCLUDED_TESTS: ${discoveredTest}`);
+  }
+}
+for (const registeredTest of registeredTestSet) {
+  if (!discoveredTestSet.has(registeredTest)) {
+    violations.push(`Registered test file in package.json scripts.test does not exist: ${registeredTest}`);
+  }
+}
+for (const excludedTest of INTENTIONALLY_EXCLUDED_TESTS) {
+  if (!discoveredTestSet.has(excludedTest)) {
+    violations.push(`Intentionally excluded test path does not exist: ${excludedTest}`);
+  }
+}
+
 const implCount = tsFiles.filter((f) => !/\.test\.(ts|tsx)$/.test(rel(f))).length;
 console.log(
-  `Checked ${tsFiles.length} TypeScript files (${implCount} implementation files, ${prodReachable.size} production-reachable, ${testRoots.length} test files, ${testOnlyImplFiles.length} test-only) and ${cssFiles.length} CSS files.`
+  `Checked ${tsFiles.length} TypeScript files (${implCount} implementation files, ${prodReachable.size} production-reachable, ${testRoots.length} test files, ${registeredTestSet.size} registered in scripts.test, ${testOnlyImplFiles.length} test-only) and ${cssFiles.length} CSS files.`
 );
 for (const w of warnings) console.log(`WARN: ${w}`);
 if (violations.length > 0) {

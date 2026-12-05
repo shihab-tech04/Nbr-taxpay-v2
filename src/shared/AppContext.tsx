@@ -14,11 +14,11 @@ import {
 export type AppContextType = PreferencesContextValue & SessionContextValue & DomainStateContextValue;
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <PreferencesProvider>
-    <SessionProvider>
+  <SessionProvider>
+    <PreferencesProvider>
       <DomainStateProvider>{children}</DomainStateProvider>
-    </SessionProvider>
-  </PreferencesProvider>
+    </PreferencesProvider>
+  </SessionProvider>
 );
 
 // Compatibility facade allowing incremental adoption of focused context hooks.

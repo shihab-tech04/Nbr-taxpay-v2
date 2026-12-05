@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '../types/tax';
+import { useOptionalSession } from './SessionContext';
 import { readAppStorage, writeAppStorage } from './storageAdapter';
+import { readStoredLanguageForKey, resolveLanguageStorageKey } from './languagePreferenceUtils';
 
 export interface PreferencesContextValue {
   language: Language;
@@ -14,11 +16,16 @@ const PreferencesContext = createContext<PreferencesContextValue | undefined>(un
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { i18n } = useTranslation();
+  const session = useOptionalSession();
+  const langStorageKey = resolveLanguageStorageKey(
+    session?.isAuthenticated ?? false,
+    session?.user?.tin ?? ''
+  );
 
-  const [language, setLanguageState] = useState<Language>(() => {
-    const saved = readAppStorage('sohojkor_lang');
-    return saved === 'bn' ? 'bn' : 'en';
-  });
+  const [languageOverrides, setLanguageOverrides] = useState<Record<string, Language>>({});
+
+  const language: Language =
+    languageOverrides[langStorageKey] ?? readStoredLanguageForKey(langStorageKey);
 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     const saved = readAppStorage('sohojkor_theme');
@@ -26,7 +33,6 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   });
 
   useEffect(() => {
-    writeAppStorage('sohojkor_lang', language);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = language;
     }
@@ -40,14 +46,22 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [themeMode]);
 
+  const setLanguage = useCallback(
+    (lang: Language) => {
+      writeAppStorage(langStorageKey, lang);
+      setLanguageOverrides((prev) => ({ ...prev, [langStorageKey]: lang }));
+    },
+    [langStorageKey]
+  );
+
   const value = useMemo<PreferencesContextValue>(
     () => ({
       language,
-      setLanguage: (lang: Language) => setLanguageState(lang),
+      setLanguage,
       themeMode,
       toggleTheme: () => setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light')),
     }),
-    [language, themeMode]
+    [language, setLanguage, themeMode]
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
