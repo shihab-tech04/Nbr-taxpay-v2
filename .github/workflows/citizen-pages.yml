@@ -192,6 +192,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pages-smoke" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/pages-smoke/node_modules/.bin/playwright" install --with-deps chromium
       - name: Smoke test compiled application at Pages path
+        id: compiled-smoke
         env:
           EXPECTED_PUBLIC_SUPABASE_URL: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_URL }}
           EXPECTED_PUBLIC_SUPABASE_KEY: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_KEY }}
@@ -210,6 +211,7 @@ jobs:
           source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-interactive-browser.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/browser-evidence.json"
       - name: Run PDF, Print & Notification isolation verification
+        if: ${{ !cancelled() && steps.compiled-smoke.outcome == 'success' }}
         run: |
           set -euo pipefail
           if ! command -v gs >/dev/null 2>&1; then
@@ -218,6 +220,7 @@ jobs:
           source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           NODE_ENV=development NODE_PATH="$RUNNER_TEMP/pages-smoke/node_modules" node scripts/ci-pdf-print-verification.cjs --source-sha="$GITHUB_SHA" --source-digest="$source_digest" --json-out="$RUNNER_TEMP/pdf-print-evidence.json"
       - name: Run 14-viewport responsive & accessibility matrix
+        if: ${{ !cancelled() && steps.compiled-smoke.outcome == 'success' }}
         run: |
           set -euo pipefail
           source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')

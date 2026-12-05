@@ -10,9 +10,14 @@ async function assertMobileNavbar(page, routeLabel) {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(vp);
-      const metrics = await page.evaluate(() => {
+      const metrics = await page.evaluate(async () => {
+        // Responsive state updates and font reflow must settle before measuring
+        // the layout. Do not poll for a passing measurement or hide overflow.
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const vw = window.innerWidth;
-        const docOverflow = document.documentElement.scrollWidth > vw;
+        const scrollWidth = document.documentElement.scrollWidth;
+        const docOverflow = scrollWidth > vw;
         const header = document.querySelector('header');
         const headerOverflow = header ? header.scrollWidth > vw : false;
         const clipped = Array.from(document.querySelectorAll('header a, header button')).filter((el) => {
@@ -23,9 +28,19 @@ async function assertMobileNavbar(page, routeLabel) {
           const rect = el.getBoundingClientRect();
           return rect.width > 0 && (rect.left < -1 || rect.right > vw + 1);
         });
-        return { docOverflow, headerOverflow, clipped, dialogClipped };
+        const overflowElements = docOverflow ? Array.from(document.querySelectorAll('body *'))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && (r.right > vw || r.left < 0);
+          })
+          .slice(0, 24)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return { tag: el.tagName, id: el.id, testId: el.getAttribute('data-testid'), className: el.getAttribute('class')?.slice(0, 160), left: r.left, right: r.right };
+          }) : [];
+        return { docOverflow, headerOverflow, clipped, dialogClipped, scrollWidth, vw, overflowElements };
       });
-      assert.equal(metrics.docOverflow, false, `${routeLabel} docOverflow at ${vp.width}`);
+      assert.equal(metrics.docOverflow, false, `${routeLabel} docOverflow at ${vp.width}: ${JSON.stringify(metrics)}`);
       assert.equal(metrics.headerOverflow, false, `${routeLabel} headerOverflow at ${vp.width}`);
       assert.equal(metrics.clipped, 0, `${routeLabel} clipped header at ${vp.width}`);
       assert.equal(metrics.dialogClipped, false, `${routeLabel} dialogClipped at ${vp.width}`);
