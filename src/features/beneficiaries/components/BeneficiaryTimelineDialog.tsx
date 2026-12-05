@@ -98,7 +98,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       key: 'allocatedAmount', header: isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
       cell: (e) => (
         <div className="text-right">
-          <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400">৳ {e.allocatedAmount.toLocaleString()}</span>
+          <span className="font-mono font-bold text-citizen-primary">৳ {e.allocatedAmount.toLocaleString()}</span>
           {e.isCombinedBatch && <div className="text-sm font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
         </div>
       ),

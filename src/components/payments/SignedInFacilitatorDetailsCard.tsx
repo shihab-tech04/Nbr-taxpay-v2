@@ -46,10 +46,10 @@ export const SignedInFacilitatorDetailsCard: React.FC<SignedInFacilitatorDetails
     <section
       aria-labelledby={headingId}
       data-testid={testId}
-      className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+      className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden"
     >
-      <div className="min-h-[48px] px-4 py-2.5 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="text-sm font-bold text-[#17243c] dark:text-slate-100 m-0">
+      <div className="min-h-[48px] px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border flex flex-wrap items-center justify-between gap-2">
+        <h3 id={headingId} className="text-sm font-bold text-citizen-text m-0">
           {facilitator
             ? (isBn ? 'সহায়তাকারীর তথ্য' : 'Facilitator Details')
             : (isBn ? 'পরিশোধকারীর তথ্য' : 'Payer Details')}

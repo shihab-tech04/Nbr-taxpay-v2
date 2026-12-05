@@ -30,7 +30,7 @@ export const PaymentAccessStep: React.FC<PaymentAccessStepProps> = ({
 
   return (
     <div data-testid="payment-access-step" data-service={service} className="space-y-4">
-      <p className="text-sm text-[#4a5c73] dark:text-slate-300 m-0">
+      <p className="text-sm text-citizen-muted m-0">
         {copy.introCopy}
       </p>
 
@@ -121,12 +121,12 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
       </AppButton>
 
       <div
-        className="flex items-center gap-4 w-full text-sm font-medium text-[#5c6d84] dark:text-slate-400"
+        className="flex items-center gap-4 w-full text-sm font-medium text-citizen-muted"
         aria-hidden="true"
       >
-        <span className="h-px flex-1 bg-[#e1e6ee] dark:bg-slate-700" />
+        <span className="h-px flex-1 bg-citizen-border" />
         <span>{copy.orLabel}</span>
-        <span className="h-px flex-1 bg-[#e1e6ee] dark:bg-slate-700" />
+        <span className="h-px flex-1 bg-citizen-border" />
       </div>
 
       <AppButton
@@ -139,7 +139,7 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
         data-testid="payment-access-walkin-btn"
         onClick={onContinueWalkIn}
         endIcon={<ArrowRight size={18} aria-hidden="true" />}
-        sx={{ borderColor: '#c7d8ee' }}
+        sx={{ borderColor: 'var(--citizen-border)' }}
       >
         {copy.walkInLabel}
       </AppButton>

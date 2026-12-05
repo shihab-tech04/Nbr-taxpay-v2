@@ -31,9 +31,9 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
   const atLimit = totalAllocations >= MAX_COMBINED_ALLOCATIONS;
 
   return (
-    <div className="p-3.5 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#e1e6ec] dark:border-slate-800 space-y-2.5">
+    <div className="p-3.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p data-testid="alltax-head-catalogue-status" role="status" className="text-sm font-medium text-[#506176] dark:text-slate-300 m-0">
+        <p data-testid="alltax-head-catalogue-status" role="status" className="text-sm font-medium text-citizen-muted m-0">
           {isBn
             ? `${distinctSelectedHeadCount}টি খাত · ${activeTaxpayerRowCount}টি করবর্ষ · ${ALL_TAX_ACTIVE_HEAD_COUNT}টি করের খাত উপলব্ধ`
             : `${distinctSelectedHeadCount} heads · ${activeTaxpayerRowCount} years · ${ALL_TAX_ACTIVE_HEAD_COUNT} available payment heads`}
@@ -43,7 +43,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
           className={`px-2.5 py-1 rounded-md text-sm font-mono font-semibold border ${
             atLimit
               ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
-              : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-700 text-[#273b50] dark:text-slate-200'
+              : 'bg-citizen-surface border-citizen-border text-citizen-text'
           }`}
         >
           {isBn
@@ -61,7 +61,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
           previewRestricted
           startIcon={<CheckSquare size={15} />}
           onClick={onSelectAll}
-          sx={{ minHeight: 40, px: 1.5, py: 0.5, borderRadius: '8px', borderColor: '#dbe3ef', color: '#265a9e' }}
+          sx={{ minHeight: 40, px: 1.5, py: 0.5, borderRadius: '8px', borderColor: 'var(--citizen-border)', color: 'var(--citizen-primary)' }}
         >
           {isBn ? 'সব নির্বাচন করুন' : 'Select All'}
         </AppButton>

@@ -48,12 +48,12 @@ export function CitizenFooterLinkSection({
 }) {
   return (
     <div>
-      <h4 className="text-[#0f1d34] dark:text-white text-sm font-semibold mb-3">{title}</h4>
+      <h4 className="text-citizen-text text-sm font-semibold mb-3">{title}</h4>
       <ul className="space-y-2 text-sm">
         {items.map((item) => (
           <li key={item.label}>
             {item.to ? (
-              <Link to={item.to} className="hover:text-[#2c5ead] dark:hover:text-white transition-colors">
+              <Link to={item.to} className="hover:text-citizen-primary dark:hover:text-white transition-colors">
                 {item.label}
               </Link>
             ) : item.href ? (
@@ -61,12 +61,12 @@ export function CitizenFooterLinkSection({
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#2c5ead] dark:text-blue-400 hover:underline transition-colors"
+                className="text-citizen-primary hover:underline transition-colors"
               >
                 {item.label}
               </a>
             ) : (
-              <span className="text-[#1c3d70] dark:text-blue-300 font-medium">{item.note ?? item.label}</span>
+              <span className="text-citizen-primary-dark font-medium">{item.note ?? item.label}</span>
             )}
           </li>
         ))}
@@ -83,13 +83,13 @@ export function CitizenFooterLegalBar({
   links: ReadonlyArray<{ to: string; label: string }>;
 }) {
   return (
-    <div className="max-w-7xl mx-auto px-6 pt-6 border-t border-[#dfe5ee] dark:border-slate-800 text-center text-sm text-[#5d697e] dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="max-w-7xl mx-auto px-6 pt-6 border-t border-citizen-border text-center text-sm text-citizen-muted flex flex-col sm:flex-row items-center justify-between gap-4">
       <p>{copyright}</p>
       <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-3">
         {links.map((item, idx) => (
           <React.Fragment key={item.to}>
             {idx > 0 && <span aria-hidden="true">·</span>}
-            <Link to={item.to} className="hover:text-[#0f1d34] dark:hover:text-white transition-colors">
+            <Link to={item.to} className="hover:text-citizen-text dark:hover:text-white transition-colors">
               {item.label}
             </Link>
           </React.Fragment>

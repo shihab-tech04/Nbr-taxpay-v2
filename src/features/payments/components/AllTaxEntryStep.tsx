@@ -34,10 +34,10 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
       <div data-testid="alltax-entry-step" className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+            <h3 className="text-base font-bold text-citizen-text m-0">
               {isBn ? 'সংরক্ষিত খসড়া থেকে চালিয়ে যান' : 'Continue from draft'}
             </h3>
-            <p className="text-sm text-[#5c6d84] dark:text-slate-300 m-0 mt-0.5">
+            <p className="text-sm text-citizen-muted m-0 mt-0.5">
               {isBn ? 'যাচাই ও সম্পাদনার জন্য সংরক্ষিত পেমেন্ট বেছে নিন।' : 'Select a saved payment to review and edit.'}
             </p>
           </div>
@@ -78,7 +78,7 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
 
   return (
     <div data-testid="alltax-entry-step" className="space-y-4">
-      <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+      <h3 className="text-base font-bold text-citizen-text m-0">
         {isBn ? 'আপনি কীভাবে এগোতে চান?' : 'How would you like to proceed?'}
       </h3>
 

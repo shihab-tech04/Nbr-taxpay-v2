@@ -44,7 +44,7 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
 
   return (
     <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
-      <div className="p-3 bg-[#eef4fc] dark:bg-blue-950/40 border border-[#cfe0f8] dark:border-blue-900 rounded-lg text-sm text-[#1e4484] dark:text-blue-200 space-y-1">
+      <div className="p-3 bg-citizen-primary-light border border-citizen-border rounded-lg text-sm text-citizen-primary-dark space-y-1">
         <div>
           {isBn
             ? <>ওটিপি মাধ্যম <strong className="uppercase">{channel}</strong> · <strong className="font-mono">{mask}</strong> (ডেমো: <span className="font-mono font-bold">111111</span> / <span className="font-mono font-bold">123456</span>)</>
@@ -56,7 +56,7 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
           </div>
         )}
         {verifiedStatus && (
-          <div data-testid="otp-verified-status" role="status" className="font-semibold text-[#1c3d70] dark:text-blue-100">
+          <div data-testid="otp-verified-status" role="status" className="font-semibold text-citizen-primary-dark">
             {verifiedStatus}
           </div>
         )}

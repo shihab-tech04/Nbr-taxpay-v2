@@ -120,7 +120,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         </div>
       )}
       {progressBar && (
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-[#e1e6ee] dark:bg-slate-800 shrink-0 overflow-hidden">
+        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressBar.percent)} aria-label={progressBar.label ?? 'Step progress'} className="h-[10px] w-full bg-citizen-border shrink-0 overflow-hidden">
           <div className={`h-full transition-all duration-200 ${progressBar.barColorClass ?? 'bg-citizen-primary'}`} style={{ width: `${Math.max(0, Math.min(100, progressBar.percent))}%` }} />
         </div>
       )}

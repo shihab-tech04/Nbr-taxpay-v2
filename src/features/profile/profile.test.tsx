@@ -253,6 +253,23 @@ test('Execution 15: ProfileSummaryCard & ProfileGroupCard match V1 identity/TIN 
   assert.doesNotMatch(fullCompositionHtml, /data-testid="profile-group-identity"/);
   assert.match(fullCompositionHtml, /nth-last-child\(-n\+2\)\]:border-b-0/);
   assert.equal((fullCompositionHtml.match(/data-testid="profile-field-/g) ?? []).length, 24);
+
+  // Execution 16: prose summary labels avoid font-mono while timestamp fields retain font-mono
+  for (const proseKey of ['tinType', 'taxesZone', 'taxesRange', 'taxesCircle']) {
+    const match = fullCompositionHtml.match(
+      new RegExp(`data-testid="profile-field-${proseKey}"[\\s\\S]*?<strong class="([^"]+)">`)
+    );
+    assert.ok(match, `Missing profile-field-${proseKey}`);
+    assert.doesNotMatch(match[1], /\bfont-mono\b/, `${proseKey} must not force font-mono`);
+  }
+  for (const tsKey of ['registeredOn', 'lastLoginAt']) {
+    const match = fullCompositionHtml.match(
+      new RegExp(`data-testid="profile-field-${tsKey}"[\\s\\S]*?<strong class="([^"]+)">`)
+    );
+    assert.ok(match, `Missing profile-field-${tsKey}`);
+    assert.match(match[1], /\bfont-mono\b/, `${tsKey} must retain font-mono`);
+  }
 });
+
 
 

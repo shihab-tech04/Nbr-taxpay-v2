@@ -74,7 +74,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
       data-testid={isPending ? (isAuthenticated ? 'otc-pending-result' : 'walkin-otc-pending-result') : (isAuthenticated ? 'signedin-payment-result' : 'walkin-payment-result')}
       className="space-y-5"
     >
-      <div className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="rounded-xl border border-citizen-border bg-white dark:bg-slate-900 overflow-hidden">
         <div className={`px-5 py-4 border-b flex items-start gap-3 ${headingTone}`}>
           <span className="mt-0.5 shrink-0" aria-hidden="true">
             {isPending ? <Clock size={26} /> : <CheckCircle size={26} />}
@@ -85,34 +85,34 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#e4eaf2] dark:divide-slate-800 border-b border-[#e4eaf2] dark:border-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-citizen-border border-b border-citizen-border">
           <div className="p-4 space-y-0.5">
-            <span className="text-sm text-[#586b84] dark:text-slate-400 block">{isBn ? 'মোট পরিশোধ' : 'Amount'}</span>
-            <strong className="text-2xl font-bold font-mono text-[#17243c] dark:text-white">৳ {formatTakaAmount(transaction.totalAmount)}</strong>
+            <span className="text-sm text-citizen-muted block">{isBn ? 'মোট পরিশোধ' : 'Amount'}</span>
+            <strong className="text-2xl font-bold font-mono text-citizen-text">৳ {formatTakaAmount(transaction.totalAmount)}</strong>
           </div>
           <div className="p-4 space-y-0.5">
-            <span className="text-sm text-[#586b84] dark:text-slate-400 block">{isBn ? 'লেনদেন রেফারেন্স' : 'Transaction Ref'}</span>
-            <strong className="text-base font-mono font-bold text-[#17243c] dark:text-white break-all">{transaction.transactionRef}</strong>
+            <span className="text-sm text-citizen-muted block">{isBn ? 'লেনদেন রেফারেন্স' : 'Transaction Ref'}</span>
+            <strong className="text-base font-mono font-bold text-citizen-text break-all">{transaction.transactionRef}</strong>
           </div>
         </div>
 
-        <details open className="group border-b border-[#e4eaf2] dark:border-slate-800">
-          <summary className="px-5 py-3 text-sm font-semibold text-[#23364c] dark:text-slate-200 bg-[#fafbfc] dark:bg-slate-800/60 cursor-pointer select-none">
+        <details open className="group border-b border-citizen-border">
+          <summary className="px-5 py-3 text-sm font-semibold text-citizen-text bg-citizen-surface-subtle dark:bg-slate-800/60 cursor-pointer select-none">
             {isBn ? 'পেমেন্ট অগ্রগতি ও রেফারেন্সসমূহ' : 'Payment progress and references'}
           </summary>
           <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm m-0 font-mono">
-            <div><dt className="text-slate-500 font-sans">{isBn ? 'চালান নম্বর' : 'Challan Number'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{challanLabel}</dd></div>
-            <div><dt className="text-slate-500 font-sans">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Ref'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{bankRefLabel}</dd></div>
-            <div><dt className="text-slate-500 font-sans">{isBn ? 'মাধ্যম' : 'Channel'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{channelLabel}</dd></div>
+            <div><dt className="text-slate-500 font-sans">{isBn ? 'চালান নম্বর' : 'Challan Number'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{challanLabel}</dd></div>
+            <div><dt className="text-slate-500 font-sans">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank Ref'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{bankRefLabel}</dd></div>
+            <div><dt className="text-slate-500 font-sans">{isBn ? 'মাধ্যম' : 'Channel'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{channelLabel}</dd></div>
             {transaction.giftDetails && (
               <>
-                <div><dt className="text-slate-500 font-sans">{isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.taxpayerName}{transaction.taxpayerTin ? ` (${transaction.taxpayerTin})` : ''}</dd></div>
-                <div><dt className="text-slate-500 font-sans">{isBn ? 'দাতা (On Behalf Of)' : 'Donor (On Behalf Of)'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.giftDetails.onBehalfOfName} ({transaction.giftDetails.onBehalfOfTin})</dd></div>
-                <div><dt className="text-slate-500 font-sans">{isBn ? 'গ্রহীতা (Through)' : 'Donee (Through)'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5 font-sans">{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin})</dd></div>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5 font-sans">{transaction.taxpayerName}{transaction.taxpayerTin ? ` (${transaction.taxpayerTin})` : ''}</dd></div>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'দাতা (On Behalf Of)' : 'Donor (On Behalf Of)'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5 font-sans">{transaction.giftDetails.onBehalfOfName} ({transaction.giftDetails.onBehalfOfTin})</dd></div>
+                <div><dt className="text-slate-500 font-sans">{isBn ? 'গ্রহীতা (Through)' : 'Donee (Through)'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5 font-sans">{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin})</dd></div>
               </>
             )}
             {(transaction.receiptMobile || transaction.travelDetails?.contactMobile) && (
-              <div><dt className="text-slate-500 font-sans">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</dt><dd className="font-semibold text-[#17243c] dark:text-white m-0 mt-0.5">{transaction.receiptMobile || transaction.travelDetails?.contactMobile}</dd></div>
+              <div><dt className="text-slate-500 font-sans">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{transaction.receiptMobile || transaction.travelDetails?.contactMobile}</dd></div>
             )}
           </dl>
         </details>
@@ -142,11 +142,11 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
       </div>
 
       {!isAuthenticated && (
-        <aside data-testid="walkin-result-benefits" className="rounded-xl border border-[#cedded] dark:border-slate-800 bg-[#f7faff] dark:bg-slate-900/70 p-5 space-y-3">
-          <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+        <aside data-testid="walkin-result-benefits" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle dark:bg-slate-900/70 p-5 space-y-3">
+          <h3 className="text-base font-bold text-citizen-text m-0">
             {isBn ? 'সহজকর অ্যাকাউন্টে আরও সুবিধা পান' : 'Get More with a Sohojkor Account'}
           </h3>
-          <ul className="list-disc pl-5 space-y-1 text-sm text-[#364c69] dark:text-slate-300 m-0">
+          <ul className="list-disc pl-5 space-y-1 text-sm text-citizen-muted dark:text-slate-300 m-0">
             {transaction.category !== 'gift_tax' && <li>{isBn ? 'উপলব্ধ পেমেন্ট সনদ দেখুন' : 'Access Payment Certificates'}</li>}
             <li>{isBn ? 'আগের পেমেন্ট রেকর্ড ও চালান দেখুন' : 'View previous payment records and challans'}</li>
             <li>{isBn ? 'পেমেন্টের ইতিহাস অনুসরণ করুন' : 'Track payment history'}</li>
@@ -159,7 +159,7 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
               {isBn ? 'লগইন ছাড়াই চালিয়ে যান' : 'Continue without Login'}
             </AppButton>
           </div>
-          <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0">
+          <p className="text-sm text-citizen-muted m-0">
             {isBn ? 'এই ওয়াক-ইন পেমেন্ট স্বয়ংক্রিয়ভাবে কোনো অ্যাকাউন্টে যুক্ত হবে না।' : 'This walk-in payment is not automatically linked to an account.'}
           </p>
         </aside>

@@ -89,7 +89,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
   return (
     <AppDialog
       open={open} onClose={onClose} isDirty={isDirty} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'} disablePortal={disablePortal} maxWidth="sm" responsiveBottomSheet id="save-payee-from-history-dialog"
-      title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-[#2c5ead] dark:text-blue-400" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
+      title={<div className="flex items-center gap-2"><UserPlus size={20} className="text-citizen-primary" /><span>{isBn ? 'পেমেন্ট ইতিহাস থেকে প্রাপক সংরক্ষণ' : 'Save Payee from Payment History'}</span></div>}
       subtitle={isBn ? `রেফারেন্স: ${transaction.transactionRef}` : `Source Ref: ${transaction.transactionRef}`}
       actions={({ requestClose }) => (
         <div className="flex justify-end gap-2 w-full">

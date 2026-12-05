@@ -135,7 +135,7 @@ export function buildReceiptLineColumns(params: {
       cell: (item) => {
         const isFocused = Boolean(focusedRecipient && item.taxpayerTin?.trim() === focusedRecipient.tin.trim());
         return (
-          <div className={isFocused ? 'border-l-2 border-[#2c5ead] pl-2' : undefined}>
+          <div className={isFocused ? 'border-l-2 border-citizen-primary pl-2' : undefined}>
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
             <div className="text-sm text-slate-500 font-mono">
               {formatCertificateLineReferences(item, isBn, { receiptColumnLegacyPrefix: true }).map((ref, idx) => (

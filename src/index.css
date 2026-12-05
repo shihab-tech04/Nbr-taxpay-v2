@@ -39,6 +39,10 @@
   --color-citizen-surface: var(--citizen-surface);
   --color-citizen-surface-subtle: var(--citizen-surface-subtle);
   --color-citizen-bg: var(--citizen-bg);
+  --color-citizen-gift: var(--citizen-gift);
+  --color-citizen-gift-dark: var(--citizen-gift-dark);
+  --color-citizen-gift-light: var(--citizen-gift-light);
+  --color-citizen-gift-border: var(--citizen-gift-border);
 }
 
 :root {
@@ -54,6 +58,10 @@
   --citizen-sticky-bg: #FFFFFF;
   --citizen-sticky-head-bg: #F8FAFC;
   --citizen-sticky-border: #DCE5F0;
+  --citizen-gift: #8251B4;
+  --citizen-gift-dark: #6C3E9E;
+  --citizen-gift-light: #F6F0FC;
+  --citizen-gift-border: #DFD4EE;
   --taxpay-radius-control: 12px;
   --taxpay-radius-card: 16px;
   --taxpay-radius-modal: 24px;
@@ -110,6 +118,10 @@
   --citizen-sticky-bg: #0F172A;
   --citizen-sticky-head-bg: #1E293B;
   --citizen-sticky-border: #1E293B;
+  --citizen-gift: #C084FC;
+  --citizen-gift-dark: #D8B4FE;
+  --citizen-gift-light: rgba(130, 81, 180, 0.22);
+  --citizen-gift-border: #581C87;
 }
 /* @design-tokens:end */
 
@@ -292,6 +304,27 @@ body {
     border-radius: 6px;
     padding: 3px 8px;
     line-height: 1.3;
+  }
+}
+
+.taxpay-card-flat.MuiButtonBase-root {
+  border-radius: var(--taxpay-radius-card);
+  border: 1px solid var(--citizen-border);
+  background-color: var(--citizen-surface);
+  box-shadow: var(--taxpay-shadow-card);
+}
+
+.taxpay-card-flat.MuiButtonBase-root:hover:not(:disabled) {
+  border-color: var(--citizen-primary);
+}
+
+.taxpay-summary-metric.MuiButtonBase-root {
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .taxpay-summary-metric.MuiButtonBase-root {
+    padding: 1.25rem;
   }
 }
 

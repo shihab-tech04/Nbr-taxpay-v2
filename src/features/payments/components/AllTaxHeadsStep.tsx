@@ -83,10 +83,10 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
     <div ref={rootRef} data-testid="alltax-heads-step" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="text-[#2c5ead]" size={19} />
-          <h3 className="text-base font-bold text-[#17345a] dark:text-white m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
+          <Layers className="text-citizen-primary" size={19} />
+          <h3 className="text-base font-bold text-citizen-text m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
         </div>
-        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5, color: '#2c5ead' }}>
+        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5, color: 'var(--citizen-primary)' }}>
           {isBn ? 'করদাতা পরিবর্তন' : 'Edit Taxpayers'}
         </AppButton>
       </div>
@@ -136,7 +136,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       />
 
       {filteredGroups.length === 0 ? (
-        <div className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#e1e6ec] dark:border-slate-800 text-sm text-[#5c6d84] dark:text-slate-300">
+        <div className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm text-citizen-muted">
           {isBn ? 'অনুসন্ধানের সাথে মিল থাকা কোনো কর খাত পাওয়া যায়নি।' : 'No matching NBR tax heads found for your search.'}
         </div>
       ) : (
@@ -158,7 +158,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       <AllTaxGroupedSummary selectedTaxpayers={props.selectedTaxpayers} headRows={props.headRows} totalAmount={props.totalAmount} hasValidatedTotal={props.hasValidatedTotal} />
 
       {!props.hideInlineFooter && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-citizen-border">
           {props.isAuthenticated && (
             <AppButton actionType="secondary" geometry="action" previewRestricted startIcon={<Bookmark size={16} />} onClick={props.onSaveDraft}>
               {t('saveDraftBtn')}

@@ -106,10 +106,10 @@ export const NotificationsView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-              <Bell className="text-[#2c5ead] dark:text-blue-400" size={26} />
+              <Bell className="text-citizen-primary" size={26} />
               <span>{t('notifications')}</span>
               {unreadNotificationCount > 0 && (
-                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-[#2c5ead] text-white text-sm font-mono">
+                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-taxpay-primary text-white text-sm font-mono">
                   {unreadNotificationCount}
                 </span>
               )}

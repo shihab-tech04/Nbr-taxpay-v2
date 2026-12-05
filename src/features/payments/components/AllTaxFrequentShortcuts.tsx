@@ -36,8 +36,8 @@ export const AllTaxFrequentShortcuts: React.FC<AllTaxFrequentShortcutsProps> = (
 
   return (
     <div data-testid="frequent-tax-heads" className="relative space-y-2 pb-1">
-      <div className="flex items-center gap-1.5 text-sm font-semibold text-[#17345a] dark:text-slate-200">
-        <History size={16} aria-hidden="true" className="shrink-0 text-[#2c5ead] dark:text-blue-300" />
+      <div className="flex items-center gap-1.5 text-sm font-semibold text-citizen-primary-dark">
+        <History size={16} aria-hidden="true" className="shrink-0 text-citizen-primary" />
         <span>{isBn ? 'বেশি ব্যবহৃত করের খাত' : 'Frequently used tax payment heads'}</span>
       </div>
       <div
@@ -67,16 +67,30 @@ export const AllTaxFrequentShortcuts: React.FC<AllTaxFrequentShortcutsProps> = (
                   setFocusedId(null);
                 }
               }}
-              className="shrink-0 inline-flex items-center justify-between gap-2 min-h-[44px] max-w-[260px] px-3 py-1.5 rounded-lg border border-[#cedded] dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#9ebbe0] hover:bg-[#f2f6fc] dark:hover:bg-slate-800 text-left text-sm font-semibold text-[#2c5ead] dark:text-blue-300 transition-colors"
-              sx={{ minHeight: 44, px: 1.5, py: 0.75, borderRadius: '8px', border: '1px solid #cedded', alignItems: 'center', gap: 1, flexShrink: 0 }}
+              className="shrink-0 inline-flex items-center justify-between gap-2 min-h-[44px] max-w-[260px] px-3 py-1.5 rounded-lg border border-citizen-border bg-citizen-surface hover:bg-citizen-primary-light text-left text-sm font-semibold text-citizen-primary transition-colors"
+              sx={{
+                minHeight: 44,
+                px: 1.5,
+                py: 0.75,
+                borderRadius: '8px',
+                border: '1px solid var(--citizen-border)',
+                bgcolor: 'var(--citizen-surface)',
+                alignItems: 'center',
+                gap: 1,
+                flexShrink: 0,
+                '&:hover': {
+                  borderColor: 'var(--citizen-primary)',
+                  bgcolor: 'var(--citizen-primary-light)',
+                },
+              }}
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate">
-                  <span className="font-mono text-[#466487] dark:text-slate-400 mr-1">{formatSourceHeadSection(head.code)}</span>
+                  <span className="font-mono text-citizen-muted mr-1">{formatSourceHeadSection(head.code)}</span>
                   {label}
                 </span>
                 {lastUsed && (
-                  <span className="block truncate text-sm font-normal text-slate-500 dark:text-slate-400">
+                  <span className="block truncate text-sm font-normal text-citizen-muted">
                     {isBn ? `সর্বশেষ: ${lastUsed}` : `Last: ${lastUsed}`}
                   </span>
                 )}
@@ -90,7 +104,7 @@ export const AllTaxFrequentShortcuts: React.FC<AllTaxFrequentShortcutsProps> = (
         <div
           id={`frequent-head-tooltip-${activeTooltipHead.id}`}
           role="tooltip"
-          className="pointer-events-none absolute left-0 top-full z-20 mt-1 max-w-full rounded-lg border border-[#cedded] dark:border-slate-700 bg-[#17345a] dark:bg-slate-800 px-3 py-1.5 text-sm text-white shadow-md"
+          className="pointer-events-none absolute left-0 top-full z-20 mt-1 max-w-full rounded-lg border border-citizen-border bg-taxpay-dark dark:bg-slate-800 px-3 py-1.5 text-sm text-white shadow-md"
         >
           {formatSourceHeadSection(activeTooltipHead.code)} · {isBn ? activeTooltipHead.nameBn : activeTooltipHead.nameEn}
         </div>

@@ -1599,3 +1599,46 @@ test('R1: Git-backed release-prepare verifies staged index, committed HEAD, and 
   }
 });
 
+test('Execution 16: Gift semantic tokens, unlayered MuiButtonBase card/metric CSS rules, and AppCardButton surface="card" contract', () => {
+  const root = process.cwd();
+  const tokensJson = JSON.parse(
+    fs.readFileSync(path.resolve(root, 'src/design-system/theme/designTokens.json'), 'utf8')
+  );
+  for (const mode of ['light', 'dark'] as const) {
+    const palette = tokensJson.palette[mode];
+    assert.ok(palette.gift, `Missing palette.${mode}.gift`);
+    assert.ok(palette.giftDark, `Missing palette.${mode}.giftDark`);
+    assert.ok(palette.giftLight, `Missing palette.${mode}.giftLight`);
+    assert.ok(palette.giftBorder, `Missing palette.${mode}.giftBorder`);
+  }
+
+  const indexCss = fs.readFileSync(path.resolve(root, 'src/index.css'), 'utf8');
+  for (const varName of ['--citizen-gift', '--citizen-gift-dark', '--citizen-gift-light', '--citizen-gift-border']) {
+    assert.match(indexCss, new RegExp(`${varName}:`), `Missing ${varName} in src/index.css`);
+  }
+
+  // Unlayered .taxpay-card-flat.MuiButtonBase-root and .taxpay-summary-metric.MuiButtonBase-root must appear outside @layer
+  const cardMuiIdx = indexCss.indexOf('.taxpay-card-flat.MuiButtonBase-root');
+  const metricMuiIdx = indexCss.indexOf('.taxpay-summary-metric.MuiButtonBase-root');
+  const layerComponentsIdx = indexCss.indexOf('@layer components');
+  assert.ok(cardMuiIdx > layerComponentsIdx, 'Expected .taxpay-card-flat.MuiButtonBase-root unlayered after @layer components');
+  assert.ok(metricMuiIdx > layerComponentsIdx, 'Expected .taxpay-summary-metric.MuiButtonBase-root unlayered after @layer components');
+
+  const unstyledHtml = renderWithTheme(
+    <AppCardButton>
+      <span>Unstyled card</span>
+    </AppCardButton>,
+    'light'
+  );
+  const cardHtml = renderWithTheme(
+    <AppCardButton surface="card">
+      <span>Surface card</span>
+    </AppCardButton>,
+    'light'
+  );
+  assert.doesNotMatch(unstyledHtml, /--taxpay-radius-card/);
+  assert.match(cardHtml, /--taxpay-radius-card/);
+  assert.match(cardHtml, /--citizen-surface/);
+});
+
+

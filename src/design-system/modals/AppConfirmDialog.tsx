@@ -47,7 +47,7 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
           {isDestructive ? (
             <AlertTriangle className="size-5 text-rose-600" />
           ) : (
-            <Info className="size-5 text-[#2c5ead] dark:text-blue-400" />
+            <Info className="size-5 text-citizen-primary" />
           )}
           <span>{title}</span>
         </div>

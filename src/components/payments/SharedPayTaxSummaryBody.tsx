@@ -53,26 +53,26 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
 
   const badgeTone =
     accentTone === 'gift'
-      ? 'bg-[#f6f0fc] dark:bg-purple-950/50 border-[#dfd4ee] dark:border-purple-800 text-[#63438e] dark:text-purple-200'
-      : 'bg-[#eef4fc] dark:bg-blue-950/50 border-[#cedded] dark:border-blue-800 text-[#2358a5] dark:text-blue-200';
+      ? 'bg-citizen-gift-light border-citizen-gift-border text-citizen-gift-dark'
+      : 'bg-citizen-primary-light border-citizen-border text-citizen-primary-dark dark:text-blue-200';
 
   const totalTone =
     accentTone === 'gift'
-      ? 'text-[#6c3e9e] dark:text-purple-300'
-      : 'text-[#2358a5] dark:text-blue-300';
+      ? 'text-citizen-gift-dark'
+      : 'text-citizen-primary-dark dark:text-blue-300';
 
   return (
     <div className="p-4 space-y-3.5 text-sm">
       {showSummaryTotal && (
         <div className="space-y-1">
-          <div className="text-sm text-[#586b84] dark:text-slate-400">{summaryTotalLabel}</div>
+          <div className="text-sm text-citizen-muted">{summaryTotalLabel}</div>
           <div
             data-testid="progressive-summary-total"
-            className={`font-mono font-bold ${summaryTotalValidated ? `text-[26px] leading-tight ${totalTone}` : 'text-sm text-slate-500 dark:text-slate-400'}`}
+            className={`font-mono font-bold ${summaryTotalValidated ? `text-[26px] leading-tight ${totalTone}` : 'text-sm text-citizen-muted'}`}
           >
             {totalDisplay}
           </div>
-          {totalWords && <div className="text-sm text-[#466487] dark:text-slate-300 leading-snug">{totalWords}</div>}
+          {totalWords && <div className="text-sm text-citizen-muted leading-snug">{totalWords}</div>}
         </div>
       )}
 
@@ -91,17 +91,17 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
       {!hideLineItemsWhenCustom && (
         summaryLines.length === 0 ? (
           !summaryCustomContent && (
-            <p className="text-sm text-[#61728c] dark:text-slate-400 m-0">{summaryEmptyText}</p>
+            <p className="text-sm text-citizen-muted m-0">{summaryEmptyText}</p>
           )
         ) : (
-          <div className="space-y-2 divide-y divide-slate-200/80 dark:divide-slate-700/80 pt-1">
+          <div className="space-y-2 divide-y divide-citizen-border pt-1">
             {summaryLines.map((line) => (
               <div key={line.id} className="pt-2 first:pt-0 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#17243c] dark:text-white break-words">{line.label}</div>
-                  {line.meta && <div className="text-sm text-[#5c6d84] dark:text-slate-400 font-mono break-words">{line.meta}</div>}
+                  <div className="font-semibold text-citizen-text break-words">{line.label}</div>
+                  {line.meta && <div className="text-sm text-citizen-muted font-mono break-words">{line.meta}</div>}
                 </div>
-                <strong className="font-mono text-[#17243c] dark:text-white whitespace-nowrap">{line.amountText}</strong>
+                <strong className="font-mono text-citizen-text whitespace-nowrap">{line.amountText}</strong>
               </div>
             ))}
           </div>
@@ -109,7 +109,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
       )}
 
       {summaryFooterNote && (
-        <p className="text-sm text-[#5c6d84] dark:text-slate-400 pt-2 border-t border-[#dfe7f1] dark:border-slate-800 m-0 leading-relaxed">
+        <p className="text-sm text-citizen-muted pt-2 border-t border-citizen-border m-0 leading-relaxed">
           {summaryFooterNote}
         </p>
       )}

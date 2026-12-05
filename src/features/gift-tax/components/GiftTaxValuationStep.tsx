@@ -113,7 +113,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         onConfirmExemption={onConfirmExemption} onCancelExemption={onCancelExemption}
       />
 
-      <div className="p-4 bg-citizen-surface-subtle dark:bg-slate-900 rounded-xl border border-citizen-border dark:border-slate-700 border-l-4 border-l-[#8251b4] space-y-3 text-sm" data-testid="gift-illustrative-estimate">
+      <div className="p-4 bg-citizen-surface-subtle rounded-xl border border-citizen-border border-l-4 border-l-citizen-gift space-y-3 text-sm" data-testid="gift-illustrative-estimate">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
             <span className="font-bold text-citizen-text dark:text-white block">

@@ -49,7 +49,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {linkedRef && linkedRefTx && (
-        <div data-testid="history-deeplink-banner" className="p-3 rounded-xl bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm flex flex-wrap items-center justify-between gap-2">
+        <div data-testid="history-deeplink-banner" className="p-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm flex flex-wrap items-center justify-between gap-2">
           <span>{isBn ? `বিজ্ঞপ্তি থেকে সংযুক্ত রেকর্ড: ${linkedRefTx.transactionRef}` : `Opened from notification: ${linkedRefTx.transactionRef}`}</span>
           <div className="flex items-center gap-2">
             <AppButton actionType="secondary" size="small" onClick={() => onSelectTx(linkedRefTx)}>{isBn ? 'রসিদ দেখুন' : 'Open Receipt'}</AppButton>
@@ -64,7 +64,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {pendingWalkInTx && (
-        <div data-testid="walkin-claim-banner" className="p-4 rounded-2xl bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div data-testid="walkin-claim-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
             <strong className="text-slate-900 dark:text-white block">{isBn ? 'ওয়াক-ইন লেনদেন অ্যাকাউন্টে যুক্ত করবেন?' : `Claim Walk-In Challan ${pendingWalkInTx.transactionRef}?`}</strong>
             <span className="text-slate-600 dark:text-slate-300 font-mono">
@@ -78,9 +78,9 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {isAuthenticated && remainingEligible.length > 0 && (
-        <div data-testid="eligible-guest-claims-banner" className="p-4 rounded-2xl bg-[#eaf2ff]/80 dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 space-y-3 text-sm">
+        <div data-testid="eligible-guest-claims-banner" className="p-4 rounded-2xl bg-citizen-primary-light/80 dark:bg-blue-950/30 border border-citizen-primary/25 space-y-3 text-sm">
           <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <Link2 size={16} className="text-[#2c5ead] dark:text-blue-400" />
+            <Link2 size={16} className="text-citizen-primary" />
             <span>{t('claimGuestPaymentsTitle')} ({remainingEligible.length})</span>
           </div>
           <p className="text-slate-600 dark:text-slate-300">
@@ -90,7 +90,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
           </p>
           <div className="space-y-2">
             {remainingEligible.map((tx) => (
-              <div key={tx.transactionRef} data-testid={`eligible-guest-tx-${tx.transactionRef}`} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-[#cfe0f8]/80 dark:border-blue-800/80 flex flex-wrap items-center justify-between gap-2">
+              <div key={tx.transactionRef} data-testid={`eligible-guest-tx-${tx.transactionRef}`} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-citizen-border flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="font-mono font-bold text-slate-900 dark:text-white">{tx.transactionRef} · ৳ {tx.totalAmount.toLocaleString()}</div>
                   <div className="text-sm font-mono text-slate-500">

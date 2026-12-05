@@ -38,7 +38,7 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
 
           <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
             <div className="font-semibold text-slate-900 dark:text-white">{t('requestedChangesLabel')}</div>
-            <div className="text-[#2c5ead] dark:text-blue-400 font-medium">{formatCorrectionChanges(correction, isBn)}</div>
+            <div className="text-citizen-primary font-medium">{formatCorrectionChanges(correction, isBn)}</div>
             {(correction.currentHeadCode || correction.proposedHeadCode) && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-sm">
                 <div>

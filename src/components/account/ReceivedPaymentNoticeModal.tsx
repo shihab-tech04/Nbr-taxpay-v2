@@ -101,8 +101,8 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
         title={
           <div className="flex items-start gap-2.5">
             {activeCertNotice
-              ? <Award className="text-[#2c5ead] dark:text-blue-400 shrink-0 mt-0.5" size={20} />
-              : <Bell className="text-[#2c5ead] dark:text-blue-400 shrink-0 mt-0.5" size={20} />}
+              ? <Award className="text-citizen-primary shrink-0 mt-0.5" size={20} />
+              : <Bell className="text-citizen-primary shrink-0 mt-0.5" size={20} />}
             <span className="whitespace-normal break-words">
               {activeCertNotice ? (isBn ? 'প্রাপ্ত পেমেন্ট সনদ' : 'Received Payment Certificate') : listTitle}
             </span>

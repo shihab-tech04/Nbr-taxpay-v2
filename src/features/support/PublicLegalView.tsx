@@ -65,7 +65,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
         >
           <header className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-4">
             <h1 className="taxpay-type-h1 font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-              <Scale className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={24} />
+              <Scale className="text-citizen-primary shrink-0" size={24} />
               <span>{pickText(doc.title, isBn)}</span>
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">

@@ -73,7 +73,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <p role={loadState === 'error' ? 'alert' : 'status'} className="text-sm text-blue-50 leading-snug">{statusLine}</p>
             {loadState === 'error' && onRetry && (
-              <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-metrics-retry" onClick={onRetry} sx={{ bgcolor: '#ffffff', color: '#1c3d70', borderColor: '#ffffff', '&:hover': { bgcolor: '#edf4ff' } }}>
+              <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-metrics-retry" onClick={onRetry} sx={{ bgcolor: 'common.white', color: 'var(--color-taxpay-dark)', borderColor: 'common.white', '&:hover': { bgcolor: 'var(--color-taxpay-tint)', borderColor: 'common.white' } }}>
                 {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
               </AppButton>
             )}
@@ -117,7 +117,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden" aria-hidden="true">
-                        <div className="h-full rounded-full bg-[#9ec8f5]" style={{ width: `${Math.max(4, svc.sharePercent)}%` }} />
+                        <div className="h-full rounded-full bg-blue-200" style={{ width: `${Math.max(4, svc.sharePercent)}%` }} />
                       </div>
                     </li>
                   ))}
@@ -147,7 +147,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
             size="small"
             endIcon={<ArrowRight size={15} />}
             onClick={() => navigate('/history')}
-            sx={{ bgcolor: '#ffffff', color: '#2c5ead', borderColor: '#ffffff', fontWeight: 600, '&:hover': { bgcolor: '#edf4ff', borderColor: '#ffffff' } }}
+            sx={{ bgcolor: 'common.white', color: 'var(--color-taxpay-primary)', borderColor: 'common.white', fontWeight: 600, '&:hover': { bgcolor: 'var(--color-taxpay-tint)', borderColor: 'common.white' } }}
           >
             {isBn ? 'পেমেন্ট ইতিহাস দেখুন' : 'View payment history'}
           </AppButton>
@@ -158,7 +158,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
             size="small"
             endIcon={<ArrowRight size={15} />}
             onClick={() => navigate('/all-taxes')}
-            sx={{ bgcolor: '#ffffff', color: '#2c5ead', borderColor: '#ffffff', fontWeight: 600, '&:hover': { bgcolor: '#edf4ff', borderColor: '#ffffff' } }}
+            sx={{ bgcolor: 'common.white', color: 'var(--color-taxpay-primary)', borderColor: 'common.white', fontWeight: 600, '&:hover': { bgcolor: 'var(--color-taxpay-tint)', borderColor: 'common.white' } }}
           >
             {isBn ? 'প্রথম পেমেন্ট করুন' : 'Make your first payment'}
           </AppButton>

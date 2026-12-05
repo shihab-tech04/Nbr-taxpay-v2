@@ -61,20 +61,20 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
     const exText = getGiftExemptionStatusDisplay(claimExemption, Boolean(calculation?.exemptionApplied), isBn);
 
     return (
-      <div className="space-y-3 pt-3 border-t border-[#dfe7f1] dark:border-slate-800" data-testid="gift-tax-payment-summary-rows">
+      <div className="space-y-3 pt-3 border-t border-citizen-border" data-testid="gift-tax-payment-summary-rows">
         <dl className="m-0 space-y-2 text-sm">
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতা' : 'Donor'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white" data-testid="gift-summary-donor-name">{donor ? maskSelectedPartyName(donor.name) : '—'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার টিআইএন' : 'Donor TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donor ? maskTinForDisplay(donor.tin) : '—'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার অঞ্চল' : 'Donor Zone'}</dt><dd className={`m-0 text-right ${zoneVerified ? 'text-[#17243c] dark:text-white' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-zone">{zoneText}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'দাতার সার্কেল' : 'Donor Circle'}</dt><dd className={`m-0 text-right ${circleVerified ? 'text-[#17243c] dark:text-white' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-circle">{circleText}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতা' : 'Donee'}</dt><dd className="m-0 font-semibold text-right text-[#17243c] dark:text-white" data-testid="gift-summary-donee-name">{donee ? maskSelectedPartyName(donee.name) : '—'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'গ্রহীতার টিআইএন' : 'Donee TIN'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">{donee ? maskTinForDisplay(donee.tin) : '—'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</dt><dd className="m-0 font-semibold text-right text-[#63438e] dark:text-purple-300">{relText}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'ঘোষিত ভূমিকা' : 'Declared Role'}</dt><dd className="m-0 text-right text-[#17243c] dark:text-white" data-testid="gift-rail-declared-role">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করবর্ষ' : 'Assessment year'}</dt><dd className="m-0 font-mono font-semibold text-right text-[#17243c] dark:text-white" data-testid="gift-rail-ay"><output data-testid="gift-details-assessment-year" aria-live="polite">{resolvedAy}</output></dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption'}</dt><dd className="m-0 text-right font-semibold text-[#6c3e9e] dark:text-purple-300">{exText}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'সীমা / প্রকৃত অব্যাহতি' : 'Limit / Exempted'}</dt><dd className="m-0 font-mono text-right text-emerald-700 dark:text-emerald-400">৳ 20,000 / ৳ {formatGiftTaka(calculation?.actualExemptedAmount ?? 0)}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-[#586b84] dark:text-slate-400">{isBn ? 'করযোগ্য / প্রযোজ্য হার' : 'Taxable / Rates'}</dt><dd className="m-0 font-mono text-right text-[#17243c] dark:text-white">৳ {formatGiftTaka(calculation?.taxableAmount ?? 0)} ({ratesText})</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'দাতা' : 'Donor'}</dt><dd className="m-0 font-semibold text-right text-citizen-text" data-testid="gift-summary-donor-name">{donor ? maskSelectedPartyName(donor.name) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'দাতার টিআইএন' : 'Donor TIN'}</dt><dd className="m-0 font-mono text-right text-citizen-text">{donor ? maskTinForDisplay(donor.tin) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'দাতার অঞ্চল' : 'Donor Zone'}</dt><dd className={`m-0 text-right ${zoneVerified ? 'text-citizen-text' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-zone">{zoneText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'দাতার সার্কেল' : 'Donor Circle'}</dt><dd className={`m-0 text-right ${circleVerified ? 'text-citizen-text' : 'text-amber-700 dark:text-amber-300 font-medium'}`} data-testid="gift-rail-donor-circle">{circleText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'গ্রহীতা' : 'Donee'}</dt><dd className="m-0 font-semibold text-right text-citizen-text" data-testid="gift-summary-donee-name">{donee ? maskSelectedPartyName(donee.name) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'গ্রহীতার টিআইএন' : 'Donee TIN'}</dt><dd className="m-0 font-mono text-right text-citizen-text">{donee ? maskTinForDisplay(donee.tin) : '—'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'ট্যাগ / সম্পর্ক' : 'Tag / Relationship'}</dt><dd className="m-0 font-semibold text-right text-citizen-gift-dark">{relText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'ঘোষিত ভূমিকা' : 'Declared Role'}</dt><dd className="m-0 text-right text-citizen-text" data-testid="gift-rail-declared-role">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'করবর্ষ' : 'Assessment year'}</dt><dd className="m-0 font-mono font-semibold text-right text-citizen-text" data-testid="gift-rail-ay"><output data-testid="gift-details-assessment-year" aria-live="polite">{resolvedAy}</output></dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption'}</dt><dd className="m-0 text-right font-semibold text-citizen-gift-dark">{exText}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'সীমা / প্রকৃত অব্যাহতি' : 'Limit / Exempted'}</dt><dd className="m-0 font-mono text-right text-emerald-700 dark:text-emerald-400">৳ 20,000 / ৳ {formatGiftTaka(calculation?.actualExemptedAmount ?? 0)}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-citizen-muted">{isBn ? 'করযোগ্য / প্রযোজ্য হার' : 'Taxable / Rates'}</dt><dd className="m-0 font-mono text-right text-citizen-text">৳ {formatGiftTaka(calculation?.taxableAmount ?? 0)} ({ratesText})</dd></div>
         </dl>
 
         <div data-testid="gift-rail-slabs-details">
@@ -87,8 +87,8 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
   return (
     <div className="space-y-3" data-testid="gift-right-rail-parties">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium text-[#526880] dark:text-slate-400">{isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment'}</span>
-        <span data-testid="gift-tax-selected-count" className="font-mono font-bold text-[#22354d] dark:text-slate-200">{selectedCount}/2</span>
+        <span className="font-medium text-citizen-muted">{isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment'}</span>
+        <span data-testid="gift-tax-selected-count" className="font-mono font-bold text-citizen-text">{selectedCount}/2</span>
       </div>
 
       {undoParty && (
@@ -100,9 +100,9 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
 
       <section className="space-y-1.5" data-testid="gift-rail-donor">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-[#2c5ead] dark:text-blue-300">{isBn ? 'দাতা' : 'Donor'}</span>
+          <span className="text-sm font-bold text-citizen-primary">{isBn ? 'দাতা' : 'Donor'}</span>
           <div className="flex items-center gap-1">
-            <span className="text-sm font-semibold text-[#526880] dark:text-slate-400">{donor ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
+            <span className="text-sm font-semibold text-citizen-muted">{donor ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
             {donor && !ownDonorLocked && (
               <>
                 <AppIconButton size="small" aria-label={isBn ? 'দাতা সম্পাদনা' : 'Edit Donor'} onClick={() => onEditParty('donor')} data-testid="gift-rail-edit-donor"><Pencil size={14} /></AppIconButton>
@@ -112,20 +112,20 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
           </div>
         </div>
         {donor ? (
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-[#dbe3ef] dark:border-slate-700 border-l-[3px] border-l-[#2c5ead]" data-testid="gift-rail-donor-card">
-            <div className="text-sm font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-masked-name-donor">{maskSelectedPartyName(donor.name)}</div>
-            <div className="text-sm font-mono text-[#68788e] dark:text-slate-400">{maskTinForDisplay(donor.tin)}</div>
+          <div className="p-3 rounded-xl bg-citizen-surface border border-citizen-border border-l-[3px] border-l-citizen-primary" data-testid="gift-rail-donor-card">
+            <div className="text-sm font-semibold text-citizen-text break-words" data-testid="gift-masked-name-donor">{maskSelectedPartyName(donor.name)}</div>
+            <div className="text-sm font-mono text-citizen-muted">{maskTinForDisplay(donor.tin)}</div>
           </div>
         ) : (
-          <div className="p-3 rounded-xl border border-dashed border-[#dbe3ef] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#657890] dark:text-slate-400">{isBn ? 'এখনো দাতা যোগ করা হয়নি' : 'No Donor added yet'}</div>
+          <div className="p-3 rounded-xl border border-dashed border-citizen-border bg-citizen-surface text-sm text-citizen-muted">{isBn ? 'এখনো দাতা যোগ করা হয়নি' : 'No Donor added yet'}</div>
         )}
       </section>
 
       <section className="space-y-1.5" data-testid="gift-rail-donee">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-[#8251b4] dark:text-purple-300">{isBn ? 'গ্রহীতা' : 'Donee'}</span>
+          <span className="text-sm font-bold text-citizen-gift">{isBn ? 'গ্রহীতা' : 'Donee'}</span>
           <div className="flex items-center gap-1">
-            <span className="text-sm font-semibold text-[#526880] dark:text-slate-400">{donee ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
+            <span className="text-sm font-semibold text-citizen-muted">{donee ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
             {donee && (
               <>
                 <AppIconButton size="small" aria-label={isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'} onClick={() => onEditParty('donee')} data-testid="gift-rail-edit-donee"><Pencil size={14} /></AppIconButton>
@@ -135,13 +135,13 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
           </div>
         </div>
         {donee ? (
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-[#dbe3ef] dark:border-slate-700 border-l-[3px] border-l-[#8251b4]" data-testid="gift-rail-donee-card">
-            <div className="text-sm font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-masked-name-donee">{maskSelectedPartyName(donee.name)}</div>
-            <div className="text-sm font-mono text-[#68788e] dark:text-slate-400">{maskTinForDisplay(donee.tin)}</div>
-            {(relationship || relationshipTag) && <div className="text-sm text-[#63438e] dark:text-purple-300 mt-1 break-words">{relText}</div>}
+          <div className="p-3 rounded-xl bg-citizen-surface border border-citizen-border border-l-[3px] border-l-citizen-gift" data-testid="gift-rail-donee-card">
+            <div className="text-sm font-semibold text-citizen-text break-words" data-testid="gift-masked-name-donee">{maskSelectedPartyName(donee.name)}</div>
+            <div className="text-sm font-mono text-citizen-muted">{maskTinForDisplay(donee.tin)}</div>
+            {(relationship || relationshipTag) && <div className="text-sm text-citizen-gift-dark mt-1 break-words">{relText}</div>}
           </div>
         ) : (
-          <div className="p-3 rounded-xl border border-dashed border-[#dbe3ef] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#657890] dark:text-slate-400">{isBn ? 'এখনো গ্রহীতা যোগ করা হয়নি' : 'No Donee added yet'}</div>
+          <div className="p-3 rounded-xl border border-dashed border-citizen-border bg-citizen-surface text-sm text-citizen-muted">{isBn ? 'এখনো গ্রহীতা যোগ করা হয়নি' : 'No Donee added yet'}</div>
         )}
       </section>
     </div>

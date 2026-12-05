@@ -79,11 +79,11 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
-      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-[#2c5ead] dark:text-blue-400 whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
+      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-citizen-primary whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
-      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-[#2c5ead] dark:text-blue-400">{i.status}</span></div></div>,
+      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-citizen-primary">{i.status}</span></div></div>,
     },
     { key: 'actions', header: t('actions'), align: 'right', cell: renderActions },
   ];
@@ -132,7 +132,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
         tableTestId="unified-activity-table"
         paginationTestId="unified-activity-table-pagination"
         emptyMessage={isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'}
-        getRowClassName={(i) => (isUnreadItem(i) ? 'bg-[#eef4fc]/70 dark:bg-blue-950/30 font-semibold' : '')}
+        getRowClassName={(i) => (isUnreadItem(i) ? 'bg-citizen-primary-light/80 dark:bg-blue-950/30 font-semibold' : '')}
         getRowProps={(i) => ({ 'data-unread': isUnreadItem(i) ? 'true' : 'false' })}
       />
     </div>

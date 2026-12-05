@@ -32,7 +32,7 @@ export const TravelChannelReviewSummary: React.FC<TravelChannelReviewSummaryProp
         <strong className="text-slate-900 dark:text-white">
           {isBn ? 'যাচাইকৃত ভ্রমণ কর সারসংক্ষেপ' : 'Confirmed Travel Tax Review Summary'}
         </strong>
-        <span className="font-mono text-[#2c5ead] dark:text-blue-300 font-bold">
+        <span className="font-mono text-citizen-primary font-bold">
           {isBn ? 'মোট:' : 'Total:'} ৳ {totalAmount.toLocaleString()}
         </span>
       </div>

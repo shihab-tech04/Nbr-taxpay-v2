@@ -21,7 +21,7 @@ export const PublicResourcesView: React.FC = () => {
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
           <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-            <LifeBuoy className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
+            <LifeBuoy className="text-citizen-primary shrink-0" size={26} />
             <span>{isBn ? 'সহায়তা যোগাযোগ ও যাচাইকৃত সরকারি লিংক' : 'Help Contacts & Verified Official NBR Resources'}</span>
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -35,13 +35,13 @@ export const PublicResourcesView: React.FC = () => {
           {SUPPORT_CONTACTS.map((contact) => (
             <div
               key={contact.id}
-              className="p-6 rounded-2xl bg-[#2c5ead] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="p-6 rounded-2xl bg-taxpay-primary text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <h2 className="taxpay-type-h2 font-bold">{pickText(contact.title, isBn)}</h2>
                 <p className="text-sm text-blue-100 leading-relaxed">{pickText(contact.description, isBn)}</p>
               </div>
-              <div className="px-5 py-3 rounded-xl bg-white text-[#1c3d70] font-bold text-lg font-mono inline-flex items-center gap-2 self-start sm:self-center shrink-0">
+              <div className="px-5 py-3 rounded-xl bg-white text-taxpay-dark font-bold text-lg font-mono inline-flex items-center gap-2 self-start sm:self-center shrink-0">
                 <PhoneCall size={18} />
                 <span>{contact.value}</span>
               </div>
@@ -62,7 +62,7 @@ export const PublicResourcesView: React.FC = () => {
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {pickText(item.description, isBn)}
                 </p>
-                <p className="text-sm font-mono text-[#2c5ead] dark:text-blue-300">
+                <p className="text-sm font-mono text-citizen-primary">
                   {pickText(item.verifiedNote, isBn)}
                 </p>
               </div>
@@ -98,7 +98,7 @@ export const PublicResourcesView: React.FC = () => {
 
         <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
           <h2 className="text-sm font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-            <ShieldCheck size={16} className="text-[#2c5ead] dark:text-blue-400" />
+            <ShieldCheck size={16} className="text-citizen-primary" />
             <span>{isBn ? 'নাগরিক নিরাপত্তা নির্দেশনা' : 'Verification & Safety Checklist'}</span>
           </h2>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">

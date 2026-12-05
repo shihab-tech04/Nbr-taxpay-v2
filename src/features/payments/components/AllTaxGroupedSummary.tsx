@@ -34,11 +34,11 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
   return (
     <div
       data-testid="alltax-stage2-grouped-summary"
-      className="p-4 rounded-xl bg-[#fafbfc] dark:bg-slate-800/60 border border-[#dbe3ef] dark:border-slate-800 space-y-3"
+      className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfe7f1] dark:border-slate-700 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-base font-bold text-[#17243c] dark:text-slate-100 m-0">
+          <h4 className="text-base font-bold text-citizen-text m-0">
             {isBn ? 'সম্মিলিত পেমেন্ট সারাংশ' : 'Grouped Payment Summary'}
           </h4>
           {headRows.length > 0 && (
@@ -50,28 +50,28 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
               startIcon={<Calculator size={15} />}
               endIcon={showCalc ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               onClick={() => setShowCalc((v) => !v)}
-              sx={{ minHeight: 36, px: 1.5, py: 0.5, color: '#2c5ead' }}
+              sx={{ minHeight: 36, px: 1.5, py: 0.5, color: 'var(--citizen-primary)' }}
             >
               {isBn ? 'বিস্তারিত হিসাব' : 'Calculations'}
             </AppButton>
           )}
         </div>
         <div className="text-right ml-auto">
-          <span data-testid="alltax-stage2-grand-total" className="text-base font-mono font-bold text-[#2358a5] dark:text-blue-300">
+          <span data-testid="alltax-stage2-grand-total" className="text-base font-mono font-bold text-citizen-primary-dark">
             {hasValidatedTotal ? `৳ ${totalAmount.toLocaleString()}` : (isBn ? `৳ ${totalAmount.toLocaleString()} (যাচাই অপেক্ষমাণ)` : `৳ ${totalAmount.toLocaleString()} (Pending validation)`)}
           </span>
-          {words && <div className="text-sm text-[#466487] dark:text-slate-300">{words}</div>}
+          {words && <div className="text-sm text-citizen-muted">{words}</div>}
         </div>
       </div>
 
       {showCalc && headRows.length > 0 && (
-        <div data-testid="alltax-calculations-breakdown" className="p-3 rounded-lg bg-[#f2f6fc] dark:bg-blue-950/30 border border-[#cedded] dark:border-blue-800 space-y-1.5 text-sm">
-          <div className="flex items-center justify-between font-semibold text-[#17345a] dark:text-blue-200">
+        <div data-testid="alltax-calculations-breakdown" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-border space-y-1.5 text-sm">
+          <div className="flex items-center justify-between font-semibold text-citizen-primary-dark">
             <span>{isBn ? 'মোট সক্রিয় বণ্টন' : 'Active Allocations'}</span>
             <span className="font-mono">{headRows.length} / {MAX_COMBINED_ALLOCATIONS}</span>
           </div>
           {catSubtotals.map(({ cat, count, subtotal }) => (
-            <div key={cat.id} className="flex items-center justify-between gap-2 text-[#273b50] dark:text-slate-200">
+            <div key={cat.id} className="flex items-center justify-between gap-2 text-citizen-text">
               <span>[{cat.code}] {isBn ? cat.titleBn : cat.titleEn} ({count})</span>
               <span className="font-mono font-semibold">৳ {subtotal.toLocaleString()}</span>
             </div>
@@ -80,7 +80,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
       )}
 
       {headRows.length === 0 ? (
-        <p className="text-sm text-[#5c6d84] dark:text-slate-300 m-0">
+        <p className="text-sm text-citizen-muted m-0">
           {isBn ? 'উপরের ৭টি গ্রুপ থেকে অন্তত একটি কর খাত নির্বাচন করুন।' : 'Check one or more individual tax heads above to build your payment summary.'}
         </p>
       ) : (
@@ -90,10 +90,10 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
             if (tpRows.length === 0) return null;
             const tpSubtotal = sumAmountsInMinorUnits(tpRows.map((r) => parseRowValidatedAmount(r) ?? 0));
             return (
-              <div key={tp.tin} className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-[#d9e5f4] dark:border-slate-700 space-y-1.5 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#18355a] dark:text-white border-b border-[#ecf0f5] dark:border-slate-800 pb-1">
-                  <span>{tp.name} <span className="font-mono text-[#68788e]">({maskTinForDisplay(tp.tin)})</span></span>
-                  <span className="font-mono text-[#285a9f] dark:text-blue-300">৳ {tpSubtotal.toLocaleString()}</span>
+              <div key={tp.tin} className="p-3 rounded-lg bg-citizen-surface border border-citizen-border space-y-1.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-citizen-text border-b border-citizen-border pb-1">
+                  <span>{tp.name} <span className="font-mono text-citizen-muted">({maskTinForDisplay(tp.tin)})</span></span>
+                  <span className="font-mono text-citizen-primary-dark">৳ {tpSubtotal.toLocaleString()}</span>
                 </div>
                 {tpRows.map((row) => {
                   const amt = parseRowValidatedAmount(row);

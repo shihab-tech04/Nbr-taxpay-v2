@@ -52,7 +52,7 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
       emptyMessage={resolvedEmpty}
       tableTestId={tableTestId}
       paginationTestId={paginationTestId ?? `${tableTestId}-pagination`}
-      getRowClassName={(r) => (r.isUnread ? 'bg-[#eef4fc]/70 dark:bg-blue-950/30 font-semibold' : '')}
+      getRowClassName={(r) => (r.isUnread ? 'bg-citizen-primary-light/80 dark:bg-blue-950/30 font-semibold' : '')}
       getRowProps={(r) => ({ 'data-unread': r.isUnread ? 'true' : 'false' })}
     />
   );

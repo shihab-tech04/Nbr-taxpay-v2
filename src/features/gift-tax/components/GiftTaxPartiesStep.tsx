@@ -94,17 +94,17 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       <section className="space-y-3" data-testid="gift-donor-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{donorConfirmedHidden ? (isBn ? 'দাতা' : 'Donor') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
-            {!donorConfirmedHidden && <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">{p.editingDonor ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন।' : 'Enter a TIN and search.')}</p>}
+            <h3 className="text-base font-bold text-citizen-text m-0">{donorConfirmedHidden ? (isBn ? 'দাতা' : 'Donor') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
+            {!donorConfirmedHidden && <p className="text-sm text-citizen-muted m-0 mt-0.5">{p.editingDonor ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন।' : 'Enter a TIN and search.')}</p>}
           </div>
-          {donorConfirmedHidden && <CheckCircle2 size={18} className="text-[#2c5ead]" />}
+          {donorConfirmedHidden && <CheckCircle2 size={18} className="text-citizen-primary" />}
         </div>
 
         {donorConfirmedHidden && p.donor ? (
-          <div className="p-3.5 rounded-xl bg-[#f7faff] dark:bg-slate-800/70 border border-[#cedded] dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
+          <div className="p-3.5 rounded-xl bg-citizen-primary-light border border-citizen-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
             <div className="min-w-0">
-              <div className="font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
-              <div className="font-mono text-[#526880] dark:text-slate-400">{maskTinForDisplay(p.donor.tin)}</div>
+              <div className="font-semibold text-citizen-text break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
+              <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donor.tin)}</div>
             </div>
             {p.ownDonorLocked && p.onChangeDeclaredRole ? (
               <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onChangeDeclaredRole?.('facilitator')} data-testid="gift-change-role-donor-btn">
@@ -130,20 +130,20 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         )}
       </section>
 
-      <section className="pt-5 border-t border-[#dce5f0] dark:border-slate-800 space-y-3" data-testid="gift-donee-section">
+      <section className="pt-5 border-t border-citizen-border space-y-3" data-testid="gift-donee-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা' : 'Donee') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
-            {!doneeConfirmedHidden && <p className="text-sm text-[#526880] dark:text-slate-400 m-0 mt-0.5">{p.editingDonee ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন এবং সম্পর্ক নির্বাচন করুন।' : 'Enter a TIN, search, and select relationship.')}</p>}
+            <h3 className="text-base font-bold text-citizen-text m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা' : 'Donee') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
+            {!doneeConfirmedHidden && <p className="text-sm text-citizen-muted m-0 mt-0.5">{p.editingDonee ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন এবং সম্পর্ক নির্বাচন করুন।' : 'Enter a TIN, search, and select relationship.')}</p>}
           </div>
-          {doneeConfirmedHidden && <CheckCircle2 size={18} className="text-[#8251b4]" />}
+          {doneeConfirmedHidden && <CheckCircle2 size={18} className="text-citizen-gift" />}
         </div>
 
         {doneeConfirmedHidden && p.donee ? (
-          <div className="p-3.5 rounded-xl bg-[#fbf9fe] dark:bg-purple-950/20 border border-[#dfd4ee] dark:border-purple-900/50 flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donee-confirmed">
+          <div className="p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donee-confirmed">
             <div className="min-w-0">
-              <div className="font-semibold text-[#17243c] dark:text-white break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
-              <div className="font-mono text-[#526880] dark:text-slate-400">{maskTinForDisplay(p.donee.tin)}</div>
+              <div className="font-semibold text-citizen-text break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
+              <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donee.tin)}</div>
             </div>
             <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donee')} data-testid="gift-edit-donee-btn">{isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'}</AppButton>
           </div>
@@ -155,7 +155,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
                 {p.onCancelEditParty && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donee')} data-testid="gift-cancel-edit-donee-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton>}
               </div>
             )}
-            <div className={`p-3.5 rounded-xl bg-[#fbf9fe] dark:bg-purple-950/20 border border-[#dfd4ee] dark:border-purple-900/50 grid grid-cols-1 ${p.relationship === 'Others' ? 'sm:grid-cols-2' : ''} gap-3`} data-testid="gift-donee-classification">
+            <div className={`p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border grid grid-cols-1 ${p.relationship === 'Others' ? 'sm:grid-cols-2' : ''} gap-3`} data-testid="gift-donee-classification">
               <AppAutocomplete label={t('relationship')} ariaLabel={isBn ? 'গ্রহীতার ট্যাগ / সম্পর্ক' : 'Tag / Relationship'} value={p.relationship || null} required error={Boolean(p.errors.relationship)} helperText={p.errors.relationship || t('relationshipHelper')} onChange={(val) => p.onSelectRelationship((val ?? '') as GiftRelationship)} options={relationshipOptions} />
               {p.relationship === 'Others' && (
                 <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'সম্পর্ক লিখুন (১–৮০ অক্ষর)' : 'Specify relationship (1–80 chars)'} value={p.relationshipTag} required slotProps={{ htmlInput: { maxLength: 80 } }} error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || (isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)')} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} />
@@ -169,7 +169,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         )}
       </section>
 
-      <p className="text-sm text-[#526880] dark:text-slate-400 m-0">
+      <p className="text-sm text-citizen-muted m-0">
         {isBn ? 'শুধু নমুনা অনুসন্ধান — এনবিআর যাচাইকৃত পরিচয় নয়।' : 'Sample lookup only — not an NBR verified identity.'}
       </p>
 

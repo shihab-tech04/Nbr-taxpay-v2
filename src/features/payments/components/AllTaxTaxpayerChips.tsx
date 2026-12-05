@@ -50,13 +50,13 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
   if (selectedTaxpayers.length === 0) return null;
 
   return (
-    <div className="relative flex items-center gap-1.5 border-b border-[#e0e7f1] dark:border-slate-800 pb-3.5">
+    <div className="relative flex items-center gap-1.5 border-b border-citizen-border pb-3.5">
       {edges.left && (
         <AppIconButton
           size="small"
           onClick={() => scrollChips(-1)}
           aria-label={isBn ? 'আগের করদাতারা' : 'Previous taxpayers'}
-          className="w-9 h-9 shrink-0 rounded-lg border border-[#dbe3ef] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#2c5ead]"
+          className="w-9 h-9 shrink-0 rounded-lg border border-citizen-border bg-citizen-surface text-citizen-primary"
         >
           <ChevronLeft size={16} aria-hidden="true" />
         </AppIconButton>
@@ -83,24 +83,35 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               onClick={() => onSelectTin(tp.tin)}
               className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[9px] border text-sm font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[#2c5ead] border-[#2c5ead] text-white'
-                  : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-700 text-[#17243c] dark:text-slate-100 hover:bg-[#f7f9fb] dark:hover:bg-slate-800'
+                  ? 'bg-taxpay-primary border-taxpay-primary text-white'
+                  : 'bg-citizen-surface border-citizen-border text-citizen-text hover:bg-citizen-surface-subtle'
               }`}
               sx={{
-                minHeight: 44, px: 1.75, py: 1, borderRadius: '9px', gap: 1, alignItems: 'center', flexShrink: 0,
-                bgcolor: active ? '#2c5ead' : undefined, color: active ? '#fff' : undefined,
-                border: active ? '1px solid #2c5ead' : '1px solid #dbe3ef',
+                minHeight: 44,
+                px: 1.75,
+                py: 1,
+                borderRadius: '9px',
+                gap: 1,
+                alignItems: 'center',
+                flexShrink: 0,
+                bgcolor: active ? 'var(--color-taxpay-primary)' : 'var(--citizen-surface)',
+                color: active ? 'common.white' : 'var(--citizen-text)',
+                border: active ? '1px solid var(--color-taxpay-primary)' : '1px solid var(--citizen-border)',
+                '&:hover': {
+                  bgcolor: active ? 'var(--color-taxpay-primary-hover)' : 'var(--citizen-surface-subtle)',
+                  borderColor: active ? 'var(--color-taxpay-primary-hover)' : 'var(--citizen-primary)',
+                },
               }}
             >
               <span>{tp.name}</span>
-              <span className={`font-mono text-sm ${active ? 'text-blue-100' : 'text-[#68788e] dark:text-slate-400'}`}>
+              <span className={`font-mono text-sm ${active ? 'text-blue-100' : 'text-citizen-muted'}`}>
                 ({masked})
               </span>
               {tpRows.length > 0 && (
                 <span
                   aria-hidden="true"
                   className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-bold leading-none ${
-                    active ? 'bg-white/20 text-white' : 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2c5ead] dark:text-blue-200'
+                    active ? 'bg-white/20 text-white' : 'bg-citizen-primary-light text-citizen-primary'
                   }`}
                 >
                   {tpRows.length}
@@ -110,7 +121,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
                 <span
                   aria-hidden="true"
                   className={`w-5 h-5 rounded-full text-sm font-bold inline-grid place-items-center leading-none ${
-                    active ? 'bg-amber-300 text-[#17243c]' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                    active ? 'bg-amber-300 text-taxpay-text' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
                   }`}
                 >
                   !
@@ -125,7 +136,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
           size="small"
           onClick={() => scrollChips(1)}
           aria-label={isBn ? 'পরবর্তী করদাতারা' : 'Next taxpayers'}
-          className="w-9 h-9 shrink-0 rounded-lg border border-[#dbe3ef] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#2c5ead]"
+          className="w-9 h-9 shrink-0 rounded-lg border border-citizen-border bg-citizen-surface text-citizen-primary"
         >
           <ChevronRight size={16} aria-hidden="true" />
         </AppIconButton>

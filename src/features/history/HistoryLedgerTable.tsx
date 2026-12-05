@@ -69,7 +69,7 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
           <td data-column-key="event" className="p-3">
             <AppButton actionType="secondary" surface="ghost" size="small" aria-label={t(`Details for ${e.title}`, `বিস্তারিত: ${e.title}`)} onClick={() => onSelectEvent(e)} className="!justify-start !text-left !px-0 !py-0 !normal-case">
               <span className="block text-left">
-                <span className="font-semibold text-[#1c3d70] dark:text-blue-300 underline-offset-2 hover:underline block">{e.title}</span>
+                <span className="font-semibold text-citizen-primary-dark underline-offset-2 hover:underline block">{e.title}</span>
                 <span className="mt-0.5 block break-all text-sm font-normal text-slate-500">{e.code.replaceAll('_', ' ')}</span>
                 <span className="mt-0.5 block break-all text-sm font-normal font-mono text-slate-500">{e.reference || '—'}</span>
               </span>

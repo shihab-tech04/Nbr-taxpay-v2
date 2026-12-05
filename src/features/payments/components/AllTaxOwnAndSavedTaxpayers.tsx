@@ -58,17 +58,17 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         data-testid="alltax-own-taxpayer-card"
         className={`p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           isSelfSelected
-            ? 'bg-[#f4f8fe] dark:bg-blue-950/30 border-[#2c5ead] dark:border-blue-700'
-            : 'bg-white dark:bg-slate-900 border-[#dbe3ef] dark:border-slate-800'
+            ? 'bg-citizen-primary-light border-citizen-primary'
+            : 'bg-citizen-surface border-citizen-border'
         }`}
       >
         <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#2358a5] dark:text-blue-200">
+          <div className="flex items-center gap-2 text-sm font-bold text-citizen-primary-dark">
             <UserCheck size={16} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
-          <div className="text-base font-semibold text-[#17243c] dark:text-white break-words">{userName}</div>
-          <div className="text-sm font-mono text-[#5c6d84] dark:text-slate-300">
+          <div className="text-base font-semibold text-citizen-text break-words">{userName}</div>
+          <div className="text-sm font-mono text-citizen-muted">
             TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
           </div>
         </div>
@@ -81,11 +81,11 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         />
       </div>
 
-      <div data-testid="alltax-saved-beneficiaries-card" className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3">
+      <div data-testid="alltax-saved-beneficiaries-card" className="pt-4 border-t border-citizen-border space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={17} className="text-[#2c5ead] dark:text-blue-300" />
-            <h4 className="text-base font-bold text-[#17243c] dark:text-slate-100 m-0">
+            <CheckCircle2 size={17} className="text-citizen-primary" />
+            <h4 className="text-base font-bold text-citizen-text m-0">
               {isBn ? `সংরক্ষিত বেনিফিশিয়ারি (${beneficiaries.length})` : `Saved Beneficiaries (${beneficiaries.length})`}
             </h4>
           </div>
@@ -118,7 +118,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           </p>
         ) : (
           <>
-            <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0 pb-1">
+            <p className="text-sm text-citizen-muted m-0 pb-1">
               {isBn
                 ? 'তালিকা থেকে ১ জন (রিটার্নসহ কর) বা একাধিক (অন্যান্য কর) প্রাপক নির্বাচন করুন।'
                 : 'Choose from saved lists: single-select for Tax with Return, or multi-select for Other Tax.'}

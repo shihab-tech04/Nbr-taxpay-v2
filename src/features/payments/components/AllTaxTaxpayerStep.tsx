@@ -76,14 +76,14 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
 
   return (
     <div data-testid="alltax-taxpayer-step" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e0e7f1] dark:border-slate-800 pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-citizen-border pb-3.5">
         <div className="flex items-center gap-2">
-          <Users className="text-[#2c5ead]" size={20} />
-          <h3 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+          <Users className="text-citizen-primary" size={20} />
+          <h3 className="text-base font-bold text-citizen-text m-0">
             {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
           </h3>
         </div>
-        <span data-testid="alltax-auto-scope-badge" className="text-sm font-semibold text-[#2358a5] dark:text-blue-200 inline-flex items-center gap-1.5">
+        <span data-testid="alltax-auto-scope-badge" className="text-sm font-semibold text-citizen-primary-dark inline-flex items-center gap-1.5">
           <ShieldCheck size={15} />{scopeLabel}
         </span>
       </div>
@@ -107,7 +107,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
       />
 
       {!hideInlineFooter && (
-        <div className="flex justify-end pt-3 border-t border-[#e0e7f1] dark:border-slate-800">
+        <div className="flex justify-end pt-3 border-t border-citizen-border">
           <AppButton
             data-testid="alltax-continue-heads-btn"
             actionType="primary"

@@ -63,7 +63,7 @@ const GiftTaxFlowContent: React.FC = () => {
         backLabel={flow.entry.backLabel}
         isDirty={!gateActive && flow.isDirty}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={accessActive ? undefined : <Gift className="text-[#8251b4]" size={20} />}
+        icon={accessActive ? undefined : <Gift className="text-citizen-gift" size={20} />}
         helpGuideId="gift-tax"
         title={accessActive ? flow.entry.accessCopy.modalTitle : flow.step === 'success' ? (isBn ? 'পেমেন্টের ফলাফল' : 'Payment result') : flow.step === 'SIMULATED_NO_TAX' ? (isBn ? 'শূন্য-কর সিমুলেটেড পর্যালোচনা' : 'Simulated no-tax review') : flow.step === 'channel' ? (isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel') : flow.stage === 3 ? (isBn ? 'চূড়ান্ত পর্যালোচনা' : 'Final preview') : (isBn ? 'দানকর' : 'Gift tax')}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : flow.isAuthenticated ? (isBn ? 'দানকর' : 'Gift tax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in payment')}
@@ -73,8 +73,8 @@ const GiftTaxFlowContent: React.FC = () => {
         summaryCustomContent={!gateActive && flow.step === 'stages' && flow.stage < 3 ? <GiftTaxRightRailExtras stage={flow.stage} donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag} giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} ownDonorLocked={flow.ownDonorLocked} undoParty={flow.undoParty} calculation={flow.calculation} onEditParty={flow.handleEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove} /> : undefined}
         mobileSummaryExtra={!gateActive && flow.step === 'stages' && flow.stage === 2 ? (
           <div data-testid="gift-mobile-assessment-year" className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-[#586b84] dark:text-slate-400">{isBn ? 'করবর্ষ' : 'Assessment year'}</span>
-            <output className="font-mono font-semibold text-[#17243c] dark:text-white">{flow.derivedAssessmentYear ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable')}</output>
+            <span className="text-citizen-muted">{isBn ? 'করবর্ষ' : 'Assessment year'}</span>
+            <output className="font-mono font-semibold text-citizen-text">{flow.derivedAssessmentYear ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable')}</output>
           </div>
         ) : undefined}
         summaryLines={summaryLines}

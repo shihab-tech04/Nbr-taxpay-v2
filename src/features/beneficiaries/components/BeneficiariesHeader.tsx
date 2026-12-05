@@ -22,7 +22,7 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
       <div>
         <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-          <Users className="text-[#2c5ead] dark:text-blue-400" size={28} /> {t('beneficiaries')}
+          <Users className="text-citizen-primary" size={28} /> {t('beneficiaries')}
         </h1>
         <p className="text-sm text-slate-500">
           {isBn

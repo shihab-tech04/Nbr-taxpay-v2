@@ -78,8 +78,8 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
   const resultDisplay = lookupResult ? sanitizeTinResultForDisplay({ tin: lookupResult.tin, name: lookupResult.name, classification: lookupResult.classification, allowRevealTin: false }) : null;
 
   return (
-    <div data-testid="alltax-tin-lookup-box" className="pt-4 border-t border-[#e2e7ec] dark:border-slate-800 space-y-3 [&_.MuiFormHelperText-root]:text-sm">
-      <p className="text-base font-semibold text-[#17243c] dark:text-slate-100 m-0">
+    <div data-testid="alltax-tin-lookup-box" className="pt-4 border-t border-citizen-border space-y-3 [&_.MuiFormHelperText-root]:text-sm">
+      <p className="text-base font-semibold text-citizen-text m-0">
         {isBn ? '১২-অঙ্কের টিআইএন অনুসন্ধান করে করদাতা যোগ করুন' : 'Search & Add 12-Digit Taxpayer TIN'}
       </p>
       <AppTinLookupField

@@ -23,7 +23,7 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
 }) => {
   const title = isBn ? notice.titleBn : notice.titleEn;
   const surfaceClass = isUnread
-    ? 'border-[#cfe0f8] dark:border-blue-800 bg-[#eaf2ff]/70 dark:bg-blue-950/25'
+    ? 'border-citizen-primary/25 dark:border-blue-800 bg-citizen-primary-light/80 dark:bg-blue-950/25'
     : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
 
   return (

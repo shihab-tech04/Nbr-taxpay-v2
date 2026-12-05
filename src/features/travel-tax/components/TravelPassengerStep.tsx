@@ -69,7 +69,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
             ? (isBn ? `লগইনকৃত করদাতা: ${taxpayerName || 'Taxpayer'}` : `Logged-in Taxpayer: ${taxpayerName || 'Taxpayer'}`)
             : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / Walk-In Entry (login optional)')}
         </span>
-        <span className="font-mono text-[#2c5ead] dark:text-blue-300">
+        <span className="font-mono text-citizen-primary">
           {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ক্যানোনিকাল ভ্রমণ কর ফর্ম' : 'Canonical Travel Tax Flow')}
         </span>
       </div>

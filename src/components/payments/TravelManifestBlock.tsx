@@ -29,7 +29,7 @@ export const TravelManifestBlock: React.FC<TravelManifestBlockProps> = ({
           {isBn ? 'ভ্রমণ ও সকল যাত্রীর বিবরণ' : 'Travel Route & All Passenger Details'}
         </span>
         {travelDetails.contactMobile && (
-          <span data-testid="receipt-travel-mobile" className="text-[#2c5ead] dark:text-blue-300 font-mono">
+          <span data-testid="receipt-travel-mobile" className="text-citizen-primary font-mono">
             {isBn ? 'রসিদ মোবাইল:' : 'Receipt Mobile:'} {travelDetails.contactMobile}
           </span>
         )}
@@ -61,7 +61,7 @@ export const TravelManifestBlock: React.FC<TravelManifestBlockProps> = ({
                     {isBn ? 'জাতীয়তা' : 'Nationality'}: {natShow} · {modeLabel} · {travelDetails.departurePort || '—'} → {travelDetails.destination || '—'} · {travelDetails.travelDate || '—'} · {isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}
                   </div>
                 </div>
-                <strong className="font-mono text-[#2c5ead] dark:text-blue-300 whitespace-nowrap">
+                <strong className="font-mono text-citizen-primary whitespace-nowrap">
                   ৳ {p.amount.toLocaleString()}
                 </strong>
               </div>
@@ -70,7 +70,7 @@ export const TravelManifestBlock: React.FC<TravelManifestBlockProps> = ({
           {typeof totalAmount === 'number' && (
             <div className="flex justify-between items-center px-2.5 pt-1 text-sm font-bold text-slate-800 dark:text-slate-100">
               <span>{isBn ? `মোট (${passengers.length} জন যাত্রী)` : `Reconciled Total (${passengers.length} passenger(s))`}</span>
-              <span className="font-mono text-[#2c5ead] dark:text-blue-300">৳ {totalAmount.toLocaleString()}</span>
+              <span className="font-mono text-citizen-primary">৳ {totalAmount.toLocaleString()}</span>
             </div>
           )}
         </div>

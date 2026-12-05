@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const isBn = i18n.language === 'bn';
 
   return (
-    <footer className="bg-white dark:bg-slate-900 text-[#3e4b62] dark:text-slate-400 py-10 border-t border-[#dfe5ee] dark:border-slate-800">
+    <footer className="bg-white dark:bg-slate-900 text-citizen-muted py-10 border-t border-citizen-border">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
         <div>
           <CitizenFooterBrand
@@ -27,7 +27,7 @@ export const Footer: React.FC = () => {
             linkClassName="inline-flex items-center gap-2.5 mb-3 hover:opacity-90 transition-opacity"
             logoClassName="block h-10 w-auto object-contain rounded"
           />
-          <p className="text-sm leading-relaxed text-[#5d697e] dark:text-slate-400">
+          <p className="text-sm leading-relaxed text-citizen-muted">
             {isBn
               ? 'পরীক্ষামূলক নাগরিক পোর্টাল ইউআই। এটি সরকারি কর সেবা নয়; কোনো প্রকৃত অর্থ প্রদান বা দাখিল হয় না।'
               : 'Experimental citizen portal UI. Not an official tax service; no real payments or statutory submissions.'}

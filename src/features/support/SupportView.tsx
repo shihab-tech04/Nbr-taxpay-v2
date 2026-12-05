@@ -71,7 +71,7 @@ export const SupportView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-              <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
+              <HelpCircle className="text-citizen-primary shrink-0" size={26} />
               <span>{t('support')}</span>
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -115,7 +115,7 @@ export const SupportView: React.FC = () => {
           </div>
         )}
 
-        <div className="p-6 bg-[#2c5ead] text-white rounded-2xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="p-6 bg-taxpay-primary text-white rounded-2xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-lg font-bold">
               {isBn ? 'এনবিআর জাতীয় কল সেন্টার হেল্পলাইন' : 'NBR National Call Center Helpline'}
@@ -123,7 +123,7 @@ export const SupportView: React.FC = () => {
             <p className="text-sm text-blue-100">{t('needHelp')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-5 py-2.5 bg-white text-[#1c3d70] rounded-xl font-bold text-lg flex items-center gap-2 font-mono shadow-sm">
+            <div className="px-5 py-2.5 bg-white text-taxpay-dark rounded-xl font-bold text-lg flex items-center gap-2 font-mono shadow-sm">
               <PhoneCall size={18} /> {VERIFIED_NBR_HELPLINE}
             </div>
             <AppButton
@@ -134,7 +134,7 @@ export const SupportView: React.FC = () => {
               surface="soft"
               size="small"
               endIcon={<ArrowUpRight size={14} />}
-              sx={{ bgcolor: 'rgba(255,255,255,0.14)', color: '#ffffff' }}
+              sx={{ bgcolor: 'rgba(255,255,255,0.14)', color: 'common.white' }}
             >
               {isBn ? 'এনবিআর পোর্টাল' : 'nbr.gov.bd'}
             </AppButton>

@@ -28,26 +28,27 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
   const navigate = useNavigate();
 
   const cardClass =
-    'taxpay-card-flat taxpay-summary-metric w-full flex-col items-start p-4 sm:p-5 space-y-1 hover:border-taxpay-primary transition-colors';
+    'taxpay-card-flat taxpay-summary-metric w-full flex-col items-start space-y-1 transition-colors';
 
   return (
     <div className={stacked ? 'grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5 h-full' : 'grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6'}>
       <AppCardButton
+        surface="card"
         data-testid="metric-completed-payments"
         onClick={() => navigate('/history')}
         className={cardClass}
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
         {completedChallansCount === 0 && (
-          <small className="taxpay-summary-metric__badge bg-[#f1f8f4] text-[#296b5c] dark:bg-emerald-950/50 dark:text-emerald-300">
+          <small className="taxpay-summary-metric__badge bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
             {isBn ? 'কার্যক্রম নেই' : 'No activity'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium pr-28">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-28">
           <FileCheck2 size={16} aria-hidden="true" />
           {hasScopedOverview ? (isBn ? 'সম্পন্ন পেমেন্ট' : 'Completed Payments') : t('totalPaidSummary')}
         </span>
-        <div className="text-2xl sm:text-3xl font-extrabold text-taxpay-primary taxpay-type-financial">
+        <div className="text-2xl sm:text-3xl font-extrabold text-citizen-primary taxpay-type-financial">
           {hasScopedOverview ? completedChallansCount : `৳ ${totalPaid.toLocaleString()}`}
         </div>
         <p className="text-sm text-citizen-muted">
@@ -56,17 +57,18 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
       </AppCardButton>
 
       <AppCardButton
+        surface="card"
         data-testid="metric-saved-drafts"
         onClick={() => navigate('/drafts')}
         className={cardClass}
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
         {draftsCount === 0 && (
-          <small className="taxpay-summary-metric__badge bg-[#f2f5f8] text-[#5f6b7a] dark:bg-slate-800 dark:text-slate-300">
+          <small className="taxpay-summary-metric__badge bg-citizen-surface-subtle text-citizen-muted border border-citizen-border">
             {isBn ? 'খসড়া নেই' : 'No drafts'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium pr-28">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-28">
           <FilePenLine size={16} aria-hidden="true" />
           {t('activeDraftsCount')}
         </span>
@@ -82,15 +84,16 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
 
       {hasScopedOverview ? (
         <AppCardButton
+          surface="card"
           data-testid="metric-correction-requests"
           onClick={() => navigate('/corrections')}
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
         >
-          <small className="taxpay-summary-metric__badge bg-[#f5f1ff] text-[#6457ad] dark:bg-indigo-950/50 dark:text-indigo-300">
+          <small className="taxpay-summary-metric__badge bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
             {isBn ? 'আবেদন দেখুন' : 'View requests'}
           </small>
-          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium pr-32">
+          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[800px]:pr-32">
             <ReceiptText size={16} aria-hidden="true" />
             {isBn ? 'সংশোধনের আবেদন' : 'Correction Requests'}
           </span>
@@ -103,6 +106,7 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
         </AppCardButton>
       ) : (
         <AppCardButton
+          surface="card"
           onClick={() => navigate('/beneficiaries')}
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}

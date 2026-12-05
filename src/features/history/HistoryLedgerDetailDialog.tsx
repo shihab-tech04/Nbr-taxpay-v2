@@ -160,7 +160,7 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
                 <p className="text-slate-500">{t('Payment record', 'পেমেন্ট রেকর্ড')}</p>
                 <h3 className="mt-0.5 break-all text-sm font-bold font-mono">{selectedPayment.reference}</h3>
               </div>
-              <strong className="text-lg font-mono tabular-nums text-[#2c5ead] dark:text-blue-400">{formatMinorBdt(selectedPayment.amountMinor, language)}</strong>
+              <strong className="text-lg font-mono tabular-nums text-citizen-primary">{formatMinorBdt(selectedPayment.amountMinor, language)}</strong>
             </div>
             <section className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2.5">
               <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('Activity history', 'কার্যক্রমের ইতিহাস')}</h3>

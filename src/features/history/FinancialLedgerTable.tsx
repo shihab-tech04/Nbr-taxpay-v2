@@ -55,7 +55,7 @@ const PartyCell: React.FC<{ parties: readonly LedgerPartyDescriptor[]; language:
         <p className="text-sm text-slate-500 dark:text-slate-400">{first.secondary}</p>
       )}
       {parties.length > 1 && (
-        <p className="text-sm font-medium text-[#1c3d70] dark:text-blue-300">{transactionMoreLabel(parties.length - 1, language)}</p>
+        <p className="text-sm font-medium text-citizen-primary-dark">{transactionMoreLabel(parties.length - 1, language)}</p>
       )}
     </div>
   );
@@ -112,7 +112,7 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
                 onClick={() => onSelectEvent(e)}
                 className="!justify-start !text-left !px-0 !py-0 !normal-case !whitespace-normal !h-auto !min-w-0 !max-w-full"
               >
-                <span className="text-sm font-semibold text-[#1c3d70] dark:text-blue-300 underline-offset-2 hover:underline text-left break-words">
+                <span className="text-sm font-semibold text-citizen-primary-dark underline-offset-2 hover:underline text-left break-words">
                   {e.component || e.title}
                 </span>
               </AppButton>

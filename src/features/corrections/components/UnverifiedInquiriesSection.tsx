@@ -28,7 +28,7 @@ export const UnverifiedInquiriesSection: React.FC<UnverifiedInquiriesSectionProp
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="font-mono text-slate-900 dark:text-white">{inq.ticketNumber}</strong>
-                <span className="font-mono text-[#2c5ead] dark:text-blue-400">Ref: {inq.originalReference}</span>
+                <span className="font-mono text-citizen-primary">Ref: {inq.originalReference}</span>
               </div>
               <p className="text-slate-600 dark:text-slate-300">{inq.reason}</p>
               <p className="text-sm text-slate-500">{isBn ? 'প্রত্যাশিত ফলাফল:' : 'Requested outcome:'} {inq.requestedOutcome}</p>

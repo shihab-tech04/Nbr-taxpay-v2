@@ -44,33 +44,45 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
   const eligibleCount = heads.filter((h) => !h.blocked).length;
 
   return (
-    <div data-testid={`tax-group-${group.id}`} className="rounded-xl border border-[#e1e6ec] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+    <div data-testid={`tax-group-${group.id}`} className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
       <AppCardButton
         data-testid={`tax-group-toggle-${group.id}`}
         aria-expanded={expanded}
         onClick={() => onToggleGroup(group.id)}
-        sx={{ width: '100%', minHeight: 48, px: 2, py: 1.5, borderRadius: 0, bgcolor: expanded ? '#f7f9fc' : '#fafbfc', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
+        sx={{
+          width: '100%',
+          minHeight: 48,
+          px: 2,
+          py: 1.5,
+          borderRadius: 0,
+          bgcolor: expanded ? 'var(--citizen-surface-subtle)' : 'var(--citizen-surface)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          '&:hover': { bgcolor: 'var(--citizen-primary-light)' },
+        }}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-[#eef4fc] dark:bg-blue-950/60 border border-[#cedded] dark:border-blue-800 text-sm font-mono font-bold text-[#2358a5] dark:text-blue-200">
+            <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-bold text-citizen-primary-dark">
               {group.code}
             </span>
-            <span className="text-base font-bold text-[#273b50] dark:text-white">{isBn ? group.titleBn : group.titleEn}</span>
-            <span className="text-sm text-[#506176] dark:text-slate-400">({eligibleCount})</span>
+            <span className="text-base font-bold text-citizen-text">{isBn ? group.titleBn : group.titleEn}</span>
+            <span className="text-sm text-citizen-muted">({eligibleCount})</span>
             {groupRows.length > 0 && (
-              <span className="px-2 py-0.5 rounded bg-[#eef4fc] dark:bg-blue-950/40 border border-[#cedded] dark:border-blue-800 text-sm font-mono font-semibold text-[#2358a5] dark:text-blue-200">
+              <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-semibold text-citizen-primary-dark">
                 {groupRows.length} {isBn ? 'টি নির্বাচিত' : 'checked'} · ৳ {groupSubtotal.toLocaleString()}
               </span>
             )}
           </div>
-          <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0">{isBn ? group.descriptionBn : group.descriptionEn}</p>
+          <p className="text-sm text-citizen-muted m-0">{isBn ? group.descriptionBn : group.descriptionEn}</p>
         </div>
-        {expanded ? <ChevronUp size={18} className="shrink-0 text-[#506176]" /> : <ChevronDown size={18} className="shrink-0 text-[#506176]" />}
+        {expanded ? <ChevronUp size={18} className="shrink-0 text-citizen-muted" /> : <ChevronDown size={18} className="shrink-0 text-citizen-muted" />}
       </AppCardButton>
 
       {expanded && (
-        <div className="divide-y divide-[#e8ebef] dark:divide-slate-800 border-t border-[#e8ebef] dark:border-slate-800">
+        <div className="divide-y divide-citizen-border border-t border-citizen-border">
           {heads.map((head) => {
             const matchingRows = allRows.filter((r) => r.taxpayerTin === activeTaxpayerTin && r.headId === head.id);
             const checked = matchingRows.length > 0;
@@ -84,7 +96,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                 key={head.id}
                 data-head-row={head.id}
                 data-highlighted={isFocused ? 'true' : undefined}
-                className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-[#f2f6fc] dark:bg-blue-950/30 ring-1 ring-inset ring-[#2c5ead]/40' : ''}`}
+                className={`p-4 space-y-3 transition-colors ${isFocused ? 'bg-citizen-primary-light ring-1 ring-inset ring-citizen-primary/40' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0 flex-1">
@@ -96,8 +108,8 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                         disabled={isBlocked}
                         onChange={(_, c) => onToggleHead(head, c)}
                         label={
-                          <span className="text-base font-semibold text-[#17243c] dark:text-white">
-                            <span className="font-mono text-[#2c5ead] dark:text-blue-300">{formatSourceHeadSection(head.code)}</span> — {isBn ? head.nameBn : head.nameEn}
+                          <span className="text-base font-semibold text-citizen-text">
+                            <span className="font-mono text-citizen-primary">{formatSourceHeadSection(head.code)}</span> — {isBn ? head.nameBn : head.nameEn}
                           </span>
                         }
                       />

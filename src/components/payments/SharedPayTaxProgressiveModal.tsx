@@ -94,7 +94,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
     isEmbedded && progressCurrent && progressTotal && progressTotal > 0
       ? {
           percent: (progressCurrent / progressTotal) * 100,
-          barColorClass: accentTone === 'gift' ? 'bg-[#8251b4]' : 'bg-[#2c5ead]',
+          barColorClass: accentTone === 'gift' ? 'bg-citizen-gift' : 'bg-taxpay-primary',
           label: stepIndicator,
         }
       : undefined;
@@ -117,13 +117,13 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   );
 
   const mobileSummaryFooter = (
-    <div data-testid="progressive-modal-mobile-footer" className="lg:hidden sticky bottom-0 px-4 py-3 bg-[#f7f9fc] dark:bg-slate-900 border-t border-[#e2e7ec] dark:border-slate-800 z-10 space-y-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]">
-      {!mobileExpanded && mobileSummaryExtra && <div className="pb-2 border-b border-[#e2e7ec] dark:border-slate-800">{mobileSummaryExtra}</div>}
-      {mobileExpanded && <div data-testid="progressive-mobile-summary-expanded" className="pb-2 border-b border-[#e2e7ec] dark:border-slate-800">{summaryBody}</div>}
+    <div data-testid="progressive-modal-mobile-footer" className="lg:hidden sticky bottom-0 px-4 py-3 bg-citizen-surface-subtle dark:bg-slate-900 border-t border-citizen-border z-10 space-y-3 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]">
+      {!mobileExpanded && mobileSummaryExtra && <div className="pb-2 border-b border-citizen-border">{mobileSummaryExtra}</div>}
+      {mobileExpanded && <div data-testid="progressive-mobile-summary-expanded" className="pb-2 border-b border-citizen-border">{summaryBody}</div>}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{summaryTotalLabel}</div>
-          <div data-testid="progressive-mobile-summary-total" className={`font-bold font-mono ${summaryTotalValidated ? 'text-base text-[#2358a5] dark:text-blue-300' : 'text-sm text-slate-500 dark:text-slate-400'}`}>{totalDisplay}</div>
+          <div className="text-sm text-citizen-muted truncate">{summaryTotalLabel}</div>
+          <div data-testid="progressive-mobile-summary-total" className={`font-bold font-mono ${summaryTotalValidated ? 'text-base text-citizen-primary-dark dark:text-blue-300' : 'text-sm text-citizen-muted'}`}>{totalDisplay}</div>
         </div>
         <AppButton type="button" actionType="secondary" surface="soft" size="medium" data-testid="mobile-summary-toggle" endIcon={mobileExpanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />} onClick={() => setMobileExpanded((prev) => !prev)} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
           {isBn ? (mobileExpanded ? 'সারাংশ লুকান' : 'সারাংশ') : (mobileExpanded ? 'Hide Summary' : 'Summary')}
@@ -155,15 +155,15 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           </AppButton>
         </div>
       }
-      title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#17243c] dark:text-white m-0">{icon}<span>{title}</span></h1>}
+      title={<h1 className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-citizen-text m-0">{icon}<span>{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
       {showRail ? (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)] items-stretch min-h-full">
-            <div className="min-w-0 p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>
-            <aside data-testid="progressive-modal-summary-rail" className="min-w-0 bg-[#f7faff] dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-[#e2e6eb] dark:border-slate-800 flex flex-col">
-              <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-bold text-[#22354d] dark:text-slate-100 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#dfe7f1] dark:border-slate-800">
+            <div className="min-w-0 p-4 sm:p-6 bg-citizen-surface dark:bg-slate-900">{children}</div>
+            <aside data-testid="progressive-modal-summary-rail" className="min-w-0 bg-citizen-surface-subtle dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-citizen-border flex flex-col">
+              <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-bold text-citizen-text bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border">
                 {summaryTitle}
               </h2>
               {summaryBody}
@@ -172,7 +172,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           {mobileSummaryFooter}
         </>
       ) : isEmbedded ? (
-        <div className="p-4 sm:p-6 bg-white dark:bg-slate-900">{children}</div>
+        <div className="p-4 sm:p-6 bg-citizen-surface dark:bg-slate-900">{children}</div>
       ) : (
         <div className="min-w-0">{children}</div>
       )}

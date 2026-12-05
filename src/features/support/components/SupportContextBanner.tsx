@@ -50,9 +50,9 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
       <div
         role="region"
         aria-label={isBn ? 'ব্যবহার নির্দেশিকা' : 'User Guide Context'}
-        className="p-5 rounded-2xl border border-[#cfe0f8] dark:border-blue-800 bg-[#eaf2ff]/80 dark:bg-blue-950/30 space-y-2"
+        className="p-5 rounded-2xl border border-citizen-primary/25 bg-citizen-primary-light/80 dark:bg-blue-950/30 space-y-2"
       >
-        <div className="flex items-center gap-2 text-sm font-bold text-[#1c3d70] dark:text-blue-200">
+        <div className="flex items-center gap-2 text-sm font-bold text-citizen-primary-dark">
           {queryCategory === 'security' ? <ShieldCheck size={18} /> : <BookOpen size={18} />}
           <span>{title}</span>
         </div>

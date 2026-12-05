@@ -8,6 +8,7 @@ import { getThemeColors } from '../theme';
 
 export interface AppCardButtonProps extends Omit<ButtonBaseProps, 'component'> {
   selected?: boolean;
+  surface?: 'unstyled' | 'card';
   previewRestricted?: boolean;
   publicCapability?: PublicCapability;
 }
@@ -17,6 +18,7 @@ export const AppCardButton = React.forwardRef<HTMLButtonElement, AppCardButtonPr
     {
       type = 'button',
       selected = false,
+      surface = 'unstyled',
       disabled = false,
       previewRestricted = false,
       publicCapability,
@@ -59,6 +61,19 @@ export const AppCardButton = React.forwardRef<HTMLButtonElement, AppCardButtonPr
               fontFamily: 'inherit',
               justifyContent: 'flex-start',
               alignItems: 'stretch',
+              ...(surface === 'card'
+                ? {
+                    borderRadius: 'var(--taxpay-radius-card)',
+                    border: '1px solid var(--citizen-border)',
+                    backgroundColor: 'var(--citizen-surface)',
+                    boxShadow: 'var(--taxpay-shadow-card)',
+                    p: { xs: 2, sm: 2.5 },
+                    transition: 'border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
+                    '&:hover:not(:disabled)': {
+                      borderColor: 'var(--citizen-primary)',
+                    },
+                  }
+                : undefined),
               '&:focus-visible': {
                 outline: `2px solid ${colors.focus.homeOutline}`,
                 outlineOffset: 3,

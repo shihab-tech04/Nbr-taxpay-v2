@@ -81,7 +81,7 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
         id="payment-certificate-dialog"
         title={
           <div className="flex items-center gap-2.5">
-            <Award className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={22} />
+            <Award className="text-citizen-primary shrink-0" size={22} />
             <div className="min-w-0">
               <div className="text-base font-bold text-slate-900 dark:text-white truncate">
                 {zeroTax

@@ -38,9 +38,9 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
     <>
       <div
         data-testid="beneficiary-bulk-bar"
-        className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#eaf2ff] dark:bg-blue-950/30 border border-[#cfe0f8] dark:border-blue-800 text-sm"
+        className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm"
       >
-        <div className="flex items-center gap-2 font-semibold text-[#1c3d70] dark:text-blue-200">
+        <div className="flex items-center gap-2 font-semibold text-citizen-primary-dark">
           <span>{t('bulkSelectedCount', { count: selectedCount })}</span>
           <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<X size={13} />} onClick={onClearSelection}>
             {t('cancel')}

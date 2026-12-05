@@ -40,7 +40,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
         return (
           <div>
             <div className="font-bold text-slate-900 dark:text-white">{title}</div>
-            <div className="text-sm text-[#2c5ead] dark:text-blue-400 font-mono">{b.tin}</div>
+            <div className="text-sm text-citizen-primary font-mono">{b.tin}</div>
           </div>
         );
       },

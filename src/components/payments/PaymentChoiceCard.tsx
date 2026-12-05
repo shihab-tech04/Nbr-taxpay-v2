@@ -13,21 +13,24 @@ export interface PaymentChoiceCardProps {
   minHeight?: number;
 }
 
-const TONE_CLASSES: Record<NonNullable<PaymentChoiceCardProps['tone']>, { badge: string; arrow: string; hoverBorder: string }> = {
+const TONE_CLASSES: Record<NonNullable<PaymentChoiceCardProps['tone']>, { badge: string; arrow: string; hoverBorderVar: string; hoverBgVar: string }> = {
   primary: {
-    badge: 'bg-[#eef4fc] dark:bg-blue-950/60 text-[#2c5ead] dark:text-blue-300',
-    arrow: 'text-[#2c5ead] dark:text-blue-300',
-    hoverBorder: 'enabled:hover:border-[#2c5ead] enabled:hover:bg-[#f6f9fe]',
+    badge: 'bg-citizen-primary-light text-citizen-primary',
+    arrow: 'text-citizen-primary',
+    hoverBorderVar: 'var(--citizen-primary)',
+    hoverBgVar: 'var(--citizen-primary-light)',
   },
   neutral: {
-    badge: 'bg-[#eef1f4] dark:bg-slate-800 text-[#364c69] dark:text-slate-300',
-    arrow: 'text-[#5c6d84] dark:text-slate-400',
-    hoverBorder: 'enabled:hover:border-[#2c5ead] enabled:hover:bg-[#f6f9fe]',
+    badge: 'bg-citizen-surface-subtle border border-citizen-border text-citizen-muted',
+    arrow: 'text-citizen-muted',
+    hoverBorderVar: 'var(--citizen-primary)',
+    hoverBgVar: 'var(--citizen-primary-light)',
   },
   gift: {
-    badge: 'bg-[#f5effb] dark:bg-purple-950/50 text-[#8251b4] dark:text-purple-300',
-    arrow: 'text-[#8251b4] dark:text-purple-300',
-    hoverBorder: 'enabled:hover:border-[#8251b4] enabled:hover:bg-[#faf6ff]',
+    badge: 'bg-citizen-gift-light text-citizen-gift',
+    arrow: 'text-citizen-gift',
+    hoverBorderVar: 'var(--citizen-gift)',
+    hoverBgVar: 'var(--citizen-gift-light)',
   },
 };
 
@@ -47,17 +50,31 @@ export const PaymentChoiceCard: React.FC<PaymentChoiceCardProps> = ({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`w-full p-4 rounded-xl border border-[#d8e3f1] dark:border-slate-700 bg-white dark:bg-slate-900 ${palette.hoverBorder} dark:enabled:hover:bg-slate-800/80 disabled:opacity-55 disabled:cursor-not-allowed text-left flex items-center gap-3.5 transition-colors`}
-      sx={{ width: '100%', minHeight, alignItems: 'center', gap: 1.75, p: 2, borderRadius: '12px', border: '1px solid #d8e3f1' }}
+      className="w-full disabled:opacity-55 disabled:cursor-not-allowed text-left flex items-center gap-3.5 transition-colors"
+      sx={{
+        width: '100%',
+        minHeight,
+        alignItems: 'center',
+        gap: 1.75,
+        p: 2,
+        borderRadius: 'var(--taxpay-radius-control)',
+        border: '1px solid var(--citizen-border)',
+        backgroundColor: 'var(--citizen-surface)',
+        transition: 'border-color 150ms ease, background-color 150ms ease',
+        '&:hover:not(:disabled)': {
+          borderColor: palette.hoverBorderVar,
+          backgroundColor: palette.hoverBgVar,
+        },
+      }}
     >
       <span className={`w-11 h-11 rounded-xl grid place-items-center shrink-0 ${palette.badge}`}>
         {icon}
       </span>
       <span className="min-w-0 flex-1 space-y-1">
-        <strong className="block text-base font-bold text-[#17243c] dark:text-white break-words">
+        <strong className="block text-base font-bold text-citizen-text break-words">
           {title}
         </strong>
-        <span className="block text-sm text-[#5c6d84] dark:text-slate-400">
+        <span className="block text-sm text-citizen-muted">
           {description}
         </span>
       </span>

@@ -32,7 +32,7 @@ export const AppStateView: React.FC<AppStateViewProps> = ({
       case 'success':
         return <CheckCircle2 className="size-10 text-emerald-500 dark:text-emerald-400" />;
       case 'loading':
-        return <RefreshCw className="size-10 text-[#2c5ead] dark:text-blue-400 animate-spin" />;
+        return <RefreshCw className="size-10 text-citizen-primary animate-spin" />;
       case 'empty':
       default:
         return <FileQuestion className="size-10 text-slate-400 dark:text-slate-500" />;

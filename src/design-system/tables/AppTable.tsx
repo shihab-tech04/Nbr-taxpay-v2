@@ -64,7 +64,7 @@ export function AppTable<T>({
       data-testid={tableTestId}
       className={`rounded-2xl ${CITIZEN_TABLE_TOKENS.container} ${className}`}
     >
-      <TableContainer tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c5ead]">
+      <TableContainer tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-taxpay-primary">
         <Table size="small" aria-label="data table">
           <TableHead className={CITIZEN_TABLE_TOKENS.thead}>
             <TableRow>

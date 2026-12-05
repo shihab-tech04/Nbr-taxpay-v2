@@ -81,7 +81,7 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
       id="first-login-notice-dialog"
       title={
         <div className="flex items-start gap-2.5">
-          <Bell className="text-[#2c5ead] dark:text-blue-400 shrink-0 mt-0.5" size={20} />
+          <Bell className="text-citizen-primary shrink-0 mt-0.5" size={20} />
           <span className="whitespace-normal break-words">{isBn ? current.titleBn : current.titleEn}</span>
         </div>
       }
@@ -109,7 +109,7 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
         className="space-y-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
       >
         {badgeText && (
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eaf2ff] dark:bg-blue-950/50 text-[#1c3d70] dark:text-blue-200 border border-[#cfe0f8] dark:border-blue-800 text-sm font-semibold">
+          <span className="inline-block px-2.5 py-0.5 rounded-full bg-citizen-primary-light text-citizen-primary-dark border border-citizen-primary/25 text-sm font-semibold">
             {badgeText}
           </span>
         )}

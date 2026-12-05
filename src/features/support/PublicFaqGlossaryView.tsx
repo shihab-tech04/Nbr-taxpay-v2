@@ -42,7 +42,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
 
         <header className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
           <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-            <HelpCircle className="text-[#2c5ead] dark:text-blue-400 shrink-0" size={26} />
+            <HelpCircle className="text-citizen-primary shrink-0" size={26} />
             <span>{isBn ? 'সচরাচর প্রশ্নোত্তর ও কর পরিভাষা শব্দকোষ' : 'FAQ & Plain-Language Payment Glossary'}</span>
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -118,7 +118,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <BookMarked size={18} className="text-[#2c5ead] dark:text-blue-400" />
+                  <BookMarked size={18} className="text-citizen-primary" />
                   <h2 className="taxpay-type-h2 font-bold">
                     {isBn ? 'সহজ ভাষায় পরিভাষা শব্দকোষ' : 'Plain-Language Terminology Glossary'}
                   </h2>
@@ -133,7 +133,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
                       <dt className="text-sm font-bold text-slate-900 dark:text-white flex items-baseline justify-between gap-2">
                         <span className="break-words">{pickText(entry.term, isBn)}</span>
                         {entry.abbr && (
-                          <span className="font-mono text-sm text-[#2c5ead] dark:text-blue-300 shrink-0">{entry.abbr}</span>
+                          <span className="font-mono text-sm text-citizen-primary shrink-0">{entry.abbr}</span>
                         )}
                       </dt>
                       <dd className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">

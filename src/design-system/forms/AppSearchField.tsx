@@ -51,7 +51,7 @@ export const AppSearchField: React.FC<AppSearchFieldProps> = ({
     {
       startAdornment: (
         <InputAdornment position="start">
-          <Search className="w-4 h-4 text-[#5d697e] dark:text-slate-500" aria-hidden="true" />
+          <Search className="w-4 h-4 text-citizen-muted" aria-hidden="true" />
         </InputAdornment>
       ),
       endAdornment: hasEndAdornment ? (

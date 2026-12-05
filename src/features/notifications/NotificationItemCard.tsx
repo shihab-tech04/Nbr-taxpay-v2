@@ -51,7 +51,7 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
       data-unread={isUnread ? 'true' : 'false'}
       className={`rounded-2xl border p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
         isUnread
-          ? 'bg-[#eaf2ff]/70 dark:bg-blue-950/25 border-[#cfe0f8] dark:border-blue-800'
+          ? 'bg-citizen-primary-light/80 dark:bg-blue-950/25 border-citizen-primary/25 dark:border-blue-800'
           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
       }`}
     >
@@ -59,7 +59,7 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
         <div
           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
             isUnread
-              ? 'bg-[#2c5ead] text-white'
+              ? 'bg-taxpay-primary text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
           }`}
         >

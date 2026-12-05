@@ -144,12 +144,12 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
       </Alert>
 
       {breakdown.valid && (
-        <div data-testid="travel-calculated-breakdown" className="p-4 rounded-xl bg-[#eaf2ff] dark:bg-blue-950/40 border border-[#cfe0f8] dark:border-blue-800 space-y-2">
+        <div data-testid="travel-calculated-breakdown" className="p-4 rounded-xl bg-citizen-primary-light border border-citizen-border space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-[#1c3d70] dark:text-blue-200">
+            <span className="text-sm font-semibold text-citizen-primary-dark">
               {isBn ? 'ভ্রমণের তারিখে বয়সভিত্তিক নমুনা হিসাব' : 'Age-on-Travel-Date Illustrative Calculation'}
             </span>
-            <ShieldCheck className="text-[#2c5ead] dark:text-blue-400" size={22} />
+            <ShieldCheck className="text-citizen-primary" size={22} />
           </div>
           <div className="space-y-1 text-sm font-mono">
             {breakdown.items.map((item) => (
@@ -161,7 +161,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
               </div>
             ))}
           </div>
-          <div className="flex justify-between pt-2 border-t border-[#cfe0f8] dark:border-blue-800 text-sm font-bold font-mono text-[#1c3d70] dark:text-blue-100">
+          <div className="flex justify-between pt-2 border-t border-citizen-border text-sm font-bold font-mono text-citizen-primary-dark">
             <span>{isBn ? 'সমন্বিত নমুনা মোট' : 'Combined Illustrative Total'}</span>
             <span>৳ {breakdown.totalAmount.toLocaleString()}</span>
           </div>

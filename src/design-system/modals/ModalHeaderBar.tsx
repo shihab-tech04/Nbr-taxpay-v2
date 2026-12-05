@@ -20,7 +20,7 @@ const V1_ICON_BTN_SX = {
   width: 44,
   height: 44,
   borderRadius: '10px',
-  border: '1px solid var(--citizen-border, #DCE5F0)',
+  border: '1px solid var(--citizen-border)',
   flexShrink: 0,
 } as const;
 

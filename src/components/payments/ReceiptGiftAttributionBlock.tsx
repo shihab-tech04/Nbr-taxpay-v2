@@ -22,9 +22,9 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
       : undefined;
 
   return (
-    <div data-testid="receipt-gift-attribution" className="p-3 bg-[#eaf2ff] dark:bg-blue-950/30 rounded-lg border border-[#cfe0f8] dark:border-blue-800 text-sm grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <div data-testid="receipt-gift-attribution" className="p-3 bg-citizen-primary-light rounded-lg border border-citizen-primary/25 text-sm grid grid-cols-1 sm:grid-cols-2 gap-2">
       <div>
-        <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+        <span className="font-semibold text-citizen-primary-dark block">
           {isBn ? 'ক্রেডিট ও পক্ষভুক্তি (দাতা / On Behalf Of)' : 'Credit Attribution & On Behalf Of (Donor)'}
         </span>
         <span className="text-slate-700 dark:text-slate-300 font-mono">
@@ -32,7 +32,7 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         </span>
       </div>
       <div>
-        <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+        <span className="font-semibold text-citizen-primary-dark block">
           {isBn ? 'যার মাধ্যমে (গ্রহীতা / Through)' : 'Through (Donee & Relationship)'}
         </span>
         <span className="text-slate-700 dark:text-slate-300 font-mono">
@@ -40,7 +40,7 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         </span>
       </div>
       <div>
-        <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+        <span className="font-semibold text-citizen-primary-dark block">
           {isBn ? 'দাতার অঞ্চল ও সার্কেল' : 'Donor Zone & Circle'}
         </span>
         <span className="text-slate-700 dark:text-slate-300">
@@ -48,7 +48,7 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         </span>
       </div>
       <div>
-        <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+        <span className="font-semibold text-citizen-primary-dark block">
           {isBn ? 'ঘোষিত ভূমিকা ও অব্যাহতি' : 'Declared Role & Exemption'}
         </span>
         <span className="text-slate-700 dark:text-slate-300">
@@ -61,14 +61,14 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         </span>
       </div>
       <div>
-        <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+        <span className="font-semibold text-citizen-primary-dark block">
           {isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value'}
         </span>
         <span className="font-mono">৳ {formatTakaAmount(giftDetails.giftValue)}</span>
       </div>
       {(giftDetails.actualExemptedAmount !== undefined || giftDetails.taxableAmount !== undefined) && (
         <div>
-          <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">
+          <span className="font-semibold text-citizen-primary-dark block">
             {isBn ? 'অব্যাহতিপ্রাপ্ত / করযোগ্য ও হার' : 'Exempted / Taxable & Rates'}
           </span>
           <span className="font-mono">
@@ -79,13 +79,13 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
       )}
       {hasDescription && (
         <div data-testid="receipt-gift-description">
-          <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">{t('giftDescription')}</span>
+          <span className="font-semibold text-citizen-primary-dark block">{t('giftDescription')}</span>
           <span>{giftDetails.description}</span>
         </div>
       )}
       {giftDetails.remarks && (
         <div className="sm:col-span-2" data-testid="receipt-gift-remarks">
-          <span className="font-semibold text-[#1c3d70] dark:text-blue-200 block">{t('giftRemarksOptional')}</span>
+          <span className="font-semibold text-citizen-primary-dark block">{t('giftRemarksOptional')}</span>
           <span className="whitespace-pre-wrap break-words block">{giftDetails.remarks}</span>
         </div>
       )}

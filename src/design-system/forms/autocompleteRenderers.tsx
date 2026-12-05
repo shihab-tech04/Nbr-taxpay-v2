@@ -38,7 +38,7 @@ export function renderAutocompleteOption(
         )}
       </span>
       {selected && (
-        <Check size={16} className="shrink-0 text-[#2c5ead] dark:text-blue-400" aria-hidden="true" />
+        <Check size={16} className="shrink-0 text-citizen-primary" aria-hidden="true" />
       )}
     </li>
   );

@@ -58,12 +58,12 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
   return (
     <div className="space-y-4" data-testid="gift-role-exemption-controls">
       {(mode === 'both' || mode === 'role') && (
-        <div className="p-4 rounded-xl border border-[#dbe3ef] dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+        <div className="p-4 rounded-xl border border-citizen-border bg-citizen-surface space-y-2">
           <AppRadioGroup
             id="gift-declared-role"
             name="gift-declared-role"
             orientation="horizontal"
-            label={<span className="text-sm font-bold text-[#17243c] dark:text-white">{isBn ? 'ঘোষিত ভূমিকা (তথ্য উপস্থাপনকারী)' : 'Declared Role (Filing Context)'}</span>}
+            label={<span className="text-sm font-bold text-citizen-text">{isBn ? 'ঘোষিত ভূমিকা (তথ্য উপস্থাপনকারী)' : 'Declared Role (Filing Context)'}</span>}
             value={declaredRole}
             onChange={(_, val) => onChangeDeclaredRole(val as GiftDeclaredRole)}
             options={[
@@ -71,7 +71,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
               { value: 'facilitator', label: getGiftDeclaredRoleLabel('facilitator', isBn), description: isBn ? 'দাতার পক্ষে সহায়তাকারী তথ্য দিচ্ছেন' : 'Facilitating payment details on behalf of Donor' },
             ]}
           />
-          <p className="text-sm text-[#526880] dark:text-slate-400 m-0">
+          <p className="text-sm text-citizen-muted m-0">
             {isBn
               ? 'এই ভূমিকা শুধুমাত্র ঘোষণামূলক—এটি প্রকৃত পেমেন্টকারী, অনুমোদন বা দাতার কর ক্রেডিট (On Behalf Of: দাতা) পরিবর্তন করে না।'
               : 'Declared Role is informational only—it never alters Actual Payer details, account permissions, or Donor tax credit (On Behalf Of: Donor).'}
@@ -80,7 +80,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
       )}
 
       {(mode === 'both' || mode === 'exemption') && (
-      <div className="p-4 rounded-xl border border-[#dfd4ee] dark:border-purple-900/60 bg-[#fbf9fe] dark:bg-purple-950/20 space-y-3">
+      <div className="p-4 rounded-xl border border-citizen-gift-border bg-citizen-gift-light space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-start gap-1.5">
             <AppSwitch
@@ -109,23 +109,23 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
         </div>
 
         {exemptionInfoOpen && (
-          <div data-testid="gift-exemption-info-panel" className="p-3 rounded-lg border border-[#d6c8eb] dark:border-purple-800 bg-white dark:bg-slate-900 text-sm text-[#3b4d66] dark:text-slate-300 space-y-1">
-            <p className="font-semibold text-[#17243c] dark:text-white m-0">{isBn ? 'দান কর আইন, ১৯৯০ (ধারা ৪) অব্যাহতি নির্দেশিকা' : 'Gift Tax Act, 1990 (Section 4) Exemption Guide'}</p>
+          <div data-testid="gift-exemption-info-panel" className="p-3 rounded-lg border border-citizen-gift-border bg-citizen-surface text-sm text-citizen-text space-y-1">
+            <p className="font-semibold text-citizen-text m-0">{isBn ? 'দান কর আইন, ১৯৯০ (ধারা ৪) অব্যাহতি নির্দেশিকা' : 'Gift Tax Act, 1990 (Section 4) Exemption Guide'}</p>
             <p className="m-0">
               {isBn ? 'কেবল নিকটাত্মীয় (স্বামী/স্ত্রী, মাতা, পিতা, সন্তান বা সহোদর ভাই/বোন) ঐচ্ছিক ঘোষণা নিশ্চিত করলে শূন্য-কর প্রিভিউ প্রযোজ্য হয়।' : 'Opt-in zero-tax review applies only after deliberate confirmation for spouse, parents, children, or full-blood siblings.'}
             </p>
           </div>
         )}
 
-        <div className="flex items-start gap-2 text-sm text-[#526880] dark:text-slate-300" data-testid="gift-exemption-eligibility-note">
-          <Info size={15} className="shrink-0 mt-0.5 text-[#6c3e9e] dark:text-purple-300" />
+        <div className="flex items-start gap-2 text-sm text-citizen-muted" data-testid="gift-exemption-eligibility-note">
+          <Info size={15} className="shrink-0 mt-0.5 text-citizen-gift-dark" />
           <span>
             {isBn ? exemptionState.reasonBn : exemptionState.reasonEn}{' '}
             <a
               href={GIFT_RELATIONSHIP_LAW_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[#2c5ead] dark:text-blue-300 underline hover:opacity-80"
+              className="font-semibold text-citizen-primary underline hover:opacity-80"
               data-testid="gift-exemption-law-link"
             >
               {isBn ? 'আইন দেখুন' : 'Read law'}
@@ -142,7 +142,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
         )}
 
         {claimExemption && exemptionState.eligible && (
-          <div className="p-3.5 rounded-lg border border-[#d6c8eb] dark:border-purple-800 bg-white dark:bg-slate-900 space-y-3" data-testid="gift-exemption-confirm-box">
+          <div className="p-3.5 rounded-lg border border-citizen-gift-border bg-citizen-surface space-y-3" data-testid="gift-exemption-confirm-box">
             {exemptionState.staleConfirmation && (
               <Alert severity="warning" data-testid="gift-exemption-stale-alert">
                 {isBn ? 'দাতা, গ্রহীতা, সম্পর্ক বা ঘোষিত ভূমিকা পরিবর্তন হওয়ায় পূর্বের অব্যাহতি নিশ্চিতকরণ বাতিল হয়েছে। অনুগ্রহ করে পুনরায় নিশ্চিত করুন।' : 'Previous exemption confirmation was invalidated because Donor, Donee, Relationship, or Declared Role changed. Re-confirm to apply exemption.'}

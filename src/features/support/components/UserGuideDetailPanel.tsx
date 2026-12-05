@@ -18,7 +18,7 @@ const GuideBulletBlock: React.FC<{
   const ListTag = ordered ? 'ol' : 'ul';
   return (
     <section className="space-y-1.5 pt-4 border-t border-slate-200 dark:border-slate-800 first:pt-0 first:border-t-0">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-[#1c3d70] dark:text-blue-300 flex items-center gap-1.5">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-citizen-primary-dark flex items-center gap-1.5">
         {icon}
         <span>{heading}</span>
       </h3>

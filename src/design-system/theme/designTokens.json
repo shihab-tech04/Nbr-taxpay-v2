@@ -38,7 +38,11 @@
       "stickyBg": "#FFFFFF",
       "stickyHeadBg": "#F8FAFC",
       "stickyBorder": "#DCE5F0",
-      "backdrop": "rgba(15, 23, 42, 0.56)"
+      "backdrop": "rgba(15, 23, 42, 0.56)",
+      "gift": "#8251B4",
+      "giftDark": "#6C3E9E",
+      "giftLight": "#F6F0FC",
+      "giftBorder": "#DFD4EE"
     },
     "dark": {
       "primary": "#60A5FA",
@@ -59,7 +63,11 @@
       "stickyBg": "#0F172A",
       "stickyHeadBg": "#1E293B",
       "stickyBorder": "#1E293B",
-      "backdrop": "rgba(2, 6, 23, 0.72)"
+      "backdrop": "rgba(2, 6, 23, 0.72)",
+      "gift": "#C084FC",
+      "giftDark": "#D8B4FE",
+      "giftLight": "rgba(130, 81, 180, 0.22)",
+      "giftBorder": "#581C87"
     }
   },
   "shape": {

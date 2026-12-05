@@ -57,12 +57,12 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
 
   return (
     <section data-testid={testId} className="space-y-5">
-      <div className="rounded-xl border border-[#dbe3ef] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="min-h-[48px] px-4 py-3 bg-[#fafbfc] dark:bg-slate-800/70 border-b border-[#e2e7ec] dark:border-slate-800">
-          <h2 className="text-base font-bold text-[#17243c] dark:text-white m-0">
+      <div className="rounded-xl border border-citizen-border bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="min-h-[48px] px-4 py-3 bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border">
+          <h2 className="text-base font-bold text-citizen-text m-0">
             {isBn ? 'পেমেন্ট চ্যানেল বেছে নিন' : 'Choose payment channel'}
           </h2>
-          <p className="text-sm text-[#5c6d84] dark:text-slate-400 m-0 mt-0.5">
+          <p className="text-sm text-citizen-muted m-0 mt-0.5">
             {itemCountLabel ?? (isBn
               ? `${itemCount}টি কর খাতের সমন্বিত পরিশোধের জন্য অনলাইন পেমেন্ট বা ব্যাংক শাখা বেছে নিন।`
               : `Choose online payment or a bank branch for ${itemCount} item(s).`)}
@@ -93,7 +93,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           </AppRadioGroup>
 
           {channelMode === '' ? (
-            <div data-testid="channel-method-prompt" className="p-4 rounded-xl border border-dashed border-[#c7d4e6] dark:border-slate-700 bg-[#fafbfc] dark:bg-slate-800/50 text-sm text-[#526880] dark:text-slate-300">
+            <div data-testid="channel-method-prompt" className="p-4 rounded-xl border border-dashed border-citizen-border bg-citizen-surface-subtle dark:bg-slate-800/50 text-sm text-citizen-muted dark:text-slate-300">
               {isBn
                 ? 'প্রযোজ্য পেমেন্ট মাধ্যমগুলো দেখতে প্রথমে উপরে "এখনই পরিশোধ (Pay Now)" অথবা "কাউন্টারে পরিশোধ (OTC)" নির্বাচন করুন।'
                 : 'Select "Pay Now" or "Over the Counter (OTC)" above to view and choose a compatible payment method.'}
@@ -114,7 +114,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
                     if (items.length === 0) return null;
                     return (
                       <div key={grp.id} className="space-y-2">
-                        <div className="text-sm font-semibold text-[#364c69] dark:text-slate-300">{grp.label}</div>
+                        <div className="text-sm font-semibold text-citizen-text dark:text-slate-300">{grp.label}</div>
                         <div className={`grid gap-3 ${items.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
                           {items.map((channel) => (
                             <AppRadioCard
@@ -132,7 +132,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
                 </div>
               </AppRadioGroup>
               {channelMode === 'OTC' && (
-                <p className="flex items-center gap-2 text-sm text-[#5c6d84] dark:text-slate-400 m-0">
+                <p className="flex items-center gap-2 text-sm text-citizen-muted m-0">
                   <Info size={16} className="shrink-0" aria-hidden="true" />
                   <span>{isBn ? 'ব্যাংক নিষ্পত্তি সংযুক্ত নেই; কাউন্টার জমা নিশ্চিত না হওয়া পর্যন্ত কর ক্রেডিট নিশ্চিত হয়নি।' : 'Bank settlement is not connected; tax credit stays Pending until branch confirmation.'}</span>
                 </p>
@@ -141,20 +141,20 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           )}
 
           {hasValidSelection && selectedMode && selectedMethod && (
-            <div data-testid="selected-channel-summary" className="px-4 py-3 rounded-xl bg-[#eef4fc] dark:bg-blue-950/30 border border-[#cedded] dark:border-blue-800 text-sm text-[#17345a] dark:text-blue-200 flex flex-wrap justify-between gap-2">
+            <div data-testid="selected-channel-summary" className="px-4 py-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm text-citizen-primary-dark flex flex-wrap justify-between gap-2">
               <span>{isBn ? 'নির্বাচিত চ্যানেল ও মাধ্যম:' : 'Selected Channel & Method:'}</span>
               <strong className="font-mono">{isBn ? selectedMode.titleBn : selectedMode.titleEn} · {isBn ? selectedMethod.titleBn : selectedMethod.title}</strong>
             </div>
           )}
         </div>
 
-        <div className="px-4 sm:px-5 py-3.5 border-t border-[#e2e7ec] dark:border-slate-800 bg-[#fafbfc] dark:bg-slate-800/40 flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-citizen-border bg-citizen-surface-subtle dark:bg-slate-800/40 flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <span className="text-sm font-medium text-[#586b84] dark:text-slate-400">{isBn ? 'মোট পেমেন্ট' : 'Payment total'}</span>
-            <div className="text-[23px] font-bold font-mono text-[#1b3550] dark:text-white leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
-            {totalWords && <div className="text-sm text-[#5f6f82] dark:text-slate-300">{totalWords}</div>}
+            <span className="text-sm font-medium text-citizen-muted">{isBn ? 'মোট পেমেন্ট' : 'Payment total'}</span>
+            <div className="text-[23px] font-bold font-mono text-citizen-text leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
+            {totalWords && <div className="text-sm text-citizen-muted dark:text-slate-300">{totalWords}</div>}
           </div>
-          <ShieldCheck className="text-[#2c5ead] shrink-0" size={28} />
+          <ShieldCheck className="text-citizen-primary shrink-0" size={28} />
         </div>
       </div>
 

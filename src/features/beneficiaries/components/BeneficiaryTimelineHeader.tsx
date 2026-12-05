@@ -45,7 +45,7 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="font-bold text-sm text-slate-900 dark:text-white">{displayHeadline}</div>
-          <div className="font-mono text-[#2c5ead] dark:text-blue-400">{beneficiary.tin}</div>
+          <div className="font-mono text-citizen-primary">{beneficiary.tin}</div>
           <div className="flex flex-wrap items-center gap-2 pt-0.5 text-sm text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
               <Tag size={11} /> {listName || (isBn ? 'তালিকাবিহীন' : 'Unassigned')}
@@ -62,7 +62,7 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
           <div className="text-sm text-slate-500 dark:text-slate-400">
             {isBn ? 'লগইনকৃত করদাতার মাধ্যমে পরিশোধিত মোট' : 'Paid by Logged-In Payer'}
           </div>
-          <div data-testid="beneficiary-profile-total" className="text-base font-bold text-[#2c5ead] dark:text-blue-300">
+          <div data-testid="beneficiary-profile-total" className="text-base font-bold text-citizen-primary">
             ৳ {allTotalPaid.toLocaleString()}
           </div>
           <div className="text-sm text-slate-500 dark:text-slate-400">
