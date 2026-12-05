@@ -68,6 +68,7 @@ export const Navbar: React.FC = () => {
 
           <NavbarAccountMenu
             userName={user.name}
+            userTin={user.tin}
             isAuthenticated={isAuthenticated}
             unreadNotifications={unreadNotificationCount}
             onSignOut={handleSignOut}

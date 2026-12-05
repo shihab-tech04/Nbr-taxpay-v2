@@ -16,6 +16,7 @@ import {
   summarizeAccountServiceRecords,
   type ServiceRecordRow,
 } from '../accountServiceRecordsLogic';
+import type { DashboardDataLoadState } from '../../../shared/v1Backend/useV1DashboardRead';
 import { AccountServiceRecordsOverview } from './AccountServiceRecordsOverview';
 
 interface DashboardAccountServiceRecordsProps {
@@ -23,7 +24,7 @@ interface DashboardAccountServiceRecordsProps {
   receivedEntries: readonly ReceivedPaymentEntry[];
   activeScope: string;
   notifications?: readonly AppNotification[];
-  loadState?: 'ready' | 'loading' | 'error';
+  loadState?: DashboardDataLoadState;
   onRetry?: () => void;
   onOpenRecord: (tx: PaymentTransaction, recipientMode: boolean, notificationId?: string) => void;
   onBrowseServices?: () => void;
@@ -146,6 +147,12 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
         <div role="alert" data-testid="dashboard-service-records-error" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium text-rose-900 dark:text-rose-200">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}</p>
           {onRetry && <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-service-records-retry" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
+        </div>
+      ) : loadState === 'unlinked' || loadState === 'unauthorized' ? (
+        <div role={loadState === 'unauthorized' ? 'alert' : 'status'} data-testid={`dashboard-service-records-${loadState}`} className="rounded-xl border border-citizen-border bg-citizen-surface-subtle p-4 text-sm text-citizen-text">
+          {loadState === 'unlinked'
+            ? (isBn ? 'এই অ্যাকাউন্টের সঙ্গে কোনো অনুমোদিত টিআইএন প্রোফাইল যুক্ত না থাকায় সেবার রেকর্ড দেখানো যাচ্ছে না।' : 'Service records are unavailable until an approved taxpayer profile is linked to this account.')
+            : (isBn ? 'সেশনের মেয়াদ শেষ বা পরিবর্তিত হয়েছে। সেবার রেকর্ড দেখতে আবার লগইন করুন।' : 'Your session expired or changed. Please login again to view account service records.')}
         </div>
       ) : (
         <>

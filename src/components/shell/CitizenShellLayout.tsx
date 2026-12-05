@@ -1,7 +1,7 @@
 import React from 'react';
 import type { CitizenShellMode } from './citizenShellMode';
 
-export interface CitizenShellLayoutProps {
+interface CitizenShellLayoutProps {
   mode: CitizenShellMode;
   navbar: React.ReactNode;
   footer: React.ReactNode;
@@ -29,9 +29,23 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
 }) => {
   const isInner = mode === 'inner';
   const isHomeModal = mode === 'home-modal';
+  const hasMobileDock = isInner && Boolean(mobileBottomNav);
 
   return (
-    <div data-testid="citizen-shell-root" data-shell-mode={mode} className="flex flex-col min-h-screen">
+    <div
+      data-testid="citizen-shell-root"
+      data-shell-mode={mode}
+      className={`flex flex-col min-h-screen ${hasMobileDock ? 'pb-[72px] lg:pb-0' : ''}`}
+    >
+      {isInner && (
+        <a
+          href="#main-content"
+          data-testid="skip-to-main-link"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-taxpay-primary focus:text-white focus:text-sm focus:font-semibold"
+        >
+          Skip to main content
+        </a>
+      )}
       {isInner && navbar}
       {previewBanner}
       {isHomeModal && modalBackdrop && (
@@ -44,9 +58,9 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
           {modalBackdrop}
         </div>
       )}
-      {mode === 'home' ? children : <main className="flex-grow">{children}</main>}
+      {mode === 'home' ? children : <main id="main-content" tabIndex={-1} className="flex-grow focus:outline-none">{children}</main>}
       {isInner && footer}
-      {isInner && mobileBottomNav}
+      {hasMobileDock && mobileBottomNav}
       {isInner && firstLoginNotice}
     </div>
   );

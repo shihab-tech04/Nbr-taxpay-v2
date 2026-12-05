@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppSelectField } from '../../../design-system/forms';
 import { DEFAULT_DASHBOARD_AY } from '../dashboardMetricsLogic';
+import type { DashboardDataLoadState } from '../../../shared/v1Backend/useV1DashboardRead';
 import type { DashboardServiceBreakdownItem } from '../dashboardOverviewLogic';
 import { DashboardGlanceHero } from './DashboardGlanceHero';
 import { DashboardSummaryCards } from './DashboardSummaryCards';
@@ -21,7 +22,7 @@ interface DashboardMetricsProps {
   serviceBreakdown?: readonly DashboardServiceBreakdownItem[];
   largestServiceShare?: number;
   latestPayment?: { amount: number; createdAt: string } | null;
-  loadState?: 'ready' | 'loading' | 'error';
+  loadState?: DashboardDataLoadState;
   onRetry?: () => void;
 }
 
@@ -99,6 +100,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
               draftsCount={draftsCount}
               beneficiariesCount={beneficiariesCount}
               correctionsCount={correctionsCount}
+              loadState={loadState}
             />
           </div>
         </div>
@@ -110,6 +112,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
           draftsCount={draftsCount}
           beneficiariesCount={beneficiariesCount}
           correctionsCount={correctionsCount}
+          loadState={loadState}
         />
       )}
     </section>

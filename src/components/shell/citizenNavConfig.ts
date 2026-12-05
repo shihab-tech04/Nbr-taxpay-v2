@@ -1,6 +1,6 @@
-export type CitizenPrimaryLinkId = 'overview' | 'activity' | 'ledger';
+type CitizenPrimaryLinkId = 'overview' | 'activity' | 'ledger';
 
-export interface CitizenNavOption {
+interface CitizenNavOption {
   id: CitizenPrimaryLinkId;
   path: string;
   en: string;
@@ -35,4 +35,13 @@ export function isCitizenPrimaryLinkActive(
     return pathname === '/ledger' || (pathname === '/history' && isLedgerTab);
   }
   return pathname === '/history' && !isLedgerTab;
+}
+
+const HONORIFIC_RE = /^(?:md\.?|mr\.?|mrs\.?|ms\.?|dr\.?|prof\.?|eng\.?)$/i;
+
+export function formatAccountShortName(rawName: string): string {
+  const parts = rawName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Account';
+  const primary = parts.find((part) => !HONORIFIC_RE.test(part)) ?? parts[0];
+  return primary.slice(0, 18);
 }

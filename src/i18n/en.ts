@@ -51,7 +51,7 @@ export const enTranslation = {
   others: 'Others',
   recentActivity: 'Recent Payment Activity',
   totalPaidSummary: 'Total Tax Paid (Current FY)',
-  activeDraftsCount: 'Active Drafts',
+  activeDraftsCount: 'Saved Drafts',
   beneficiariesCount: 'Saved Beneficiaries',
   travelDestination: 'Travel Destination',
   passportNumber: 'Passport Number',

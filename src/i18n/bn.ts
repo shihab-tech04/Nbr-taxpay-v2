@@ -51,7 +51,7 @@ export const bnTranslation = {
   others: 'অন্যান্য',
   recentActivity: 'সাম্প্রতিক পেমেন্ট কার্যকলাপ',
   totalPaidSummary: 'মোট পরিশোধিত কর (চলতি অর্থবছর)',
-  activeDraftsCount: 'সক্রিয় খসড়া',
+  activeDraftsCount: 'সংরক্ষিত খসড়া',
   beneficiariesCount: 'সংরক্ষিত বেনিফিশিয়ারি',
   travelDestination: 'ভ্রমণের গন্তব্য',
   passportNumber: 'পাসপোর্ট নম্বর',

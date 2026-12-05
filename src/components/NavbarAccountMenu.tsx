@@ -3,13 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Divider, Menu, MenuItem } from '@mui/material';
 import { AppButton } from '../design-system/buttons';
-import {
-  CITIZEN_PAY_MENU_OPTIONS,
-  isCitizenPrimaryLinkActive,
-} from './shell/citizenNavConfig';
+import { maskTinForDisplay } from '../shared/tinDisplay';
+import { CITIZEN_PAY_MENU_OPTIONS, formatAccountShortName, isCitizenPrimaryLinkActive } from './shell/citizenNavConfig';
 
 interface NavbarAccountMenuProps {
   userName: string;
+  userTin?: string;
   isAuthenticated: boolean;
   unreadNotifications?: number;
   onSignOut: () => void;
@@ -17,6 +16,7 @@ interface NavbarAccountMenuProps {
 
 export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
   userName,
+  userTin,
   isAuthenticated,
   unreadNotifications = 0,
   onSignOut,
@@ -47,9 +47,32 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
     );
   }
 
+  const shortName = formatAccountShortName(userName);
+  const avatarInitial = shortName.charAt(0).toUpperCase() || 'T';
   const overviewActive = isCitizenPrimaryLinkActive('overview', location.pathname, location.search);
   const activityActive = isCitizenPrimaryLinkActive('activity', location.pathname, location.search);
   const ledgerActive = isCitizenPrimaryLinkActive('ledger', location.pathname, location.search);
+
+  const primaryMenuItems: readonly { path: string; active: boolean; label: string }[] = [
+    { path: '/dashboard', active: overviewActive, label: bn ? 'সংক্ষিপ্ত বিবরণ' : 'Overview' },
+    { path: '/history', active: activityActive, label: bn ? 'লেনদেন' : 'Activity' },
+    { path: '/ledger', active: ledgerActive, label: bn ? 'কর লেজার' : 'Tax Ledger' },
+    { path: '/certificates', active: location.pathname === '/certificates', label: bn ? 'কর ক্রেডিট সনদপত্র' : 'Tax Credit Certificates' },
+    {
+      path: '/notifications',
+      active: location.pathname === '/notifications',
+      label: `${t('notifications')}${unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}`,
+    },
+  ];
+
+  const accountMenuItems: readonly { path: string; label: string }[] = [
+    { path: '/corrections', label: t('corrections') },
+    { path: '/drafts', label: bn ? 'সংরক্ষিত খসড়া' : 'Saved Drafts' },
+    { path: '/beneficiaries', label: t('beneficiaries') },
+    { path: '/profile', label: t('profile') || 'Profile' },
+    { path: '/guides', label: bn ? 'ব্যবহার নির্দেশিকা ও প্রশ্নোত্তর' : 'Guides & FAQ' },
+    { path: '/support', label: bn ? 'সহায়তা কেন্দ্র' : 'Support Center' },
+  ];
 
   return (
     <div>
@@ -62,12 +85,13 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         onClick={(event) => setAnchorEl(event.currentTarget)}
         aria-haspopup="menu"
         aria-expanded={Boolean(anchorEl)}
+        aria-label={bn ? `${userName} অ্যাকাউন্ট মেনু` : `${userName} account menu`}
         sx={{ pl: 0.75, pr: { xs: 0.75, sm: 1.5 }, py: 0.5, minHeight: 36, minWidth: 0 }}
       >
-        <div className="w-6 h-6 rounded-full bg-taxpay-primary text-white flex items-center justify-center text-sm font-bold">
-          {userName.charAt(0)}
+        <div className="w-6 h-6 rounded-full bg-taxpay-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
+          {avatarInitial}
         </div>
-        <span className="text-sm font-medium hidden sm:inline">{userName.split(' ')[0]}</span>
+        <span className="text-sm font-medium hidden sm:inline truncate max-w-[110px]">{shortName}</span>
       </AppButton>
       <Menu
         anchorEl={anchorEl}
@@ -76,42 +100,23 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
         transformOrigin={{ horizontal: 'right', vertical: 'top' }}
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
       >
-        <MenuItem
-          selected={overviewActive}
-          aria-current={overviewActive ? 'page' : undefined}
-          onClick={() => go('/dashboard')}
-        >
-          {bn ? 'সংক্ষিপ্ত বিবরণ' : 'Overview'}
-        </MenuItem>
-        <MenuItem
-          selected={activityActive}
-          aria-current={activityActive ? 'page' : undefined}
-          onClick={() => go('/history')}
-        >
-          {bn ? 'লেনদেন' : 'Activity'}
-        </MenuItem>
-        <MenuItem
-          selected={ledgerActive}
-          aria-current={ledgerActive ? 'page' : undefined}
-          onClick={() => go('/ledger')}
-        >
-          {bn ? 'কর লেজার' : 'Tax Ledger'}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/certificates'}
-          aria-current={location.pathname === '/certificates' ? 'page' : undefined}
-          onClick={() => go('/certificates')}
-        >
-          {bn ? 'কর ক্রেডিট সনদপত্র' : 'Tax Credit Certificates'}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/notifications'}
-          aria-current={location.pathname === '/notifications' ? 'page' : undefined}
-          onClick={() => go('/notifications')}
-        >
-          {t('notifications')}
-          {unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
-        </MenuItem>
+        <div data-testid="navbar-account-identity" className="px-4 py-2.5 max-w-[260px]">
+          <div className="text-sm font-semibold text-citizen-text truncate">{userName}</div>
+          <div className="text-sm text-citizen-muted font-mono truncate">
+            {userTin ? `TIN: ${maskTinForDisplay(userTin)}` : bn ? 'অসংযুক্ত অ্যাকাউন্ট' : 'Unlinked account'}
+          </div>
+        </div>
+        <Divider />
+        {primaryMenuItems.map((item) => (
+          <MenuItem
+            key={item.path}
+            selected={item.active}
+            aria-current={item.active ? 'page' : undefined}
+            onClick={() => go(item.path)}
+          >
+            {item.label}
+          </MenuItem>
+        ))}
         <Divider />
         {CITIZEN_PAY_MENU_OPTIONS.map((opt) => (
           <MenuItem key={opt.id} onClick={() => go(opt.path)}>
@@ -119,43 +124,19 @@ export const NavbarAccountMenu: React.FC<NavbarAccountMenuProps> = ({
           </MenuItem>
         ))}
         <Divider />
-        <MenuItem
-          selected={location.pathname === '/corrections'}
-          aria-current={location.pathname === '/corrections' ? 'page' : undefined}
-          onClick={() => go('/corrections')}
-        >
-          {t('corrections')}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/drafts'}
-          aria-current={location.pathname === '/drafts' ? 'page' : undefined}
-          onClick={() => go('/drafts')}
-        >
-          {bn ? 'সংরক্ষিত খসড়া' : 'Saved Drafts'}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/beneficiaries'}
-          aria-current={location.pathname === '/beneficiaries' ? 'page' : undefined}
-          onClick={() => go('/beneficiaries')}
-        >
-          {t('beneficiaries')}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/profile'}
-          aria-current={location.pathname === '/profile' ? 'page' : undefined}
-          onClick={() => go('/profile')}
-        >
-          {t('profile') || 'Profile'}
-        </MenuItem>
-        <MenuItem
-          selected={location.pathname === '/guides'}
-          aria-current={location.pathname === '/guides' ? 'page' : undefined}
-          onClick={() => go('/guides')}
-        >
-          {bn ? 'ব্যবহার নির্দেশিকা ও প্রশ্নোত্তর' : 'Guides & FAQ'}
-        </MenuItem>
+        {accountMenuItems.map((item) => (
+          <MenuItem
+            key={item.path}
+            selected={location.pathname === item.path}
+            aria-current={location.pathname === item.path ? 'page' : undefined}
+            onClick={() => go(item.path)}
+          >
+            {item.label}
+          </MenuItem>
+        ))}
         <Divider />
         <MenuItem
+          data-testid="navbar-account-logout"
           onClick={() => {
             handleClose();
             onSignOut();

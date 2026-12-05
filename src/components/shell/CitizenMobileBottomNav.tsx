@@ -23,7 +23,7 @@ export const CitizenMobileBottomNav: React.FC = () => {
     <nav
       data-testid="citizen-mobile-bottom-nav"
       aria-label={isBn ? 'মোবাইল প্রধান নেভিগেশন' : 'Mobile primary navigation'}
-      className="lg:hidden sticky bottom-0 inset-x-0 z-20 bg-citizen-surface/95 dark:bg-slate-900/95 backdrop-blur border-t border-citizen-border"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-citizen-surface/95 dark:bg-slate-900/95 backdrop-blur border-t border-citizen-border pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-around px-1 py-1 gap-0.5">
         {CITIZEN_SIGNED_IN_PRIMARY_LINKS.map((item) => {
