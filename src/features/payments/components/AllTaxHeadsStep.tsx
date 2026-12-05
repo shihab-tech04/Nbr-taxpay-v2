@@ -10,7 +10,6 @@ import type { AllTaxHeadRow, HeadRowError, SelectedTaxpayerEntry } from '../allT
 import type { FocusHeadRequest } from '../useAllTaxHeadActions';
 import { AllTaxBatchToolbar } from './AllTaxBatchToolbar';
 import { AllTaxFrequentShortcuts } from './AllTaxFrequentShortcuts';
-import { AllTaxGroupedSummary } from './AllTaxGroupedSummary';
 import { AllTaxHeadGroupAccordion } from './AllTaxHeadGroupAccordion';
 import { AllTaxRemarksCard } from './AllTaxRemarksCard';
 import { AllTaxTaxpayerChips } from './AllTaxTaxpayerChips';
@@ -86,7 +85,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
           <Layers className="text-citizen-primary" size={19} />
           <h3 className="text-base font-bold text-citizen-text m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
         </div>
-        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={15} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 38, px: 1.5, py: 0.5, color: 'var(--citizen-primary)' }}>
+        <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={16} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 44, px: 1.5, py: 0.5, color: 'var(--citizen-primary)' }}>
           {isBn ? 'করদাতা পরিবর্তন' : 'Edit Taxpayers'}
         </AppButton>
       </div>
@@ -103,7 +102,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
         <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
           <span>{props.formBannerError}</span>
           {Object.keys(props.rowErrors).length > 0 && props.onFocusFirstError && (
-            <AppButton actionType="secondary" size="medium" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
+            <AppButton actionType="secondary" size="medium" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError} sx={{ minHeight: 44, px: 1.5, py: 0.5 }}>
               {isBn ? 'প্রথম অসম্পূর্ণ পরিশোধ দেখুন' : 'Show first incomplete payment'}
             </AppButton>
           )}
@@ -155,7 +154,6 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       )}
 
       <AllTaxRemarksCard remarks={props.remarks} remarksStatus={props.remarksStatus} onChangeRemarks={props.onChangeRemarks} />
-      <AllTaxGroupedSummary selectedTaxpayers={props.selectedTaxpayers} headRows={props.headRows} totalAmount={props.totalAmount} hasValidatedTotal={props.hasValidatedTotal} />
 
       {!props.hideInlineFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-citizen-border">

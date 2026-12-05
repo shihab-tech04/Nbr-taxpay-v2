@@ -27,6 +27,7 @@ interface BeneficiaryFormDialogProps {
   onChangeRelationshipNote: (v: string) => void;
   onChangeListId: (v: string) => void;
   onChangePhone: (v: string) => void;
+  onCreateList?: (name: string) => BeneficiaryList | null;
   onSubmit: (e: React.FormEvent) => void;
   disablePortal?: boolean;
 }
@@ -34,7 +35,7 @@ interface BeneficiaryFormDialogProps {
 export const BeneficiaryFormDialog: React.FC<BeneficiaryFormDialogProps> = ({
   open, editingTarget, isDirty, name, tin, relationship, relationshipNote, listId, lists, phone, errors,
   onClose, onRequestDelete, onChangeName, onChangeTin, onChangeRelationship, onChangeRelationshipNote,
-  onChangeListId, onChangePhone, onSubmit, disablePortal = false,
+  onChangeListId, onChangePhone, onCreateList, onSubmit, disablePortal = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -65,7 +66,7 @@ export const BeneficiaryFormDialog: React.FC<BeneficiaryFormDialogProps> = ({
         formId="beneficiary-form" name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}
         listId={listId} lists={lists} phone={phone} errors={errors}
         onChangeName={onChangeName} onChangeTin={onChangeTin} onChangeRelationship={onChangeRelationship}
-        onChangeRelationshipNote={onChangeRelationshipNote} onChangeListId={onChangeListId} onChangePhone={onChangePhone} onSubmit={onSubmit}
+        onChangeRelationshipNote={onChangeRelationshipNote} onChangeListId={onChangeListId} onChangePhone={onChangePhone} onCreateList={onCreateList} onSubmit={onSubmit}
       />
     </AppDialog>
   );

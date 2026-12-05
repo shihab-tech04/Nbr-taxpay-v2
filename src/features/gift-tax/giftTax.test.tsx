@@ -306,12 +306,11 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
 
   const calc = calculateGiftTaxAmount('520001');
   const stage2Html = await renderGift(
-    <GiftTaxValuationStep giftAmountInput="520001" giftDate="2026-11-20" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />,
+    <GiftTaxValuationStep giftAmountInput="520001" giftDate="2026-11-20" errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />,
     'en'
   );
-  assert.match(stage2Html, /25,000\.10/);
-  assert.doesNotMatch(stage2Html, /Challan Remarks \(optional\)|gift-remarks-input/);
-  assert.doesNotMatch(stage2Html, /Save as Draft|Save Draft/);
+  assert.ok(stage2Html.indexOf('Date of gift') < stage2Html.indexOf('Gift amount (৳)'), 'Date of gift must precede Gift amount (৳)');
+  assert.doesNotMatch(stage2Html, /gift-illustrative-estimate|Illustrative Progressive Gift Tax Estimate|Challan Remarks \(optional\)|gift-remarks-input|Save as Draft|Save Draft/);
 
   const payer = { payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: 'k@example.com', payerReference: 'REF-1', payerTin: '' };
   const stage3PayerHtml = await renderGift(
@@ -350,12 +349,13 @@ test('Gift Tax UI G1-G4: no Save Draft, SIMULATED_NO_TAX view, 5 actual payer fi
   assert.match(stage3ZeroHtml, /Review Simulated No-Tax Summary/);
 
   const simNoTaxHtml = await renderGift(
-    <GiftTaxSimulatedNoTaxView donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="" calculation={zeroCalc} onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}} />,
+    <GiftTaxSimulatedNoTaxView donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-11-20" remarks="" calculation={zeroCalc} />,
     'en'
   );
   assert.match(simNoTaxHtml, /gift-simulated-no-tax-view/);
   assert.match(simNoTaxHtml, /SIMULATED_NO_TAX/);
   assert.match(simNoTaxHtml, /gift-no-tax-non-record-notice/);
+  assert.doesNotMatch(simNoTaxHtml, /gift-no-tax-back-btn|gift-no-tax-view-sample-btn|gift-no-tax-start-another-btn/);
 
   const channelHtml = await renderGift(
     <SharedPaymentChannelStep testId="gift-tax-channel-step" channelMode="NOW" paymentChannel="bKash" totalAmount={25000.1} itemCount={1} requireAcknowledgement acknowledged={false} submitError="Channel failed" onChangeAcknowledged={() => {}} onChangeChannelMode={() => {}} onChangeChannel={() => {}} onBack={() => {}} onConfirmPayment={() => {}} />,
@@ -931,7 +931,6 @@ test('Gift Tax V1 Parity: AY projection, verified Zone/Circle vs Not verified, R
     <GiftTaxSimulatedNoTaxView
       donor={unverifiedDonor} donee={verifiedDonor} relationship="Mother" relationshipTag="Mother"
       giftDate="2026-06-30" declaredRole="donor" remarks="" calculation={exemptCalc}
-      onBackToPreview={() => {}} onStartAnother={() => {}} onClose={() => {}}
     />,
     'en'
   );
@@ -1656,13 +1655,13 @@ test('V1 PR #1196: Gift Tax masks confirmed/summary party names, exposes gift-de
   const valuationHtml = await renderGift(
     <GiftTaxValuationStep
       donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother"
-      giftAmountInput="520001" giftDate="2026-07-01" calculation={calc} errors={{}}
+      giftAmountInput="520001" giftDate="2026-07-01" errors={{}}
       onChangeAmount={() => {}} onChangeGiftDate={() => {}}
       onBack={() => {}} onNext={() => {}}
     />,
     'en'
   );
-  assert.doesNotMatch(valuationHtml, /gift-stage2-ay-badge|Sample AY|নমুনা করবর্ষ/);
+  assert.doesNotMatch(valuationHtml, /gift-stage2-ay-badge|Sample AY|নমুনা করবর্ষ|gift-illustrative-estimate/);
 
   // GiftTaxPreviewTable intentionally masks donor/donee names on Stage 4 preview
   const previewHtml = await renderGift(
@@ -1793,5 +1792,31 @@ test('B01 / §3.4 / §11.5: Gift Tax semantic stage navigation resolves branch-a
   assert.equal(resolvePreviousGiftStage(3, true), 2);
   assert.equal(resolvePreviousGiftStage(2, true), 1);
 });
+
+test('WP04a Gift Tax 16.4/16.5: Stage 1 identity rail hides total, SIMULATED_NO_TAX moves actions to unified footer', async () => {
+  const { GiftTaxModalFooter } = await import('./components/GiftTaxModalFooter');
+  const walkInStage1Html = await renderGift(
+    <AppProvider><MemoryRouter initialEntries={[{ pathname: '/gift-tax', state: { walkInConfirmed: true } }]}><GiftTaxView /></MemoryRouter></AppProvider>,
+    'en'
+  );
+  assert.match(walkInStage1Html, /progressive-modal-summary-rail/);
+  assert.match(walkInStage1Html, /Donor &amp; Donee in this Payment/);
+  assert.doesNotMatch(walkInStage1Html, /mobile-summary-disclosure|progressive-modal-total/);
+
+  const simFooterHtml = await renderGift(
+    <GiftTaxModalFooter
+      step="SIMULATED_NO_TAX" stage={3} isZeroTax isAuthenticated={false} declaredRole="donor" isSubmitting={false}
+      onBackStage={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}}
+      onProceedFromPreview={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}}
+      onViewSampleCertificate={() => {}} onBackFromNoTax={() => {}} onStartAnother={() => {}} onCloseModal={() => {}}
+    />,
+    'en'
+  );
+  assert.match(simFooterHtml, /gift-tax-sample-certificate-action/);
+  assert.match(simFooterHtml, /gift-no-tax-back-btn/);
+  assert.match(simFooterHtml, /gift-no-tax-reset-btn/);
+  assert.match(simFooterHtml, /gift-no-tax-close-btn/);
+});
+
 
 

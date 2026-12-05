@@ -108,7 +108,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
             size="medium"
             startIcon={<X size={14} />}
             onClick={() => { onConfirmGuestPayer(null); onChangeGuestPayerTin(''); setLookupResult(null); setLookupError(''); }}
-            sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+            sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
           >
             {isBn ? 'মুছুন' : 'Clear'}
           </AppButton>

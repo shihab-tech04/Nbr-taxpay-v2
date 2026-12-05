@@ -48,7 +48,7 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
             data-testid="dirty-guard-save-draft"
             previewRestricted
             onClick={onSaveDraft}
-            sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+            sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
           >
             {saveDraftLabel ?? (isBn ? 'খসড়া সংরক্ষণ' : 'Save Draft')}
           </AppButton>
@@ -59,7 +59,7 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
           size="medium"
           data-testid="dirty-guard-discard"
           onClick={onConfirmDiscard}
-          sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+          sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
         >
           {discardLabel ?? (isBn ? 'বাতিল করে বন্ধ করুন' : 'Discard')}
         </AppButton>
@@ -68,7 +68,7 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
           size="medium"
           data-testid="dirty-guard-cancel"
           onClick={onCancelDiscard}
-          sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+          sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
         >
           {resolvedCancel}
         </AppButton>

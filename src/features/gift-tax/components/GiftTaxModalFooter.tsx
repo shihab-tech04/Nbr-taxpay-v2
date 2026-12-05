@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle, FileText, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
 import type { GiftFlowStep, GiftStage } from '../giftTaxTypes';
@@ -20,6 +20,10 @@ interface GiftTaxModalFooterProps {
   onProceedFromPreview: () => void;
   onBackChannel: () => void;
   onConfirmChannel: () => void;
+  onViewSampleCertificate?: () => void;
+  onBackFromNoTax?: () => void;
+  onStartAnother?: () => void;
+  onCloseModal?: () => void;
 }
 
 export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
@@ -37,11 +41,44 @@ export const GiftTaxModalFooter: React.FC<GiftTaxModalFooterProps> = ({
   onProceedFromPreview,
   onBackChannel,
   onConfirmChannel,
+  onViewSampleCertificate,
+  onBackFromNoTax,
+  onStartAnother,
+  onCloseModal,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
 
-  if (step === 'SIMULATED_NO_TAX' || step === 'success') return null;
+  if (step === 'success') return null;
+
+  if (step === 'SIMULATED_NO_TAX') {
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-2">
+          {onViewSampleCertificate && (
+            <AppButton actionType="secondary" surface="outlined" geometry="compact" startIcon={<FileText size={15} />} onClick={onViewSampleCertificate} data-testid="gift-tax-sample-certificate-action">
+              {isBn ? 'নমুনা সনদ দেখুন' : 'View sample certificate'}
+            </AppButton>
+          )}
+          {onBackFromNoTax && (
+            <AppButton actionType="secondary" geometry="compact" startIcon={<ArrowLeft size={15} />} onClick={onBackFromNoTax} data-testid="gift-no-tax-back-btn">
+              {isBn ? 'চূড়ান্ত পর্যালোচনায় ফিরুন' : 'Back to Final Preview'}
+            </AppButton>
+          )}
+          {onStartAnother && (
+            <AppButton actionType="secondary" surface="outlined" geometry="compact" startIcon={<RotateCcw size={15} />} onClick={onStartAnother} data-testid="gift-no-tax-reset-btn">
+              {isBn ? 'নতুন হিসাব শুরু করুন' : 'Start Another Estimate'}
+            </AppButton>
+          )}
+        </div>
+        {onCloseModal && (
+          <AppButton actionType="primary" geometry="action" onClick={onCloseModal} data-testid="gift-no-tax-close-btn">
+            {isBn ? 'বন্ধ করুন' : 'Close'}
+          </AppButton>
+        )}
+      </>
+    );
+  }
 
   if (step === 'channel') {
     return (

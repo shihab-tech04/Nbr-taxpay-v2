@@ -65,10 +65,10 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         language={lang}
         actions={
           <>
-            <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditPassengers}>
+            <AppButton actionType="secondary" surface="ghost" size="medium" startIcon={<Edit3 size={13} />} onClick={onEditPassengers} sx={{ minHeight: 44 }}>
               {isBn ? 'যাত্রী সম্পাদনা' : 'Edit passengers'}
             </AppButton>
-            <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<Edit3 size={13} />} onClick={onEditDetails}>
+            <AppButton actionType="secondary" surface="ghost" size="medium" startIcon={<Edit3 size={13} />} onClick={onEditDetails} sx={{ minHeight: 44 }}>
               {t('edit')}
             </AppButton>
           </>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Download, Mail, MailOpen, ShieldAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Download, FileEdit, Mail, MailOpen, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
@@ -68,9 +69,11 @@ interface ReceivedNoticeCertificateActionsProps {
   isUnread: boolean;
   isBn: boolean;
   canToggleRead: boolean;
+  correctionEligible?: boolean;
   onToggleRead: () => void;
   onDownload: () => void;
   onReportPayment?: () => void;
+  onApplyCorrection?: () => void;
 }
 
 export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificateActionsProps> = ({
@@ -78,51 +81,70 @@ export const ReceivedNoticeCertificateActions: React.FC<ReceivedNoticeCertificat
   isUnread,
   isBn,
   canToggleRead,
+  correctionEligible = false,
   onToggleRead,
   onDownload,
   onReportPayment,
-}) => (
-  <>
-    {onReportPayment && (
-      <AppButton
-        actionType="secondary"
-        surface="outlined"
-        geometry="action"
-        size="small"
-        startIcon={<ShieldAlert size={15} />}
-        data-testid="received-notice-cert-report"
-        onClick={onReportPayment}
-      >
-        {isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment'}
-      </AppButton>
-    )}
-    {canToggleRead && (
-      <AppButton
-        actionType="secondary"
-        surface="outlined"
-        geometry="action"
-        size="small"
-        startIcon={isUnread ? <MailOpen size={15} /> : <Mail size={15} />}
-        data-testid="received-notice-toggle-read"
-        onClick={onToggleRead}
-      >
-        {isUnread
-          ? (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')
-          : (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')}
-      </AppButton>
-    )}
-    {/* Notification certificate footer excludes Print and Pay Again per V1 PR #1195; other certificate contexts retain their existing actions. */}
-    {hasCertificate && (
-      <AppButton
-        actionType="primary"
-        geometry="action"
-        size="small"
-        startIcon={<Download size={15} />}
-        onClick={onDownload}
-        sx={{ flex: '1 1 0' }}
-      >
-        {isBn ? 'পিডিএফ ডাউনলোড' : 'Download PDF'}
-      </AppButton>
-    )}
-  </>
-);
+  onApplyCorrection,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      {onReportPayment && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          startIcon={<ShieldAlert size={15} />}
+          data-testid="received-notice-cert-report"
+          onClick={onReportPayment}
+        >
+          {isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment'}
+        </AppButton>
+      )}
+      {correctionEligible && onApplyCorrection && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          previewRestricted
+          startIcon={<FileEdit size={15} />}
+          data-testid="received-notice-apply-correction"
+          onClick={onApplyCorrection}
+        >
+          {t('applyForCorrection')}
+        </AppButton>
+      )}
+      {canToggleRead && (
+        <AppButton
+          actionType="secondary"
+          surface="outlined"
+          geometry="action"
+          size="small"
+          startIcon={isUnread ? <MailOpen size={15} /> : <Mail size={15} />}
+          data-testid="received-notice-toggle-read"
+          onClick={onToggleRead}
+        >
+          {isUnread
+            ? (isBn ? 'পঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Read')
+            : (isBn ? 'অপঠিত হিসেবে চিহ্নিত করুন' : 'Mark as Unread')}
+        </AppButton>
+      )}
+      {/* Notification certificate footer excludes Print and Pay Again; Download label follows exact V1 text. */}
+      {hasCertificate && (
+        <AppButton
+          actionType="primary"
+          geometry="action"
+          size="small"
+          startIcon={<Download size={15} />}
+          onClick={onDownload}
+          sx={{ flex: '1 1 0' }}
+        >
+          {isBn ? 'ডাউনলোড' : 'Download'}
+        </AppButton>
+      )}
+    </>
+  );
+};

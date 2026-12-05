@@ -91,6 +91,7 @@ import { AllTaxPaymentsView } from './AllTaxPaymentsView';
 import { AllTaxChannelStep } from './components/AllTaxChannelStep';
 import { AllTaxEntryStep } from './components/AllTaxEntryStep';
 import { AllTaxFrequentShortcuts } from './components/AllTaxFrequentShortcuts';
+import { AllTaxGroupedSummary } from './components/AllTaxGroupedSummary';
 import { AllTaxHeadsStep } from './components/AllTaxHeadsStep';
 import { AllTaxPreviewStep } from './components/AllTaxPreviewStep';
 import { AllTaxResultStep } from './components/AllTaxResultStep';
@@ -751,7 +752,17 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   );
   assert.match(headsHtml, /taxpayer-tab-882349102384/);
   assert.match(headsHtml, /tax-group-tax_with_return/);
-  assert.match(headsHtml, /alltax-stage2-grouped-summary/);
+  assert.doesNotMatch(headsHtml, /alltax-stage2-grouped-summary/);
+  const groupedSummaryHtml = renderPaymentsWithProviders(
+    <AllTaxGroupedSummary selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('125')!, amountInput: '12750' })]} totalAmount={12750} hasValidatedTotal />
+  );
+  assert.match(groupedSummaryHtml, /alltax-stage2-grouped-summary/);
+  assert.match(groupedSummaryHtml, /alltax-toggle-calculations/);
+  assert.match(groupedSummaryHtml, /alltax-stage2-grand-total/);
+  const partialSummaryHtml = renderPaymentsWithProviders(
+    <AllTaxGroupedSummary selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }]} headRows={[createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('125')!, amountInput: '5000' }), createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: findEligibleAllTaxHead('121')!, amountInput: '' })]} totalAmount={5000} hasValidatedTotal={false} />
+  );
+  assert.match(partialSummaryHtml, /Partial ৳ 5,000 \(incomplete\)/);
   assert.match(headsHtml, /alltax-parent-remarks-input/);
   assert.match(headsHtml, /alltax-select-all-btn/);
   assert.match(headsHtml, /alltax-clear-selection-btn/);
@@ -825,12 +836,12 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.doesNotMatch(walkInResultHtml, /Challan Details &amp; Print|View Sample Receipt/);
 
   const stage1EmptyHtml = renderPaymentsWithProviders(
-    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage1EmptyHtml, /disabled=""[^>]*>.*Check Passport|Check Passport/);
 
   const stage1Html = renderPaymentsWithProviders(
-    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: 'TEST123456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', nationality: '', bdChecked: true, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: 'TEST123456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', nationality: '', bdChecked: true, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage1Html, /Check Passport/);
   assert.match(stage1Html, /Stage 1: Passenger information/);
@@ -838,7 +849,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(stage1Html, /Guest \/ Walk-In Entry/);
 
   const stage1SignedInHtml = renderPaymentsWithProviders(
-    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
+    <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage1SignedInHtml, /Logged-in Taxpayer: Md\. Rafiqul Islam/);
   assert.match(stage1SignedInHtml, /TIN: 882\*{9}/);
@@ -848,7 +859,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   );
   assert.match(stage2Html, /Travel details/);
   assert.match(stage2Html, /By Land/);
-  assert.match(stage2Html, /Combined Illustrative Total/);
+  assert.doesNotMatch(stage2Html, /Combined Illustrative Total|travel-calculated-breakdown/);
   assert.match(stage2Html, /travel-port-zone-notice/);
 
   const stage3Html = renderPaymentsWithProviders(
@@ -879,9 +890,9 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(receiptHtml, /14,500/);
   assert.throws(() => createExperimentalTransaction({ ...giftTx, giftDate: '2026-02-30' }), /Invalid giftDate/);
   const calc = calculateGiftTaxAmount('500000');
-  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" calculation={calc} errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />);
-  assert.match(valHtml, /Illustrative Progressive Gift Tax Estimate/);
-  assert.doesNotMatch(valHtml, /gift-description-input|Gift Description|gift-remarks-input/);
+  const valHtml = renderPaymentsWithProviders(<GiftTaxValuationStep giftAmountInput="500000" giftDate="2026-04-10" errors={{}} onChangeAmount={() => {}} onChangeGiftDate={() => {}} onBack={() => {}} onNext={() => {}} />);
+  assert.ok(valHtml.indexOf('Date of gift') < valHtml.indexOf('Gift amount (৳)'));
+  assert.doesNotMatch(valHtml, /Illustrative Progressive Gift Tax Estimate|gift-illustrative-estimate|gift-description-input|Gift Description|gift-remarks-input/);
   const gpHtml = renderPaymentsWithProviders(<GiftTaxPreviewStep donor={{ tin: '882349102384', name: 'Donor' }} donee={{ tin: '992384102938', name: 'Donee' }} relationship="Mother" relationshipTag="Mother" giftDate="2026-04-10" remarks="" payer={{ payerName: 'Md. Karim Uddin', payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: '' }} calculation={calc} onEditParties={() => {}} onEditValuation={() => {}} onEditPayer={() => {}} onBack={() => {}} onProceed={() => {}} />);
   assert.match(gpHtml, /Estimated Gift Tax total \(Illustrative, Not Official\)/);
   assert.doesNotMatch(gpHtml, /Gift Description/);

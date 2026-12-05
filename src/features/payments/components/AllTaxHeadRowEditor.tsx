@@ -70,7 +70,7 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
               size="medium"
               data-testid={`confirm-cloned-ay-${globalIdx}`}
               onClick={() => onToggleRowAyConfirmed(row.rowId, true)}
-              sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+              sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
             >
               {isBn ? 'ক্লোন কর বর্ষ নিশ্চিত করুন' : 'Confirm AY'}
             </AppButton>

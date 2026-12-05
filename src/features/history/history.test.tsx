@@ -103,7 +103,7 @@ test('F-066 collectReceivedPaymentEntries enforces Completed-only recipient reda
   assert.equal(readScopedDomainData('acct_445566778899', { isPreview: true }).transactions.length, 0);
 });
 
-test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and SaveBeneficiaryFromTxModal render cleanly', () => {
+test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and SaveBeneficiaryFromTxModal render cleanly', async () => {
   const historyHtml = renderHistory(
     <AppProvider>
       <MemoryRouter initialEntries={['/history']}>
@@ -166,7 +166,42 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   );
   assert.match(redactedReceiptHtml, /receipt-recipient-scope-banner/);
   assert.match(redactedReceiptHtml, /8,500/);
-  assert.doesNotMatch(redactedReceiptHtml, /Save Payee|Apply for Correction|Tasnim|Farhana/);
+  assert.doesNotMatch(redactedReceiptHtml, /Save Payee|Apply for correction|Tasnim|Farhana/i);
+
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const ownerTx = { ...user1Seed.transactions[0], ownerScope: 'acct_882349102384', status: 'Completed' as const };
+  const ownerEligibleReceiptHtml = renderHistory(
+    <ReceiptModal
+      open
+      disablePortal
+      isAuthenticated
+      onClose={() => {}}
+      transaction={ownerTx}
+    />
+  );
+  assert.match(ownerEligibleReceiptHtml, />Print certificate<|Payment Certificate/);
+  assert.match(ownerEligibleReceiptHtml, />Download</);
+  const { isTransactionCorrectionEligible } = await import('../../shared/correctionLogic');
+  const { ReceiptModalActions } = await import('../../components/ReceiptModalActions');
+  assert.equal(isTransactionCorrectionEligible(ownerTx, 'acct_882349102384', true), true);
+  const ownerActionsHtml = renderHistory(
+    <ReceiptModalActions
+      transaction={ownerTx}
+      hasCertificate
+      isAuthenticated
+      recipientViewMode={false}
+      hasPayeeCandidates={false}
+      correctionEligible
+      canReportPayment={false}
+      onOpenSavePayee={() => {}}
+      onOpenCorrection={() => {}}
+      onOpenReportPayment={() => {}}
+      onPrint={() => {}}
+      onDownloadPdf={() => {}}
+    />
+  );
+  assert.match(ownerActionsHtml, /Apply for correction/);
+  assert.match(ownerActionsHtml, /receipt-apply-correction-btn/);
 
   const unscopedFallbackRejectedHtml = renderHistory(
     <ReceiptModal

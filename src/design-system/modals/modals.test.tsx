@@ -489,4 +489,18 @@ test('Unified Modal System: 0-action omits footer, 1+ action single-row footer, 
     </ModalBackdropContext.Provider>
   );
   assert.doesNotMatch(suppressedBackdropHtml, /Should Not Render|role="dialog"/);
+
+  const { ProgressiveMobileDisclosure } = await import('../../components/payments/ProgressiveMobileDisclosure');
+  const disclosureHtml = renderToStaticMarkup(
+    <ProgressiveMobileDisclosure disclosureKey="stage-2" title="Payment calculation" totalText="৳ 1,500" totalValidated>
+      <div>Breakdown body</div>
+    </ProgressiveMobileDisclosure>
+  );
+  assert.match(disclosureHtml, /data-testid="mobile-summary-disclosure"/);
+  assert.match(disclosureHtml, /data-testid="mobile-summary-toggle"/);
+  assert.match(disclosureHtml, /min-h-\[48px\]/);
+  assert.match(disclosureHtml, /max-h-\[42dvh\]/);
+  assert.doesNotMatch(disclosureHtml, /<details[^>]*\bopen(?:=|\s|>)/);
+  assert.match(singleActionDialog, /taxpay-modal-footer-row/);
 });
+

@@ -27,19 +27,10 @@ export function getFormComponents(
           borderRadius: FORM_TOKENS.borderRadius,
           backgroundColor: colors.surface.input,
           fontSize: FORM_TOKENS.fontSizeInput,
-          lineHeight: 1.5,
           minHeight: FORM_TOKENS.heightMedium,
           transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
-          '&.MuiInputBase-sizeSmall': {
-            minHeight: FORM_TOKENS.heightSmall,
-          },
           '&.MuiInputBase-multiline': {
             minHeight: 'auto',
-            padding: `${FORM_TOKENS.paddingYMedium}px ${FORM_TOKENS.paddingX}px`,
-          },
-          '&.MuiInputBase-multiline.MuiInputBase-sizeSmall': {
-            minHeight: 'auto',
-            padding: `${FORM_TOKENS.paddingYSmall}px ${FORM_TOKENS.paddingX}px`,
           },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: colors.border.default,
@@ -89,21 +80,6 @@ export function getFormComponents(
             boxShadow: 'none',
           },
         },
-        input: {
-          padding: `${FORM_TOKENS.paddingYMedium}px ${FORM_TOKENS.paddingX}px`,
-          '&.MuiInputBase-inputSizeSmall': {
-            padding: `${FORM_TOKENS.paddingYSmall}px ${FORM_TOKENS.paddingX}px`,
-          },
-          '&.MuiInputBase-inputMultiline': {
-            padding: 0,
-          },
-          '&.MuiInputBase-inputAdornedStart': {
-            paddingLeft: 0,
-          },
-          '&.MuiInputBase-inputAdornedEnd': {
-            paddingRight: 0,
-          },
-        },
       },
     },
     MuiInputLabel: {
@@ -111,12 +87,6 @@ export function getFormComponents(
         root: {
           fontSize: FORM_TOKENS.fontSizeLabel,
           fontWeight: 500,
-          '&.MuiInputLabel-sizeSmall': {
-            transform: 'translate(14px, 9px) scale(1)',
-          },
-          '&.MuiInputLabel-sizeSmall.MuiInputLabel-shrink': {
-            transform: 'translate(14px, -9px) scale(0.75)',
-          },
           '&.Mui-focused:not(.Mui-error)': {
             color: colors.border.focus,
           },
@@ -132,8 +102,6 @@ export function getFormComponents(
     MuiFormHelperText: {
       styleOverrides: {
         root: {
-          marginLeft: 2,
-          marginRight: 2,
           marginTop: FORM_TOKENS.helperMarginTop,
           fontSize: FORM_TOKENS.fontSizeHelper,
           lineHeight: 1.4,
@@ -146,7 +114,6 @@ export function getFormComponents(
     MuiInputAdornment: {
       styleOverrides: {
         root: {
-          marginTop: '0 !important',
           display: 'flex',
           alignItems: 'center',
           color: colors.adornment,

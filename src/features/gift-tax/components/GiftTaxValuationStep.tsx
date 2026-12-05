@@ -1,12 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
-import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, AppTextField, getDhakaTodayYmd } from '../../../design-system/forms';
-import { GIFT_EXEMPT_ALLOWANCE, formatGiftTaka } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type EvaluatedGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
-import type { GiftFormErrors, GiftPartyRecord, GiftRelationship, GiftTaxCalculation } from '../giftTaxTypes';
+import type { GiftFormErrors, GiftPartyRecord, GiftRelationship } from '../giftTaxTypes';
 import { GiftTaxRoleExemptionControls } from './GiftTaxRoleExemptionControls';
 
 interface GiftTaxValuationStepProps {
@@ -21,7 +20,6 @@ interface GiftTaxValuationStepProps {
   exemptionState?: EvaluatedGiftExemptionState;
   giftAmountInput: string;
   giftDate: string;
-  calculation: GiftTaxCalculation;
   errors: GiftFormErrors;
   hideInlineFooter?: boolean;
   roleControlMode?: 'both' | 'exemption';
@@ -40,21 +38,19 @@ interface GiftTaxValuationStepProps {
 export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   donor = null, donee = null, relationship = '', relationshipTag = '',
   declaredRole = 'donor', claimExemption = false, fullSiblingConfirmed = false, exemptionConfirmChecked = false, exemptionState,
-  giftAmountInput, giftDate, calculation, errors,
+  giftAmountInput, giftDate, errors,
   hideInlineFooter = false, roleControlMode = 'both', onChangeAmount, onChangeGiftDate,
   onChangeDeclaredRole = () => {}, onToggleClaimExemption = () => {}, onToggleFullSibling = () => {},
   onToggleConfirmChecked = () => {}, onConfirmExemption = () => {}, onCancelExemption = () => {},
   onBack, onNext,
 }) => {
   const { t, i18n } = useTranslation();
-  const lang = i18n.language === 'bn' ? 'bn' : 'en';
-  const isBn = lang === 'bn';
+  const isBn = i18n.language === 'bn';
   const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
   const resolvedExState = exemptionState ?? evaluateGiftExemptionState({
     donorTin: donor?.tin, doneeTin: donee?.tin, relationship, relationshipTag,
     declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmationKey: '',
   });
-  const ratesText = calculation.appliedRates.length > 0 ? calculation.appliedRates.map((r) => `${r}%`).join(', ') : '0%';
 
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
@@ -68,6 +64,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start" data-testid="gift-stage-2-fields">
+        <AppDatePicker
+          label={isBn ? 'দানের তারিখ' : 'Date of gift'} value={giftDate} onChange={onChangeGiftDate}
+          maxDate={getDhakaTodayYmd()} error={Boolean(errors.giftDate)} helperText={errors.giftDate || t('giftDateHelper')} required testId="gift-date-input"
+        />
         <AppTextField
           id="gift-tax-amount" type="text" label={isBn ? 'দানের পরিমাণ (৳)' : 'Gift amount (৳)'}
           value={giftAmountInput} placeholder="2500000" fullWidth sx={fieldSx}
@@ -80,10 +80,6 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
             htmlInput: { inputMode: 'decimal', autoComplete: 'off', 'data-testid': 'gift-amount-input' },
           }}
         />
-        <AppDatePicker
-          label={isBn ? 'দানের তারিখ' : 'Date of gift'} value={giftDate} onChange={onChangeGiftDate}
-          maxDate={getDhakaTodayYmd()} error={Boolean(errors.giftDate)} helperText={errors.giftDate || t('giftDateHelper')} required testId="gift-date-input"
-        />
       </div>
 
       <GiftTaxRoleExemptionControls
@@ -95,40 +91,6 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         onToggleFullSibling={onToggleFullSibling} onToggleConfirmChecked={onToggleConfirmChecked}
         onConfirmExemption={onConfirmExemption} onCancelExemption={onCancelExemption}
       />
-
-      <div className="p-4 bg-citizen-surface-subtle rounded-xl border border-citizen-border border-l-4 border-l-citizen-gift space-y-3 text-sm" data-testid="gift-illustrative-estimate">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-0.5">
-            <span className="font-bold text-citizen-text dark:text-white block">
-              {isBn ? 'উদাহরণমূলক প্রগতিশীল কর প্রাক্কলন' : 'Illustrative Progressive Gift Tax Estimate'}
-            </span>
-            <span className="text-sm text-citizen-muted dark:text-slate-400 block">
-              {isBn
-                ? `অব্যাহতি সীমা: ৳ ${formatGiftTaka(GIFT_EXEMPT_ALLOWANCE)} · প্রকৃত অব্যাহতিপ্রাপ্ত: ৳ ${formatGiftTaka(calculation.actualExemptedAmount)} · করযোগ্য: ৳ ${formatGiftTaka(calculation.taxableAmount)} · হার: ${ratesText}`
-                : `Allowance Limit: ৳ ${formatGiftTaka(GIFT_EXEMPT_ALLOWANCE)} · Actual Exempted: ৳ ${formatGiftTaka(calculation.actualExemptedAmount)} · Taxable: ৳ ${formatGiftTaka(calculation.taxableAmount)} · Rates: ${ratesText}`}
-            </span>
-          </div>
-          <strong className="text-2xl font-bold font-mono text-purple-800 dark:text-purple-300 whitespace-nowrap" data-testid="gift-calculated-tax">
-            ৳ {formatGiftTaka(calculation.calculatedTax)}
-          </strong>
-        </div>
-
-        {calculation.brackets.length > 0 && (
-          <div className="pt-2.5 border-t border-citizen-border dark:border-slate-800 space-y-1.5 font-mono text-sm">
-            {calculation.brackets.map((b) => (
-              <div key={b.id} className="flex justify-between gap-2 text-citizen-text dark:text-slate-300">
-                <span>{isBn ? b.labelBn : b.labelEn} (৳ {formatGiftTaka(b.taxableSlice)})</span>
-                <strong>৳ {formatGiftTaka(b.taxAmount)}</strong>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="pt-2.5 border-t border-citizen-border dark:border-slate-800 flex items-start gap-2 text-sm text-amber-900 dark:text-amber-200">
-          <Info size={16} className="shrink-0 mt-0.5" />
-          <span>{t('giftTaxNonStatutoryDisclaimer')}</span>
-        </div>
-      </div>
 
       {!hideInlineFooter && (
         <div className="flex flex-wrap justify-between items-center gap-3 pt-2">

@@ -317,8 +317,8 @@ test('F-081..F-085 & F-087: reconcileScopedNotifications, recipient allocation b
   assert.match(inModalCertHtml, /received-notice-toggle-read/);
   assert.match(inModalCertHtml, /Mark as Unread/);
   assert.match(inModalCertHtml, /received-notice-cert-report/);
-  assert.match(inModalCertHtml, /Download PDF/);
-  assert.doesNotMatch(inModalCertHtml, />Print<|>Pay Again<|Apply for Correction|Tasnim|Farhana|18,500/);
+  assert.match(inModalCertHtml, />Download</);
+  assert.doesNotMatch(inModalCertHtml, /Download PDF|>Print<|>Pay Again<|Apply for Correction|Tasnim|Farhana|18,500/);
 });
 
 test('N05: reconcileScopedNotifications deduplicates reference aliases, preserves stable IDs and readAt, updates content, survives repeated reloads, and isolates scopes', async () => {
@@ -669,8 +669,24 @@ test('Batch 07: ReceivedNoticeCertificateView exposes inline Retry on export err
   assert.match(enErrHtml, />Retry</);
   assert.match(enErrHtml, /Mark as Read/);
   assert.match(enErrHtml, /Report Payment/);
-  assert.match(enErrHtml, /Download PDF/);
-  assert.doesNotMatch(enErrHtml, />Print<|>Pay Again</);
+  assert.match(enErrHtml, />Download</);
+  assert.doesNotMatch(enErrHtml, /Download PDF|>Print<|>Pay Again<|Apply for Correction/);
+
+  const ownerCorrHtml = renderWithProviders(
+    <ReceivedNoticeCertificateActions
+      hasCertificate
+      isUnread={false}
+      isBn={false}
+      canToggleRead
+      correctionEligible
+      onApplyCorrection={() => {}}
+      onToggleRead={() => {}}
+      onDownload={() => {}}
+      onReportPayment={() => {}}
+    />
+  );
+  assert.match(ownerCorrHtml, /Apply for correction/);
+  assert.doesNotMatch(ownerCorrHtml, />Print<|>Pay Again</);
 
   const bnErrHtml = renderWithProviders(
     <>
@@ -697,8 +713,21 @@ test('Batch 07: ReceivedNoticeCertificateView exposes inline Retry on export err
   assert.match(bnErrHtml, /আবার চেষ্টা করুন/);
   assert.match(bnErrHtml, /অপঠিত হিসেবে চিহ্নিত করুন/);
   assert.match(bnErrHtml, /পেমেন্ট রিপোর্ট করুন/);
-  assert.match(bnErrHtml, /পিডিএফ ডাউনলোড/);
-  assert.doesNotMatch(bnErrHtml, />প্রিন্ট<|>পুনরায় পেমেন্ট<|>Print<|>Pay Again</);
+  assert.match(bnErrHtml, />ডাউনলোড</);
+  assert.doesNotMatch(bnErrHtml, />পিডিএফ ডাউনলোড<|>প্রিন্ট<|>পুনরায় পেমেন্ট<|>Print<|>Pay Again</);
+
+  const { ReceivedNoticeListCard } = await import('../components/account/ReceivedNoticeListCard');
+  const cardHtml = renderWithProviders(
+    <ReceivedNoticeListCard
+      notice={notice}
+      index={0}
+      isBn={false}
+      isUnread={false}
+      onViewCertificate={() => {}}
+      onReportPayment={() => {}}
+    />
+  );
+  assert.match(cardHtml, /justify-end gap-2/);
 });
 
 test('Execution 10 Slice 01: recipient multi-item allocation isolation, read/unread reconcile persistence, and cross-scope denial', async () => {

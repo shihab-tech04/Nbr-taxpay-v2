@@ -56,7 +56,7 @@ export function getSelectMenuComponents(
       styleOverrides: {
         root: {
           fontSize: FORM_TOKENS.fontSizeInput,
-          minHeight: 38,
+          minHeight: 44,
           '&.Mui-selected': {
             backgroundColor: colors.selectedItemBg,
             fontWeight: 600,

@@ -272,6 +272,16 @@ test('BeneficiariesView, BeneficiaryForm, BeneficiaryListManager, BeneficiaryBul
   );
   assert.match(formHtml, /-- Select Relationship --/);
   assert.doesNotMatch(formHtml, /maxlength="80"/i);
+  assert.ok(formHtml.indexOf('List / Group') < formHtml.indexOf('Relationship'), 'List / Group must render before Relationship');
+  assert.ok(formHtml.indexOf('Relationship') < formHtml.indexOf('12-Digit TIN'), 'Relationship must render before 12-Digit TIN');
+  assert.ok(formHtml.indexOf('12-Digit TIN') < formHtml.indexOf('Phone'), '12-Digit TIN must render before Phone');
+
+  const formWithCreateListHtml = renderWithProviders(
+    <BeneficiaryForm name="" tin="554433221100" relationship="Others" relationshipNote="Auditor" listId="" lists={INITIAL_BENEFICIARY_LISTS.slice(0, 3)} phone="" errors={{}} onCreateList={() => INITIAL_BENEFICIARY_LISTS[0]} onChangeName={() => {}} onChangeTin={() => {}} onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}} onChangePhone={() => {}} onSubmit={() => {}} />
+  );
+  assert.match(formWithCreateListHtml, /beneficiary-form-create-list-btn/);
+  assert.match(formWithCreateListHtml, /7\/80/);
+  assert.doesNotMatch(formWithCreateListHtml, /maxlength="80"/i);
 
   const listHtml = renderWithProviders(
     <BeneficiaryListManager lists={INITIAL_BENEFICIARY_LISTS} beneficiaries={INITIAL_BENEFICIARIES} selectedListId="all" onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}} onDeleteList={() => false} />

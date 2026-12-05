@@ -94,7 +94,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
       {undoParty && (
         <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2">
           <span className="text-sm text-amber-900 dark:text-amber-200 truncate">{!undoCheck.ok ? (isBn ? 'টিআইএন ইতিমধ্যে অন্য পক্ষে যুক্ত' : 'Cannot undo (duplicate TIN)') : (isBn ? `সরানো হয়েছে: ${undoParty.party.name}` : `Removed ${undoParty.party.name}`)}</span>
-          <AppButton actionType="secondary" surface="soft" size="small" disabled={!undoCheck.ok} startIcon={<RotateCcw size={13} />} onClick={onUndoRemove} data-testid="gift-rail-undo-btn">{isBn ? 'পূর্বাবস্থায়' : 'Undo'}</AppButton>
+          <AppButton actionType="secondary" surface="soft" size="medium" disabled={!undoCheck.ok} startIcon={<RotateCcw size={13} />} onClick={onUndoRemove} data-testid="gift-rail-undo-btn" sx={{ minHeight: 44 }}>{isBn ? 'পূর্বাবস্থায়' : 'Undo'}</AppButton>
         </div>
       )}
 

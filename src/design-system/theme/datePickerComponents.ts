@@ -29,12 +29,8 @@ export function getDatePickerComponents(
           borderRadius: FORM_TOKENS.borderRadius,
           backgroundColor: colors.surface.input,
           fontSize: FORM_TOKENS.fontSizeInput,
-          lineHeight: 1.5,
           minHeight: FORM_TOKENS.heightMedium,
           transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
-          '&.MuiPickersInputBase-inputSizeSmall, &.MuiInputBase-sizeSmall': {
-            minHeight: FORM_TOKENS.heightSmall,
-          },
           '& .MuiPickersOutlinedInput-notchedOutline': {
             borderColor: colors.border.default,
             borderWidth: '1px',
@@ -79,12 +75,6 @@ export function getDatePickerComponents(
           },
           '&.Mui-readOnly.Mui-focused': {
             boxShadow: 'none',
-          },
-        },
-        sectionsContainer: {
-          padding: `${FORM_TOKENS.paddingYMedium}px 0`,
-          '.MuiPickersInputBase-inputSizeSmall &': {
-            padding: `${FORM_TOKENS.paddingYSmall}px 0`,
           },
         },
       },

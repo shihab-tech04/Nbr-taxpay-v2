@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@mui/material';
 import { ArrowRight, Bell, Globe, Moon, Sun } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -16,6 +17,7 @@ export function CitizenLanguageToggle({
   testId: string;
   onToggle: () => void;
 }) {
+  const langTitle = label === 'EN' ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)';
   if (variant === 'inner-navbar') {
     return (
       <AppButton
@@ -23,7 +25,7 @@ export function CitizenLanguageToggle({
         geometry="compact"
         size="small"
         onClick={onToggle}
-        title="Switch Language (EN/BN)"
+        title={langTitle}
         aria-label={ariaLabel}
         data-testid={testId}
         sx={{ minHeight: 36, minWidth: 0, px: { xs: 1.25, sm: 1.5 }, py: 0.5, borderRadius: '8px', fontSize: '0.875rem' }}
@@ -41,7 +43,7 @@ export function CitizenLanguageToggle({
         surface="ghost"
         size="small"
         onClick={onToggle}
-        title="Switch Language (EN/BN)"
+        title={langTitle}
         aria-label={ariaLabel}
         data-testid={testId}
         startIcon={<Globe className="size-[15px] text-[#5d697e]" aria-hidden="true" />}
@@ -71,7 +73,7 @@ export function CitizenLanguageToggle({
       surface="ghost"
       size="medium"
       onClick={onToggle}
-      title="Switch Language (EN/BN)"
+      title={langTitle}
       aria-label={ariaLabel}
       data-testid={testId}
       startIcon={<Globe className="size-4 text-[#5d697e]" aria-hidden="true" />}
@@ -185,8 +187,11 @@ export function CitizenThemeToggle({
   themeMode: 'light' | 'dark';
   onToggle: () => void;
 }) {
+  const { i18n } = useTranslation();
+  const isBn = i18n?.language === 'bn';
+  const label = isBn ? 'থিম পরিবর্তন করুন' : 'Toggle Theme';
   return (
-    <AppIconButton aria-label="Toggle Theme" onClick={onToggle} size="small" title="Toggle Theme">
+    <AppIconButton aria-label={label} onClick={onToggle} size="small" title={label}>
       {themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}
     </AppIconButton>
   );

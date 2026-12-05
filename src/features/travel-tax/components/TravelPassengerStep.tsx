@@ -1,11 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import { ArrowRight, CheckCircle2, Edit3, Plus, Trash2 } from 'lucide-react';
-import { AppButton, AppIconButton } from '../../../design-system/buttons';
-import { AppConfirmDialog } from '../../../design-system/modals';
+import { ArrowRight, CheckCircle2, Plus } from 'lucide-react';
+import { AppButton } from '../../../design-system/buttons';
 import { maskTinForDisplay } from '../../../shared/tinDisplay';
 import { TravelMedicalGuidanceSection } from './TravelMedicalGuidanceSection';
 import { TravelPassportFields } from './TravelPassportFields';
@@ -26,8 +25,6 @@ interface TravelPassengerStepProps {
   onConfirmPassenger: () => void;
   onOpenAddAnother: () => void;
   onCancelEntry: () => void;
-  onEditConfirmed: (id: string) => void;
-  onRemoveConfirmed: (id: string) => void;
   onSaveDraft: () => void;
   onProceed: () => void;
   hideInlineFooter?: boolean;
@@ -36,12 +33,11 @@ interface TravelPassengerStepProps {
 export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
   confirmedPassengers, draft, entryOpen, editingId, errors, routeSeedError, isAuthenticated, taxpayerName, taxpayerTin,
   onChangeDraft, onCheckBdPassport, onConfirmPassenger, onOpenAddAnother,
-  onCancelEntry, onEditConfirmed, onRemoveConfirmed, onSaveDraft, onProceed, hideInlineFooter = false,
+  onCancelEntry, onSaveDraft, onProceed, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const needsRevalCount = confirmedPassengers.filter((p) => p.needsRevalidation).length;
-  const [pendingRemove, setPendingRemove] = useState<ConfirmedPassenger | null>(null);
   const entryCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -58,7 +54,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
             {isBn ? 'পরবর্তী ধাপে যেতে প্রতিটি যাত্রী নিশ্চিত করুন। চূড়ান্ত কর পরবর্তী ধাপে ভ্রমণের তারিখের ভিত্তিতে হিসাব করা হবে।' : 'Confirm each passenger before adding another or continuing. Illustrative tax is calculated on the travel date in the next stage.'}
           </p>
         </div>
-        <AppButton actionType="secondary" size="small" previewRestricted startIcon={<Plus size={14} />} disabled={entryOpen} onClick={onOpenAddAnother}>
+        <AppButton actionType="secondary" size="medium" previewRestricted startIcon={<Plus size={14} />} disabled={entryOpen} onClick={onOpenAddAnother} sx={{ minHeight: 44 }}>
           {isBn ? 'আরেকজন যাত্রী যোগ করুন' : 'Add Another Passenger'}
         </AppButton>
       </div>
@@ -82,35 +78,12 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
       )}
       {errors.passport && !entryOpen && <Alert severity="error">{errors.passport}</Alert>}
 
-      {confirmedPassengers.length > 0 && (
-        <div data-testid="confirmed-passengers-list" className="space-y-2">
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{isBn ? `নিশ্চিত যাত্রী (${confirmedPassengers.length})` : `Confirmed Passengers (${confirmedPassengers.length})`}</p>
-          <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
-            {confirmedPassengers.map((p, idx) => (
-              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <div>
-                  <strong className="text-slate-900 dark:text-white">#{idx + 1} {p.passengerName}</strong>
-                  <span className="ml-2 font-mono text-slate-500">{p.passportType} · {p.passportMasked}</span>
-                  <span className="ml-2 font-mono text-slate-500">DOB: {p.dob}</span>
-                  {p.nationality && <span className="ml-2 text-slate-500">({p.nationality})</span>}
-                  {p.needsRevalidation && <span className="ml-2 text-amber-700 dark:text-amber-400 font-semibold">{isBn ? 'পাসপোর্ট পুনঃযাচাই প্রয়োজন' : 'Revalidate Passport'}</span>}
-                </div>
-                <div className="flex items-center gap-1">
-                  <AppIconButton size="small" aria-label={`Edit passenger ${p.passengerName}`} onClick={() => onEditConfirmed(p.id)}><Edit3 size={14} /></AppIconButton>
-                  <AppIconButton size="small" intent="destructive" aria-label={`Remove passenger ${p.passengerName}`} onClick={() => setPendingRemove(p)}><Trash2 size={14} /></AppIconButton>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {entryOpen && (
         <div ref={entryCardRef} className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-4">
           <Tabs
             value={draft.passportType}
             onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}
-            aria-label="Passport Nationality Type"
+            aria-label={isBn ? 'পাসপোর্টের ধরন' : 'Passport Nationality Type'}
             variant="fullWidth"
             sx={{
               minHeight: 44, p: '6px', borderRadius: '12px', border: '1px solid var(--citizen-border)', bgcolor: 'var(--citizen-surface-subtle)',
@@ -136,11 +109,11 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
 
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             {confirmedPassengers.length > 0 && (
-              <AppButton type="button" actionType="secondary" size="small" data-testid={editingId ? 'cancel-edit-passenger-btn' : 'cancel-adding-passenger-btn'} onClick={onCancelEntry}>
+              <AppButton type="button" actionType="secondary" size="medium" data-testid={editingId ? 'cancel-edit-passenger-btn' : 'cancel-adding-passenger-btn'} onClick={onCancelEntry} sx={{ minHeight: 44 }}>
                 {editingId ? t('cancel') : (isBn ? 'যোগ করা বাতিল করুন' : 'Cancel adding')}
               </AppButton>
             )}
-            <AppButton type="button" actionType="primary" size="small" previewRestricted disabled={draft.medicalAssessment} startIcon={<CheckCircle2 size={15} />} onClick={onConfirmPassenger}>
+            <AppButton type="button" actionType="primary" size="medium" previewRestricted disabled={draft.medicalAssessment} startIcon={<CheckCircle2 size={15} />} onClick={onConfirmPassenger} sx={{ minHeight: 44 }}>
               {editingId ? (isBn ? 'যাত্রী হালনাগাদ ও নিশ্চিত' : 'Update & Confirm Passenger') : (isBn ? 'যাত্রী নিশ্চিত করুন' : 'Confirm Passenger')}
             </AppButton>
           </div>
@@ -155,21 +128,6 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
           </AppButton>
         </div>
       )}
-
-      <AppConfirmDialog
-        open={Boolean(pendingRemove)}
-        onClose={() => setPendingRemove(null)}
-        intent="destructive"
-        title={isBn ? 'যাত্রী তালিকা থেকে সরাবেন?' : 'Remove Passenger?'}
-        message={
-          pendingRemove
-            ? (isBn ? `"${pendingRemove.passengerName}" (${pendingRemove.passportMasked}) যাত্রীকে তালিকা থেকে সরাতে চান?` : `Remove "${pendingRemove.passengerName}" (${pendingRemove.passportMasked}) from this Travel Tax list?`)
-            : ''
-        }
-        confirmLabel={isBn ? 'সরান' : 'Remove'}
-        cancelLabel={t('cancel')}
-        onConfirm={() => { if (pendingRemove) onRemoveConfirmed(pendingRemove.id); }}
-      />
     </div>
   );
 };

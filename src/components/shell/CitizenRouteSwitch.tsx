@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
+import { usePreferences } from '../../shared/PreferencesContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { HomePage } from '../../features/home';
 import { LoginView } from '../../features/account/LoginView';
@@ -21,9 +22,21 @@ import { ProfileView } from '../../features/profile';
 import { TaxCreditCertificatesView } from '../../features/certificates/TaxCreditCertificatesView';
 import { NotificationsView } from '../../features/notifications/NotificationsView';
 
-const previewView = (view: React.ReactNode) => PUBLIC_PREVIEW ? (
-  <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">{view}</fieldset>
-) : view;
+const PreviewRouteWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { language } = usePreferences();
+  if (!PUBLIC_PREVIEW) return <>{children}</>;
+  return (
+    <fieldset
+      disabled
+      className="m-0 min-w-0 w-full border-0 p-0"
+      aria-label={language === 'bn' ? 'শুধুমাত্র দেখার জন্য প্রোটোটাইপ স্ক্রিন' : 'Read-only prototype screen'}
+    >
+      {children}
+    </fieldset>
+  );
+};
+
+const previewView = (view: React.ReactNode) => <PreviewRouteWrapper>{view}</PreviewRouteWrapper>;
 
 export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }) => (
   <Routes location={routeLoc}>

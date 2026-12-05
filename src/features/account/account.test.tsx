@@ -597,3 +597,38 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
   await i18n.changeLanguage('en');
 });
 
+test('R03: Login User ID field exposes ARIA combobox semantics and circular Arrow/Home/End index helpers', async () => {
+  const { resolveNextComboboxIndex } = await import('./useUserIdCombobox');
+  const { UserIdComboboxField } = await import('./UserIdComboboxField');
+
+  assert.equal(resolveNextComboboxIndex(-1, 5, 'ArrowDown'), 0);
+  assert.equal(resolveNextComboboxIndex(4, 5, 'ArrowDown'), 0);
+  assert.equal(resolveNextComboboxIndex(-1, 5, 'ArrowUp'), 4);
+  assert.equal(resolveNextComboboxIndex(0, 5, 'ArrowUp'), 4);
+  assert.equal(resolveNextComboboxIndex(2, 5, 'Home'), 0);
+  assert.equal(resolveNextComboboxIndex(2, 5, 'End'), 4);
+  assert.equal(resolveNextComboboxIndex(0, 0, 'ArrowDown'), -1);
+
+  await i18n.changeLanguage('en');
+  const comboboxHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <UserIdComboboxField
+          identifier=""
+          selectedUserId=""
+          fieldError=""
+          inputSx={{}}
+          onChangeIdentifier={() => {}}
+          onFillDemo={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(comboboxHtml, /role="combobox"/);
+  assert.match(comboboxHtml, /aria-autocomplete="list"/);
+  assert.match(comboboxHtml, /aria-expanded="false"/);
+  assert.match(comboboxHtml, /id="demo-account-autocomplete"/);
+  assert.match(comboboxHtml, />User ID</);
+});
+
+

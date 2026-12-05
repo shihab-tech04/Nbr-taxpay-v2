@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, FileText, Info, RotateCcw } from 'lucide-react';
-import { AppButton } from '../../../design-system/buttons';
+import { Info } from 'lucide-react';
 import { formatYmdDisplay, maskTinForDisplay } from '../../../design-system/forms';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
@@ -22,10 +21,6 @@ interface GiftTaxSimulatedNoTaxViewProps {
   declaredRole?: GiftDeclaredRole;
   remarks: string;
   calculation: GiftTaxCalculation;
-  onViewSampleCertificate?: () => void;
-  onBackToPreview: () => void;
-  onStartAnother: () => void;
-  onClose: () => void;
 }
 
 export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps> = ({
@@ -38,10 +33,6 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
   declaredRole = 'donor',
   remarks,
   calculation,
-  onViewSampleCertificate,
-  onBackToPreview,
-  onStartAnother,
-  onClose,
 }) => {
   const { i18n } = useTranslation();
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
@@ -120,23 +111,6 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
           {isBn
             ? 'কোনো পেমেন্ট লেনদেন, সরকারি চালান, ব্যাংক রেফারেন্স, রসিদ, কর ক্রেডিট, সনদ, ইতিহাস এন্ট্রি বা বিজ্ঞপ্তি তৈরি করা হয়নি।'
             : 'No payment transaction, challan, bank reference, official receipt, tax credit, certificate, history entry, or payment notification was created.'}
-        </div>
-
-        <div className="px-5 pb-5 flex flex-wrap items-center gap-3">
-          {onViewSampleCertificate && (
-            <AppButton actionType="secondary" surface="outlined" startIcon={<FileText size={15} />} onClick={onViewSampleCertificate} data-testid="gift-tax-sample-certificate-action">
-              {isBn ? 'নমুনা সনদ দেখুন' : 'View sample certificate'}
-            </AppButton>
-          )}
-          <AppButton actionType="secondary" startIcon={<ArrowLeft size={15} />} onClick={onBackToPreview} data-testid="gift-no-tax-back-btn">
-            {isBn ? 'চূড়ান্ত পর্যালোচনায় ফিরুন' : 'Back to Final Preview'}
-          </AppButton>
-          <AppButton actionType="secondary" surface="outlined" startIcon={<RotateCcw size={15} />} onClick={onStartAnother} data-testid="gift-no-tax-reset-btn">
-            {isBn ? 'নতুন হিসাব শুরু করুন' : 'Start Another Estimate'}
-          </AppButton>
-          <AppButton actionType="primary" onClick={onClose} data-testid="gift-no-tax-close-btn" sx={{ ml: 'auto' }}>
-            {isBn ? 'বন্ধ করুন' : 'Close'}
-          </AppButton>
         </div>
       </div>
     </section>

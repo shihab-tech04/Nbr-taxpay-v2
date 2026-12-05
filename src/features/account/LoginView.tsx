@@ -78,7 +78,7 @@ export const LoginView: React.FC = () => {
       actions={footerAction}
     >
       <div className="space-y-4">
-        <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           {isBn
             ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে লগইন করুন'
             : 'Login using any of 30 approved accounts, password & OTP'}

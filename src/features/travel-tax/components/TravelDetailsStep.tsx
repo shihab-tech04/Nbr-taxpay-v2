@@ -1,18 +1,16 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
-import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, getDhakaTodayYmd } from '../../../design-system/dates';
 import { AppAutocomplete, AppTextField } from '../../../design-system/forms';
 import { AppRadioCard, AppRadioGroup } from '../../../design-system/selection';
 import {
-  calculateTravelBreakdown,
   getPortsForMode,
   isPortValidForMode,
   resolvePortForModeSwitch,
 } from '../travelTaxLogic';
-import { getTravelRateBandLabel } from '../travelTaxMessages';
 import { WATER_PORT_MAX_LENGTH } from '../travelTaxPorts';
 import type {
   ConfirmedPassenger,
@@ -34,12 +32,11 @@ interface TravelDetailsStepProps {
 }
 
 export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
-  passengers, details, errors, isAuthenticated,
+  details, errors, isAuthenticated,
   onChangeDetails, onBack, onSaveDraft, onProceed, hideInlineFooter = false,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const lang = isBn ? 'bn' : 'en';
   const todayDhaka = getDhakaTodayYmd();
 
   const handleModeChange = (mode: TravelMode) => {
@@ -57,15 +54,6 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
     keywords: [port.nameEn, port.nameBn, port.districtEn, port.districtBn],
   }));
 
-  const hasValidRoute =
-    isPortValidForMode(details.departurePort, details.travelMode) &&
-    Boolean(details.destination.trim()) &&
-    Boolean(details.travelDate) &&
-    details.travelDate >= todayDhaka;
-  const breakdown = hasValidRoute
-    ? calculateTravelBreakdown(passengers, details.travelDate)
-    : { items: [], totalAmount: 0, valid: false };
-
   return (
     <div data-testid="travel-stage-2" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -75,7 +63,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
             {isBn ? 'স্থল বা জলপথ, বন্দর, গন্তব্য এবং ভ্রমণের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Choose Land or Water mode, departure port, destination, and planned travel date (Dhaka timezone).'}
           </p>
         </div>
-        <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<ArrowLeft size={14} />} onClick={onBack}>
+        <AppButton actionType="secondary" surface="ghost" size="medium" startIcon={<ArrowLeft size={14} />} onClick={onBack} sx={{ minHeight: 44 }}>
           {isBn ? 'যাত্রী তথ্য' : 'Passengers'}
         </AppButton>
       </div>
@@ -143,31 +131,6 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
           ? 'সরকারি এনবিআর বন্দর ও কর অঞ্চল তালিকা লাইভ ব্যাকএন্ডের সাথে সংযুক্ত; এখানে কোনো কর অঞ্চল অনুমান না করে শুধুমাত্র প্রযোজ্য নমুনা ভ্রমণ কর হার দেখানো হচ্ছে।'
           : 'Official NBR port tax-zone classification requires live tariff sync; illustrative statutory Travel Tax age bands are shown without guessing official tax zones.'}
       </Alert>
-
-      {breakdown.valid && (
-        <div data-testid="travel-calculated-breakdown" className="p-4 rounded-xl bg-citizen-primary-light border border-citizen-border space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-citizen-primary-dark">
-              {isBn ? 'ভ্রমণের তারিখে বয়সভিত্তিক নমুনা হিসাব' : 'Age-on-Travel-Date Illustrative Calculation'}
-            </span>
-            <ShieldCheck className="text-citizen-primary" size={22} />
-          </div>
-          <div className="space-y-1 text-sm font-mono">
-            {breakdown.items.map((item) => (
-              <div key={item.id} className="flex flex-wrap justify-between gap-2">
-                <span>
-                  {item.passengerName} ({isBn ? `বয়স ${item.ageOnTravelDate}` : `Age ${item.ageOnTravelDate}`}) · {getTravelRateBandLabel(item.ageOnTravelDate, lang)}
-                </span>
-                <strong>৳ {item.amount.toLocaleString()}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between pt-2 border-t border-citizen-border text-sm font-bold font-mono text-citizen-primary-dark">
-            <span>{isBn ? 'সমন্বিত নমুনা মোট' : 'Combined Illustrative Total'}</span>
-            <span>৳ {breakdown.totalAmount.toLocaleString()}</span>
-          </div>
-        </div>
-      )}
 
       {!hideInlineFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

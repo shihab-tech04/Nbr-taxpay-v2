@@ -73,7 +73,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const zeroTax = isZeroTaxRecord(transaction);
   const isPending = !zeroTax && transaction.status === 'Pending';
   const scope = domainState?.activeScope ?? (effectiveAuth && transaction.taxpayerTin ? `acct_${transaction.taxpayerTin}` : 'walkin');
-  const correctionEligible = !recipientViewMode && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, effectiveAuth);
+  const correctionEligible = recipientScopeValid && Boolean(domainState) && isTransactionCorrectionEligible(transaction, scope, effectiveAuth);
   const payeeCandidates = !recipientViewMode && !focusedRecipient && !isPending && effectiveAuth && domainState && (!transaction.ownerScope || transaction.ownerScope === scope)
     ? extractEligibleTxPayees(transaction, transaction.taxpayerTin, domainState.beneficiaries)
     : [];

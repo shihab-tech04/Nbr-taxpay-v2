@@ -55,9 +55,12 @@ const GiftTaxFlowContent: React.FC = () => {
             : stageKey === 'payer' ? ((flow.declaredRole === 'facilitator' || flow.isAuthenticated) ? (isBn ? 'সহায়তাকারীর ও মন্তব্যের তথ্য' : 'Facilitator & remarks details') : (isBn ? 'প্রকৃত পেমেন্টকারী ও মন্তব্য' : 'Actual payer & remarks'))
               : (isBn ? 'দানকর' : 'Gift tax');
 
+  const isStage1 = !gateActive && flow.step === 'stages' && flow.stage === 1;
+  const isStage2 = !gateActive && flow.step === 'stages' && flow.stage === 2;
+
   const footerActions = accessActive ? (
     <PaymentAccessFooter service="gift_tax" formId={flow.entry.accessFormId} step={flow.entry.loginFlow.step} isSubmitting={flow.entry.loginFlow.isSubmitting} isAuthenticated={flow.isAuthenticated} onContinueWalkIn={flow.entry.continueAsWalkIn} />
-  ) : gateActive || flow.step === 'success' || flow.step === 'SIMULATED_NO_TAX' ? undefined : (
+  ) : gateActive || flow.step === 'success' ? undefined : (
     <GiftTaxModalFooter
       step={flow.step} stage={flow.stage} isZeroTax={isZeroTax} isAuthenticated={flow.isAuthenticated} declaredRole={flow.declaredRole}
       isSubmitting={flow.isSubmitting} submitError={flow.submitError}
@@ -66,6 +69,10 @@ const GiftTaxFlowContent: React.FC = () => {
       onProceedFromPreview={flow.handleProceedFromPreview}
       onBackChannel={() => { flow.setStep('stages'); flow.setStage(giftStageNumberForKey('preview', isZeroTax)); }}
       onConfirmChannel={flow.handleConfirmChannelPayment}
+      onViewSampleCertificate={() => flow.setShowReceipt(true)}
+      onBackFromNoTax={() => { flow.setStep('stages'); flow.setStage(3); }}
+      onStartAnother={flow.resetWalkIn}
+      onCloseModal={flow.goDashboard}
     />
   );
 
@@ -78,8 +85,10 @@ const GiftTaxFlowContent: React.FC = () => {
         accentTone="gift"
         progressCurrent={!gateActive && flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={flow.totalStages}
-        showSummaryRail={!gateActive && flow.step === 'stages' && flow.stage <= 2}
-        showSummaryTotal={!gateActive && flow.step === 'stages' && flow.stage >= 2}
+        desktopRailMode={isStage1 ? 'identity' : isStage2 ? 'calculation' : 'none'}
+        mobileSummaryMode="none"
+        splitGridClass={isStage2 ? 'lg:grid-cols-[minmax(0,1.22fr)_minmax(270px,1fr)]' : undefined}
+        showSummaryTotal={isStage2}
         hideLineItemsWhenCustom={false}
         onClose={flow.goDashboard}
         onBack={canBack ? handleModalBack : undefined}
@@ -91,17 +100,11 @@ const GiftTaxFlowContent: React.FC = () => {
         title={modalTitle}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : flow.isAuthenticated ? (isBn ? 'দানকর' : 'Gift tax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in payment')}
         stepIndicator={stepLabel}
-        summaryTitle={flow.stage === 1 ? (isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment') : (isBn ? 'পেমেন্ট সারসংক্ষেপ' : 'Payment summary')}
-        summaryMetaBadges={flow.stage >= 2 ? [isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax'] : []}
-        summaryCustomContent={!gateActive && flow.step === 'stages' && flow.stage <= 2 ? <GiftTaxRightRailExtras stage={flow.stage as 1 | 2} donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag} giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} ownDonorLocked={flow.ownDonorLocked} undoParty={flow.undoParty} calculation={flow.calculation} onEditParty={flow.handleEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove} /> : undefined}
-        mobileSummaryExtra={!gateActive && flow.step === 'stages' && flow.stage === 2 ? (
-          <div data-testid="gift-mobile-assessment-year" className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-citizen-muted">{isBn ? 'করবর্ষ' : 'Assessment year'}</span>
-            <output className="font-mono font-semibold text-citizen-text">{flow.derivedAssessmentYear ?? (isBn ? 'উপলব্ধ নয়' : 'Unavailable')}</output>
-          </div>
-        ) : undefined}
+        summaryTitle={isStage1 ? (isBn ? 'এই পেমেন্টের দাতা ও গ্রহীতা' : 'Donor & Donee in this Payment') : (isBn ? 'পেমেন্ট সারসংক্ষেপ' : 'Payment summary')}
+        summaryMetaBadges={isStage2 ? [isBn ? 'খাত 0130 · দানকর' : 'Code 0130 · Gift Tax'] : []}
+        summaryCustomContent={isStage1 || isStage2 ? <GiftTaxRightRailExtras stage={flow.stage as 1 | 2} donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag} giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} ownDonorLocked={flow.ownDonorLocked} undoParty={flow.undoParty} calculation={flow.calculation} onEditParty={flow.handleEditParty} onRemoveParty={flow.handleRemoveParty} onUndoRemove={flow.handleUndoRemove} /> : undefined}
         summaryLines={summaryLines}
-        summaryEmptyText={flow.stage === 1 ? (isBn ? 'কোনো দাতা বা গ্রহীতা যোগ করা হয়নি' : 'No donor or donee added') : (isBn ? 'আনুমানিক কর দেখতে বৈধ দানের পরিমাণ লিখুন।' : 'Enter gift amount to preview estimate.')}
+        summaryEmptyText={isStage1 ? (isBn ? 'কোনো দাতা বা গ্রহীতা যোগ করা হয়নি' : 'No donor or donee added') : (isBn ? 'আনুমানিক কর দেখতে বৈধ দানের পরিমাণ লিখুন।' : 'Enter gift amount to preview estimate.')}
         summaryTotalLabel={isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax'}
         summaryTotalAmount={flow.completedTx?.totalAmount ?? flow.calculation.calculatedTax}
         summaryTotalValidated={flow.hasValidatedEstimate}

@@ -125,7 +125,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         {progressBar && <ModalProgressBar {...progressBar} />}
         <div ref={containerRef} tabIndex={-1} className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 focus:outline-none`}>
           {previewLockBody ? (
-            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
+            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label={isBn ? 'শুধুমাত্র দেখার জন্য প্রোটোটাইপ স্ক্রিন' : 'Read-only prototype screen'}>
               {children}
             </fieldset>
           ) : children}
@@ -133,7 +133,7 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         {showFooter && (
           <div className={MODAL_SURFACE_CLASSES.sheetFooter}>
             {previewLockBody ? (
-              <fieldset disabled className="taxpay-modal-footer-fieldset m-0 min-w-0 w-full border-0 p-0 flex flex-nowrap items-center justify-between gap-2" aria-label="Read-only prototype actions">
+              <fieldset disabled className="taxpay-modal-footer-fieldset m-0 min-w-0 w-full border-0 p-0 flex flex-nowrap items-center justify-between gap-2" aria-label={isBn ? 'শুধুমাত্র দেখার জন্য প্রোটোটাইপ অ্যাকশন' : 'Read-only prototype actions'}>
                 {resolvedActions}
               </fieldset>
             ) : resolvedActions}

@@ -14,18 +14,7 @@ export function getAutocompleteComponents(
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            padding: '6px 10px',
             minHeight: FORM_TOKENS.heightMedium,
-          },
-          '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': {
-            padding: '2px 8px',
-            minHeight: FORM_TOKENS.heightSmall,
-          },
-          '& .MuiOutlinedInput-root .MuiAutocomplete-input': {
-            padding: '7.5px 4px 7.5px 5px',
-          },
-          '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall .MuiAutocomplete-input': {
-            padding: '5px 4px',
           },
         },
         popper: {
@@ -44,7 +33,7 @@ export function getAutocompleteComponents(
           overscrollBehavior: 'contain',
           '& .MuiAutocomplete-option': {
             fontSize: FORM_TOKENS.fontSizeInput,
-            minHeight: 40,
+            minHeight: 44,
             padding: '8px 14px',
             '&[aria-selected="true"]': {
               backgroundColor: colors.selectedItemBg,

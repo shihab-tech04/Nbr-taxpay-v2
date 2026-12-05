@@ -63,7 +63,7 @@ export const GiftTaxModalBody: React.FC<GiftTaxModalBodyProps> = ({
           declaredRole={flow.declaredRole} claimExemption={flow.claimExemption} fullSiblingConfirmed={flow.fullSiblingConfirmed}
           exemptionConfirmChecked={flow.exemptionConfirmChecked} exemptionState={flow.exemptionState}
           giftAmountInput={flow.giftAmountInput} giftDate={flow.giftDate}
-          calculation={flow.calculation} errors={flow.errors} hideInlineFooter roleControlMode="exemption"
+          errors={flow.errors} hideInlineFooter roleControlMode="exemption"
           onChangeAmount={(v) => { flow.setGiftAmountInput(v); if (flow.errors.giftAmount) flow.setErrors((p) => ({ ...p, giftAmount: undefined })); }}
           onChangeGiftDate={(v) => { flow.setGiftDate(v); if (flow.errors.giftDate) flow.setErrors((p) => ({ ...p, giftDate: undefined })); }}
           onChangeDeclaredRole={flow.handleChangeDeclaredRole} onToggleClaimExemption={flow.handleToggleClaimExemption}
@@ -101,10 +101,6 @@ export const GiftTaxModalBody: React.FC<GiftTaxModalBodyProps> = ({
           donor={flow.donor} donee={flow.donee} relationship={flow.relationship} relationshipTag={flow.relationshipTag}
           giftDate={flow.giftDate} assessmentYear={flow.derivedAssessmentYear} declaredRole={flow.declaredRole}
           remarks={flow.remarks} calculation={flow.calculation}
-          onViewSampleCertificate={() => flow.setShowReceipt(true)}
-          onBackToPreview={() => { flow.setStep('stages'); flow.setStage(3); }}
-          onStartAnother={flow.resetWalkIn}
-          onClose={flow.goDashboard}
         />
       )}
 

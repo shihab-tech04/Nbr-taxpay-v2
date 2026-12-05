@@ -161,7 +161,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
           className={`${contentClassName} overflow-y-auto overflow-x-hidden overscroll-contain min-h-0 flex-1 focus:outline-none`}
         >
           {previewLockBody ? (
-            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label="Read-only prototype screen">
+            <fieldset disabled className="m-0 min-w-0 w-full border-0 p-0" aria-label={isBn ? 'শুধুমাত্র দেখার জন্য প্রোটোটাইপ স্ক্রিন' : 'Read-only prototype screen'}>
               {children}
             </fieldset>
           ) : children}
@@ -172,7 +172,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
             className={headerVariant === 'v1' ? MODAL_SURFACE_CLASSES.footerV1 : MODAL_SURFACE_CLASSES.footerDefault}
           >
             {previewLockBody ? (
-              <fieldset disabled className="taxpay-modal-footer-fieldset m-0 min-w-0 w-full border-0 p-0 flex flex-nowrap items-center justify-between gap-3" aria-label="Read-only prototype actions">
+              <fieldset disabled className="taxpay-modal-footer-fieldset m-0 min-w-0 w-full border-0 p-0 flex flex-nowrap items-center justify-between gap-2" aria-label={isBn ? 'শুধুমাত্র দেখার জন্য প্রোটোটাইপ অ্যাকশন' : 'Read-only prototype actions'}>
                 {resolvedActions}
               </fieldset>
             ) : resolvedActions}

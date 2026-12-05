@@ -87,8 +87,8 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
                 surface="outlined"
                 size="small"
                 data-testid="navbar-lang-switch"
-                title="Switch Language (EN/BN)"
-                aria-label={bn ? 'Switch Language (EN/BN) — English' : 'Switch Language (EN/BN) — বাংলা'}
+                title={bn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'}
+                aria-label={bn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — বাংলা'}
                 onClick={() => setLanguage(bn ? 'en' : 'bn')}
                 startIcon={<Globe2 size={16} aria-hidden="true" />}
                 sx={{ minHeight: 44, minWidth: 0, px: 1.25 }}

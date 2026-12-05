@@ -49,11 +49,12 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        {onReportPayment ? (
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+        {onReportPayment && (
           <AppButton
             actionType="secondary"
             surface="outlined"
+            geometry="action"
             size="small"
             startIcon={<ShieldAlert size={15} />}
             data-testid={index === 0 ? 'received-notice-report' : `received-notice-report-${notice.id}`}
@@ -61,10 +62,11 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
           >
             {isBn ? 'পেমেন্ট রিপোর্ট করুন' : 'Report Payment'}
           </AppButton>
-        ) : <span />}
+        )}
 
         <AppButton
           actionType="primary"
+          geometry="action"
           size="small"
           startIcon={<Award size={15} />}
           data-testid={index === 0 ? 'received-notice-view-cert' : `received-notice-view-cert-${notice.id}`}

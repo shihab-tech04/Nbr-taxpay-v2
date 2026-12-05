@@ -1,15 +1,13 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
-import Popper from '@mui/material/Popper';
-import { ArrowRight, HelpCircle, Lock, UserRound } from 'lucide-react';
+import { ArrowRight, HelpCircle, Lock } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { AppPasswordField, AppTextField, matchAutocompleteOptions } from '../../design-system/forms';
+import { AppPasswordField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
-import { FORM_TOKENS, MODAL_TOKENS } from '../../design-system/theme';
-import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
-import { getAllApprovedAccounts } from '../../shared/taxpayerAccountsDirectory';
+import { FORM_TOKENS } from '../../design-system/theme';
 import type { OtpDeliveryChannel, TinLookupResult } from './accountAdapter';
+import { UserIdComboboxField } from './UserIdComboboxField';
 
 interface LoginCredentialsPanelProps {
   formId?: string;
@@ -45,81 +43,17 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const accountOptions = useMemo(() => getAllApprovedAccounts(isBn), [isBn]);
-  const filteredAccounts = useMemo(() => matchAutocompleteOptions(accountOptions, identifier), [accountOptions, identifier]);
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const anchorRef = useRef<HTMLDivElement | null>(null);
-  const canOpenSuggestions = suggestionsOpen && filteredAccounts.length > 0 && isRestrictedOperationAllowed('sign_in');
-  const selectAccount = (value: string) => { onFillDemo(value); setSuggestionsOpen(false); };
 
   return (
     <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
-      <div ref={anchorRef} className="relative">
-        <AppTextField
-          id="demo-account-autocomplete"
-          label={isBn ? 'ইউজার আইডি' : 'User ID'}
-          value={identifier}
-          onChange={(e) => { onChangeIdentifier(e.target.value); setSuggestionsOpen(true); }}
-          onFocus={() => setSuggestionsOpen(true)}
-          onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 150)}
-          onKeyDown={(e) => { if (e.key === 'Escape') setSuggestionsOpen(false); }}
-          placeholder={isBn ? 'আপনার ইউজার আইডি লিখুন' : 'Enter your User ID'}
-          required
-          error={Boolean(fieldError)}
-          helperText={
-            isBn
-              ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা যেকোনো অনুমোদিত ডেমো ইউজার আইডি (user1 - user30) লিখুন।'
-              : 'Enter an approved 12-digit TIN or any authorized demo User ID (user1 - user30).'
-          }
-          sx={V1_LOGIN_INPUT_SX}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <UserRound size={18} className="text-[#4a6282]" aria-hidden="true" />
-                </InputAdornment>
-              ),
-            },
-            htmlInput: {
-              autoComplete: 'username',
-              role: 'combobox',
-              'aria-autocomplete': 'list',
-              'aria-expanded': canOpenSuggestions,
-            },
-          }}
-        />
-        <Popper
-          open={canOpenSuggestions}
-          anchorEl={anchorRef.current}
-          placement="bottom-start"
-          style={{
-            zIndex: MODAL_TOKENS.zIndex.modalPopup,
-            width: anchorRef.current?.clientWidth || 320,
-            maxWidth: 'calc(100vw - 16px)',
-          }}
-        >
-          <ul
-            role="listbox"
-            aria-label={isBn ? 'অনুমোদিত অ্যাকাউন্ট তালিকা' : 'Authorized accounts'}
-            className="mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-lg"
-          >
-            {filteredAccounts.map((opt) => (
-              <li
-                key={opt.value}
-                role="option"
-                aria-selected={lookupResult?.userId === opt.value}
-                data-option-value={opt.value}
-                onMouseDown={(e) => { e.preventDefault(); selectAccount(opt.value); }}
-                onClick={() => selectAccount(opt.value)}
-                className="cursor-pointer px-3.5 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <span className="block font-medium text-slate-900 dark:text-slate-100">{opt.label}</span>
-                {opt.secondary && <span className="block text-sm text-slate-600 dark:text-slate-400">{opt.secondary}</span>}
-              </li>
-            ))}
-          </ul>
-        </Popper>
-      </div>
+      <UserIdComboboxField
+        identifier={identifier}
+        selectedUserId={lookupResult?.userId}
+        fieldError={fieldError}
+        inputSx={V1_LOGIN_INPUT_SX}
+        onChangeIdentifier={onChangeIdentifier}
+        onFillDemo={onFillDemo}
+      />
 
       <AppPasswordField
         label={isBn ? 'পাসওয়ার্ড' : 'Password'}

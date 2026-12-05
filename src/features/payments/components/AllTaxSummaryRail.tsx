@@ -11,6 +11,7 @@ interface AllTaxSummaryRailProps {
   headRows: readonly AllTaxHeadRow[];
   automaticScope: 'own' | 'facilitation';
   canRemoveTaxpayer: boolean;
+  showFinancialSubtotals?: boolean;
   onRequestRemoveTaxpayer: (tin: string) => void;
 }
 
@@ -19,6 +20,7 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
   headRows,
   automaticScope,
   canRemoveTaxpayer,
+  showFinancialSubtotals = true,
   onRequestRemoveTaxpayer,
 }) => {
   const { i18n } = useTranslation();
@@ -63,7 +65,7 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
                 <div className="text-sm font-mono text-citizen-muted">
                   {maskTinForDisplay(tp.tin)}
                 </div>
-                {rows.length > 0 && (
+                {showFinancialSubtotals && rows.length > 0 && (
                   <div className="text-sm font-mono font-semibold text-citizen-primary-dark pt-0.5">
                     {rows.length} {isBn ? 'টি খাত' : 'head(s)'} · ৳ {subtotal.toLocaleString()}
                   </div>
@@ -76,9 +78,9 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
                   aria-label={isBn ? `${tp.name} সরান` : `Remove ${tp.name}`}
                   data-testid={`alltax-rail-remove-${tp.tin}`}
                   onClick={() => onRequestRemoveTaxpayer(tp.tin)}
-                  sx={{ width: 33, height: 33, borderRadius: '8px', border: '1px solid var(--citizen-border)' }}
+                  sx={{ borderRadius: '8px', border: '1px solid var(--citizen-border)' }}
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={16} />
                 </AppIconButton>
               )}
             </div>

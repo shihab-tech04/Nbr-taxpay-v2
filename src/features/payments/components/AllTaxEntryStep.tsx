@@ -47,7 +47,7 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
               surface="outlined"
               startIcon={<ArrowLeft size={15} aria-hidden="true" />}
               onClick={() => setShowDraftList(false)}
-              sx={{ minHeight: 40, borderRadius: '8px' }}
+              sx={{ minHeight: 44, borderRadius: '8px' }}
             >
               {isBn ? 'পেছনে যান' : 'Back'}
             </AppButton>

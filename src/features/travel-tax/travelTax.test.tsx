@@ -117,7 +117,8 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
   assert.match(guestHtml, /Guest \/ Walk-In Entry/);
   assert.match(guestHtml, /progressive-modal-summary-rail/);
-  assert.match(guestHtml, /progressive-modal-mobile-footer/);
+  assert.match(guestHtml, /No confirmed passengers added yet/);
+  assert.doesNotMatch(guestHtml, /mobile-summary-disclosure|progressive-modal-mobile-footer/);
 
   assert.equal(BD_SAMPLE_PASSPORTS.length, 10);
   assert.equal(lookupBdPassport('TEST230001')?.passengerName, 'Nusrat Jahan Chowdhury');
@@ -217,7 +218,7 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.equal(crossAccount.rejected, true);
 });
 
-test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calculations, duplicate prevention, EN/BN and Light/Dark parity', () => {
+test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calculations, duplicate prevention, EN/BN and Light/Dark parity', async () => {
   assert.equal(calcAgeOnDate('2020-02-29', '2026-02-28'), 5);
   assert.equal(calcAgeOnDate('2020-02-29', '2026-03-01'), 6);
   assert.equal(calcAgeOnDate('1897-11-28', '2026-11-28'), 129);
@@ -270,8 +271,14 @@ test('F-150..F-154: Age on travel date, reject age >= 130, multi-passenger calcu
   ];
   const stage2Breakdown = calculateTravelBreakdown(stage2Multi, todayDhaka);
 
+  const { TravelPassengerRail } = await import('./components/TravelPassengerRail');
+  const bnDarkStage1Step = renderTravelWith(
+    <TravelPassengerStep confirmedPassengers={multi} draft={{ id: 'd', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen={false} editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
+    'dark', 'bn'
+  );
+  assert.doesNotMatch(bnDarkStage1Step, /confirmed-passengers-list/);
   const bnDarkStage1 = renderTravelWith(
-    <TravelPassengerStep confirmedPassengers={multi} draft={{ id: 'd', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen={false} editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />,
+    <TravelPassengerRail confirmedPassengers={multi} onEditConfirmed={() => {}} onRemoveConfirmed={() => {}} />,
     'dark', 'bn'
   );
   assert.match(bnDarkStage1, /নিশ্চিত যাত্রী \(3\)/);
@@ -675,8 +682,6 @@ test('F-043 & F-160..F-163: Multi-passenger Receipt/Certificate/PDF (EN/BN), OTC
       onConfirmPassenger={() => {}}
       onOpenAddAnother={() => {}}
       onCancelEntry={() => {}}
-      onEditConfirmed={() => {}}
-      onRemoveConfirmed={() => {}}
       onSaveDraft={() => {}}
       onProceed={() => {}}
     />
@@ -820,8 +825,6 @@ test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands 
       onConfirmPassenger={() => {}}
       onOpenAddAnother={() => {}}
       onCancelEntry={() => {}}
-      onEditConfirmed={() => {}}
-      onRemoveConfirmed={() => {}}
       onSaveDraft={() => {}}
       onProceed={() => {}}
     />,
@@ -834,6 +837,39 @@ test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands 
   assert.match(openEntryHtml, /aria-controls="travel-passport-tabpanel"/);
   assert.match(openEntryHtml, /role="tabpanel"[^>]*id="travel-passport-tabpanel"[^>]*aria-labelledby="travel-passport-tab-bd"/);
 });
+
+test('WP03/WP04a MS01-MS15: TravelSummaryBreakdown (0/1/<=2/>2/pending/EN/BN) and TravelTaxView Stage 2/3 disclosure config', async () => {
+  const { TravelSummaryBreakdown } = await import('./components/TravelSummaryBreakdown');
+  const { buildTravelSummaryBreakdown } = await import('./travelSummaryUtils');
+
+  const baseDetails = { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15' };
+  const pSingle = [{ id: 'p1', passportType: 'BD' as const, passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }];
+  const singleData = buildTravelSummaryBreakdown(pSingle, baseDetails, 'en');
+  assert.equal(singleData.disclosureTotalText, '৳ 1,000');
+  const singleHtml = renderTravelWith(<TravelSummaryBreakdown data={singleData} travelMode="Land" passengerCount={1} />, 'light', 'en');
+  assert.match(singleHtml, /Ages 13\+: Full rate/);
+  assert.match(singleHtml, /One Thousand Taka only/);
+
+  const pThree = [
+    pSingle[0],
+    { id: 'p2', passportType: 'BD' as const, passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Tanvir Ahmed', dob: '2017-04-10' },
+    { id: 'p3', passportType: 'BD' as const, passportNumber: 'TEST230003', passportMasked: '••••0003', passengerName: 'Ayaan Hossain', dob: '2023-02-18' },
+  ];
+  const groupedData = buildTravelSummaryBreakdown(pThree, baseDetails, 'en');
+  assert.equal(groupedData.disclosureTotalText, '৳ 1,500');
+  const groupedHtml = renderTravelWith(<TravelSummaryBreakdown data={groupedData} travelMode="Land" passengerCount={3} />, 'light', 'en');
+  assert.match(groupedHtml, /Full rate \(13\+\)/);
+  assert.match(groupedHtml, /Half rate \(6–12\)/);
+  assert.match(groupedHtml, /Exempt \(0–5\)/);
+  assert.doesNotMatch(groupedHtml, /Ages 13\+: Full rate/);
+
+  const pendingData = buildTravelSummaryBreakdown(pSingle, { ...baseDetails, travelDate: '' }, 'bn');
+  assert.equal(pendingData.disclosureTotalText, '—');
+  const pendingHtml = renderTravelWith(<TravelSummaryBreakdown data={pendingData} travelMode="Land" passengerCount={1} />, 'light', 'bn');
+  assert.match(pendingHtml, /অসম্পূর্ণ/);
+  assert.match(pendingHtml, /বয়স নির্ধারিত নয়/);
+});
+
 
 
 

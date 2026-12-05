@@ -103,7 +103,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
             )}
             <AppButton
               data-testid="alltax-manage-beneficiary-btn" actionType="secondary" surface="outlined" size="medium"
-              startIcon={<Settings2 size={15} />} onClick={onManageBeneficiaries} sx={{ minHeight: 38, px: 1.5, py: 0.5 }}
+              startIcon={<Settings2 size={15} />} onClick={onManageBeneficiaries} sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
             >
               {isBn ? 'বেনিফিশিয়ারি পরিচালনা' : 'Manage Beneficiary'}
             </AppButton>

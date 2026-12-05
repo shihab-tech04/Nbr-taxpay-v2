@@ -126,7 +126,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
           <span className="truncate">{bn ? 'প্রোফাইল' : 'Profile'}</span>
         </AppButton>
 
-        <AppButton actionType="secondary" surface="outlined" data-testid="rail-lang-switch" className="taxpayer-reference-bottom-btn taxpayer-reference-bottom-btn--lang" title="Switch Language (EN/BN)" aria-label={bn ? 'Switch Language (EN/BN) — English' : 'Switch Language (EN/BN) — বাংলা'} onClick={() => setLanguage(bn ? 'en' : 'bn')} sx={{ justifyContent: 'space-between', width: '100%', minWidth: 0, minHeight: 44 }}>
+        <AppButton actionType="secondary" surface="outlined" data-testid="rail-lang-switch" className="taxpayer-reference-bottom-btn taxpayer-reference-bottom-btn--lang" title={bn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'} aria-label={bn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — বাংলা'} onClick={() => setLanguage(bn ? 'en' : 'bn')} sx={{ justifyContent: 'space-between', width: '100%', minWidth: 0, minHeight: 44 }}>
           <span className="truncate">{bn ? 'ভাষা' : 'Language'}</span>
           <strong>{bn ? 'English' : 'বাংলা'}</strong>
         </AppButton>

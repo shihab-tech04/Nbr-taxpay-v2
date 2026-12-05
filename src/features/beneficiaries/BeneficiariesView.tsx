@@ -157,7 +157,7 @@ export const BeneficiariesView: React.FC = () => {
           onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
           onChangeRelationship={(nextRel) => { setRelationship(nextRel); if (nextRel !== 'Others') setRelationshipNote(''); setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined })); }}
           onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
-          onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onSubmit={handleSubmit}
+          onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onCreateList={createBeneficiaryList} onSubmit={handleSubmit}
         />
 
         <BeneficiariesTable

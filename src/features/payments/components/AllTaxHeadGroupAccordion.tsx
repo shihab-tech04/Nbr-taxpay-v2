@@ -137,7 +137,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                       size="medium"
                       startIcon={<Plus size={14} />}
                       onClick={() => onAddAyForHead(head)}
-                      sx={{ minHeight: 36, px: 1.5, py: 0.5 }}
+                      sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
                     >
                       {isBn ? 'আরেকটি কর বর্ষ যোগ করুন' : 'Add Another AY'}
                     </AppButton>

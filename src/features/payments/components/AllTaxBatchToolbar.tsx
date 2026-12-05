@@ -61,7 +61,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
           previewRestricted
           startIcon={<CheckSquare size={15} />}
           onClick={onSelectAll}
-          sx={{ minHeight: 40, px: 1.5, py: 0.5, borderRadius: '8px', borderColor: 'var(--citizen-border)', color: 'var(--citizen-primary)' }}
+          sx={{ minHeight: 44, px: 1.5, py: 0.5, borderRadius: '8px', borderColor: 'var(--citizen-border)', color: 'var(--citizen-primary)' }}
         >
           {isBn ? 'সব নির্বাচন করুন' : 'Select All'}
         </AppButton>
@@ -76,7 +76,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
             disabled={matchingEligibleCount === 0}
             startIcon={<Filter size={15} />}
             onClick={onSelectAllMatching}
-            sx={{ minHeight: 40, px: 1.5, py: 0.5, borderRadius: '8px' }}
+            sx={{ minHeight: 44, px: 1.5, py: 0.5, borderRadius: '8px' }}
           >
             {isBn ? `মিল থাকা সব নির্বাচন (${matchingEligibleCount})` : `Select All Matching (${matchingEligibleCount})`}
           </AppButton>
@@ -91,7 +91,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
           disabled={activeTaxpayerRowCount === 0}
           startIcon={<Eraser size={15} />}
           onClick={onClearSelection}
-          sx={{ minHeight: 40, px: 1.5, py: 0.5, borderRadius: '8px' }}
+          sx={{ minHeight: 44, px: 1.5, py: 0.5, borderRadius: '8px' }}
         >
           {isBn ? 'নির্বাচন মুছুন' : 'Clear selection'}
         </AppButton>
