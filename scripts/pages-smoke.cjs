@@ -123,11 +123,21 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     assert.equal(await page.locator('main input').first().isDisabled(), true);
     await assertNoMobileNavbarOverflow(page, 'history-en');
 
-    // Switch header locale EN -> BN on mobile and verify no Navbar clipping/overflow
+    // Verify both directions using the shared control ID, not an English-only tooltip.
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.locator('header button[title*="Language"]').click();
+    const langSwitch = page.getByTestId('navbar-lang-switch');
+    await langSwitch.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await langSwitch.getAttribute('aria-label'), /Switch Language/);
+    await langSwitch.click();
+    await page.waitForFunction(() => document.documentElement.lang === 'bn');
+    assert.match(await langSwitch.getAttribute('aria-label'), /ভাষা পরিবর্তন করুন/);
     await assertNoMobileNavbarOverflow(page, 'history-bn');
-    await page.locator('header button[title*="Language"]').click();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await langSwitch.waitFor({ state: 'visible' });
+    await langSwitch.click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await langSwitch.getAttribute('aria-label'), /Switch Language/);
 
     await page.goto(base + '#/gift-tax', { waitUntil: 'networkidle' });
     await page.locator('main h1').first().waitFor({ state: 'visible' });
