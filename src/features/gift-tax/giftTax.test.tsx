@@ -1761,3 +1761,37 @@ test('Slice 02 Gift Tax: GiftTaxPreviewTable & Step verify comparison, verified/
   assert.doesNotMatch(exemptHtml, /gift-tax-payer-stage/);
 });
 
+test('B01 / §3.4 / §11.5: Gift Tax semantic stage navigation resolves branch-aware previous stages across payable (4-stage) and zero-tax (3-stage) flows', async () => {
+  const {
+    deriveGiftTaxJourney,
+    giftStageNumberForKey,
+    resolveGiftStageKey,
+    resolvePreviousGiftStage,
+  } = await import('./giftTaxJourney');
+
+  // Payable branch: ['parties', 'gift', 'payer', 'preview']
+  assert.deepEqual(deriveGiftTaxJourney(500000)?.stages, [
+    'parties',
+    'gift',
+    'payer',
+    'preview',
+  ]);
+  assert.equal(resolveGiftStageKey(4, false), 'preview');
+  assert.equal(giftStageNumberForKey('preview', false), 4);
+  assert.equal(resolvePreviousGiftStage(4, false), 3);
+  assert.equal(resolvePreviousGiftStage(3, false), 2);
+  assert.equal(resolvePreviousGiftStage(2, false), 1);
+
+  // Zero-tax branch: ['parties', 'gift', 'preview'] (no payer step)
+  assert.deepEqual(deriveGiftTaxJourney(0)?.stages, [
+    'parties',
+    'gift',
+    'preview',
+  ]);
+  assert.equal(resolveGiftStageKey(3, true), 'preview');
+  assert.equal(giftStageNumberForKey('preview', true), 3);
+  assert.equal(resolvePreviousGiftStage(3, true), 2);
+  assert.equal(resolvePreviousGiftStage(2, true), 1);
+});
+
+

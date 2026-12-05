@@ -49,11 +49,24 @@ export const AppPasswordField: React.FC<AppPasswordFieldProps> = ({
             disabled={isButtonDisabled}
             edge="end"
             size="small"
+            sx={{
+              width: 38,
+              height: 38,
+              minWidth: 38,
+              minHeight: 38,
+              borderRadius: '8px',
+              border: '1px solid transparent',
+              color: '#5b6678',
+              '&:hover': {
+                bgcolor: '#eef3fa',
+                color: '#1d4f91',
+              },
+            }}
           >
             {showPassword ? (
-              <EyeOff className="w-4 h-4" aria-hidden="true" />
+              <EyeOff size={18} aria-hidden="true" />
             ) : (
-              <Eye className="w-4 h-4" aria-hidden="true" />
+              <Eye size={18} aria-hidden="true" />
             )}
           </AppIconButton>
         </InputAdornment>

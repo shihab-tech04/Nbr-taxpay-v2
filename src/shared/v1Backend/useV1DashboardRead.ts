@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { ReceivedPaymentEntry } from '../receivedPaymentsLogic';
 import { isV1BackendConfigured, readV1StoredAccessToken, resolveV1BackendConfig } from './v1BackendConfig';
-import { loadV1ConnectedDashboardSnapshot, type V1DashboardReadResult } from './v1DashboardReadAdapter';
+import {
+  loadV1ConnectedDashboardSnapshot,
+  type V1CollectionStatus,
+  type V1DashboardReadResult,
+} from './v1DashboardReadAdapter';
 
 export type DashboardDataLoadState = 'ready' | 'loading' | 'error' | 'unlinked' | 'unauthorized';
 
@@ -14,6 +18,11 @@ export interface UseV1DashboardReadResult {
   connectedProfileTin: string | null;
   connectedTransactions: readonly PaymentTransaction[];
   connectedReceivedEntries: readonly ReceivedPaymentEntry[];
+  connectedBeneficiaries: readonly Beneficiary[];
+  connectedDrafts: readonly PaymentDraft[];
+  beneficiariesStatus: V1CollectionStatus;
+  draftsStatus: V1CollectionStatus;
+  correctionsStatus: V1CollectionStatus;
   errorReason: string | null;
   retryConnectedRead: () => void;
 }
@@ -77,12 +86,16 @@ export function useV1DashboardRead(enabled: boolean, sessionScopeKey = ''): UseV
       connectedProfileTin: null,
       connectedTransactions: [],
       connectedReceivedEntries: [],
+      connectedBeneficiaries: [],
+      connectedDrafts: [],
+      beneficiariesStatus: 'ready',
+      draftsStatus: 'ready',
+      correctionsStatus: 'ready',
       errorReason: null,
       retryConnectedRead,
     };
   }
 
-  // Immediately discard any snapshot belonging to a different session/account/token
   const activeResult = snapshot && snapshot.sessionKey === currentSessionKey ? snapshot.result : null;
   if (!activeResult) {
     return {
@@ -93,6 +106,11 @@ export function useV1DashboardRead(enabled: boolean, sessionScopeKey = ''): UseV
       connectedProfileTin: null,
       connectedTransactions: [],
       connectedReceivedEntries: [],
+      connectedBeneficiaries: [],
+      connectedDrafts: [],
+      beneficiariesStatus: 'unavailable',
+      draftsStatus: 'unavailable',
+      correctionsStatus: 'unavailable',
       errorReason: null,
       retryConnectedRead,
     };
@@ -107,6 +125,11 @@ export function useV1DashboardRead(enabled: boolean, sessionScopeKey = ''): UseV
       connectedProfileTin: activeResult.profileTin,
       connectedTransactions: activeResult.transactions,
       connectedReceivedEntries: activeResult.receivedEntries,
+      connectedBeneficiaries: activeResult.beneficiaries,
+      connectedDrafts: activeResult.drafts,
+      beneficiariesStatus: activeResult.beneficiariesStatus,
+      draftsStatus: activeResult.draftsStatus,
+      correctionsStatus: activeResult.correctionsStatus,
       errorReason: activeResult.partialError,
       retryConnectedRead,
     };
@@ -127,6 +150,11 @@ export function useV1DashboardRead(enabled: boolean, sessionScopeKey = ''): UseV
     connectedProfileTin: null,
     connectedTransactions: [],
     connectedReceivedEntries: [],
+    connectedBeneficiaries: [],
+    connectedDrafts: [],
+    beneficiariesStatus: 'unavailable',
+    draftsStatus: 'unavailable',
+    correctionsStatus: 'unavailable',
     errorReason: 'reason' in activeResult ? activeResult.reason : null,
     retryConnectedRead,
   };

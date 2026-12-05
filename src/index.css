@@ -1230,3 +1230,48 @@ body {
   }
 }
 
+/* ==========================================================================
+ * Section 4A / L01-L08: Explicit V1 Login & Unified Payment Entry Exception
+ * ========================================================================== */
+
+.taxpay-unified-entry__actions {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+}
+
+.taxpay-unified-entry__divider {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  color: #7c93b1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+
+.taxpay-unified-entry__divider::before,
+.taxpay-unified-entry__divider::after {
+  content: "";
+  height: 1px;
+  background-color: var(--citizen-border);
+}
+
+.taxpayer-login-recovery-panel {
+  padding: 12px 14px;
+  border: 1px solid #cfdef3;
+  border-radius: 8px;
+  background-color: #eef4fc;
+  color: #243b5a;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.dark .taxpayer-login-recovery-panel {
+  border-color: #3b5580;
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+

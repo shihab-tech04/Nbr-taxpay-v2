@@ -16,26 +16,26 @@ export const FORM_TOKENS = {
 } as const;
 
 export const BUTTON_TOKENS = {
-  heightSmall: 36,
-  heightMedium: 40,
+  heightSmall: 44,
+  heightMedium: 44,
   heightAction: 44,
   heightLarge: 48,
-  borderRadius: 10,
-  controlBorderRadius: 12,
-  heroBorderRadius: 12,
+  borderRadius: 8,
+  controlBorderRadius: 8,
+  heroBorderRadius: 8,
   compactRadius: 8,
   pillRadius: 999,
   iconRadius: 8,
   cardRadius: 20,
   fontSizeSmall: '0.875rem',
-  fontSizeMedium: '0.875rem',
-  fontSizeLarge: '0.90625rem',
-  paddingSmall: '6px 14px',
-  paddingMedium: '8px 18px',
+  fontSizeMedium: '1rem',
+  fontSizeLarge: '1rem',
+  paddingSmall: '8px 16px',
+  paddingMedium: '8px 16px',
   paddingLarge: '10px 24px',
   iconGap: 8,
-  iconSizeSmall: 16,
-  iconSizeMedium: 18,
+  iconSizeSmall: 20,
+  iconSizeMedium: 20,
 } as const;
 
 export const MODAL_TOKENS = {

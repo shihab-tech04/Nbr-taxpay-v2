@@ -9,9 +9,9 @@ interface DashboardSummaryCardsProps {
   hasScopedOverview: boolean;
   totalPaid: number;
   completedChallansCount: number;
-  draftsCount: number;
-  beneficiariesCount: number;
-  correctionsCount?: number;
+  draftsCount: number | null;
+  beneficiariesCount: number | null;
+  correctionsCount?: number | null;
   selectedYear?: string;
   stacked?: boolean;
   loadState?: DashboardDataLoadState;
@@ -34,6 +34,9 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const isReady = loadState === 'ready';
+  const draftsReady = isReady && draftsCount !== null;
+  const correctionsReady = isReady && correctionsCount !== null && correctionsCount !== undefined;
+  const beneficiariesReady = isReady && beneficiariesCount !== null;
 
   const cardClass = 'taxpay-card-flat taxpay-summary-metric w-full flex-col items-start gap-1 transition-colors';
   const completedUrl = selectedYear ? `/history?ay=${encodeURIComponent(selectedYear)}&status=Completed` : '/history';
@@ -79,7 +82,7 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
         className={cardClass}
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
-        {isReady && draftsCount === 0 && (
+        {draftsReady && draftsCount === 0 && (
           <small className="taxpay-summary-metric__badge bg-citizen-surface-subtle text-citizen-muted border border-citizen-border">
             {isBn ? 'খসড়া নেই' : 'No drafts'}
           </small>
@@ -89,10 +92,10 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
           {t('activeDraftsCount')}
         </span>
         <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
-          {isReady ? draftsCount : '—'}
+          {draftsReady ? draftsCount : '—'}
         </div>
         <p className="text-sm text-citizen-muted">
-          {!isReady
+          {!draftsReady
             ? (isBn ? 'খসড়ার সংখ্যা উপলব্ধ নয়' : 'Draft count unavailable')
             : draftsCount === 0
               ? (isBn ? 'কোনো খসড়া নেই' : 'No drafts')
@@ -113,12 +116,12 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
             {isBn ? 'সংশোধনের আবেদন' : 'Correction Requests'}
           </span>
           <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
-            {isReady ? correctionsCount : '—'}
+            {correctionsReady ? correctionsCount : '—'}
           </div>
           <p className="text-sm text-citizen-muted">
-            {!isReady
+            {!correctionsReady
               ? (isBn ? 'আবেদনের সংখ্যা উপলব্ধ নয়' : 'Request count unavailable')
-              : (correctionsCount ?? 0) === 0
+              : correctionsCount === 0
                 ? (isBn ? 'কোনো সংশোধন আবেদন নেই' : 'No correction requests')
                 : (isBn ? 'আবেদন ও অগ্রগতি দেখুন' : 'Review open and past requests')}
           </p>
@@ -132,10 +135,12 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
         >
           <span className="text-sm text-citizen-muted font-medium">{t('beneficiariesCount')}</span>
           <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
-            {isReady ? beneficiariesCount : '—'}
+            {beneficiariesReady ? beneficiariesCount : '—'}
           </div>
           <p className="text-sm text-citizen-muted">
-            {isBn ? 'সংরক্ষিত পরিবার ও ক্লায়েন্ট প্রাপক' : 'Illustrative family and client records'}
+            {!beneficiariesReady
+              ? (isBn ? 'প্রাপকের সংখ্যা উপলব্ধ নয়' : 'Beneficiary count unavailable')
+              : (isBn ? 'সংরক্ষিত পরিবার ও ক্লায়েন্ট প্রাপক' : 'Illustrative family and client records')}
           </p>
         </AppCardButton>
       )}

@@ -806,6 +806,34 @@ test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands 
   assert.match(waterGuestPreview, /2026–27/);
   assert.match(waterGuestPreview, /data-testid="travel-zero-tax-preview-notice"/);
   assert.match(waterGuestPreview, /Complete Zero-Tax Assessment/);
+
+  const openEntryHtml = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[]}
+      draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      entryOpen
+      editingId={null}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onEditConfirmed={() => {}}
+      onRemoveConfirmed={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />,
+    'light',
+    'en'
+  );
+  assert.match(openEntryHtml, /role="tablist"/);
+  assert.match(openEntryHtml, /id="travel-passport-tab-bd"/);
+  assert.match(openEntryHtml, /id="travel-passport-tab-foreign"/);
+  assert.match(openEntryHtml, /aria-controls="travel-passport-tabpanel"/);
+  assert.match(openEntryHtml, /role="tabpanel"[^>]*id="travel-passport-tabpanel"[^>]*aria-labelledby="travel-passport-tab-bd"/);
 });
+
 
 

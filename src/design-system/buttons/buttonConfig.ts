@@ -55,7 +55,7 @@ function getGeometrySx(geometry: ButtonGeometry): Record<string, unknown> {
       return {
         borderRadius: `${BUTTON_TOKENS.borderRadius}px`,
         minHeight: BUTTON_TOKENS.heightAction,
-        px: 3,
+        px: 2,
         py: 1,
       };
     case 'toolbar':
@@ -63,10 +63,14 @@ function getGeometrySx(geometry: ButtonGeometry): Record<string, unknown> {
         borderRadius: `${BUTTON_TOKENS.controlBorderRadius}px`,
         minHeight: BUTTON_TOKENS.heightMedium,
         px: 2,
-        py: 1.25,
+        py: 1,
       };
     case 'compact':
-      return { borderRadius: `${BUTTON_TOKENS.compactRadius}px`, minHeight: BUTTON_TOKENS.heightSmall };
+      return {
+        borderRadius: `${BUTTON_TOKENS.compactRadius}px`,
+        minHeight: BUTTON_TOKENS.heightSmall,
+        fontSize: BUTTON_TOKENS.fontSizeSmall,
+      };
     case 'pill':
       return { borderRadius: `${BUTTON_TOKENS.pillRadius}px` };
     case 'standard':
@@ -108,6 +112,7 @@ function resolvePrimaryStyle(
         color: '#FFFFFF',
         border: '1px solid transparent',
         '&:hover': { bgcolor: colors.brand.hover },
+        '&:active': { bgcolor: colors.brand.active },
         ...geometrySx,
       };
     },

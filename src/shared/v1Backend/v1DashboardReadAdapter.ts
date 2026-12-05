@@ -1,6 +1,12 @@
-import type { PaymentTransaction } from '../../types/tax';
+import type { Beneficiary, PaymentDraft, PaymentTransaction } from '../../types/tax';
 import type { ReceivedPaymentEntry } from '../receivedPaymentsLogic';
 import { isV1BackendConfigured, type V1BackendConfig } from './v1BackendConfig';
+import {
+  loadV1ConnectedCollections,
+  projectV1Beneficiaries,
+  projectV1Drafts,
+  type V1CollectionStatus,
+} from './v1DashboardCollections';
 import {
   isRecordObject,
   projectV1RowsToDashboardModels,
@@ -10,8 +16,8 @@ import {
   type V1SimulationTransactionRaw,
 } from './v1DashboardProjection';
 
-export { projectV1RowsToDashboardModels, validateV1SimulationTransaction };
-export type { V1SimulationAllocationRaw, V1SimulationTransactionRaw };
+export { projectV1Beneficiaries, projectV1Drafts, projectV1RowsToDashboardModels, validateV1SimulationTransaction };
+export type { V1CollectionStatus, V1SimulationAllocationRaw, V1SimulationTransactionRaw };
 
 export type V1ResourceStatus = 'ready' | 'error';
 
@@ -28,8 +34,13 @@ export type V1DashboardReadResult =
       displayName: string;
       transactions: PaymentTransaction[];
       receivedEntries: ReceivedPaymentEntry[];
+      beneficiaries: Beneficiary[];
+      drafts: PaymentDraft[];
       payerStatus: V1ResourceStatus;
       receivedStatus: V1ResourceStatus;
+      beneficiariesStatus: V1CollectionStatus;
+      draftsStatus: V1CollectionStatus;
+      correctionsStatus: V1CollectionStatus;
       partialError: string | null;
     };
 
@@ -128,9 +139,10 @@ export async function loadV1ConnectedDashboardSnapshot(options: {
     }
     const profileId = bound.data;
 
-    const [payerRes, beneficiaryRes] = await Promise.all([
+    const [payerRes, beneficiaryRes, collections] = await Promise.all([
       callSignedReadRpc(config, accessToken, 'sim_my_payment_history', { p_view: 'payer' }, fetchImpl),
       callSignedReadRpc(config, accessToken, 'sim_my_payment_history', { p_view: 'beneficiary' }, fetchImpl),
+      loadV1ConnectedCollections({ config, accessToken, authUid: before.id, profileId, fetchImpl }),
     ]);
 
     for (const r of [payerRes, beneficiaryRes]) {
@@ -167,8 +179,13 @@ export async function loadV1ConnectedDashboardSnapshot(options: {
       displayName: before.displayName,
       transactions: payerRes.ok ? projected.transactions : [],
       receivedEntries: beneficiaryRes.ok ? projected.receivedEntries : [],
+      beneficiaries: collections.beneficiaries,
+      drafts: collections.drafts,
       payerStatus: payerRes.ok ? 'ready' : 'error',
       receivedStatus: beneficiaryRes.ok ? 'ready' : 'error',
+      beneficiariesStatus: collections.beneficiariesStatus,
+      draftsStatus: collections.draftsStatus,
+      correctionsStatus: collections.correctionsStatus,
       partialError,
     };
   } catch (err) {

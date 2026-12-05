@@ -6,8 +6,8 @@ import { PaymentAccessFooter } from '../../components/payments/PaymentAccessStep
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
 import { useApp } from '../../shared/AppContext';
 import { getGiftStepLabel } from './giftTaxFlowStateHelpers';
+import { giftStageNumberForKey, resolveGiftStageKey } from './giftTaxJourney';
 import { formatGiftTaka } from './giftTaxLogic';
-import type { GiftStage } from './giftTaxTypes';
 import { GiftTaxModalBody } from './components/GiftTaxModalBody';
 import { GiftTaxModalFooter } from './components/GiftTaxModalFooter';
 import { GiftTaxRightRailExtras } from './components/GiftTaxRightRailExtras';
@@ -27,31 +27,32 @@ const GiftTaxFlowContent: React.FC = () => {
   const flow = useGiftTaxFlow();
   const gateActive = flow.entry.isEntryGateActive;
   const isZeroTax = flow.calculation.calculatedTax === 0;
+  const stageKey = resolveGiftStageKey(flow.stage, isZeroTax);
   const stepLabel = gateActive ? flow.entry.accessCopy.stepIndicator : getGiftStepLabel(flow.step, flow.stage, isBn, flow.totalStages);
 
   const handleModalBack = () => {
     if (flow.entry.handleEntryModalBack()) return;
-    if (flow.step === 'channel') { flow.setStep('stages'); flow.setStage(4); return; }
-    if (flow.step === 'SIMULATED_NO_TAX') { flow.setStep('stages'); flow.setStage(3); return; }
-    if (flow.step === 'stages' && flow.stage > 1) { flow.setStage((flow.stage - 1) as GiftStage); return; }
+    if (flow.step === 'channel') { flow.setStep('stages'); flow.setStage(giftStageNumberForKey('preview', isZeroTax)); return; }
+    if (flow.step === 'SIMULATED_NO_TAX') { flow.setStep('stages'); flow.setStage(giftStageNumberForKey('preview', true)); return; }
+    if (flow.step === 'stages' && stageKey !== 'parties') { flow.handleBackStage(); return; }
     flow.goDashboard();
   };
 
   const accessActive = flow.entry.entryMode === 'access';
-  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackOnAccess : (flow.entry.canBackToOtherTax || flow.entry.canBackToEntry || flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX' || flow.stage > 1));
+  const canBack = flow.step !== 'success' && (gateActive ? flow.entry.canBackOnAccess : (flow.entry.canBackToOtherTax || flow.entry.canBackToEntry || flow.step === 'channel' || flow.step === 'SIMULATED_NO_TAX' || stageKey !== 'parties'));
   const summaryLines = flow.stage >= 2 && flow.hasValidatedEstimate ? [
     { id: 'gift-value', label: isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value', meta: flow.giftDate || undefined, amountText: `৳ ${formatGiftTaka(flow.calculation.giftAmount)}` },
     { id: 'gift-tax-est', label: isBn ? 'আনুমানিক দানকর' : 'Estimated Gift Tax', meta: isBn ? `প্রকৃত অব্যাহতি: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}` : `Exempted: ৳ ${formatGiftTaka(flow.calculation.actualExemptedAmount)}`, amountText: `৳ ${formatGiftTaka(flow.calculation.calculatedTax)}` },
   ] : [];
 
-  const isPreviewStage = flow.stage === 4 || (flow.stage === 3 && isZeroTax);
+  const isPreviewStage = stageKey === 'preview';
   const modalTitle = accessActive
     ? flow.entry.accessCopy.modalTitle
     : flow.step === 'success' ? (isBn ? 'পেমেন্টের ফলাফল' : 'Payment result')
       : flow.step === 'SIMULATED_NO_TAX' ? (isBn ? 'শূন্য-কর সিমুলেটেড পর্যালোচনা' : 'Simulated no-tax review')
         : flow.step === 'channel' ? (isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel')
           : isPreviewStage ? (isBn ? 'চূড়ান্ত পর্যালোচনা' : 'Final preview')
-            : flow.stage === 3 ? ((flow.declaredRole === 'facilitator' || flow.isAuthenticated) ? (isBn ? 'সহায়তাকারীর ও মন্তব্যের তথ্য' : 'Facilitator & remarks details') : (isBn ? 'প্রকৃত পেমেন্টকারী ও মন্তব্য' : 'Actual payer & remarks'))
+            : stageKey === 'payer' ? ((flow.declaredRole === 'facilitator' || flow.isAuthenticated) ? (isBn ? 'সহায়তাকারীর ও মন্তব্যের তথ্য' : 'Facilitator & remarks details') : (isBn ? 'প্রকৃত পেমেন্টকারী ও মন্তব্য' : 'Actual payer & remarks'))
               : (isBn ? 'দানকর' : 'Gift tax');
 
   const footerActions = accessActive ? (
@@ -60,10 +61,10 @@ const GiftTaxFlowContent: React.FC = () => {
     <GiftTaxModalFooter
       step={flow.step} stage={flow.stage} isZeroTax={isZeroTax} isAuthenticated={flow.isAuthenticated} declaredRole={flow.declaredRole}
       isSubmitting={flow.isSubmitting} submitError={flow.submitError}
-      onBackStage={() => flow.setStage((flow.stage - 1) as GiftStage)}
+      onBackStage={flow.handleBackStage}
       onProceedStage1={flow.handleProceedStage1} onProceedStage2={flow.handleProceedStage2} onProceedStage3={flow.handleProceedStage3}
       onProceedFromPreview={flow.handleProceedFromPreview}
-      onBackChannel={() => { flow.setStep('stages'); flow.setStage(4); }}
+      onBackChannel={() => { flow.setStep('stages'); flow.setStage(giftStageNumberForKey('preview', isZeroTax)); }}
       onConfirmChannel={flow.handleConfirmChannelPayment}
     />
   );

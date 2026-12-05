@@ -52,7 +52,7 @@ const AppButtonImpl = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Ap
       geometry,
     });
     const resolvedStartIcon = loading ? (
-      <CircularProgress size={16} color="inherit" aria-hidden="true" />
+      <CircularProgress size={20} color="inherit" aria-hidden="true" />
     ) : (
       startIcon
     );

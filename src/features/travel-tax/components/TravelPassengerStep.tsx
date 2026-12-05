@@ -111,12 +111,23 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
             value={draft.passportType}
             onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}
             aria-label="Passport Nationality Type"
+            variant="fullWidth"
+            sx={{
+              minHeight: 44, p: '6px', borderRadius: '12px', border: '1px solid var(--citizen-border)', bgcolor: 'var(--citizen-surface-subtle)',
+              '& .MuiTabs-indicator': { display: 'none' },
+              '& .MuiTab-root': {
+                minHeight: 44, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 600, textTransform: 'none', color: 'var(--citizen-muted)',
+                '&.Mui-selected': { bgcolor: 'var(--citizen-surface)', color: 'var(--citizen-primary)', boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)' },
+              },
+            }}
           >
-            <Tab value="BD" label={isBn ? 'বাংলাদেশি পাসপোর্ট' : 'Bangladeshi'} />
-            <Tab value="Foreign" label={isBn ? 'বিদেশি পাসপোর্ট' : 'Foreign'} />
+            <Tab id="travel-passport-tab-bd" aria-controls="travel-passport-tabpanel" value="BD" label={isBn ? 'বাংলাদেশি পাসপোর্ট' : 'Bangladeshi'} />
+            <Tab id="travel-passport-tab-foreign" aria-controls="travel-passport-tabpanel" value="Foreign" label={isBn ? 'বিদেশি পাসপোর্ট' : 'Foreign'} />
           </Tabs>
 
-          <TravelPassportFields draft={draft} errors={errors} onChangeDraft={onChangeDraft} onCheckBdPassport={onCheckBdPassport} />
+          <div role="tabpanel" id="travel-passport-tabpanel" aria-labelledby={draft.passportType === 'BD' ? 'travel-passport-tab-bd' : 'travel-passport-tab-foreign'}>
+            <TravelPassportFields draft={draft} errors={errors} onChangeDraft={onChangeDraft} onCheckBdPassport={onCheckBdPassport} />
+          </div>
 
           <TravelMedicalGuidanceSection
             checked={draft.medicalAssessment}

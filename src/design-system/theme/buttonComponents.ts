@@ -33,7 +33,13 @@ export function getButtonComponents(
           gap: BUTTON_TOKENS.iconGap,
           boxShadow: 'none',
           transition:
-            'background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 140ms ease',
+            'background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
+          '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none',
+            '&:active:not(:disabled):not([aria-disabled="true"])': {
+              transform: 'none',
+            },
+          },
           '&:hover': {
             boxShadow: 'none',
           },
@@ -54,12 +60,23 @@ export function getButtonComponents(
           '&.Mui-disabled': buildDisabledInteractionStyle(0.62),
           '& .MuiButton-startIcon, & .MuiButton-endIcon': {
             margin: 0,
+            '& > svg': {
+              flexShrink: 0,
+            },
+            '& > svg:not([width]), & > svg[width="24"]:not([class*="size-"]):not([class*="w-"])': {
+              width: BUTTON_TOKENS.iconSizeMedium,
+              height: BUTTON_TOKENS.iconSizeMedium,
+            },
           },
           '&.MuiButton-containedPrimary': {
             backgroundColor: colors.brand.main,
             color: '#FFFFFF',
+            border: '1px solid transparent',
             '&:hover': {
               backgroundColor: colors.brand.hover,
+            },
+            '&:active': {
+              backgroundColor: colors.brand.active,
             },
             '&.Mui-disabled': {
               backgroundColor: colors.surface.neutralHover,
@@ -67,11 +84,21 @@ export function getButtonComponents(
             },
           },
           '&.MuiButton-outlinedPrimary': {
+            backgroundColor: colors.isLight ? '#FFFFFF' : colors.surface.paper,
             borderColor: colors.border.neutral,
-            color: colors.text.primary,
+            color: colors.isLight ? colors.brand.main : colors.text.primary,
             '&:hover': {
-              borderColor: colors.border.hover,
+              borderColor: colors.brand.main,
               backgroundColor: colors.brand.softBg,
+            },
+            '&:active': {
+              backgroundColor: colors.isLight ? '#DCE9FC' : colors.brand.softBg,
+              borderColor: colors.brand.active,
+            },
+            '&.Mui-disabled': {
+              backgroundColor: colors.surface.neutralHover,
+              color: colors.text.disabled,
+              borderColor: colors.border.neutral,
             },
           },
           '&.MuiButton-containedError': {
@@ -87,8 +114,16 @@ export function getButtonComponents(
     MuiIconButton: {
       styleOverrides: {
         root: {
+          minWidth: BUTTON_TOKENS.heightAction,
+          minHeight: BUTTON_TOKENS.heightAction,
           borderRadius: BUTTON_TOKENS.iconRadius,
-          transition: 'background-color 150ms ease, color 150ms ease, transform 140ms ease',
+          transition: 'background-color 150ms ease, color 150ms ease, transform 150ms ease',
+          '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none',
+            '&:active:not(:disabled)': {
+              transform: 'none',
+            },
+          },
           '&:active:not(:disabled)': {
             transform: 'scale(0.96)',
           },

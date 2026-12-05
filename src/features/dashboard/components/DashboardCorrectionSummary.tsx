@@ -17,6 +17,8 @@ interface DashboardCorrectionSummaryProps {
   activeTab?: FollowUpTab;
   onTabChange?: (tab: FollowUpTab) => void;
   loadState?: DashboardDataLoadState;
+  draftsAvailable?: boolean;
+  requestsAvailable?: boolean;
   onRetry?: () => void;
 }
 
@@ -32,7 +34,7 @@ interface FollowUpRow {
 
 export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProps> = ({
   corrections, unsolicitedReports = [], accountEvents = [], drafts = [], eligibleWalkInTxs = [],
-  activeTab, onTabChange, loadState = 'ready', onRetry,
+  activeTab, onTabChange, loadState = 'ready', draftsAvailable = true, requestsAvailable = true, onRetry,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -41,6 +43,9 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
   const currentTab: FollowUpTab = activeTab ?? internalTab;
   const setTab = (next: FollowUpTab) => { setInternalTab(next); onTabChange?.(next); };
   const isReady = loadState === 'ready';
+  const isDraftsReady = isReady && draftsAvailable;
+  const isRequestsReady = isReady && requestsAvailable;
+  const activeTabAvailable = currentTab === 'drafts' ? draftsAvailable : requestsAvailable;
 
   const activeCount = corrections.filter((c) => c.status === 'Submitted' || c.status === 'Under Review').length;
   const nonGiftDrafts = useMemo(() => drafts.filter((d) => d.category !== 'gift_tax'), [drafts]);
@@ -111,16 +116,16 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
               <h2 className="text-[20px] font-semibold leading-snug text-citizen-text">{t('followUpsTitle')}</h2>
             </div>
             <span className="text-sm font-medium text-citizen-muted">
-              {isReady ? (isBn ? `${activeCount}টি পর্যালোচনাধীন` : `${activeCount} pending review`) : '—'}
+              {isRequestsReady ? (isBn ? `${activeCount}টি পর্যালোচনাধীন` : `${activeCount} pending review`) : '—'}
             </span>
           </div>
 
           <div className="taxpay-bento-tasks__tabs" role="group" aria-label={isBn ? 'পরবর্তী করণীয় ট্যাব' : 'Follow-up tabs'}>
             <AppButton actionType="secondary" surface="ghost" size="small" data-testid="followups-tab-drafts" aria-pressed={currentTab === 'drafts'} onClick={() => setTab('drafts')} sx={tabSx}>
-              {isBn ? `খসড়া (${isReady ? draftRows.length : '—'})` : `Drafts (${isReady ? draftRows.length : '—'})`}
+              {isBn ? `খসড়া (${isDraftsReady ? draftRows.length : '—'})` : `Drafts (${isDraftsReady ? draftRows.length : '—'})`}
             </AppButton>
             <AppButton actionType="secondary" surface="ghost" size="small" data-testid="followups-tab-requests" aria-pressed={currentTab === 'requests'} onClick={() => setTab('requests')} sx={tabSx}>
-              {isBn ? `আবেদন (${isReady ? requestRows.length : '—'})` : `Requests (${isReady ? requestRows.length : '—'})`}
+              {isBn ? `আবেদন (${isRequestsReady ? requestRows.length : '—'})` : `Requests (${isRequestsReady ? requestRows.length : '—'})`}
             </AppButton>
           </div>
         </div>
@@ -135,6 +140,14 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
                   : (isBn ? 'সেশনের মেয়াদ শেষ হয়েছে।' : 'Session expired — login required.')}
               </p>
               {loadState === 'error' && onRetry && <AppButton actionType="secondary" surface="outlined" size="small" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
+            </div>
+          ) : !activeTabAvailable ? (
+            <div role="status" data-testid="dashboard-followups-unavailable" className="taxpay-surface-subtle px-4 py-8 text-center text-sm text-citizen-muted space-y-2.5">
+              <p className="font-medium text-citizen-text">
+                {currentTab === 'drafts'
+                  ? (isBn ? 'সংযুক্ত সেশনে সংরক্ষিত খসড়ার তথ্য উপলব্ধ নয়।' : 'Saved draft records unavailable in this connected session.')
+                  : (isBn ? 'সংযুক্ত সেশনে সংশোধন আবেদনের ইতিহাস উপলব্ধ নয়।' : 'Correction request history unavailable in this connected session.')}
+              </p>
             </div>
           ) : visibleRows.length > 0 ? (
             <div data-testid="dashboard-follow-ups" className="space-y-2.5">

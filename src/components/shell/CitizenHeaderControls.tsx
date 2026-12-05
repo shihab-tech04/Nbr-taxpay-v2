@@ -49,13 +49,14 @@ export function CitizenLanguageToggle({
           minHeight: 36,
           height: 36,
           px: { xs: 1, sm: 1.25 },
+          gap: '5px',
           borderRadius: '8px',
           fontSize: '14px',
           fontWeight: 600,
           color: '#0f1d34',
           minWidth: 'auto',
           whiteSpace: 'nowrap',
-          '& .MuiButton-startIcon': { ml: 0, mr: '5px' },
+          '& .MuiButton-startIcon': { m: 0 },
         }}
       >
         {label}
@@ -78,11 +79,12 @@ export function CitizenLanguageToggle({
         minHeight: 40,
         height: 40,
         px: 1.5,
+        gap: '8px',
         borderRadius: '8px',
         fontSize: '13.5px',
         fontWeight: 600,
         color: '#0f1d34',
-        '& .MuiButton-startIcon': { ml: 0, mr: '8px' },
+        '& .MuiButton-startIcon': { m: 0 },
         '&:hover': { bgcolor: '#f4f6fa' },
       }}
     >
@@ -115,11 +117,12 @@ export function CitizenHomeAuthButton({
           height: 36,
           pl: { xs: 1.25, sm: 1.5 },
           pr: { xs: 1, sm: 1.25 },
+          gap: '4px',
           fontSize: '14px',
           fontWeight: 600,
           minWidth: 'auto',
           whiteSpace: 'nowrap',
-          '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
+          '& .MuiButton-endIcon': { m: 0 },
         }}
       >
         {label}

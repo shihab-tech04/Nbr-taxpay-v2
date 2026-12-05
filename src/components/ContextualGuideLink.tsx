@@ -24,9 +24,9 @@ export const ContextualGuideLink: React.FC<ContextualGuideLinkProps> = ({
     <Link
       to={`/guides?guide=${encodeURIComponent(guide)}`}
       data-testid={`contextual-guide-link-${guide}`}
-      className={`inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-sm font-medium text-citizen-primary hover:bg-citizen-primary-light transition-colors whitespace-nowrap shrink-0 ${className}`}
+      className={`inline-flex items-center gap-2 min-h-[44px] rounded-[8px] border border-citizen-border bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold text-citizen-primary hover:bg-citizen-primary-light transition-colors whitespace-nowrap shrink-0 ${className}`}
     >
-      <HelpCircle size={14} aria-hidden="true" />
+      <HelpCircle size={18} aria-hidden="true" />
       <span>{isBn ? labelBn : labelEn}</span>
     </Link>
   );

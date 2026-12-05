@@ -63,7 +63,7 @@ export const AppIconButton = React.forwardRef<HTMLButtonElement, AppIconButtonPr
         sx={[resolvedSx, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
         {...rest}
       >
-        {loading ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : children}
+        {loading ? <CircularProgress size={20} color="inherit" aria-hidden="true" /> : children}
       </IconButton>
     );
   }

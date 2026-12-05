@@ -128,7 +128,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           <div className="text-sm text-citizen-muted truncate">{summaryTotalLabel}</div>
           <div data-testid="progressive-mobile-summary-total" className={`font-bold font-mono ${summaryTotalValidated ? 'text-base text-citizen-primary-dark dark:text-blue-300' : 'text-sm text-citizen-muted'}`}>{totalDisplay}</div>
         </div>
-        <AppButton type="button" actionType="secondary" surface="soft" size="medium" data-testid="mobile-summary-toggle" endIcon={mobileExpanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />} onClick={() => setMobileExpanded((prev) => !prev)} sx={{ minHeight: 36, px: 1.5, py: 0.5 }}>
+        <AppButton type="button" actionType="secondary" surface="soft" size="medium" data-testid="mobile-summary-toggle" endIcon={mobileExpanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />} onClick={() => setMobileExpanded((prev) => !prev)} sx={{ minHeight: 44, px: 2, py: 1, borderRadius: '8px', fontSize: '0.875rem' }}>
           {isBn ? (mobileExpanded ? 'সারাংশ লুকান' : 'সারাংশ') : (mobileExpanded ? 'Hide Summary' : 'Summary')}
         </AppButton>
       </div>
@@ -146,13 +146,13 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
       id="shared-pay-tax-modal" className={geometryClass}
       headerActions={
-        <div className="inline-flex items-center gap-1.5">
+        <div className="inline-flex items-center gap-2">
           {helpGuideId && <ContextualGuideLink guide={helpGuideId} />}
           <AppButton
             type="button" actionType="secondary" geometry="compact" size="medium" title="Switch Language (EN/BN)"
             aria-label={isBn ? 'Switch Language (EN/BN) — English' : 'Switch Language (EN/BN) — Bangla'}
             data-testid="progressive-lang-switch" onClick={handleToggleLanguage}
-            sx={{ minHeight: 36, minWidth: 0, px: 1.25, py: 0.25, borderRadius: '8px', fontSize: '0.875rem' }}
+            sx={{ minHeight: 44, minWidth: 44, px: 2, py: 1, borderRadius: '8px', fontSize: '0.875rem' }}
           >
             {isBn ? 'EN' : 'বাংলা'}
           </AppButton>

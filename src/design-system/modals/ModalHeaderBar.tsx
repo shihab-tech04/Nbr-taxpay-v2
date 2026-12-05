@@ -19,7 +19,9 @@ interface ModalHeaderBarProps {
 const V1_ICON_BTN_SX = {
   width: 44,
   height: 44,
-  borderRadius: '10px',
+  minWidth: 44,
+  minHeight: 44,
+  borderRadius: '8px',
   border: '1px solid var(--citizen-border)',
   flexShrink: 0,
 } as const;
@@ -40,7 +42,7 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
   if (headerVariant === 'v1') {
     const closeBtn = showClose ? (
       <AppIconButton size="small" aria-label={closeLabel} onClick={onRequestClose} sx={V1_ICON_BTN_SX}>
-        <X size={18} />
+        <X size={20} />
       </AppIconButton>
     ) : null;
     return (
@@ -48,7 +50,7 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {onBack && (
             <AppIconButton size="small" aria-label={backLabel} onClick={onBack} sx={V1_ICON_BTN_SX}>
-              <ArrowLeft size={18} />
+              <ArrowLeft size={20} />
             </AppIconButton>
           )}
           <div className="min-w-0 flex-1 text-left">
@@ -65,10 +67,10 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
         {isSheet && headerActions ? (
           <>
             {closeBtn}
-            <div className="basis-full flex items-center justify-end gap-1.5 pt-0.5">{headerActions}</div>
+            <div className="basis-full flex items-center justify-end gap-2 pt-0.5">{headerActions}</div>
           </>
         ) : (headerActions || closeBtn) ? (
-          <div className="flex items-center justify-end gap-1.5 shrink-0">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             {headerActions}
             {closeBtn}
           </div>
@@ -85,9 +87,9 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
             size="small"
             aria-label={backLabel}
             onClick={onBack}
-            sx={isSheet ? { width: 44, height: 44, borderRadius: '10px', flexShrink: 0 } : undefined}
+            sx={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: '8px', flexShrink: 0 }}
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={20} />
           </AppIconButton>
         )}
         <div className="min-w-0 flex-1 text-left">
@@ -98,16 +100,16 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
         </div>
       </div>
       {(headerActions || showClose) && (
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {headerActions}
           {showClose && (
             <AppIconButton
               size="small"
               aria-label={closeLabel}
               onClick={onRequestClose}
-              sx={isSheet ? { width: 44, height: 44, borderRadius: '10px' } : undefined}
+              sx={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: '8px' }}
             >
-              <X size={18} />
+              <X size={20} />
             </AppIconButton>
           )}
         </div>

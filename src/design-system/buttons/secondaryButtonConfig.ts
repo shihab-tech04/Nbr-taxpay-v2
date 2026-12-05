@@ -160,9 +160,14 @@ export function resolveSecondaryStyle(options: {
     sx: (theme) => {
       const colors = getThemeColors(theme.palette.mode);
       return {
+        bgcolor: colors.isLight ? '#FFFFFF' : colors.surface.paper,
         borderColor: colors.border.neutral,
-        color: colors.text.primary,
+        color: colors.isLight ? colors.brand.main : colors.text.primary,
         '&:hover': { borderColor: colors.brand.main, bgcolor: colors.brand.softBg },
+        '&:active': {
+          bgcolor: colors.isLight ? '#DCE9FC' : colors.brand.softBg,
+          borderColor: colors.brand.active,
+        },
         ...geometrySx,
       };
     },

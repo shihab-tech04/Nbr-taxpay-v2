@@ -12,6 +12,11 @@ export function resolveIconButtonStyle(options: {
     const colors = getThemeColors(theme.palette.mode);
     if (intent === 'destructive') {
       return {
+        width: 44,
+        height: 44,
+        minWidth: 44,
+        minHeight: 44,
+        borderRadius: '8px',
         color: colors.error.main,
         '&:hover': { bgcolor: colors.error.focusRing },
       };
@@ -19,18 +24,22 @@ export function resolveIconButtonStyle(options: {
     switch (surface) {
       case 'arrow':
         return {
-          width: 36,
-          height: 36,
-          borderRadius: '999px',
+          width: 44,
+          height: 44,
+          minWidth: 44,
+          minHeight: 44,
+          borderRadius: '8px',
           color: '#141B2D',
           bgcolor: 'transparent',
           '&:hover': { bgcolor: '#F3F4F8' },
         };
       case 'submit':
         return {
-          width: 40,
-          height: 40,
-          borderRadius: '12px',
+          width: 44,
+          height: 44,
+          minWidth: 44,
+          minHeight: 44,
+          borderRadius: '8px',
           bgcolor: colors.home.softBg,
           color: colors.home.accentText,
           border: `1px solid ${colors.home.accentBorder}`,
@@ -45,6 +54,8 @@ export function resolveIconButtonStyle(options: {
         return {
           width: 28,
           height: 28,
+          minWidth: 28,
+          minHeight: 28,
           borderRadius: '999px',
           color: '#5F6880',
           '&:hover': {
@@ -54,6 +65,11 @@ export function resolveIconButtonStyle(options: {
         };
       case 'tinted':
         return {
+          width: 44,
+          height: 44,
+          minWidth: 44,
+          minHeight: 44,
+          borderRadius: '8px',
           color: colors.brand.main,
           '&:hover': {
             bgcolor: palette === 'home' ? colors.home.softBg : colors.brand.softBg,
@@ -61,7 +77,14 @@ export function resolveIconButtonStyle(options: {
         };
       case 'default':
       default:
-        return { color: colors.text.secondary };
+        return {
+          width: 44,
+          height: 44,
+          minWidth: 44,
+          minHeight: 44,
+          borderRadius: '8px',
+          color: colors.text.secondary,
+        };
     }
   };
 }

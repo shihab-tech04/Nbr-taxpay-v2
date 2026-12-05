@@ -2203,7 +2203,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('tax-credit-certificates-section').waitFor({ state: 'visible' });
     await page.getByTestId('payment-certificates-section').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('tax-credit-certificates-section').innerText(), /Official Tax Credit Certificates Require Live NBR Verification/);
-    await page.locator('[data-testid="payment-certificates-section"] tbody tr').first().getByRole('button', { name: /^View$/i }).click();
+    await page.locator('[data-testid="payment-certificates-section"] tbody tr').filter({ hasText: 'SOHO-2026-98124' }).first().getByRole('button', { name: /^View$/i }).click();
     const payCertDialog = page.locator('#payment-certificate-dialog');
     await payCertDialog.waitFor({ state: 'visible' });
     assert.match(await payCertDialog.innerText(), /Sohojkor Payment Certificate/);
@@ -2312,6 +2312,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await runScenario('B10-home2-guidance-mobile-backdrop', async () => {
     // 11. Public Content & Guidance + Home 2 V1 Parity (exact NBR PNG 793x157, 2-button desktop header, footer links, floating Help, Slider2)
+    await ensureSignedInDashboard();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.getByTestId('home2-dual-logo').waitFor({ state: 'visible' });
@@ -2627,6 +2628,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
     await page.getByRole('button', { name: /Verify code/i }).click();
     await page.waitForURL('**/dashboard');
+    for (let i = 0; i < 6; i += 1) {
+      const dlg = page.locator('#first-login-notice-dialog');
+      if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+      if (!(await dlg.isVisible().catch(() => false))) break;
+      await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+      await page.waitForTimeout(120);
+    }
+    await page.locator('#first-login-notice-dialog').waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     await page.getByTestId('taxpayer-rail-brand').click();
     await page.waitForURL(`${baseUrl}/`);
     await page.getByTestId('home2-reference').waitFor({ state: 'visible' });
@@ -3049,6 +3058,7 @@ function loadPlaywrightChromium() {
 
 if (require.main === module) {
   const { chromium, launchOptions } = loadPlaywrightChromium();
+  const baseUrlArg = process.argv.find((a) => a.startsWith('--base-url='));
   const jsonArg = process.argv.find((a) => a.startsWith('--json-out='));
   const jsonOutPath = jsonArg ? jsonArg.slice('--json-out='.length) : undefined;
   const shaArg = process.argv.find((a) => a.startsWith('--source-sha='));
@@ -3060,23 +3070,31 @@ if (require.main === module) {
     ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
     : undefined;
   (async () => {
-    const { createServer } = await import('vite');
-    const viteServer = await createServer({
-      server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: false, watch: null },
-    });
-
-    await viteServer.listen();
+    let viteServer = null;
+    let targetUrl = baseUrlArg ? baseUrlArg.slice('--base-url='.length) : '';
+    if (!targetUrl) {
+      const { createServer } = await import('vite');
+      viteServer = await createServer({
+        server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: false, watch: null },
+      });
+      await viteServer.listen();
+      targetUrl = 'http://127.0.0.1:4174';
+    }
     const browser = await chromium.launch(launchOptions);
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const summary = await runInteractiveChecks(page, 'http://127.0.0.1:4174', { jsonOutPath, sourceSha, sourceDigest, onlyScenarios });
+      const summary = await runInteractiveChecks(page, targetUrl, { jsonOutPath, sourceSha, sourceDigest, onlyScenarios });
       console.log(summary);
     } finally {
       await browser.close();
-      await viteServer.close();
+      if (viteServer) await viteServer.close();
     }
-  })().catch((err) => {
-    console.error(err);
-    process.exitCode = 1;
-  });
+  })()
+    .catch((err) => {
+      console.error(err);
+      process.exitCode = 1;
+    })
+    .finally(() => {
+      process.exit(process.exitCode || 0);
+    });
 }

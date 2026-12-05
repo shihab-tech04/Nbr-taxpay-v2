@@ -541,3 +541,109 @@ test('Dashboard greeting and metadata use account lifecycle rather than transact
   assert.equal(meta.maskedTin, '900*********');
   assert.deepEqual(meta.extraParts, ['Sample taxpayer']);
 });
+
+test('B01 / §3.8 / §11.1: Connected dashboard loads owner-scoped V1 beneficiaries & drafts and surfaces honest unverified indicators instead of fake zero counts', async () => {
+  const validConfig = resolveV1BackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token',
+  });
+  const connectedSnap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-collections',
+    fetchImpl: async (url) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'auth-u1' }), { status: 200 });
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user1'), { status: 200 });
+      if (target.includes('/rest/v1/taxpay_beneficiaries')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'b-conn-1',
+              owner_uid: 'auth-u1',
+              display_name: 'Mrs. Fatema Begum',
+              tin: '992384102938',
+              relationship: 'Mother',
+              created_at: '2026-04-10T09:00:00Z',
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (target.includes('/rest/v1/taxpay_account_payment_form_drafts')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'draft-conn-1',
+              service: 'ADVANCE_TAX',
+              revision: 1,
+              updated_at: '2026-04-12T10:30:00Z',
+              form_payload: {
+                items: [
+                  {
+                    headId: '121',
+                    headCode: '64',
+                    headNameEn: 'Advance Tax',
+                    headNameBn: 'অগ্রিম আয়কর',
+                    assessmentYear: '2026-2027',
+                    amount: 15000,
+                    taxpayerTin: '882349102384',
+                    taxpayerName: 'Md. Rafiqul Islam',
+                    category: 'advance_tax',
+                  },
+                ],
+              },
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    },
+  });
+
+  assert.equal(connectedSnap.status, 'ready');
+  if (connectedSnap.status === 'ready') {
+    assert.equal(connectedSnap.beneficiariesStatus, 'ready');
+    assert.equal(connectedSnap.beneficiaries.length, 1);
+    assert.equal(connectedSnap.beneficiaries[0].tin, '992384102938');
+    assert.equal(connectedSnap.draftsStatus, 'ready');
+    assert.equal(connectedSnap.drafts.length, 1);
+    assert.equal(connectedSnap.drafts[0].id, 'draft-conn-1');
+    assert.equal(connectedSnap.correctionsStatus, 'unavailable');
+  }
+
+  const unverifiedMetricsHtml = renderUi(
+    <DashboardMetrics
+      totalPaid={5000}
+      completedChallansCount={1}
+      draftsCount={null}
+      beneficiariesCount={null}
+      correctionsCount={null}
+      selectedYear="2026-2027"
+      availableYears={['2026-2027']}
+      onYearChange={() => {}}
+      selfPaid={5000}
+      paidForOthers={0}
+      serviceBreakdown={[]}
+      largestServiceShare={100}
+      latestPayment={null}
+      loadState="ready"
+    />
+  );
+  assert.match(unverifiedMetricsHtml, /Draft count unavailable/);
+  assert.match(unverifiedMetricsHtml, /Request count unavailable/);
+
+  const unverifiedFollowupsHtml = renderUi(
+    <DashboardCorrectionSummary
+      corrections={[]}
+      drafts={[]}
+      draftsAvailable={false}
+      requestsAvailable={false}
+      loadState="ready"
+    />
+  );
+  assert.match(unverifiedFollowupsHtml, /Drafts \(—\)/);
+  assert.match(unverifiedFollowupsHtml, /Requests \(—\)/);
+  assert.match(unverifiedFollowupsHtml, /data-testid="dashboard-followups-unavailable"/);
+});
+

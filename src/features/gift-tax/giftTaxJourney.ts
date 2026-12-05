@@ -38,3 +38,36 @@ export function linkedDonorRelationshipReset<T extends { tin: string }>(
   return { candidate: donee.tin === linkedTin ? null : donee };
 }
 
+export function resolveGiftStageKey(
+  stage: 1 | 2 | 3 | 4,
+  isZeroTax: boolean
+): GiftTaxJourneyStage {
+  if (stage === 1) return 'parties';
+  if (stage === 2) return 'gift';
+  if (stage === 3) return isZeroTax ? 'preview' : 'payer';
+  return 'preview';
+}
+
+export function giftStageNumberForKey(
+  key: GiftTaxJourneyStage,
+  isZeroTax: boolean
+): 1 | 2 | 3 | 4 {
+  if (key === 'parties') return 1;
+  if (key === 'gift') return 2;
+  if (key === 'payer') return 3;
+  return isZeroTax ? 3 : 4;
+}
+
+export function resolvePreviousGiftStage(
+  currentStage: 1 | 2 | 3 | 4,
+  isZeroTax: boolean
+): 1 | 2 | 3 | 4 {
+  const ordered: readonly GiftTaxJourneyStage[] = isZeroTax
+    ? ['parties', 'gift', 'preview']
+    : ['parties', 'gift', 'payer', 'preview'];
+  const currentKey = resolveGiftStageKey(currentStage, isZeroTax);
+  const idx = ordered.indexOf(currentKey);
+  const prevKey = idx > 0 ? ordered[idx - 1] : 'parties';
+  return giftStageNumberForKey(prevKey, isZeroTax);
+}
+

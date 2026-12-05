@@ -41,12 +41,15 @@ export const DashboardView: React.FC = () => {
   const effectiveSelfAlias = isConnected ? v1Read.connectedProfileId : null;
   const effectiveTransactions = isConnected ? v1Read.connectedTransactions : transactions;
   const effectiveReceivedEntries = useMemo(() => (isAuthenticated && !PUBLIC_PREVIEW ? (isConnected ? v1Read.connectedReceivedEntries : receivedPayments) : []), [isAuthenticated, isConnected, receivedPayments, v1Read.connectedReceivedEntries]);
-  const effectiveBeneficiaries = useMemo(() => (isConnected ? [] : beneficiaries), [beneficiaries, isConnected]);
-  const effectiveDrafts = useMemo(() => (isConnected ? [] : drafts), [drafts, isConnected]);
+  const effectiveBeneficiaries = useMemo(() => (isConnected ? v1Read.connectedBeneficiaries : beneficiaries), [beneficiaries, isConnected, v1Read.connectedBeneficiaries]);
+  const effectiveDrafts = useMemo(() => (isConnected ? v1Read.connectedDrafts : drafts), [drafts, isConnected, v1Read.connectedDrafts]);
   const effectiveCorrections = useMemo(() => (isConnected ? [] : corrections), [corrections, isConnected]);
   const effectiveReports = useMemo(() => (isConnected ? [] : unsolicitedReports), [isConnected, unsolicitedReports]);
   const effectiveEvents = useMemo(() => (isConnected ? [] : accountEvents), [accountEvents, isConnected]);
   const effectiveNotifications = useMemo(() => (isConnected ? [] : notifications), [isConnected, notifications]);
+  const draftsAvailable = !isConnected || v1Read.draftsStatus === 'ready';
+  const requestsAvailable = !isConnected || v1Read.correctionsStatus === 'ready';
+  const beneficiariesAvailable = !isConnected || v1Read.beneficiariesStatus === 'ready';
   const loadState = isConnected ? v1Read.connectedState : notificationsError ? 'error' : 'ready';
   const receivedLoadState = isConnected ? v1Read.receivedLoadState : notificationsError ? 'error' : 'ready';
   const handleRetry = isConnected ? v1Read.retryConnectedRead : retryLoadNotifications;
@@ -135,7 +138,7 @@ export const DashboardView: React.FC = () => {
           <div className="taxpay-bento-row-summary">
             <DashboardMetrics
               totalPaid={yearMetrics.totalPaid} completedChallansCount={yearMetrics.completedChallansCount}
-              draftsCount={nonGiftDraftsCount} beneficiariesCount={effectiveBeneficiaries.length} correctionsCount={effectiveCorrections.length}
+              draftsCount={draftsAvailable ? nonGiftDraftsCount : null} beneficiariesCount={beneficiariesAvailable ? effectiveBeneficiaries.length : null} correctionsCount={requestsAvailable ? effectiveCorrections.length : null}
               selectedYear={yearMetrics.selectedYear} availableYears={availableYears}
               onYearChange={(year) => setSelectedAyState({ scope: effectiveScope, year })}
               selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} receivedTotal={yearMetrics.receivedTotal}
@@ -158,7 +161,7 @@ export const DashboardView: React.FC = () => {
               <DashboardTaxJourneySection items={overviewProjections.journeyItems} loadState={loadState} onRetry={handleRetry} onSelectTransaction={(tx) => handleOpenRecord(tx, false)} onPayAgain={handlePayAgain} />
             </div>
             <div className="taxpay-bento-lower__followups min-w-0">
-              <DashboardCorrectionSummary corrections={effectiveCorrections} unsolicitedReports={effectiveReports} accountEvents={effectiveEvents} drafts={effectiveDrafts} eligibleWalkInTxs={eligibleWalkInTxs} activeTab={followUpTab} onTabChange={setFollowUpTab} loadState={loadState} onRetry={handleRetry} />
+              <DashboardCorrectionSummary corrections={effectiveCorrections} unsolicitedReports={effectiveReports} accountEvents={effectiveEvents} drafts={effectiveDrafts} eligibleWalkInTxs={eligibleWalkInTxs} activeTab={followUpTab} onTabChange={setFollowUpTab} loadState={loadState} draftsAvailable={draftsAvailable} requestsAvailable={requestsAvailable} onRetry={handleRetry} />
             </div>
           </div>
         </div>

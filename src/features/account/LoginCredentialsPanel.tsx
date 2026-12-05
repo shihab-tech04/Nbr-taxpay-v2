@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, HelpCircle } from 'lucide-react';
+import InputAdornment from '@mui/material/InputAdornment';
+import { ArrowRight, HelpCircle, Lock, UserRound } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppAutocomplete, AppPasswordField, AppTextField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
@@ -25,6 +26,21 @@ interface LoginCredentialsPanelProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+const V1_LOGIN_INPUT_SX = {
+  '& .MuiOutlinedInput-root': {
+    minHeight: 60,
+    borderRadius: '12px',
+    fontSize: '0.9375rem',
+  },
+  '& .MuiInputLabel-root': {
+    fontSize: '0.875rem',
+    fontWeight: 400,
+  },
+  '& .MuiFormHelperText-root': {
+    fontSize: '0.875rem',
+  },
+} as const;
+
 export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
   formId,
   hideSubmitButton = false,
@@ -47,7 +63,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
   const accountOptions = React.useMemo(() => getAllApprovedAccounts(isBn), [isBn]);
 
   return (
-    <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
       <AppAutocomplete
         id="demo-account-autocomplete"
         label={isBn ? '৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট অনুসন্ধান ও নির্বাচন' : 'Search & Select Authorized Demo Account (30 Available)'}
@@ -72,8 +88,17 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
             ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা যেকোনো অনুমোদিত ডেমো ইউজার আইডি (user1 - user30) লিখুন।'
             : 'Enter an approved 12-digit TIN or any authorized demo User ID (user1 - user30).'
         }
-        sx={{ '& .MuiFormHelperText-root': { fontSize: '0.875rem' } }}
-        slotProps={{ htmlInput: { autoComplete: 'username' } }}
+        sx={V1_LOGIN_INPUT_SX}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <UserRound size={18} className="text-[#4a6282]" aria-hidden="true" />
+              </InputAdornment>
+            ),
+          },
+          htmlInput: { autoComplete: 'username' },
+        }}
       />
 
       <AppPasswordField
@@ -82,7 +107,17 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         onChange={(e) => onChangePassword(e.target.value)}
         placeholder={isBn ? 'আপনার পাসওয়ার্ড লিখুন' : 'Enter your password'}
         required
-        slotProps={{ htmlInput: { autoComplete: 'current-password' } }}
+        sx={V1_LOGIN_INPUT_SX}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <Lock size={18} className="text-[#4a6282]" aria-hidden="true" />
+              </InputAdornment>
+            ),
+          },
+          htmlInput: { autoComplete: 'current-password' },
+        }}
       />
 
       <div className="flex items-center justify-between text-sm">
@@ -96,7 +131,13 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           aria-expanded={showRecovery}
           aria-controls="taxpayer-login-recovery"
           onClick={onToggleRecovery}
-          sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          sx={{
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            color: '#2b5cab',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+          }}
         >
           {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover account'}
         </AppButton>
@@ -106,7 +147,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         <div
           id="taxpayer-login-recovery"
           role="status"
-          className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-200"
+          className="taxpayer-login-recovery-panel"
         >
           {isBn
             ? 'সকল ৩০টি অনুমোদিত ডেমো অ্যাকাউন্টের পাসওয়ার্ড তাদের ইউজার আইডির সমান (যেমন: user1 / user1)।'
@@ -142,7 +183,8 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           fullWidth
           previewRestricted
           disabled={isAuthenticated}
-          endIcon={<ArrowRight size={16} />}
+          endIcon={<ArrowRight size={18} />}
+          sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 700 }}
         >
           {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
         </AppButton>

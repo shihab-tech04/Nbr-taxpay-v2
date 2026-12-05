@@ -10,9 +10,9 @@ import { DashboardSummaryCards } from './DashboardSummaryCards';
 interface DashboardMetricsProps {
   totalPaid: number;
   completedChallansCount: number;
-  draftsCount: number;
-  beneficiariesCount: number;
-  correctionsCount?: number;
+  draftsCount: number | null;
+  beneficiariesCount: number | null;
+  correctionsCount?: number | null;
   selectedYear?: string;
   availableYears?: readonly string[];
   onYearChange?: (year: string) => void;

@@ -105,33 +105,60 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
     : copy.loginSubmitLabel;
 
   return (
-    <div className="taxpay-modal-footer-row" data-testid="payment-access-footer">
-      <AppButton
-        type="button"
-        actionType="secondary"
-        surface="outlined"
-        geometry="action"
-        disabled={isSubmitting}
-        data-testid="payment-access-walkin-btn"
-        onClick={onContinueWalkIn}
-        endIcon={<ArrowRight size={16} aria-hidden="true" />}
-        sx={{ flex: '1 1 0', borderColor: 'var(--citizen-border)' }}
-      >
-        {copy.walkInLabel}
-      </AppButton>
-
+    <div className="taxpay-unified-entry__actions" data-testid="payment-access-footer">
       <AppButton
         type="submit"
         form={formId}
         actionType="primary"
-        geometry="action"
+        fullWidth
         previewRestricted
         disabled={isSubmitting || isAuthenticated}
         data-testid="payment-access-login-btn"
-        endIcon={<ArrowRight size={16} aria-hidden="true" />}
-        sx={{ flex: '1 1 0' }}
+        endIcon={<ArrowRight size={18} aria-hidden="true" />}
+        sx={{
+          width: '100%',
+          minHeight: 48,
+          borderRadius: '9px',
+          fontSize: '0.875rem',
+          fontWeight: 700,
+        }}
       >
         {submitLabel}
+      </AppButton>
+
+      <div
+        className="taxpay-unified-entry__divider"
+        data-testid="payment-access-or-divider"
+        aria-hidden="true"
+      >
+        <span>{copy.orLabel}</span>
+      </div>
+
+      <AppButton
+        type="button"
+        actionType="secondary"
+        surface="outlined"
+        fullWidth
+        disabled={isSubmitting}
+        data-testid="payment-access-walkin-btn"
+        onClick={onContinueWalkIn}
+        endIcon={<ArrowRight size={18} aria-hidden="true" />}
+        sx={{
+          width: '100%',
+          minHeight: 48,
+          borderRadius: '9px',
+          fontSize: '0.875rem',
+          fontWeight: 700,
+          color: '#265ca6',
+          bgcolor: '#FFFFFF',
+          borderColor: '#c7d8ee',
+          '&:hover': {
+            bgcolor: '#f4f8fe',
+            borderColor: '#265ca6',
+          },
+        }}
+      >
+        {copy.walkInLabel}
       </AppButton>
     </div>
   );
