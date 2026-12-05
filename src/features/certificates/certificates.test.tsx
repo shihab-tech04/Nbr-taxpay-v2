@@ -1208,5 +1208,11 @@ test('Execution 12 Slice 01: authoritative headId+name provenance integration ac
   const pdfLines = buildCertificatePdfLines(cert).join('\n');
   assert.match(pdfLines, /\[Sec\. 126 \| 1-1141-0025-0407\]/);
   assert.match(pdfLines, /\[1-1141-0015-0201\] Tax with return/);
+
+  // 5. Execution 15 (V1 1f1727aa): resolveSourceHeadForItem matches uniquely when id+EN match and fails closed otherwise
+  const { resolveSourceHeadForItem } = await import('../../shared/certificateProvenance');
+  assert.equal(resolveSourceHeadForItem({ headId: '140', headNameEn: 'Penalty for non compliance of notice' })?.id, 140);
+  assert.equal(resolveSourceHeadForItem({ headId: '140', headNameEn: 'Wrong Name' }), undefined);
 });
+
 

@@ -295,3 +295,26 @@
     display: none !important;
   }
 }
+
+.home2-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  transform: translateY(-160%);
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px 14px;
+  color: #162d53;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(15, 29, 52, 0.22);
+  transition: transform 150ms ease;
+}
+
+.home2-skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid #2c5ead;
+  outline-offset: 2px;
+}
+

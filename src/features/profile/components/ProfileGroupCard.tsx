@@ -13,6 +13,7 @@ interface ProfileGroupCardProps {
   canReveal?: boolean;
   profileContext?: boolean;
   hideUnavailableRegistration?: boolean;
+  twoColumnDesktop?: boolean;
   onCopySuccess?: (label: string) => void;
   className?: string;
 }
@@ -27,6 +28,7 @@ export const ProfileGroupCard: React.FC<ProfileGroupCardProps> = ({
   canReveal = false,
   profileContext = true,
   hideUnavailableRegistration = false,
+  twoColumnDesktop = false,
   onCopySuccess,
   className = '',
 }) => {
@@ -38,24 +40,22 @@ export const ProfileGroupCard: React.FC<ProfileGroupCardProps> = ({
   });
 
   return (
-    <div
+    <section
       data-testid={groupKey ? `profile-group-${groupKey}` : undefined}
-      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 space-y-4 ${className}`}
+      className={`taxpay-card-flat flex h-full min-w-0 flex-col p-5 sm:p-6 ${className}`}
     >
-      <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-        <div className="text-[#2c5ead] dark:text-blue-400">{icon}</div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          {isBn ? titleBn : titleEn}
-        </h3>
-      </div>
+      <h3 className="text-base font-semibold text-citizen-text mb-4 pb-3 border-b border-citizen-border flex items-center gap-2">
+        <span className="text-taxpay-primary shrink-0" aria-hidden="true">{icon}</span>
+        <span>{isBn ? titleBn : titleEn}</span>
+      </h3>
 
       {hideUnavailableRegistration && !hasVisible && (
-        <p className="text-sm text-slate-500">
+        <p className="py-2 text-sm text-citizen-muted">
           {isBn ? 'যাচাইকৃত নিবন্ধনের তথ্য সংযুক্ত নেই।' : 'No verified registration details linked.'}
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <dl className={twoColumnDesktop ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8' : 'grid grid-cols-1'}>
         {fields.map((field) => {
           const val = profile[field.key];
           const isUnavailable = !val.trim() || val.trim() === '—';
@@ -68,11 +68,12 @@ export const ProfileGroupCard: React.FC<ProfileGroupCardProps> = ({
               canReveal={canReveal}
               profileContext={profileContext}
               hiddenUnavailable={hideUnavailableRegistration && isUnavailable}
+              twoColumnDesktop={twoColumnDesktop}
               onCopySuccess={onCopySuccess}
             />
           );
         })}
-      </div>
-    </div>
+      </dl>
+    </section>
   );
 };

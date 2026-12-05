@@ -187,6 +187,59 @@ export function computeSourceDigest(rootDir = ROOT) {
   return computeSourceDigestDetails(rootDir).sourceDigest;
 }
 
+export function diffSourceDigestInventories(expectedFiles = [], actualFiles = []) {
+  const expectedMap = new Map(expectedFiles.map((f) => [f.path, f]));
+  const actualMap = new Map(actualFiles.map((f) => [f.path, f]));
+  const missing = [];
+  const extra = [];
+  const changed = [];
+
+  for (const [relPath, exp] of expectedMap.entries()) {
+    const act = actualMap.get(relPath);
+    if (!act) {
+      missing.push(relPath);
+    } else if (act.bytes !== exp.bytes || act.sha256 !== exp.sha256) {
+      changed.push({
+        path: relPath,
+        expectedBytes: exp.bytes,
+        actualBytes: act.bytes,
+        expectedSha256: exp.sha256,
+        actualSha256: act.sha256,
+      });
+    }
+  }
+  for (const relPath of actualMap.keys()) {
+    if (!expectedMap.has(relPath)) {
+      extra.push(relPath);
+    }
+  }
+  missing.sort();
+  extra.sort();
+  changed.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  return {
+    identical: missing.length === 0 && extra.length === 0 && changed.length === 0,
+    missing,
+    extra,
+    changed,
+  };
+}
+
+export function formatDigestInventoryDiff(diff) {
+  if (!diff || diff.identical) return 'none';
+  const parts = [];
+  if (diff.missing.length > 0) parts.push(`missing=[${diff.missing.join(', ')}]`);
+  if (diff.extra.length > 0) parts.push(`extra=[${diff.extra.join(', ')}]`);
+  if (diff.changed.length > 0) {
+    parts.push(
+      `changed=[${diff.changed
+        .map((c) => `${c.path} (${c.expectedBytes}B:${c.expectedSha256.slice(0, 8)} -> ${c.actualBytes}B:${c.actualSha256.slice(0, 8)})`)
+        .join(', ')}]`
+    );
+  }
+  return parts.join('; ');
+}
+
 export function parseStrictJson(rawText, label = 'JSON') {
   let i = 0;
   const len = rawText.length;
@@ -1797,7 +1850,8 @@ function main() {
     return;
   }
 
-  const sourceDigest = opts.sourceDigest || computeSourceDigest(ROOT);
+  const digestDetails = computeSourceDigestDetails(ROOT);
+  const sourceDigest = opts.sourceDigest || digestDetails.sourceDigest;
   const acc = parseCsvRows(ACCEPTANCE_CSV);
   if (acc.header[0] !== 'acceptance_id' || acc.header[6] !== 'independent_acceptance') {
     throw new Error(`Unexpected acceptance.csv header: ${acc.header.join(',')}`);
@@ -2023,6 +2077,7 @@ function main() {
     requiredViewports: REQUIRED_14_VIEWPORTS,
     receiptReconciliationSource: 'docs/requirements/receipt-reconciliation.json',
     independentReviewSource: path.relative(ROOT, opts.reviewerFile).replace(/\\/g, '/'),
+    sourceDigestInventory: digestDetails.files,
     summary: {
       totalAcceptanceRows: acc.data.length,
       statusCounts,
@@ -2071,16 +2126,23 @@ function main() {
     const existing = fs.readFileSync(OUTPUT_JSON, 'utf8');
     if (existing !== formatted) {
       let existingDigest = 'unreadable';
+      let inventoryDiffText = 'unavailable (committed manifest lacks sourceDigestInventory)';
       try {
-        existingDigest = JSON.parse(existing)?.summary?.sourceDigest || 'missing';
+        const parsedExisting = JSON.parse(existing);
+        existingDigest = parsedExisting?.summary?.sourceDigest || 'missing';
+        if (Array.isArray(parsedExisting?.sourceDigestInventory)) {
+          const diff = diffSourceDigestInventories(parsedExisting.sourceDigestInventory, digestDetails.files);
+          inventoryDiffText = diff.identical
+            ? 'none (manifest metadata/mapping fields changed with identical sourceDigestInventory)'
+            : formatDigestInventoryDiff(diff);
+        }
       } catch {
         existingDigest = 'invalid-json';
       }
-      const digestDetails = computeSourceDigestDetails(ROOT);
       throw new Error(
         `docs/requirements/evidence-manifest.json is out of date ` +
           `(committed sourceDigest=${existingDigest}, actual sourceDigest=${sourceDigest}, ` +
-          `digestFileCount=${digestDetails.fileCount}). ` +
+          `digestFileCount=${digestDetails.fileCount}, diff=${inventoryDiffText}). ` +
           `Run: node scripts/generate-evidence-manifest.mjs (or --print-digest-files to inspect per-file hashes)`
       );
     }

@@ -1,4 +1,4 @@
-import { execFile as execFileCb, execFileSync } from 'node:child_process';
+import { execFile as execFileCb, execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,8 @@ const execFileAsync = promisify(execFileCb);
 import {
   EXPECTED_TIMEZONES,
   computeSourceDigestDetails,
-  listSourceDigestFiles,
+  diffSourceDigestInventories,
+  formatDigestInventoryDiff,
   parseTapOrJsonTestReport,
 } from './generate-evidence-manifest.mjs';
 
@@ -64,7 +65,31 @@ export function checkTestRegistration(rootDir = ROOT) {
   return discovered;
 }
 
-export function verifyCleanCheckoutEquivalence(rootDir = ROOT, { checkGitTracked = true } = {}) {
+function extractGitHeadTree(rootDir, destDir) {
+  const tarBuf = execFileSync('git', ['-C', rootDir, 'archive', '--format=tar', 'HEAD'], {
+    maxBuffer: 128 * 1024 * 1024,
+  });
+  const tarRes = spawnSync('tar', ['-xf', '-', '-C', destDir], { input: tarBuf, encoding: 'utf8' });
+  if (tarRes.status === 0) return;
+
+  const listRaw = execFileSync('git', ['-C', rootDir, 'ls-tree', '-r', '-z', '--name-only', 'HEAD'], {
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  for (const relPath of listRaw.split('\0').filter(Boolean)) {
+    const content = execFileSync('git', ['-C', rootDir, 'show', `HEAD:${relPath}`], {
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    const outAbs = path.join(destDir, relPath);
+    fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+    fs.writeFileSync(outAbs, content);
+  }
+}
+
+export function verifyCleanCheckoutEquivalence(
+  rootDir = ROOT,
+  { checkGitTracked = true, allowUncommitted = false } = {}
+) {
   const requiredCritical = [
     'bun.lock',
     'scripts/requirement-assertion-registry.mjs',
@@ -84,29 +109,107 @@ export function verifyCleanCheckoutEquivalence(rootDir = ROOT, { checkGitTracked
   const manifestPath = path.join(rootDir, 'docs/requirements/evidence-manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   if (manifest?.summary?.sourceDigest !== digestDetails.sourceDigest) {
+    const invDiff = Array.isArray(manifest?.sourceDigestInventory)
+      ? formatDigestInventoryDiff(diffSourceDigestInventories(manifest.sourceDigestInventory, digestDetails.files))
+      : 'unavailable';
     throw new Error(
-      `Static manifest sourceDigest mismatch before clean checkout check: manifest=${manifest?.summary?.sourceDigest}, actual=${digestDetails.sourceDigest}`
+      `Static manifest sourceDigest mismatch before clean checkout check: manifest=${manifest?.summary?.sourceDigest}, actual=${digestDetails.sourceDigest}, diff=${invDiff}`
     );
+  }
+  if (Array.isArray(manifest?.sourceDigestInventory)) {
+    const invDiff = diffSourceDigestInventories(manifest.sourceDigestInventory, digestDetails.files);
+    if (!invDiff.identical) {
+      throw new Error(`Static manifest sourceDigestInventory mismatch: ${formatDigestInventoryDiff(invDiff)}`);
+    }
   }
   if (manifest?.summary?.executedRunMetadata !== null) {
     throw new Error('Static committed docs/requirements/evidence-manifest.json must keep executedRunMetadata=null.');
   }
 
   let gitTrackedSet = null;
-  if (checkGitTracked && fs.existsSync(path.join(rootDir, '.git'))) {
-    const lsRaw = execFileSync('git', ['-C', rootDir, 'ls-files'], { encoding: 'utf8' });
-    gitTrackedSet = new Set(lsRaw.split(/\r?\n/).filter(Boolean));
-    const untrackedDigestFiles = digestFiles.filter((f) => !gitTrackedSet.has(f));
-    if (untrackedDigestFiles.length > 0) {
-      throw new Error(`Untracked digest-bearing file(s) omitted from git index: ${untrackedDigestFiles.join(', ')}`);
-    }
-    if (!gitTrackedSet.has('docs/requirements/evidence-manifest.json')) {
-      throw new Error('Generated docs/requirements/evidence-manifest.json is not tracked by git.');
-    }
-  }
+  let stagedVerified = false;
+  let headVerified = false;
+  const hasGitDir = checkGitTracked && fs.existsSync(path.join(rootDir, '.git'));
+  const tempDirsToClean = [];
 
-  const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-clean-checkout-verify-'));
   try {
+    if (hasGitDir) {
+      const lsRaw = execFileSync('git', ['-C', rootDir, 'ls-files'], { encoding: 'utf8' });
+      gitTrackedSet = new Set(lsRaw.split(/\r?\n/).filter(Boolean));
+      const untrackedDigestFiles = digestFiles.filter((f) => !gitTrackedSet.has(f));
+      if (untrackedDigestFiles.length > 0) {
+        throw new Error(`Untracked digest-bearing file(s) omitted from git index: ${untrackedDigestFiles.join(', ')}`);
+      }
+      if (!gitTrackedSet.has('docs/requirements/evidence-manifest.json')) {
+        throw new Error('Generated docs/requirements/evidence-manifest.json is not tracked by git.');
+      }
+
+      const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-git-staged-'));
+      tempDirsToClean.push(stagedDir);
+      execFileSync('git', ['-C', rootDir, 'checkout-index', '--all', '--force', `--prefix=${stagedDir}${path.sep}`]);
+      const stagedDetails = computeSourceDigestDetails(stagedDir);
+      const stagedDiff = diffSourceDigestInventories(digestDetails.files, stagedDetails.files);
+      if (!stagedDiff.identical && !allowUncommitted) {
+        throw new Error(
+          `Git staged index differs from working tree source digest (${stagedDetails.sourceDigest} != ${digestDetails.sourceDigest}): ${formatDigestInventoryDiff(stagedDiff)}`
+        );
+      }
+      if (fs.existsSync(path.join(stagedDir, 'docs/requirements/acceptance.csv'))) {
+        execFileSync(process.execPath, ['scripts/generate-evidence-manifest.mjs', '--check'], {
+          cwd: stagedDir,
+          stdio: 'pipe',
+        });
+      } else {
+        const stagedManifest = JSON.parse(
+          fs.readFileSync(path.join(stagedDir, 'docs/requirements/evidence-manifest.json'), 'utf8')
+        );
+        if (stagedManifest?.summary?.sourceDigest !== stagedDetails.sourceDigest) {
+          throw new Error(
+            `Git staged index manifest is stale (manifest=${stagedManifest?.summary?.sourceDigest}, staged=${stagedDetails.sourceDigest})`
+          );
+        }
+      }
+      stagedVerified = true;
+
+      let hasHead = false;
+      try {
+        execFileSync('git', ['-C', rootDir, 'rev-parse', '--verify', 'HEAD^{tree}'], { stdio: 'ignore' });
+        hasHead = true;
+      } catch {
+        hasHead = false;
+      }
+      if (hasHead) {
+        const headDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-git-head-'));
+        tempDirsToClean.push(headDir);
+        extractGitHeadTree(rootDir, headDir);
+        const headDetails = computeSourceDigestDetails(headDir);
+        const headDiff = diffSourceDigestInventories(digestDetails.files, headDetails.files);
+        if (!headDiff.identical && !allowUncommitted) {
+          throw new Error(
+            `Git committed HEAD differs from working tree source digest (${headDetails.sourceDigest} != ${digestDetails.sourceDigest}): ${formatDigestInventoryDiff(headDiff)}`
+          );
+        }
+        if (fs.existsSync(path.join(headDir, 'docs/requirements/acceptance.csv'))) {
+          execFileSync(process.execPath, ['scripts/generate-evidence-manifest.mjs', '--check'], {
+            cwd: headDir,
+            stdio: 'pipe',
+          });
+        } else {
+          const headManifest = JSON.parse(
+            fs.readFileSync(path.join(headDir, 'docs/requirements/evidence-manifest.json'), 'utf8')
+          );
+          if (headManifest?.summary?.sourceDigest !== headDetails.sourceDigest) {
+            throw new Error(
+              `Git committed HEAD manifest is stale (manifest=${headManifest?.summary?.sourceDigest}, head=${headDetails.sourceDigest})`
+            );
+          }
+        }
+        headVerified = true;
+      }
+    }
+
+    const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-clean-checkout-verify-'));
+    tempDirsToClean.push(cleanDir);
     const filesToStage = [...new Set([...digestFiles, ...REQUIRED_CLEAN_CHECKOUT_EXTRA_FILES])];
     for (const relPath of filesToStage) {
       const srcAbs = path.join(rootDir, relPath);
@@ -120,8 +223,11 @@ export function verifyCleanCheckoutEquivalence(rootDir = ROOT, { checkGitTracked
 
     const cleanDetails = computeSourceDigestDetails(cleanDir);
     if (cleanDetails.sourceDigest !== digestDetails.sourceDigest) {
+      const cleanDiff = formatDigestInventoryDiff(
+        diffSourceDigestInventories(digestDetails.files, cleanDetails.files)
+      );
       throw new Error(
-        `Clean-checkout sourceDigest mismatch: source=${digestDetails.sourceDigest}, clean=${cleanDetails.sourceDigest}`
+        `Clean-checkout sourceDigest mismatch: source=${digestDetails.sourceDigest}, clean=${cleanDetails.sourceDigest}, diff=${cleanDiff}`
       );
     }
     execFileSync(process.execPath, ['scripts/generate-evidence-manifest.mjs', '--check'], {
@@ -134,9 +240,13 @@ export function verifyCleanCheckoutEquivalence(rootDir = ROOT, { checkGitTracked
       sourceDigest: digestDetails.sourceDigest,
       digestFileCount: digestDetails.fileCount,
       gitChecked: Boolean(gitTrackedSet),
+      stagedVerified,
+      headVerified,
     };
   } finally {
-    fs.rmSync(cleanDir, { recursive: true, force: true });
+    for (const dir of tempDirsToClean) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 }
 
@@ -154,12 +264,14 @@ function parseCliArgs(argv) {
     verifyOnly: false,
     runBrowser: false,
     skipCleanCheckout: false,
+    allowUncommitted: false,
     sourceSha: process.env.GITHUB_SHA || process.env.SOURCE_SHA || LOCAL_CANDIDATE_FALLBACK_SHA,
   };
   for (const arg of argv) {
     if (arg === '--verify-only') opts.verifyOnly = true;
     else if (arg === '--run-browser') opts.runBrowser = true;
     else if (arg === '--skip-clean-checkout') opts.skipCleanCheckout = true;
+    else if (arg === '--allow-uncommitted') opts.allowUncommitted = true;
     else if (arg.startsWith('--source-sha=')) opts.sourceSha = arg.slice('--source-sha='.length) || opts.sourceSha;
     else throw new Error(`Unknown CLI option for release:prepare: ${arg}`);
   }
@@ -315,9 +427,11 @@ async function main() {
 
   const digestDetails = computeSourceDigestDetails(ROOT);
   if (!opts.skipCleanCheckout) {
-    console.log('4/7 Verifying clean-checkout equivalence (omitted/untracked file detection)...');
-    const cleanCheck = verifyCleanCheckoutEquivalence(ROOT);
-    console.log(`Clean-checkout equivalence PASS (${cleanCheck.digestFileCount} digest files, digest=${cleanCheck.sourceDigest.slice(0, 12)}...)`);
+    console.log('4/7 Verifying clean-checkout equivalence (omitted/untracked, staged & committed git tree)...');
+    const cleanCheck = verifyCleanCheckoutEquivalence(ROOT, { allowUncommitted: opts.allowUncommitted });
+    console.log(
+      `Clean-checkout equivalence PASS (${cleanCheck.digestFileCount} digest files, staged=${cleanCheck.stagedVerified}, head=${cleanCheck.headVerified}, digest=${cleanCheck.sourceDigest.slice(0, 12)}...)`
+    );
   }
 
   console.log('5/7 Running TypeScript typecheck and ESLint...');

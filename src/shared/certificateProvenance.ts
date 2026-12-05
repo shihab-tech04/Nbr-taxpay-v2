@@ -28,9 +28,11 @@ export function resolveSourceHeadForItem(
   const cleanId = String(item.headId ?? '').trim();
   const cleanName = (item.headNameEn ?? '').trim().toLowerCase();
   if (!/^\d+$/.test(cleanId) || !cleanName) return undefined;
-  const matched = V11_SOURCE_HEADS.find(
+  const matches = V11_SOURCE_HEADS.filter(
     (head) => String(head.id) === cleanId && head.en.trim().toLowerCase() === cleanName
   );
+  if (matches.length !== 1) return undefined;
+  const matched = matches[0];
   if (!matched || isV11HeadReviewBlocked(matched)) return undefined;
   return matched;
 }

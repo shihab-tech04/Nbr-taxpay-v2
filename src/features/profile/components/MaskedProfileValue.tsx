@@ -11,6 +11,7 @@ interface MaskedProfileValueProps {
   identityKey: string;
   canReveal: boolean;
   profileContext?: boolean;
+  large?: boolean;
   onCopySuccess?: (label: string) => void;
 }
 
@@ -20,6 +21,7 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
   identityKey,
   canReveal,
   profileContext = false,
+  large = false,
   onCopySuccess,
 }) => {
   const { i18n } = useTranslation();
@@ -107,13 +109,13 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
   };
 
   return (
-    <div className="space-y-1 w-full">
-      <div className="flex items-center justify-between gap-2 w-full">
+    <div className="space-y-1 w-full min-w-0">
+      <div className="flex items-center justify-between gap-2 w-full min-w-0">
         <span
           data-testid={`profile-value-${meta.key}`}
-          className={`text-sm font-medium text-slate-900 dark:text-slate-100 block break-words mt-0.5 min-w-0 ${
-            meta.maskable || meta.key.includes('Tin') || meta.key.includes('Phone') ? 'font-mono' : ''
-          }`}
+          className={`text-citizen-text block break-words min-w-0 ${
+            large ? 'text-xl sm:text-2xl font-semibold tracking-wide' : 'text-sm font-medium'
+          } ${meta.maskable || meta.key.includes('Tin') || meta.key.includes('Phone') ? 'font-mono' : ''}`}
         >
           {displayValue}
         </span>

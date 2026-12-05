@@ -109,7 +109,7 @@ export function HomeFooter({
 
   return (
     <footer role="contentinfo" className="home2-v2-type border-t border-[#dfe5ee] bg-white">
-      <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-8 py-5">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-8 lg:pr-32 py-5">
         <div className="flex items-center gap-4">
           <CitizenFooterBrand
             isBn={isBn}

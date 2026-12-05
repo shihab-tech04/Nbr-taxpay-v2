@@ -931,8 +931,10 @@ test('HomeDesktopLayout and HomeMobileLayout omit <main> landmark in isBackgroun
         c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
       })
     );
-    assert.match(desktopFull, /<main[\s>]/i);
+    assert.match(desktopFull, /<main[^>]*id="main-content"[^>]*tabIndex="-1"/i);
+    assert.match(desktopFull, /class="home2-skip-link"[^>]*href="#main-content"/);
     assert.doesNotMatch(desktopBackdrop, /<main[\s>]/i);
+    assert.doesNotMatch(desktopBackdrop, /class="home2-skip-link"/);
     assert.match(desktopBackdrop, /data-testid="home2-reference"/);
 
     const mobileFull = renderHomeWithTheme(
@@ -945,8 +947,10 @@ test('HomeDesktopLayout and HomeMobileLayout omit <main> landmark in isBackgroun
         c, language: lang, onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true, isBackgroundBackdrop: true,
       })
     );
-    assert.match(mobileFull, /<main[\s>]/i);
+    assert.match(mobileFull, /<main[^>]*id="main-content"[^>]*tabIndex="-1"/i);
+    assert.match(mobileFull, /class="home2-skip-link"[^>]*href="#main-content"/);
     assert.doesNotMatch(mobileBackdrop, /<main[\s>]/i);
+    assert.doesNotMatch(mobileBackdrop, /class="home2-skip-link"/);
     assert.match(mobileBackdrop, /data-testid="home2-reference"/);
   }
 });

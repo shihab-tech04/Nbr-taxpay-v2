@@ -1516,4 +1516,86 @@ test('R1: Deterministic release-prepare guards reject stale manifest, unregister
   }
 });
 
+test('R1: Git-backed release-prepare verifies staged index, committed HEAD, and exact per-file inventory diffs', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { verifyCleanCheckoutEquivalence } = await import('../../../scripts/release-prepare.mjs');
+  const {
+    computeSourceDigestDetails,
+    diffSourceDigestInventories,
+    formatDigestInventoryDiff,
+  } = await import('../../../scripts/generate-evidence-manifest.mjs');
+
+  const tmpGit = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-r1-git-'));
+  try {
+    execFileSync('git', ['init'], { cwd: tmpGit, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'release@example.com'], { cwd: tmpGit, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Release Test'], { cwd: tmpGit, stdio: 'ignore' });
+
+    fs.mkdirSync(path.join(tmpGit, 'src/demo'), { recursive: true });
+    fs.mkdirSync(path.join(tmpGit, 'scripts'), { recursive: true });
+    fs.mkdirSync(path.join(tmpGit, '.github/workflows'), { recursive: true });
+    fs.mkdirSync(path.join(tmpGit, 'docs/requirements'), { recursive: true });
+
+    fs.writeFileSync(path.join(tmpGit, 'src/demo/a.ts'), 'export const a = 1;\n', 'utf8');
+    fs.writeFileSync(path.join(tmpGit, 'bun.lock'), '{"lockfileVersion":0}\n', 'utf8');
+    fs.writeFileSync(path.join(tmpGit, 'scripts/requirement-assertion-registry.mjs'), 'export {};\n', 'utf8');
+    fs.writeFileSync(path.join(tmpGit, 'scripts/generate-evidence-manifest.mjs'), 'export {};\n', 'utf8');
+    fs.writeFileSync(path.join(tmpGit, '.github/workflows/citizen-pages.yml'), 'name: CI\n', 'utf8');
+    fs.writeFileSync(path.join(tmpGit, 'docs/requirements/independent-review.json'), '{"decisions":{}}\n', 'utf8');
+
+    const detailsV1 = computeSourceDigestDetails(tmpGit);
+    fs.writeFileSync(
+      path.join(tmpGit, 'docs/requirements/evidence-manifest.json'),
+      JSON.stringify({
+        sourceDigestInventory: detailsV1.files,
+        summary: { sourceDigest: detailsV1.sourceDigest, executedRunMetadata: null },
+      }),
+      'utf8'
+    );
+
+    execFileSync('git', ['add', '.'], { cwd: tmpGit, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'Initial clean release tree'], { cwd: tmpGit, stdio: 'ignore' });
+
+    const cleanResult = verifyCleanCheckoutEquivalence(tmpGit);
+    assert.equal(cleanResult.ok, true);
+    assert.equal(cleanResult.gitChecked, true);
+    assert.equal(cleanResult.stagedVerified, true);
+    assert.equal(cleanResult.headVerified, true);
+
+    // Mutate bun.lock and update manifest on disk WITHOUT staging -> fails staged index drift with bun.lock named
+    fs.writeFileSync(path.join(tmpGit, 'bun.lock'), '{"lockfileVersion":0,"modified":true}\n', 'utf8');
+    const detailsV2 = computeSourceDigestDetails(tmpGit);
+    const invDiff = diffSourceDigestInventories(detailsV1.files, detailsV2.files);
+    assert.equal(invDiff.identical, false);
+    assert.match(formatDigestInventoryDiff(invDiff), /changed=\[bun\.lock/);
+
+    fs.writeFileSync(
+      path.join(tmpGit, 'docs/requirements/evidence-manifest.json'),
+      JSON.stringify({
+        sourceDigestInventory: detailsV2.files,
+        summary: { sourceDigest: detailsV2.sourceDigest, executedRunMetadata: null },
+      }),
+      'utf8'
+    );
+    assert.throws(
+      () => verifyCleanCheckoutEquivalence(tmpGit),
+      /Git staged index differs from working tree source digest.*bun\.lock/
+    );
+
+    // Stage bun.lock & manifest WITHOUT committing -> fails committed HEAD drift with bun.lock named
+    execFileSync('git', ['add', 'bun.lock', 'docs/requirements/evidence-manifest.json'], { cwd: tmpGit, stdio: 'ignore' });
+    assert.throws(
+      () => verifyCleanCheckoutEquivalence(tmpGit),
+      /Git committed HEAD differs from working tree source digest.*bun\.lock/
+    );
+
+    // Commit -> passes again
+    execFileSync('git', ['commit', '-m', 'Commit bun.lock and manifest'], { cwd: tmpGit, stdio: 'ignore' });
+    const afterCommit = verifyCleanCheckoutEquivalence(tmpGit);
+    assert.equal(afterCommit.stagedVerified, true);
+    assert.equal(afterCommit.headVerified, true);
+  } finally {
+    fs.rmSync(tmpGit, { recursive: true, force: true });
+  }
+});
 

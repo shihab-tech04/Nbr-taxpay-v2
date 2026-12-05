@@ -122,14 +122,14 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
   ];
 
   return (
-    <section data-testid="dashboard-account-service-records" aria-labelledby="dashboard-service-records-title" className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
+    <section data-testid="dashboard-account-service-records" aria-labelledby="dashboard-service-records-title" className="taxpay-card-flat min-w-0 p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 id="dashboard-service-records-title" className="taxpay-type-h3 font-semibold text-citizen-text dark:text-white flex items-center gap-2">
-            <Layers size={18} className="text-taxpay-primary dark:text-blue-400" aria-hidden="true" />
+          <h2 id="dashboard-service-records-title" className="taxpay-type-h3 text-citizen-text flex items-center gap-2">
+            <Layers size={18} className="text-taxpay-primary" aria-hidden="true" />
             {isBn ? 'অ্যাকাউন্ট সেবার রেকর্ড' : 'Account service records'}
           </h2>
-          <p className="text-sm text-citizen-muted dark:text-slate-400">
+          <p className="text-sm text-citizen-muted">
             {isBn ? 'নথিভুক্ত সেবার রেকর্ড — সরকারি কর ক্রেডিট বা নিষ্পত্তির প্রমাণ নয়।' : 'Recorded account service activity — not government tax credits or confirmed Treasury settlement.'}
           </p>
         </div>

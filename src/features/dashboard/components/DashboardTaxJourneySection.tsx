@@ -24,15 +24,15 @@ export const DashboardTaxJourneySection: React.FC<DashboardTaxJourneySectionProp
     <section
       data-testid="dashboard-tax-journey"
       aria-labelledby="taxpayer-recent-activity-title"
-      className="min-w-0 rounded-2xl border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4"
+      className="taxpay-card-flat h-full min-h-[340px] min-w-0 p-5 sm:p-6 flex flex-col space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="taxpayer-recent-activity-title" className="taxpay-type-h2 font-semibold text-citizen-text dark:text-white">
+        <h2 id="taxpayer-recent-activity-title" className="taxpay-type-h3 text-citizen-text">
           {isBn ? 'আমার কর যাত্রা' : 'My Tax Journey'}
         </h2>
         <AppButton
           actionType="secondary"
-          surface="outlined"
+          surface="ghost"
           size="small"
           endIcon={<ArrowRight size={15} />}
           onClick={() => navigate('/history')}
@@ -42,19 +42,19 @@ export const DashboardTaxJourneySection: React.FC<DashboardTaxJourneySectionProp
       </div>
 
       {items.length > 0 ? (
-        <ol className="divide-y divide-citizen-border dark:divide-slate-800" data-testid="dashboard-journey-list">
+        <ol className="taxpay-unified-timeline" data-testid="dashboard-journey-list">
           {items.map((item) => (
-            <li key={item.id} className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="font-semibold text-citizen-text dark:text-white break-words">
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-sm font-semibold text-citizen-text break-words">
                   {isBn ? item.titleBn : item.titleEn}
                 </div>
-                <p className="text-sm text-citizen-muted dark:text-slate-400">
+                <p className="text-sm text-citizen-muted">
                   {formatPaymentDateTime(item.createdAt, isBn)} · {isBn ? item.subtitleBn : item.subtitleEn}
                 </p>
               </div>
-              <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                <strong className="text-base font-bold text-citizen-text dark:text-white taxpay-type-financial">
+              <div className="flex items-center gap-3 shrink-0">
+                <strong className="text-sm sm:text-base font-bold text-citizen-text taxpay-type-financial">
                   ৳ {item.amount.toLocaleString()}
                 </strong>
                 <AppButton
@@ -71,12 +71,14 @@ export const DashboardTaxJourneySection: React.FC<DashboardTaxJourneySectionProp
           ))}
         </ol>
       ) : (
-        <div role="status" className="rounded-xl border border-dashed border-citizen-border dark:border-slate-700 bg-citizen-surface-subtle dark:bg-slate-800/40 p-6 text-center space-y-2">
-          <FileCheck2 size={24} className="mx-auto text-citizen-muted" aria-hidden="true" />
-          <p className="text-sm font-semibold text-citizen-text dark:text-white">
+        <div role="status" className="flex-1 flex flex-col items-center justify-center text-center py-6 px-4 space-y-2.5">
+          <span className="w-11 h-11 rounded-xl bg-citizen-primary-light text-taxpay-primary inline-flex items-center justify-center" aria-hidden="true">
+            <FileCheck2 size={22} />
+          </span>
+          <p className="text-sm font-semibold text-citizen-text">
             {isBn ? 'আপনার কর যাত্রা ফাঁকা' : 'Your tax journey is empty'}
           </p>
-          <p className="text-sm text-citizen-muted dark:text-slate-400">
+          <p className="text-sm text-citizen-muted max-w-[310px]">
             {isBn
               ? 'সম্পন্ন পেমেন্টগুলো এখানে তারিখ অনুযায়ী দেখা যাবে।'
               : 'Completed payments for this assessment year will appear here in chronological order.'}

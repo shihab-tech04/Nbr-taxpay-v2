@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { User, Shield, Phone, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
+import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { useAppNavigation } from '../../design-system/navigation';
@@ -30,7 +30,7 @@ export const ProfileView: React.FC = () => {
 
   if (!resolved) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-14 px-6">
+      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
         <div className="max-w-2xl mx-auto" data-testid="profile-auth-gate">
           <AppStateView
             variant="empty"
@@ -77,22 +77,16 @@ export const ProfileView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-12">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
+    <div data-testid="taxpayer-unified-profile-page" className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-7xl mx-auto space-y-4 pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+          <div className="flex items-center gap-3 min-w-0">
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack('/dashboard')}>
               {t('back')}
             </AppButton>
-            <div>
-              <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
-                <User className="text-[#2c5ead] dark:text-blue-400" size={26} />
-                {isBn ? 'করদাতার প্রোফাইল' : 'Taxpayer Profile'}
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isBn ? 'করদাতার প্রোফাইল ও আচ্ছাদিত ই-টিআইএন তথ্য।' : 'Taxpayer profile and masked e-TIN registration details.'}
-              </p>
-            </div>
+            <h1 className="taxpay-type-h1 text-citizen-text">
+              {isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
+            </h1>
           </div>
         </div>
 
@@ -100,27 +94,29 @@ export const ProfileView: React.FC = () => {
           profile={profile}
           summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
           isSampleIdentity={isSampleIdentity}
+          canReveal={canReveal}
+          onCopySuccess={handleCopySuccess}
           onPrintCertificate={() => setShowCertModal(true)}
           onDownloadProfile={handleDownloadProfile}
           downloadError={downloadError}
         />
 
         {registrationNotLinked && (
-          <div
+          <section
             data-testid="registration-not-linked"
             role="status"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm"
+            className="taxpay-card-flat flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-sm"
           >
-            <div className="flex items-start gap-2.5">
-              <Link2Off size={16} className="text-[#2c5ead] dark:text-blue-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="font-semibold text-slate-900 dark:text-white">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Link2Off size={16} className="text-taxpay-primary mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-semibold text-citizen-text">
                   {isBn ? 'নিবন্ধনের রেকর্ড সংযুক্ত নেই' : 'Registration record not linked'}
                 </p>
-                <p className="text-slate-500">
+                <p className="text-citizen-muted">
                   {isBn
                     ? 'শুধু অ্যাকাউন্টে সংরক্ষিত তথ্য দেখানো হচ্ছে; কোনো অন্য করদাতার সনদ তথ্য যুক্ত হয়নি।'
-                    : 'Only account-backed metadata is shown. No registration fixture from other taxpayers is merged.'}
+                    : 'Only account-backed information is shown. No registration fixture from other taxpayers is merged.'}
                 </p>
               </div>
             </div>
@@ -135,14 +131,13 @@ export const ProfileView: React.FC = () => {
                 ? isBn ? 'অনুপলব্ধ নিবন্ধন তথ্য লুকান' : 'Hide unavailable registration fields'
                 : isBn ? 'অনুপলব্ধ নিবন্ধন তথ্য দেখুন' : 'Show unavailable registration fields'}
             </AppButton>
-          </div>
+          </section>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ProfileGroupCard groupKey="identity" titleEn="Identity Details" titleBn="পরিচয় বিবরণ" icon={<Shield size={20} />} fields={byGroup('identity')} profile={profile} canReveal={canReveal} profileContext onCopySuccess={handleCopySuccess} />
-          <ProfileGroupCard groupKey="personal" titleEn="Personal Information" titleBn="ব্যক্তিগত তথ্য" icon={<User size={20} />} fields={byGroup('personal')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} />
-          <ProfileGroupCard groupKey="contact" titleEn="Contact & Addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={<Phone size={20} />} fields={byGroup('contact')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
-          <ProfileGroupCard groupKey="certificate" titleEn="Certificate Details" titleBn="সনদ বিবরণ" icon={<FileCheck size={20} />} fields={byGroup('certificate')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+          <ProfileGroupCard groupKey="personal" titleEn="Personal information" titleBn="ব্যক্তিগত তথ্য" icon={<User size={18} />} fields={byGroup('personal')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-start-1" />
+          <ProfileGroupCard groupKey="contact" titleEn="Contact and addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={<Phone size={18} />} fields={byGroup('contact')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-start-2" />
+          <ProfileGroupCard groupKey="certificate" titleEn="Certificate details" titleBn="সনদের তথ্য" icon={<FileCheck size={18} />} fields={byGroup('certificate')} profile={profile} canReveal={canReveal} profileContext twoColumnDesktop hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
         </div>
       </div>
 

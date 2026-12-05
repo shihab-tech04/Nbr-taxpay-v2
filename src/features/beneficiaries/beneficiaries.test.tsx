@@ -1361,3 +1361,58 @@ test('Execution 12 Slice 01: mixed-AY itemless duplication guard, mixed macro ca
   assert.match(dashHtml, /journey-details-SOHO-2026-ZTRV01/);
 });
 
+test('Execution 15: DashboardCorrectionSummary renders 3-tab filter (All default) and DashboardMetrics matches User1 + empty non-User1 layout', async () => {
+  const { DashboardCorrectionSummary } = await import('../dashboard/components/DashboardCorrectionSummary');
+  const { DashboardMetrics } = await import('../dashboard/components/DashboardMetrics');
+
+  const followUpHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardCorrectionSummary
+        corrections={[{
+          id: 'cor-ex15',
+          transactionId: 'tx-ex15',
+          ticketNumber: 'CORR-2026-15',
+          challanNumber: 'NBR-CHL-15',
+          reason: 'AY check',
+          description: 'Update AY',
+          status: 'Under Review',
+          createdAt: '2026-08-10T10:00:00Z',
+        }]}
+        drafts={[{
+          id: 'draft-ex15',
+          title: 'Advance Tax Q2',
+          category: 'advance_tax',
+          items: [],
+          updatedAt: '2026-11-20',
+        }]}
+      />
+    </MemoryRouter>
+  );
+  assert.match(followUpHtml, /aria-pressed="true"[^>]*>All \(2\)/);
+  assert.match(followUpHtml, /Requests \(1\)/);
+  assert.match(followUpHtml, /Drafts \(1\)/);
+  assert.match(followUpHtml, /followup-continue-corr-cor-ex15/);
+  assert.match(followUpHtml, /followup-continue-draft-draft-ex15/);
+
+  const emptyMetricsHtml = renderWithProviders(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <DashboardMetrics
+        totalPaid={0}
+        completedChallansCount={0}
+        draftsCount={0}
+        beneficiariesCount={0}
+        correctionsCount={0}
+        selectedYear="2026-2027"
+        availableYears={['2026-2027']}
+        onYearChange={() => {}}
+        selfPaid={0}
+        paidForOthers={0}
+        receivedTotal={0}
+      />
+    </MemoryRouter>
+  );
+  assert.match(emptyMetricsHtml, /taxpay-overview-feature/);
+  assert.match(emptyMetricsHtml, /Make your first payment/);
+});
+
+

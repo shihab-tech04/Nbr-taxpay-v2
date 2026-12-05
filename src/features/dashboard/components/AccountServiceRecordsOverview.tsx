@@ -56,16 +56,16 @@ export const AccountServiceRecordsOverview: React.FC<AccountServiceRecordsOvervi
     <div className="space-y-4">
       <div data-testid="dashboard-service-kpi-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {kpiCards.map((card) => (
-          <div key={card.key} className="rounded-xl border border-citizen-border dark:border-slate-800 bg-citizen-surface-subtle dark:bg-slate-800/40 p-3.5 space-y-1">
-            <div className="text-sm font-medium text-citizen-muted dark:text-slate-400">{card.title}</div>
-            <div className="text-xl font-bold text-citizen-text dark:text-white taxpay-type-financial">{card.value}</div>
-            <div className="text-sm text-citizen-muted dark:text-slate-400">{card.detail}</div>
+          <div key={card.key} className="taxpay-surface-subtle p-3.5 space-y-1">
+            <div className="text-sm font-medium text-citizen-muted">{card.title}</div>
+            <div className="text-xl font-bold text-citizen-text taxpay-type-financial">{card.value}</div>
+            <div className="text-sm text-citizen-muted">{card.detail}</div>
           </div>
         ))}
       </div>
 
       <div data-testid="dashboard-service-next-steps" className="space-y-2.5">
-        <h3 className="text-base font-semibold text-citizen-text dark:text-white">
+        <h3 className="text-base font-semibold text-citizen-text">
           {isBn ? 'আপনার কার্যক্রমের ভিত্তিতে পরবর্তী পদক্ষেপ' : 'Next steps from your activity'}
         </h3>
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -74,10 +74,10 @@ export const AccountServiceRecordsOverview: React.FC<AccountServiceRecordsOvervi
               ? ACCOUNT_SERVICE_LABELS[action.serviceKey][isBn ? 'bn' : 'en']
               : (isBn ? 'সব কর সেবা' : 'Tax services');
             return (
-              <li key={action.id} className="flex flex-col justify-between gap-3 rounded-xl border border-citizen-border dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+              <li key={action.id} className="taxpay-card-flat flex flex-col justify-between gap-3 p-3.5">
                 <div className="space-y-1">
-                  <div className="text-sm font-semibold text-citizen-text dark:text-white">{svcLabel}</div>
-                  <p className="text-sm text-citizen-muted dark:text-slate-400 leading-snug">{getNextActionDescription(action, isBn)}</p>
+                  <div className="text-sm font-semibold text-citizen-text">{svcLabel}</div>
+                  <p className="text-sm text-citizen-muted leading-snug">{getNextActionDescription(action, isBn)}</p>
                 </div>
                 <div>
                   <AppButton

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import Tab from '@mui/material/Tab';
@@ -42,6 +42,12 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
   const isBn = i18n.language === 'bn';
   const needsRevalCount = confirmedPassengers.filter((p) => p.needsRevalidation).length;
   const [pendingRemove, setPendingRemove] = useState<ConfirmedPassenger | null>(null);
+  const entryCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!entryOpen || !editingId) return;
+    entryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [entryOpen, editingId]);
 
   return (
     <div data-testid="travel-stage-1" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
@@ -100,7 +106,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
       )}
 
       {entryOpen && (
-        <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div ref={entryCardRef} className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-4">
           <Tabs
             value={draft.passportType}
             onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}

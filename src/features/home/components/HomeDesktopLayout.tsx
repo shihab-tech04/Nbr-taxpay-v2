@@ -21,6 +21,20 @@ export function HomeDesktopLayout({
   const CenterTag = isBackgroundBackdrop ? 'div' : 'main';
   return (
     <div className="flex min-h-screen flex-col bg-[#f4f6fa]">
+      {!isBackgroundBackdrop && (
+        <a
+          className="home2-skip-link"
+          href="#main-content"
+          onClick={(e) => {
+            const target = document.getElementById('main-content');
+            if (!target) return;
+            e.preventDefault();
+            target.focus();
+          }}
+        >
+          {language === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to main content'}
+        </a>
+      )}
       <HomeHeader
         c={c}
         variant="desktop"
@@ -29,7 +43,11 @@ export function HomeDesktopLayout({
         onAction={onAction}
       />
 
-      <CenterTag className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-5 pb-14">
+      <CenterTag
+        id={isBackgroundBackdrop ? undefined : 'main-content'}
+        tabIndex={isBackgroundBackdrop ? undefined : -1}
+        className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-5 pb-14 focus:outline-none"
+      >
         <section
           aria-label={c.heroTitle}
           className="grid grid-cols-[minmax(0,1fr)_clamp(320px,30vw,372px)] gap-3"

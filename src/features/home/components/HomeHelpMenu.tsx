@@ -111,7 +111,7 @@ export function HomeHelpMenu({
           className="home2-press"
           startIcon={<MessageCircle className="size-[18px]" aria-hidden="true" />}
           onClick={() => setOpen((v) => !v)}
-          sx={{ fontFamily: 'inherit' }}
+          sx={{ fontFamily: 'inherit', boxShadow: '0 6px 18px -8px rgba(15,29,52,0.3)' }}
         >
           {c.nav.help}
         </AppButton>

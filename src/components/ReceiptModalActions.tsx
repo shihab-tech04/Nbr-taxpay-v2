@@ -45,7 +45,7 @@ export const ReceiptModalActions: React.FC<ReceiptModalActionsProps> = ({
   const isBn = i18n?.language === 'bn';
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+    <div className="taxpay-mobile-wrap-actions flex flex-wrap items-center justify-end gap-2 w-full">
       <div className="flex flex-wrap justify-end gap-2">
         {!recipientViewMode && transaction.status === 'Completed' && onPayAgain && (
           <AppButton

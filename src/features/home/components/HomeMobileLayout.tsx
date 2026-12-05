@@ -22,6 +22,20 @@ export function HomeMobileLayout({
   return (
     <div className="min-h-screen w-full bg-[#e6eaf1]">
       <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#f4f6fa] pb-24 shadow-[0_0_60px_-20px_rgba(15,29,52,0.25)]">
+        {!isBackgroundBackdrop && (
+          <a
+            className="home2-skip-link"
+            href="#main-content"
+            onClick={(e) => {
+              const target = document.getElementById('main-content');
+              if (!target) return;
+              e.preventDefault();
+              target.focus();
+            }}
+          >
+            {language === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to main content'}
+          </a>
+        )}
         <HomeHeader
           c={c}
           variant="mobile"
@@ -30,7 +44,11 @@ export function HomeMobileLayout({
           onAction={onAction}
         />
 
-        <CenterTag className="space-y-3 px-4 pt-3">
+        <CenterTag
+          id={isBackgroundBackdrop ? undefined : 'main-content'}
+          tabIndex={isBackgroundBackdrop ? undefined : -1}
+          className="space-y-3 px-4 pt-3 focus:outline-none"
+        >
           <HomeTile>
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
           </HomeTile>

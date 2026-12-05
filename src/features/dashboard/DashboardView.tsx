@@ -69,7 +69,7 @@ export const DashboardView: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-citizen-bg dark:bg-slate-950 text-citizen-text dark:text-slate-100 py-14 px-6">
+      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
         <div className="max-w-2xl mx-auto">
           <AppStateView
             variant="empty"
@@ -106,14 +106,14 @@ export const DashboardView: React.FC = () => {
   const loadState = notificationsError ? 'error' : 'ready';
 
   return (
-    <div className="min-h-screen bg-citizen-bg dark:bg-slate-950 text-citizen-text dark:text-slate-100 py-6 sm:py-8 px-3 sm:px-6 lg:px-10">
-      <div className="max-w-7xl mx-auto space-y-6 pb-8">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-7xl mx-auto space-y-5 pb-10">
         <section data-testid="dashboard-greeting" aria-label={isBn ? 'স্বাগতম' : 'Welcome'} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 px-0.5">
           <div className="space-y-1 min-w-0">
-            <p className="text-sm text-citizen-muted dark:text-slate-400">{greeting.salutation}</p>
-            <p className="text-lg font-semibold text-citizen-text dark:text-white break-words">{greeting.welcome}</p>
-            <p className="text-sm text-citizen-muted dark:text-slate-400 break-words">
-              TIN: <strong className="font-mono text-taxpay-primary dark:text-blue-400">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone} · {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
+            <p className="text-sm text-citizen-muted">{greeting.salutation}</p>
+            <p className="text-lg font-semibold text-citizen-text break-words">{greeting.welcome}</p>
+            <p className="text-sm text-citizen-muted break-words">
+              TIN: <strong className="font-mono text-taxpay-primary">{maskTinForDisplay(user.tin)}</strong> · {user.circle} · {user.zone} · {isBn ? 'নমুনা করদাতা' : 'Sample taxpayer'}
             </p>
           </div>
           <AppButton actionType="primary" geometry="action" startIcon={<Plus size={18} />} onClick={() => navigate('/all-taxes')}>
@@ -121,7 +121,7 @@ export const DashboardView: React.FC = () => {
           </AppButton>
         </section>
 
-        <div data-testid="taxpayer-overview-bento" className="space-y-6">
+        <div data-testid="taxpayer-overview-bento" className="space-y-5">
           <DashboardMetrics
             totalPaid={yearMetrics.totalPaid} completedChallansCount={yearMetrics.completedChallansCount}
             draftsCount={nonGiftDraftsCount} beneficiariesCount={beneficiaries.length} correctionsCount={corrections.length}
@@ -130,17 +130,23 @@ export const DashboardView: React.FC = () => {
             serviceBreakdown={overviewProjections.serviceBreakdown} largestServiceShare={overviewProjections.largestServiceShare}
             latestPayment={overviewProjections.latestPayment} loadState={loadState} onRetry={retryLoadNotifications}
           />
-          <DashboardCorrectionSummary corrections={corrections} unsolicitedReports={unsolicitedReports} accountEvents={accountEvents} drafts={drafts} eligibleWalkInTxs={eligibleWalkInTxs} />
           <DashboardRecipientsSection totalPaid={yearMetrics.totalPaid} selfPaid={yearMetrics.selfPaid} paidForOthers={yearMetrics.paidForOthers} topBeneficiaries={overviewProjections.topBeneficiaries} />
-          <DashboardTaxJourneySection items={overviewProjections.journeyItems} onSelectTransaction={(tx) => handleOpenRecord(tx, false)} />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-7 min-w-0">
+              <DashboardTaxJourneySection items={overviewProjections.journeyItems} onSelectTransaction={(tx) => handleOpenRecord(tx, false)} />
+            </div>
+            <div className="lg:col-span-5 min-w-0">
+              <DashboardCorrectionSummary corrections={corrections} unsolicitedReports={unsolicitedReports} accountEvents={accountEvents} drafts={drafts} eligibleWalkInTxs={eligibleWalkInTxs} />
+            </div>
+          </div>
           <DashboardAccountServiceRecords transactions={transactions} receivedEntries={[]} activeScope={activeScope} notifications={notifications} loadState={loadState} onRetry={retryLoadNotifications} onOpenRecord={handleOpenRecord} onBrowseServices={() => navigate('/all-taxes')} />
         </div>
 
-        <section className="bg-citizen-surface dark:bg-slate-900 rounded-2xl shadow-sm border border-citizen-border dark:border-slate-800 min-w-0 p-4 sm:p-6 space-y-4">
+        <section className="taxpay-card-flat min-w-0 p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="taxpay-type-h3 font-semibold text-citizen-text dark:text-white">{t('recentActivity')}</h2>
-              <p className="text-sm text-citizen-muted dark:text-slate-400">
+              <h2 className="taxpay-type-h3 text-citizen-text">{t('recentActivity')}</h2>
+              <p className="text-sm text-citizen-muted">
                 {isBn ? `করবর্ষ ${activeAy} এবং প্রাপ্ত পেমেন্ট নিবন্ধনের রেকর্ড।` : `Payer records for AY ${activeAy} and dedicated received-payment notice register.`}
               </p>
             </div>

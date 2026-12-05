@@ -216,3 +216,43 @@ test('N63: Secondary profile uses dash for unavailable lastLoginAt, builds maske
   assert.match(summaryHtml, /data-testid="profile-download-error"/);
 });
 
+test('Execution 15: ProfileSummaryCard & ProfileGroupCard match V1 identity/TIN hierarchy and 3-group bottom layout', async () => {
+  const { ThemeProvider } = await import('@mui/material/styles');
+  const { getTheme } = await import('../../design-system/theme');
+  const { ProfileSummaryCard } = await import('./components/ProfileSummaryCard');
+  const { ProfileGroupCard } = await import('./components/ProfileGroupCard');
+  const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
+
+  await i18n.changeLanguage('en');
+  const personalFields = PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'personal');
+  const contactFields = PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'contact');
+  const certFields = PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'certificate');
+
+  const fullCompositionHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ProfileSummaryCard
+          profile={SAMPLE_TAXPAYER_PROFILE_24}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
+          isSampleIdentity
+          onPrintCertificate={() => {}}
+          onDownloadProfile={() => {}}
+        />
+        <ProfileGroupCard groupKey="personal" titleEn="Personal information" titleBn="ব্যক্তিগত তথ্য" icon={null} fields={personalFields} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} />
+        <ProfileGroupCard groupKey="contact" titleEn="Contact and addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={null} fields={contactFields} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} />
+        <ProfileGroupCard groupKey="certificate" titleEn="Certificate details" titleBn="সনদের তথ্য" icon={null} fields={certFields} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} twoColumnDesktop />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+
+  assert.match(fullCompositionHtml, /data-testid="profile-field-taxpayerName"[^>]*data-source="certificate"/);
+  assert.match(fullCompositionHtml, /data-testid="profile-field-tin"[^>]*data-source="certificate"/);
+  assert.match(fullCompositionHtml, /data-testid="profile-group-personal"/);
+  assert.match(fullCompositionHtml, /data-testid="profile-group-contact"/);
+  assert.match(fullCompositionHtml, /data-testid="profile-group-certificate"/);
+  assert.doesNotMatch(fullCompositionHtml, /data-testid="profile-group-identity"/);
+  assert.match(fullCompositionHtml, /nth-last-child\(-n\+2\)\]:border-b-0/);
+  assert.equal((fullCompositionHtml.match(/data-testid="profile-field-/g) ?? []).length, 24);
+});
+
+
