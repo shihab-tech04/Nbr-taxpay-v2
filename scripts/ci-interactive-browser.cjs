@@ -405,7 +405,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
     await page.getByTestId('gift-amount-input').fill('18000');
-    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /৳ 0/);
+    const giftEstimate = page.getByTestId('progressive-summary-total');
+    await giftEstimate.waitFor({ state: 'visible' });
+    assert.equal((await giftEstimate.innerText()).trim(), 'Pending validation', 'A missing gift date must not be presented as a validated zero-tax estimate');
     const giftGroup = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('30022026');
@@ -415,6 +417,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await giftGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('10042026');
+    assert.equal((await giftEstimate.innerText()).trim(), '৳ 0', 'Validated zero-tax estimate must be visible in the unified summary');
     await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-stage-3').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('gift-actual-payer-section').count(), 0);
@@ -437,9 +440,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
     await page.getByTestId('gift-amount-input').fill('20001');
-    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /0\.05/);
+    await giftEstimate.waitFor({ state: 'visible' });
+    assert.equal((await giftEstimate.innerText()).trim(), '৳ 0.05');
     await page.getByTestId('gift-amount-input').fill('520001');
-    assert.match(await page.getByTestId('gift-calculated-tax').innerText(), /25,000\.10/);
+    assert.equal((await giftEstimate.innerText()).trim(), '৳ 25,000.10');
     assert.equal(await page.getByTestId('gift-remarks-input').count(), 0);
     await page.getByTestId('gift-stage2-next-btn').click();
     await page.getByTestId('gift-tax-payer-stage').waitFor({ state: 'visible' });
@@ -754,12 +758,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.reload({ waitUntil: 'networkidle' });
     await walkinTravelResult.waitFor({ state: 'visible' });
     assert.match(await walkinTravelResult.innerText(), new RegExp(recoveredRefMatch[0]));
-    assert.match(await page.getByTestId('progressive-modal-summary-rail').innerText(), /Md\. Rafiqul Islam/);
-    assert.match(await page.getByTestId('progressive-modal-summary-rail').innerText(), /Elena Vance/);
+    // The approved single-column result has no redundant calculation rail. Open its recovered certificate to verify both actual passengers and route.
+    assert.equal(await page.getByTestId('progressive-modal-summary-rail').count(), 0);
     assert.match(await walkinTravelResult.innerText(), /Pay Now · Rocket/);
     assert.match(await walkinTravelResult.innerText(), /01712345678/);
     await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
-    await page.getByRole('dialog', { name: /Payment Certificate/i }).waitFor({ state: 'visible' });
+    const recoveredTravelCertificate = page.getByRole('dialog', { name: /Payment Certificate/i });
+    await recoveredTravelCertificate.waitFor({ state: 'visible' });
+    assert.match(await recoveredTravelCertificate.innerText(), new RegExp(recoveredRefMatch[0]));
+    const recoveredManifest = recoveredTravelCertificate.getByTestId('certificate-travel-manifest');
+    await recoveredManifest.waitFor({ state: 'visible' });
+    const recoveredPassengers = recoveredManifest.getByTestId('certificate-travel-manifest-passengers');
+    await recoveredPassengers.waitFor({ state: 'visible' });
+    assert.match(await recoveredPassengers.innerText(), /Md\. Rafiqul Islam/);
+    assert.match(await recoveredPassengers.innerText(), /Elena Vance/);
+    assert.match(await recoveredManifest.innerText(), /Benapole/);
+    assert.match(await recoveredManifest.innerText(), /01712345678/);
+    assert.match(await recoveredPassengers.innerText(), /2,000/);
     await page.keyboard.press('Escape');
     await walkinTravelResult.getByRole('button', { name: /Continue without Login/i }).click();
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
@@ -864,17 +879,36 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('head-amount-input-121').fill('1500');
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /6,500/);
 
-    // Removing Taxpayer B when allocations exist requires confirmation dialog; test Cancel then Confirm
+    // Stage 2 is calculation-only; the visible Edit Taxpayers action returns to the identity rail. Preserve allocations and remarks on both round trips.
+    await page.getByTestId('alltax-edit-taxpayers-btn').click();
+    await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-rail-remove-992384102938').click();
     const rmDialog = page.locator('#alltax-remove-taxpayer-confirm');
     await rmDialog.waitFor({ state: 'visible' });
+    assert.match(await rmDialog.innerText(), /1,500/);
     await rmDialog.getByRole('button', { name: /Keep Taxpayer/i }).click();
+    await rmDialog.waitFor({ state: 'hidden' });
+    await page.getByTestId('alltax-rail-tp-992384102938').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /6,500/);
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '1500');
 
+    await page.getByTestId('alltax-edit-taxpayers-btn').click();
+    await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-rail-remove-992384102938').click();
     await rmDialog.waitFor({ state: 'visible' });
+    assert.match(await rmDialog.innerText(), /1,500/);
     await rmDialog.getByRole('button', { name: /Remove Taxpayer/i }).click();
+    await rmDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.getByTestId('alltax-rail-tp-992384102938').count(), 0);
+    await page.getByTestId('alltax-rail-tp-882349102384').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /5,000/);
+    assert.equal(await page.getByTestId('taxpayer-tab-992384102938').count(), 0);
+    assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
+    assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
 
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
@@ -2794,9 +2828,28 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('01072026');
     assert.match(await page.getByTestId('gift-details-assessment-year').innerText(), /2027-28/);
+    // The unified Gift Tax summary stays inline on mobile, using the same output rather than duplicating Assessment Year in a separate footer.
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.match(await page.getByTestId('gift-mobile-assessment-year').innerText(), /2027-28/);
+    const mobileGiftAy = page.getByTestId('gift-details-assessment-year');
+    await mobileGiftAy.waitFor({ state: 'visible' });
+    await mobileGiftAy.scrollIntoViewIfNeeded();
+    assert.equal(await mobileGiftAy.count(), 1);
+    assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
+    assert.equal(await mobileGiftAy.evaluate((el) => el.tagName), 'OUTPUT');
+    await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('30062026');
+    assert.equal((await mobileGiftAy.innerText()).trim(), '2026-27');
+    await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('01072026');
+    assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
+    await page.getByTestId('gift-amount-input').fill('18000');
+    const mobileGiftTotal = page.getByTestId('progressive-summary-total');
+    await mobileGiftTotal.waitFor({ state: 'visible' });
+    assert.equal(await mobileGiftTotal.count(), 1);
+    assert.equal((await mobileGiftTotal.innerText()).trim(), '৳ 0');
     await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(await mobileGiftAy.count(), 1);
+    assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
     return 'Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks';
     });
 
