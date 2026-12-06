@@ -773,8 +773,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.reload({ waitUntil: 'networkidle' });
     await walkinTravelResult.waitFor({ state: 'visible' });
     assert.match(await walkinTravelResult.innerText(), new RegExp(recoveredRefMatch[0]));
-    // The approved single-column result has no redundant calculation rail. Open its recovered certificate to verify both actual passengers and route.
+    // Verify the restored result details and the immutable recovered certificate.
     assert.equal(await page.getByTestId('progressive-modal-summary-rail').count(), 0);
+    const recoveredResultManifest = walkinTravelResult.getByTestId('result-travel-details');
+    await recoveredResultManifest.waitFor({ state: 'visible' });
+    assert.match(await recoveredResultManifest.innerText(), /Md\. Rafiqul Islam/);
+    assert.match(await recoveredResultManifest.innerText(), /Elena Vance/);
+    assert.match(await recoveredResultManifest.innerText(), /Benapole/);
     assert.match(await walkinTravelResult.innerText(), /Pay Now · Rocket/);
     assert.match(await walkinTravelResult.innerText(), /01712345678/);
     await walkinTravelResult.getByRole('button', { name: /View Payment Certificate/i }).click();
@@ -2843,9 +2848,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('01072026');
     assert.match(await page.getByTestId('gift-details-assessment-year').innerText(), /2027-28/);
-    // The unified Gift Tax summary stays inline on mobile, using the same output rather than duplicating Assessment Year in a separate footer.
+    // Verify the mobile disclosure and preserve the exact detailed AY and amount assertions.
     await page.setViewportSize({ width: 390, height: 844 });
+    const mobileGiftDisclosure = page.getByTestId('mobile-summary-disclosure');
+    const mobileGiftToggle = page.getByTestId('mobile-summary-toggle');
+    const collapsedGiftTotal = page.getByTestId('progressive-mobile-summary-total');
     const mobileGiftAy = page.getByTestId('gift-details-assessment-year');
+    await mobileGiftToggle.waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('progressive-modal-summary-rail').count(), 0);
+    assert.equal(await mobileGiftDisclosure.count(), 1);
+    assert.equal(await mobileGiftDisclosure.evaluate(el => el.open), false);
+    assert.match(await mobileGiftToggle.innerText(), /2027-28/);
+    await collapsedGiftTotal.waitFor({ state: 'visible' });
+    assert.equal(await mobileGiftAy.isVisible(), false);
+    await mobileGiftToggle.click();
+    assert.equal(await mobileGiftDisclosure.evaluate(el => el.open), true);
     await mobileGiftAy.waitFor({ state: 'visible' });
     await mobileGiftAy.scrollIntoViewIfNeeded();
     assert.equal(await mobileGiftAy.count(), 1);
@@ -2854,6 +2871,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('30062026');
     assert.equal((await mobileGiftAy.innerText()).trim(), '2026-27');
+    assert.match(await mobileGiftToggle.innerText(), /2026-27/);
     await u2GiftDateGroup.locator('[role="spinbutton"]').first().click();
     await page.keyboard.type('01072026');
     assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
@@ -2862,7 +2880,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await mobileGiftTotal.waitFor({ state: 'visible' });
     assert.equal(await mobileGiftTotal.count(), 1);
     assert.equal((await mobileGiftTotal.innerText()).trim(), '৳ 0');
+    assert.equal((await collapsedGiftTotal.innerText()).trim(), '৳ 0');
+    assert.match(await mobileGiftToggle.innerText(), /2027-28/);
+    await mobileGiftToggle.click();
+    assert.equal(await mobileGiftDisclosure.evaluate(el => el.open), false);
+    assert.equal(await mobileGiftAy.isVisible(), false);
+    assert.equal((await collapsedGiftTotal.innerText()).trim(), '৳ 0');
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByTestId('progressive-modal-summary-rail').waitFor({ state: 'visible' });
+    assert.equal(await mobileGiftDisclosure.count(), 0);
     assert.equal(await mobileGiftAy.count(), 1);
     assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
     return 'Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks';
