@@ -37,11 +37,7 @@ export const HistoryView: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const {
-    user, activeScope, transactions, receivedPayments: receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents,
-    beneficiaries, isAuthenticated, claimWalkInTransactionDetailed, notifications, markNotificationRead,
-    toggleNotificationRead, notificationsError, retryLoadNotifications,
-  } = useApp();
+  const { user, activeScope, transactions, receivedPayments: receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, beneficiaries, isAuthenticated, claimWalkInTransactionDetailed, notifications, markNotificationRead, toggleNotificationRead, notificationsError, retryLoadNotifications } = useApp();
 
   const v1Read = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
   const isConnected = v1Read.isConnectedMode;
@@ -135,6 +131,7 @@ export const HistoryView: React.FC = () => {
     : undefined;
   const switchTab = (next: HistoryTabKey) => {
     setHistoryTabState({ path: location.pathname, tab: next });
+    if (next === 'received') setFilters((p) => (p.status === 'all' && p.beneficiaryTin !== '__self__' ? p : { ...p, status: 'all', beneficiaryTin: p.beneficiaryTin === '__self__' ? 'all' : p.beneficiaryTin }));
     if (next === 'ledger') setSearchParams({ tab: 'ledger' });
     else if (tabParam) setSearchParams({});
   };
@@ -146,6 +143,7 @@ export const HistoryView: React.FC = () => {
       title={effectiveTab === 'received' ? (isBn ? 'প্রাপ্ত পেমেন্টসমূহ' : 'Received Payments') : effectiveTab === 'activity' ? t('unifiedActivityTab') : (isBn ? 'আমার পেমেন্টসমূহ' : 'My Payments')}
       subtitle={effectiveTab === 'activity' ? (isBn ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, প্রাপ্ত অংশ, সংশোধন ও অ্যাকাউন্ট ঘটনা।' : 'Chronological self-paid, other-paid, received allocations, corrections, and account events.') : undefined}
       extraFilters={effectiveTab === 'activity' ? <ActivityKindFilterField value={activityKindFilter} onChange={setActivityKindFilter} isBn={isBn} /> : undefined}
+      hasExtraFiltersActive={effectiveTab === 'activity' && activityKindFilter !== 'all'}
       filters={filters}
       taxHeadOptions={filterOptions.taxHeads}
       ayOptions={filterOptions.assessmentYears}

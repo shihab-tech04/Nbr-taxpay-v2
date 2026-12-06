@@ -1,3 +1,5 @@
+import { TABLE_TOKENS } from '../theme';
+
 export type TableSortDirection = 'asc' | 'desc';
 
 export interface TableSortState<T = string> {
@@ -34,12 +36,11 @@ export const CITIZEN_TABLE_TOKENS = {
 } as const;
 
 export const APP_TABLE_HEAD_CELL_SX = {
-  px: { xs: '6px', md: '5px', xl: '8px' },
-  py: { xs: '6px', xl: '8px' },
+  padding: `${TABLE_TOKENS.cellPaddingPx}px`,
   borderBottom: 'none',
-  borderRadius: '4px',
-  fontSize: '0.875rem',
-  fontWeight: 400,
+  borderRadius: `${TABLE_TOKENS.cellRadiusPx}px`,
+  fontSize: TABLE_TOKENS.headerFontSize,
+  fontWeight: TABLE_TOKENS.headerFontWeight,
   lineHeight: 1.3,
   overflowWrap: 'break-word',
   wordBreak: 'normal',
@@ -52,18 +53,17 @@ export const APP_TABLE_SORT_LABEL_SX = {
   color: 'inherit',
   whiteSpace: 'normal',
   lineHeight: 1.25,
-  '& .MuiTableSortLabel-icon': { fontSize: '15px', ml: '2px', mr: 0, flexShrink: 0 },
+  '& .MuiTableSortLabel-icon': { fontSize: '12px', ml: 0, mr: 0, flexShrink: 0 },
   '&:hover': { color: 'var(--citizen-text)' },
   '&.Mui-active': { fontWeight: 400, color: 'var(--citizen-text)' },
 } as const;
 
 export const APP_TABLE_BODY_CELL_SX = {
-  px: { xs: '6px', md: '5px', xl: '8px' },
-  py: { xs: '6px', xl: '8px' },
+  padding: `${TABLE_TOKENS.cellPaddingPx}px`,
   borderBottom: 'none',
-  borderRadius: '4px',
-  fontSize: '1rem',
-  fontWeight: 400,
+  borderRadius: `${TABLE_TOKENS.cellRadiusPx}px`,
+  fontSize: TABLE_TOKENS.bodyFontSize,
+  fontWeight: TABLE_TOKENS.bodyFontWeight,
   overflowWrap: 'anywhere',
   color: 'var(--citizen-text)',
 } as const;

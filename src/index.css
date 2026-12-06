@@ -453,12 +453,12 @@ body {
     width: 100%;
   }
   .taxpay-ledger-table thead th {
-    padding: 8px 6px;
+    padding: 4px;
     overflow-wrap: break-word;
     word-break: normal;
   }
   .taxpay-ledger-table tbody td {
-    padding: 8px 6px;
+    padding: 4px;
     overflow-wrap: break-word;
     word-break: normal;
   }

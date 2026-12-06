@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircle, Link2 } from 'lucide-react';
 import { formatChallanDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 import { AppButton } from '../../design-system/buttons';
+import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../design-system/dates';
 import type { PaymentTransaction } from '../../types/tax';
 
 interface HistoryBannersProps {
@@ -94,7 +95,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
                 <div className="space-y-0.5">
                   <div className="font-normal tabular-nums text-citizen-text">{tx.transactionRef} · ৳ {tx.totalAmount.toLocaleString()}</div>
                   <div className="text-sm tabular-nums text-citizen-muted">
-                    {formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)} · {new Date(tx.createdAt).toLocaleDateString()}
+                    {formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)} · {formatYmdDisplay(formatIsoToDhakaYmd(tx.createdAt), isBn ? 'bn' : 'en') || tx.createdAt}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

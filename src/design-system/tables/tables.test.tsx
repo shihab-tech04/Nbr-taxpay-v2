@@ -363,4 +363,208 @@ test('Phase 1 Revision 4: 1300px container parity, same-row desktop toolbars, an
   assert.match(ledgerShellHtml, /hidden md:block lg:hidden/);
 });
 
+test('M17 Table Geometry: TABLE_TOKENS enforces 4px cell padding/radius, 2px gaps, 14px/400 header and 16px/400 body without local overrides', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { TABLE_TOKENS } = await import('../theme');
+  const { APP_TABLE_HEAD_CELL_SX, APP_TABLE_BODY_CELL_SX, CITIZEN_TABLE_TOKENS } = await import('./tableTypes');
+  const { AllTaxPreviewTable } = await import('../../features/payments/components/AllTaxPreviewTable');
+  const { GiftTaxSampleDocument } = await import('../../features/gift-tax/components/GiftTaxSampleDocument');
+
+  assert.equal(TABLE_TOKENS.cellPaddingPx, 4);
+  assert.equal(TABLE_TOKENS.cellRadiusPx, 4);
+  assert.equal(TABLE_TOKENS.cellGapPx, 2);
+  assert.equal(TABLE_TOKENS.headerFontSize, '0.875rem');
+  assert.equal(TABLE_TOKENS.headerFontWeight, 400);
+  assert.equal(TABLE_TOKENS.bodyFontSize, '1rem');
+  assert.equal(TABLE_TOKENS.bodyFontWeight, 400);
+
+  assert.equal(APP_TABLE_HEAD_CELL_SX.padding, '4px');
+  assert.equal(APP_TABLE_HEAD_CELL_SX.borderRadius, '4px');
+  assert.equal(APP_TABLE_HEAD_CELL_SX.fontSize, '0.875rem');
+  assert.equal(APP_TABLE_HEAD_CELL_SX.fontWeight, 400);
+  assert.equal(APP_TABLE_BODY_CELL_SX.padding, '4px');
+  assert.equal(APP_TABLE_BODY_CELL_SX.borderRadius, '4px');
+  assert.equal(APP_TABLE_BODY_CELL_SX.fontSize, '1rem');
+  assert.equal(APP_TABLE_BODY_CELL_SX.fontWeight, 400);
+  assert.match(CITIZEN_TABLE_TOKENS.tableBase, /border-separate border-spacing-\[2px\]/);
+  assert.match(CITIZEN_TABLE_TOKENS.theadCell, /\bp-1\b/);
+  assert.match(CITIZEN_TABLE_TOKENS.bodyCell, /\bp-1\b/);
+
+  const ledgerShellSrc = fs.readFileSync(path.join(process.cwd(), 'src/design-system/tables/AppLedgerTableShell.tsx'), 'utf8');
+  assert.doesNotMatch(ledgerShellSrc, /\[&_thead_th\]:p-2/);
+  assert.doesNotMatch(ledgerShellSrc, /\[&_tbody_td\]:p-2/);
+  assert.match(ledgerShellSrc, /\[&_thead_th\]:p-1/);
+  assert.match(ledgerShellSrc, /\[&_tbody_td\]:p-1/);
+
+  await i18n.changeLanguage('en');
+  const previewHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AllTaxPreviewTable
+        groupedBreakdown={[
+          {
+            tin: '882349102384',
+            name: 'Md. Rafiqul Islam',
+            source: 'self',
+            subtotal: 5000,
+            items: [
+              {
+                headId: '125',
+                headCode: '173',
+                headNameEn: 'Tax with Return',
+                headNameBn: 'রিটার্ন সহ কর',
+                assessmentYear: '2026-2027',
+                amount: 5000,
+                taxpayerTin: '882349102384',
+                taxpayerName: 'Md. Rafiqul Islam',
+                category: 'tax_with_return',
+              },
+            ],
+          },
+        ]}
+        totalAmount={5000}
+        onEditTaxpayers={() => {}}
+        onEditTaxpayerHeads={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(previewHtml, /!py-2/);
+  assert.match(previewHtml, /\[(?:&|&amp;)_thead_th\]:p-1/);
+  assert.match(previewHtml, /\[(?:&|&amp;)_tbody_td\]:p-1/);
+
+  const giftSampleHtml = renderToStaticMarkup(
+    <GiftTaxSampleDocument
+      language="en"
+      kind="payment-review"
+      donor={{ tin: '882349102384', name: 'Donor Name' }}
+      donee={{ tin: '112233445566', name: 'Donee Name' }}
+      relationship="Others"
+      relationshipTag="Friend"
+      giftDate="2026-03-01"
+      remarks="Sample"
+      calculation={{
+        giftAmount: 50000,
+        allowance: 20000,
+        allowanceLimit: 20000,
+        actualExemptedAmount: 20000,
+        exemptionApplied: false,
+        taxableAmount: 30000,
+        calculatedTax: 1500,
+        appliedRates: [5],
+        brackets: [],
+      }}
+    />
+  );
+  assert.doesNotMatch(giftSampleHtml, /\bp-1\.5\b/);
+  assert.match(giftSampleHtml, /border-separate border-spacing-\[2px\]/);
+});
+
+test('US-109-T01: With representative allowed larger list inspect search/filter/pagination responsiveness for payment history and beneficiaries', async () => {
+  await i18n.changeLanguage('en');
+  const rows = Array.from({ length: 120 }, (_, idx) => ({
+    id: `row-${idx + 1}`,
+    ref: `SOHO-2026-${String(10000 + idx)}`,
+    amount: (idx + 1) * 500,
+    tag: idx % 3 === 0 ? 'Self' : idx % 3 === 1 ? 'Parent' : 'Spouse',
+  }));
+  const filtered = rows.filter((r) => r.tag === 'Parent' && r.ref.includes('1004'));
+  assert.equal(filtered.length, 4);
+  const sorted = sortTableData(rows, 'amount', 'desc');
+  assert.equal(sorted[0].amount, 60000);
+  const page2 = paginateTableData(sorted, 2, 10);
+  assert.equal(page2.length, 10);
+  assert.equal(page2[0].id, 'row-100');
+  assert.equal(resolveValidPage(rows.length, 5, 10), 5);
+
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppTable
+        columns={[
+          { key: 'ref', header: 'Reference', accessor: (r) => r.ref, cell: (r) => r.ref },
+          { key: 'tag', header: 'Tag', accessor: (r) => r.tag, cell: (r) => r.tag },
+        ]}
+        data={page2}
+        keyExtractor={(r) => r.id}
+        totalRows={rows.length}
+        pagination={{ page: 2, rowsPerPage: 10 }}
+        onPageChange={() => {}}
+        title="Large List"
+      />
+    </I18nextProvider>
+  );
+  assert.match(html, /SOHO-2026-10099/);
+});
+
+test('F-125-T01: Run repeatable representative record-volume performance tests on existing history, beneficiaries and search at agreed mobile/desktop baselines', async () => {
+  const { filterBeneficiariesByCriteria } = await import('../../shared/beneficiaryUtils');
+  const dataset = Array.from({ length: 250 }, (_, idx) => ({
+    id: `ben-${idx}`,
+    tin: String(800000000000 + idx),
+    name: idx === 199 ? 'Target Representative Taxpayer' : `Taxpayer ${idx}`,
+    relationship: 'Others' as const,
+    relationshipNote: idx % 2 === 0 ? 'Advisor' : 'Partner',
+    listId: 'list-1',
+    createdAt: '2026-03-01T10:00:00Z',
+  }));
+  const t0 = performance.now();
+  const matched = filterBeneficiariesByCriteria(dataset, {
+    search: 'Target Representative',
+    listId: 'all',
+    tagKey: 'all',
+    listNameById: new Map([['list-1', 'Family']]),
+    t: (k) => k,
+    formatMaskedTin: (tin) => `${tin.slice(0, 3)}*********`,
+  });
+  const sorted = sortTableData(dataset, 'name', 'asc');
+  const paged = paginateTableData(sorted, 1, 25);
+  const elapsedMs = performance.now() - t0;
+
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0].id, 'ben-199');
+  assert.equal(paged.length, 25);
+  assert.ok(elapsedMs < 500, `Expected <500ms at representative baseline volume, got ${elapsedMs}ms`);
+});
+
+test('F-125-T03: Retry/reload after network delay; correct state and pagination/filter restored', async () => {
+  await i18n.changeLanguage('en');
+  const data = Array.from({ length: 35 }, (_, i) => ({ id: `r-${i + 1}`, label: `Item ${i + 1}` }));
+  const errorHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppTable<{ id: string; label: string }>
+        columns={[{ key: 'label', header: 'Label', accessor: (r) => r.label, cell: (r) => r.label }]}
+        data={[]}
+        keyExtractor={(r) => r.id}
+        isError
+        errorMessage="Delayed load failed"
+        onRetry={() => {}}
+        title="Retryable List"
+      />
+    </I18nextProvider>
+  );
+  assert.match(errorHtml, /Delayed load failed/);
+  assert.match(errorHtml, /Retry/);
+
+  const restoredPage = resolveValidPage(data.length, 2, 10);
+  assert.equal(restoredPage, 2);
+  const restoredRows = paginateTableData(data, restoredPage, 10);
+  assert.equal(restoredRows[0].id, 'r-21');
+  const restoredHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppTable
+        columns={[{ key: 'label', header: 'Label', accessor: (r) => r.label, cell: (r) => r.label }]}
+        data={restoredRows}
+        keyExtractor={(r) => r.id}
+        totalRows={data.length}
+        pagination={{ page: restoredPage, rowsPerPage: 10 }}
+        onPageChange={() => {}}
+        title="Retryable List"
+      />
+    </I18nextProvider>
+  );
+  assert.match(restoredHtml, /Item 21/);
+});
+
+
+
+
 

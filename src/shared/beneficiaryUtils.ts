@@ -178,3 +178,20 @@ export function resolveRecipientAllocation(
   }
   return null;
 }
+
+export function filterBeneficiariesByCriteria(
+  beneficiaries: readonly Beneficiary[],
+  options: { search: string; listId?: string; tagKey?: string; listNameById: ReadonlyMap<string, string>; t: (key: string) => string; formatMaskedTin: (tin: string) => string }
+): Beneficiary[] {
+  const q = options.search.trim().toLowerCase();
+  const listId = options.listId ?? 'all';
+  const tagKey = options.tagKey ?? 'all';
+  return beneficiaries.filter((b) => {
+    if (listId !== 'all' && (b.listId ?? '') !== listId) return false;
+    if (tagKey !== 'all' && resolveBeneficiaryTagKey(b) !== tagKey) return false;
+    if (!q) return true;
+    const listLabel = (b.listId ? options.listNameById.get(b.listId) ?? '' : '').toLowerCase();
+    const localizedTag = formatBeneficiaryDisplayTag(b, options.t).toLowerCase();
+    return b.name.toLowerCase().includes(q) || b.tin.includes(q) || options.formatMaskedTin(b.tin).toLowerCase().includes(q) || localizedTag.includes(q) || b.relationship.toLowerCase().includes(q) || (b.relationshipNote?.toLowerCase().includes(q) ?? false) || listLabel.includes(q);
+  });
+}

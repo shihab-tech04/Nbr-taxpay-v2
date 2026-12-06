@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const VIEWPORTS_14 = [320, 360, 390, 414, 480, 650, 651, 767, 768, 1023, 1024, 1280, 1440, 1920];
+const DESKTOP_TABLE_VIEWPORTS = [901, 1024, 1280, 1440, 1536, 1920];
 
 function viewportHeightFor(width) {
   if (width <= 360) return 640;
@@ -108,9 +109,13 @@ async function measureViewportHealth(page) {
   });
 }
 
-async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktopNoOverflow = false } = {}) {
+async function inspectTableGeometry(
+  page,
+  scopeSelector = 'main',
+  { checkDesktopNoOverflow = false, checkCellGeometry = true, checkTypography = true } = {}
+) {
   return page.evaluate(
-    ({ scope, checkDesktop }) => {
+    ({ scope, checkDesktop, checkGeom, checkTypo }) => {
       const root = document.querySelector(scope);
       if (!root) return { tableCount: 0, issues: [`missing scope ${scope}`] };
       const tables = Array.from(root.querySelectorAll('table')).filter((t) => {
@@ -128,6 +133,7 @@ async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktop
         const sw = Math.round(scroller.scrollWidth);
         const cw = Math.round(scroller.clientWidth);
         const sr = scroller.getBoundingClientRect();
+        const tableCs = getComputedStyle(table);
         const headers = Array.from(table.querySelectorAll('thead th'));
         const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
         if (headers.length === 0 && bodyRows.length === 0) {
@@ -137,14 +143,33 @@ async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktop
         if (checkDesktop && sw > cw + 1) {
           issues.push(`${label}: desktop horizontal overflow (${sw}>${cw})`);
         }
+        if (checkGeom) {
+          if (tableCs.borderCollapse !== 'separate') {
+            issues.push(`${label}: expected borderCollapse separate, got ${tableCs.borderCollapse}`);
+          }
+          if (tableCs.borderSpacing !== '2px 2px' && tableCs.borderSpacing !== '2px') {
+            issues.push(`${label}: expected borderSpacing 2px, got ${tableCs.borderSpacing}`);
+          }
+        }
         for (let i = 0; i < headers.length; i += 1) {
           const th = headers[i];
           const cs = getComputedStyle(th);
           const r = th.getBoundingClientRect();
           if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0) {
             issues.push(`${label}: hidden header col[${i}]`);
-          } else if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
-            issues.push(`${label}: clipped header col[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+          } else {
+            if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
+              issues.push(`${label}: clipped header col[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+            }
+            if (checkGeom && (cs.paddingTop !== '4px' || cs.paddingBottom !== '4px' || cs.paddingLeft !== '4px' || cs.paddingRight !== '4px')) {
+              issues.push(`${label}: header col[${i}] expected 4px padding, got ${cs.paddingTop}/${cs.paddingRight}/${cs.paddingBottom}/${cs.paddingLeft}`);
+            }
+            if (checkGeom && cs.borderTopLeftRadius !== '4px') {
+              issues.push(`${label}: header col[${i}] expected 4px borderRadius, got ${cs.borderTopLeftRadius}`);
+            }
+            if (checkTypo && (cs.fontSize !== '14px' || cs.fontWeight !== '400')) {
+              issues.push(`${label}: header col[${i}] expected 14px/400, got ${cs.fontSize}/${cs.fontWeight}`);
+            }
           }
         }
         const firstRow = bodyRows[0];
@@ -164,8 +189,19 @@ async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktop
             }
             if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0) {
               issues.push(`${label}: hidden cell[${i}]`);
-            } else if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
-              issues.push(`${label}: clipped cell[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+            } else {
+              if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
+                issues.push(`${label}: clipped cell[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+              }
+              if (checkGeom && (cs.paddingTop !== '4px' || cs.paddingBottom !== '4px' || cs.paddingLeft !== '4px' || cs.paddingRight !== '4px')) {
+                issues.push(`${label}: cell[${i}] expected 4px padding, got ${cs.paddingTop}/${cs.paddingRight}/${cs.paddingBottom}/${cs.paddingLeft}`);
+              }
+              if (checkGeom && cs.borderTopLeftRadius !== '4px') {
+                issues.push(`${label}: cell[${i}] expected 4px borderRadius, got ${cs.borderTopLeftRadius}`);
+              }
+              if (checkTypo && cell.tagName === 'TD' && (cs.fontSize !== '16px' || cs.fontWeight !== '400')) {
+                issues.push(`${label}: body td[${i}] expected 16px/400, got ${cs.fontSize}/${cs.fontWeight}`);
+              }
             }
           }
           if (nonEmptyCount === 0) {
@@ -175,7 +211,7 @@ async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktop
       }
       return { tableCount: tables.length, issues };
     },
-    { scope: scopeSelector, checkDesktop: checkDesktopNoOverflow }
+    { scope: scopeSelector, checkDesktop: checkDesktopNoOverflow, checkGeom: checkCellGeometry, checkTypo: checkTypography }
   );
 }
 
@@ -277,8 +313,25 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         viewportResults.push({ width, route: '/history', ...health });
       }
 
-      // Verify event-ledger (12-col Payment Lifecycle), financial (6-col Simulation), and event-ledger (10-col Simulation Lifecycle) desktop column geometry with zero horizontal scrolling
+      // Verify desktop table breakpoints [901, 1024, 1280, 1440, 1536, 1920] on /history & /ledger (zero overflow + M17 cell geometry)
+      for (const width of DESKTOP_TABLE_VIEWPORTS) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const histGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+        assert.ok(histGeom.tableCount >= 1, `/history must render standard table at ${width}px`);
+        assert.deepEqual(histGeom.issues, [], `/history desktop table geometry issues at ${width}px: ${histGeom.issues.join('; ')}`);
+      }
+
+      // Check Received Payments register tab (T04) & Unified Activity section (T07) on /history at 1280px
       await page.setViewportSize({ width: 1280, height: 900 });
+      const receivedTabBtn = page.getByTestId('tab-received');
+      if (await receivedTabBtn.isVisible().catch(() => false)) {
+        await receivedTabBtn.click();
+        const recvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+        assert.deepEqual(recvGeom.issues, [], `/history Received tab geometry issues at 1280px: ${recvGeom.issues.join('; ')}`);
+        await page.getByTestId('tab-my-payments').click();
+      }
+
+      // Verify event-ledger (12-col Payment Lifecycle), financial (6-col Simulation), and event-ledger (10-col Simulation Lifecycle) desktop column geometry with zero horizontal scrolling
       await page.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
       const payLifecycleBtn = page.getByTestId('ledger-filter-payments');
       await payLifecycleBtn.waitFor({ state: 'visible', timeout: 8000 });
@@ -319,7 +372,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await page.getByRole('combobox', { name: /Rows per page/i }).click();
       await page.getByRole('option', { name: '10' }).click();
       assert.equal(await page.locator('tbody tr').count(), 10);
-      return `Verified /history & /ledger across all ${VIEWPORTS_14.length} viewports, zero desktop table overflow, mobile containment, and pagination (10/page -> p2 -> 25/page)`;
+      return `Verified /history & /ledger across all ${VIEWPORTS_14.length} viewports + desktop [901..1536..1920], M17 4px/2px geometry, mobile containment, and pagination`;
     });
 
     await recordCheck('M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area', async () => {
@@ -356,7 +409,11 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         }
 
         if (vpWidth === 1280) {
-          const docTableGeom = await inspectTableGeometry(page, '#receipt-modal', { checkDesktopNoOverflow: true });
+          const docTableGeom = await inspectTableGeometry(page, '#receipt-modal', {
+            checkDesktopNoOverflow: true,
+            checkCellGeometry: true,
+            checkTypography: false,
+          });
           assert.ok(docTableGeom.tableCount >= 1, '#receipt-modal document certificate must render allocation table at 1280px');
           assert.deepEqual(docTableGeom.issues, [], `#receipt-modal document table geometry issues at 1280px: ${docTableGeom.issues.join('; ')}`);
         }
@@ -522,6 +579,11 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(health.clippedControls, 0, `/profile clippedControls at ${width}px`);
       }
 
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      await page.setViewportSize({ width: 1280, height: viewportHeightFor(1280) });
+      const dashGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.deepEqual(dashGeom.issues, [], `/dashboard table geometry issues at 1280px: ${dashGeom.issues.join('; ')}`);
+
       await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
       await page.getByTestId('beneficiaries-shared-toolbar').waitFor({ state: 'visible', timeout: 5000 });
       for (const width of [320, 390, 650, 651, 768, 1280, 1920]) {
@@ -529,6 +591,10 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         const health = await measureViewportHealth(page);
         assert.equal(health.docOverflow, false, `/beneficiaries docOverflow at ${width}px`);
         assert.equal(health.clippedControls, 0, `/beneficiaries clippedControls at ${width}px`);
+        if (width >= 1024) {
+          const benGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+          assert.deepEqual(benGeom.issues, [], `/beneficiaries table geometry issues at ${width}px: ${benGeom.issues.join('; ')}`);
+        }
       }
       for (const vpWidth of [390, 1280]) {
         await page.setViewportSize({ width: vpWidth, height: viewportHeightFor(vpWidth) });
@@ -540,7 +606,15 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         await page.keyboard.press('Escape');
         await addDlg.waitFor({ state: 'detached', timeout: 4000 });
       }
-      return 'Verified /dashboard, /profile (24 fields), and /beneficiaries across key breakpoints, Dark+BN & dialog geometry';
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      for (const route of ['/drafts', '/corrections', '/certificates', '/legal']) {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+        assert.equal((await measureViewportHealth(page)).docOverflow, false, `${route} docOverflow at 1280px`);
+        const routeGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+        assert.deepEqual(routeGeom.issues, [], `${route} table geometry issues at 1280px: ${routeGeom.issues.join('; ')}`);
+      }
+      return 'Verified /dashboard, /profile (24 fields), /beneficiaries, /drafts, /corrections, /certificates & /legal across breakpoints, M17 table geometry, Dark+BN & dialog geometry';
     });
 
     await recordCheck('M06-payment-forms-previews-dropdowns-matrix', async () => {

@@ -89,6 +89,16 @@ export const TIN_TOKENS = {
   suggestionsMaxHeight: 190,
 } as const;
 
+export const TABLE_TOKENS = {
+  cellPaddingPx: 4,
+  cellRadiusPx: 4,
+  cellGapPx: 2,
+  headerFontSize: '0.875rem',
+  headerFontWeight: 400,
+  bodyFontSize: '1rem',
+  bodyFontWeight: 400,
+} as const;
+
 export function getCitizenCssVariables(mode: 'light' | 'dark' = 'light'): Record<string, string> {
   const { brand, status } = CITIZEN_SEMANTIC_PALETTE;
   const m = mode === 'light' ? CITIZEN_SEMANTIC_PALETTE.light : CITIZEN_SEMANTIC_PALETTE.dark;

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FileCheck2, FolderOpen } from 'lucide-react';
 import { PaymentChoiceCard } from '../../../components/payments/PaymentChoiceCard';
 import { AppButton } from '../../../design-system/buttons';
+import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../../design-system/dates';
 import type { PaymentDraft } from '../../../types/tax';
 
 interface AllTaxEntryStepProps {
@@ -57,7 +58,8 @@ export const AllTaxEntryStep: React.FC<AllTaxEntryStepProps> = ({
         <div data-testid="saved-payment-draft-list" className="grid grid-cols-1 gap-3">
           {ownedDrafts.map((draft) => {
             const draftTotal = draft.items.reduce((s, item) => s + item.amount, 0);
-            const updated = new Date(draft.updatedAt).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB');
+            const ymd = formatIsoToDhakaYmd(draft.updatedAt);
+            const updated = ymd ? formatYmdDisplay(ymd, isBn ? 'bn' : 'en') : draft.updatedAt;
             return (
               <PaymentChoiceCard
                 key={draft.id}

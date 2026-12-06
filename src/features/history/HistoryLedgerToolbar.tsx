@@ -142,8 +142,8 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
           {showExternalSources && !simulationPresentation && (
             <AppSelectField label={t('Payment source', 'পেমেন্টের উৎস')} aria-label={t('Filter ledger by payment source', 'পেমেন্টের উৎস অনুযায়ী লেজার')} value={sourceFilter} onChange={(e) => onSourceFilterChange(e.target.value)} options={[{ value: 'all', label: t('All sources', 'সব উৎস') }, { value: 'SOHOJKOR', label: 'Sohojkor' }, ...Object.entries(EXTERNAL_LEDGER_SOURCE_LABELS).map(([value, label]) => ({ value, label }))]} />
           )}
-          {onFromDateChange && <AppDateField label={t('From', 'শুরু')} ariaLabel={t('From date', 'শুরুর তারিখ')} value={fromDate} onChange={onFromDateChange} />}
-          {onToDateChange && <AppDateField label={t('To', 'শেষ')} ariaLabel={t('To date', 'শেষ তারিখ')} value={toDate} onChange={onToDateChange} />}
+          {onFromDateChange && <AppDateField label={t('From', 'শুরু')} ariaLabel={t('From date', 'শুরুর তারিখ')} value={fromDate} error={Boolean(fromDate && toDate && fromDate > toDate)} onChange={onFromDateChange} />}
+          {onToDateChange && <AppDateField label={t('To', 'শেষ')} ariaLabel={t('To date', 'শেষ তারিখ')} value={toDate} error={Boolean(fromDate && toDate && fromDate > toDate)} helperText={fromDate && toDate && fromDate > toDate ? t('End date cannot be earlier than start date.', 'শেষের তারিখ শুরুর তারিখের আগে হতে পারবে না।') : undefined} onChange={onToDateChange} />}
         </div>
       )}
 

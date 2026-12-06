@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard,
-  sanitizeTinResultForDisplay, validateTin,
+  sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
 import {
   APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, validateBeneficiaryInput, type BeneficiaryFormErrors,
 } from '../../../shared/beneficiaryUtils';
-import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
+import { buildSuggestedTinList, resolveTinDirectoryLookup } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
 import type { SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import { isV11GuestTin } from '../v11GuestInput';
@@ -43,19 +43,24 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
 
   const handleSearchTin = () => {
     onErrorMsg('');
-    const cleanTin = manualTin.trim();
-    if (!validateTin(cleanTin).valid) { setLookupResult(null); setLookupError(t('invalidTinError')); return; }
-    const found =
-      lookupTaxpayerDirectoryRecord(cleanTin, isAuthenticated ? beneficiaries : []) ??
-      (isV11GuestTin(cleanTin)
-        ? { tin: cleanTin, name: isBn ? `নমুনা করদাতা (${cleanTin})` : `Sample Taxpayer (${cleanTin})` }
-        : null);
-    if (!found) {
+    const res = resolveTinDirectoryLookup({
+      rawTin: manualTin,
+      isAuthenticated,
+      beneficiaries,
+      lang: isBn ? 'bn' : 'en',
+      invalidMessage: t('invalidTinError'),
+      fallbackLookup: (cleanTin) =>
+        isV11GuestTin(cleanTin)
+          ? { tin: cleanTin, name: isBn ? `নমুনা করদাতা (${cleanTin})` : `Sample Taxpayer (${cleanTin})` }
+          : null,
+    });
+    if (res.status !== 'found') {
       setLookupResult(null);
-      setLookupError(isBn ? 'এই ১২ ডিজিটের টিআইএন-এর জন্য কোনো করদাতার তথ্য পাওয়া যায়নি।' : 'Taxpayer record unavailable for this 12-digit TIN.');
+      setLookupError(res.errorMessage);
       return;
     }
-    setLookupError(''); setLookupResult(found);
+    setLookupError('');
+    setLookupResult(res.record);
   };
 
   const handleConfirmLookupTaxpayer = () => {
@@ -109,7 +114,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
             />
           )}
           {saveAsBeneficiary && relationship === 'Others' && (
-            <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} required error={Boolean(saveErrors.relationshipNote)} helperText={saveErrors.relationshipNote || (isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).')} onChange={(e) => { setRelationshipNote(e.target.value); setSaveErrors((p) => ({ ...p, relationshipNote: undefined })); onErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} />
+            <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} required error={Boolean(saveErrors.relationshipNote)} helperText={saveErrors.relationshipNote || `${[...relationshipNote].length}/80 · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`} onChange={(e) => { setRelationshipNote(e.target.value); setSaveErrors((p) => ({ ...p, relationshipNote: undefined })); onErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} slotProps={{ htmlInput: { maxLength: 80 } }} />
           )}
         </div>
       )}

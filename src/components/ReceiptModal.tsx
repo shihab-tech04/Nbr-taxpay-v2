@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { PaymentTransaction, PaymentLineItem } from '../types/tax';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { isValidYmd } from '../design-system/dates/dateUtils';
+import { formatIsoToDhakaYmd, formatYmdDisplay, isValidYmd } from '../design-system/dates/dateUtils';
 import { AppToast } from '../design-system/feedback';
 import { AppTable, useTableState } from '../design-system/tables';
 import { AppDialog } from '../design-system/modals';
@@ -152,7 +152,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-citizen-surface-subtle rounded-lg text-sm">
                 <div><span className="text-citizen-muted block">{t('challanNumberLabel')}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</span></div>
                 <div><span className="text-citizen-muted block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</span></div>
-                <div><span className="text-citizen-muted block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><span className="text-citizen-text font-normal text-sm">{new Date(transaction.createdAt).toLocaleString()} · {transaction.status}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><span className="text-citizen-text font-normal text-sm">{formatYmdDisplay(formatIsoToDhakaYmd(transaction.createdAt), isBn ? 'bn' : 'en') || transaction.createdAt} · {transaction.status}</span></div>
                 <div><span className="text-citizen-muted block">{t('taxpayerTin')}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{transaction.taxpayerTin ? (recipientViewMode ? maskTinForDisplay(transaction.taxpayerTin) : transaction.taxpayerTin) : (transaction.originMode === 'signed_in' ? (isBn ? 'অপ্রদত্ত' : 'Not provided') : 'Walk-In')}</span></div>
                 <div><span className="text-citizen-muted block">{transaction.giftDetails ? (isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer') : t('name')}</span><span className="text-citizen-text font-normal text-sm">{transaction.taxpayerName}</span></div>
                 <div><span className="text-citizen-muted block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment channel'}</span><span className="text-sm font-normal text-citizen-text">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</span></div>

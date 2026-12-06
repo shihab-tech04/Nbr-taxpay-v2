@@ -71,3 +71,45 @@ export function lookupTaxpayerDirectoryRecord(
 
   return sample ? { ...sample } : null;
 }
+
+export type TinDirectoryLookupResolution =
+  | { status: 'invalid'; errorMessage: string }
+  | { status: 'not_found'; errorMessage: string }
+  | { status: 'found'; record: GiftPartyRecord };
+
+export function resolveTinDirectoryLookup(options: {
+  rawTin: string;
+  isAuthenticated: boolean;
+  beneficiaries: readonly Beneficiary[];
+  lang: 'en' | 'bn';
+  fallbackLookup?: (cleanTin: string) => GiftPartyRecord | null;
+  invalidMessage?: string;
+  notFoundMessage?: string;
+}): TinDirectoryLookupResolution {
+  const cleanTin = options.rawTin.trim();
+  const isBn = options.lang === 'bn';
+  if (!isValidSimulationTin(cleanTin, true)) {
+    return {
+      status: 'invalid',
+      errorMessage:
+        options.invalidMessage ??
+        (isBn ? 'অনুগ্রহ করে ১২ ডিজিটের সঠিক টিআইএন লিখুন।' : 'Please enter a valid 12-digit numeric TIN.'),
+    };
+  }
+  const scopedBeneficiaries = options.isAuthenticated ? options.beneficiaries : [];
+  const found =
+    lookupTaxpayerDirectoryRecord(cleanTin, scopedBeneficiaries) ??
+    options.fallbackLookup?.(cleanTin) ??
+    null;
+  if (!found) {
+    return {
+      status: 'not_found',
+      errorMessage:
+        options.notFoundMessage ??
+        (isBn
+          ? 'এই ১২ ডিজিটের টিআইএন-এর জন্য কোনো করদাতার তথ্য পাওয়া যায়নি।'
+          : 'Taxpayer record unavailable for this 12-digit TIN.'),
+    };
+  }
+  return { status: 'found', record: found };
+}

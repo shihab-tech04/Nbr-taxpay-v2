@@ -25,6 +25,7 @@ export interface PaymentFiltersBarProps {
   topBarActions?: React.ReactNode;
   tabsRow?: React.ReactNode;
   extraFilters?: React.ReactNode;
+  hasExtraFiltersActive?: boolean;
   onChange: (patch: Partial<HistoryFilterState>) => void;
   onReset: () => void;
   onExportCsv: () => void;
@@ -47,6 +48,7 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
   topBarActions,
   tabsRow,
   extraFilters,
+  hasExtraFiltersActive = false,
   onChange,
   onReset,
   onExportCsv,
@@ -54,7 +56,7 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const active = hasActiveHistoryFilters(filters);
+  const active = hasActiveHistoryFilters(filters) || hasExtraFiltersActive;
   const advancedCount = countActiveAdvancedFilters(filters, isReceivedTab);
   const HeadingTag = titleHeadingLevel;
 

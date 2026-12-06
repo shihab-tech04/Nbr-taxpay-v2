@@ -6,7 +6,6 @@ import {
   AppSelectField, AppTextField, AppTinLookupField, AppTinResultCard,
   sanitizeTinResultForDisplay, validateTin,
 } from '../../../design-system/forms';
-import { lookupTinIdentity } from '../../../shared/accountSession';
 import { MAX_BENEFICIARY_LISTS } from '../../../shared/domainMutations';
 import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
@@ -46,13 +45,10 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
 
   const listCapReached = lists.length >= MAX_BENEFICIARY_LISTS;
   const tinValid = validateTin(tin).valid;
-  const acctMatch = tinValid ? lookupTinIdentity(tin) : null;
-  const dirMatch = !acctMatch && tinValid ? lookupTaxpayerDirectoryRecord(tin, []) : null;
-  const matchedDisplay = acctMatch
-    ? sanitizeTinResultForDisplay({ tin, name: acctMatch.profile.name, classification: isBn ? 'নিবন্ধিত করদাতা' : 'Registered Taxpayer', allowRevealTin: false })
-    : dirMatch
-      ? sanitizeTinResultForDisplay({ tin, name: dirMatch.name, classification: dirMatch.classification, allowRevealTin: false })
-      : null;
+  const dirMatch = tinValid ? lookupTaxpayerDirectoryRecord(tin, []) : null;
+  const matchedDisplay = dirMatch
+    ? sanitizeTinResultForDisplay({ tin, name: dirMatch.name, classification: dirMatch.classification, allowRevealTin: false })
+    : null;
 
   const handleCreateInlineList = () => {
     if (!onCreateList) return;

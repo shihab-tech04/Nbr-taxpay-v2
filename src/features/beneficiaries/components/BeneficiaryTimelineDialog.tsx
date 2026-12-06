@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../../design-system/dates';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
@@ -86,12 +87,15 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
   const columns: AppColumn<BeneficiaryTimelineEntry>[] = [
     {
       key: 'date', header: isBn ? 'তারিখ ও রেফারেন্স' : 'Date & Ref', sortable: true, accessor: (e) => e.transaction.createdAt,
-      cell: (e) => (
-        <div>
-          <div className="font-mono font-normal text-citizen-text">{e.transaction.transactionRef}</div>
-          <div className="text-sm text-citizen-muted font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
-        </div>
-      ),
+      cell: (e) => {
+        const ymd = formatIsoToDhakaYmd(e.transaction.createdAt);
+        return (
+          <div>
+            <div className="font-mono font-normal text-citizen-text">{e.transaction.transactionRef}</div>
+            <div className="text-sm text-citizen-muted font-mono">{ymd ? formatYmdDisplay(ymd, isBn ? 'bn' : 'en') : e.transaction.createdAt}</div>
+          </div>
+        );
+      },
     },
     { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-base font-normal text-citizen-text">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
     { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-base font-normal text-citizen-text">{e.assessmentYears.join(', ') || '—'}</span> },

@@ -76,7 +76,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
         ] as const).map(([key, testId, label]) => (
           activeTab === key
             ? <AppButton key={key} actionType="primary" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
-            : <AppButton key={key} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
+            : <AppButton key={key} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => { setActiveTab(key); if (key === 'received') setFilters((p) => (p.status === 'all' && p.beneficiaryTin !== '__self__' ? p : { ...p, status: 'all', beneficiaryTin: p.beneficiaryTin === '__self__' ? 'all' : p.beneficiaryTin })); }}>{label}</AppButton>
         ))}
       </div>
       {selectedYear && (

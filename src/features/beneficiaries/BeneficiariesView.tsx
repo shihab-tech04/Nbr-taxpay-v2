@@ -6,6 +6,8 @@ import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { hasAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
+import { filterBeneficiariesByCriteria } from '../../shared/beneficiaryUtils';
+import { maskTinForDisplay } from '../../shared/tinDisplay';
 import {
   formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey, validateBeneficiaryInput,
   type BeneficiaryFormErrors,
@@ -49,7 +51,7 @@ export const BeneficiariesView: React.FC = () => {
   const [receiptState, setReceiptState] = useState<{ tx: PaymentTransaction; focusedRecipient?: { tin: string; name?: string; allocatedAmount: number } } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const listNameById = new Map(beneficiaryLists.map((l) => [l.id, l.name.toLowerCase()]));
+  const listNameById = new Map(beneficiaryLists.map((l) => [l.id, l.name]));
   const tagOptions = useMemo(() => {
     const map = new Map<string, string>();
     for (const b of beneficiaries) {
@@ -59,14 +61,13 @@ export const BeneficiariesView: React.FC = () => {
     return [...map.entries()].map(([value, label]) => ({ value, label }));
   }, [beneficiaries, t]);
 
-  const normalizedQuery = search.trim().toLowerCase();
-  const filteredBeneficiaries = beneficiaries.filter((b) => {
-    if (selectedListId !== 'all' && b.listId !== selectedListId) return false;
-    if (selectedTagKey !== 'all' && resolveBeneficiaryTagKey(b) !== selectedTagKey) return false;
-    if (!normalizedQuery) return true;
-    const tag = formatBeneficiaryDisplayTag(b, t).toLowerCase();
-    const lName = b.listId ? listNameById.get(b.listId) ?? '' : '';
-    return b.name.toLowerCase().includes(normalizedQuery) || b.tin.includes(normalizedQuery) || tag.includes(normalizedQuery) || lName.includes(normalizedQuery);
+  const filteredBeneficiaries = filterBeneficiariesByCriteria(beneficiaries, {
+    search,
+    listId: selectedListId,
+    tagKey: selectedTagKey,
+    listNameById,
+    t,
+    formatMaskedTin: maskTinForDisplay,
   });
 
   const activeSelectedIds = useMemo(() => {

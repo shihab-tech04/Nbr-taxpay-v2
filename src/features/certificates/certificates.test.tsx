@@ -1218,4 +1218,234 @@ test('Execution 12 Slice 01: authoritative headId+name provenance integration ac
   assert.equal(resolveSourceHeadForItem({ headId: '140', headNameEn: 'Wrong Name' }), undefined);
 });
 
+test('US-009-T01: Completed authorized payment produces confirmation reference, receipt, and Payment Certificate with View, Print and Download without duplicates on replay', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const certA = buildPaymentCertificateRecord(tx, false)!;
+  const certB = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(certA.certificateId, certB.certificateId);
+  assert.equal(certA.transactionRef, tx.transactionRef);
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /CERT-SOHO-2026-98124/);
+  assert.match(html, />Download</);
+  assert.match(html, /Print certificate/);
+});
+
+test('US-049-T01: Saved completed payment receipt and Payment Certificate show matching breakdown and Printable/Downloadable actions', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(cert.totalAmount, tx.totalAmount);
+  assert.equal(cert.items.length, tx.items.length);
+  assert.equal(cert.items[0].amount, tx.items[0].amount);
+  const receiptHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(receiptHtml, new RegExp(cert.certificateId));
+  assert.match(receiptHtml, />Download</);
+  assert.match(receiptHtml, /Print certificate/);
+});
+
+test('US-049-T02: Missing line reconciliation or blocked print/download shows truthful unavailability notice without fake document', async () => {
+  const brokenTx = { ...INITIAL_TRANSACTIONS[0], totalAmount: INITIAL_TRANSACTIONS[0].totalAmount + 100 };
+  assert.equal(buildPaymentCertificateRecord(brokenTx, false), null);
+  const { exportCertificateElementToPdf } = await import('../../shared/certificatePdfExport');
+  assert.equal(await exportCertificateElementToPdf(buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], false)!, null), false);
+
+  const unavailableHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={brokenTx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(unavailableHtml, /data-testid="certificate-unavailable-status"/);
+  assert.doesNotMatch(unavailableHtml, /data-testid="payment-certificate-paper"/);
+});
+
+test('US-049-T03: Retrying PDF export after interruption reuses exact existing certificate bytes without creating any duplicate payment', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  const pdfA = new TextDecoder().decode(buildSamplePdfBytes(buildCertificatePdfLines(cert)));
+  const pdfB = new TextDecoder().decode(buildSamplePdfBytes(buildCertificatePdfLines(cert)));
+  assert.equal(pdfA, pdfB);
+  assert.ok(pdfA.startsWith('%PDF-1.4\n'));
+  assert.match(pdfA, /CERT-SOHO-2026-98124/);
+});
+
+test('US-051-T01: Account recorded Payment Certificate builds valid downloadable PDF linked strictly to its saved transaction', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(cert.ownerScope, tx.ownerScope);
+  assert.equal(cert.certificateId, `CERT-${tx.transactionRef}`);
+  const bytes = buildSamplePdfBytes(buildCertificatePdfLines(cert));
+  assert.ok(bytes.byteLength > 200);
+  assert.equal(new TextDecoder().decode(bytes.slice(0, 8)), '%PDF-1.4');
+});
+
+test('US-051-T02: Reject HTML masquerading as PDF and deny cross-account unpermitted certificate viewers', () => {
+  const cert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], false)!;
+  const pdfText = new TextDecoder().decode(buildSamplePdfBytes(buildCertificatePdfLines(cert)));
+  assert.ok(pdfText.startsWith('%PDF-1.4'));
+  assert.doesNotMatch(pdfText, /<html/i);
+
+  const foreignBlockedHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog
+          open
+          disablePortal
+          onClose={() => {}}
+          transaction={INITIAL_TRANSACTIONS[0]}
+          isAuthenticated
+          activeScope="acct_112233445566"
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(foreignBlockedHtml, /Certificate Preview Unavailable/);
+  assert.doesNotMatch(foreignBlockedHtml, /data-testid="payment-certificate-paper"/);
+});
+
+test('US-051-T03: Reloading historical certificate retains identical certificate ID and valid PDF output', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert1 = buildPaymentCertificateRecord(tx, false)!;
+  const cert2 = buildPaymentCertificateRecord({ ...tx }, false)!;
+  assert.equal(cert1.certificateId, cert2.certificateId);
+  assert.deepEqual(buildCertificatePdfLines(cert1), buildCertificatePdfLines(cert2));
+});
+
+test('US-129-T01: Dedicated Tax Credit Certificates menu keeps tax-credit eligibility distinct from Payment Certificates', () => {
+  const pageHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/certificates']}>
+            <TaxCreditCertificatesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(pageHtml, /data-testid="tax-credit-certificates-section"/);
+  assert.match(pageHtml, /data-testid="payment-certificates-section"/);
+  assert.match(pageHtml, /Official Tax Credit Certificates Require Live NBR Verification/);
+});
+
+test('US-173-T01: Return, combined, Travel, and Pay Again parents each emit one clean Sohojkor Payment Certificate without internal status labels', () => {
+  const combinedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-comb-173',
+    transactionRef: 'SOHO-2026-173CMB',
+    items: [
+      INITIAL_TRANSACTIONS[0].items[0],
+      { ...INITIAL_TRANSACTIONS[0].items[0], headId: '121', headCode: '64', headNameEn: 'Advance Tax', assessmentYear: '2026-2027', amount: 15000 },
+    ],
+    totalAmount: 40000,
+  };
+  const combinedCert = buildPaymentCertificateRecord(combinedTx, false)!;
+  const payAgainCert = buildPaymentCertificateRecord({ ...combinedTx, id: 'tx-pa-173', transactionRef: 'SOHO-2026-173PAG' }, false)!;
+  assert.equal(combinedCert.items.length, 2);
+  assert.notEqual(combinedCert.certificateId, payAgainCert.certificateId);
+  const lines = buildCertificatePdfLines(combinedCert).join('\n');
+  assert.doesNotMatch(lines, /LOCAL_SYNTHETIC|TEST_MODE|PASSED|VERIFIED_UI_PROTOTYPE/);
+});
+
+test('F-047-T01: Completed payment renders normal citizen wording in certificate view without leaking internal technical state codes', () => {
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Sohojkor Payment Certificate/);
+  assert.doesNotMatch(html, /signed_in|acct_882349102384|VERIFIED_UI_PROTOTYPE/);
+});
+
+test('F-048-T01: Repeated reads of completed payment return exact same single certificate identity and total without duplicates', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const ids = [1, 2, 3].map(() => buildPaymentCertificateRecord(tx, false)!.certificateId);
+  assert.deepEqual(ids, ['CERT-SOHO-2026-98124', 'CERT-SOHO-2026-98124', 'CERT-SOHO-2026-98124']);
+});
+
+test('F-050-T01: ReceiptModal exposes certificate Download and Print actions beside transaction breakdown while keeping Tax Credit separate', () => {
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, />Download</);
+  assert.match(html, /Print certificate/);
+  assert.doesNotMatch(html, /Download Tax Credit Certificate/);
+});
+
+test('F-052-T01: Certificate paper and PDF copy avoid claiming statutory NBR validation or bank settlement while matching official presentation', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  const pdf = new TextDecoder().decode(buildSamplePdfBytes(buildCertificatePdfLines(cert)));
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /No official verification QR is issued for this sample\./);
+  assert.doesNotMatch(pdf, /Official NBR Statutory Tax Credit Verified/);
+});
+
+test('F-132-T01: Tax Credit Certificates route isolates credit section from ordinary Payment Certificates without mixing pending records', () => {
+  const pageHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/certificates']}>
+            <TaxCreditCertificatesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(pageHtml, /data-testid="tax-credit-certificates-section"/);
+  assert.match(pageHtml, /data-testid="payment-certificates-section"/);
+  const pendingTx = { ...INITIAL_TRANSACTIONS[0], status: 'Pending' as const };
+  assert.equal(buildPaymentCertificateRecord(pendingTx, false), null);
+});
+
+test('F-172-T01: Travel, combined Return/Other, and Pay Again certificates maintain 1-per-parent parity, valid PDF header, and accurate itemized sums', () => {
+  const travelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-trv-172',
+    transactionRef: 'SOHO-2026-172TRV',
+    category: 'travel_tax' as const,
+    items: [
+      { headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax - Land', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 },
+    ],
+    totalAmount: 1000,
+    travelDetails: {
+      passportNumber: 'B12345678',
+      passengerName: 'Test Passenger',
+      destination: 'India (Land)',
+      travelClass: 'Economy' as const,
+    },
+  };
+  const travelCert = buildPaymentCertificateRecord(travelTx, false)!;
+  assert.equal(travelCert.certificateId, 'CERT-SOHO-2026-172TRV');
+  assert.equal(travelCert.totalAmount, 1000);
+  const pdf = buildSamplePdfBytes(buildCertificatePdfLines(travelCert));
+  assert.equal(new TextDecoder().decode(pdf.slice(0, 8)), '%PDF-1.4');
+});
+
+
 

@@ -107,7 +107,7 @@ export function VerifyRecordDialog({
         </>
       }
     >
-      <p className="text-sm leading-relaxed text-[#3e4b62]">
+      <p className="text-sm leading-relaxed text-citizen-muted">
         {bn ? 'চালান, টোকেন বা লেনদেন রেফারেন্স দিয়ে পেমেন্টের অবস্থা ও রসিদ খুঁজুন।' : 'Find a payment record by its reference.'}
       </p>
 
@@ -154,7 +154,7 @@ export function VerifyRecordDialog({
       </form>
 
       {needsMobile && (
-        <p role="status" data-testid="receipt-mobile-required" className="mt-3 text-sm font-medium text-[#b45309]">
+        <p role="status" data-testid="receipt-mobile-required" className="mt-3 text-sm font-medium text-citizen-status-warning">
           {bn ? 'অতিথি রসিদ যাচাই করতে ১১ সংখ্যার মোবাইল নম্বর দিন।' : 'Enter the 11-digit receipt mobile number to verify a guest record.'}
         </p>
       )}
@@ -163,9 +163,9 @@ export function VerifyRecordDialog({
         <div
           role="status"
           data-testid="receipt-session-only-notice"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#dfe5ee] bg-[#f8fafd] p-3.5"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-citizen-border bg-citizen-surface-subtle p-3.5"
         >
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#1c3d70]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-citizen-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <LookupOutcomeView
               outcome={outcome}

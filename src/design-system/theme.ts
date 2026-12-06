@@ -15,5 +15,6 @@ export {
   getCitizenCssVariables,
   MODAL_TOKENS,
   SELECTION_TOKENS,
+  TABLE_TOKENS,
   TIN_TOKENS,
 } from './theme/spacingAndShape';

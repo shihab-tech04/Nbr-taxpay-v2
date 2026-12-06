@@ -271,5 +271,150 @@ test('Execution 15: ProfileSummaryCard & ProfileGroupCard match V1 identity/TIN 
   }
 });
 
+test('US-167-T02: No duplicate Overview/TIN tabs, detached Account card or invented source values', async () => {
+  const { ThemeProvider } = await import('@mui/material/styles');
+  const { getTheme } = await import('../../design-system/theme');
+  const { ProfileSummaryCard } = await import('./components/ProfileSummaryCard');
+  const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
+
+  await i18n.changeLanguage('en');
+  const summaryHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ProfileSummaryCard
+          profile={SAMPLE_TAXPAYER_PROFILE_24}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
+          isSampleIdentity
+          onPrintCertificate={() => {}}
+          onDownloadProfile={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(summaryHtml, /Overview|TIN &amp; Certificate|role="tablist"/i);
+  assert.equal(PROFILE_DISPLAY_SUMMARY_FIELDS.length, 6);
+});
+
+test('F-015-T01: Signed-in User1 existing profile renders one page with top summary and all code-defined certificate fields', async () => {
+  const { ThemeProvider } = await import('@mui/material/styles');
+  const { getTheme } = await import('../../design-system/theme');
+  const { ProfileSummaryCard } = await import('./components/ProfileSummaryCard');
+  const { ProfileGroupCard } = await import('./components/ProfileGroupCard');
+  const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
+
+  await i18n.changeLanguage('en');
+  const resolved = resolveTaxpayerProfile(
+    {
+      tin: '882349102384',
+      name: 'Md. Rafiqul Islam',
+      circle: 'Circle-042',
+      zone: 'Tax Zone-05, Dhaka',
+      email: 'rafiqul.islam@example.com',
+      phone: '+8801712345678',
+      registeredDate: '2021-06-14',
+      taxpayerType: 'Individual',
+    },
+    true,
+    false
+  )!;
+  assert.ok(resolved.isSampleIdentity);
+  assert.equal(resolved.profile.tin, '882349102384');
+
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ProfileSummaryCard
+          profile={resolved.profile}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
+          isSampleIdentity
+          canReveal
+          onPrintCertificate={() => {}}
+          onDownloadProfile={() => {}}
+        />
+        <ProfileGroupCard groupKey="personal" titleEn="Personal information" titleBn="ব্যক্তিগত তথ্য" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'personal')} profile={resolved.profile} canReveal profileContext />
+        <ProfileGroupCard groupKey="contact" titleEn="Contact and addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'contact')} profile={resolved.profile} canReveal profileContext />
+        <ProfileGroupCard groupKey="certificate" titleEn="Certificate details" titleBn="সনদের তথ্য" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'certificate')} profile={resolved.profile} canReveal profileContext twoColumnDesktop />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.equal((html.match(/data-testid="profile-field-/g) ?? []).length, 24);
+  assert.match(html, /Md\. Rafiqul Islam/);
+  assert.match(html, /882\*{9}/);
+});
+
+test('F-015-T02: Single taxpayer profile never adds duplicate tabs, detached Account card, or unverified secondary values', () => {
+  const secondary = resolveTaxpayerProfile(
+    {
+      tin: '556677889900',
+      name: 'Karim Traders',
+      circle: 'Circle-100',
+      zone: 'Tax Zone-04',
+      email: '',
+      phone: '',
+      registeredDate: '',
+      taxpayerType: 'Company',
+    },
+    true,
+    false
+  )!;
+  assert.equal(secondary.registrationNotLinked, true);
+  assert.equal(secondary.profile.previousTin, '—');
+  assert.equal(secondary.profile.issuingOfficer, '—');
+  assert.equal(secondary.profile.registeredAddress, '—');
+});
+
+test('F-166-T01: Single signed-in profile covers exact 24 fields with masked last digits, eye reveal, and copy buttons', async () => {
+  await i18n.changeLanguage('en');
+  assert.equal(PROFILE_24_FIELD_MANIFEST.length, 24);
+  assert.equal(maskProfileTin('882349102384'), '882*********');
+  assert.equal(maskProfilePhone('+8801712345678'), '+880**********');
+  assert.equal(maskProfileEmail('rafiqul.islam@example.com'), 'ra***********@****.***');
+
+  const emailMeta = PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'emailAddress')!;
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <MaskedProfileValue meta={emailMeta} value="rafiqul.islam@example.com" identityKey="882349102384" canReveal profileContext />
+    </I18nextProvider>
+  );
+  assert.match(html, /aria-label="Reveal Email address"/);
+  assert.match(html, /aria-label="Copy Email address"/);
+});
+
+test('F-166-T02: No fake certificate values, no cross-account exposure when signed out, and no paste icon replacing copy', async () => {
+  assert.equal(resolveTaxpayerProfile({ tin: '882349102384', name: 'X', circle: '', zone: '', email: '', phone: '', registeredDate: '', taxpayerType: 'Individual' }, false, false), null);
+  const tinMeta = PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'tin')!;
+  await i18n.changeLanguage('en');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <MaskedProfileValue meta={tinMeta} value="882349102384" identityKey="882349102384" canReveal profileContext />
+    </I18nextProvider>
+  );
+  assert.match(html, /aria-label="Copy TIN"/);
+  assert.doesNotMatch(html, /lucide-clipboard-paste|Paste/i);
+});
+
+test('F-166-T03: Reloading or switching owner scope restores masked default state cleanly', () => {
+  assert.equal(formatProfileValue('tin', '882349102384', false), '882*********');
+  assert.equal(formatProfileValue('mobileNumber', '+8801712345678', false), '+880**********');
+  const user2 = resolveTaxpayerProfile(
+    {
+      tin: '112233445566',
+      name: 'Tasnim Chowdhury',
+      circle: 'Circle-019',
+      zone: 'Tax Zone-02',
+      email: 'tasnim@chattogram.org',
+      phone: '+8801911223344',
+      registeredDate: '2024-02-11',
+      taxpayerType: 'Individual',
+    },
+    true,
+    false
+  )!;
+  assert.equal(user2.profile.tin, '112233445566');
+  assert.equal(formatProfileValue('tin', user2.profile.tin, false), '112*********');
+  assert.notEqual(user2.profile.issuingOfficer, SAMPLE_TAXPAYER_PROFILE_24.issuingOfficer);
+});
+
+
 
 

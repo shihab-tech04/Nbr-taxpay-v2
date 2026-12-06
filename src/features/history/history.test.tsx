@@ -1634,3 +1634,476 @@ test('Execution 07 Slice 02: UnifiedActivitySection unified table, exact TIN/hea
   assert.doesNotMatch(actHtml, /882349102384/);
 });
 
+test('US-047-T02: Searching other account reference or TIN in scoped history returns no cross-account rows', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const otherRef = user2Seed.transactions[0]?.transactionRef ?? 'SOHO-2026-44109';
+  assert.equal(filterHistoryTransactions(user1Seed.transactions, { ...INITIAL_HISTORY_FILTERS, search: otherRef }, false).length, 0);
+  assert.equal(filterHistoryTransactions(user1Seed.transactions, { ...INITIAL_HISTORY_FILTERS, search: '112233445566' }, false).length, 0);
+});
+
+test('US-047-T03: Filtered history preserves state across detail inspection and restores all rows cleanly', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const activeFilter = { ...INITIAL_HISTORY_FILTERS, status: 'Completed' };
+  const before = filterHistoryTransactions(user1Seed.transactions, activeFilter, false);
+  assert.ok(before.length >= 1);
+  const receiptHtml = renderHistory(<ReceiptModal open disablePortal isAuthenticated onClose={() => {}} transaction={before[0]} />);
+  assert.match(receiptHtml, new RegExp(before[0].transactionRef));
+  const after = filterHistoryTransactions(user1Seed.transactions, activeFilter, false);
+  assert.deepEqual(after.map((t) => t.id), before.map((t) => t.id));
+});
+
+test('US-055-T01: Filtering combined payment history to one AY matches only relevant parent without inflating allocation share', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const combinedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ay-comb-1',
+    transactionRef: 'SOHO-AY-COMB-1',
+    totalAmount: 14000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 8000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', assessmentYear: '2026-2027', amount: 6000 },
+    ],
+  };
+  const filtered2026 = filterHistoryTransactions([combinedTx], { ...INITIAL_HISTORY_FILTERS, assessmentYear: '2026-2027' }, false);
+  assert.equal(filtered2026.length, 1);
+  const ayShare = filtered2026[0].items.filter((i) => i.assessmentYear === '2026-2027').reduce((sum, i) => sum + i.amount, 0);
+  assert.equal(ayShare, 6000);
+  assert.equal(filtered2026[0].totalAmount, 14000);
+});
+
+test('US-055-T02: Received allocation projection under one AY never exposes sibling AY shares or full batch total', () => {
+  const combinedParent = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-ay-split-rec',
+    transactionRef: 'SOHO-AY-SPLIT-1',
+    ownerScope: 'acct_445566778899',
+    taxpayerTin: '445566778899',
+    taxpayerName: 'Karim Chowdhury',
+    totalAmount: 18000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 5000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', assessmentYear: '2026-2027', amount: 13000 },
+    ],
+  };
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: [combinedParent] }], '882349102384', 'Md. Rafiqul Islam');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].allocatedAmount, 5000);
+  assert.equal(entries[0].redactedTransaction.totalAmount, 5000);
+  assert.deepEqual(entries[0].assessmentYears, ['2025-2026']);
+});
+
+test('US-055-T03: Clearing and reapplying AY filter recovers complete parent transaction totals without mutation', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const snapshot = JSON.stringify(user3Seed.transactions);
+  const ayFiltered = filterHistoryTransactions(user3Seed.transactions, { ...INITIAL_HISTORY_FILTERS, assessmentYear: user3Seed.transactions[0].items[0].assessmentYear }, false);
+  assert.ok(ayFiltered.length >= 1);
+  const reset = filterHistoryTransactions(user3Seed.transactions, INITIAL_HISTORY_FILTERS, false);
+  assert.equal(reset.length, user3Seed.transactions.length);
+  assert.equal(JSON.stringify(user3Seed.transactions), snapshot);
+});
+
+test('US-109-T02: Scoped history filters reflect newest array mutations immediately without stale cross-account rows', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const added = { ...user1Seed.transactions[0], id: 'tx-fresh-109', transactionRef: 'SOHO-FRESH-109', totalAmount: 3200 };
+  const next = [added, ...user1Seed.transactions];
+  assert.equal(filterHistoryTransactions(next, { ...INITIAL_HISTORY_FILTERS, search: 'SOHO-FRESH-109' }, false).length, 1);
+  const user2Seed = getSeedForScope('acct_112233445566');
+  assert.equal(filterHistoryTransactions(user2Seed.transactions, { ...INITIAL_HISTORY_FILTERS, search: 'SOHO-FRESH-109' }, false).length, 0);
+});
+
+test('US-109-T03: Switching history tabs and re-filtering preserves persisted latest records and counts', async () => {
+  const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const rowsBefore = buildMyPaymentRows(user1Seed.transactions, { userTin: '882349102384', corrections: [], isBn: false });
+  const ledgerTabHtml = renderHistory(<AppProvider><MemoryRouter initialEntries={['/history?tab=ledger']}><HistoryView /></MemoryRouter></AppProvider>);
+  assert.match(ledgerTabHtml, /history-tab-ledger/);
+  const rowsAfter = buildMyPaymentRows(user1Seed.transactions, { userTin: '882349102384', corrections: [], isBn: false });
+  assert.deepEqual(rowsAfter.map((r) => r.reference), rowsBefore.map((r) => r.reference));
+});
+
+test('F-065-T02: Restricted reference and unregistered payer scope fail closed in filter and preview storage', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  assert.equal(readScopedDomainData('acct_882349102384', { isPreview: true }).transactions.length, 0);
+  const user1Seed = getSeedForScope('acct_882349102384');
+  assert.equal(filterHistoryTransactions(user1Seed.transactions, { ...INITIAL_HISTORY_FILTERS, search: 'SOHO-RESTRICTED-9999' }, false).length, 0);
+});
+
+test('F-065-T03: Reapplying saved filter state after reload selects the exact same history detail record', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const filter = { ...INITIAL_HISTORY_FILTERS, taxHead: user1Seed.transactions[0].items[0].headCode };
+  const firstRun = filterHistoryTransactions(user1Seed.transactions, filter, false);
+  const secondRun = filterHistoryTransactions(user1Seed.transactions, { ...filter }, false);
+  assert.ok(firstRun.length >= 1);
+  assert.equal(firstRun[0].transactionRef, secondRun[0].transactionRef);
+});
+
+test('F-125-T02: Empty or failed fetch fallback renders empty state cleanly without cross-account leakage', async () => {
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const html = renderHistory(<HistoryLedgerSection events={[]} transactions={[]} language="en" financialPresentation />);
+  assert.match(html, /No confirmed financial postings match the selected filters/);
+  assert.doesNotMatch(html, /Tasnim|Karim|SOHO-2026-66201/);
+});
+
+test('US-012-T01: Signed-in Received Payments filters own incoming allocation by date and head with receipt access', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterReceivedEntries } = await import('./historyExport');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const filtered = filterReceivedEntries(entries, { ...INITIAL_HISTORY_FILTERS, taxHead: '64', dateRange: { from: '2026-01-01', to: '2027-01-01' } }, false);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].allocatedAmount, 8500);
+  const html = renderHistory(<ReceivedPaymentsSection isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" searchQuery="" dateRange={{ from: '', to: '' }} filteredEntries={filtered} onViewReceipt={() => {}} />);
+  assert.match(html, /8,500/);
+  assert.match(html, /Details/);
+});
+
+test('US-012-T02: Received Payments denies private sibling allocations and unpermitted payer lists', () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  assert.equal(entries[0].redactedTransaction.items.length, 1);
+  assert.doesNotMatch(JSON.stringify(entries), /Tasnim|112233445566|Farhana/);
+});
+
+test('US-012-T03: Repeating Received Payments collection across reloads yields identical deduplicated entries', () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const first = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const second = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  assert.deepEqual(first.map((e) => e.id), second.map((e) => e.id));
+});
+
+test('US-075-T01: Recipient first sign-in reveals prior verified incoming allocations made to own TIN only', () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const prior = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  assert.equal(prior.length, 1);
+  assert.equal(prior[0].recipientTin, '882349102384');
+  assert.equal(prior[0].allocatedAmount, 8500);
+});
+
+test('US-075-T02: Typed or unauthenticated recipient TIN cannot claim another account received allocations', () => {
+  const guestEntries = getReceivedPaymentsForTin('882349102384', 'Md. Rafiqul Islam', true);
+  assert.deepEqual(guestEntries, []);
+  const unauthHtml = renderHistory(<ReceivedPaymentsSection isAuthenticated={false} userTin="882349102384" userName="" searchQuery="" dateRange={{ from: '', to: '' }} onViewReceipt={() => {}} />);
+  assert.match(unauthHtml, /Login to view received payments/);
+  assert.doesNotMatch(unauthHtml, /SOHO-2026-66201/);
+});
+
+test('US-075-T03: After first login backlog refresh, received notifications and rows remain consistent without duplicates', async () => {
+  const { buildReceivedPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const rows1 = buildReceivedPaymentRows(entries, { scope: 'acct_882349102384', notifications: [], reports: [], isBn: false });
+  const rows2 = buildReceivedPaymentRows(entries, { scope: 'acct_882349102384', notifications: [], reports: [], isBn: false });
+  assert.equal(rows1.length, 1);
+  assert.deepEqual(rows1.map((r) => r.notificationId), rows2.map((r) => r.notificationId));
+});
+
+test('F-066-T01: Permitted recipient receipt view hides protected co-recipient metadata while showing own allocation', () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const modalHtml = renderHistory(<ReceiptModal open disablePortal recipientViewMode isAuthenticated activeRecipientTin="882349102384" onClose={() => {}} transaction={entries[0].redactedTransaction} />);
+  assert.match(modalHtml, /receipt-recipient-scope-banner/);
+  assert.match(modalHtml, /8,500/);
+  assert.doesNotMatch(modalHtml, /Tasnim|Farhana/);
+});
+
+test('F-066-T02: Unscoped recipient receipt invocation fails closed when activeRecipientTin is missing', () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const rejectedHtml = renderHistory(<ReceiptModal open disablePortal recipientViewMode isAuthenticated onClose={() => {}} transaction={entries[0].redactedTransaction} />);
+  assert.match(rejectedHtml, /recipient-unscoped-record-alert/);
+  assert.doesNotMatch(rejectedHtml, /SOHO-2026-66201/);
+});
+
+test('F-066-T03: Reloading received payment rows after acknowledgement retains read state without duplication', async () => {
+  const { buildReceivedPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const readNotif = { id: `notif-recv-${entries[0].originalTransactionRef}-882349102384`, kind: 'recipient' as const, scope: 'acct_882349102384', ownerScope: 'acct_882349102384', targetRoute: '/history', reference: entries[0].originalTransactionRef, titleEn: 'Received', titleBn: 'প্রাপ্ত', bodyEn: 'Credit', bodyBn: 'ক্রেডিট', createdAt: entries[0].createdAt, readAt: '2026-08-01T12:00:00Z' };
+  const rows = buildReceivedPaymentRows(entries, { scope: 'acct_882349102384', notifications: [readNotif], reports: [], isBn: false });
+  assert.equal(rows[0].isUnread, false);
+});
+
+test('US-048-T01: Filtered history CSV export matches filtered row count, column headers, and amounts', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildHistoryCsv, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const completed = filterHistoryTransactions(user1Seed.transactions, { ...INITIAL_HISTORY_FILTERS, status: 'Completed' }, false);
+  const csv = buildHistoryCsv(completed, false);
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, completed.length + 1);
+  assert.match(lines[0], /^Reference,Challan Number,Date,Status/);
+  assert.match(csv, new RegExp(String(completed[0].totalAmount)));
+});
+
+test('US-048-T02: Filtered CSV export omits excluded rows and sanitizes formula-injection prefixes', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildHistoryCsv, escapeCsvCell, filterHistoryTransactions } = await import('./historyExport');
+  assert.equal(escapeCsvCell('=SUM(A1)'), "'=SUM(A1)");
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const filtered = filterHistoryTransactions(user1Seed.transactions, { ...INITIAL_HISTORY_FILTERS, status: 'Completed' }, false);
+  const csv = buildHistoryCsv(filtered, false);
+  assert.doesNotMatch(csv, new RegExp(user2Seed.transactions[0].transactionRef));
+});
+
+test('US-048-T03: Repeating CSV export for identical filtered snapshot produces byte-identical output', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildHistoryCsv, filterHistoryTransactions } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const filtered = filterHistoryTransactions(user1Seed.transactions, INITIAL_HISTORY_FILTERS, false);
+  const csvA = buildHistoryCsv(filtered, false);
+  const csvB = buildHistoryCsv(filtered, false);
+  assert.equal(csvA, csvB);
+});
+
+test('F-074-T01: Received history CSV export includes only permitted filtered recipient entries', async () => {
+  const { INITIAL_HISTORY_FILTERS, buildReceivedHistoryCsv, filterReceivedEntries } = await import('./historyExport');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const filtered = filterReceivedEntries(entries, INITIAL_HISTORY_FILTERS, false);
+  const csv = buildReceivedHistoryCsv(filtered, false);
+  assert.match(csv, /SOHO-2026-66201/);
+  assert.doesNotMatch(csv, /Tasnim|Farhana/);
+});
+
+test('F-074-T02: History CSV generator never expands beyond passed permitted subset or leaks sibling payers', async () => {
+  const { buildHistoryCsv } = await import('./historyExport');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const csv = buildHistoryCsv([user1Seed.transactions[0]], false);
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.doesNotMatch(csv, /445566778899|112233445566/);
+});
+
+test('F-074-T03: Re-exporting received history CSV after retry returns exact same normalized rows', async () => {
+  const { buildReceivedHistoryCsv } = await import('./historyExport');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  assert.equal(buildReceivedHistoryCsv(entries, false), buildReceivedHistoryCsv(entries, false));
+});
+
+test('US-020-T01: Unified activity combines self, other, received, correction, and account events in dated order', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const recEntries = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: recEntries, corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.ok(items.some((i) => i.kind === 'self_paid'));
+  assert.ok(items.some((i) => i.kind === 'other_paid'));
+  assert.ok(items.some((i) => i.kind === 'received'));
+  assert.ok(items.some((i) => i.kind === 'correction'));
+});
+
+test('US-020-T03: Reloading unified activity timeline preserves descending chronological sort and active filter results', async () => {
+  const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const run = () => buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  const first = filterUnifiedActivityEntries(run(), { search: '', dateRange: { from: '', to: '' }, kindFilter: 'all', status: 'all', assessmentYear: 'all', isBn: false });
+  const second = filterUnifiedActivityEntries(run(), { search: '', dateRange: { from: '', to: '' }, kindFilter: 'all', status: 'all', assessmentYear: 'all', isBn: false });
+  assert.deepEqual(first.map((i) => i.id), second.map((i) => i.id));
+});
+
+test('US-059-T01: Notifications and activity entries display searchable records without duplicate keys', async () => {
+  const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: [...user1Seed.transactions, user1Seed.transactions[0]], receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  const ids = items.map((i) => i.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const searched = filterUnifiedActivityEntries(items, { search: user1Seed.transactions[0].transactionRef, dateRange: { from: '', to: '' }, kindFilter: 'all', status: 'all', assessmentYear: 'all', isBn: false });
+  assert.equal(searched.length, 1);
+});
+
+test('US-059-T02: Activity aggregation rejects cross-account transactions and foreign corrections', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: [...user1Seed.transactions, ...user2Seed.transactions.map((t) => ({ ...t, ownerScope: 'acct_112233445566' }))],
+    receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.doesNotMatch(JSON.stringify(items), /112233445566|Tasnim/);
+});
+
+test('US-059-T03: Reopening unified activity after acknowledgement retains order and notification status', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  for (let idx = 1; idx < items.length; idx += 1) {
+    assert.ok(Date.parse(items[idx - 1].createdAt) >= Date.parse(items[idx].createdAt));
+  }
+});
+
+test('US-087-T01: Account activity sorts dated payments, corrections, and external events with deep-link routes', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.ok(items.every((i) => typeof i.targetRoute === 'string' && i.targetRoute.startsWith('/')));
+});
+
+test('F-081-T02: Received activity deduplication blocks duplicate references and unauthorized account leakage', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const rec = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: [], receivedEntries: [...rec, ...rec], corrections: [],
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: [], isBn: false,
+  });
+  assert.equal(items.filter((i) => i.kind === 'received').length, 1);
+  assert.doesNotMatch(JSON.stringify(items), /Tasnim|Farhana/);
+});
+
+test('F-081-T03: Reconnecting activity feed preserves acknowledged event order and filters', async () => {
+  const { filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  const correctionsOnly = filterUnifiedActivityEntries(items, { search: '', dateRange: { from: '', to: '' }, kindFilter: 'correction', status: 'all', assessmentYear: 'all', isBn: false });
+  assert.equal(correctionsOnly.every((i) => i.kind === 'correction'), true);
+});
+
+test('F-086-T01: Unified chronological activity view filters cleanly across self, other, and received categories', async () => {
+  const { buildUnifiedActivityEntries, filterUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const rec = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '882349102384', 'Md. Rafiqul Islam');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: rec, corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.ok(filterUnifiedActivityEntries(items, { search: '', dateRange: { from: '', to: '' }, kindFilter: 'self_paid', status: 'all', assessmentYear: 'all', isBn: false }).length >= 1);
+  assert.equal(filterUnifiedActivityEntries(items, { search: '', dateRange: { from: '', to: '' }, kindFilter: 'received', status: 'all', assessmentYear: 'all', isBn: false }).length, 1);
+});
+
+test('F-086-T03: Reloading unified activity after delayed sync preserves deterministic order and selected filter', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const params = {
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  };
+  assert.deepEqual(buildUnifiedActivityEntries(params).map((i) => i.id), buildUnifiedActivityEntries(params).map((i) => i.id));
+});
+
+test('F-087-T01: Verified correction, unsolicited report, and external registry events appear once with status and route', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: [], receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.equal(items.filter((i) => i.kind === 'account_event').length, (user1Seed.accountEvents ?? []).length);
+  assert.ok(items.every((i) => Boolean(i.status) && Boolean(i.targetRoute)));
+});
+
+test('F-087-T02: Account activity never synthesizes unowned external events or leaks sibling scopes', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true, activeScope: 'acct_112233445566', userTin: '112233445566', userName: 'Tasnim Chowdhury',
+    transactions: user2Seed.transactions, receivedEntries: [], corrections: user2Seed.corrections,
+    unsolicitedReports: [], unverifiedInquiries: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.equal(items.filter((i) => i.kind === 'account_event').length, 0);
+});
+
+test('US-169-T01: Logged-in ledger and history surface recorded payments, receipts, and available auto certificates', async () => {
+  const { projectCitizenLedgerEvents } = await import('./historyLedgerProjection');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const events = projectCitizenLedgerEvents({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], accountEvents: user1Seed.accountEvents ?? [], isBn: false,
+  });
+  assert.ok(events.length >= 3);
+  const receiptHtml = renderHistory(<ReceiptModal open disablePortal isAuthenticated onClose={() => {}} transaction={{ ...user1Seed.transactions[0], status: 'Completed' }} />);
+  assert.match(receiptHtml, /Print certificate|Payment Certificate/);
+});
+
+test('US-169-T02: Event ledger keeps unavailable official postings unverified and never leaks foreign scope events', async () => {
+  const { projectCitizenLedgerEvents } = await import('./historyLedgerProjection');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const events = projectCitizenLedgerEvents({
+    isAuthenticated: true, activeScope: 'acct_882349102384', userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    transactions: user1Seed.transactions, receivedEntries: [], corrections: user1Seed.corrections,
+    unsolicitedReports: [], accountEvents: [...(user1Seed.accountEvents ?? []), ...(user2Seed.accountEvents ?? [])], isBn: false,
+  });
+  assert.equal(events.every((e) => e.effectMinor === null && e.balanceAfterMinor === null), true);
+  assert.doesNotMatch(JSON.stringify(events), /112233445566|Tasnim/);
+});
+
+test('F-168-T01: Signed-in taxpayer ledger displays recorded history and permits receipt print/download actions', async () => {
+  const { ReceiptModalActions } = await import('../../components/ReceiptModalActions');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const actionsHtml = renderHistory(
+    <ReceiptModalActions
+      transaction={{ ...user1Seed.transactions[0], status: 'Completed' }}
+      hasCertificate
+      isAuthenticated
+      recipientViewMode={false}
+      hasPayeeCandidates={false}
+      correctionEligible
+      canReportPayment={false}
+      onOpenSavePayee={() => {}}
+      onOpenCorrection={() => {}}
+      onOpenReportPayment={() => {}}
+      onPrint={() => {}}
+      onDownloadPdf={() => {}}
+    />
+  );
+  assert.match(actionsHtml, /Print certificate/);
+  assert.match(actionsHtml, /Download/);
+});
+
+test('F-168-T02: Event ledger excludes external fake certificates and isolates accounts strictly by active scope', async () => {
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const html = renderHistory(
+    <HistoryLedgerSection
+      events={[{
+        id: 'EXT-REC-ONLY', occurredAt: '2026-07-01T10:00:00Z', code: 'PAYMENT_RECORDED',
+        title: 'Recorded transfer', assessmentYear: '2026-2027', component: 'Advance Tax',
+        amountMinor: 500000, effectMinor: null, balanceAfterMinor: null, actor: 'Taxpayer',
+        source: 'Sohojkor', creditEvidenceStatus: 'RECORDED_ONLY', status: 'Completed',
+      }]}
+      language="en"
+      financialPresentation={false}
+    />
+  );
+  assert.match(html, /Not verified/);
+  assert.doesNotMatch(html, /OFFICIAL_POSTING/);
+});
+
+

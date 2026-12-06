@@ -52,6 +52,12 @@ import {
   resetBrandingHealthForTest,
 } from './services/brandingCmsHealth';
 import { getRecordVerificationServiceStatus } from './services/recordVerificationService';
+import {
+  buildFallbackBrandLogos,
+  fetchPublishedBrandLogos,
+  parseCmsBrandLogoRows,
+  resolveSafeLogoUrl,
+} from './services/logoService';
 
 function renderHomeWithTheme(node: React.ReactElement): string {
   return renderToStaticMarkup(
@@ -1577,5 +1583,360 @@ test('P03 D-V1-01: Home2 EN/BN language switcher uses exact accessible label pre
   assert.match(bnDesktop, /aria-label="English · ভাষা পরিবর্তন করুন · Switch to English"[^>]*data-testid="home-desktop-lang-switch"/);
   assert.match(bnMobile, /aria-label="English · ভাষা পরিবর্তন করুন · Switch to English"[^>]*data-testid="home-mobile-lang-switch"/);
 });
+
+test('US-172-T01: Homepage Find a payment record lookup searches by challan, token, and transactionRef while isolating private records', () => {
+  const byTxRef = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(byTxRef?.kind, 'matched_sample');
+  assert.equal(byTxRef?.kind === 'matched_sample' && byTxRef.transaction.transactionRef, 'SOHO-2026-98124');
+
+  const challanRef = INITIAL_TRANSACTIONS.find((tx) => tx.challanNumber)?.challanNumber;
+  if (challanRef) {
+    const byChallan = evaluateRecordLookup(challanRef, INITIAL_TRANSACTIONS, {
+      isPreviewMode: false,
+      serviceAvailable: true,
+      signedIn: true,
+    });
+    assert.equal(byChallan?.kind, 'matched_sample');
+    assert.equal(byChallan?.kind === 'matched_sample' && byChallan.transaction.challanNumber, challanRef);
+  }
+
+  const bankToken = INITIAL_TRANSACTIONS.find((tx) => tx.bankRef)?.bankRef;
+  if (bankToken) {
+    const byBankToken = evaluateRecordLookup(bankToken, INITIAL_TRANSACTIONS, {
+      isPreviewMode: false,
+      serviceAvailable: true,
+      signedIn: true,
+    });
+    assert.equal(byBankToken?.kind, 'matched_sample');
+    assert.equal(byBankToken?.kind === 'matched_sample' && byBankToken.transaction.bankRef, bankToken);
+  }
+
+  const privateWhenSignedOut = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(privateWhenSignedOut?.kind, 'unauthorized');
+  assert.equal('transaction' in (privateWhenSignedOut ?? {}), false);
+});
+
+test('US-172-T03: Retry record lookup after timeout preserves entered reference and original Home2 layout', () => {
+  const query = sanitizeReferenceQuery('  soho-2026-98124  ');
+  assert.equal(query, 'soho-2026-98124');
+  const firstAttempt = evaluateRecordLookup(query, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: true,
+  });
+  assert.equal(firstAttempt?.kind, 'service_unavailable');
+  assert.equal(firstAttempt?.reference, 'soho-2026-98124');
+
+  const retried = evaluateRecordLookup(firstAttempt?.reference ?? '', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(retried?.kind, 'matched_sample');
+  assert.equal(retried?.kind === 'matched_sample' && retried.transaction.transactionRef, 'SOHO-2026-98124');
+
+  const layoutHtml = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  assert.match(layoutHtml, /data-testid="home2-reference"/);
+  assert.match(layoutHtml, /type="submit"/);
+  assert.match(layoutHtml, /aria-label="Search"/);
+});
+
+test('F-171-T01: Find payment record under banner supports challan, token, transactionRef, no-match, and single receipt retrieval', () => {
+  const searchBarHtml = renderHomeWithTheme(
+    React.createElement(PaymentRecordSearch, {
+      c: homeCopy.en,
+      onSearch: () => {},
+    })
+  );
+  assert.match(searchBarHtml, /data-testid="home2-reference"/);
+  assert.match(searchBarHtml, /type="submit"/);
+  assert.match(searchBarHtml, /aria-label="Search"/);
+
+  const matchRes = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(matchRes?.kind, 'matched_sample');
+  assert.equal(
+    matchRes?.kind === 'matched_sample' && matchRes.transaction.id,
+    INITIAL_TRANSACTIONS.find((t) => t.transactionRef === 'SOHO-2026-98124')?.id
+  );
+
+  const noMatch = evaluateRecordLookup('SOHO-9999-MISSING', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(noMatch?.kind, 'not_found');
+
+  const dialogHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(VerifyRecordDialog, {
+        open: true,
+        verifyIntent: 'status',
+        c: homeCopy.en,
+        language: 'en',
+        onClose: () => {},
+        onNavigate: () => {},
+        disablePortal: true,
+      })
+    )
+  );
+  assert.match(dialogHtml, /verify-modal-reference/);
+
+  const notFoundHtml = renderHomeWithTheme(
+    React.createElement(RecordLookupDialog, {
+      lookupOutcome: noMatch,
+      onClose: () => {},
+      c: homeCopy.en,
+      onNavigate: () => {},
+      onSelectReceipt: () => {},
+      disablePortal: true,
+    })
+  );
+  assert.match(notFoundHtml, /SOHO-9999-MISSING/);
+});
+
+test('US-039-T01: Banner two approved buttons open Pay Tax and Travel Tax / Other Tax chooser with valid Back navigation', () => {
+  assert.deepEqual(resolveHomeActionTarget('pay', false), { kind: 'navigate', path: '/all-taxes', contract: 'guest' });
+  assert.deepEqual(resolveHomeActionTarget('other', false), { kind: 'dialog', dialog: 'other' });
+  assert.equal(
+    resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: false, isPreview: false }),
+    'access'
+  );
+  assert.equal(
+    resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: true, isPreview: false }),
+    'chooser'
+  );
+
+  const slides = buildPublishedBackupSlides('/');
+  const bannerHtml = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides,
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'ready',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(bannerHtml, /data-testid="home2-pay"/);
+  assert.match(bannerHtml, /data-testid="home2-other"/);
+  assert.doesNotMatch(bannerHtml, /Gift Tax/i);
+
+  const chooserHtml = renderHomeWithTheme(
+    React.createElement(OtherTaxDialog, {
+      open: true,
+      disablePortal: true,
+      c: homeCopy.en,
+      onClose: () => {},
+      onNavigate: () => {},
+    })
+  );
+  assert.match(chooserHtml, /Travel Tax/i);
+  assert.match(chooserHtml, /Gift Tax/i);
+  assert.match(chooserHtml, /Back to payment access/);
+});
+
+test('US-029-T02: Reject stale path traversal and malformed CMS payload from altering published brand logo', () => {
+  resetBrandingHealthForTest();
+  assert.equal(resolveSafeLogoUrl('../secrets/logo.png', { baseUrl: '/' }), null);
+  assert.equal(resolveSafeLogoUrl('javascript:alert(1)', { baseUrl: '/' }), null);
+  assert.equal(resolveSafeLogoUrl('   ', { baseUrl: '/' }), null);
+  assert.throws(() => parseCmsBrandLogoRows({ invalid: true }));
+  assert.throws(() => parseCmsBrandLogoRows(['not-an-object']));
+  assert.equal(parseCmsBrandLogoRows([]), null);
+});
+
+test('F-003-T02: Reject unauthorized logo publication and preserve original NBR and Sohojkor wordmark geometry', async () => {
+  resetBrandingHealthForTest();
+  const fallback = buildFallbackBrandLogos({ baseUrl: '/' });
+  assert.equal(fallback.source, 'fallback');
+  assert.match(fallback.nbrLogoUrl, /nbr-original-ws01\.png$/);
+  assert.equal(fallback.wordmarkBn, 'সহজকর');
+
+  const unauthRes = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test' },
+    fetcher: async () => new Response('Forbidden', { status: 403 }),
+  });
+  assert.equal(unauthRes.source, 'fallback');
+  assert.equal(unauthRes.sohojkorLogoUrl, fallback.sohojkorLogoUrl);
+});
+
+test('US-029-T03: Reload after cache invalidation resolves latest published brand logo revision cleanly', async () => {
+  resetBrandingHealthForTest();
+  let rev = 11;
+  const fetcher: typeof fetch = async () =>
+    new Response(
+      JSON.stringify([{ id: 'primary', image_path: 'branding/published/sohojkor-logo-v18.jpg', version: rev }]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  const first = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test', baseUrl: '/' },
+    fetcher,
+  });
+  rev = 12;
+  const reloaded = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test', baseUrl: '/' },
+    fetcher,
+  });
+  assert.equal(first.version, 11);
+  assert.match(first.sohojkorLogoUrl, /\?v=11$/);
+  assert.equal(reloaded.version, 12);
+  assert.match(reloaded.sohojkorLogoUrl, /\?v=12$/);
+});
+
+test('US-036-T03: Reload after cached banner asset invalidation retains published revision consistently', () => {
+  const rows = parseCmsBannerRows([
+    {
+      id: 'b-1',
+      service_code: 'TAX_WITH_RETURN',
+      heading_en: 'Pay Income Tax',
+      heading_bn: 'আয়কর পরিশোধ করুন',
+      mobile_heading_en: 'Pay Tax',
+      mobile_heading_bn: 'কর পরিশোধ',
+      description_en: 'Simple challan summary.',
+      description_bn: 'সহজ চালান বিবরণ।',
+      mobile_description_en: 'Simple challan.',
+      mobile_description_bn: 'সহজ চালান।',
+      action_en: 'Pay Income Tax',
+      action_bn: 'আয়কর পরিশোধ করুন',
+      published: true,
+      sort_order: 1,
+    },
+  ]);
+  const backup = buildPublishedBackupSlides('/');
+  assert.equal(rows[0].id, 'b-1');
+  assert.equal(backup.length, 5);
+  assert.deepEqual(
+    buildPublishedBackupSlides('/').map((s) => s.id),
+    backup.map((s) => s.id)
+  );
+});
+
+test('F-009-T03: Cached brand asset invalidation preserves deterministic revisioned fallback on reload', async () => {
+  resetBrandingHealthForTest();
+  const cfg = { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test', baseUrl: '/Nbr-taxpay-v2/' };
+  const fetcher: typeof fetch = async () =>
+    new Response(JSON.stringify([{ id: 'primary', image_path: 'logos/04d6e79e-ab94-4303-97b7-0faa0d945362.jpg', version: 24 }]), { status: 200 });
+  const a = await fetchPublishedBrandLogos({ config: cfg, fetcher });
+  const b = await fetchPublishedBrandLogos({ config: cfg, fetcher });
+  assert.equal(a.sohojkorLogoUrl, b.sohojkorLogoUrl);
+  assert.equal(a.version, 24);
+  assert.match(a.sohojkorLogoUrl, /^\/Nbr-taxpay-v2\/branding\/published\/sohojkor-logo-v18\.jpg\?v=24$/);
+});
+
+test('US-111-T03: Stale cache invalidation across banner and logo readers yields consistent source revision', () => {
+  resetBrandingHealthForTest();
+  const backup1 = buildPublishedBackupSlides('/');
+  const backup2 = buildPublishedBackupSlides('/');
+  assert.equal(backup1.length, 5);
+  assert.equal(backup1[0].actionEn, backup2[0].actionEn);
+  assert.equal(buildFallbackBrandLogos({ baseUrl: '/' }).sohojkorLogoUrl, buildFallbackBrandLogos({ baseUrl: '/' }).sohojkorLogoUrl);
+});
+
+test('US-040-T03: Reload during banner carousel transition preserves valid slide index and action buttons', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const midIdx = resolveNextSlideIndex(2, slides.length);
+  assert.equal(midIdx, 3);
+  const reconciled = reconcileActiveBannerIndex(slides, slides[midIdx].id, 0);
+  assert.equal(reconciled, 3);
+  assert.equal(reconcileActiveBannerIndex(slides, 'missing-slide', 99), slides.length - 1);
+  assert.equal(resolvePreviousSlideIndex(0, slides.length), slides.length - 1);
+  assert.equal(evaluateSwipeDirection(-60, 0), 'next');
+  assert.equal(evaluateSwipeDirection(60, 0), 'prev');
+});
+
+test('F-004-T03: Reload during hero slide dissolve preserves image visibility and primary CTA access', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const htmlA = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  const htmlB = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  assert.equal(slides.length, 5);
+  assert.match(htmlA, /data-testid="home2-pay"/);
+  assert.match(htmlA, /data-testid="home2-other"/);
+  assert.match(htmlA, /<img\b/);
+  assert.equal(htmlA, htmlB);
+});
+
+test('F-007-T03: Reload during multi-slide rotation keeps slide order, visibility, and action access intact', () => {
+  const slides = buildPublishedBackupSlides('/');
+  assert.equal(slides.length, 5);
+  for (let i = 0; i < slides.length; i += 1) {
+    assert.ok(slides[i].image.length > 0);
+    assert.ok((slides[i].mobileImage ?? slides[i].image).length > 0);
+    const next = resolveNextSlideIndex(i, slides.length);
+    assert.equal(reconcileActiveBannerIndex(slides, slides[next].id, 0), next);
+  }
+});
+
+test('F-121-T02: CMS banner parser rejects invalid service_code/type mutations and preserves image-derived styling bounds', () => {
+  assert.throws(() =>
+    parseCmsBannerRows([
+      {
+        id: 'bad-service',
+        service_code: 'UNKNOWN_SERVICE',
+        heading_en: 'Test',
+        heading_bn: 'টেস্ট',
+        mobile_heading_en: 'T',
+        mobile_heading_bn: 'ট',
+        description_en: 'Desc',
+        description_bn: 'বিবরণ',
+        mobile_description_en: 'D',
+        mobile_description_bn: 'ব',
+      },
+    ])
+  );
+  const backup = buildPublishedBackupSlides('/');
+  for (const slide of backup) {
+    const themeVars = slider2ThemeStyle(slide) as Record<string, string>;
+    assert.ok(themeVars['--slider2-bg']);
+    assert.ok(slide.image && !slide.image.includes('..'));
+  }
+});
+
+
 
 

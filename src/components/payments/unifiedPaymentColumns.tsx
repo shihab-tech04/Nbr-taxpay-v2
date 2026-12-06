@@ -122,7 +122,7 @@ export function buildUnifiedPaymentColumns(params: {
           <div className="flex flex-col items-start gap-1">
             <span
               data-testid={r.recipientMode ? 'recipient-register-payment-status' : `payment-status-${r.id}`}
-              className={`inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal ${
+              className={`inline-flex px-1 py-0.5 rounded border border-citizen-border text-sm font-normal ${
                 st.isPending
                   ? 'bg-citizen-status-warning-bg text-citizen-status-warning'
                   : r.status === 'Failed'
@@ -133,12 +133,12 @@ export function buildUnifiedPaymentColumns(params: {
               {st.label}
             </span>
             {r.correctionStatus && (
-              <span className="inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-warning-bg text-citizen-status-warning leading-snug">
+              <span className="inline-flex px-1 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-warning-bg text-citizen-status-warning leading-snug">
                 {formatCorrectionStatusBadge(r.correctionStatus, isBn)}
               </span>
             )}
             {r.reportStatusLabel && (
-              <span className="inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-error-bg text-citizen-status-error leading-snug">
+              <span className="inline-flex px-1 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-error-bg text-citizen-status-error leading-snug">
                 {r.reportStatusLabel}
               </span>
             )}
@@ -151,7 +151,13 @@ export function buildUnifiedPaymentColumns(params: {
       header: t('actions'),
       align: 'right',
       cell: (r) => (
-        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onOpenDetails(r)} sx={{ px: 1, minWidth: 0 }}>
+        <AppButton
+          actionType="secondary"
+          size="small"
+          startIcon={<Eye size={14} />}
+          onClick={() => onOpenDetails(r)}
+          sx={{ px: 0.5, minWidth: 0, '& .MuiButton-startIcon': { mr: 0.5, ml: 0 } }}
+        >
           {isBn ? 'বিস্তারিত' : 'Details'}
         </AppButton>
       ),

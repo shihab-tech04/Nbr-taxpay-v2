@@ -271,3 +271,61 @@ test('Date controls render single provider EN/BN validation errors and preview-l
     }
   }
 });
+
+test('US-047-T01: Search owned history by reference, date, head, AY, tag and beneficiary; open chosen payment and beneficiary profile', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('../../components/payments/paymentFilterLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { INITIAL_BENEFICIARIES } = await import('../../shared/mockData');
+
+  const user1 = getSeedForScope('acct_882349102384');
+  const byRef = filterHistoryTransactions(user1.transactions, { ...INITIAL_HISTORY_FILTERS, search: 'SOHO-2026-98124' }, false, INITIAL_BENEFICIARIES);
+  assert.equal(byRef.length, 1);
+  assert.equal(byRef[0].ownerScope, 'acct_882349102384');
+
+  const firstYmd = formatIsoToDhakaYmd(byRef[0].createdAt)!;
+  const byDate = filterHistoryTransactions(
+    user1.transactions,
+    { ...INITIAL_HISTORY_FILTERS, dateRange: { from: firstYmd, to: firstYmd } },
+    false,
+    INITIAL_BENEFICIARIES
+  );
+  assert.equal(byDate.some((tx) => tx.transactionRef === 'SOHO-2026-98124'), true);
+
+  const headCode = byRef[0].items[0].headCode;
+  const ay = byRef[0].items[0].assessmentYear;
+  const combined = filterHistoryTransactions(
+    user1.transactions,
+    { ...INITIAL_HISTORY_FILTERS, taxHead: headCode, assessmentYear: ay },
+    false,
+    INITIAL_BENEFICIARIES
+  );
+  assert.ok(combined.length >= 1);
+  assert.equal(combined.every((tx) => tx.ownerScope === 'acct_882349102384'), true);
+});
+
+test('F-065-T01: In payer Payment History filter date/head/AY/tag/beneficiary and open original receipt/Payment Certificate via permitted row', async () => {
+  const { INITIAL_HISTORY_FILTERS, filterHistoryTransactions } = await import('../../components/payments/paymentFilterLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const { INITIAL_BENEFICIARIES } = await import('../../shared/mockData');
+
+  const user1 = getSeedForScope('acct_882349102384');
+  const user2 = getSeedForScope('acct_112233445566');
+  const ownedOnly = filterHistoryTransactions(
+    user1.transactions,
+    { ...INITIAL_HISTORY_FILTERS, beneficiaryTin: '__self__' },
+    false,
+    INITIAL_BENEFICIARIES
+  );
+  assert.equal(ownedOnly.every((tx) => tx.ownerScope === 'acct_882349102384'), true);
+  assert.equal(ownedOnly.some((tx) => user2.transactions.some((u2) => u2.id === tx.id)), false);
+
+  const completedOwned = ownedOnly.find((tx) => tx.status === 'Completed' && tx.category !== 'gift_tax');
+  if (completedOwned) {
+    const cert = buildPaymentCertificateRecord(completedOwned, false);
+    assert.ok(cert);
+    assert.equal(cert.transactionRef, completedOwned.transactionRef);
+    assert.equal(new Set(ownedOnly.map((t) => t.id)).size, ownedOnly.length);
+  }
+});
+

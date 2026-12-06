@@ -70,7 +70,7 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
             return (
               <React.Fragment key={group.tin}>
                 <tr className="bg-citizen-surface-subtle">
-                  <th colSpan={2} scope="rowgroup" className="!bg-citizen-surface-subtle !py-2">
+                  <th colSpan={2} scope="rowgroup" className="!bg-citizen-surface-subtle">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-normal text-citizen-text">
@@ -101,7 +101,7 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
                       </div>
                     </div>
                   </th>
-                  <td className="text-right !bg-citizen-surface-subtle !py-2">
+                  <td className="text-right !bg-citizen-surface-subtle">
                     <div className="inline-flex items-center justify-end gap-2">
                       <span className="font-mono font-normal tabular-nums text-citizen-primary">
                         ৳ {group.subtotal.toLocaleString()}

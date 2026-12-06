@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDownLeft, ArrowUpRight, Bell, Check, FileEdit, FileWarning, Mail, Receipt, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../design-system/dates/dateUtils';
 import type { AppNotification } from '../../types/tax';
 
 interface NotificationItemCardProps {
@@ -85,7 +86,7 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
             {isBn ? item.bodyBn : item.bodyEn}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-normal text-citizen-muted taxpay-type-financial">
-            <span>{new Date(item.createdAt).toLocaleString()}</span>
+            <span>{formatYmdDisplay(formatIsoToDhakaYmd(item.createdAt), isBn ? 'bn' : 'en') || item.createdAt}</span>
             {item.headLabel && <span>{item.headLabel}</span>}
             {item.assessmentYear && <span>{isBn ? `করবর্ষ ${item.assessmentYear}` : `Assessment Year (AY ${item.assessmentYear})`}</span>}
             {typeof item.amount === 'number' && <span>৳ {item.amount.toLocaleString()}</span>}

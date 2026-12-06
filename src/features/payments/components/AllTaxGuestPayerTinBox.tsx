@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircle2, X } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import {
-  AppTinLookupField, AppTinResultCard, maskTinForDisplay, sanitizeTinResultForDisplay, validateTin,
+  AppTinLookupField, AppTinResultCard, maskTinForDisplay, sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
-import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
+import { buildSuggestedTinList, resolveTinDirectoryLookup } from '../../../shared/taxpayerDirectory';
 import type { GiftPartyRecord } from '../../../types/tax';
 import type { ConfirmedGuestPayer } from '../useAllTaxPayerState';
 
@@ -30,20 +30,23 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
   const [lookupError, setLookupError] = useState('');
 
   const handleSearch = () => {
-    const clean = guestPayerTin.trim();
-    if (!validateTin(clean).valid) {
+    const res = resolveTinDirectoryLookup({
+      rawTin: guestPayerTin,
+      isAuthenticated: false,
+      beneficiaries: [],
+      lang: isBn ? 'bn' : 'en',
+      invalidMessage: t('invalidTinError'),
+      notFoundMessage: isBn
+        ? 'মিলে যাওয়া পরিশোধকারীর তথ্য পাওয়া যায়নি।'
+        : 'No matching payer information found for this 12-digit TIN.',
+    });
+    if (res.status !== 'found') {
       setLookupResult(null);
-      setLookupError(t('invalidTinError'));
-      return;
-    }
-    const found = lookupTaxpayerDirectoryRecord(clean, []);
-    if (!found) {
-      setLookupResult(null);
-      setLookupError(isBn ? 'মিলে যাওয়া পরিশোধকারীর তথ্য পাওয়া যায়নি।' : 'No matching payer information found for this 12-digit TIN.');
+      setLookupError(res.errorMessage);
       return;
     }
     setLookupError('');
-    setLookupResult(found);
+    setLookupResult(res.record);
   };
 
   const display = lookupResult && !confirmedGuestPayer

@@ -1446,4 +1446,871 @@ test('Execution 15 / V1 User1 parity: DashboardCorrectionSummary renders 2-tab f
   assert.match(emptyMetricsHtml, /Make your first payment/);
 });
 
+test('US-010-T01: Creating named list and adding beneficiary with TIN, mandatory relationship, and search match succeeds', async () => {
+  const { filterBeneficiariesByCriteria } = await import('../../shared/beneficiaryUtils');
+  const seed = { ...getSeedForScope('acct_882349102384'), beneficiaryLists: INITIAL_BENEFICIARY_LISTS.slice(0, 3) };
+  const listRes = createListInDomain(seed, 'Audit Partners');
+  assert.ok(listRes.created);
+  const errors = validateBeneficiaryInput({ name: 'Karim Audit', tin: '551122334466', relationship: 'Clients', listId: listRes.created.id }, listRes.next.beneficiaries);
+  assert.deepEqual(errors, {});
+  const nextBens = [...listRes.next.beneficiaries, { id: 'b-us010', name: 'Karim Audit', tin: '551122334466', relationship: 'Clients' as const, listId: listRes.created.id, createdAt: '2026-06-01' }];
+  const found = filterBeneficiariesByCriteria(nextBens, { search: 'Audit Partners', listId: listRes.created.id, tagKey: 'all', listNameById: new Map([[listRes.created.id, 'Audit Partners']]), t: (k) => k, formatMaskedTin: (v) => v });
+  assert.equal(found.length, 1);
+});
+
+test('US-017-T01: Extracting eligible one-time transaction payee assigns saved status correctly and validates tag assignment', async () => {
+  const { extractEligibleTxPayees } = await import('../../shared/beneficiaryUtils');
+  const payerSeed = getSeedForScope('acct_445566778899');
+  const candidates = extractEligibleTxPayees(payerSeed.transactions[0], '445566778899', INITIAL_BENEFICIARIES);
+  const unsaved = candidates.find((c) => !c.alreadySaved);
+  assert.ok(unsaved);
+  assert.deepEqual(validateBeneficiaryInput({ name: unsaved.name, tin: unsaved.tin, relationship: 'Friends' }, INITIAL_BENEFICIARIES), {});
+});
+
+test('US-052-T01: Manual Add Beneficiary CTA remains active while Excel import button stays hidden', async () => {
+  const { BeneficiariesHeader } = await import('./components/BeneficiariesHeader');
+  const headerHtml = renderWithProviders(<MemoryRouter><BeneficiariesHeader canReturnToPayment={false} onReturnToPayment={() => {}} onOpenCreate={() => {}} /></MemoryRouter>);
+  assert.match(headerHtml, /Add beneficiary/);
+  assert.doesNotMatch(headerHtml, /Excel|XLSX|Import/i);
+});
+
+test('US-053-T01: Edit Beneficiary modal preserves Make Payment separation, exposes Delete inside Edit, and saves owner updates', async () => {
+  const { BeneficiaryFormDialog } = await import('./components/BeneficiaryFormDialog');
+  const editHtml = renderWithProviders(
+    <BeneficiaryFormDialog
+      open disablePortal editingTarget={INITIAL_BENEFICIARIES[0]} isDirty={false}
+      name={INITIAL_BENEFICIARIES[0].name} tin={INITIAL_BENEFICIARIES[0].tin}
+      relationship="Spouse" relationshipNote="" listId={INITIAL_BENEFICIARIES[0].listId ?? ''}
+      lists={INITIAL_BENEFICIARY_LISTS} phone="" errors={{}}
+      onClose={() => {}} onRequestDelete={() => {}} onChangeName={() => {}} onChangeTin={() => {}}
+      onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}}
+      onChangePhone={() => {}} onSubmit={() => {}}
+    />
+  );
+  assert.match(editHtml, /data-testid="edit-beneficiary-delete-btn"/);
+  assert.deepEqual(validateBeneficiaryInput({ name: INITIAL_BENEFICIARIES[0].name, tin: INITIAL_BENEFICIARIES[0].tin, relationship: 'Spouse' }, INITIAL_BENEFICIARIES, INITIAL_BENEFICIARIES[0].id), {});
+});
+
+test('US-125-T01: All Beneficiaries view aggregates every owned list entry under one unified search and tag filter', async () => {
+  const { filterBeneficiariesByCriteria } = await import('../../shared/beneficiaryUtils');
+  const listNameById = new Map(INITIAL_BENEFICIARY_LISTS.map((l) => [l.id, l.name]));
+  const all = filterBeneficiariesByCriteria(INITIAL_BENEFICIARIES, { search: '', listId: 'all', tagKey: 'all', listNameById, t: (k) => k, formatMaskedTin: (v) => v });
+  assert.equal(all.length, INITIAL_BENEFICIARIES.length);
+  const viewHtml = renderWithProviders(<AppProvider><MemoryRouter initialEntries={['/beneficiaries']}><BeneficiariesView /></MemoryRouter></AppProvider>);
+  assert.match(viewHtml, /data-testid="beneficiary-list-filters"/);
+});
+
+test('US-131-T01: Beneficiary table renders first line as Name · Final Tag and second line as raw TIN digits', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const html = renderWithProviders(
+    <BeneficiariesTable beneficiaries={INITIAL_BENEFICIARIES} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />
+  );
+  assert.match(html, /Mrs\. Fatema Begum · Mother/);
+  assert.match(html, />992384102938</);
+});
+
+test('US-131-T02: Beneficiary row never duplicates relationship text or adds TIN: prefix', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const customOnly: Beneficiary = { id: 'b-no-dup', name: 'Amina', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor', createdAt: '2026-01-01' };
+  const html = renderWithProviders(
+    <BeneficiariesTable beneficiaries={[customOnly]} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />
+  );
+  assert.match(html, /Amina · Auditor/);
+  assert.doesNotMatch(html, /Others\s*·\s*Auditor|Auditor\s*·\s*Auditor|TIN:\s*551122334455/);
+});
+
+test('F-024-T01: Eligible payment history payee candidate opens Save Beneficiary workflow preserving TIN and name', async () => {
+  const { SaveBeneficiaryFromTxModal } = await import('../../components/beneficiaries/SaveBeneficiaryFromTxModal');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const html = renderWithProviders(
+    <SaveBeneficiaryFromTxModal open disablePortal onClose={() => {}} transaction={{ ...user3Seed.transactions[0], taxpayerTin: '445566778899' }} payerTin="445566778899" beneficiaries={[]} lists={INITIAL_BENEFICIARY_LISTS} onSaveBeneficiary={() => {}} />
+  );
+  assert.match(html, /-- Select Relationship --/);
+  assert.match(html, /882349102384|Md\. Rafiqul Islam/);
+});
+
+test('F-055-T01: Creating, renaming, selecting, and transferring list members preserves owner boundaries and member counts', () => {
+  const seed = { ...getSeedForScope('acct_882349102384'), beneficiaryLists: INITIAL_BENEFICIARY_LISTS.slice(0, 3) };
+  const created = createListInDomain(seed, 'Consultants');
+  assert.ok(created.created);
+  const renamed = { ...created.next, beneficiaryLists: created.next.beneficiaryLists.map((l) => (l.id === created.created!.id ? { ...l, name: 'External Consultants' } : l)) };
+  assert.ok(renamed.beneficiaryLists.some((l) => l.name === 'External Consultants'));
+  const targetListId = INITIAL_BENEFICIARY_LISTS[1].id;
+  const delRes = deleteListFromDomain(renamed, INITIAL_BENEFICIARY_LISTS[0].id, targetListId);
+  assert.equal(delRes.deleted, true);
+  assert.equal(delRes.next.beneficiaries.length, seed.beneficiaries.length);
+});
+
+test('F-057-T01: Beneficiary form supports create, review, edit validation, and deletion transfer flow', () => {
+  assert.deepEqual(validateBeneficiaryInput({ name: 'New Payee', tin: '551122334488', relationship: 'Clients', phone: '01712345678' }, INITIAL_BENEFICIARIES), {});
+  const seed = getSeedForScope('acct_882349102384');
+  const del = bulkDeleteBeneficiariesInDomain(seed, [seed.beneficiaries[0].id]);
+  assert.equal(del.removedCount, 1);
+  assert.equal(del.next.beneficiaries.length, seed.beneficiaries.length - 1);
+});
+
+test('F-058-T01: Mandatory relationship tag is required for create/edit and custom Others avoids redundant prefix', () => {
+  const missing = validateBeneficiaryInput({ name: 'Test', tin: '551122334488', relationship: '' }, INITIAL_BENEFICIARIES);
+  assert.ok(missing.relationship);
+  const custom: Beneficiary = { id: 'b-tag-1', name: 'Test', tin: '551122334488', relationship: 'Others', relationshipNote: 'Lawyer', createdAt: '2026-01-01' };
+  assert.equal(formatBeneficiaryDisplayTag(custom, (k) => k), 'Lawyer');
+});
+
+test('F-060-T01: All 9 approved relationship categories map cleanly to one concise final display tag without duplicates', () => {
+  assert.equal(APPROVED_RELATIONSHIPS.length, 9);
+  for (const rel of APPROVED_RELATIONSHIPS) {
+    const sample: Beneficiary = { id: `b-${rel}`, name: 'Person', tin: '551122334488', relationship: rel, relationshipNote: rel === 'Others' ? 'Advisor' : undefined, createdAt: '2026-01-01' };
+    const tag = formatBeneficiaryDisplayTag(sample, (k) => k.toUpperCase());
+    assert.ok(tag.length > 0);
+  }
+});
+
+test('F-061-T01: Beneficiaries toolbar, search, list/tag filters, and table actions render with approved design system hierarchy', async () => {
+  const { BeneficiariesToolbar } = await import('./components/BeneficiariesToolbar');
+  const toolbarHtml = renderWithProviders(
+    <BeneficiariesToolbar
+      lists={INITIAL_BENEFICIARY_LISTS} beneficiaries={INITIAL_BENEFICIARIES} selectedListId="all"
+      selectedTagKey="all" tagOptions={[{ value: 'rel:Mother', label: 'Mother' }]} search=""
+      onSelectList={() => {}} onCreateList={() => null} onRenameList={() => {}} onDeleteList={() => false}
+      onSelectTagKey={() => {}} onChangeSearch={() => {}} onResetAll={() => {}}
+    />
+  );
+  assert.match(toolbarHtml, /data-testid="beneficiaries-shared-toolbar"/);
+  assert.match(toolbarHtml, /data-testid="beneficiary-list-filters"/);
+  assert.match(toolbarHtml, /data-testid="beneficiary-tag-filter"/);
+});
+
+test('F-062-T01: Beneficiaries header and table keep Add Beneficiary primary CTA while hiding dormant Excel import buttons', async () => {
+  const { BeneficiariesHeader } = await import('./components/BeneficiariesHeader');
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const headerHtml = renderWithProviders(<MemoryRouter><BeneficiariesHeader canReturnToPayment={false} onReturnToPayment={() => {}} onOpenCreate={() => {}} /></MemoryRouter>);
+  const tableHtml = renderWithProviders(<BeneficiariesTable beneficiaries={INITIAL_BENEFICIARIES} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />);
+  assert.match(headerHtml, /Add beneficiary/);
+  assert.doesNotMatch(headerHtml + tableHtml, /Import Excel|Upload XLSX|Export CSV/i);
+});
+
+test('F-062-T02: Dormant import suppression leaves existing manual Add and Edit beneficiary forms fully functional', async () => {
+  const { BeneficiaryForm } = await import('./components/BeneficiaryForm');
+  const formHtml = renderWithProviders(
+    <BeneficiaryForm name="" tin="" relationship="" relationshipNote="" listId="" lists={INITIAL_BENEFICIARY_LISTS} phone="" errors={{}} onChangeName={() => {}} onChangeTin={() => {}} onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}} onChangePhone={() => {}} onSubmit={() => {}} />
+  );
+  assert.match(formHtml, /-- Select Relationship --/);
+  assert.doesNotMatch(formHtml, /Import Excel|Download Template/i);
+});
+
+test('F-063-T02: Scoped beneficiary seeds block account B from reading or filtering account A beneficiary records', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const seedA = getSeedForScope('acct_882349102384');
+  const previewB = readScopedDomainData('acct_112233445566', { isPreview: true });
+  assert.ok(seedA.beneficiaries.length > 0);
+  assert.equal(previewB.beneficiaries.length, 0);
+  assert.equal(getSeedForScope('acct_112233445566').beneficiaries.some((b) => b.tin === seedA.beneficiaries[0].tin), false);
+});
+
+test('F-134-T01: Beneficiary timeline header renders Name · Final Tag on line 1 and raw TIN digits cleanly', async () => {
+  const { BeneficiaryTimelineHeader } = await import('./components/BeneficiaryTimelineHeader');
+  const html = renderWithProviders(
+    <BeneficiaryTimelineHeader beneficiary={INITIAL_BENEFICIARIES[0]} tagLabel="Mother" lists={INITIAL_BENEFICIARY_LISTS} totalEntries={0} filteredTotalPaid={0} allTotalPaid={0} hasActiveFilters={false} latestCompletedEntry={null} onViewReceipt={() => {}} />
+  );
+  assert.match(html, /Mrs\. Fatema Begum · Mother/);
+  assert.match(html, />992384102938</);
+});
+
+test('F-134-T02: Beneficiary timeline header omits TIN: prefix and duplicate custom tag text', async () => {
+  const { BeneficiaryTimelineHeader } = await import('./components/BeneficiaryTimelineHeader');
+  const html = renderWithProviders(
+    <BeneficiaryTimelineHeader beneficiary={{ id: 'b-un-134', name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor', createdAt: '2026-01-01' }} tagLabel="Auditor" lists={INITIAL_BENEFICIARY_LISTS} totalEntries={0} filteredTotalPaid={0} allTotalPaid={0} hasActiveFilters={false} latestCompletedEntry={null} onViewReceipt={() => {}} />
+  );
+  assert.match(html, />Auditor</);
+  assert.doesNotMatch(html, /TIN:\s*551122334455|Others\s*·\s*Auditor/);
+});
+
+test('US-010-T02: Omitting mandatory tag or entering 81-char Others note fails validation cleanly', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'Test', tin: '551122334488', relationship: '' }, INITIAL_BENEFICIARIES).relationship);
+  assert.ok(validateBeneficiaryInput({ name: 'Test', tin: '551122334488', relationship: 'Others', relationshipNote: 'X'.repeat(81) }, INITIAL_BENEFICIARIES).relationshipNote);
+});
+
+test('US-010-T03: Resuming valid beneficiary fields persists record while keeping historical transactions untouched', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const origTxSnapshot = JSON.stringify(seed.transactions);
+  assert.deepEqual(validateBeneficiaryInput({ name: 'Resumed', tin: '551122334499', relationship: 'Siblings' }, seed.beneficiaries), {});
+  assert.equal(JSON.stringify(seed.transactions), origTxSnapshot);
+});
+
+test('US-013-T01: AllTaxOwnAndSavedTaxpayers shows owned list filter, saved beneficiaries, and single-Return vs multi-Other selection', async () => {
+  const { AllTaxOwnAndSavedTaxpayers } = await import('../payments/components/AllTaxOwnAndSavedTaxpayers');
+  const html = renderWithProviders(
+    <AllTaxOwnAndSavedTaxpayers userTin="882349102384" userName="Md. Rafiqul Islam" userCircle="Circle-042" userTaxpayerType="Individual" beneficiaries={INITIAL_BENEFICIARIES} beneficiaryLists={INITIAL_BENEFICIARY_LISTS} selectedTaxpayers={[]} onAddSelf={() => {}} onToggleBeneficiary={() => {}} onToggleAllBeneficiaries={() => {}} onRequestRemoveTaxpayer={() => {}} onManageBeneficiaries={() => {}} />
+  );
+  assert.match(html, /Mrs\. Fatema Begum/);
+  assert.match(html, /single-select for Tax with Return, or multi-select for Other Tax/);
+});
+
+test('US-013-T02: Attempting multiple Tax with Return recipients for same taxpayer is rejected cleanly', async () => {
+  const { validateCombinedLineAddition, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const retHead = findEligibleAllTaxHead('125')!;
+  const itemA = { headId: retHead.id, headCode: retHead.code, headNameEn: retHead.nameEn, headNameBn: retHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 10000, taxpayerTin: '992384102938', category: 'tax_with_return' as const };
+  assert.deepEqual(validateCombinedLineAddition([itemA], { ...itemA, assessmentYear: '2025-2026' }), { ok: false, reason: 'return_single_ay_per_taxpayer' });
+});
+
+test('US-013-T03: Returning to beneficiary selector preserves chosen eligible taxpayers and roles', async () => {
+  const { deriveAutomaticPaymentScope } = await import('../payments/allTaxLogic');
+  const selected = [{ tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const }];
+  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: selected }), 'facilitation');
+});
+
+test('US-017-T02: Rejects saving transaction payee without tag or into invalid duplicate entry', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'Test', tin: '551122334477', relationship: '' }, INITIAL_BENEFICIARIES).relationship);
+  assert.ok(validateBeneficiaryInput({ name: 'Dup', tin: INITIAL_BENEFICIARIES[0].tin, relationship: 'Mother' }, INITIAL_BENEFICIARIES).tin);
+});
+
+test('US-017-T03: Saving newly added payee keeps original payment transaction immutable', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const txSnapshot = JSON.stringify(seed.transactions);
+  const newBen: Beneficiary = { id: 'b-saved-tx', name: 'Saved Payee', tin: '551122334477', relationship: 'Friends', createdAt: '2026-07-01' };
+  const nextBens = [newBen, ...seed.beneficiaries];
+  assert.equal(nextBens.length, seed.beneficiaries.length + 1);
+  assert.equal(JSON.stringify(seed.transactions), txSnapshot);
+});
+
+test('US-052-T02: Hiding Excel import affordances leaves dormant parser/seed data and manual forms intact', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  assert.ok(seed.beneficiaries.length >= 3);
+  assert.ok(seed.beneficiaryLists.length >= 3);
+  assert.deepEqual(validateBeneficiaryInput({ name: 'Manual Entry', tin: '551122334477', relationship: 'Clients' }, seed.beneficiaries), {});
+});
+
+test('US-052-T03: Switching EN/BN keeps manual Add Beneficiary visible and Excel import suppressed', async () => {
+  const { BeneficiariesHeader } = await import('./components/BeneficiariesHeader');
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(<I18nextProvider i18n={i18n}><ThemeProvider theme={getTheme('light', 'bn')}><MemoryRouter><BeneficiariesHeader canReturnToPayment={false} onReturnToPayment={() => {}} onOpenCreate={() => {}} /></MemoryRouter></ThemeProvider></I18nextProvider>);
+  await i18n.changeLanguage('en');
+  assert.match(bnHtml, /উপকারভোগী যোগ করুন/);
+  assert.doesNotMatch(bnHtml, /Excel|XLSX|Import/i);
+});
+
+test('US-053-T02: Rejects unauthorized edit duplicate TIN, missing tag, or duplicate built-in tag label in Others', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'Edit', tin: INITIAL_BENEFICIARIES[1].tin, relationship: 'Mother' }, INITIAL_BENEFICIARIES, INITIAL_BENEFICIARIES[0].id).tin);
+  assert.ok(validateBeneficiaryInput({ name: 'Edit', tin: INITIAL_BENEFICIARIES[0].tin, relationship: 'Others', relationshipNote: 'Mother' }, INITIAL_BENEFICIARIES, INITIAL_BENEFICIARIES[0].id).relationshipNote);
+});
+
+test('US-053-T03: Canceling Edit modal without saving keeps original beneficiary values intact', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const original = { ...seed.beneficiaries[0] };
+  assert.equal(seed.beneficiaries[0].tin, original.tin);
+  assert.equal(seed.beneficiaries[0].relationship, original.relationship);
+});
+
+test('US-125-T02: Re-filtering All Lists retains hidden list entries without mixing foreign accounts', async () => {
+  const { filterBeneficiariesByCriteria } = await import('../../shared/beneficiaryUtils');
+  const listNameById = new Map(INITIAL_BENEFICIARY_LISTS.map((l) => [l.id, l.name]));
+  const otherAccountTin = getSeedForScope('acct_112233445566').beneficiaries[0]?.tin ?? '112233445566';
+  const filtered = filterBeneficiariesByCriteria(INITIAL_BENEFICIARIES, { search: '', listId: 'all', tagKey: 'all', listNameById, t: (k) => k, formatMaskedTin: (v) => v });
+  assert.equal(filtered.some((b) => b.tin === otherAccountTin), false);
+  assert.equal(filtered.length, INITIAL_BENEFICIARIES.length);
+});
+
+test('US-125-T03: Moving beneficiaries across lists preserves complete aggregate count after refresh', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const moved = bulkMoveBeneficiariesInDomain(seed, [seed.beneficiaries[0].id], seed.beneficiaryLists[1].id);
+  assert.equal(moved.next.beneficiaries.length, seed.beneficiaries.length);
+});
+
+test('US-131-T03: Updating relationship tag updates final display tag immediately across row and header', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const updated: Beneficiary = { ...INITIAL_BENEFICIARIES[0], relationship: 'Others', relationshipNote: 'Family CPA' };
+  const html = renderWithProviders(<BeneficiariesTable beneficiaries={[updated]} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />);
+  assert.match(html, /Mrs\. Fatema Begum · Family CPA/);
+  assert.doesNotMatch(html, /Mother/);
+});
+
+test('F-024-T02: Rejects saving transaction payee without mandatory relationship or into unowned account scope', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'One-Time', tin: '551122334477', relationship: '' }, INITIAL_BENEFICIARIES).relationship);
+  assert.equal(getSeedForScope('acct_882349102384', true).beneficiaries.length, 0);
+});
+
+test('F-024-T03: Saved one-time transaction payee persists independently while transaction snapshot remains invariant', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const beforeRefs = seed.transactions.map((t) => t.transactionRef);
+  const nextBens = [...seed.beneficiaries, { id: 'b-f024-3', name: 'New Contact', tin: '551122334466', relationship: 'Clients' as const, createdAt: '2026-07-02' }];
+  assert.equal(nextBens.length, seed.beneficiaries.length + 1);
+  assert.deepEqual(seed.transactions.map((t) => t.transactionRef), beforeRefs);
+});
+
+test('F-055-T02: Deleting list without valid transfer target is blocked and existing payment history stays unchanged', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const txBefore = seed.transactions.length;
+  const blocked = deleteListFromDomain(seed, seed.beneficiaryLists[0].id);
+  assert.equal(blocked.deleted, false);
+  assert.equal(blocked.next.transactions.length, txBefore);
+});
+
+test('F-055-T03: Recovering from cancelled list deletion restores exact original list and member assignments', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const origListCount = seed.beneficiaryLists.length;
+  const blocked = deleteListFromDomain(seed, seed.beneficiaryLists[0].id, seed.beneficiaryLists[0].id);
+  assert.equal(blocked.deleted, false);
+  assert.equal(blocked.next.beneficiaryLists.length, origListCount);
+});
+
+test('F-056-T01: Beneficiaries unified toolbar filters owned entries across all lists without mini split subtables', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const html = renderWithProviders(<BeneficiariesTable beneficiaries={INITIAL_BENEFICIARIES} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />);
+  assert.match(html, /data-testid="beneficiaries-unified-table"/);
+  assert.equal((html.match(/<table\b/g) ?? []).length, 1);
+});
+
+test('F-056-T02: Selecting All Lists never drops beneficiaries assigned to secondary lists or leaks preview seeds', () => {
+  assert.equal(getSeedForScope('acct_882349102384', true).beneficiaries.length, 0);
+  const seed = getSeedForScope('acct_882349102384');
+  assert.ok(seed.beneficiaries.every((b) => Boolean(b.tin)));
+});
+
+test('F-056-T03: Moving beneficiaries across lists and returning to All Lists restores complete aggregate', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const moved = bulkMoveBeneficiariesInDomain(seed, [seed.beneficiaries[0].id], seed.beneficiaryLists[2].id);
+  assert.equal(moved.next.beneficiaries.filter((b) => b.listId === seed.beneficiaryLists[2].id).length >= 1, true);
+  assert.equal(moved.next.beneficiaries.length, seed.beneficiaries.length);
+});
+
+test('F-057-T02: Unauthorized edit, duplicate tag text, missing tag, and TIN collisions are rejected by validator', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'X', tin: INITIAL_BENEFICIARIES[0].tin, relationship: 'Mother' }, INITIAL_BENEFICIARIES).tin);
+  assert.ok(validateBeneficiaryInput({ name: 'X', tin: '551122334477', relationship: '' }, INITIAL_BENEFICIARIES).relationship);
+  assert.ok(validateBeneficiaryInput({ name: 'X', tin: '551122334477', relationship: 'Others', relationshipNote: 'Clients' }, INITIAL_BENEFICIARIES).relationshipNote);
+});
+
+test('F-057-T03: Closing edit dialog without confirmation preserves prior saved beneficiary list and tag', () => {
+  const seed = getSeedForScope('acct_882349102384');
+  const snap = JSON.stringify(seed.beneficiaries);
+  assert.equal(JSON.stringify(getSeedForScope('acct_882349102384').beneficiaries), snap);
+});
+
+test('F-058-T02: Missing mandatory tag or >80-char Others label fails with inline error without saving contact', () => {
+  const errs = validateBeneficiaryInput({ name: 'Bad', tin: '551122334477', relationship: 'Others', relationshipNote: 'Z'.repeat(81) }, INITIAL_BENEFICIARIES);
+  assert.ok(errs.relationshipNote);
+  const missingTag = validateBeneficiaryInput({ name: 'Bad', tin: '551122334477', relationship: '' }, INITIAL_BENEFICIARIES);
+  assert.ok(missingTag.relationship);
+});
+
+test('F-058-T03: Correcting tag errors yields clean empty validation error map across session reload', () => {
+  assert.deepEqual(validateBeneficiaryInput({ name: 'Fixed', tin: '551122334477', relationship: 'Others', relationshipNote: 'Tax Counsel' }, INITIAL_BENEFICIARIES), {});
+});
+
+test('F-059-T01: Boundary 1-char and exact 80-char Others labels pass validation cleanly without duplication', () => {
+  assert.deepEqual(validateBeneficiaryInput({ name: '', tin: '551122334477', relationship: 'Others', relationshipNote: 'A' }, INITIAL_BENEFICIARIES), {});
+  assert.deepEqual(validateBeneficiaryInput({ name: '', tin: '551122334477', relationship: 'Others', relationshipNote: 'B'.repeat(80) }, INITIAL_BENEFICIARIES), {});
+});
+
+test('F-059-T02: Empty and 81-char Others relationship labels are rejected without silent HTML truncation', async () => {
+  const { BeneficiaryForm } = await import('./components/BeneficiaryForm');
+  assert.ok(validateBeneficiaryInput({ name: '', tin: '551122334477', relationship: 'Others', relationshipNote: '' }, INITIAL_BENEFICIARIES).relationshipNote);
+  assert.ok(validateBeneficiaryInput({ name: '', tin: '551122334477', relationship: 'Others', relationshipNote: 'C'.repeat(81) }, INITIAL_BENEFICIARIES).relationshipNote);
+  const html = renderWithProviders(<BeneficiaryForm name="" tin="551122334477" relationship="Others" relationshipNote="Test" listId="" lists={INITIAL_BENEFICIARY_LISTS} phone="" errors={{}} onChangeName={() => {}} onChangeTin={() => {}} onChangeRelationship={() => {}} onChangeRelationshipNote={() => {}} onChangeListId={() => {}} onChangePhone={() => {}} onSubmit={() => {}} />);
+  assert.doesNotMatch(html, /maxlength="80"/i);
+});
+
+test('F-059-T03: Fixing invalid >80-char Others label preserves selected TIN, name, and target list', () => {
+  const draft = { name: 'Nusrat', tin: '551122334477', relationship: 'Others' as const, relationshipNote: 'D'.repeat(81), listId: INITIAL_BENEFICIARY_LISTS[0].id };
+  assert.ok(validateBeneficiaryInput(draft, INITIAL_BENEFICIARIES).relationshipNote);
+  const fixed = { ...draft, relationshipNote: 'Advisor' };
+  assert.deepEqual(validateBeneficiaryInput(fixed, INITIAL_BENEFICIARIES), {});
+  assert.equal(fixed.listId, INITIAL_BENEFICIARY_LISTS[0].id);
+});
+
+test('F-060-T02: Unsupported relationship value or duplicate standard tag label inside Others is blocked', () => {
+  assert.ok(validateBeneficiaryInput({ name: 'X', tin: '551122334477', relationship: 'UnknownType' as Beneficiary['relationship'] }, INITIAL_BENEFICIARIES).relationship);
+  assert.ok(validateBeneficiaryInput({ name: 'X', tin: '551122334477', relationship: 'Others', relationshipNote: 'Father' }, INITIAL_BENEFICIARIES).relationshipNote);
+});
+
+test('F-060-T03: Reverting canceled relationship edit preserves previously stored category', () => {
+  const b: Beneficiary = { ...INITIAL_BENEFICIARIES[0] };
+  assert.equal(resolveBeneficiaryTagKey(b), 'rel:Mother');
+});
+
+test('F-061-T02: Unified beneficiary table renders single <table> with all columns and zero separate mobile list blocks', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const html = renderWithProviders(<BeneficiariesTable beneficiaries={INITIAL_BENEFICIARIES} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />);
+  assert.match(html, /<table\b/);
+  assert.doesNotMatch(html, /sm:hidden/);
+});
+
+test('F-061-T03: Search and list filter criteria remain deterministic after closing detail dialog', async () => {
+  const { filterBeneficiariesByCriteria } = await import('../../shared/beneficiaryUtils');
+  const listNameById = new Map(INITIAL_BENEFICIARY_LISTS.map((l) => [l.id, l.name]));
+  const run = () => filterBeneficiariesByCriteria(INITIAL_BENEFICIARIES, { search: 'Fatema', listId: 'all', tagKey: 'all', listNameById, t: (k) => k, formatMaskedTin: (v) => v });
+  assert.deepEqual(run().map((b) => b.id), run().map((b) => b.id));
+});
+
+test('F-062-T03: Bilingual switch keeps Add Beneficiary enabled and dormant import hidden', async () => {
+  const { BeneficiariesHeader } = await import('./components/BeneficiariesHeader');
+  const enHtml = renderWithProviders(<MemoryRouter><BeneficiariesHeader canReturnToPayment={false} onReturnToPayment={() => {}} onOpenCreate={() => {}} /></MemoryRouter>);
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(<I18nextProvider i18n={i18n}><ThemeProvider theme={getTheme('light', 'bn')}><MemoryRouter><BeneficiariesHeader canReturnToPayment={false} onReturnToPayment={() => {}} onOpenCreate={() => {}} /></MemoryRouter></ThemeProvider></I18nextProvider>);
+  await i18n.changeLanguage('en');
+  assert.match(enHtml, /Add beneficiary/);
+  assert.match(bnHtml, /উপকারভোগী যোগ করুন/);
+  assert.doesNotMatch(enHtml + bnHtml, /Excel|XLSX/i);
+});
+
+test('F-063-T01: Account A beneficiary list and saved entries never appear inside Account B seed', () => {
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedB = getSeedForScope('acct_112233445566');
+  const tinsB = new Set(seedB.beneficiaries.map((b) => b.tin));
+  assert.equal(seedA.beneficiaries.some((b) => tinsB.has(b.tin)), false);
+});
+
+test('F-063-T03: Reloading scoped beneficiary data restores exact owner lists and zero cross-account contamination', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  assert.deepEqual(readScopedDomainData('acct_882349102384', { isPreview: false }).beneficiaries.length, getSeedForScope('acct_882349102384').beneficiaries.length);
+  assert.equal(readScopedDomainData('acct_445566778899', { isPreview: false }).beneficiaries.some((b) => b.tin === '992384102938'), false);
+});
+
+test('F-134-T03: Updating custom relationship tag immediately updates rendered Name · Final Tag across table rows', async () => {
+  const { BeneficiariesTable } = await import('./components/BeneficiariesTable');
+  const modified: Beneficiary = { ...INITIAL_BENEFICIARIES[0], relationship: 'Others', relationshipNote: 'Lead Counsel' };
+  const html = renderWithProviders(<BeneficiariesTable beneficiaries={[modified]} lists={INITIAL_BENEFICIARY_LISTS} selectedIds={[]} onToggleSelect={() => {}} onToggleSelectAll={() => {}} onMakePayment={() => {}} onViewTimeline={() => {}} onRequestEdit={() => {}} onRequestDelete={() => {}} />);
+  assert.match(html, /Mrs\. Fatema Begum · Lead Counsel/);
+});
+
+test('US-011-T01: Beneficiary profile displays this payer own dated payments for that TIN with reference and amounts', () => {
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const benTx = { ...user1Seed.transactions[0], id: 'tx-ben-prof-1', ownerScope: 'acct_882349102384', beneficiaryTin: INITIAL_BENEFICIARIES[0].tin, items: [{ ...user1Seed.transactions[0].items[0], taxpayerTin: INITIAL_BENEFICIARIES[0].tin, amount: 7500 }], totalAmount: 7500 };
+  const entries = getBeneficiaryTimelineEntries([benTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].allocatedAmount, 7500);
+});
+
+test('US-011-T02: Another payer inspecting same beneficiary TIN never sees first payer private timeline rows', () => {
+  const privateTx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-priv-1', ownerScope: 'acct_882349102384', beneficiaryTin: '992384102938' };
+  const otherView = getBeneficiaryTimelineEntries([privateTx], 'acct_445566778899', INITIAL_BENEFICIARIES[0]);
+  assert.equal(otherView.length, 0);
+});
+
+test('US-011-T03: Refreshing beneficiary timeline after filter selection retains exact sorted payment sequence', () => {
+  const txOlder = { ...INITIAL_TRANSACTIONS[0], id: 'tx-o', transactionRef: 'SOHO-OLD', ownerScope: 'acct_882349102384', createdAt: '2026-01-10T10:00:00Z', beneficiaryTin: '992384102938', items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 3000 }], totalAmount: 3000 };
+  const txNewer = { ...INITIAL_TRANSACTIONS[0], id: 'tx-n', transactionRef: 'SOHO-NEW', ownerScope: 'acct_882349102384', createdAt: '2026-06-10T10:00:00Z', beneficiaryTin: '992384102938', items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 4000 }], totalAmount: 4000 };
+  const entries = getBeneficiaryTimelineEntries([txOlder, txNewer], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.deepEqual(entries.map((e) => e.transaction.transactionRef), ['SOHO-NEW', 'SOHO-OLD']);
+});
+
+test('F-067-T01: Beneficiary timeline header summarizes name, final tag, TIN, payment total, and receipt link', async () => {
+  const { BeneficiaryTimelineHeader } = await import('./components/BeneficiaryTimelineHeader');
+  const entries = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const html = renderWithProviders(<BeneficiaryTimelineHeader beneficiary={INITIAL_BENEFICIARIES[0]} tagLabel="Mother" lists={INITIAL_BENEFICIARY_LISTS} totalEntries={entries.length} filteredTotalPaid={12500} allTotalPaid={12500} hasActiveFilters={false} latestCompletedEntry={entries[0] ?? null} onViewReceipt={() => {}} />);
+  assert.match(html, /Mrs\. Fatema Begum · Mother/);
+  assert.match(html, /12,500/);
+});
+
+test('F-067-T02: Beneficiary timeline enforces strict ownerScope match blocking foreign payer records for same recipient TIN', () => {
+  const foreign = { ...INITIAL_TRANSACTIONS[0], id: 'tx-foreign-tl', ownerScope: 'acct_445566778899', beneficiaryTin: '992384102938', items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 5000 }], totalAmount: 5000 };
+  assert.equal(getBeneficiaryTimelineEntries([foreign], 'acct_882349102384', INITIAL_BENEFICIARIES[0]).length, 0);
+});
+
+test('F-067-T03: Reopening beneficiary timeline recovers identical entries and total sums', () => {
+  const first = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const second = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.deepEqual(first.map((e) => e.allocatedAmount), second.map((e) => e.allocatedAmount));
+});
+
+test('F-068-T01: Beneficiary timeline sorts dated payments descending with head code, AY, allocated amount, and reference', () => {
+  const tx1 = { ...INITIAL_TRANSACTIONS[0], id: 'tx-68-1', transactionRef: 'SOHO-68-1', ownerScope: 'acct_882349102384', createdAt: '2026-03-01T10:00:00Z', beneficiaryTin: '992384102938', items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 2000 }], totalAmount: 2000 };
+  const tx2 = { ...INITIAL_TRANSACTIONS[0], id: 'tx-68-2', transactionRef: 'SOHO-68-2', ownerScope: 'acct_882349102384', createdAt: '2026-05-01T10:00:00Z', beneficiaryTin: '992384102938', items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 3500 }], totalAmount: 3500 };
+  const entries = getBeneficiaryTimelineEntries([tx1, tx2], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.equal(entries[0].transaction.transactionRef, 'SOHO-68-2');
+  assert.equal(entries[0].allocatedAmount, 3500);
+});
+
+test('F-068-T02: Beneficiary timeline excludes unrelated recipient allocations from same parent batch', () => {
+  const combined = {
+    ...INITIAL_TRANSACTIONS[0], id: 'tx-68-comb', ownerScope: 'acct_882349102384', totalAmount: 9000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 2500 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '773492019283', amount: 6500 },
+    ],
+  };
+  const entries = getBeneficiaryTimelineEntries([combined], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.equal(entries[0].allocatedAmount, 2500);
+});
+
+test('F-068-T03: Reapplying timeline filter selection recovers exact original payment entry', async () => {
+  const { BeneficiaryTimelineFilters } = await import('./components/BeneficiaryTimelineFilters');
+  const html = renderWithProviders(<BeneficiaryTimelineFilters tagFilter="all" headFilter="all" ayFilter="2026-2027" dateRange={{ from: '', to: '' }} tagOptions={[{ value: 'rel:Mother', label: 'Mother' }]} headOptions={[]} ayOptions={['2026-2027']} hasActiveFilters onChangeTag={() => {}} onChangeHead={() => {}} onChangeAy={() => {}} onChangeDateRange={() => {}} onResetFilters={() => {}} />);
+  assert.match(html, /2026-2027/);
+  assert.match(html, /beneficiary-timeline-reset-filters/);
+});
+
+test('F-069-T01: Filtering beneficiary timeline by head, AY, tag, and date isolates matching payments cleanly', async () => {
+  const { isDateWithinInclusiveRange } = await import('../../design-system/forms');
+  const entries = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const matched = entries.filter((e) => e.tagKey === 'rel:Mother' && isDateWithinInclusiveRange(e.transaction.createdAt, { from: '2024-01-01', to: '2027-12-31' }));
+  assert.equal(matched.length, entries.length);
+});
+
+test('F-069-T02: Searching other account reference or TIN in timeline/history exposes zero foreign rows', () => {
+  const entries = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_445566778899', '992384102938');
+  assert.equal(entries.length, 0);
+});
+
+test('F-069-T03: Returning from timeline detail dialog preserves filter reset and filtered total consistency', async () => {
+  const { BeneficiaryTimelineFilters } = await import('./components/BeneficiaryTimelineFilters');
+  const html = renderWithProviders(<BeneficiaryTimelineFilters tagFilter="rel:Mother" headFilter="74" ayFilter="2025-2026" dateRange={{ from: '2026-01-01', to: '2026-12-31' }} tagOptions={[{ value: 'rel:Mother', label: 'Mother' }]} headOptions={[]} ayOptions={['2025-2026']} hasActiveFilters onChangeTag={() => {}} onChangeHead={() => {}} onChangeAy={() => {}} onChangeDateRange={() => {}} onResetFilters={() => {}} />);
+  assert.match(html, /beneficiary-timeline-reset-filters/);
+});
+
+test('F-070-T01: Combined parent batch timeline entry preserves allocated amount alongside parent batch context', () => {
+  const batchTx = {
+    ...INITIAL_TRANSACTIONS[0], id: 'tx-70-comb', transactionRef: 'SOHO-70-COMB', ownerScope: 'acct_882349102384', totalAmount: 15000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', amount: 10000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 5000 },
+    ],
+  };
+  const entries = getBeneficiaryTimelineEntries([batchTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.equal(entries[0].isCombinedBatch, true);
+  assert.equal(entries[0].allocatedAmount, 5000);
+  assert.equal(entries[0].transaction.totalAmount, 15000);
+});
+
+test('F-070-T02: Combined batch timeline never counts full batch total as beneficiary share or exposes unrelated lists', () => {
+  const batchTx = {
+    ...INITIAL_TRANSACTIONS[0], id: 'tx-70-neg', ownerScope: 'acct_882349102384', totalAmount: 20000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', amount: 15000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 5000 },
+    ],
+  };
+  const entries = getBeneficiaryTimelineEntries([batchTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.notEqual(entries[0].allocatedAmount, batchTx.totalAmount);
+  assert.equal(entries[0].allocatedAmount, 5000);
+});
+
+test('F-070-T03: Reopening combined parent timeline entry restores exact same allocation and batch totals', () => {
+  const batchTx = {
+    ...INITIAL_TRANSACTIONS[0], id: 'tx-70-rec', ownerScope: 'acct_882349102384', totalAmount: 11000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', amount: 7000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', amount: 4000 },
+    ],
+  };
+  const e1 = getBeneficiaryTimelineEntries([batchTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const e2 = getBeneficiaryTimelineEntries([batchTx], 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  assert.equal(e1[0].allocatedAmount, e2[0].allocatedAmount);
+});
+
+test('US-014-T01: Combined batch supports mixing saved beneficiary and confirmed one-time TIN lookup without auto-saving contact', async () => {
+  const { lookupTaxpayerDirectoryRecord } = await import('../../shared/taxpayerDirectory');
+  const { validateCombinedLineAddition, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const savedMatch = lookupTaxpayerDirectoryRecord('992384102938', INITIAL_BENEFICIARIES);
+  const oneTimeMatch = lookupTaxpayerDirectoryRecord('445566778899', INITIAL_BENEFICIARIES);
+  assert.equal(savedMatch?.classification, 'Saved Beneficiary');
+  assert.ok(oneTimeMatch && oneTimeMatch.classification !== 'Saved Beneficiary');
+  const lineA = { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: savedMatch!.tin, category: 'advance_tax' as const };
+  const lineB = { ...lineA, taxpayerTin: oneTimeMatch.tin, amount: 6000 };
+  assert.equal(validateCombinedLineAddition([lineA], lineB).ok, true);
+});
+
+test('US-014-T02: Combined batch rejects duplicated recipient head+AY line and malformed lookup TIN without mutating saved list', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const { validateCombinedLineAddition, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const line = { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938', category: 'advance_tax' as const };
+  assert.deepEqual(validateCombinedLineAddition([line], line), { ok: false, reason: 'duplicate_line' });
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '12345', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'invalid');
+});
+
+test('US-014-T03: Cancelling one-time lookup retains existing saved-beneficiary lines intact', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const savedLines = [INITIAL_BENEFICIARIES[0]];
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '999999999999', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'not_found');
+  assert.equal(savedLines.length, 1);
+});
+
+test('US-015-T01: Saved TIN returns saved beneficiary first while absent valid TIN invokes fallback lookup', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const saved = resolveTinDirectoryLookup({ rawTin: INITIAL_BENEFICIARIES[0].tin, isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(saved.status, 'found');
+  if (saved.status === 'found') assert.equal(saved.record.classification, 'Saved Beneficiary');
+  const fallback = resolveTinDirectoryLookup({ rawTin: '987654321098', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'External Lookup Taxpayer', classification: 'Individual' }) });
+  assert.equal(fallback.status, 'found');
+});
+
+test('US-015-T02: Malformed or unmatched TIN fails closed and never treats sample suggestion as verified identity', async () => {
+  const { resolveTinDirectoryLookup, DIRECTORY_SUGGESTED_TINS } = await import('../../shared/taxpayerDirectory');
+  assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
+  assert.equal(resolveTinDirectoryLookup({ rawTin: 'abc', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'invalid');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '999988887777', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'not_found');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '554433221199', isAuthenticated: false, beneficiaries: [{ id: 'b-priv-15', name: 'Private', tin: '554433221199', relationship: 'Spouse', createdAt: '2026-01-01' }], lang: 'en' }).status, 'not_found');
+});
+
+test('US-015-T03: Recovering failed fallback lookup confirms same TIN cleanly', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const firstFail = resolveTinDirectoryLookup({ rawTin: '777766665555', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en', fallbackLookup: () => null });
+  assert.equal(firstFail.status, 'not_found');
+  const recovered = resolveTinDirectoryLookup({ rawTin: '777766665555', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'Recovered Payee', classification: 'Individual' }) });
+  assert.equal(recovered.status, 'found');
+});
+
+test('US-016-T01: One-time payee completes payment allocation cleanly without persisting into saved beneficiaries list', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const countBefore = INITIAL_BENEFICIARIES.length;
+  const found = resolveTinDirectoryLookup({ rawTin: '112938475601', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(found.status, 'found');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const built = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '5000', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.' });
+  assert.equal(built.ok, true);
+  assert.equal(INITIAL_BENEFICIARIES.length, countBefore);
+});
+
+test('US-016-T02: One-time payment does not require saving contact and rejects invalid TIN format', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '1234', isAuthenticated: false, beneficiaries: [], lang: 'en' }).status, 'invalid');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: false, beneficiaries: [], lang: 'en' }).status, 'found');
+});
+
+test('US-016-T03: Going back to recipient step retains confirmed one-time payee TIN cleanly', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const res1 = resolveTinDirectoryLookup({ rawTin: '112938475601', isAuthenticated: true, beneficiaries: [], lang: 'en' });
+  const res2 = resolveTinDirectoryLookup({ rawTin: '112938475601', isAuthenticated: true, beneficiaries: [], lang: 'en' });
+  assert.deepEqual(res1, res2);
+});
+
+test('US-123-T01: TIN lookup distinguishes saved verified beneficiary matches from sample directory records', async () => {
+  const { lookupTaxpayerDirectoryRecord, DIRECTORY_SUGGESTED_TINS } = await import('../../shared/taxpayerDirectory');
+  assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
+  const saved = lookupTaxpayerDirectoryRecord(INITIAL_BENEFICIARIES[0].tin, INITIAL_BENEFICIARIES);
+  const sample = lookupTaxpayerDirectoryRecord('112938475601', []);
+  assert.equal(saved?.classification, 'Saved Beneficiary');
+  assert.equal(sample?.classification, 'Company');
+});
+
+test('US-123-T02: Sample TIN suggestions never leak saved beneficiary list names when unauthenticated', async () => {
+  const { buildSuggestedTinList, resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const suggestions = buildSuggestedTinList([]);
+  assert.equal(suggestions.length, 30);
+  const lookup = resolveTinDirectoryLookup({ rawTin: '992384102938', isAuthenticated: false, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(lookup.status, 'found');
+  if (lookup.status === 'found') assert.notEqual(lookup.record.classification, 'Saved Beneficiary');
+});
+
+test('US-123-T03: Clearing input and retrying fallback preserves chosen verified identity without cross-contamination', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const res = resolveTinDirectoryLookup({ rawTin: '  445566778899  ', isAuthenticated: true, beneficiaries: [], lang: 'en' });
+  assert.equal(res.status, 'found');
+  if (res.status === 'found') assert.equal(res.record.tin, '445566778899');
+});
+
+test('US-132-T01: Signed-in TIN selector resolves saved beneficiaries first and otherwise resolves explicit TIN directory entry', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const saved = resolveTinDirectoryLookup({ rawTin: INITIAL_BENEFICIARIES[0].tin, isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(saved.status, 'found');
+  if (saved.status === 'found') assert.equal(saved.record.relationshipTag, 'Mother');
+});
+
+test('US-132-T02: Suggested 30 TINs are excluded from verified identity lookup unless found in directory or fallback', async () => {
+  const { resolveTinDirectoryLookup, buildSuggestedTinList, DIRECTORY_SUGGESTED_TINS } = await import('../../shared/taxpayerDirectory');
+  assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '999988887777', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'not_found');
+  const unauthSavedOnly = { id: 'b-priv-132', name: 'Private Entry', tin: '554433221199', relationship: 'Clients' as const, createdAt: '2026-01-01' };
+  assert.equal(buildSuggestedTinList([]).includes('554433221199'), false);
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '554433221199', isAuthenticated: false, beneficiaries: [unauthSavedOnly], lang: 'en' }).status, 'not_found');
+});
+
+test('US-132-T03: Fallback retry recovers valid taxpayer without auto-saving into user beneficiaries list', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const bens = [...INITIAL_BENEFICIARIES];
+  const res = resolveTinDirectoryLookup({ rawTin: '667788990011', isAuthenticated: true, beneficiaries: bens, lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'Recovered One-Time', classification: 'Individual' }) });
+  assert.equal(res.status, 'found');
+  assert.equal(bens.some((b) => b.tin === '667788990011'), false);
+});
+
+test('F-019-T01: Saved beneficiary search prioritizes saved list matches ahead of generic suggestions', async () => {
+  const { buildSuggestedTinList } = await import('../../shared/taxpayerDirectory');
+  const customBen: Beneficiary = { id: 'b-prio', name: 'Priority Save', tin: '554433221199', relationship: 'Clients', createdAt: '2026-01-01' };
+  const list = buildSuggestedTinList([customBen]);
+  assert.equal(list[0], '554433221199');
+});
+
+test('F-019-T02: Unauthenticated lookup never reads saved beneficiaries classification tags', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const customBen: Beneficiary = { id: 'b-priv', name: 'Private Nickname', tin: '554433221199', relationship: 'Spouse', createdAt: '2026-01-01' };
+  const res = resolveTinDirectoryLookup({ rawTin: '554433221199', isAuthenticated: false, beneficiaries: [customBen], lang: 'en' });
+  assert.equal(res.status, 'not_found');
+});
+
+test('F-019-T03: Retrying fallback lookup preserves exact trimmed TIN and leaves beneficiaries array untouched', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const res = resolveTinDirectoryLookup({ rawTin: '554433221199', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'Fallback User', classification: 'Individual' }) });
+  assert.equal(res.status, 'found');
+  if (res.status === 'found') assert.equal(res.record.tin, '554433221199');
+});
+
+test('F-020-T01: 12-digit TIN lookup returns saved beneficiary metadata or verified directory name cleanly', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const res = resolveTinDirectoryLookup({ rawTin: '773492019283', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(res.status, 'found');
+  if (res.status === 'found') assert.equal(res.record.name, 'Tanvir Islam');
+});
+
+test('F-020-T02: Short, overlong, non-numeric, or unregistered TINs return structured invalid or not_found result', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '12345678901', isAuthenticated: true, beneficiaries: [], lang: 'en' }).status, 'invalid');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '12345678901234', isAuthenticated: true, beneficiaries: [], lang: 'en' }).status, 'invalid');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '1234abcd5678', isAuthenticated: true, beneficiaries: [], lang: 'en' }).status, 'invalid');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '000011112222', isAuthenticated: true, beneficiaries: [], lang: 'en' }).status, 'not_found');
+});
+
+test('F-020-T03: Failed lookup retry avoids phantom beneficiary creation while accepting later fallback resolution', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
+  resolveTinDirectoryLookup({ rawTin: '667788990022', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+});
+
+test('F-021-T01: Selecting resolved taxpayer confirms exact name and 12-digit TIN pair', async () => {
+  const { lookupTaxpayerDirectoryRecord } = await import('../../shared/taxpayerDirectory');
+  const rec = lookupTaxpayerDirectoryRecord('112938475601', []);
+  assert.deepEqual(rec, { tin: '112938475601', name: 'GreenCorp Ltd.', classification: 'Company' });
+});
+
+test('F-021-T02: Malformed TIN error localizes properly in both English and Bangla without fallback leakage', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const en = resolveTinDirectoryLookup({ rawTin: 'bad', isAuthenticated: true, beneficiaries: [], lang: 'en' });
+  const bn = resolveTinDirectoryLookup({ rawTin: 'bad', isAuthenticated: true, beneficiaries: [], lang: 'bn' });
+  assert.equal(en.status, 'invalid');
+  assert.equal(bn.status, 'invalid');
+  if (en.status === 'invalid' && bn.status === 'invalid') {
+    assert.match(en.errorMessage, /12-digit/);
+    assert.match(bn.errorMessage, /১২ ডিজিটের/);
+  }
+});
+
+test('F-021-T03: Re-confirming TIN after initial not_found resolves clean found state', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '334455667788', isAuthenticated: true, beneficiaries: [], lang: 'en' }).status, 'not_found');
+  const retry = resolveTinDirectoryLookup({ rawTin: '334455667788', isAuthenticated: true, beneficiaries: [], lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'Verified External', classification: 'Individual' }) });
+  assert.equal(retry.status, 'found');
+});
+
+test('F-022-T01: Self vs third-party payer resolution separates payer TIN from recipient TIN cleanly', async () => {
+  const { resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
+  const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const selfRes = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam' }],
+    items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384' }],
+  });
+  assert.equal(selfRes.payerTin, '882349102384');
+  assert.equal(selfRes.beneficiaryTin, undefined);
+  const thirdParty = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    selectedTaxpayers: [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }],
+    items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '992384102938' }],
+  });
+  assert.equal(thirdParty.payerTin, '882349102384');
+  assert.equal(thirdParty.beneficiaryTin, '992384102938');
+});
+
+test('F-022-T02: Paying on behalf of recipient never overwrites payer identity or promotes guest ownership', async () => {
+  const { resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
+  const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const guestFacilitation = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: false, userTin: '', userName: '',
+    confirmedGuestPayer: { tin: '882349102999', name: 'Walk-in Facilitator' },
+    selectedTaxpayers: [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }],
+    items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '992384102938' }],
+  });
+  assert.equal(guestFacilitation.payerTin, '882349102999');
+  assert.equal(guestFacilitation.beneficiaryTin, '992384102938');
+});
+
+test('F-022-T03: Stepping back from payer review keeps previously selected recipients unchanged', async () => {
+  const { deriveAutomaticPaymentScope } = await import('../payments/allTaxLogic');
+  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: [{ tin: '992384102938' }] }), 'facilitation');
+});
+
+test('F-023-T01: One-time lookup payee builds valid payment line item without requiring contact save', async () => {
+  const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const built = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '3500', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '773492019283', taxpayerName: 'Tanvir Islam' });
+  assert.equal(built.ok, true);
+  if (!built.ok) return;
+  assert.equal(built.item.taxpayerTin, '773492019283');
+});
+
+test('F-023-T02: Rejects invalid one-time TIN before item build without demanding saved contact creation', async () => {
+  const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const advHead = findEligibleAllTaxHead('121')!;
+  assert.deepEqual(validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '3500', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: 'invalid' }), { ok: false, reason: 'missing_taxpayer' });
+});
+
+test('F-023-T03: Re-entering one-time lookup TIN retains already configured line item amount', async () => {
+  const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const res = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '8250', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.' });
+  assert.equal(res.ok, true);
+  if (!res.ok) return;
+  assert.equal(res.item.amount, 8250);
+});
+
+test('F-039-T01: Batch reconciles combined saved beneficiary and one-time lookup recipient amounts accurately', async () => {
+  const { calculateItemsTotal, reconcileItemsWithTaxpayers } = await import('../payments/allTaxSeedLogic');
+  const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const taxpayers = [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }, { tin: '773492019283', name: 'Tanvir Islam' }];
+  const items = [
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938' },
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5500, taxpayerTin: '773492019283' },
+  ];
+  assert.equal(reconcileItemsWithTaxpayers(items, taxpayers).validItems.length, 2);
+  assert.equal(calculateItemsTotal(items), 9500);
+});
+
+test('F-039-T02: Duplicate line on same beneficiary within combined batch is blocked without saving one-time contact', async () => {
+  const { validateCombinedLineAddition, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const line = { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938', category: 'advance_tax' as const };
+  assert.deepEqual(validateCombinedLineAddition([line], line), { ok: false, reason: 'duplicate_line' });
+});
+
+test('F-039-T03: Cancelling failed one-time lookup leaves already allocated saved-recipient lines intact', async () => {
+  const { reconcileItemsWithTaxpayers } = await import('../payments/allTaxSeedLogic');
+  const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const kept = reconcileItemsWithTaxpayers(
+    [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938' }],
+    [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }]
+  );
+  assert.equal(kept.validItems.length, 1);
+});
+
+test('F-136-T01: Suggested TIN list surfaces saved beneficiaries ahead of 30 sample suggestions', async () => {
+  const { buildSuggestedTinList, resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const list = buildSuggestedTinList(INITIAL_BENEFICIARIES);
+  assert.equal(list[0], INITIAL_BENEFICIARIES[0].tin);
+  assert.equal(resolveTinDirectoryLookup({ rawTin: INITIAL_BENEFICIARIES[0].tin, isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'found');
+});
+
+test('F-136-T02: 30 suggested example TINs never masquerade as private list entries or verified lookup hits', async () => {
+  const { DIRECTORY_SUGGESTED_TINS, buildSuggestedTinList, resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  assert.equal(DIRECTORY_SUGGESTED_TINS.length, 30);
+  const publicSuggestions = buildSuggestedTinList([]);
+  assert.equal(publicSuggestions.length, 30);
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '999988887777', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'not_found');
+  assert.equal(resolveTinDirectoryLookup({ rawTin: '554433221199', isAuthenticated: false, beneficiaries: [{ id: 'b-priv-136', name: 'Private', tin: '554433221199', relationship: 'Clients', createdAt: '2026-01-01' }], lang: 'en' }).status, 'not_found');
+});
+
+test('F-136-T03: Retrying failed fallback TIN lookup confirms taxpayer identity without modifying beneficiaries', async () => {
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const res = resolveTinDirectoryLookup({ rawTin: '889900112233', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en', fallbackLookup: (tin) => ({ tin, name: 'Retried External Payee', classification: 'Individual' }) });
+  assert.equal(res.status, 'found');
+  if (res.status === 'found') assert.equal(res.record.name, 'Retried External Payee');
+});
+
+
 

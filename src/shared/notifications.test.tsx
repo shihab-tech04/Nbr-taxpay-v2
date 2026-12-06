@@ -818,3 +818,83 @@ test('Execution 10 Slice 01: recipient multi-item allocation isolation, read/unr
   assert.equal(user2Recs.some((n) => n.ownerScope === scope), false);
 });
 
+test('F-083-T01: First login retrieves unseen recipient-payment notices, shows welcome first before queued notices, and keeps items in Notifications', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const notifications = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const staticNotices = getNoticesForTin('882349102384');
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: [],
+    notifications,
+    isPreview: false,
+  });
+  assert.ok(queue.length >= 2);
+  assert.equal(queue[0].kind, 'welcome');
+  const recipientNotice = queue.find((item) => item.kind === 'recipient');
+  assert.ok(recipientNotice?.notificationId);
+  assert.equal(notifications.some((n) => n.id === recipientNotice.notificationId), true);
+});
+
+test('F-083-T03: Interrupting between notice acknowledgement and reopening account resumes only unread queued items', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const notifications = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const staticNotices = getNoticesForTin('882349102384');
+  const ackedFirstTwo = staticNotices.map((n) => n.id);
+  const resumed = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: ackedFirstTwo,
+    notifications,
+    isPreview: false,
+  });
+  assert.equal(resumed.length, 1);
+  assert.equal(resumed[0].kind, 'recipient');
+});
+
+test('F-085-T01: Taxpayer Notifications list filters acknowledged and unread payment/correction entries with dates, event IDs, and owner isolation', async () => {
+  const { reconcileScopedNotifications, toggleScopedNotificationRead } = await import('./domainNotifications');
+  const { NotificationsFiltersBar } = await import('../features/notifications/NotificationsFiltersBar');
+
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const baseList = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const unreadFirst = baseList.find((n) => !n.readAt)!;
+  const updated = toggleScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', unreadFirst.id, '2026-12-01T09:00:00Z');
+  const afterReload = reconcileScopedNotifications(scope, updated, '882349102384', 'Md. Rafiqul Islam', false);
+
+  const unreadList = afterReload.filter((n) => !n.readAt);
+  const readList = afterReload.filter((n) => Boolean(n.readAt));
+  assert.equal(readList.some((n) => n.id === unreadFirst.id), true);
+  assert.equal(unreadList.some((n) => n.id === unreadFirst.id), false);
+  assert.equal(afterReload.every((n) => n.ownerScope === scope && Boolean(n.createdAt) && Boolean(n.targetRef || n.id)), true);
+
+  const barHtml = renderWithProviders(
+    <NotificationsFiltersBar
+      readFilter="unread"
+      kindFilter="correction"
+      dateRange={{ from: '', to: '' }}
+      totalCount={afterReload.length}
+      unreadCount={unreadList.length}
+      onChangeReadFilter={() => {}}
+      onChangeKindFilter={() => {}}
+      onChangeDateRange={() => {}}
+      onReset={() => {}}
+    />
+  );
+  assert.match(barHtml, /notifications-filter-all/);
+  assert.match(barHtml, /notifications-filter-unread/);
+  assert.match(barHtml, /notifications-filter-type/);
+});
+
+

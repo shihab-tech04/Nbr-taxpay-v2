@@ -257,3 +257,86 @@ test('R10 & S07/N64: Unsolicited report reasons match V1 wording and Public Inci
   assert.match(incidentHtml, /public-incident-unavailable|incident-category-select/);
 });
 
+test('US-137-T01: Browse FAQ and glossary by topic, switch EN/BN language, and locate existing payment services', async () => {
+  assert.ok(PUBLIC_FAQS.length >= 6);
+  assert.ok(PUBLIC_GLOSSARY_TERMS.length >= 6);
+  const receiptFaqs = filterFaqItems('receipt', 'all');
+  assert.ok(receiptFaqs.length >= 1);
+  assert.ok(filterGlossaryTerms('challan', 'all').length >= 1);
+
+  const enHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'en', 'light');
+  assert.match(enHtml, /support-faq-list/);
+  assert.match(enHtml, /public-glossary-section/);
+  assert.match(enHtml, /\/all-taxes/);
+  assert.match(enHtml, /FAQ &amp; Plain-Language Payment Glossary/);
+
+  const bnHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'bn', 'light');
+  assert.match(bnHtml, /সচরাচর প্রশ্নোত্তর/);
+  assert.match(bnHtml, /শব্দকোষ/);
+  void i18n.changeLanguage('en');
+});
+
+test('US-137-T02: Excluded homepage area omits FAQ section and guidance does not invent official rules', async () => {
+  const { HomeDesktopLayout } = await import('../home/components/HomeDesktopLayout');
+  const { homeCopy } = await import('../home/i18n');
+  const homeHtml = renderWithProviders(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    }),
+    '/'
+  );
+  assert.doesNotMatch(homeHtml, /support-faq-list|public-glossary-section/);
+  const issues = validatePublicContentIntegrity();
+  assert.deepEqual(issues, [], issues.join('; '));
+});
+
+test('US-137-T03: Missing or empty FAQ/glossary search returns clean no-match and recovers on reset to catalogue', () => {
+  const noFaq = filterFaqItems('zzzz-nonexistent-query-137', 'all');
+  const noGlossary = filterGlossaryTerms('zzzz-nonexistent-glossary-137', 'all');
+  assert.equal(noFaq.length, 0);
+  assert.equal(noGlossary.length, 0);
+
+  const resetFaq = filterFaqItems('', 'all');
+  const resetGlossary = filterGlossaryTerms('', 'all');
+  assert.equal(resetFaq.length, PUBLIC_FAQS.length);
+  assert.equal(resetGlossary.length, PUBLIC_GLOSSARY_TERMS.length);
+
+  const faqHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'en', 'light');
+  assert.match(faqHtml, /Search FAQ/);
+  assert.match(faqHtml, /Topic Category/);
+});
+
+test('F-140-T01: Public FAQ and glossary EN/BN cross-check real payment, receipt, AY, and correction terms with discoverable help links', () => {
+  const ayTerms = filterGlossaryTerms('assessment', 'all');
+  assert.ok(ayTerms.length >= 1);
+  const correctionFaqs = filterFaqItems('correction', 'all');
+  assert.ok(correctionFaqs.length >= 1);
+  for (const faq of PUBLIC_FAQS) {
+    assert.ok(faq.question.en.trim().length > 0 && faq.question.bn.trim().length > 0);
+    assert.ok(faq.answer.en.trim().length > 0 && faq.answer.bn.trim().length > 0);
+  }
+  const enFaqHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'en');
+  const bnFaqHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'bn');
+  assert.match(enFaqHtml, /Assessment Year/i);
+  assert.match(bnFaqHtml, /করবর্ষ/);
+  assert.match(enFaqHtml, /\/guides/);
+  void i18n.changeLanguage('en');
+});
+
+test('F-140-T03: Recover broken FAQ category/search combination back to full guest catalogue access', () => {
+  assert.equal(filterFaqItems('not-matching-anything', 'payments').length, 0);
+  const recovered = filterFaqItems('', 'all');
+  assert.equal(recovered.length, PUBLIC_FAQS.length);
+  const enHtml = renderWithProviders(React.createElement(PublicFaqGlossaryView), '/faq', 'en');
+  assert.match(enHtml, /All Topics|Tax Payments/i);
+  assert.match(enHtml, /\/travel-tax|\/all-taxes/);
+});
+
+
+

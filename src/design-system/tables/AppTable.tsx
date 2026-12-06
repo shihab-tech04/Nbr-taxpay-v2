@@ -5,6 +5,7 @@ import { AppSkeleton, AppStateView } from '../feedback';
 import { AppTableMobileCards } from './AppTableMobileCards';
 import { AppTablePagination } from './AppTablePagination';
 import { AppTableToolbar } from './AppTableToolbar';
+import { TABLE_TOKENS } from '../theme';
 import {
   APP_TABLE_BODY_CELL_SX,
   APP_TABLE_HEAD_CELL_SX,
@@ -82,7 +83,12 @@ export function AppTable<T>({
         tabIndex={0}
         className={`${hideMobileCards ? 'block' : 'hidden md:block'} overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-taxpay-primary`}
       >
-        <Table size="small" aria-label="data table" className={CITIZEN_TABLE_TOKENS.tableBase}>
+        <Table
+          size="small"
+          aria-label="data table"
+          className={CITIZEN_TABLE_TOKENS.tableBase}
+          sx={{ borderCollapse: 'separate', borderSpacing: `${TABLE_TOKENS.cellGapPx}px` }}
+        >
           <TableHead className={CITIZEN_TABLE_TOKENS.thead}>
             <TableRow>
               {columns.map((col) => {
