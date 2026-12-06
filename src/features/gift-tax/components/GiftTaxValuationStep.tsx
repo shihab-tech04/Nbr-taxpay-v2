@@ -46,7 +46,6 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
   const resolvedExState = exemptionState ?? evaluateGiftExemptionState({
     donorTin: donor?.tin, doneeTin: donee?.tin, relationship, relationshipTag,
     declaredRole, claimExemption, fullSiblingConfirmed, exemptionConfirmationKey: '',
@@ -70,7 +69,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         />
         <AppTextField
           id="gift-tax-amount" type="text" label={isBn ? 'দানের পরিমাণ (৳)' : 'Gift amount (৳)'}
-          value={giftAmountInput} placeholder="2500000" fullWidth sx={fieldSx}
+          value={giftAmountInput} fullWidth adornmentOffset="currency"
           onChange={(e) => onChangeAmount(e.target.value)}
           error={Boolean(errors.giftAmount)}
           helperText={errors.giftAmount || (isBn ? 'বার্ষিক ২০,০০০ টাকা অব্যাহতি সীমা প্রযোজ্য' : 'Annual ৳20,000 exempt allowance applies')}

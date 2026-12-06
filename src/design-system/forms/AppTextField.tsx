@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import TextField, { OutlinedTextFieldProps } from '@mui/material/TextField';
 import {
   isFieldLockedByPreviewPolicy,
@@ -11,6 +11,8 @@ export type AppTextFieldProps = Omit<OutlinedTextFieldProps, 'variant'> & {
   readOnly?: boolean;
   publicCapability?: PublicCapability;
   previewRestricted?: boolean;
+  surfaceVariant?: 'default' | 'auth';
+  adornmentOffset?: 'icon' | 'currency';
 };
 
 export const AppTextField: React.FC<AppTextFieldProps> = ({
@@ -21,25 +23,37 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   readOnly = false,
   publicCapability = 'none',
   previewRestricted = false,
+  surfaceVariant = 'default',
+  adornmentOffset = 'icon',
   slotProps,
   select,
+  className,
+  value,
+  defaultValue,
+  onFocus,
+  onBlur,
+  onChange,
   ...props
 }) => {
+  const [focused, setFocused] = useState(false);
+  const [hasUncontrolledValue, setHasUncontrolledValue] = useState(
+    () => defaultValue !== undefined && defaultValue !== null && String(defaultValue).length > 0
+  );
+
   const previewLocked = isFieldLockedByPreviewPolicy({ publicCapability, previewRestricted });
   const effectiveDisabled = Boolean(disabled || previewLocked);
   const effectiveReadOnly = Boolean(readOnly || previewLocked);
+  const readOnlyClass = effectiveReadOnly && !effectiveDisabled ? 'Mui-readOnly' : undefined;
 
-  const readOnlyClass =
-    effectiveReadOnly && !effectiveDisabled ? 'Mui-readOnly' : undefined;
+  const hasValue = value !== undefined
+    ? value !== null && String(value).length > 0
+    : hasUncontrolledValue;
 
   const baseInputSlot: AppSlotProps['input'] = effectiveReadOnly
-    ? {
-        readOnly: true,
-        className: readOnlyClass,
-      }
+    ? { readOnly: true, className: readOnlyClass }
     : undefined;
 
-  const mergedInputSlot = (() => {
+  const preMergedInputSlot = (() => {
     const combined = mergeSlotEntry('input', baseInputSlot, slotProps?.input);
     if (!readOnlyClass || !slotProps?.input || typeof slotProps.input === 'function') {
       return combined;
@@ -53,6 +67,31 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
     };
   })();
 
+  const hasStartAdornment = Boolean(
+    preMergedInputSlot &&
+    typeof preMergedInputSlot === 'object' &&
+    'startAdornment' in preMergedInputSlot &&
+    preMergedInputSlot.startAdornment
+  );
+
+  const callerLockedShrink = Boolean(
+    slotProps?.inputLabel &&
+    typeof slotProps.inputLabel === 'object' &&
+    'shrink' in slotProps.inputLabel &&
+    slotProps.inputLabel.shrink !== undefined
+  );
+
+  const controlAdornedShrink = Boolean(props.label && hasStartAdornment && !callerLockedShrink);
+  const resolvedShrink = focused || hasValue;
+
+  const mergedInputSlot = controlAdornedShrink
+    ? mergeSlotEntry('input', { notched: resolvedShrink }, preMergedInputSlot)
+    : preMergedInputSlot;
+
+  const mergedInputLabelSlot = controlAdornedShrink
+    ? mergeSlotEntry('inputLabel', { shrink: resolvedShrink }, slotProps?.inputLabel)
+    : slotProps?.inputLabel;
+
   const mergedHtmlInputSlot = mergeSlotEntry(
     'htmlInput',
     effectiveReadOnly ? { readOnly: true } : undefined,
@@ -60,22 +99,24 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   );
 
   const mergedSelectSlot = select
-    ? mergeSlotEntry(
-        'select',
-        {
-          readOnly: effectiveReadOnly,
-          disabled: effectiveDisabled,
-        },
-        slotProps?.select
-      )
+    ? mergeSlotEntry('select', { readOnly: effectiveReadOnly, disabled: effectiveDisabled }, slotProps?.select)
     : slotProps?.select;
 
   const mergedSlotProps: AppSlotProps = {
     ...slotProps,
     ...(mergedInputSlot ? { input: mergedInputSlot } : {}),
+    ...(mergedInputLabelSlot ? { inputLabel: mergedInputLabelSlot } : {}),
     ...(mergedHtmlInputSlot ? { htmlInput: mergedHtmlInputSlot } : {}),
     ...(mergedSelectSlot ? { select: mergedSelectSlot } : {}),
   };
+
+  const composedClassName = [
+    className,
+    surfaceVariant === 'auth' ? 'taxpay-field-auth' : '',
+    controlAdornedShrink
+      ? (adornmentOffset === 'currency' ? 'taxpay-field-currency-adorned' : 'taxpay-field-adorned-start')
+      : '',
+  ].filter(Boolean).join(' ') || undefined;
 
   return (
     <TextField
@@ -84,6 +125,23 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
       size={size}
       disabled={effectiveDisabled}
       select={select}
+      className={composedClassName}
+      value={value}
+      defaultValue={defaultValue}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
+      onChange={(event) => {
+        if (value === undefined) {
+          setHasUncontrolledValue(event.target.value.length > 0);
+        }
+        onChange?.(event);
+      }}
       slotProps={mergedSlotProps}
       {...props}
     />

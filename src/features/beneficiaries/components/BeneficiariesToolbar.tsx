@@ -80,7 +80,6 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
               value={search}
               onChange={(e) => onChangeSearch(e.target.value)}
               onClear={() => onChangeSearch('')}
-              placeholder={isBn ? 'নাম, টিআইএন, ট্যাগ বা তালিকা লিখুন...' : 'Search by name, TIN, tag, or list...'}
               clearAriaLabel={t('clearSearch')}
             />
           </div>

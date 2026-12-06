@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
 import { Eye, EyeOff } from 'lucide-react';
 import { isFieldLockedByPreviewPolicy } from '../../shared/previewPolicy';
 import { AppIconButton } from '../buttons';
+import { getThemeColors } from '../theme';
 import { AppTextField, AppTextFieldProps } from './AppTextField';
 import { mergeSlotEntry } from './fieldUtils';
 
@@ -17,6 +19,8 @@ export const AppPasswordField: React.FC<AppPasswordFieldProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const colors = getThemeColors(theme.palette.mode);
   const [showPassword, setShowPassword] = useState(false);
 
   const isButtonDisabled = Boolean(
@@ -56,10 +60,10 @@ export const AppPasswordField: React.FC<AppPasswordFieldProps> = ({
               minHeight: 38,
               borderRadius: '8px',
               border: '1px solid transparent',
-              color: '#5b6678',
+              color: colors.adornment,
               '&:hover': {
-                bgcolor: '#eef3fa',
-                color: '#1d4f91',
+                bgcolor: colors.brand.softBg,
+                color: colors.brand.main,
               },
             }}
           >

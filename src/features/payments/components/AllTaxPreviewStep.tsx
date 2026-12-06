@@ -57,7 +57,6 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
   const maskedPayerTin = userTin ? maskTinForDisplay(userTin) : (isBn ? 'ওয়াক-ইন অতিথি' : 'Walk-In Guest');
   const displayPayerName = isAuthenticated ? userName : (confirmedGuestPayer?.name || payerName.trim() || userName);
   const distinctRecipients = groupedBreakdown.filter((g) => g.tin !== userTin);
-  const fieldSx = { '& .MuiFormHelperText-root': { fontSize: '0.875rem' }, '& .MuiInputLabel-root': { fontSize: '0.875rem' } };
   const resolvedAccountEmail = accountEmail ?? (isAuthenticated ? payerEmail : '');
 
   return (
@@ -118,8 +117,6 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
                 error={Boolean(payerContactErrors.payerName)}
                 helperText={payerContactErrors.payerName}
                 onChange={(e) => onChangePayerName(e.target.value)}
-                placeholder={userName || (isBn ? 'যেমন: মো. করিম উল্লাহ' : 'e.g. Md. Karim Ullah')}
-                sx={fieldSx}
                 slotProps={{ htmlInput: { readOnly: Boolean(confirmedGuestPayer), 'aria-readonly': Boolean(confirmedGuestPayer) || undefined, 'data-testid': 'alltax-payer-name-input' } }}
               />
 
@@ -130,7 +127,6 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
                 error={Boolean(payerContactErrors.phone)}
                 helperText={payerContactErrors.phone || (isBn ? '১১ সংখ্যার মোবাইল নম্বর (যেমন: 017XXXXXXXX)।' : '11-digit mobile number for receipt (e.g., 017XXXXXXXX).')}
                 onChange={(e) => onChangePayerPhone(e.target.value)}
-                sx={fieldSx}
                 slotProps={{ htmlInput: { inputMode: 'tel', 'data-testid': 'alltax-payer-phone-input' } }}
               />
 
@@ -141,7 +137,6 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
                   error={Boolean(payerContactErrors.email)}
                   helperText={payerContactErrors.email || (isBn ? 'ই-চালান কপির জন্য (ঐচ্ছিক)।' : 'Optional for e-Challan receipt copy.')}
                   onChange={(e) => onChangePayerEmail(e.target.value)}
-                  sx={fieldSx}
                   slotProps={{ htmlInput: { inputMode: 'email', 'data-testid': 'alltax-payer-email-input' } }}
                 />
               )}

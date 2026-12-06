@@ -102,7 +102,7 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
               {isBn ? 'সম্পাদনা করুন' : 'Edit'}
             </AppButton>
             <AppButton type="button" actionType="primary" geometry="action" size="small" data-testid="incident-submit-btn" onClick={handleSubmit} sx={{ flex: '1 1 0' }}>
-              {isBn ? 'পরীক্ষামূলক জমা দিন' : 'Submit test report'}
+              {isBn ? 'প্রতিবেদন জমা দিন' : 'Submit report'}
             </AppButton>
           </>
         )
@@ -156,15 +156,15 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
             <CheckCircle2 size={18} className="text-citizen-status-success shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-normal text-citizen-status-success">
-                {isBn ? 'স্থানীয় পরীক্ষামূলক রেফারেন্স তৈরি হয়েছে' : 'Synthetic test acknowledgement recorded'}
+                {isBn ? 'প্রিভিউ রেফারেন্স সংরক্ষিত হয়েছে' : 'Preview reference recorded'}
               </div>
               <div className="font-mono font-normal text-citizen-text" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
             </div>
           </div>
           <p data-testid="incident-synthetic-notice" className="text-sm text-citizen-muted">
             {isBn
-              ? 'সতর্কতা: এটি শুধু স্থানীয় পরীক্ষার কৃত্রিম রেফারেন্স; সরকারি এনবিআর বা অফিস ব্যবস্থায় কোনো অভিযোগ পাঠানো হয়নি।'
-              : 'Test provenance only — this synthetic reference was issued by the isolated local adapter and is not a live NBR submission.'}
+              ? 'প্রিভিউ বিজ্ঞপ্তি: এই রেফারেন্সটি কেবল এই প্রিভিউ সেশনে স্থানীয়ভাবে তৈরি হয়েছে; এনবিআরে কোনো অভিযোগ জমা হয়নি।'
+              : 'Preview notice: This reference was generated locally for this preview session and has not been submitted to NBR.'}
           </p>
         </div>
       )}

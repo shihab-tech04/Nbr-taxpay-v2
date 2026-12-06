@@ -105,7 +105,7 @@ test('ACC-AUTH-01: 30 demo accounts, OTP auth, preview blocks, and single-page 2
         assert.equal(verifySimulationOtp('111111').valid, true, spec.id);
         assert.equal(verifySimulationOtp('123456').valid, true, spec.id);
         const loginHtml = renderUi(<AppProvider><LoginView /></AppProvider>);
-        assert.match(loginHtml, /Login to your sohojkor account/, spec.id);
+        assert.match(loginHtml, /Login to your Sohojkor account/, spec.id);
         assert.match(loginHtml, /Continue as Walk-In Taxpayer/, spec.id);
       } else if (spec.type === 'NEGATIVE/PERMISSION') {
         assert.equal(verifyDemoCredentials('882349102384', 'wrong-pass'), null, spec.id);

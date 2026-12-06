@@ -103,7 +103,7 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-full sm:w-64">
-            <AppSearchField label={t('Search ledger events', 'লেজারের ঘটনা খুঁজুন')} placeholder={t('Event or reference', 'ঘটনা বা রেফারেন্স')} value={search} onChange={(e) => onSearchChange(e.target.value)} onClear={() => onSearchChange('')} clearAriaLabel={t('Clear search', 'অনুসন্ধান মুছুন')} />
+            <AppSearchField label={t('Search ledger events', 'লেজারের ঘটনা খুঁজুন')} value={search} onChange={(e) => onSearchChange(e.target.value)} onClear={() => onSearchChange('')} clearAriaLabel={t('Clear search', 'অনুসন্ধান মুছুন')} />
           </div>
           <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Filter size={15} />} aria-expanded={filtersExpanded} onClick={onToggleFilters}>
             {t('Filter', 'ফিল্টার')}

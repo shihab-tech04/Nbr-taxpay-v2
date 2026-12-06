@@ -956,7 +956,8 @@ test('M02-M04 / M07 / M10: ConnectedSourceStateView distinguishes loading, error
     'en'
   );
   assert.match(unauthHtml, /Login/);
-  assert.match(unauthHtml, /Session verification required/);
+  assert.match(unauthHtml, /Login required/);
+  assert.doesNotMatch(unauthHtml, /backend contract|Local demo records/i);
 });
 
 test('M07 / M10: Connected V1 projection never fabricates SonaliBank when channel is omitted and preserves authoritative backend paymentChannel when supplied', async () => {
@@ -981,7 +982,10 @@ test('M07 / M10: Connected V1 projection never fabricates SonaliBank when channe
 
   assert.equal(omittedChannel.transactions[0].paymentChannel, 'Unavailable');
   assert.notEqual(omittedChannel.transactions[0].paymentChannel, 'SonaliBank');
+  assert.equal(omittedChannel.transactions[0].items[0].headNameEn, 'Tax with Return');
+  assert.equal(omittedChannel.transactions[0].items[0].headNameBn, 'রিটার্ন কর');
   assert.equal(omittedChannel.receivedEntries[0].paymentChannel, 'Unavailable');
+  assert.equal(omittedChannel.receivedEntries[0].headSummaryBn, 'উৎসে কর');
   assert.equal(omittedChannel.receivedEntries[0].redactedTransaction.paymentChannel, 'Unavailable');
 
   assert.equal(
@@ -1012,9 +1016,11 @@ test('M07 / M10: Connected V1 projection never fabricates SonaliBank when channe
   );
   assert.equal(authoritativeChannel.transactions[0].paymentChannel, 'Nagad');
   assert.equal(authoritativeChannel.transactions[0].paymentChannelMode, 'NOW');
+  assert.equal(authoritativeChannel.transactions[0].items[0].headNameEn, 'Advance Tax');
+  assert.equal(authoritativeChannel.transactions[0].items[0].headNameBn, 'অগ্রিম আয়কর');
 });
 
-test('M09: Connected recipient receipt authorization passes strictly with server-verified numeric taxpayer_tin and fails closed on missing or mismatched/alias identity', async () => {
+test('Package A / M09: Connected recipient receipt authorization accepts ONLY server-controlled app_metadata.taxpayer_tin and fails closed on missing, mismatched, alias, or client-mutable user_metadata', async () => {
   const { isScopedRecipientTransaction } = await import('../../components/receiptModalUtils');
   const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
 
@@ -1040,11 +1046,11 @@ test('M09: Connected recipient receipt authorization passes strictly with server
     return new Response(JSON.stringify([]), { status: 200 });
   };
 
-  // Case 1: Server-verified numeric taxpayer_tin from /auth/v1/user
+  // Case 1: Server-controlled app_metadata.taxpayer_tin matches authenticated account -> PASSES
   const verifiedSnap = await loadV1ConnectedDashboardSnapshot({
     config: validConfig,
     accessToken: 'tok-verified-u5',
-    fetchImpl: makeFetch({ id: 'auth-u5', user_metadata: { taxpayer_tin: '882349102405', full_name: 'User Five' } }),
+    fetchImpl: makeFetch({ id: 'auth-u5', app_metadata: { taxpayer_tin: '882349102405' }, user_metadata: { full_name: 'User Five' } }),
   });
   assert.equal(verifiedSnap.status, 'ready');
   if (verifiedSnap.status === 'ready') {
@@ -1053,7 +1059,6 @@ test('M09: Connected recipient receipt authorization passes strictly with server
     assert.equal(redactedTx.beneficiaryTin, '882349102405');
     assert.equal(redactedTx.ownerScope, 'v1_payer_user15');
 
-    // Authorized matching numeric TIN + account scope -> PASSES strictly without relaxing checks
     assert.equal(
       isScopedRecipientTransaction(redactedTx, null, {
         isAuthenticated: true,
@@ -1063,7 +1068,7 @@ test('M09: Connected recipient receipt authorization passes strictly with server
       true
     );
 
-    // Wrong account TIN or client alias -> STRICTLY REJECTED (fails closed)
+    // Case 2: Mismatched TIN or client alias -> STRICTLY REJECTED (fails closed)
     assert.equal(
       isScopedRecipientTransaction(redactedTx, null, {
         isAuthenticated: true,
@@ -1088,19 +1093,40 @@ test('M09: Connected recipient receipt authorization passes strictly with server
     assert.equal(cert.items[0].taxpayerTin, '882349102405');
   }
 
-  // Case 2: /auth/v1/user omits verified taxpayer_tin -> redactedTx fails closed (never trusts alias 'user5')
-  const unverifiedSnap = await loadV1ConnectedDashboardSnapshot({
+  // Case 3: /auth/v1/user omits app_metadata.taxpayer_tin -> fails closed
+  const missingTinSnap = await loadV1ConnectedDashboardSnapshot({
     config: validConfig,
-    accessToken: 'tok-unverified-u5',
+    accessToken: 'tok-missing-u5',
     fetchImpl: makeFetch({ id: 'auth-u5' }),
   });
-  assert.equal(unverifiedSnap.status, 'ready');
-  if (unverifiedSnap.status === 'ready') {
-    assert.equal(unverifiedSnap.profileTin, null);
-    const unverifiedRedacted = unverifiedSnap.receivedEntries[0].redactedTransaction;
+  assert.equal(missingTinSnap.status, 'ready');
+  if (missingTinSnap.status === 'ready') {
+    assert.equal(missingTinSnap.profileTin, null);
+    const unverifiedRedacted = missingTinSnap.receivedEntries[0].redactedTransaction;
     assert.equal(unverifiedRedacted.beneficiaryTin, '');
     assert.equal(
       isScopedRecipientTransaction(unverifiedRedacted, null, {
+        isAuthenticated: true,
+        activeRecipientTin: '882349102405',
+        activeScope: 'acct_882349102405',
+      }),
+      false
+    );
+  }
+
+  // Case 4: Client-mutable user_metadata.taxpayer_tin WITHOUT app_metadata -> STRICTLY REJECTED (fails closed)
+  const mutableMetaSnap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-mutable-u5',
+    fetchImpl: makeFetch({ id: 'auth-u5', user_metadata: { taxpayer_tin: '882349102405', full_name: 'Spoofed Five' } }),
+  });
+  assert.equal(mutableMetaSnap.status, 'ready');
+  if (mutableMetaSnap.status === 'ready') {
+    assert.equal(mutableMetaSnap.profileTin, null);
+    const mutableRedacted = mutableMetaSnap.receivedEntries[0].redactedTransaction;
+    assert.equal(mutableRedacted.beneficiaryTin, '');
+    assert.equal(
+      isScopedRecipientTransaction(mutableRedacted, null, {
         isAuthenticated: true,
         activeRecipientTin: '882349102405',
         activeScope: 'acct_882349102405',
@@ -1200,5 +1226,29 @@ test('M02-M04: Expanded User1..User30 isolation sweep verifies distinct numeric 
   }
 });
 
+test('UW01-UW16: Citizen-facing UI, Footer, ConnectedSourceStateView, and OTP errors contain zero engineering/fixture/cleanroom jargon in EN and BN', async () => {
+  const { Footer } = await import('../../components/Footer');
+  const { ConnectedSourceStateView } = await import('../../components/ConnectedSourceStateView');
+  const { formatOtpErrorMessage } = await import('../account/otpChallengeLogic');
+  const { getTravelTaxMsg } = await import('../travel-tax/travelTaxMessages');
+  const { LEGAL_DOCUMENTS } = await import('../../shared/publicContent/publicLegalData');
+  const { ACCOUNT_USER_GUIDES } = await import('../../shared/publicContent/publicGuidesAccounts');
 
+  const bannedCitizenCopy = /Frontend preview simulation|Cleanroom|engineering review|30 approved accounts|Demo one-time code|Use 111111 or 123456|TEST123456|Local demo records and zero balances|authorized backend contract|isolated local adapter/i;
 
+  for (const lang of ['en', 'bn'] as const) {
+    const footerHtml = renderUi(<Footer />, '/', lang);
+    assert.doesNotMatch(footerHtml, bannedCitizenCopy);
+    for (const state of ['loading', 'error', 'unauthorized', 'unlinked', 'unavailable'] as const) {
+      const stateHtml = renderUi(<ConnectedSourceStateView state={state} resource="payments" onRetry={() => {}} onLogin={() => {}} />, '/history', lang);
+      assert.doesNotMatch(stateHtml, bannedCitizenCopy);
+    }
+    assert.doesNotMatch(formatOtpErrorMessage('mismatch', 'Invalid', lang === 'bn'), bannedCitizenCopy);
+    assert.doesNotMatch(getTravelTaxMsg(lang).invalidBdPassport, bannedCitizenCopy);
+    assert.doesNotMatch(getTravelTaxMsg(lang).lookupUnavailable, bannedCitizenCopy);
+  }
+
+  assert.doesNotMatch(LEGAL_DOCUMENTS.privacy.summary.en, bannedCitizenCopy);
+  assert.doesNotMatch(LEGAL_DOCUMENTS.terms.clauses[0].body.en, bannedCitizenCopy);
+  assert.doesNotMatch(ACCOUNT_USER_GUIDES[0].prerequisites[1].en, bannedCitizenCopy);
+});

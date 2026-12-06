@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { ArrowRight, LogOut, ShieldAlert, UserCheck } from 'lucide-react';
+import { ArrowRight, LogOut, UserCheck } from 'lucide-react';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import { AppButton } from '../../design-system/buttons';
@@ -69,7 +69,7 @@ export const LoginView: React.FC = () => {
       dividers
       maxWidth={false}
       modalSize="login"
-      title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account'}
+      title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your Sohojkor account'}
       onBack={flow.step === 'otp' ? flow.handleBackToCredentials : () => flow.navigate(closeReturnPath)}
       backLabel={flow.step === 'otp' ? (isBn ? 'তথ্য পরিবর্তনে ফিরুন' : 'Return to credentials') : closeReturnPath === '/' ? (isBn ? 'মূল পাতায় ফিরুন' : 'Back to Home') : (isBn ? 'আগের পেজে ফিরুন' : 'Back')}
       onClose={() => flow.navigate(closeReturnPath)}
@@ -80,8 +80,8 @@ export const LoginView: React.FC = () => {
       <div className="space-y-4">
         <p className="text-sm text-citizen-muted">
           {isBn
-            ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে লগইন করুন'
-            : 'Login using any of 30 approved accounts, password & OTP'}
+            ? 'আপনার টিআইএন বা ইউজার আইডি, পাসওয়ার্ড এবং একবারের যাচাইকরণ কোড দিয়ে লগইন করুন।'
+            : 'Login with your TIN or User ID, password, and one-time verification code.'}
         </p>
         {flow.isAuthenticated && (
           <div role="status" className="p-3 bg-citizen-status-warning-bg border border-citizen-border rounded-lg text-sm text-citizen-status-warning flex items-center justify-between gap-3">
@@ -132,10 +132,6 @@ export const LoginView: React.FC = () => {
         )}
 
         <div className="pt-3 border-t border-citizen-border space-y-2 text-center text-sm text-citizen-muted">
-          <div className="flex items-center justify-center gap-1.5 text-sm text-citizen-muted">
-            <ShieldAlert size={14} className="text-citizen-status-warning shrink-0" />
-            <span>{isBn ? 'ফ্রন্টএন্ড প্রিভিউ সিমুলেশন।' : 'Frontend preview simulation.'}</span>
-          </div>
           <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>
             {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
           </AppButton>

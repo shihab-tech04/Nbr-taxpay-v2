@@ -104,7 +104,6 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
           value={draft.passportNumber}
           previewRestricted
           onChange={(e) => onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 20) })}
-          placeholder="e.g., US991122"
           error={Boolean(errors.passport)}
           helperText={errors.passport || (isBn ? 'অন্তত ১টি সংখ্যাসহ ৬–২০ অক্ষরের বিদেশি পাসপোর্ট নম্বর' : '6–20 alphanumeric characters with at least one digit')}
           required
@@ -144,9 +143,8 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
               setActiveIndex(-1);
               onChangeDraft({ ...draft, passportNumber: sanitizePassport(e.target.value, 12), bdChecked: false, passengerName: '', dob: '' });
             }}
-            placeholder="e.g., TEST123456 or TEST230001"
             error={Boolean(errors.passport)}
-            helperText={errors.passport || (isBn ? 'নমুনা: TEST123456 অথবা TEST230001–TEST230009' : 'Sample IDs: TEST123456, TEST230001–TEST230009')}
+            helperText={errors.passport || (isBn ? 'বাংলাদেশি পাসপোর্ট নম্বর লিখে পাসপোর্ট যাচাই নির্বাচন করুন।' : 'Enter your Bangladesh passport number and select Check Passport.')}
             slotProps={{
               htmlInput: {
                 role: 'combobox',
@@ -188,8 +186,8 @@ export const TravelPassportFields: React.FC<TravelPassportFieldsProps> = ({
         />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <AppTextField label={t('passengerName')} value={draft.passengerName} readOnly previewRestricted placeholder={isBn ? 'যাচাইয়ের পর স্বয়ংক্রিয়ভাবে পূরণ হবে' : 'Populated after Check Passport'} />
-        <AppTextField label={isBn ? 'জন্ম তারিখ' : 'Date of Birth'} value={draft.dob} readOnly previewRestricted placeholder="YYYY-MM-DD" />
+        <AppTextField label={t('passengerName')} value={draft.passengerName} readOnly previewRestricted helperText={isBn ? 'পাসপোর্ট যাচাইয়ের পর স্বয়ংক্রিয়ভাবে পূরণ হবে' : 'Populated automatically after passport check'} />
+        <AppTextField label={isBn ? 'জন্ম তারিখ' : 'Date of Birth'} value={draft.dob} readOnly previewRestricted />
       </div>
     </div>
   );

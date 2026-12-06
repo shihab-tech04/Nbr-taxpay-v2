@@ -14,7 +14,7 @@ export const ACCOUNT_USER_GUIDES: readonly UserGuideRecord[] = [
     routeLabel: { en: 'Open Taxpayer Login', bn: 'করদাতা লগইন পাতায় যান' },
     prerequisites: [
       { en: 'Guests can complete All Tax, Travel Tax, and Gift Tax immediately without login.', bn: 'লগইন ছাড়াই অতিথিরা সকল কর, ভ্রমণ কর ও দানকর পরিশোধ করতে পারেন।' },
-      { en: 'Logged-in demo mode uses User ID (e.g., user1 / user2) or 12-digit TIN, password, and demo OTP (111111 or 123456).', bn: 'লগইন প্রদর্শনীতে ইউজার আইডি/১২ ডিজিট টিআইএন, পাসওয়ার্ড এবং ডেমো ওটিপি (111111 / 123456) ব্যবহৃত হয়।' },
+      { en: 'Logged-in access requires your 12-digit TIN or User ID, password, and a 6-digit one-time verification code (OTP).', bn: 'লগইন করার জন্য আপনার ১২-অঙ্কের টিআইএন বা ইউজার আইডি, পাসওয়ার্ড এবং ৬-অঙ্কের ওটিপি কোড প্রয়োজন।' },
     ],
     fields: [
       { en: 'User ID or 12-digit TIN, Password, OTP delivery channel (SMS/Email), and 6-digit OTP code.', bn: 'ইউজার আইডি বা ১২ ডিজিট টিআইএন, পাসওয়ার্ড, ওটিপি মাধ্যম এবং ৬ ডিজিটের ওটিপি কোড।' },
@@ -49,7 +49,7 @@ export const ACCOUNT_USER_GUIDES: readonly UserGuideRecord[] = [
     routePath: '/beneficiaries',
     routeLabel: { en: 'Open Beneficiaries', bn: 'বেনিফিশিয়ারি পাতায় যান' },
     prerequisites: [
-      { en: 'Logged-in taxpayer session required; sample directory profiles are clearly marked as fixtures.', bn: 'লগইন করা অ্যাকাউন্ট প্রয়োজন; প্রদর্শিত ৩০টি নমুনা প্রোফাইল কেবল উদাহরণমূলক।' },
+      { en: 'A logged-in taxpayer session is required to save and manage beneficiaries.', bn: 'বেনিফিশিয়ারি সংরক্ষণ ও পরিচালনার জন্য লগইন করা করদাতা সেশন প্রয়োজন।' },
     ],
     fields: [
       { en: 'Payee Name, 12-digit TIN, Relationship (Father, Mother, Spouse, Sibling, Employee, Client, Others), custom note (Others), List, and optional phone.', bn: 'প্রাপকের নাম, ১২ ডিজিটের টিআইএন, সম্পর্ক, কাস্টম নোট (অন্যান্য হলে), তালিকা এবং ঐচ্ছিক ফোন।' },

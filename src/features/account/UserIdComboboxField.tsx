@@ -2,7 +2,6 @@ import React, { useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
 import Popper from '@mui/material/Popper';
-import type { SxProps, Theme } from '@mui/material/styles';
 import { UserRound } from 'lucide-react';
 import { AppTextField, matchAutocompleteOptions } from '../../design-system/forms';
 import { MODAL_TOKENS } from '../../design-system/theme';
@@ -14,13 +13,12 @@ interface UserIdComboboxFieldProps {
   identifier: string;
   selectedUserId?: string;
   fieldError: string;
-  inputSx: SxProps<Theme>;
   onChangeIdentifier: (val: string) => void;
   onFillDemo: (userId: string) => void;
 }
 
 export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
-  identifier, selectedUserId, fieldError, inputSx, onChangeIdentifier, onFillDemo,
+  identifier, selectedUserId, fieldError, onChangeIdentifier, onFillDemo,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -38,26 +36,25 @@ export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
     <div ref={anchorRef} className="relative">
       <AppTextField
         id="demo-account-autocomplete"
-        label={isBn ? 'ইউজার আইডি' : 'User ID'}
+        label={isBn ? 'ইউজার আইডি বা ১২-অঙ্কের টিআইএন' : 'User ID or 12-digit TIN'}
         value={identifier}
         onChange={(e) => { onChangeIdentifier(e.target.value); combobox.openList(0); }}
         onFocus={() => combobox.openList(-1)}
         onBlur={combobox.handleBlur}
         onKeyDown={combobox.handleKeyDown}
-        placeholder={isBn ? 'আপনার ইউজার আইডি লিখুন' : 'Enter your User ID'}
         required
+        surfaceVariant="auth"
         error={Boolean(fieldError)}
         helperText={
           isBn
-            ? 'অনুমোদিত ১২-অঙ্কের টিআইএন অথবা যেকোনো অনুমোদিত ডেমো ইউজার আইডি (user1 - user30) লিখুন।'
-            : 'Enter an approved 12-digit TIN or any authorized demo User ID (user1 - user30).'
+            ? 'আপনার ১২-অঙ্কের টিআইএন অথবা ইউজার আইডি লিখুন।'
+            : 'Enter your 12-digit TIN or User ID.'
         }
-        sx={inputSx}
         slotProps={{
           input: {
             startAdornment: (
               <InputAdornment position="start">
-                <UserRound size={18} className="text-[#4a6282]" aria-hidden="true" />
+                <UserRound size={18} className="text-citizen-muted" aria-hidden="true" />
               </InputAdornment>
             ),
           },
@@ -87,7 +84,7 @@ export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label={isBn ? 'অনুমোদিত অ্যাকাউন্ট তালিকা' : 'Authorized accounts'}
+          aria-label={isBn ? 'অ্যাকাউন্টের তালিকা' : 'Account suggestions'}
           className="mt-1 max-h-64 overflow-y-auto rounded-lg border border-citizen-border bg-citizen-surface py-1 shadow-lg"
         >
           {filteredAccounts.map((opt, idx) => {

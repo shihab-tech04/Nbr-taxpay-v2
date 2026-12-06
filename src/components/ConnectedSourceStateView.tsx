@@ -53,7 +53,7 @@ export const ConnectedSourceStateView: React.FC<ConnectedSourceStateViewProps> =
         className="space-y-3"
       >
         <p className="text-sm text-citizen-muted">
-          {isBn ? `সংযুক্ত ${label} লোড হচ্ছে…` : `Loading connected ${label}…`}
+          {isBn ? `আপনার ${label} লোড হচ্ছে…` : `Loading your ${label}…`}
         </p>
         <AppSkeleton variant="card" count={3} />
       </div>
@@ -66,12 +66,12 @@ export const ConnectedSourceStateView: React.FC<ConnectedSourceStateViewProps> =
         <AppStateView
           variant="error"
           className="max-w-none w-full my-0"
-          title={isBn ? `সংযুক্ত ${label} লোড করা যায়নি` : `Could not load connected ${label}`}
+          title={isBn ? `আপনার ${label} লোড করা যায়নি` : `Unable to load ${label}`}
           description={
             errorReason?.trim() ||
             (isBn
-              ? 'সংযুক্ত উৎস থেকে তথ্য পাওয়া যায়নি। শূন্য বা স্থানীয় নমুনা ডেটা দেখানো হয়নি — অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-              : 'The connected account source could not be verified. Local demo records and zero balances are not substituted — please retry.')
+              ? 'সার্ভার থেকে তথ্য লোড করা যায়নি। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।'
+              : 'We could not load your records right now. Please try again in a moment.')
           }
           onRetry={onRetry}
           retryLabel={isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
@@ -86,11 +86,11 @@ export const ConnectedSourceStateView: React.FC<ConnectedSourceStateViewProps> =
         <AppStateView
           variant="error"
           className="max-w-none w-full my-0"
-          title={isBn ? 'সেশন যাচাইকরণ প্রয়োজন' : 'Session verification required'}
+          title={isBn ? 'আবার লগইন প্রয়োজন' : 'Login required'}
           description={
             isBn
-              ? `সংযুক্ত ${label} দেখতে পুনরায় লগইন করুন। মেয়াদোত্তীর্ণ সেশনে কোনো স্থানীয় রেকর্ড দেখানো হয় না।`
-              : `Your connected session expired or could not be authorized for ${label}. Login again to reload verified account records.`
+              ? `আপনার সেশনের মেয়াদ শেষ হয়েছে। ${label} দেখতে আবার লগইন করুন।`
+              : `Your session has expired. Please Login again to view your ${label}.`
           }
           action={
             onLogin ? (
@@ -113,8 +113,8 @@ export const ConnectedSourceStateView: React.FC<ConnectedSourceStateViewProps> =
           title={isBn ? 'করদাতা প্রোফাইল সংযুক্ত নয়' : 'Taxpayer profile not linked'}
           description={
             isBn
-              ? `এই অ্যাকাউন্টের সাথে অনুমোদিত করদাতা প্রোফাইল যুক্ত না থাকায় সংযুক্ত ${label} প্রদর্শন করা যাচ্ছে না।`
-              : `No approved taxpayer profile is bound to this authenticated account yet, so connected ${label} cannot be displayed.`
+              ? `এই অ্যাকাউন্টের সাথে এখনো কোনো করদাতা প্রোফাইল যুক্ত নেই। ${label} দেখতে আপনার করদাতা প্রোফাইল যাচাই করুন বা সহায়তায় যোগাযোগ করুন।`
+              : `No taxpayer profile is linked to this account yet. Verify your taxpayer profile or contact support to view ${label}.`
           }
         />
       </div>
@@ -126,11 +126,11 @@ export const ConnectedSourceStateView: React.FC<ConnectedSourceStateViewProps> =
       <AppStateView
         variant="empty"
         className="max-w-none w-full my-0"
-        title={isBn ? `সংযুক্ত ${label} বর্তমানে উপলব্ধ নয়` : `Connected ${label} unavailable`}
+        title={isBn ? `${label} এখনো উপলব্ধ নয়` : `${label.charAt(0).toUpperCase()}${label.slice(1)} currently unavailable`}
         description={
           isBn
-            ? 'এই সংযুক্ত ব্যাকএন্ড উৎসটি এখনও অনুমোদিত API/RPC চুক্তিতে যুক্ত হয়নি। বিভ্রান্তিকর খালি অবস্থা বা স্থানীয় নমুনা ডেটা দেখানো হয়নি।'
-            : 'This connected resource is not yet supplied by the authorized backend contract. Empty counts and local browser demo records are not substituted.'
+            ? 'এই সেবাটি বর্তমানে উপলব্ধ নয়। অনুগ্রহ করে পরে আবার চেষ্টা করুন।'
+            : 'This service is not available right now. Please check back later.'
         }
       />
     </div>

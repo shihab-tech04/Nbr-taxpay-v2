@@ -477,3 +477,47 @@ test('IF01-IF13 & W001-W132: Unified MUI Outlined Medium (56px / 8px radius, 12p
   assert.equal(LEDGER_CATEGORIES.find((f) => f.key === 'payments')?.bn, 'পেমেন্টের ধাপসমূহ');
 });
 
+test('FI01-FI16: Outlined fields keep empty unfocused labels inside (even with startAdornment), float when filled, and apply centralized auth/adornment classes across light/dark and EN/BN', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    for (const lang of ['en', 'bn'] as const) {
+      const emptySearchHtml = renderWithProviders(
+        <AppSearchField label={lang === 'bn' ? 'অনুসন্ধান করুন' : 'Search payments'} value="" />,
+        mode,
+        lang
+      );
+      assert.match(emptySearchHtml, /taxpay-field-adorned-start/);
+      assert.match(emptySearchHtml, /<label[^>]*data-shrink="false"/);
+      assert.doesNotMatch(emptySearchHtml, /<label[^>]*data-shrink="true"/);
+
+      const filledSearchHtml = renderWithProviders(
+        <AppSearchField label={lang === 'bn' ? 'অনুসন্ধান করুন' : 'Search payments'} value="SOHO-2026" onClear={() => {}} />,
+        mode,
+        lang
+      );
+      assert.match(filledSearchHtml, /<label[^>]*data-shrink="true"/);
+
+      const emptyCurrencyHtml = renderWithProviders(
+        <AppCurrencyField label={lang === 'bn' ? 'দানের পরিমাণ' : 'Gift amount'} value="" />,
+        mode,
+        lang
+      );
+      assert.match(emptyCurrencyHtml, /taxpay-field-currency-adorned/);
+      assert.match(emptyCurrencyHtml, /<label[^>]*data-shrink="false"/);
+
+      const filledCurrencyHtml = renderWithProviders(
+        <AppCurrencyField label={lang === 'bn' ? 'দানের পরিমাণ' : 'Gift amount'} value="5000" />,
+        mode,
+        lang
+      );
+      assert.match(filledCurrencyHtml, /<label[^>]*data-shrink="true"/);
+
+      const emptyAuthPasswordHtml = renderWithProviders(
+        <AppPasswordField label={lang === 'bn' ? 'পাসওয়ার্ড' : 'Password'} value="" surfaceVariant="auth" />,
+        mode,
+        lang
+      );
+      assert.match(emptyAuthPasswordHtml, /taxpay-field-auth/);
+      assert.match(emptyAuthPasswordHtml, /<label[^>]*data-shrink="false"/);
+    }
+  }
+});

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Layers, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppStateView } from '../../../design-system/feedback';
-import { AppSelectField, AppTextField } from '../../../design-system/forms';
+import { AppSearchField, AppSelectField } from '../../../design-system/forms';
 import { AppTable, type TablePaginationState } from '../../../design-system/tables';
 import type { ReceivedPaymentEntry } from '../../../shared/receivedPaymentsLogic';
 import type { AppNotification, PaymentTransaction } from '../../../types/tax';
@@ -100,7 +100,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
               toolbarActions={
                 <>
                   <div className="w-full sm:w-52">
-                    <AppTextField label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'} placeholder={isBn ? 'সেবা, রেফারেন্স বা করবর্ষ খুঁজুন' : 'Search service, reference or year'} value={search} onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }} />
+                    <AppSearchField label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'} value={search} onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }} onClear={() => { setSearch(''); setPagination((p) => ({ ...p, page: 0 })); }} clearAriaLabel={isBn ? 'অনুসন্ধান মুছুন' : 'Clear search'} />
                   </div>
                   <div className="w-full sm:w-40">
                     <AppSelectField label={isBn ? 'রেকর্ডের অবস্থা' : 'Record status'} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'all' | ServiceRecordRow['status']); setPagination((p) => ({ ...p, page: 0 })); }} options={[{ value: 'all', label: isBn ? 'সব অবস্থা' : 'All statuses' }, { value: 'Completed', label: isBn ? 'নথিভুক্ত' : 'Recorded' }, { value: 'Pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' }, { value: 'Failed', label: isBn ? 'ব্যর্থ' : 'Failed' }]} />

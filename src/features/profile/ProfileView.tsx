@@ -127,8 +127,8 @@ export const ProfileView: React.FC = () => {
                 </p>
                 <p className="text-citizen-muted">
                   {isBn
-                    ? 'শুধু অ্যাকাউন্টে সংরক্ষিত তথ্য দেখানো হচ্ছে; কোনো অন্য করদাতার সনদ তথ্য যুক্ত হয়নি।'
-                    : 'Only account-backed information is shown. No registration fixture from other taxpayers is merged.'}
+                    ? 'শুধু আপনার অ্যাকাউন্টে সংযুক্ত যাচাইকৃত তথ্য দেখানো হচ্ছে।'
+                    : 'Only verified details linked to your account are shown.'}
                 </p>
               </div>
             </div>

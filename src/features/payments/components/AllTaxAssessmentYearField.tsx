@@ -32,10 +32,6 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
         value={assessmentYear}
         onChange={(e) => onChangeAssessmentYear(e.target.value)}
         helperText={t('assessmentYearHelper')}
-        sx={{
-          '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
-          '& .MuiInputLabel-root': { fontSize: '0.875rem' },
-        }}
         options={ASSESSMENT_YEAR_OPTIONS.map((ay) => ({
           value: ay,
           label: ay === CURRENT_ASSESSMENT_YEAR

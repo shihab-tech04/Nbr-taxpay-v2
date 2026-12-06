@@ -136,7 +136,7 @@ export function useLoginOtpFlow(options?: UseLoginOtpFlowOptions) {
     e.preventDefault();
     if (!isRestrictedOperationAllowed('sign_in')) return;
     if (isAuthenticated) { setTinError(isBn ? 'আগে বর্তমান অ্যাকাউন্ট থেকে লগআউট করুন।' : 'Please select Logout first.'); return; }
-    if (!lookupTinIdentity(identifier)) { setTinError(isBn ? 'অজানা টিআইএন বা ইউজার আইডি (user1 - user30)।' : 'Unknown TIN or User ID (user1 - user30).'); return; }
+    if (!lookupTinIdentity(identifier)) { setTinError(isBn ? 'অজানা টিআইএন বা ইউজার আইডি। অনুগ্রহ করে যাচাই করে আবার চেষ্টা করুন।' : 'Unknown TIN or User ID. Please check and try again.'); return; }
     const verified = verifyDemoCredentials(identifier, password);
     if (!verified) { setTinError(isBn ? 'ইউজার আইডি/টিআইএন বা পাসওয়ার্ড সঠিক নয়।' : 'Incorrect User ID/TIN or password.'); return; }
     rotateChallenge();

@@ -20,6 +20,33 @@ export function getFormComponents(
         size: 'medium',
         fullWidth: true,
       },
+      styleOverrides: {
+        root: {
+          '&.taxpay-field-auth .MuiOutlinedInput-root': {
+            borderRadius: FORM_TOKENS.loginBorderRadius,
+            fontSize: '0.9375rem',
+          },
+          '&.taxpay-field-adorned-start .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(42px, 16px) scale(1)',
+            maxWidth: 'calc(100% - 56px)',
+          },
+          '&.taxpay-field-adorned-start .MuiInputLabel-outlined.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(42px, 9px) scale(1)',
+            maxWidth: 'calc(100% - 56px)',
+          },
+          '&.taxpay-field-currency-adorned .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(34px, 16px) scale(1)',
+            maxWidth: 'calc(100% - 48px)',
+          },
+          '&.taxpay-field-currency-adorned .MuiInputLabel-outlined.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(34px, 9px) scale(1)',
+            maxWidth: 'calc(100% - 48px)',
+          },
+          '& .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root input::placeholder, & .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root textarea::placeholder': {
+            opacity: 0,
+          },
+        },
+      },
     },
     MuiOutlinedInput: {
       styleOverrides: {
@@ -31,6 +58,10 @@ export function getFormComponents(
           transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
           '&.MuiInputBase-multiline': {
             minHeight: 'auto',
+          },
+          '& .MuiOutlinedInput-input::placeholder': {
+            color: colors.text.secondary,
+            opacity: 0.72,
           },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: colors.border.default,
@@ -87,6 +118,7 @@ export function getFormComponents(
         root: {
           fontSize: FORM_TOKENS.fontSizeLabel,
           fontWeight: 400,
+          color: colors.text.secondary,
           '&.Mui-focused:not(.Mui-error)': {
             color: colors.border.focus,
           },

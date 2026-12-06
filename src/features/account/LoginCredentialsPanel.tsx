@@ -5,7 +5,6 @@ import { ArrowRight, HelpCircle, Lock } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppPasswordField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
-import { FORM_TOKENS } from '../../design-system/theme';
 import type { OtpDeliveryChannel, TinLookupResult } from './accountAdapter';
 import { UserIdComboboxField } from './UserIdComboboxField';
 
@@ -27,16 +26,6 @@ interface LoginCredentialsPanelProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
-const V1_LOGIN_INPUT_SX = {
-  '& .MuiOutlinedInput-root': {
-    minHeight: FORM_TOKENS.heightMedium,
-    borderRadius: `${FORM_TOKENS.loginBorderRadius}px`,
-    fontSize: '0.9375rem',
-  },
-  '& .MuiInputLabel-root': { fontSize: '0.875rem', fontWeight: 400 },
-  '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
-} as const;
-
 export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
   formId, hideSubmitButton = false, identifier, password, showRecovery, lookupResult, channel, fieldError,
   isAuthenticated, onChangeIdentifier, onChangePassword, onToggleRecovery, onSelectChannel, onFillDemo, onSubmit,
@@ -50,7 +39,6 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         identifier={identifier}
         selectedUserId={lookupResult?.userId}
         fieldError={fieldError}
-        inputSx={V1_LOGIN_INPUT_SX}
         onChangeIdentifier={onChangeIdentifier}
         onFillDemo={onFillDemo}
       />
@@ -59,14 +47,13 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         label={isBn ? 'পাসওয়ার্ড' : 'Password'}
         value={password}
         onChange={(e) => onChangePassword(e.target.value)}
-        placeholder={isBn ? 'আপনার পাসওয়ার্ড লিখুন' : 'Enter your password'}
         required
-        sx={V1_LOGIN_INPUT_SX}
+        surfaceVariant="auth"
         slotProps={{
           input: {
             startAdornment: (
               <InputAdornment position="start">
-                <Lock size={18} className="text-[#4a6282]" aria-hidden="true" />
+                <Lock size={18} className="text-citizen-muted" aria-hidden="true" />
               </InputAdornment>
             ),
           },
@@ -79,7 +66,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         <AppButton
           type="button" actionType="secondary" surface="ghost" size="small"
           startIcon={<HelpCircle size={14} />} aria-expanded={showRecovery} aria-controls="taxpayer-login-recovery"
-          onClick={onToggleRecovery} sx={{ whiteSpace: 'nowrap', flexShrink: 0, color: '#2b5cab', fontSize: '0.875rem', fontWeight: 400 }}
+          onClick={onToggleRecovery} sx={{ whiteSpace: 'nowrap', flexShrink: 0, color: 'var(--citizen-primary)', fontSize: '0.875rem', fontWeight: 400 }}
         >
           {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover account'}
         </AppButton>
@@ -88,8 +75,8 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       {showRecovery && (
         <div id="taxpayer-login-recovery" role="status" className="taxpayer-login-recovery-panel">
           {isBn
-            ? 'সকল ৩০টি অনুমোদিত ডেমো অ্যাকাউন্টের পাসওয়ার্ড তাদের ইউজার আইডির সমান (যেমন: user1 / user1)।'
-            : 'For all 30 authorized demo accounts, the password matches the User ID (e.g., user1 / user1).'}
+            ? 'আপনার ইউজার আইডি বা পাসওয়ার্ড পুনরুদ্ধার করতে নিবন্ধিত টিআইএন এবং যাচাইকৃত মোবাইল নম্বর বা ইমেইল ব্যবহার করুন, অথবা এনবিআর হেল্পলাইনে যোগাযোগ করুন।'
+            : 'To recover your User ID or password, verify your registered TIN with your mobile number or email, or contact the NBR helpline.'}
         </div>
       )}
 
@@ -98,7 +85,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           <div className="font-normal text-citizen-text">{lookupResult.maskedNameHint}</div>
           <AppRadioGroup
             orientation="horizontal" name="otp-channel"
-            label={isBn ? 'ওটিপি পাঠানোর মাধ্যম' : 'Select masked contact'}
+            label={isBn ? 'ওটিপি পাঠানোর মাধ্যম' : 'Select verification channel'}
             value={channel} onChange={(_, val) => onSelectChannel(val as OtpDeliveryChannel)}
             options={[
               { value: 'sms', label: `SMS (${lookupResult.maskedSms})` },

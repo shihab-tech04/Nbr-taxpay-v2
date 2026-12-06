@@ -72,14 +72,14 @@ export const Footer: React.FC = () => {
       <CitizenFooterLegalBar
         copyright={
           isBn
-            ? `© ২০২৬ সহজকর সিটিজেন পোর্টাল। প্রোটোটাইপ পর্যালোচনা সংস্করণ · হালনাগাদ ${CONTENT_LAST_UPDATED}`
-            : `© 2026 Sohojkor Cleanroom Citizen Portal. Prototype for engineering review · Updated ${CONTENT_LAST_UPDATED}`
+            ? `© ২০২৬ সহজকর — এনবিআর নাগরিক কর পরিশোধ পোর্টাল · হালনাগাদ ${CONTENT_LAST_UPDATED}`
+            : `© 2026 Sohojkor — NBR Citizen Tax Payment Portal · Updated ${CONTENT_LAST_UPDATED}`
         }
         links={[
           { to: '/privacy', label: isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy' },
           { to: '/terms', label: isBn ? 'ব্যবহারের শর্তাবলি' : 'Terms of Service' },
           { to: '/security', label: isBn ? 'নিরাপত্তা ও তথ্য সুরক্ষা' : 'Security' },
-          { to: '/legal', label: isBn ? 'আইনি ও প্রদর্শনী সীমাবদ্ধতা' : 'Legal & Demo Scope' },
+          { to: '/legal', label: isBn ? 'আইনি ও সেবার পরিধি' : 'Legal & Service Scope' },
         ]}
       />
     </footer>

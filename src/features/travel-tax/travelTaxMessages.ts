@@ -5,14 +5,14 @@ const EN_MESSAGES = {
     'Medical exemptions are not granted automatically online. Report to the departure port tax desk for individual assessment.',
   invalidPassport: 'Enter a valid passport number (6–12 alphanumeric characters).',
   invalidBdPassport:
-    'Enter a valid Bangladeshi passport format (e.g., A0123456 / EF1234567) or labeled sample ID (TEST123456).',
+    'Enter a valid Bangladeshi passport format (e.g., A0123456 or EF1234567).',
   invalidForeignPassport:
     'Enter a valid foreign passport number (6–20 alphanumeric characters including at least one digit).',
   maskedPassportRejected:
     'Masked passport values cannot be verified. Enter the full passport number and reconfirm.',
   duplicatePassport: 'Duplicate passport number: this passenger is already confirmed.',
   checkPassportRequired: 'Click Check Passport to verify Bangladeshi passport details.',
-  lookupUnavailable: 'Passport lookup unavailable for this number. Use a valid sample passport.',
+  lookupUnavailable: 'Passport lookup unavailable for this number. Please check the number and try again.',
   foreignNameRequired: 'Passport holder full name is required.',
   dobRequired: 'Date of birth is required.',
   dobInvalid: 'Enter a valid date of birth on or before today.',
@@ -43,14 +43,14 @@ const BN_MESSAGES: Record<keyof typeof EN_MESSAGES, string> = {
     'চিকিৎসাজনিত অব্যাহতি অনলাইনে স্বয়ংক্রিয়ভাবে দেওয়া হয় না। বহির্গমন বন্দরের কর ডেস্কে ব্যক্তিগত মূল্যায়নের জন্য যোগাযোগ করুন।',
   invalidPassport: '৬–১২ অক্ষর ও সংখ্যার সঠিক পাসপোর্ট নম্বর লিখুন।',
   invalidBdPassport:
-    'সঠিক বাংলাদেশি পাসপোর্ট ফরম্যাট (যেমন: A0123456 / EF1234567) অথবা নমুনা আইডি (TEST123456) লিখুন।',
+    'সঠিক বাংলাদেশি পাসপোর্ট ফরম্যাট (যেমন: A0123456 বা EF1234567) লিখুন।',
   invalidForeignPassport:
     'অন্তত একটি সংখ্যাসহ ৬–২০ অক্ষরের বৈধ বিদেশি পাসপোর্ট নম্বর লিখুন।',
   maskedPassportRejected:
     'মাস্ক করা পাসপোর্ট নম্বর যাচাইকৃত হিসেবে গণ্য হয় না। সম্পূর্ণ পাসপোর্ট নম্বর লিখে পুনরায় নিশ্চিত করুন।',
   duplicatePassport: 'ডুপ্লিকেট পাসপোর্ট নম্বর: এই যাত্রী ইতিমধ্যে নিশ্চিত করা হয়েছে।',
   checkPassportRequired: 'বাংলাদেশি পাসপোর্ট যাচাই করতে "পাসপোর্ট যাচাই" বোতামে ক্লিক করুন।',
-  lookupUnavailable: 'এই পাসপোর্ট নম্বরের তথ্য পাওয়া যায়নি। সঠিক নমুনা পাসপোর্ট ব্যবহার করুন।',
+  lookupUnavailable: 'এই পাসপোর্ট নম্বরটি যাচাই করা যায়নি। অনুগ্রহ করে নম্বরটি মিলিয়ে আবার চেষ্টা করুন।',
   foreignNameRequired: 'পাসপোর্টে উল্লেখিত পূর্ণ নাম আবশ্যক।',
   dobRequired: 'জন্ম তারিখ আবশ্যক।',
   dobInvalid: 'আজ বা তার পূর্বের সঠিক জন্ম তারিখ লিখুন।',

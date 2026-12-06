@@ -68,6 +68,7 @@ export const AppCurrencyField: React.FC<AppCurrencyFieldProps> = ({
       type="text"
       value={safeValue}
       onChange={handleChange}
+      adornmentOffset="currency"
       slotProps={{
         ...slotProps,
         input: mergedInputSlot,

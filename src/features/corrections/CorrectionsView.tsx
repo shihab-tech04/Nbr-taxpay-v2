@@ -154,7 +154,7 @@ export const CorrectionsView: React.FC = () => {
               toolbarActions={
                 <>
                   <div className="w-full sm:w-56">
-                    <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'টিকিট, চালান বা কারণ...' : 'Ticket, challan ref, or change...'} clearAriaLabel={t('clearSearch')} />
+                    <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} clearAriaLabel={t('clearSearch')} />
                   </div>
                   <div className="w-full sm:w-44">
                     <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[

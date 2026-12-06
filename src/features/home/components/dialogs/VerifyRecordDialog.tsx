@@ -116,7 +116,6 @@ export function VerifyRecordDialog({
           id={refInputId}
           publicCapability="experimental_record_search"
           label={bn ? 'চালান, টোকেন বা লেনদেনের রেফারেন্স' : 'Challan, token or transaction reference'}
-          placeholder={bn ? 'রেফারেন্স লিখুন' : 'Enter a reference'}
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           slotProps={{ htmlInput: { maxLength: 120, autoComplete: 'off', spellCheck: false, 'data-testid': 'verify-modal-reference' } }}

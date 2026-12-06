@@ -38,6 +38,18 @@ function mapV1Category(raw: string): TaxHeadCategory {
   return 'other_tax';
 }
 
+const V1_CATEGORY_LABELS: Record<TaxHeadCategory, { en: string; bn: string }> = {
+  tax_with_return: { en: 'Tax with Return', bn: 'রিটার্ন কর' },
+  advance_tax: { en: 'Advance Tax', bn: 'অগ্রিম আয়কর' },
+  source_tax: { en: 'Source Tax', bn: 'উৎসে কর' },
+  travel_tax: { en: 'Travel Tax', bn: 'ভ্রমণ কর' },
+  gift_tax: { en: 'Gift Tax', bn: 'দানকর' },
+  penalty: { en: 'Penalty', bn: 'জরিমানা' },
+  assessed_demand: { en: 'Assessed Demand', bn: 'নির্ধারিত দাবি' },
+  appellate_tribunal: { en: 'Appellate Tribunal', bn: 'আপীলেট ট্রাইব্যুনাল' },
+  other_tax: { en: 'Other Tax', bn: 'অন্যান্য কর' },
+};
+
 function mapV1Status(state: string): PaymentTransaction['status'] {
   const upper = state.toUpperCase();
   if (upper === 'SIMULATED' || upper === 'COMPLETED' || upper === 'TREASURY_SCROLLED') return 'Completed';
@@ -126,17 +138,16 @@ export function projectV1RowsToDashboardModels(
     seenPayer.add(row.transactionId);
     const channel = resolveV1PaymentChannel(row.paymentChannel);
     const channelMode = resolveV1ChannelMode(row.paymentChannelMode);
-    const items: PaymentLineItem[] = row.allocations.map((alloc) => ({
-      headId: `${alloc.category}-${alloc.lineNo}`,
-      headCode: alloc.category,
-      headNameEn: alloc.category.replace(/_/g, ' '),
-      headNameBn: alloc.category.replace(/_/g, ' '),
-      assessmentYear: normalizeV1Ay(alloc.assessmentYear),
-      amount: alloc.amountMinor / 100,
-      taxpayerTin: alloc.beneficiary === profileId ? (verifiedTin ?? profileId) : extractRecipientTin(alloc.beneficiary),
-      taxpayerName: alloc.beneficiary === profileId ? selfName : alloc.beneficiary,
-      category: mapV1Category(alloc.category),
-    }));
+    const items: PaymentLineItem[] = row.allocations.map((alloc) => {
+      const category = mapV1Category(alloc.category);
+      const label = V1_CATEGORY_LABELS[category];
+      return {
+        headId: `${alloc.category}-${alloc.lineNo}`, headCode: alloc.category, headNameEn: label.en, headNameBn: label.bn,
+        assessmentYear: normalizeV1Ay(alloc.assessmentYear), amount: alloc.amountMinor / 100,
+        taxpayerTin: alloc.beneficiary === profileId ? (verifiedTin ?? profileId) : extractRecipientTin(alloc.beneficiary),
+        taxpayerName: alloc.beneficiary === profileId ? selfName : alloc.beneficiary, category,
+      };
+    });
     transactions.push({
       id: row.id, transactionRef: row.transactionId, challanNumber: row.transactionId, bankRef: row.transactionId,
       taxpayerTin: verifiedTin ?? profileId, taxpayerName: identity?.displayName?.trim() || profileId,
@@ -156,15 +167,15 @@ export function projectV1RowsToDashboardModels(
     const channel = resolveV1PaymentChannel(row.paymentChannel);
     const channelMode = resolveV1ChannelMode(row.paymentChannelMode);
     const allocatedMinor = row.allocations.reduce((s, a) => s + a.amountMinor, 0);
-    const items: PaymentLineItem[] = row.allocations.map((alloc) => ({
-      headId: `${alloc.category}-${alloc.lineNo}`,
-      headCode: alloc.category,
-      headNameEn: alloc.category.replace(/_/g, ' '),
-      headNameBn: alloc.category.replace(/_/g, ' '),
-      assessmentYear: normalizeV1Ay(alloc.assessmentYear),
-      amount: alloc.amountMinor / 100,
-      taxpayerTin: verifiedTin ?? '', taxpayerName: selfName, category: mapV1Category(alloc.category),
-    }));
+    const items: PaymentLineItem[] = row.allocations.map((alloc) => {
+      const category = mapV1Category(alloc.category);
+      const label = V1_CATEGORY_LABELS[category];
+      return {
+        headId: `${alloc.category}-${alloc.lineNo}`, headCode: alloc.category, headNameEn: label.en, headNameBn: label.bn,
+        assessmentYear: normalizeV1Ay(alloc.assessmentYear), amount: alloc.amountMinor / 100,
+        taxpayerTin: verifiedTin ?? '', taxpayerName: selfName, category,
+      };
+    });
     const redactedTransaction: PaymentTransaction = {
       id: `recv-${row.id}`, transactionRef: row.transactionId, challanNumber: row.transactionId, bankRef: row.transactionId,
       taxpayerTin: row.payer, taxpayerName: row.payer,

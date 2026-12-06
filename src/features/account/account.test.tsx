@@ -118,9 +118,12 @@ test('LoginView starts unprefilled with password/recovery/walk-in inside V1 moda
   );
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
   assert.match(loginHtml, /citizen-login-modal/);
-  assert.match(loginHtml, /Login to your sohojkor account/);
-  assert.match(loginHtml, /User ID/);
-  assert.match(loginHtml, /Enter your User ID/);
+  assert.match(loginHtml, /Login to your Sohojkor account/);
+  assert.match(loginHtml, /User ID or 12-digit TIN/);
+  assert.match(loginHtml, /taxpay-field-auth/);
+  assert.match(loginHtml, /taxpay-field-adorned-start/);
+  assert.doesNotMatch(loginHtml, /Frontend preview simulation/);
+  assert.doesNotMatch(loginHtml, /30 approved accounts/);
   assert.doesNotMatch(loginHtml, /Search &amp; Select Authorized Demo Account/);
   assert.match(loginHtml, /Recover account/);
   assert.match(loginHtml, /Continue with OTP/);
@@ -271,8 +274,7 @@ test('All 30 demo accounts have strictly unique TINs/IDs/contacts, distinct scop
     </I18nextProvider>
   );
   assert.match(loginBnHtml, /demo-account-autocomplete/);
-  assert.match(loginBnHtml, /ইউজার আইডি/);
-  assert.match(loginBnHtml, /আপনার ইউজার আইডি লিখুন/);
+  assert.match(loginBnHtml, /ইউজার আইডি বা ১২-অঙ্কের টিআইএন/);
   assert.doesNotMatch(loginBnHtml, /৩০টি অনুমোদিত ডেমো অ্যাকাউন্ট/);
   await i18n.changeLanguage('en');
 });
@@ -563,7 +565,7 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
       />
     </div>
   );
-  assert.match(enRendered, /Login to your sohojkor account/);
+  assert.match(enRendered, /Login to your Sohojkor account/);
   assert.match(enRendered, /Account notifications remain isolated behind TIN authentication\./);
   assert.match(enRendered, /Login to claim payment/);
   assert.doesNotMatch(enRendered, disallowed);
@@ -617,7 +619,6 @@ test('R03: Login User ID field exposes ARIA combobox semantics and circular Arro
           identifier=""
           selectedUserId=""
           fieldError=""
-          inputSx={{}}
           onChangeIdentifier={() => {}}
           onFillDemo={() => {}}
         />
@@ -628,7 +629,8 @@ test('R03: Login User ID field exposes ARIA combobox semantics and circular Arro
   assert.match(comboboxHtml, /aria-autocomplete="list"/);
   assert.match(comboboxHtml, /aria-expanded="false"/);
   assert.match(comboboxHtml, /id="demo-account-autocomplete"/);
-  assert.match(comboboxHtml, />User ID</);
+  assert.match(comboboxHtml, />User ID or 12-digit TIN/);
+  assert.match(comboboxHtml, /<label[^>]*data-shrink="false"/);
 });
 
 

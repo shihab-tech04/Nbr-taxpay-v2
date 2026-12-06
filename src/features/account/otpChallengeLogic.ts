@@ -74,6 +74,6 @@ export function formatOtpErrorMessage(
 ): string {
   if (reason === 'format') return invalidOtpFallback;
   return isBn
-    ? 'ভুল ওটিপি কোড। অনুমোদিত ডেমো কোড 111111 বা 123456 ব্যবহার করুন।'
-    : 'Incorrect OTP code. Use 111111 or 123456.';
+    ? 'ভুল ওটিপি কোড। অনুগ্রহ করে ৬-অঙ্কের কোডটি যাচাই করে আবার চেষ্টা করুন।'
+    : 'Incorrect OTP code. Please check the 6-digit code and try again.';
 }

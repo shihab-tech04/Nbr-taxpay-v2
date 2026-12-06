@@ -47,8 +47,8 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
       <div className="p-3 bg-citizen-primary-light border border-citizen-border rounded-lg text-sm text-citizen-primary-dark space-y-1">
         <div>
           {isBn
-            ? <>ওটিপি মাধ্যম <strong className="uppercase font-normal">{channel}</strong> · <strong className="font-mono font-normal">{mask}</strong> (ডেমো: <span className="font-mono font-normal">111111</span> / <span className="font-mono font-normal">123456</span>)</>
-            : <>OTP via <strong className="uppercase font-normal">{channel}</strong> to <strong className="font-mono font-normal">{mask}</strong> (Demo: <span className="font-mono font-normal">111111</span> / <span className="font-mono font-normal">123456</span>)</>}
+            ? <>ওটিপি পাঠানো হয়েছে <strong className="uppercase font-normal">{channel}</strong> মাধ্যমে <strong className="font-mono font-normal">{mask}</strong> ঠিকানায়।</>
+            : <>Verification code sent via <strong className="uppercase font-normal">{channel}</strong> to <strong className="font-mono font-normal">{mask}</strong>.</>}
         </div>
         {resendCount > 0 && (
           <div data-testid="otp-resent-status" className="font-normal text-citizen-status-success">
@@ -62,21 +62,15 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
         )}
       </div>
       <AppNumberField
-        label={isBn ? 'ডেমো একবারের কোড' : 'Demo one-time code'}
+        label={isBn ? 'একবারের পাসওয়ার্ড (OTP)' : 'One-Time Password (OTP)'}
         maxLength={6}
         value={otp}
         disabled={isSubmitting}
         onChange={(e) => onOtpChange(e.target.value)}
-        placeholder={t('otpPlaceholder')}
         required
+        surfaceVariant="auth"
         error={Boolean(otpError)}
         helperText={otpError || t('otpHelperText')}
-        sx={{
-          '& .MuiOutlinedInput-root': {
-            borderRadius: '12px',
-          },
-          '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
-        }}
         slotProps={{ htmlInput: { autoComplete: 'one-time-code', className: 'text-center font-mono tracking-widest text-lg' } }}
       />
       <div className="flex items-center justify-between text-sm">

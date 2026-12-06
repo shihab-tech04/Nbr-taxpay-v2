@@ -42,7 +42,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
     slug: 'privacy',
     title: { en: 'Privacy Policy & Data Handling Notice', bn: 'গোপনীয়তা নীতি ও তথ্য সুরক্ষা বিবরণী' },
     summary: {
-      en: 'How Sohojkor Citizen Cleanroom separates local browser prototype sessions and masks sensitive sample identifiers.',
+      en: 'How Sohojkor Citizen Portal separates local browser preview sessions and masks sensitive taxpayer identifiers.',
       bn: 'সহজকর সিটিজেন পোর্টাল কীভাবে স্থানীয় ব্রাউজার সেশন পৃথক রাখে এবং সংবেদনশীল তথ্য আড়াল করে।',
     },
     version: CONTENT_VERSION,
@@ -84,7 +84,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPageSlug, LegalDocumentRecord> = {
       {
         heading: { en: '1. Non-Transactional UI Prototype', bn: '১. অ-আর্থিক ইউআই প্রোটোটাইপ' },
         body: {
-          en: 'By using Sohojkor Citizen Cleanroom, you acknowledge that all screens demonstrate citizen tax workflows using sample fixtures and illustrative rates.',
+          en: 'By using Sohojkor Citizen Portal in preview mode, you acknowledge that all screens demonstrate citizen tax workflows using illustrative data and rates.',
           bn: 'এই পোর্টাল ব্যবহারের মাধ্যমে আপনি স্বীকার করছেন যে এটি শুধুমাত্র নমুনা তথ্য ও উদাহরণমূলক কর হারভিত্তিক ইউআই প্রদর্শনী।',
         },
       },
