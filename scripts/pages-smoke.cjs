@@ -81,7 +81,26 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     });
 
     const base = 'http://127.0.0.1:4173/Nbr-taxpay-v2/';
-    await page.goto(base, { waitUntil: 'networkidle' });
+    const expectedBackend = process.env.EXPECTED_PUBLIC_SUPABASE_URL;
+    const expectedKey = process.env.EXPECTED_PUBLIC_SUPABASE_KEY;
+    if (expectedBackend || expectedKey) {
+      assert.ok(expectedBackend && expectedKey && expectedKey.startsWith('sb_publishable_'), 'Incomplete connected-preview verification configuration');
+      const routes = ['/rest/v1/taxpay_site_banners', '/rest/v1/taxpay_site_logo'];
+      const responses = routes.map(path => page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === expectedBackend && url.pathname === path && response.request().method() === 'GET' && response.ok();
+      }, {timeout: 30000}));
+      const [, ...reads] = await Promise.all([page.goto(base, { waitUntil: 'networkidle' }), ...responses]);
+      for (const response of reads) {
+        const headers = await response.request().allHeaders();
+        assert.ok(headers.apikey === expectedKey, 'Browser used an unexpected public backend key');
+        const payload = await response.json();
+        assert.ok(Array.isArray(payload), 'Public CMS response must be an array');
+      }
+      console.log('Connected preview: verified actual browser GET responses for banner and logo CMS');
+    } else {
+      await page.goto(base, { waitUntil: 'networkidle' });
+    }
     await page.locator('main h1').first().waitFor({ state: 'visible' });
     await page.getByText('Experimental read-only UI preview', { exact: false }).waitFor({ state: 'visible' });
     assert.equal(await page.getByText('PRIVATE_SENTINEL', { exact: false }).count(), 0);
@@ -104,11 +123,21 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
     assert.equal(await page.locator('main input').first().isDisabled(), true);
     await assertNoMobileNavbarOverflow(page, 'history-en');
 
-    // Switch header locale EN -> BN on mobile and verify no Navbar clipping/overflow
+    // Verify both directions using the shared control ID, not an English-only tooltip.
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.locator('header button[title*="Language"]').click();
+    const langSwitch = page.getByTestId('navbar-lang-switch');
+    await langSwitch.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await langSwitch.getAttribute('aria-label'), /Switch Language/);
+    await langSwitch.click();
+    await page.waitForFunction(() => document.documentElement.lang === 'bn');
+    assert.match(await langSwitch.getAttribute('aria-label'), /ভাষা পরিবর্তন করুন/);
     await assertNoMobileNavbarOverflow(page, 'history-bn');
-    await page.locator('header button[title*="Language"]').click();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await langSwitch.waitFor({ state: 'visible' });
+    await langSwitch.click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await langSwitch.getAttribute('aria-label'), /Switch Language/);
 
     await page.goto(base + '#/gift-tax', { waitUntil: 'networkidle' });
     await page.locator('main h1').first().waitFor({ state: 'visible' });
