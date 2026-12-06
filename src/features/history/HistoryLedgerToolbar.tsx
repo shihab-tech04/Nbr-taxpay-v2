@@ -89,7 +89,10 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
 
   return (
     <div className="border-b border-citizen-border bg-citizen-surface p-4 space-y-3" data-testid="ledger-table-toolbar">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div
+        data-testid="ledger-toolbar-primary-row"
+        className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+      >
         <div>
           <h2 className="text-base font-semibold text-citizen-text">
             {financialPresentation && financialFilter !== 'payments' ? t('Financial tax ledger', 'আর্থিক কর লেজার') : t('Tax event register', 'কর ঘটনার তালিকা')}

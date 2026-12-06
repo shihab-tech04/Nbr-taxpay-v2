@@ -73,6 +73,7 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
+            aria-label={bn ? 'পূর্ববর্তী পৃষ্ঠায় যান' : 'Go to previous page'}
             startIcon={<ChevronLeft size={14} />}
             disabled={safePage <= 1}
             onClick={() => onPageChange(Math.max(1, safePage - 1))}
@@ -86,6 +87,7 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
             actionType="secondary"
             surface="outlined"
             size="small"
+            aria-label={bn ? 'পরবর্তী পৃষ্ঠায় যান' : 'Go to next page'}
             endIcon={<ChevronRight size={14} />}
             disabled={safePage >= totalPages || totalItems === 0}
             onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}

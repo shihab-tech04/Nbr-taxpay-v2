@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-citizen-surface text-citizen-muted py-10 border-t border-citizen-border">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+      <div className="max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
         <div>
           <CitizenFooterBrand
             isBn={isBn}

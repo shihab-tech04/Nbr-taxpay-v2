@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, FileText, LogIn, MessageSquarePlus, Plus, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, FileText, Filter, LogIn, MessageSquarePlus, Plus, RotateCcw } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { formatCorrectionChanges } from '../../shared/correctionLogic';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
@@ -31,6 +31,7 @@ export const CorrectionsView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateRange, setDateRange] = useState<DateRangeFilterValue>({ from: '', to: '' });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
 
   const linkedTicketId = searchParams.get('ticketId')?.trim() || '';
   const linkedCorrection = useMemo(
@@ -140,9 +141,27 @@ export const CorrectionsView: React.FC = () => {
               subtitle={isBn ? `${filtered.length}টি আবেদন` : `${filtered.length} correction request(s)`}
               toolbarActions={
                 <>
-                  <div className="w-full sm:w-64">
+                  <div className="w-full sm:w-56">
                     <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'টিকিট, চালান বা কারণ...' : 'Ticket, challan ref, or change...'} clearAriaLabel={t('clearSearch')} />
                   </div>
+                  <div className="w-full sm:w-44">
+                    <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[
+                      { value: 'all', label: isBn ? 'সকল অবস্থা' : 'All Statuses' },
+                      { value: 'Submitted', label: 'Submitted' }, { value: 'Under Review', label: 'Under Review' },
+                      { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' },
+                    ]} />
+                  </div>
+                  <AppButton
+                    actionType="secondary"
+                    surface="outlined"
+                    size="small"
+                    aria-expanded={filtersExpanded}
+                    startIcon={<Filter size={14} />}
+                    endIcon={filtersExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    onClick={() => setFiltersExpanded((prev) => !prev)}
+                  >
+                    {isBn ? 'তারিখ ফিল্টার' : 'Date Filter'}
+                  </AppButton>
                   {(search || statusFilter !== 'all' || dateRange.from || dateRange.to) && (
                     <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<RotateCcw size={13} />} onClick={() => { setSearch(''); setStatusFilter('all'); setDateRange({ from: '', to: '' }); }}>
                       {isBn ? 'রিসেট' : 'Reset'}
@@ -150,16 +169,7 @@ export const CorrectionsView: React.FC = () => {
                   )}
                 </>
               }
-              toolbarFilters={
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
-                  <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[
-                    { value: 'all', label: isBn ? 'সকল অবস্থা' : 'All Statuses' },
-                    { value: 'Submitted', label: 'Submitted' }, { value: 'Under Review', label: 'Under Review' },
-                    { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' },
-                  ]} />
-                  <AppDateRangeFilter value={dateRange} onChange={setDateRange} />
-                </div>
-              }
+              toolbarFilters={filtersExpanded ? <AppDateRangeFilter value={dateRange} onChange={setDateRange} /> : undefined}
               columns={columns} data={pagedData} keyExtractor={(c) => c.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} mobileCardsTestId="corrections-mobile-cards" emptyMessage={isBn ? 'কোনো সংশোধন আবেদন পাওয়া যায়নি।' : 'No correction requests found.'}
             />
           </>

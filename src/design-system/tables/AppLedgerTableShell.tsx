@@ -47,7 +47,7 @@ export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
       <>
         {scrollNote ? (
           <p
-            className={`taxpay-register-scroll-note hidden md:block px-4 py-2 ${CITIZEN_TABLE_TOKENS.mutedText} ${CITIZEN_TABLE_TOKENS.subtleBar}`}
+            className={`taxpay-register-scroll-note hidden md:block lg:hidden px-4 py-2 ${CITIZEN_TABLE_TOKENS.mutedText} ${CITIZEN_TABLE_TOKENS.subtleBar}`}
             role="note"
           >
             {scrollNote}

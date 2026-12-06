@@ -93,6 +93,8 @@ export function buildDesignTokensCss(tokens = loadDesignTokensRegistry()) {
     `  --citizen-gift-dark: ${light.giftDark};`,
     `  --citizen-gift-light: ${light.giftLight};`,
     `  --citizen-gift-border: ${light.giftBorder};`,
+    `  --reference-focus: ${brand.referenceFocus ?? brand.light};`,
+    `  --sobaike-control-focus: ${brand.controlFocus ?? '#3A7CA5'};`,
     `  --taxpay-radius-control: ${controlRadius}px;`,
     `  --taxpay-radius-card: ${cardRadius}px;`,
     `  --taxpay-radius-modal: ${modalRadius}px;`,

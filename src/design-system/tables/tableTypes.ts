@@ -41,7 +41,8 @@ export const APP_TABLE_HEAD_CELL_SX = {
   fontSize: '0.875rem',
   fontWeight: 400,
   lineHeight: 1.3,
-  overflowWrap: 'anywhere',
+  overflowWrap: 'break-word',
+  wordBreak: 'normal',
   color: 'var(--citizen-muted)',
   backgroundColor: 'var(--citizen-surface-subtle)',
 } as const;

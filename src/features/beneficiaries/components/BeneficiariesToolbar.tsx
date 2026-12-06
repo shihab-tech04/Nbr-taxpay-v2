@@ -59,51 +59,43 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
       data-testid="beneficiaries-shared-toolbar"
       className={
         embedded
-          ? 'border-b border-citizen-border bg-citizen-surface p-4 space-y-3'
+          ? 'border-b border-citizen-border bg-citizen-surface px-4 py-3.5 space-y-3'
           : 'bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3 shadow-sm'
       }
     >
-      {title && (
-        <div>
-          <h2 className="text-base font-semibold text-citizen-text">{title}</h2>
-          {subtitle && <p className="text-sm text-citizen-muted">{subtitle}</p>}
-        </div>
-      )}
-
-      <BeneficiaryListManager
-        lists={lists}
-        beneficiaries={beneficiaries}
-        selectedListId={selectedListId}
-        onSelectList={onSelectList}
-        onCreateList={onCreateList}
-        onRenameList={onRenameList}
-        onDeleteList={onDeleteList}
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-2 border-t border-citizen-border">
-        <div className="sm:col-span-6">
-          <AppSearchField
-            label={isBn ? 'বেনিফিশিয়ারি খুঁজুন' : 'Search Beneficiaries'}
-            value={search}
-            onChange={(e) => onChangeSearch(e.target.value)}
-            onClear={() => onChangeSearch('')}
-            placeholder={isBn ? 'নাম, টিআইএন, ট্যাগ বা তালিকা লিখুন...' : 'Search by name, TIN, tag, or list...'}
-            clearAriaLabel={t('clearSearch')}
-          />
-        </div>
-        <div className="sm:col-span-4">
-          <AppSelectField
-            label={isBn ? 'সম্পর্ক / ট্যাগ ফিল্টার' : 'Filter by Relation / Tag'}
-            value={selectedTagKey}
-            onChange={(e) => onSelectTagKey(e.target.value)}
-            data-testid="beneficiary-tag-filter"
-            options={[
-              { value: 'all', label: isBn ? 'সকল সম্পর্ক ও ট্যাগ' : 'All Relations & Tags' },
-              ...tagOptions,
-            ]}
-          />
-        </div>
-        <div className="sm:col-span-2 flex justify-end">
+      <div
+        data-testid="beneficiaries-toolbar-primary-row"
+        className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+      >
+        {(title || subtitle) && (
+          <div className="min-w-0 space-y-0.5">
+            {title && <h2 className="text-base font-semibold text-citizen-text m-0">{title}</h2>}
+            {subtitle && <p className="text-sm font-normal text-citizen-muted m-0">{subtitle}</p>}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end min-w-0">
+          <div className="w-full sm:w-56 xl:w-64">
+            <AppSearchField
+              label={isBn ? 'বেনিফিশিয়ারি খুঁজুন' : 'Search Beneficiaries'}
+              value={search}
+              onChange={(e) => onChangeSearch(e.target.value)}
+              onClear={() => onChangeSearch('')}
+              placeholder={isBn ? 'নাম, টিআইএন, ট্যাগ বা তালিকা লিখুন...' : 'Search by name, TIN, tag, or list...'}
+              clearAriaLabel={t('clearSearch')}
+            />
+          </div>
+          <div className="w-full sm:w-48 xl:w-52">
+            <AppSelectField
+              label={isBn ? 'সম্পর্ক / ট্যাগ ফিল্টার' : 'Filter by Relation / Tag'}
+              value={selectedTagKey}
+              onChange={(e) => onSelectTagKey(e.target.value)}
+              data-testid="beneficiary-tag-filter"
+              options={[
+                { value: 'all', label: isBn ? 'সকল সম্পর্ক ও ট্যাগ' : 'All Relations & Tags' },
+                ...tagOptions,
+              ]}
+            />
+          </div>
           {hasFilters && (
             <AppButton
               actionType="secondary"
@@ -117,6 +109,18 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
             </AppButton>
           )}
         </div>
+      </div>
+
+      <div className="pt-2.5 border-t border-citizen-border">
+        <BeneficiaryListManager
+          lists={lists}
+          beneficiaries={beneficiaries}
+          selectedListId={selectedListId}
+          onSelectList={onSelectList}
+          onCreateList={onCreateList}
+          onRenameList={onRenameList}
+          onDeleteList={onDeleteList}
+        />
       </div>
 
       {bulkBar}

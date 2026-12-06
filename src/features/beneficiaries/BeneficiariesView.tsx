@@ -181,7 +181,7 @@ export const BeneficiariesView: React.FC = () => {
           setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
           if (timelineTarget?.id === deleteTarget.id) setTimelineTarget(null);
           setDeleteTarget(null);
-          setToastMsg(isBn ? 'বেনিফিশিয়ারি মুছে ফেলা হয়েছে' : 'Beneficiary deleted');
+          setToastMsg(isBn ? 'বেনিফিশিয়ারি মুছে ফেলা হয়েছে' : 'Beneficiary removed');
         }}
         toastMsg={toastMsg} onCloseToast={() => setToastMsg(null)}
       />

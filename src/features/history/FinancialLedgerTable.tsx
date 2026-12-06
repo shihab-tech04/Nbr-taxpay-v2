@@ -50,14 +50,14 @@ const PartyCell: React.FC<{ parties: readonly LedgerPartyDescriptor[]; language:
   if (!first) return <span className="text-sm text-citizen-muted">{language === 'bn' ? 'তথ্য নেই' : 'Not recorded'}</span>;
   const identifier = maskTransactionTin(first.tin);
   return (
-    <div className="min-w-0 space-y-0.5 break-words text-sm font-normal">
-      <p className="text-citizen-text">{maskTransactionName(first.name)}</p>
-      {identifier && <p className="text-sm tabular-nums text-citizen-muted">{identifier}</p>}
+    <div className="min-w-0 space-y-0.5 break-words text-base font-normal">
+      <p className="text-citizen-text m-0">{maskTransactionName(first.name)}</p>
+      {identifier && <p className="text-sm tabular-nums text-citizen-muted m-0">{identifier}</p>}
       {first.secondary && first.secondary !== identifier && (
-        <p className="text-sm text-citizen-muted">{first.secondary}</p>
+        <p className="text-sm text-citizen-muted m-0">{first.secondary}</p>
       )}
       {parties.length > 1 && (
-        <p className="text-sm text-citizen-primary">{transactionMoreLabel(parties.length - 1, language)}</p>
+        <p className="text-sm text-citizen-primary m-0">{transactionMoreLabel(parties.length - 1, language)}</p>
       )}
     </div>
   );
@@ -95,11 +95,11 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
         <thead>
           <tr>
             <th scope="col" data-column-key="payment">{t('Payment head', 'পেমেন্ট খাত')}</th>
-            <th scope="col" data-column-key="date" className="whitespace-nowrap">{t('Date & time / AY', 'তারিখ ও সময় / করবর্ষ')}</th>
+            <th scope="col" data-column-key="date">{t('Date & time / AY', 'তারিখ ও সময় / করবর্ষ')}</th>
             <th scope="col" data-column-key="paid-by">{t('Facilitated by', 'সহায়তাকারী')}</th>
             <th scope="col" data-column-key="paid-for">{t('Facilitated for', 'যার জন্য পরিশোধ')}</th>
-            <th scope="col" data-column-key="status" className="whitespace-nowrap">{t('Status', 'অবস্থা')}</th>
-            <th scope="col" data-column-key="amount" className="text-right whitespace-nowrap">{t('Amount (৳)', 'পরিমাণ (৳)')}</th>
+            <th scope="col" data-column-key="status">{t('Status', 'অবস্থা')}</th>
+            <th scope="col" data-column-key="amount" className="text-right">{t('Amount (৳)', 'পরিমাণ (৳)')}</th>
           </tr>
         </thead>
       }

@@ -83,7 +83,7 @@ export function CitizenFooterLegalBar({
   links: ReadonlyArray<{ to: string; label: string }>;
 }) {
   return (
-    <div className="max-w-7xl mx-auto px-6 pt-6 border-t border-citizen-border text-center text-sm text-citizen-muted flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-citizen-border text-center text-sm text-citizen-muted flex flex-col sm:flex-row items-center justify-between gap-4">
       <p>{copyright}</p>
       <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-3">
         {links.map((item, idx) => (

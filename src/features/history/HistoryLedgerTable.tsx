@@ -41,7 +41,7 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
       }
       tableTestId="event-ledger-table"
       tableAriaLabel={t('Tax event ledger', 'কর ঘটনার লেজার')}
-      tableClassName={`taxpay-ledger-table hidden w-full text-left md:table ${showExternalSources ? 'min-w-[960px]' : ''}`}
+      tableClassName="taxpay-ledger-table hidden w-full text-left md:table"
       scrollNote={t(
         'Scroll the ledger for additional source columns; event, credit and balance stay visible.',
         'উৎসের অতিরিক্ত কলাম দেখতে লেজারটি পাশে স্ক্রল করুন; ঘটনা, ক্রেডিট ও ব্যালেন্স দেখা যাবে।'
@@ -52,16 +52,16 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
       desktopHead={
         <thead>
           <tr>
-            <th scope="col" data-column-key="date" className="whitespace-nowrap">{t('Date / time', 'তারিখ / সময়')}</th>
+            <th scope="col" data-column-key="date">{t('Date / time', 'তারিখ / সময়')}</th>
             <th scope="col" data-column-key="event">{t('Event', 'ঘটনা')}</th>
             <th scope="col" data-column-key="year">{t('Year · component', 'বর্ষ · খাত')}</th>
             {showExternalSources && <th scope="col" data-column-key="dhara">{t('Dhara / section', 'ধারা')}</th>}
             <th scope="col" data-column-key="particulars">{t('Description / tax head', 'বিবরণ / কর খাত')}</th>
-            {showExternalSources && <th scope="col" data-column-key="recorded" className="text-right whitespace-nowrap">{t('Recorded amount', 'নথিভুক্ত পরিমাণ')}</th>}
-            <th scope="col" data-column-key="debit" className="text-right whitespace-nowrap">{t('Debit (liability)', 'ডেবিট (দায়)')}</th>
-            <th scope="col" data-column-key="credit" className="text-right whitespace-nowrap">{showExternalSources ? t('Verified credit', 'যাচাইকৃত ক্রেডিট') : t('Credit (payment)', 'ক্রেডিট (পরিশোধ)')}</th>
-            <th scope="col" data-column-key="effect" className="text-right whitespace-nowrap">{t('Effect', 'প্রভাব')}</th>
-            <th scope="col" data-column-key="balance" className="text-right whitespace-nowrap">{t('Balance after', 'পরবর্তী ব্যালেন্স')}</th>
+            {showExternalSources && <th scope="col" data-column-key="recorded" className="text-right">{t('Recorded amount', 'নথিভুক্ত পরিমাণ')}</th>}
+            <th scope="col" data-column-key="debit" className="text-right">{t('Debit (liability)', 'ডেবিট (দায়)')}</th>
+            <th scope="col" data-column-key="credit" className="text-right">{showExternalSources ? t('Verified credit', 'যাচাইকৃত ক্রেডিট') : t('Credit (payment)', 'ক্রেডিট (পরিশোধ)')}</th>
+            <th scope="col" data-column-key="effect" className="text-right">{t('Effect', 'প্রভাব')}</th>
+            <th scope="col" data-column-key="balance" className="text-right">{t('Balance after', 'পরবর্তী ব্যালেন্স')}</th>
             <th scope="col" data-column-key="actor">{t('Actor · source', 'কার্যকারী · উৎস')}</th>
             <th scope="col" data-column-key="taxEvent">{t('Tax event', 'কর ঘটনা')}</th>
           </tr>
@@ -69,11 +69,11 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
       }
       desktopBody={visible.map((e) => (
         <tr key={e.id}>
-          <td data-column-key="date" className="whitespace-nowrap text-sm">{formatLedgerDateTime(e.occurredAt, language)}</td>
+          <td data-column-key="date" className="text-sm">{formatLedgerDateTime(e.occurredAt, language)}</td>
           <td data-column-key="event">
-            <AppButton actionType="secondary" surface="ghost" size="small" aria-label={t(`Details for ${e.title}`, `বিস্তারিত: ${e.title}`)} onClick={() => onSelectEvent(e)} className="!justify-start !text-left !px-0 !py-0 !normal-case">
-              <span className="block text-left">
-                <span className="font-normal text-citizen-primary underline-offset-2 hover:underline block">{e.title}</span>
+            <AppButton actionType="secondary" surface="ghost" size="small" aria-label={t(`Details for ${e.title}`, `বিস্তারিত: ${e.title}`)} onClick={() => onSelectEvent(e)} className="!justify-start !text-left !px-0 !py-0 !normal-case !whitespace-normal !h-auto !min-w-0 !max-w-full">
+              <span className="block text-left min-w-0">
+                <span className="font-normal text-citizen-primary underline-offset-2 hover:underline block break-words">{e.title}</span>
                 <span className="mt-0.5 block break-all text-sm font-normal text-citizen-muted">{e.code.replaceAll('_', ' ')}</span>
                 <span className="mt-0.5 block break-all text-sm font-normal font-mono text-citizen-muted">{e.reference || '—'}</span>
               </span>
@@ -94,20 +94,20 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
             <span className="block text-sm text-citizen-muted">{e.component}</span>
           </td>
           {showExternalSources && (
-            <td data-column-key="recorded" className="whitespace-nowrap text-right font-mono tabular-nums">
+            <td data-column-key="recorded" className="text-right font-mono tabular-nums">
               {e.creditEvidenceStatus === 'OFFICIAL_POSTING' || e.amountMinor === null ? '—' : formatMinorBdt(e.amountMinor, language)}
             </td>
           )}
-          <td data-column-key="debit" className="whitespace-nowrap text-right font-mono tabular-nums">
+          <td data-column-key="debit" className="text-right font-mono tabular-nums">
             {e.effectMinor !== null && e.effectMinor > 0 ? formatMinorBdt(e.effectMinor, language) : '—'}
           </td>
-          <td data-column-key="credit" className="whitespace-nowrap text-right font-mono tabular-nums">
+          <td data-column-key="credit" className="text-right font-mono tabular-nums">
             {e.effectMinor !== null && e.effectMinor < 0 ? formatMinorBdt(-e.effectMinor, language) : '—'}
           </td>
-          <td data-column-key="effect" className="whitespace-nowrap text-right font-mono tabular-nums">
+          <td data-column-key="effect" className="text-right font-mono tabular-nums">
             {e.effectMinor === null ? '—' : `${e.effectMinor > 0 ? '+' : '−'}${formatMinorBdt(Math.abs(e.effectMinor), language)}`}
           </td>
-          <td data-column-key="balance" className="whitespace-nowrap text-right font-mono font-normal tabular-nums">
+          <td data-column-key="balance" className="text-right font-mono font-normal tabular-nums">
             {canShowBalance && e.balanceAfterMinor !== null ? formatMinorBdt(e.balanceAfterMinor, language) : '—'}
           </td>
           <td data-column-key="actor">

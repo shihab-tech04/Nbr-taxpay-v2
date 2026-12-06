@@ -250,3 +250,117 @@ test('Phase 1 Design System: AppTable, AppLedgerTableShell, AppPageContainer & A
   assert.match(pageHtml, /ActionBtn/);
 });
 
+test('Phase 1 Revision 4: 1300px container parity, same-row desktop toolbars, and desktop overflow-free table contracts', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { BeneficiariesToolbar } = await import('../../features/beneficiaries/components/BeneficiariesToolbar');
+  const { PaymentFiltersBar } = await import('../../components/payments/PaymentFiltersBar');
+  const { INITIAL_HISTORY_FILTERS } = await import('../../components/payments/paymentFilterLogic');
+
+  await i18n.changeLanguage('en');
+
+  // 1. AppPageContainer enforces max-w-[1300px] and src/index.css keeps .taxpay-workspace-inner layered at 1300px
+  const pageHtml = renderToStaticMarkup(<AppPageContainer><div>Content</div></AppPageContainer>);
+  assert.match(pageHtml, /max-w-\[1300px\]/);
+  const css = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf8');
+  assert.match(css, /@layer components\s*\{[\s\S]*?\.taxpay-workspace-inner\s*\{[\s\S]*?max-width:\s*1300px;/);
+  assert.doesNotMatch(css, /\.taxpay-workspace-inner\s*\{[^}]*max-width:\s*100%;/);
+  assert.match(css, /\.public-home-header__inner\s*\{[^}]*max-width:\s*1300px;/);
+
+  // 2. AppTableToolbar places heading left and controls right on the same desktop row
+  const tableHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppTable
+        title="Correction Requests"
+        toolbarActions={<input aria-label="Search corrections" />}
+        toolbarFilters={<div data-testid="advanced-panel">Date range</div>}
+        columns={columns}
+        data={testData}
+        keyExtractor={(r) => r.id}
+        pagination={{ page: 0, rowsPerPage: 10 }}
+        totalRows={3}
+      />
+    </I18nextProvider>
+  );
+  assert.match(tableHtml, /data-testid="app-table-toolbar-primary-row"[^>]*lg:flex-row lg:items-center lg:justify-between/);
+  const primaryRowStart = tableHtml.indexOf('data-testid="app-table-toolbar-primary-row"');
+  const headingIdx = tableHtml.indexOf('Correction Requests');
+  const searchIdx = tableHtml.indexOf('Search corrections');
+  const advIdx = tableHtml.indexOf('data-testid="advanced-panel"');
+  assert.ok(primaryRowStart > 0 && headingIdx > primaryRowStart && searchIdx > headingIdx && advIdx > searchIdx);
+
+  // 3. BeneficiariesToolbar places heading + search + tag filter on same desktop primary row with list manager below
+  const benHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <BeneficiariesToolbar
+        embedded
+        title="Saved beneficiaries"
+        lists={[{ id: 'list-1', name: 'Family', createdAt: '2026-01-01T00:00:00Z' }]}
+        beneficiaries={[]}
+        selectedListId="all"
+        selectedTagKey="all"
+        tagOptions={[{ value: 'Mother', label: 'Mother' }]}
+        search=""
+        onSelectList={() => {}}
+        onCreateList={() => null}
+        onRenameList={() => {}}
+        onDeleteList={() => true}
+        onSelectTagKey={() => {}}
+        onChangeSearch={() => {}}
+        onResetAll={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(benHtml, /data-testid="beneficiaries-toolbar-primary-row"[^>]*lg:flex-row lg:items-center lg:justify-between/);
+  const benPrimaryIdx = benHtml.indexOf('data-testid="beneficiaries-toolbar-primary-row"');
+  const benSearchIdx = benHtml.indexOf('Search Beneficiaries');
+  const benListMgrIdx = benHtml.indexOf('beneficiary-filter-trigger');
+  assert.ok(benPrimaryIdx > 0 && benSearchIdx > benPrimaryIdx && benListMgrIdx > benSearchIdx);
+
+  // 4. PaymentFiltersBar keeps heading + inline search/filters on Row 1 even when tabsRow is provided
+  const payBarHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <PaymentFiltersBar
+        embedded
+        showInlineSearch
+        title="Recent Payments"
+        tabsRow={<div data-testid="recent-tabs-row">Tabs</div>}
+        filters={INITIAL_HISTORY_FILTERS}
+        taxHeadOptions={[]}
+        ayOptions={[]}
+        beneficiaryOptions={[]}
+        relationshipTagOptions={[]}
+        filteredCount={3}
+        isReceivedTab={false}
+        onChange={() => {}}
+        onReset={() => {}}
+        onExportCsv={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(payBarHtml, /data-testid="history-toolbar-primary-row"[^>]*lg:flex-row lg:items-center lg:justify-between/);
+  const payPrimaryIdx = payBarHtml.indexOf('data-testid="history-toolbar-primary-row"');
+  const paySearchIdx = payBarHtml.indexOf('<input', payPrimaryIdx);
+  const payFilterBtnIdx = payBarHtml.indexOf('data-testid="toggle-filters-btn"');
+  const payTabsIdx = payBarHtml.indexOf('data-testid="recent-tabs-row"');
+  assert.ok(payPrimaryIdx > 0 && paySearchIdx > payPrimaryIdx && payFilterBtnIdx > paySearchIdx && payTabsIdx > payFilterBtnIdx);
+
+  // 5. HistoryLedgerTable removes fixed 960px min-width lockup and AppLedgerTableShell hides scroll hint on desktop
+  const ledgerTableSrc = fs.readFileSync(path.join(process.cwd(), 'src/features/history/HistoryLedgerTable.tsx'), 'utf8');
+  assert.doesNotMatch(ledgerTableSrc, /min-w-\[960px\]/);
+  const ledgerShellHtml = renderToStaticMarkup(
+    <AppLedgerTableShell
+      isEmpty={false}
+      emptyMessage="Empty"
+      tableTestId="shell-desktop-note-test"
+      tableAriaLabel="Ledger"
+      scrollNote="Swipe right"
+      desktopHead={<thead />}
+      desktopBody={<tbody />}
+      mobileCards={null}
+    />
+  );
+  assert.match(ledgerShellHtml, /hidden md:block lg:hidden/);
+});
+
+

@@ -35,7 +35,7 @@ export const ActivityKindFilterField: React.FC<{
   onChange: (next: string) => void;
   isBn: boolean;
 }> = ({ value, onChange, isBn }) => (
-  <div className="w-full sm:w-56">
+  <div className="w-full sm:w-44 xl:w-52">
     <AppSelectField
       label={isBn ? 'কার্যক্রমের ধরন' : 'Activity Type'}
       value={value}
@@ -100,15 +100,15 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     {
       key: 'payerName', header: isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by',
       cell: (i) => (
-        <div className="text-sm break-words">
-          <div><span className="text-citizen-text font-normal">{i.payerName}</span> <span className="font-mono text-citizen-muted break-all">({maskCellTin(i.payerTin)})</span></div>
+        <div className="text-base font-normal break-words">
+          <div><span className="text-citizen-text font-normal">{i.payerName}</span> <span className="text-sm font-mono text-citizen-muted break-all">({maskCellTin(i.payerTin)})</span></div>
           <div className="text-sm text-citizen-muted">→ {i.recipientName} <span className="font-mono break-all">({maskCellTin(i.recipientTin)})</span></div>
         </div>
       ),
     },
     {
       key: 'head', header: isBn ? 'করের ধরন ও বর্ষ' : 'Tax Type & AY',
-      cell: (i) => <div className="text-sm"><div>{isBn ? i.headSummaryBn : i.headSummaryEn}</div>{i.assessmentYear !== '—' && <div className="text-sm font-mono text-citizen-muted">AY {i.assessmentYear}</div>}</div>,
+      cell: (i) => <div className="text-base font-normal"><div className="text-citizen-text">{isBn ? i.headSummaryBn : i.headSummaryEn}</div>{i.assessmentYear !== '—' && <div className="text-sm font-mono text-citizen-muted">AY {i.assessmentYear}</div>}</div>,
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,

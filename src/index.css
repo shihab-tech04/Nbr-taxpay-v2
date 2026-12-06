@@ -13,7 +13,7 @@
   --color-taxpay-secondary: #5CA8D8;
   --color-taxpay-accent: #F4C95D;
   --color-taxpay-background: #F8FAFC;
-  --color-taxpay-surface-subtle: #F7F9FC;
+  --color-taxpay-surface-subtle: #F3F4F6;
   --color-taxpay-surface: #FFFFFF;
   --color-taxpay-border: #DCE5F0;
   --color-taxpay-text: #172033;
@@ -38,7 +38,15 @@
   --color-citizen-muted: var(--citizen-muted);
   --color-citizen-surface: var(--citizen-surface);
   --color-citizen-surface-subtle: var(--citizen-surface-subtle);
+  --color-citizen-surface-hover: var(--citizen-surface-hover);
+  --color-citizen-surface-selected: var(--citizen-surface-selected);
   --color-citizen-bg: var(--citizen-bg);
+  --color-citizen-status-success: var(--citizen-status-success-text);
+  --color-citizen-status-success-bg: var(--citizen-status-success-surface);
+  --color-citizen-status-warning: var(--citizen-status-warning-text);
+  --color-citizen-status-warning-bg: var(--citizen-status-warning-surface);
+  --color-citizen-status-error: var(--citizen-status-error-text);
+  --color-citizen-status-error-bg: var(--citizen-status-error-surface);
   --color-citizen-gift: var(--citizen-gift);
   --color-citizen-gift-dark: var(--citizen-gift-dark);
   --color-citizen-gift-light: var(--citizen-gift-light);
@@ -53,10 +61,18 @@
   --citizen-text: #172033;
   --citizen-muted: #5F6B7A;
   --citizen-surface: #FFFFFF;
-  --citizen-surface-subtle: #F7F9FC;
+  --citizen-surface-subtle: #F3F4F6;
+  --citizen-surface-hover: #F3F4F6;
+  --citizen-surface-selected: #EAF2FF;
   --citizen-bg: #F8FAFC;
+  --citizen-status-success-text: #23733D;
+  --citizen-status-success-surface: #F0FDF4;
+  --citizen-status-warning-text: #93600C;
+  --citizen-status-warning-surface: #FFFBEB;
+  --citizen-status-error-text: #B52B2B;
+  --citizen-status-error-surface: #FEF2F2;
   --citizen-sticky-bg: #FFFFFF;
-  --citizen-sticky-head-bg: #F8FAFC;
+  --citizen-sticky-head-bg: #F3F4F6;
   --citizen-sticky-border: #DCE5F0;
   --citizen-gift: #8251B4;
   --citizen-gift-dark: #6C3E9E;
@@ -109,15 +125,23 @@
   --citizen-primary: #60A5FA;
   --citizen-primary-dark: #93C5FD;
   --citizen-primary-light: rgba(44, 94, 173, 0.22);
-  --citizen-border: #334155;
+  --citizen-border: #475569;
   --citizen-text: #F8FAFC;
-  --citizen-muted: #94A3B8;
+  --citizen-muted: #CBD5E1;
   --citizen-surface: #1E293B;
-  --citizen-surface-subtle: #1E293B;
+  --citizen-surface-subtle: #334155;
+  --citizen-surface-hover: #334155;
+  --citizen-surface-selected: #293F60;
   --citizen-bg: #0F172A;
+  --citizen-status-success-text: #86EFAC;
+  --citizen-status-success-surface: #163525;
+  --citizen-status-warning-text: #FCD34D;
+  --citizen-status-warning-surface: #3A2D17;
+  --citizen-status-error-text: #FDA4AF;
+  --citizen-status-error-surface: #40252B;
   --citizen-sticky-bg: #0F172A;
-  --citizen-sticky-head-bg: #1E293B;
-  --citizen-sticky-border: #1E293B;
+  --citizen-sticky-head-bg: #334155;
+  --citizen-sticky-border: #475569;
   --citizen-gift: #C084FC;
   --citizen-gift-dark: #D8B4FE;
   --citizen-gift-light: rgba(130, 81, 180, 0.22);
@@ -373,36 +397,39 @@ body {
   border-radius: 14px;
 }
 
-/* R11 Event-Based Tax Ledger: keep event (left) and credit/balance (right) visible across horizontal scroll */
+/* R11 Event-Based Tax Ledger: fit desktop width cleanly; keep sticky columns on narrow tablet scroll */
 @media (min-width: 768px) {
   .taxpay-ledger-table {
     border-collapse: separate;
     border-spacing: 2px;
   }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
   .taxpay-ledger-table :is(th, td)[data-column-key='event'] {
     position: sticky;
     left: 0;
     z-index: 2;
-    min-width: 184px;
-    max-width: 220px;
+    min-width: 164px;
+    max-width: 200px;
     background-color: var(--citizen-sticky-bg);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='credit'] {
     position: sticky;
-    right: 128px;
+    right: 112px;
     z-index: 2;
-    width: 132px;
-    min-width: 132px;
-    max-width: 132px;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
     background-color: var(--citizen-sticky-bg);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
     position: sticky;
     right: 0;
     z-index: 2;
-    width: 128px;
-    min-width: 128px;
-    max-width: 128px;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
     background-color: var(--citizen-sticky-bg);
   }
   .taxpay-ledger-table thead th[data-column-key='event'],
@@ -415,6 +442,32 @@ body {
   .taxpay-ledger-table tbody tr:hover :is(td)[data-column-key='credit'],
   .taxpay-ledger-table tbody tr:hover :is(td)[data-column-key='balance'] {
     background-color: var(--citizen-surface-hover);
+  }
+}
+
+@media (min-width: 1024px) {
+  .taxpay-ledger-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .taxpay-ledger-table thead th {
+    padding: 8px 6px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .taxpay-ledger-table tbody td {
+    padding: 8px 6px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .taxpay-ledger-table :is(th, td)[data-column-key='event'] {
+    width: 13%;
+  }
+  .taxpay-ledger-table :is(th, td):nth-child(5) {
+    width: 14%;
+  }
+  .taxpay-ledger-table :is(th, td):last-child {
+    overflow-wrap: anywhere;
   }
 }
 
@@ -963,7 +1016,7 @@ body {
 }
 
 .public-home-header__inner {
-  max-width: 1280px;
+  max-width: 1300px;
   margin-inline: auto;
   display: flex;
   align-items: center;
@@ -1059,11 +1112,13 @@ body {
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
-.taxpay-workspace-inner {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin-inline: auto;
+@layer components {
+  .taxpay-workspace-inner {
+    width: 100%;
+    max-width: 1300px;
+    min-width: 0;
+    margin-inline: auto;
+  }
 }
 
 @media (min-width: 901px) {
@@ -1119,11 +1174,6 @@ body {
   }
 }
 
-@media (min-width: 1401px) {
-  .taxpay-taxpayer-reference .taxpay-workspace-inner {
-    max-width: 1300px;
-  }
-}
 
 @media (min-width: 1440px) {
   .taxpay-taxpayer-reference {

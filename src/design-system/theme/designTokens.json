@@ -7,7 +7,9 @@
       "hover": "#1E4484",
       "active": "#1B427D",
       "tint": "#EAF2FF",
-      "accent": "#F4C95D"
+      "accent": "#F4C95D",
+      "referenceFocus": "#5CA8D8",
+      "controlFocus": "#3A7CA5"
     },
     "status": {
       "success": "#10B981",

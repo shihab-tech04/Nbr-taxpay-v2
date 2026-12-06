@@ -98,18 +98,22 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
               title={titleNode}
               subtitle={subtitleNode}
               toolbarActions={
-                hasFilters ? (
-                  <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RotateCcw size={14} />} onClick={() => { setSearch(''); setStatusFilter('all'); setSortOrder('newest'); setPagination((p) => ({ ...p, page: 0 })); }}>
-                    {isBn ? 'ফিল্টার মুছুন' : 'Clear filters'}
-                  </AppButton>
-                ) : undefined
-              }
-              toolbarFilters={
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <AppTextField label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'} placeholder={isBn ? 'সেবা, রেফারেন্স বা করবর্ষ খুঁজুন' : 'Search service, reference or year'} value={search} onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }} />
-                  <AppSelectField label={isBn ? 'রেকর্ডের অবস্থা' : 'Record status'} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'all' | ServiceRecordRow['status']); setPagination((p) => ({ ...p, page: 0 })); }} options={[{ value: 'all', label: isBn ? 'সব অবস্থা' : 'All statuses' }, { value: 'Completed', label: isBn ? 'নথিভুক্ত' : 'Recorded' }, { value: 'Pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' }, { value: 'Failed', label: isBn ? 'ব্যর্থ' : 'Failed' }]} />
-                  <AppSelectField label={isBn ? 'সাজানোর ক্রম' : 'Sort records'} value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} options={[{ value: 'newest', label: isBn ? 'নতুন আগে' : 'Newest first' }, { value: 'oldest', label: isBn ? 'পুরোনো আগে' : 'Oldest first' }]} />
-                </div>
+                <>
+                  <div className="w-full sm:w-52">
+                    <AppTextField label={isBn ? 'সেবার রেকর্ড খুঁজুন' : 'Search service records'} placeholder={isBn ? 'সেবা, রেফারেন্স বা করবর্ষ খুঁজুন' : 'Search service, reference or year'} value={search} onChange={(e) => { setSearch(e.target.value); setPagination((p) => ({ ...p, page: 0 })); }} />
+                  </div>
+                  <div className="w-full sm:w-40">
+                    <AppSelectField label={isBn ? 'রেকর্ডের অবস্থা' : 'Record status'} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'all' | ServiceRecordRow['status']); setPagination((p) => ({ ...p, page: 0 })); }} options={[{ value: 'all', label: isBn ? 'সব অবস্থা' : 'All statuses' }, { value: 'Completed', label: isBn ? 'নথিভুক্ত' : 'Recorded' }, { value: 'Pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' }, { value: 'Failed', label: isBn ? 'ব্যর্থ' : 'Failed' }]} />
+                  </div>
+                  <div className="w-full sm:w-40">
+                    <AppSelectField label={isBn ? 'সাজানোর ক্রম' : 'Sort records'} value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} options={[{ value: 'newest', label: isBn ? 'নতুন আগে' : 'Newest first' }, { value: 'oldest', label: isBn ? 'পুরোনো আগে' : 'Oldest first' }]} />
+                  </div>
+                  {hasFilters && (
+                    <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RotateCcw size={14} />} onClick={() => { setSearch(''); setStatusFilter('all'); setSortOrder('newest'); setPagination((p) => ({ ...p, page: 0 })); }}>
+                      {isBn ? 'ফিল্টার মুছুন' : 'Clear filters'}
+                    </AppButton>
+                  )}
+                </>
               }
               tableTestId="dashboard-service-records-table"
               paginationTestId="dashboard-service-records-pagination"

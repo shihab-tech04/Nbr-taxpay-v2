@@ -59,9 +59,9 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
   const HeadingTag = titleHeadingLevel;
 
   const controls = (
-    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+    <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 lg:justify-end shrink-0">
       {showInlineSearch && (
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-48 xl:w-56">
           <AppSearchField
             label={t('searchHistoryLabel')}
             value={filters.search}
@@ -120,27 +120,31 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
           : 'bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4'
       }
     >
-      {title || subtitle || topBarActions ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {title || subtitle ? (
+        <div
+          data-testid="history-toolbar-primary-row"
+          className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+        >
           <div className="min-w-0 space-y-0.5">
             {title && <HeadingTag className="text-base font-semibold text-citizen-text m-0">{title}</HeadingTag>}
             {subtitle && <div className="text-sm font-normal text-citizen-muted">{subtitle}</div>}
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {topBarActions}
-            {!tabsRow && controls}
-          </div>
-        </div>
-      ) : null}
-
-      {tabsRow ? (
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="min-w-0">{tabsRow}</div>
           {controls}
         </div>
-      ) : !title && !subtitle && !topBarActions ? (
+      ) : (
         controls
-      ) : null}
+      )}
+
+      {(tabsRow || topBarActions) && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-citizen-border">
+          <div className="min-w-0">{tabsRow}</div>
+          {topBarActions && (
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              {topBarActions}
+            </div>
+          )}
+        </div>
+      )}
 
       {expanded && (
         <PaymentFiltersAdvancedPanel

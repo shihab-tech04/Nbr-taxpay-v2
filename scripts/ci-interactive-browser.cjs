@@ -145,8 +145,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         await logoutBtn.click();
       }
       await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
+      await page.getByLabel(/^Password/i).fill('user2');
       await page.getByRole('button', { name: /Continue with OTP/i }).click();
-      await page.getByLabel(/One-Time Password|OTP/i).fill('123456');
+      await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
       await page.getByRole('button', { name: /Verify code/i }).click();
       await page.waitForURL('**/dashboard');
     }
@@ -3123,9 +3124,337 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       return 'Verified EN/BN sentence-case Home2 cards & Home2 desktop/mobile strict typography';
     });
 
+    await runScenario('DS-phase1-design-system-closure', async () => {
+      await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      const isUser1 = await page.evaluate(() => {
+        try {
+          const raw = window.localStorage.getItem('sohojkor_auth_session_v2') || '';
+          return raw.includes('882349102384');
+        } catch {
+          return false;
+        }
+      });
+      if (!isUser1 || (await page.locator('[data-testid="taxpayer-rail-pay-trigger"], [data-testid="citizen-mobile-menu-trigger"]').count()) === 0) {
+        await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+        const logoutBtn = page.locator('#citizen-login-modal').getByRole('button', { name: /Logout|লগআউট/i });
+        if ((await logoutBtn.count()) > 0 && (await logoutBtn.isVisible().catch(() => false))) {
+          await logoutBtn.click();
+        }
+        await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
+        await page.getByLabel(/^Password/i).fill('user1');
+        await page.getByRole('button', { name: /Continue with OTP/i }).click();
+        await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+        await page.getByRole('button', { name: /Verify code/i }).click();
+        await page.waitForURL('**/dashboard');
+      }
+      for (let i = 0; i < 6; i += 1) {
+        const dlg = page.locator('#first-login-notice-dialog');
+        if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+        if (!(await dlg.isVisible().catch(() => false))) break;
+        await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+        await page.waitForTimeout(100);
+      }
+
+      const gotoInner = async (route) => {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded' });
+        await page.locator('[data-testid="app-page-container-inner"]').waitFor({ state: 'visible', timeout: 10000 });
+        await page.waitForTimeout(80);
+      };
+
+      // 1. Consistent 1300px AppPageContainer width across signed-in workspace AND public inner pages at 1280/1440/1920
+      for (const vpWidth of [1280, 1440, 1920]) {
+        await page.setViewportSize({ width: vpWidth, height: 900 });
+        for (const route of ['/dashboard', '/history', '/beneficiaries', '/ledger', '/support']) {
+          await gotoInner(route);
+          const geom = await page.evaluate(() => {
+            const container = document.querySelector('[data-testid="app-page-container-inner"]');
+            if (!container) return null;
+            const cs = getComputedStyle(container);
+            const rect = container.getBoundingClientRect();
+            return {
+              maxWidth: cs.maxWidth,
+              width: Math.round(rect.width),
+              docOverflow: document.documentElement.scrollWidth > window.innerWidth,
+            };
+          });
+          assert.ok(geom, `AppPageContainer missing on ${route} at ${vpWidth}px`);
+          assert.equal(geom.maxWidth, '1300px', `${route} AppPageContainer maxWidth must be 1300px at ${vpWidth}px, got ${geom.maxWidth}`);
+          assert.ok(geom.width <= 1300, `${route} AppPageContainer rendered width ${geom.width}px exceeds 1300px at ${vpWidth}px`);
+          assert.equal(geom.docOverflow, false, `${route} must not overflow horizontally at ${vpWidth}px`);
+        }
+      }
+
+      // 2. Same-row desktop table toolbars (heading left, search/filter right) + zero desktop table horizontal overflow + 14px/400 th & 16px/400 td
+      const tableRoutes = [
+        { route: '/dashboard', expectSameRow: true },
+        { route: '/history', expectSameRow: true },
+        { route: '/history?tab=received', expectSameRow: true },
+        { route: '/history?tab=activity', expectSameRow: true },
+        { route: '/beneficiaries', expectSameRow: true },
+        { route: '/ledger', expectSameRow: true },
+        { route: '/corrections', expectSameRow: true },
+        { route: '/drafts', expectSameRow: false },
+        { route: '/certificates', expectSameRow: false },
+      ];
+      for (const vpWidth of [1280, 1440]) {
+        await page.setViewportSize({ width: vpWidth, height: 900 });
+        for (const entry of tableRoutes) {
+          await gotoInner(entry.route);
+          const check = await page.evaluate((expectSameRow) => {
+            const tables = [...document.querySelectorAll('table')].filter((t) => {
+              const r = t.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            });
+            const overflowIssues = [];
+            const fontIssues = [];
+            for (const table of tables) {
+              const scroller = table.closest('.MuiTableContainer-root, .overflow-x-auto') || table.parentElement;
+              const sw = Math.round(scroller.scrollWidth);
+              const cw = Math.round(scroller.clientWidth);
+              if (sw > cw + 1) {
+                overflowIssues.push(`${table.getAttribute('data-testid') || 'table'}:${sw}>${cw}`);
+              }
+              const th = table.querySelector('thead th');
+              if (th) {
+                const thCs = getComputedStyle(th);
+                if (parseFloat(thCs.fontSize) !== 14 || Number(thCs.fontWeight) !== 400) {
+                  fontIssues.push(`th:${thCs.fontSize}/${thCs.fontWeight}`);
+                }
+              }
+              const td = table.querySelector('tbody td');
+              if (td) {
+                const tdCs = getComputedStyle(td);
+                if (parseFloat(tdCs.fontSize) !== 16 || Number(tdCs.fontWeight) !== 400) {
+                  fontIssues.push(`td:${tdCs.fontSize}/${tdCs.fontWeight}`);
+                }
+              }
+            }
+            let sameRowOk = true;
+            let sameRowDebug = '';
+            if (expectSameRow) {
+              const toolbar =
+                document.querySelector('[data-testid="beneficiaries-toolbar-primary-row"]') ||
+                document.querySelector('[data-testid="history-toolbar-primary-row"]') ||
+                document.querySelector('[data-testid="ledger-toolbar-primary-row"]') ||
+                document.querySelector('[data-testid="app-table-toolbar-primary-row"]');
+              const heading = toolbar?.querySelector('h2, h3');
+              const control = toolbar?.querySelector('input, [role="combobox"], button');
+              if (!toolbar || !heading || !control) {
+                sameRowOk = false;
+                sameRowDebug = 'missing toolbar/heading/control';
+              } else {
+                const headingBlock = heading.parentElement && heading.parentElement !== toolbar ? heading.parentElement : heading;
+                const hr = headingBlock.getBoundingClientRect();
+                const cr = control.getBoundingClientRect();
+                sameRowOk = hr.bottom > cr.top && cr.bottom > hr.top && cr.left >= hr.right - 2;
+                sameRowDebug = `h(${Math.round(hr.top)}..${Math.round(hr.bottom)},r=${Math.round(hr.right)}) c(${Math.round(cr.top)}..${Math.round(cr.bottom)},l=${Math.round(cr.left)})`;
+              }
+            }
+            return { tableCount: tables.length, overflowIssues, fontIssues, sameRowOk, sameRowDebug };
+          }, entry.expectSameRow);
+          assert.deepEqual(check.overflowIssues, [], `${entry.route} desktop (${vpWidth}px) table horizontal overflow: ${check.overflowIssues.join(', ')}`);
+          assert.deepEqual(check.fontIssues, [], `${entry.route} desktop (${vpWidth}px) table typography drift: ${check.fontIssues.join(', ')}`);
+          assert.equal(check.sameRowOk, true, `${entry.route} desktop (${vpWidth}px) toolbar heading & search/filter must share row 1 (${check.sameRowDebug})`);
+        }
+      }
+
+      // Check /ledger Financial, Payment Lifecycle (12 cols), and Simulation Lifecycle (10 cols) specifically for zero horizontal overflow at 1280px
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await gotoInner('/ledger');
+      const measureLedgerOverflow = async () => page.evaluate(() => {
+        return [...document.querySelectorAll('[data-testid="event-ledger-table"], [data-testid="financial-ledger-table"]')]
+          .map((t) => {
+            const scroller = t.closest('.overflow-x-auto') || t.parentElement;
+            return { id: t.getAttribute('data-testid'), cols: t.querySelectorAll('thead th').length, sw: Math.round(scroller.scrollWidth), cw: Math.round(scroller.clientWidth) };
+          })
+          .filter((x) => x.sw > x.cw + 1);
+      });
+      assert.deepEqual(await measureLedgerOverflow(), [], '/ledger financial table must have zero horizontal overflow on desktop');
+      const paymentsFilterBtn = page.getByTestId('ledger-filter-payments');
+      if (await paymentsFilterBtn.isVisible().catch(() => false)) {
+        await paymentsFilterBtn.click();
+        await page.getByTestId('event-ledger-table').waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
+        assert.deepEqual(await measureLedgerOverflow(), [], '/ledger Payment Lifecycle (12 cols) must have zero horizontal overflow on desktop');
+      }
+      const simBtn = page.getByTestId('ledger-source-simulation');
+      if (await simBtn.isVisible().catch(() => false)) {
+        await simBtn.click();
+        await page.waitForTimeout(100);
+        assert.deepEqual(await measureLedgerOverflow(), [], '/ledger Simulation financial view must have zero horizontal overflow on desktop');
+        if (await paymentsFilterBtn.isVisible().catch(() => false)) {
+          await paymentsFilterBtn.click();
+          await page.waitForTimeout(100);
+          assert.deepEqual(await measureLedgerOverflow(), [], '/ledger Simulation lifecycle (10 cols) must have zero horizontal overflow on desktop');
+        }
+        const recBtn = page.getByTestId('ledger-source-recorded');
+        if (await recBtn.isVisible().catch(() => false)) await recBtn.click();
+      }
+
+      // 3. Verify EN/BN fonts + Light/Dark semantic tokens (2 neutral text colors, <=3 status families, hover/selected states)
+      const checkThemeTokens = async (modeLabel) => {
+        const tokens = await page.evaluate(() => {
+          const rs = getComputedStyle(document.documentElement);
+          const get = (v) => rs.getPropertyValue(v).trim();
+          return {
+            bodyFont: getComputedStyle(document.body).fontFamily,
+            rootPx: parseFloat(rs.fontSize),
+            text: get('--citizen-text'),
+            muted: get('--citizen-muted'),
+            hover: get('--citizen-surface-hover'),
+            selected: get('--citizen-surface-selected'),
+            successText: get('--citizen-status-success-text'),
+            warningText: get('--citizen-status-warning-text'),
+            errorText: get('--citizen-status-error-text'),
+          };
+        });
+        assert.equal(tokens.rootPx, 16, `${modeLabel}: root fontSize must be 16px`);
+        assert.match(tokens.bodyFont, /Poppins/);
+        assert.match(tokens.bodyFont, /Noto Sans Bengali/);
+        assert.ok(tokens.text && tokens.muted && tokens.text !== tokens.muted, `${modeLabel}: two distinct neutral text tokens required`);
+        assert.ok(tokens.hover && tokens.selected, `${modeLabel}: hover and selected surface tokens required`);
+        assert.ok(tokens.successText && tokens.warningText && tokens.errorText, `${modeLabel}: semantic status tokens required`);
+        return tokens;
+      };
+      const lightTokens = await checkThemeTokens('Light EN');
+      await gotoInner('/profile');
+      await page.getByTestId('profile-theme-toggle').click();
+      await page.getByTestId('rail-lang-switch').click();
+      const darkTokens = await checkThemeTokens('Dark BN');
+      assert.notEqual(darkTokens.text, lightTokens.text, 'Dark mode must switch --citizen-text token');
+      // Restore Light + EN
+      await page.getByTestId('rail-lang-switch').click();
+      await page.getByTestId('profile-theme-toggle').click();
+
+      // 4. Verify rendered Frequent Heads in /all-taxes Stage 2: 5-record max cap (6->5), ranking, 240px equal cards, 22-grapheme ellipsis + tooltip + Escape, keyboard nav, hidden scrollbar, outside scroll controls
+      const prevDomainRaw = await page.evaluate(() => {
+        const key = 'sohojkor_domain_acct_882349102384';
+        const raw = window.localStorage.getItem(key);
+        const data = raw ? JSON.parse(raw) : { transactions: [] };
+        const base = Array.isArray(data.transactions) ? data.transactions : [];
+        const mkTx = (id, headId, code, nameEn, nameBn, createdAt) => ({
+          id,
+          transactionRef: `SOHO-2026-DSFREQ-${id}`,
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Md. Rafiqul Islam',
+          ownerScope: 'acct_882349102384',
+          originMode: 'signed_in',
+          category: 'source_tax',
+          items: [{
+            headId,
+            headCode: code,
+            headNameEn: nameEn,
+            headNameBn: nameBn,
+            assessmentYear: '2026-2027',
+            amount: 1500,
+            taxpayerTin: '882349102384',
+            taxpayerName: 'Md. Rafiqul Islam',
+            category: 'source_tax',
+          }],
+          totalAmount: 1500,
+          paymentChannel: 'bKash',
+          paymentChannelMode: 'NOW',
+          status: 'Completed',
+          createdAt,
+          challanNumber: `NBR-DSFREQ-${id}`,
+          bankRef: `BK-DSFREQ-${id}`,
+        });
+        const seeded = [
+          // Head 2 (34 chars > 22) used 4 times -> must rank #1
+          mkTx('f1', '2', '16F', 'Distributing Excess Stock dividend', 'স্টক ডিভিডেন্ড কর', '2026-04-10T10:00:00Z'),
+          mkTx('f2', '2', '16F', 'Distributing Excess Stock dividend', 'স্টক ডিভিডেন্ড কর', '2026-04-09T10:00:00Z'),
+          mkTx('f3', '2', '16F', 'Distributing Excess Stock dividend', 'স্টক ডিভিডেন্ড কর', '2026-04-08T10:00:00Z'),
+          mkTx('f4', '2', '16F', 'Distributing Excess Stock dividend', 'স্টক ডিভিডেন্ড কর', '2026-04-07T10:00:00Z'),
+          // Head 4 (46 chars > 22) used 3 times -> must rank #2
+          mkTx('f5', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-06T10:00:00Z'),
+          mkTx('f6', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-05T10:00:00Z'),
+          mkTx('f7', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-04T10:00:00Z'),
+          // Heads 8, 9, 11 used twice each -> ranks #3..#5; Head 13 used once -> must be excluded by 5-record cap
+          mkTx('f8', '8', '50', 'Deduction from Salary', 'বেতন হতে উৎস কর', '2026-04-03T10:00:00Z'),
+          mkTx('f9', '8', '50', 'Deduction from Salary', 'বেতন হতে উৎস কর', '2026-04-02T10:00:00Z'),
+          mkTx('f10', '9', '50A', 'Deduction on discount of Bangladesh Bank Bill', 'বাংলাদেশ ব্যাংক বিল উৎস কর', '2026-04-01T10:00:00Z'),
+          mkTx('f11', '9', '50A', 'Deduction on discount of Bangladesh Bank Bill', 'বাংলাদেশ ব্যাংক বিল উৎস কর', '2026-03-31T10:00:00Z'),
+          mkTx('f12', '11', '51', 'Deduction on interest on securities', 'সিকিউরিটিস এর সুদের উপর উৎস কর', '2026-03-30T10:00:00Z'),
+          mkTx('f13', '11', '51', 'Deduction on interest on securities', 'সিকিউরিটিস এর সুদের উপর উৎস কর', '2026-03-29T10:00:00Z'),
+          mkTx('f14', '13', '52(1)(b)', 'Supply of Goods', 'পণ্য সরবরাহ উৎস কর', '2026-01-01T10:00:00Z'),
+        ];
+        window.localStorage.setItem(key, JSON.stringify({ ...data, transactions: [...seeded, ...base] }));
+        return raw;
+      });
+      try {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible', timeout: 10000 });
+        const startNewBtn = page.getByTestId('alltax-start-new-btn');
+        if (await startNewBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await startNewBtn.click();
+        }
+        await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+        await page.getByTestId('alltax-continue-heads-btn').click();
+        const freqContainer = page.getByTestId('frequent-tax-heads');
+        await freqContainer.waitFor({ state: 'visible', timeout: 5000 });
+        const freqMetrics = await freqContainer.evaluate((root) => {
+          const track = root.querySelector('[role="group"]');
+          const cards = [...root.querySelectorAll('[data-testid^="frequent-head-btn-"]')];
+          const prev = root.querySelector('[data-testid="frequent-heads-prev"]');
+          const next = root.querySelector('[data-testid="frequent-heads-next"]');
+          return {
+            count: cards.length,
+            ids: cards.map((c) => c.getAttribute('data-testid')),
+            widths: cards.map((c) => Math.round(c.getBoundingClientRect().width)),
+            firstCardText: cards[0]?.textContent || '',
+            scrollbarWidth: track ? getComputedStyle(track).scrollbarWidth : '',
+            hasOverflow: track ? track.scrollWidth > track.clientWidth + 1 : false,
+            prevExists: Boolean(prev),
+            nextExists: Boolean(next),
+            outsideTrack: Boolean(prev && next && track && !track.contains(prev) && !track.contains(next)),
+          };
+        });
+        assert.equal(freqMetrics.count, 5, `Frequent heads must cap at 5 cards when >=6 distinct heads exist, got ${freqMetrics.count}`);
+        assert.equal(freqMetrics.ids[0], 'frequent-head-btn-2', `Highest-frequency head (id 2) must rank #1, got ${freqMetrics.ids[0]}`);
+        assert.equal(freqMetrics.ids[1], 'frequent-head-btn-4', `Second-highest head (id 4) must rank #2, got ${freqMetrics.ids[1]}`);
+        assert.equal(freqMetrics.ids.includes('frequent-head-btn-13'), false, 'Lowest-ranked 6th head (id 13) must be excluded by 5-record cap');
+        for (const w of freqMetrics.widths) {
+          assert.ok(Math.abs(w - 240) <= 2, `Frequent head card width must be 240px (±2px), got ${w}px`);
+        }
+        assert.match(freqMetrics.firstCardText, /…/, 'Long frequent head label (>22 graphemes) must truncate with ellipsis');
+        assert.equal(freqMetrics.scrollbarWidth, 'none', 'Frequent heads track must hide scrollbar');
+        assert.equal(freqMetrics.hasOverflow, true, '5 x 240px frequent head cards must overflow desktop left pane');
+        assert.equal(freqMetrics.prevExists && freqMetrics.nextExists, true, 'Frequent heads prev/next controls must render when overflowing');
+        assert.equal(freqMetrics.outsideTrack, true, 'Frequent heads prev/next controls must render outside the card track');
+
+        // Focus -> full-text tooltip visible -> Escape dismisses tooltip WITHOUT closing modal -> ArrowRight/End/ArrowLeft/Home keyboard navigation
+        const cards = freqContainer.locator('[data-testid^="frequent-head-btn-"]');
+        await cards.first().focus();
+        const tooltip = freqContainer.locator('[role="tooltip"]');
+        await tooltip.waitFor({ state: 'visible', timeout: 3000 });
+        assert.match(await tooltip.innerText(), /Distributing Excess Stock dividend/, 'Tooltip must expose full untruncated head label');
+        await page.keyboard.press('Escape');
+        await tooltip.waitFor({ state: 'hidden', timeout: 3000 });
+        assert.equal(await page.locator('#shared-pay-tax-modal').isVisible(), true, 'Escape on frequent-head tooltip must not close parent modal');
+
+        await cards.first().focus();
+        await page.keyboard.press('ArrowRight');
+        assert.equal(await cards.nth(1).evaluate((el) => document.activeElement === el), true, 'ArrowRight must focus card 2');
+        await page.keyboard.press('End');
+        assert.equal(await cards.nth(4).evaluate((el) => document.activeElement === el), true, 'End must focus card 5');
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(await cards.nth(3).evaluate((el) => document.activeElement === el), true, 'ArrowLeft must focus card 4');
+        await page.keyboard.press('Home');
+        assert.equal(await cards.first().evaluate((el) => document.activeElement === el), true, 'Home must focus card 1');
+      } finally {
+        await page.evaluate((raw) => {
+          const key = 'sohojkor_domain_acct_882349102384';
+          if (raw === null) window.localStorage.removeItem(key);
+          else window.localStorage.setItem(key, raw);
+        }, prevDomainRaw);
+      }
+
+      return 'Verified 1300px AppPageContainer parity, same-row desktop toolbars, zero desktop table overflow, EN/BN typography, Light/Dark tokens, and Frequent Heads (5-cap, ranking, 240px cards, 22-grapheme ellipsis+tooltip, keyboard nav, hidden scrollbar, outside controls)';
+    });
+
     if (firstFailure) throw firstFailure;
     assert.deepEqual(errors, []);
-    return 'CI interactive browser checks (14 Granular Checkpoints: B01-B11, A01, A02-A06, A10) PASS';
+    return 'CI interactive browser checks (15 Granular Checkpoints: B01-B11, A01, A02-A06, A10, DS-phase1) PASS';
   } finally {
     const resolvedSourceSha = options.sourceSha || process.env.GITHUB_SHA || process.env.SOURCE_SHA || null;
     const resolvedSourceDigest = options.sourceDigest || process.env.SOURCE_DIGEST || null;
