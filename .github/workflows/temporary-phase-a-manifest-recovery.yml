@@ -1,0 +1,38 @@
+name: Temporary Phase A exact-source manifest recovery
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  exact-candidate-manifest:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/v2-phase-a-workspace-recovery' && github.event.pull_request.base.sha == 'a60fed14abad36bd6f3c5f8aacf2cb52d455937d' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Validate syntax and regenerate canonical manifest
+        run: |
+          set -euo pipefail
+          node --check scripts/ci-interactive-browser.cjs
+          node scripts/generate-evidence-manifest.mjs
+          node scripts/generate-evidence-manifest.mjs --check
+          sha256sum docs/requirements/evidence-manifest.json
+          git add -- docs/requirements/evidence-manifest.json
+          test "$(git diff --cached --name-only)" = 'docs/requirements/evidence-manifest.json'
+      - name: Commit only generated manifest on recovery branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/fix/v2-phase-a-workspace-recovery | cut -f1)" = "$EXPECTED_HEAD"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Regenerate canonical exact-source evidence manifest'
+          git push origin HEAD:refs/heads/fix/v2-phase-a-workspace-recovery
