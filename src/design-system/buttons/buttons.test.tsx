@@ -483,6 +483,17 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.equal(Object.keys(reviewerDoc.decisions).length, 813);
   assert.equal(manifest.uiAcceptanceRecords.length, 813);
 
+  const corePaymentRecords = manifest.uiAcceptanceRecords.filter((r: { domain: string }) => r.domain.startsWith('Core Payments'));
+  assert.equal(corePaymentRecords.length, 87, 'All 87 Core Payments UI records must remain accounted for');
+  assert.equal(
+    corePaymentRecords.some((r: { routeOrState: string; domain: string }) => /gift-tax|gift tax/i.test(`${r.domain} ${r.routeOrState}`)),
+    false,
+    'Core Payments records (Tax with Return / Other Tax) must never point to Gift Tax route/domain metadata'
+  );
+  const us001T01 = manifest.uiAcceptanceRecords.find((r: { acceptanceId: string }) => r.acceptanceId === 'US-001-T01');
+  assert.ok(us001T01 && us001T01.routeOrState.startsWith('/all-taxes'), 'US-001-T01 must map to /all-taxes Tax with Return journey');
+  assert.equal(manifest.summary.independentAcceptanceStatusLabel, '0/813 UNVERIFIED');
+
   // Deterministic sourceDigest stability across doc/review/ignored/CRLF edits vs invalidation on src/, workflow, or production public/assets edits
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sohojkor-a12-'));
   try {

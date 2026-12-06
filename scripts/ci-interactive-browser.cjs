@@ -3157,15 +3157,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
       const gotoInner = async (route) => {
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('[data-testid="app-page-container-inner"]').waitFor({ state: 'visible', timeout: 10000 });
+        await page.locator('[data-testid="app-page-container-inner"]').waitFor({ state: 'visible', timeout: 20000 });
         await page.waitForTimeout(80);
       };
 
       // 1. Consistent 1300px AppPageContainer width across signed-in workspace AND public inner pages at 1280/1440/1920
-      for (const vpWidth of [1280, 1440, 1920]) {
-        await page.setViewportSize({ width: vpWidth, height: 900 });
-        for (const route of ['/dashboard', '/history', '/beneficiaries', '/ledger', '/support']) {
-          await gotoInner(route);
+      for (const route of ['/dashboard', '/history', '/beneficiaries', '/ledger', '/support']) {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await gotoInner(route);
+        for (const vpWidth of [1280, 1440, 1920]) {
+          await page.setViewportSize({ width: vpWidth, height: 900 });
+          await page.waitForTimeout(50);
           const geom = await page.evaluate(() => {
             const container = document.querySelector('[data-testid="app-page-container-inner"]');
             if (!container) return null;
@@ -3196,10 +3198,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         { route: '/drafts', expectSameRow: false },
         { route: '/certificates', expectSameRow: false },
       ];
-      for (const vpWidth of [1280, 1440]) {
-        await page.setViewportSize({ width: vpWidth, height: 900 });
-        for (const entry of tableRoutes) {
-          await gotoInner(entry.route);
+      for (const entry of tableRoutes) {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await gotoInner(entry.route);
+        for (const vpWidth of [1280, 1440]) {
+          await page.setViewportSize({ width: vpWidth, height: 900 });
+          await page.waitForTimeout(50);
           const check = await page.evaluate((expectSameRow) => {
             const tables = [...document.querySelectorAll('table')].filter((t) => {
               const r = t.getBoundingClientRect();

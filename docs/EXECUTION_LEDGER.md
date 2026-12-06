@@ -1,3 +1,42 @@
+## Design Foundation Final Closure (Workflow `#227` Token Sync, Reconciled 5-Table Geometry, Core Payments Evidence Integrity & Revised Four-Phase Roadmap · Audited SHA `29c7106f`)
+
+**Reference Baselines**: V2 `shihab-tech04/Nbr-taxpay-v2` (Audited Main `29c7106f`, Workflow `#227` architecture FAIL) · Canonical `evidence-manifest.json` `sourceDigest`: `38db9afe27199388d80e84885b5f0ac4ef8e88dff53093980e93babec839da27`.
+**Separate Honest Counts & Master v4 Denominators**: Preserves exact Master v4 denominators (`146` features [`127` Direct + `19` Shared UI] / `125` stories [`115` Direct + `10` Shared UI] / `49` screens / `25` journeys / `813` UI-applicable acceptance rows / `60` receipt-to-certificate reconciliation rows / `363` deferred SQL-API rows / `180` excluded Office rows / `40` deferred proposal rows = `1,396` total historical rows) with strict evidence separation: **`54` validated explicit direct requirement assertion rows**, **`759` mapped regression rows** (`MAPPED_REGRESSION_SUITE`, `directRequirementAssertionStatus: 'UNVERIFIED'`), **`0/813 UNVERIFIED` formal detailed independent UI acceptance** (`docs/requirements/independent-review.json` untouched), and **`0/60` independent receipt-to-certificate sign-off**.
+**Active Scope**: Fix Workflow `#227` CSS token drift (`146 -> 148` generated lines), reconcile contradictory desktop/mobile table assertions in `scripts/ci-viewport-matrix.cjs` across all 5 table families, preserve all completed `DS01–DS20` foundations, fix Core Payments semantic evidence mapping (`87/87` -> `/all-taxes`), record the Revised Four-Phase Roadmap, verify all mandatory gates in sandbox, and hand off to ChatGPT without claiming LIVE or starting Phase 1 before foundation passes remote gates.
+
+### WHAT IS DONE
+- **1. Exact Root Cause Fixed (`src/index.css`)**:
+  - Ran `node scripts/sync-design-tokens.mjs` and `node scripts/sync-design-tokens.mjs --check` (**PASS**).
+  - Verified the generated `@design-tokens:start`..`@design-tokens:end` block in `src/index.css` now contains **exact `148` lines** including the two previously missing declarations: `--reference-focus: #5CA8D8;` (line 81) and `--sobaike-control-focus: #3A7CA5;` (line 82), with zero competing manual overrides.
+- **2. Contradictory Table Tests Reconciled Across All 5 Table Families (`scripts/ci-viewport-matrix.cjs`)**:
+  - Added `inspectTableGeometry` verifying zero desktop horizontal table scrolling (`scrollWidth <= clientWidth + 1`), zero hidden `thead th` / `tbody td`, zero clipped headers/cells, aligned span counts, and populated data cells across **standard** (`/history` `unified-payment-table`), **financial** (`/ledger` 6-col simulation `financial-ledger-table`), **event-ledger** (`/ledger` 12-col payment lifecycle & 10-col simulation `event-ledger-table`), **preview** (`/all-taxes` Stage 3 `AllTaxPreviewTable`), and **document** (`#receipt-modal` `payment-certificate-paper` allocations table).
+  - Removed obsolete `<=650px` assertions that forced horizontal table scrolling while preserving mobile document overflow (`docOverflow === false`), contained scroll checks when narrow viewports overflow, and all functional pagination (`10 -> next -> 25 -> 10`), filter, sorting, and action checks.
+  - Optimized `DS-phase1-design-system-closure` in `scripts/ci-interactive-browser.cjs` (route-outer / viewport-inner loop + `20s` container wait) to eliminate redundant Vite dev reloads while keeping 100% of assertions identical (`44.5s -> 24.9s`).
+- **3. Completed Design Foundations Preserved (`DS01–DS20`)**:
+  - Preserved `AppPageContainer` (`1300px`), `AppPageHeader`, `AppTableToolbar` (same-row desktop heading left, search/filter right, `14px/400` th, `16px/400` td, internal pagination), shared forms/modals/buttons, `4px` spacing, `Poppins` + `Noto Sans Bengali`, `16px` base / `14px` min, `400` content / `600–700` headings, light/dark tokens, 2 neutral text colors, max 3 semantic status families, and Frequent Heads (`5`-cap, ranking, `240px` equal cards, `22`-grapheme ellipsis + full-text tooltip + `Escape`, keyboard nav, hidden scrollbar, outside scroll controls).
+- **4. Evidence Integrity Fixed (`scripts/generate-evidence-manifest.mjs`, `scripts/requirement-assertion-registry.mjs`, `src/design-system/buttons/buttons.test.tsx`, `docs/requirements/evidence-manifest.json`)**:
+  - Resolved the substring collision where `/gift tax/` matched `'Core Payments (Tax with Return / Other Tax / Gift Tax)'` and misrouted all `87` Core Payments records (including `US-001-T01` Tax with Return) to `/gift-tax` while dropping curated `requirement-assertion-registry.mjs` metadata.
+  - Renamed domain to `'Core Payments (Tax with Return & Other Tax)'`, preserved curated `directMeta` (`route`/`role`/`fixture`/`locale`) for all `54` direct assertions, mapped all `87/87` Core Payments records to their actual `/all-taxes` journeys (`0` Gift Tax references; `US-001-T01` -> `/all-taxes -> /history (ReceiptModal & PaymentCertificateDialog)`), mapped `Disconnected Sync` (`24` rows) to `/history & /ledger`, and added an explicit `A12` unit test guard in `buttons.test.tsx`.
+  - Regenerated canonical `docs/requirements/evidence-manifest.json` (`sourceDigest`: `38db9afe27199388d80e84885b5f0ac4ef8e88dff53093980e93babec839da27`, `--check` PASS; `1,396`/`813`/`60`/`54`/`759`/`0/813 UNVERIFIED` preserved).
+- **5. Revised Four-Phase Roadmap Recorded (Do Not Start Phase 1 Until Foundation Passes Gates)**:
+  - **Phase 1**: Authenticated workspace, including multi-taxpayer dashboard activity and visibility.
+  - **Phase 2**: Payments and supporting services.
+  - **Phase 3**: Complete application reconciliation.
+  - **Phase 4**: Unified reusable component system `UC01–UC125` (preserve component audit register; avoid new duplicate UI in Phases 1–3).
+- **6. `GEMINI.md` Rule 5 Cleanup & Sandbox Verification Summary**:
+  - Removed temporary `reports/` and `.playwright-cli/` artifacts; retained the 4 Phase 2 multi-taxpayer dashboard modules (`accountServiceRecordsLogic.ts`, `AccountServiceRecordsOverview.tsx`, `DashboardAccountServiceRecords.tsx`, `accountServiceColumns.tsx`) intentionally (`arch:check` `0` violations across `521` TS files).
+  - `node scripts/sync-design-tokens.mjs --check`: **PASS** (`148` lines; `--reference-focus: #5CA8D8;`, `--sobaike-control-focus: #3A7CA5;`).
+  - `node scripts/generate-evidence-manifest.mjs --check`: **PASS** (`sourceDigest`: `38db9afe27199388d80e84885b5f0ac4ef8e88dff53093980e93babec839da27`).
+  - `npm run preflight` (`arch:check`, `sync-design-tokens --check`, `generate-evidence-manifest --check`, `tsc --noEmit`, `eslint .`): **PASS** (`0` violations / `0` errors / `0` warnings).
+  - 4-timezone `npm test` (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`): **`259/259` × `4` = `1,036/1,036` PASS**.
+  - Chromium verification: `ci-interactive-browser.cjs` (**`15/15` PASS**, `0` console errors), `ci-viewport-matrix.cjs` (**`7/7` across `14` viewports `320–1920px` PASS**, `0` desktop table overflow across all 5 table families), `ci-pdf-print-verification.cjs` (**`6/6` PASS**), production `--base=/Nbr-taxpay-v2/` build + `pages-smoke.cjs` (**PASS**).
+
+### RESUME FROM HERE (EXTERNAL DELIVERY & HANDOFF — NO LIVE CLAIM)
+1. **External Git/CI/Pages Execution Required**: `.git` is absent in the sandbox container. Commit and push these verified files (including the generated 148-line `src/index.css` token block and canonical `docs/requirements/evidence-manifest.json`) on top of `29c7106f` to `shihab-tech04/Nbr-taxpay-v2`, confirm remote GitHub Actions CI passes all jobs (clearing Workflow `#227`), and verify live GitHub Pages `version.txt`.
+2. **Phase Gate**: Hold **Phase 1** (Authenticated workspace, including multi-taxpayer dashboard activity and visibility) until Design Foundation Final Closure passes its remote CI gates and ChatGPT independent acceptance (`0/813 UNVERIFIED` preserved).
+
+---
+
 ## Phase 01/05 — Closure Revision 4 (CI Token Sync, Design Foundations `DS01–DS20`, Unified Tables & Frequent Heads · Audited SHA `8a5d73dc`)
 
 **Reference Baselines**: V2 `shihab-tech04/Nbr-taxpay-v2` (Audited SHA `8a5d73dc`, failed Workflow `#226`) · Canonical `evidence-manifest.json` `sourceDigest`: `44623e6f31d0bc419cc347f2ce152c68540af343bf9498962f2f7203ee6eee80`.

@@ -602,7 +602,7 @@ const REGRESSION_HOME_BENEFITS_LOOKUP = {
 };
 
 const REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE = {
-  domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
+  domain: 'Core Payments (Tax with Return & Other Tax)',
   matchedBehavior: 'walkin-return-claim-combined-certificate',
   evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us001GuestReturnClaim, S.certificates],
@@ -610,7 +610,7 @@ const REGRESSION_GUEST_RETURN_CLAIM_EVIDENCE = {
 };
 
 const REGRESSION_OTHER_TAX_BATCH_EVIDENCE = {
-  domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
+  domain: 'Core Payments (Tax with Return & Other Tax)',
   matchedBehavior: 'other-tax-combined-allocations-validation',
   evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us002OtherTaxBatchValidation, S.certificates],
@@ -618,7 +618,7 @@ const REGRESSION_OTHER_TAX_BATCH_EVIDENCE = {
 };
 
 const REGRESSION_EXCLUSIVE_RETURN_EVIDENCE = {
-  domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
+  domain: 'Core Payments (Tax with Return & Other Tax)',
   matchedBehavior: 'exclusive-tax-with-return-rules',
   evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us005ExclusiveReturnRules, S.paymentsStages],
@@ -626,7 +626,7 @@ const REGRESSION_EXCLUSIVE_RETURN_EVIDENCE = {
 };
 
 const REGRESSION_OPTIONAL_PAYER_TIN_EVIDENCE = {
-  domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)',
+  domain: 'Core Payments (Tax with Return & Other Tax)',
   matchedBehavior: 'walkin-optional-payer-tin-claim',
   evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE',
   testSuites: [S.us168OptionalPayerTin, S.paymentsClaim],
@@ -639,6 +639,12 @@ function buildDirectEvidenceFromRegistryEntry(entry) {
     matchedBehavior: entry.matchedBehavior,
     evidenceResolutionMode: 'DIRECT_REQUIREMENT_ASSERTION',
     directRegistryRationale: entry.rationale,
+    directMeta: {
+      route: entry.route,
+      role: entry.role,
+      fixture: entry.fixture,
+      locale: entry.locale,
+    },
     testSuites: [{ file: entry.testFile, testNames: [entry.assertionKey] }],
     browserScenarios: entry.browserScenarios,
   };
@@ -708,8 +714,8 @@ export const EXPLICIT_ACCEPTANCE_EVIDENCE_BY_PARENT = new Map([
   ['US-133', { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-pay-again-batch-clone', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.historyFilters, S.paymentsDrafts], browserScenarios: ['B06-history-receipts'] }],
   ['F-074', { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-csv-export', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.historyCsv], browserScenarios: ['B06-history-receipts'] }],
   ['US-048', { domain: 'Payment History, Financial Ledger & Pay Again', matchedBehavior: 'history-csv-export', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.historyCsv], browserScenarios: ['B06-history-receipts'] }],
-  ['F-178', { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
-  ['US-181', { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
+  ['F-178', { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
+  ['US-181', { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsDrafts], browserScenarios: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] }],
 ]);
 
 /**
@@ -894,15 +900,15 @@ function resolveAcceptanceFallbackMeta({ acceptanceId, parentId, condition, expe
     return { domain: 'Gift Tax Flow, Brackets & Sample Certificate', matchedBehavior: 'gift-tax-calculation-rules', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.giftTax], browserScenarios: ['B02-gift-tax-walkin'] };
   }
   if (/law|section|sec\.|bdlaws|crosswalk/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'tax-head-law-crosswalk', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsLaw], browserScenarios: ['B04-all-tax-walkin'] };
+    return { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'tax-head-law-crosswalk', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsLaw], browserScenarios: ['B04-all-tax-walkin'] };
   }
   if (/claim|walk-in|guest/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'walkin-claim-access', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsClaim, S.paymentEntry], browserScenarios: ['B01-forms-access-i18n-isolation', 'B04-all-tax-walkin', 'B08-ledger-profile-certificates'] };
+    return { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'walkin-claim-access', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsClaim, S.paymentEntry], browserScenarios: ['B01-forms-access-i18n-isolation', 'B04-all-tax-walkin', 'B08-ledger-profile-certificates'] };
   }
   if (/remark|zone|circle|facilitator|preview|notice/.test(text)) {
-    return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
+    return { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'stage3-preview-validation', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsPreview, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
   }
-  return { domain: 'Core Payments (Tax with Return / Other Tax / Gift Tax)', matchedBehavior: 'all-tax-catalogue-stages', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsCore, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
+  return { domain: 'Core Payments (Tax with Return & Other Tax)', matchedBehavior: 'all-tax-catalogue-stages', evidenceResolutionMode: 'MAPPED_REGRESSION_SUITE', testSuites: [S.paymentsCore, S.paymentsStages], browserScenarios: ['B04-all-tax-walkin'] };
 }
 
 export function parseTapOrJsonTestReport(rawText) {
@@ -1699,10 +1705,12 @@ export function evaluateReleaseEvidenceGate(manifest, { expectedSourceSha, expec
   };
 }
 
-function resolveBatch09RouteAndRole({ domain, matchedBehavior, condition, expectedResult }) {
+function resolveBatch09RouteAndRole({ domain, matchedBehavior, condition, expectedResult, directMeta }) {
   const combined = `${condition} ${expectedResult}`.toLowerCase();
   let routeOrState = '/dashboard';
-  if (/gift tax/.test(domain.toLowerCase()) || matchedBehavior.startsWith('gift-tax')) {
+  if (directMeta?.route) {
+    routeOrState = directMeta.route;
+  } else if (domain.startsWith('Gift Tax') || matchedBehavior.startsWith('gift-tax')) {
     routeOrState = '/gift-tax (Stages 1-3 & Result ReceiptModal)';
   } else if (domain === 'Travel Tax' || matchedBehavior.startsWith('travel-')) {
     routeOrState = '/travel-tax (Stages 1-3 & Multi-Passenger ReceiptModal)';
@@ -1732,27 +1740,54 @@ function resolveBatch09RouteAndRole({ domain, matchedBehavior, condition, expect
     routeOrState = '/drafts & DirtyCloseBanner / SharedPayTaxProgressiveModal';
   } else if (domain.startsWith('Responsive Shell')) {
     routeOrState = '/, /dashboard, /history (320..1920px responsive shell & dialogs)';
+  } else if (domain.startsWith('Disconnected Sync')) {
+    routeOrState = '/history & /ledger (Disconnected Demo Sync, Idempotency & Cross-Store Recovery)';
   } else if (domain.startsWith('Core Payments')) {
-    routeOrState = '/all-taxes & OtherTaxDialog (Stages 1-3, Channel & Result)';
+    if (matchedBehavior.startsWith('walkin-return-claim')) {
+      routeOrState = '/all-taxes (Tax with Return · Walk-in) -> /history (ReceiptModal & PaymentCertificateDialog)';
+    } else if (matchedBehavior.startsWith('exclusive-tax-with-return')) {
+      routeOrState = '/all-taxes (Tax with Return · Exclusive Single Taxpayer & Single AY)';
+    } else if (matchedBehavior.startsWith('other-tax')) {
+      routeOrState = '/all-taxes (Other Tax · Multi-Beneficiary / Multi-Head / Multi-AY Composer) -> /history & ReceiptModal';
+    } else if (matchedBehavior.startsWith('walkin-optional-payer-tin')) {
+      routeOrState = '/all-taxes (Stage 3 Walk-in Optional Payer TIN) -> /history';
+    } else if (matchedBehavior === 'stage3-preview-validation') {
+      routeOrState = '/all-taxes (Stage 3 Preview, Remarks & Channel) -> /history & ReceiptModal';
+    } else if (matchedBehavior === 'tax-head-law-crosswalk') {
+      routeOrState = '/all-taxes (Stage 2 Tax Head Catalogue & Act 2023 Law Drawer)';
+    } else if (matchedBehavior === 'walkin-claim-access') {
+      routeOrState = '/all-taxes & PaymentAccessStep -> /history (Verified Claim)';
+    } else {
+      routeOrState = '/all-taxes (Stages 1-3, Channel & Result ReceiptModal)';
+    }
   }
 
-  let role = 'citizen user (guest | signed-in)';
-  if (matchedBehavior === 'received-payments-tab' || /\brecipient\b|\breceived\b|\bunsolicited\b/.test(combined)) {
-    role = 'recipient taxpayer';
-  } else if (/walk-in|guest|unauthenticated|signed-out/.test(combined) || matchedBehavior.includes('walkin')) {
-    role = 'guest | walk-in payer';
-  } else if (/profile|dashboard|draft|beneficiar|correction|history|notification|ledger|other-tax/.test(routeOrState.toLowerCase())) {
-    role = 'authenticated taxpayer';
+  let role = directMeta?.role || 'citizen user (guest | signed-in)';
+  if (!directMeta?.role) {
+    if (
+      matchedBehavior === 'received-payments-tab' ||
+      matchedBehavior === 'unsolicited-payment-report' ||
+      (!domain.startsWith('Core Payments') && /\brecipient\b|\breceived\b|\bunsolicited\b/.test(combined))
+    ) {
+      role = 'recipient taxpayer';
+    } else if (matchedBehavior.startsWith('walkin-return-claim') || matchedBehavior.startsWith('walkin-optional-payer-tin')) {
+      role = 'guest -> verified matching taxpayer';
+    } else if (/walk-in|guest|unauthenticated|signed-out/.test(combined) || matchedBehavior.includes('walkin')) {
+      role = 'guest | walk-in payer';
+    } else if (/profile|dashboard|draft|beneficiar|correction|history|notification|ledger|other-tax/.test(routeOrState.toLowerCase())) {
+      role = 'authenticated taxpayer';
+    }
   }
 
   const fixture =
-    role === 'recipient taxpayer'
+    directMeta?.fixture ||
+    (role === 'recipient taxpayer'
       ? 'User1 recipient (882349102384) · SOHO-2026-66201 from masked 445*********'
-      : role === 'guest | walk-in payer'
+      : role.startsWith('guest')
         ? 'Guest Walk-In (unauthenticated) + User1 (882349102384) / User2 (112233445566)'
-        : 'User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)';
+        : 'User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)');
 
-  const locale = /\bbengali\b|\bbn\b|বাংলা/.test(combined) ? 'BN & EN' : 'EN & BN';
+  const locale = directMeta?.locale || (/\bbengali\b|\bbn\b|বাংলা/.test(combined) ? 'BN & EN' : 'EN & BN');
   const isPdfOrPrint = /pdf|print|a4|certificate|receipt/.test(combined) || matchedBehavior === 'certificate-a4-export' || matchedBehavior === 'universal-payment-certificate';
   const viewport = isPdfOrPrint
     ? '320..1920px (14 viewports) & A4 Portrait (595.28x841.89pt)'
@@ -1779,6 +1814,7 @@ function buildBatch09RequirementMetadata({
     matchedBehavior: ev.matchedBehavior,
     condition,
     expectedResult,
+    directMeta: ev.directMeta,
   });
   const suiteFiles = ev.testSuites.map((s) => s.file);
   const artifactList = [...suiteFiles, 'scripts/ci-interactive-browser.cjs', 'scripts/ci-viewport-matrix.cjs'];

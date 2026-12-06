@@ -108,6 +108,77 @@ async function measureViewportHealth(page) {
   });
 }
 
+async function inspectTableGeometry(page, scopeSelector = 'main', { checkDesktopNoOverflow = false } = {}) {
+  return page.evaluate(
+    ({ scope, checkDesktop }) => {
+      const root = document.querySelector(scope);
+      if (!root) return { tableCount: 0, issues: [`missing scope ${scope}`] };
+      const tables = Array.from(root.querySelectorAll('table')).filter((t) => {
+        const r = t.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      const issues = [];
+      for (const table of tables) {
+        const label = table.getAttribute('data-testid') || table.getAttribute('aria-label') || 'table';
+        const scroller = table.closest('.MuiTableContainer-root, .overflow-x-auto') || table.parentElement;
+        if (!scroller) {
+          issues.push(`${label}: missing scroller`);
+          continue;
+        }
+        const sw = Math.round(scroller.scrollWidth);
+        const cw = Math.round(scroller.clientWidth);
+        const sr = scroller.getBoundingClientRect();
+        const headers = Array.from(table.querySelectorAll('thead th'));
+        const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
+        if (headers.length === 0 && bodyRows.length === 0) {
+          issues.push(`${label}: empty table structure`);
+          continue;
+        }
+        if (checkDesktop && sw > cw + 1) {
+          issues.push(`${label}: desktop horizontal overflow (${sw}>${cw})`);
+        }
+        for (let i = 0; i < headers.length; i += 1) {
+          const th = headers[i];
+          const cs = getComputedStyle(th);
+          const r = th.getBoundingClientRect();
+          if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0) {
+            issues.push(`${label}: hidden header col[${i}]`);
+          } else if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
+            issues.push(`${label}: clipped header col[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+          }
+        }
+        const firstRow = bodyRows[0];
+        if (firstRow) {
+          const cells = Array.from(firstRow.querySelectorAll('th, td'));
+          const colSpanSum = cells.reduce((sum, cell) => sum + (Number(cell.getAttribute('colspan')) || 1), 0);
+          if (headers.length > 0 && colSpanSum !== headers.length) {
+            issues.push(`${label}: column count mismatch (headers=${headers.length}, rowSpan=${colSpanSum})`);
+          }
+          let nonEmptyCount = 0;
+          for (let i = 0; i < cells.length; i += 1) {
+            const cell = cells[i];
+            const cs = getComputedStyle(cell);
+            const r = cell.getBoundingClientRect();
+            if ((cell.textContent || '').trim().length > 0 || cell.querySelector('button, a, svg, input')) {
+              nonEmptyCount += 1;
+            }
+            if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0) {
+              issues.push(`${label}: hidden cell[${i}]`);
+            } else if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
+              issues.push(`${label}: clipped cell[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+            }
+          }
+          if (nonEmptyCount === 0) {
+            issues.push(`${label}: first row missing data`);
+          }
+        }
+      }
+      return { tableCount: tables.length, issues };
+    },
+    { scope: scopeSelector, checkDesktop: checkDesktopNoOverflow }
+  );
+}
+
 async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4176', options = {}) {
   const errors = [];
   const checks = [];
@@ -170,28 +241,75 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(health.docOverflow, false, `/history docOverflow at ${width}px (scrollWidth=${health.sw})`);
         assert.equal(health.headerOverflow, false, `/history headerOverflow at ${width}px`);
         assert.equal(health.clippedControls, 0, `/history clippedControls at ${width}px`);
-        if (width <= 650) {
+        if (width >= 1024) {
+          const geom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+          assert.ok(geom.tableCount >= 1, `/history must render standard table at ${width}px`);
+          assert.deepEqual(geom.issues, [], `/history desktop table geometry issues at ${width}px: ${geom.issues.join('; ')}`);
+        } else if (width <= 650) {
           const tableMetrics = await page.evaluate(() => {
             const container = document.querySelector('.MuiTableContainer-root');
-            if (!container) return { exists: false, overflowsInsideContainer: false, canScroll: false };
-            const prev = container.scrollLeft;
-            container.scrollLeft = 40;
-            const moved = container.scrollLeft > prev;
-            container.scrollLeft = 0;
+            if (!container) return { exists: false, overflowX: '', overflowsInsideContainer: false, canScroll: false, colCount: 0, rowCount: 0 };
+            const overflows = container.scrollWidth > container.clientWidth + 1;
+            let moved = false;
+            if (overflows) {
+              const prev = container.scrollLeft;
+              container.scrollLeft = 40;
+              moved = container.scrollLeft > prev;
+              container.scrollLeft = 0;
+            }
             return {
               exists: true,
-              overflowsInsideContainer: container.scrollWidth > container.clientWidth,
+              overflowX: getComputedStyle(container).overflowX,
+              overflowsInsideContainer: overflows,
               canScroll: moved,
+              colCount: container.querySelectorAll('thead th').length,
+              rowCount: container.querySelectorAll('tbody tr').length,
             };
           });
-          assert.equal(tableMetrics.exists, true);
-          assert.equal(tableMetrics.overflowsInsideContainer, true, `AppTable container must contain wide table at ${width}px`);
-          assert.equal(tableMetrics.canScroll, true, `AppTable container must scroll horizontally at ${width}px`);
+          assert.equal(tableMetrics.exists, true, `AppTable container must exist at ${width}px`);
+          assert.ok(tableMetrics.colCount >= 5, `AppTable must keep all columns rendered at ${width}px (got ${tableMetrics.colCount})`);
+          assert.ok(tableMetrics.rowCount >= 1, `AppTable must keep data rows rendered at ${width}px`);
+          if (tableMetrics.overflowsInsideContainer) {
+            assert.match(tableMetrics.overflowX, /^(auto|scroll)$/, `Narrow mobile overflow must stay contained in AppTable container at ${width}px`);
+            assert.equal(tableMetrics.canScroll, true, `Contained mobile table overflow must remain scrollable at ${width}px`);
+          }
         }
         viewportResults.push({ width, route: '/history', ...health });
       }
 
+      // Verify event-ledger (12-col Payment Lifecycle), financial (6-col Simulation), and event-ledger (10-col Simulation Lifecycle) desktop column geometry with zero horizontal scrolling
       await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
+      const payLifecycleBtn = page.getByTestId('ledger-filter-payments');
+      await payLifecycleBtn.waitFor({ state: 'visible', timeout: 8000 });
+      await payLifecycleBtn.click();
+      await page.getByTestId('event-ledger-table').waitFor({ state: 'visible', timeout: 5000 });
+      const evGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(evGeom.tableCount >= 1, '/ledger Payment Lifecycle must render 12-col event-ledger-table');
+      assert.deepEqual(evGeom.issues, [], `/ledger Payment Lifecycle (12-col) geometry issues at 1280px: ${evGeom.issues.join('; ')}`);
+
+      const simBtn = page.getByTestId('ledger-source-simulation');
+      await simBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await simBtn.click();
+      const allFilterBtn = page.getByTestId('ledger-filter-all');
+      if (await allFilterBtn.isVisible().catch(() => false)) {
+        await allFilterBtn.click();
+      }
+      await page.getByTestId('financial-ledger-table').waitFor({ state: 'visible', timeout: 5000 });
+      const finGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(finGeom.tableCount >= 1, '/ledger Simulation Financial view must render 6-col financial-ledger-table');
+      assert.deepEqual(finGeom.issues, [], `/ledger financial table (6-col) geometry issues at 1280px: ${finGeom.issues.join('; ')}`);
+
+      await payLifecycleBtn.click();
+      await page.getByTestId('event-ledger-table').waitFor({ state: 'visible', timeout: 5000 });
+      const simEvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(simEvGeom.tableCount >= 1, '/ledger Simulation Lifecycle must render 10-col event-ledger-table');
+      assert.deepEqual(simEvGeom.issues, [], `/ledger Simulation Lifecycle (10-col) geometry issues at 1280px: ${simEvGeom.issues.join('; ')}`);
+
+      const recBtn = page.getByTestId('ledger-source-recorded');
+      if (await recBtn.isVisible().catch(() => false)) await recBtn.click();
+      await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+      await page.locator('tbody tr').first().waitFor({ state: 'visible' });
       assert.equal(await page.locator('tbody tr').count(), 10, 'Default pagination page 1 must show 10 rows');
       await page.getByRole('button', { name: /Go to next page/i }).click();
       assert.equal(await page.locator('tbody tr').count(), totalSeeded - 10, 'Page 2 must show remaining rows');
@@ -201,7 +319,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await page.getByRole('combobox', { name: /Rows per page/i }).click();
       await page.getByRole('option', { name: '10' }).click();
       assert.equal(await page.locator('tbody tr').count(), 10);
-      return `Verified /history across all ${VIEWPORTS_14.length} viewports, horizontal AppTable scroll, and pagination (10/page -> p2 -> 25/page)`;
+      return `Verified /history & /ledger across all ${VIEWPORTS_14.length} viewports, zero desktop table overflow, mobile containment, and pagination (10/page -> p2 -> 25/page)`;
     });
 
     await recordCheck('M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area', async () => {
@@ -235,6 +353,12 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           assert.equal(sheetMeta.isBottomAnchored, true, `Bottom sheet at ${vpWidth}px must anchor to viewport bottom`);
         } else {
           assert.ok(sheetMeta.width < vpWidth, `Centered desktop modal at ${vpWidth}px must be constrained below ${vpWidth}px`);
+        }
+
+        if (vpWidth === 1280) {
+          const docTableGeom = await inspectTableGeometry(page, '#receipt-modal', { checkDesktopNoOverflow: true });
+          assert.ok(docTableGeom.tableCount >= 1, '#receipt-modal document certificate must render allocation table at 1280px');
+          assert.deepEqual(docTableGeom.issues, [], `#receipt-modal document table geometry issues at 1280px: ${docTableGeom.issues.join('; ')}`);
         }
 
         // Verify keyboard Tab containment inside #receipt-modal
@@ -451,6 +575,11 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(health.docOverflow, false, `AllTax Stage 3 preview docOverflow at ${width}px`);
         const remarksBox = await page.getByTestId('alltax-preview-remarks').boundingBox();
         assert.ok(remarksBox && remarksBox.width <= width, `AllTax preview remarks overflows at ${width}px`);
+        if (width === 1280) {
+          const previewTableGeom = await inspectTableGeometry(page, '[data-testid="all-tax-preview-step"]', { checkDesktopNoOverflow: true });
+          assert.ok(previewTableGeom.tableCount >= 1, 'AllTax Stage 3 preview must render unified preview table at 1280px');
+          assert.deepEqual(previewTableGeom.issues, [], `AllTax Stage 3 preview table geometry issues at 1280px: ${previewTableGeom.issues.join('; ')}`);
+        }
       }
 
       // Gift Tax layout check across 320, 390, 1280, 1920
