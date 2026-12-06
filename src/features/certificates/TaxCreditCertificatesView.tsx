@@ -14,6 +14,7 @@ import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useAppNavigation } from '../../design-system/navigation';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
+import { ConnectedSourceStateView } from '../../components/ConnectedSourceStateView';
 import { CertificatePaper } from '../../components/certificates/CertificatePaper';
 import { PaymentCertificateDialog } from '../../components/certificates/PaymentCertificateDialog';
 import { formatChallanDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
@@ -25,9 +26,9 @@ export const TaxCreditCertificatesView: React.FC = () => {
   const { goBack } = useAppNavigation();
   const { transactions, isAuthenticated, activeScope } = useApp();
   const connectedRead = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
-  const useConnectedData = connectedRead.isConnectedMode && connectedRead.connectedState === 'ready';
-  const effectiveTransactions = useConnectedData ? connectedRead.connectedTransactions : transactions;
-  const effectiveScope = useConnectedData && connectedRead.connectedProfileId ? `v1_${connectedRead.connectedProfileId}` : activeScope;
+  const isConnected = connectedRead.isConnectedMode;
+  const effectiveTransactions = isConnected ? connectedRead.connectedTransactions : transactions;
+  const effectiveScope = isConnected ? (connectedRead.connectedProfileId ? `v1_${connectedRead.connectedProfileId}` : '') : activeScope;
 
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [exportCert, setExportCert] = useState<PaymentCertificateRecord | null>(null);
@@ -157,24 +158,26 @@ export const TaxCreditCertificatesView: React.FC = () => {
         </section>
 
         <section data-testid="payment-certificates-section">
-          <AppTable
-            title={isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
-            subtitle={
-              isAuthenticated
-                ? isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.'
-                : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'
-            }
-            columns={columns}
-            data={pagedData}
-            keyExtractor={(c) => c.certificateId}
-            sortState={sortState}
-            onSort={handleSort}
-            pagination={pagination}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-            totalRows={totalRows}
-            emptyMessage={isBn ? 'কোনো সম্পন্ন পেমেন্ট সনদ নেই।' : 'No completed transaction certificates found.'}
-          />
+          {isConnected && connectedRead.connectedState !== 'ready' ? (
+            <ConnectedSourceStateView state={connectedRead.connectedState} resource="certificates" errorReason={connectedRead.errorReason} onRetry={connectedRead.retryConnectedRead} onLogin={() => navigate('/login?returnTo=/certificates')} />
+          ) : (
+            <AppTable
+              title={isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
+              subtitle={isAuthenticated
+                ? (isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.')
+                : (isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.')}
+              columns={columns}
+              data={pagedData}
+              keyExtractor={(c) => c.certificateId}
+              sortState={sortState}
+              onSort={handleSort}
+              pagination={pagination}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+              totalRows={totalRows}
+              emptyMessage={isBn ? 'কোনো সম্পন্ন পেমেন্ট সনদ নেই।' : 'No completed transaction certificates found.'}
+            />
+          )}
         </section>
 
       {exportCert && (

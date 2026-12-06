@@ -168,7 +168,8 @@ export async function loadV1ConnectedDashboardSnapshot(options: {
     const projected = projectV1RowsToDashboardModels(
       profileId,
       Array.isArray(payerList) ? payerList : [],
-      Array.isArray(beneficiaryList) ? beneficiaryList : []
+      Array.isArray(beneficiaryList) ? beneficiaryList : [],
+      { profileTin: before.tin, displayName: before.displayName }
     );
     const partialError = !payerRes.ok ? payerRes.message : !beneficiaryRes.ok ? beneficiaryRes.message : null;
     return {

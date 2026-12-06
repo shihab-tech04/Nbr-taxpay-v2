@@ -3446,12 +3446,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.getByTestId('rail-lang-switch').click();
       await page.getByTestId('profile-theme-toggle').click();
 
-      // 4. Verify rendered Frequent Heads in /all-taxes Stage 2: 5-record max cap (6->5), ranking, 240px equal cards, 22-grapheme ellipsis + tooltip + Escape, keyboard nav, hidden scrollbar, outside scroll controls
+      // 4. Verify rendered Frequent Heads in /all-taxes Stage 2: isolated deterministic fixture (no cross-scenario contamination), 5-record max cap (6->5), frequency+recency ranking, 240px equal cards, 22-grapheme ellipsis + tooltip + Escape, keyboard nav, hidden scrollbar, outside scroll controls
       const prevDomainRaw = await page.evaluate(() => {
         const key = 'sohojkor_domain_acct_882349102384';
         const raw = window.localStorage.getItem(key);
         const data = raw ? JSON.parse(raw) : { transactions: [] };
-        const base = Array.isArray(data.transactions) ? data.transactions : [];
         const mkTx = (id, headId, code, nameEn, nameBn, createdAt) => ({
           id,
           transactionRef: `SOHO-2026-DSFREQ-${id}`,
@@ -3489,7 +3488,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           mkTx('f5', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-06T10:00:00Z'),
           mkTx('f6', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-05T10:00:00Z'),
           mkTx('f7', '4', '19AAAA', 'Tax for undisclosed investment in stock market', 'শেয়ারবাজারে অপ্রদর্শিত অর্থ বিনিয়োগে কর', '2026-04-04T10:00:00Z'),
-          // Heads 8, 9, 11 used twice each -> ranks #3..#5; Head 13 used once -> must be excluded by 5-record cap
+          // Heads 8, 9, 11 used twice each -> recency breaks ties (#3=8, #4=9, #5=11); Head 13 used once -> excluded by 5-record cap
           mkTx('f8', '8', '50', 'Deduction from Salary', 'বেতন হতে উৎস কর', '2026-04-03T10:00:00Z'),
           mkTx('f9', '8', '50', 'Deduction from Salary', 'বেতন হতে উৎস কর', '2026-04-02T10:00:00Z'),
           mkTx('f10', '9', '50A', 'Deduction on discount of Bangladesh Bank Bill', 'বাংলাদেশ ব্যাংক বিল উৎস কর', '2026-04-01T10:00:00Z'),
@@ -3498,7 +3497,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           mkTx('f13', '11', '51', 'Deduction on interest on securities', 'সিকিউরিটিস এর সুদের উপর উৎস কর', '2026-03-29T10:00:00Z'),
           mkTx('f14', '13', '52(1)(b)', 'Supply of Goods', 'পণ্য সরবরাহ উৎস কর', '2026-01-01T10:00:00Z'),
         ];
-        window.localStorage.setItem(key, JSON.stringify({ ...data, transactions: [...seeded, ...base] }));
+        window.localStorage.setItem(key, JSON.stringify({ ...data, transactions: seeded }));
         return raw;
       });
       try {
@@ -3531,8 +3530,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           };
         });
         assert.equal(freqMetrics.count, 5, `Frequent heads must cap at 5 cards when >=6 distinct heads exist, got ${freqMetrics.count}`);
-        assert.equal(freqMetrics.ids[0], 'frequent-head-btn-2', `Highest-frequency head (id 2) must rank #1, got ${freqMetrics.ids[0]}`);
-        assert.equal(freqMetrics.ids[1], 'frequent-head-btn-4', `Second-highest head (id 4) must rank #2, got ${freqMetrics.ids[1]}`);
+        assert.deepEqual(
+          freqMetrics.ids,
+          ['frequent-head-btn-2', 'frequent-head-btn-4', 'frequent-head-btn-8', 'frequent-head-btn-9', 'frequent-head-btn-11'],
+          `Frequent heads must preserve exact frequency + recency ranking, got ${freqMetrics.ids.join(', ')}`
+        );
         assert.equal(freqMetrics.ids.includes('frequent-head-btn-13'), false, 'Lowest-ranked 6th head (id 13) must be excluded by 5-record cap');
         for (const w of freqMetrics.widths) {
           assert.ok(Math.abs(w - 240) <= 2, `Frequent head card width must be 240px (±2px), got ${w}px`);

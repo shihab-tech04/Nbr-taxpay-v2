@@ -7,6 +7,7 @@ import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { buildUnifiedActivityEntries, filterUnifiedActivityEntries } from '../../shared/unifiedActivityLogic';
 import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
+import { ConnectedSourceStateView } from '../../components/ConnectedSourceStateView';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { UnifiedPaymentTable } from '../../components/payments/UnifiedPaymentTable';
 import { buildMyPaymentRows } from '../../components/payments/unifiedPaymentTableLogic';
@@ -50,11 +51,10 @@ export const HistoryView: React.FC = () => {
   const effectiveTransactions = isConnected ? v1Read.connectedTransactions : transactions;
   const effectiveReceived = isConnected ? v1Read.connectedReceivedEntries : receivedEntries;
   const effectiveBeneficiaries = isConnected ? v1Read.connectedBeneficiaries : beneficiaries;
-  const effectiveCorrections = useMemo(() => (isConnected ? [] : corrections), [corrections, isConnected]);
-  const effectiveReports = useMemo(() => (isConnected ? [] : unsolicitedReports), [isConnected, unsolicitedReports]);
-  const effectiveInquiries = useMemo(() => (isConnected ? [] : unverifiedInquiries), [isConnected, unverifiedInquiries]);
-  const effectiveEvents = useMemo(() => (isConnected ? [] : accountEvents), [accountEvents, isConnected]);
-  const effectiveNotifications = useMemo(() => (isConnected ? [] : notifications), [isConnected, notifications]);
+  const [effectiveCorrections, effectiveReports, effectiveInquiries, effectiveEvents, effectiveNotifications] = useMemo(
+    () => (isConnected ? [[], [], [], [], []] as const : [corrections, unsolicitedReports, unverifiedInquiries, accountEvents, notifications] as const),
+    [accountEvents, corrections, isConnected, notifications, unsolicitedReports, unverifiedInquiries]
+  );
 
   const tabParam = searchParams.get('tab') || searchParams.get('activityView');
   const isLedgerParam = tabParam === 'ledger' || tabParam === 'financial-ledger';
@@ -168,29 +168,29 @@ export const HistoryView: React.FC = () => {
           <HistoryTabsBar effectiveTab={effectiveTab} mineCount={effectiveTransactions.length} receivedCount={effectiveReceived.length} activityCount={unifiedItems.length} ledgerCount={ledgerEvents.length} isBn={isBn} onSwitchTab={switchTab} />
         </>
       )}
-      {effectiveTab === 'mine' ? (
+      {isConnected && (effectiveTab === 'received' ? v1Read.receivedLoadState : v1Read.connectedState) !== 'ready' ? (
+        <ConnectedSourceStateView
+          state={(effectiveTab === 'received' ? v1Read.receivedLoadState : v1Read.connectedState) as 'loading' | 'error' | 'unauthorized' | 'unlinked'}
+          resource={effectiveTab === 'mine' ? 'payments' : effectiveTab}
+          errorReason={v1Read.errorReason}
+          onRetry={v1Read.retryConnectedRead}
+          onLogin={() => navigate(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`)}
+        />
+      ) : effectiveTab === 'mine' ? (
         <UnifiedPaymentTable rows={myPaymentRows} toolbarSlot={embeddedFiltersBar} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: effectiveScope })} />
       ) : effectiveTab === 'received' ? (
         <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={effectiveUserTin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} toolbarSlot={embeddedFiltersBar} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId, scope: effectiveScope })} autoReportRef={reportParam ? linkedRef : undefined} />
       ) : effectiveTab === 'ledger' ? (
-        <HistoryLedgerSection
-          key={`${effectiveScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`}
-          events={simulationMode ? simulationEvents : ledgerEvents}
-          transactions={simulationMode ? [] : effectiveTransactions}
-          language={isBn ? 'bn' : 'en'}
-          financialPresentation
-          simulationPresentation={simulationMode}
-          showRecordedScenarioBalance={simulationMode}
-          showExternalSources={!simulationMode}
-          simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined}
-          loadState={ledgerLifecycle.loadState}
-          errorMessage={ledgerLifecycle.errorMessage}
-          externalState={ledgerLifecycle.externalState}
-          onRetry={ledgerLifecycle.handleRetry}
-          onExportToast={setToastMsg}
-        />
+        <HistoryLedgerSection key={`${effectiveScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`} events={simulationMode ? simulationEvents : ledgerEvents} transactions={simulationMode ? [] : effectiveTransactions} language={isBn ? 'bn' : 'en'} financialPresentation simulationPresentation={simulationMode} showRecordedScenarioBalance={simulationMode} showExternalSources={!simulationMode} simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined} loadState={ledgerLifecycle.loadState} errorMessage={ledgerLifecycle.errorMessage} externalState={ledgerLifecycle.externalState} onRetry={ledgerLifecycle.handleRetry} onExportToast={setToastMsg} />
       ) : (
-        <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: effectiveScope }); }} />
+        <div className="space-y-4">
+          {isConnected && (
+            <div role="status" data-testid="connected-activity-partial-note" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle px-4 py-3 text-sm text-citizen-muted">
+              {isBn ? 'সংযুক্ত মোডে শুধু পেমেন্ট ও প্রাপ্ত পেমেন্ট প্রদর্শিত হচ্ছে। সংশোধন, বিজ্ঞপ্তি, অযাচিত প্রতিবেদন ও অ্যাকাউন্ট ঘটনা এখনও ব্যাকএন্ড চুক্তিতে উপলব্ধ নয়।' : 'Connected mode shows verified payment and received records only. Corrections, notifications, unsolicited reports, and account events are currently unavailable from the backend contract.'}
+            </div>
+          )}
+          <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: effectiveScope }); }} />
+        </div>
       )}
       <ReceiptModal open={Boolean(activeReceiptTx)} onClose={() => { setReceiptState(null); if (linkedRef) setDismissedRefParam(linkedRef); }} transaction={activeReceiptTx} recipientViewMode={activeRecipientMode} isAuthenticated={isAuthenticated} activeRecipientTin={effectiveUserTin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />

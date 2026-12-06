@@ -919,4 +919,286 @@ test('M02-M04: Multi-taxpayer User5 -> User12 + User20 persistence, refresh/relo
   }
 });
 
+test('M02-M04 / M07 / M10: ConnectedSourceStateView distinguishes loading, error (with Retry), unauthorized (with Login), unlinked, and unavailable in EN & BN without fake empty tables', async () => {
+  const { ConnectedSourceStateView } = await import('../../components/ConnectedSourceStateView');
+
+  const states = ['loading', 'error', 'unauthorized', 'unlinked', 'unavailable'] as const;
+  for (const state of states) {
+    const enHtml = renderUi(
+      <ConnectedSourceStateView state={state} resource="certificates" errorReason="RPC 503" onRetry={() => {}} onLogin={() => {}} />,
+      '/certificates',
+      'en'
+    );
+    assert.match(enHtml, new RegExp(`data-testid="connected-source-state-${state}"`));
+    assert.match(enHtml, /data-resource="certificates"/);
+    assert.doesNotMatch(enHtml, /No completed transaction certificates/);
+
+    const bnHtml = renderUi(
+      <ConnectedSourceStateView state={state} resource="corrections" onRetry={() => {}} onLogin={() => {}} />,
+      '/corrections',
+      'bn'
+    );
+    assert.match(bnHtml, new RegExp(`data-testid="connected-source-state-${state}"`));
+    assert.match(bnHtml, /data-resource="corrections"/);
+  }
+
+  const errHtml = renderUi(
+    <ConnectedSourceStateView state="error" resource="payments" errorReason="Gateway timeout" onRetry={() => {}} />,
+    '/history',
+    'en'
+  );
+  assert.match(errHtml, /Retry/);
+  assert.match(errHtml, /Gateway timeout/);
+
+  const unauthHtml = renderUi(
+    <ConnectedSourceStateView state="unauthorized" resource="notifications" onLogin={() => {}} />,
+    '/notifications',
+    'en'
+  );
+  assert.match(unauthHtml, /Login/);
+  assert.match(unauthHtml, /Session verification required/);
+});
+
+test('M07 / M10: Connected V1 projection never fabricates SonaliBank when channel is omitted and preserves authoritative backend paymentChannel when supplied', async () => {
+  const { projectV1RowsToDashboardModels } = await import('../../shared/v1Backend/v1DashboardProjection');
+  const { formatChannelSummary } = await import('../../components/payments/transactionDisplayUtils');
+  const { buildPaymentCertificateRecord, buildCertificatePdfLines } = await import('../../shared/certificateUtils');
+
+  const omittedChannel = projectV1RowsToDashboardModels(
+    'user5',
+    [{
+      id: 'tx-no-ch', transactionId: 'SIM-NO-CH', payer: 'user5', state: 'SIMULATED',
+      createdAt: '2026-04-18T09:00:00Z', totalMinor: 400000, simulationOnly: true,
+      allocations: [{ id: 'a1', lineNo: 1, beneficiary: 'user5', category: 'TAX_WITH_RETURN', assessmentYear: '2026-27', amountMinor: 400000 }],
+    }],
+    [{
+      id: 'rx-no-ch', transactionId: 'SIM-RX-NO-CH', payer: 'user15', state: 'SIMULATED',
+      createdAt: '2026-04-18T10:00:00Z', totalMinor: 250000, simulationOnly: true,
+      allocations: [{ id: 'a2', lineNo: 1, beneficiary: 'user5', category: 'SOURCE_TAX', assessmentYear: '2026-27', amountMinor: 250000 }],
+    }],
+    { profileTin: '882349102405', displayName: 'User Five' }
+  );
+
+  assert.equal(omittedChannel.transactions[0].paymentChannel, 'Unavailable');
+  assert.notEqual(omittedChannel.transactions[0].paymentChannel, 'SonaliBank');
+  assert.equal(omittedChannel.receivedEntries[0].paymentChannel, 'Unavailable');
+  assert.equal(omittedChannel.receivedEntries[0].redactedTransaction.paymentChannel, 'Unavailable');
+
+  assert.equal(
+    formatChannelSummary({ paymentChannel: 'Unavailable', isZeroTax: false, isBn: false }),
+    'Payment channel unavailable'
+  );
+  assert.equal(
+    formatChannelSummary({ paymentChannel: 'Unavailable', isZeroTax: false, isBn: true }),
+    'পেমেন্ট মাধ্যম উপলব্ধ নয়'
+  );
+
+  const cert = buildPaymentCertificateRecord(omittedChannel.transactions[0], true);
+  assert.ok(cert);
+  const pdfLines = buildCertificatePdfLines(cert);
+  assert.equal(pdfLines.some((line) => line.includes('Unavailable (not supplied by backend)')), true);
+  assert.equal(pdfLines.some((line) => line.includes('SonaliBank')), false);
+
+  const authoritativeChannel = projectV1RowsToDashboardModels(
+    'user5',
+    [{
+      id: 'tx-nagad', transactionId: 'SIM-NAGAD', payer: 'user5', state: 'SIMULATED',
+      createdAt: '2026-04-18T11:00:00Z', totalMinor: 600000, simulationOnly: true,
+      paymentChannel: 'Nagad', paymentChannelMode: 'NOW',
+      allocations: [{ id: 'a3', lineNo: 1, beneficiary: 'user5', category: 'ADVANCE_TAX', assessmentYear: '2026-27', amountMinor: 600000 }],
+    }],
+    [],
+    { profileTin: '882349102405', displayName: 'User Five' }
+  );
+  assert.equal(authoritativeChannel.transactions[0].paymentChannel, 'Nagad');
+  assert.equal(authoritativeChannel.transactions[0].paymentChannelMode, 'NOW');
+});
+
+test('M09: Connected recipient receipt authorization passes strictly with server-verified numeric taxpayer_tin and fails closed on missing or mismatched/alias identity', async () => {
+  const { isScopedRecipientTransaction } = await import('../../components/receiptModalUtils');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+
+  const validConfig = resolveV1BackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token',
+  });
+
+  const makeFetch = (userPayload: Record<string, unknown>) => async (url: string | URL | Request, init?: RequestInit) => {
+    const target = String(url);
+    if (target.includes('/auth/v1/user')) return new Response(JSON.stringify(userPayload), { status: 200 });
+    if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user5'), { status: 200 });
+    if (target.includes('sim_my_payment_history')) {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
+      if (body.p_view === 'beneficiary') {
+        return new Response(JSON.stringify([{
+          id: 'recv-u5-sec', transactionId: 'SIM-SEC-1', payer: 'user15', state: 'SIMULATED',
+          createdAt: '2026-04-18T12:00:00Z', totalMinor: 350000, simulationOnly: true,
+          allocations: [{ id: 'a-sec', lineNo: 1, beneficiary: 'user5', category: 'SOURCE_TAX', assessmentYear: '2026-27', amountMinor: 350000 }],
+        }]), { status: 200 });
+      }
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
+
+  // Case 1: Server-verified numeric taxpayer_tin from /auth/v1/user
+  const verifiedSnap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-verified-u5',
+    fetchImpl: makeFetch({ id: 'auth-u5', user_metadata: { taxpayer_tin: '882349102405', full_name: 'User Five' } }),
+  });
+  assert.equal(verifiedSnap.status, 'ready');
+  if (verifiedSnap.status === 'ready') {
+    assert.equal(verifiedSnap.profileTin, '882349102405');
+    const redactedTx = verifiedSnap.receivedEntries[0].redactedTransaction;
+    assert.equal(redactedTx.beneficiaryTin, '882349102405');
+    assert.equal(redactedTx.ownerScope, 'v1_payer_user15');
+
+    // Authorized matching numeric TIN + account scope -> PASSES strictly without relaxing checks
+    assert.equal(
+      isScopedRecipientTransaction(redactedTx, null, {
+        isAuthenticated: true,
+        activeRecipientTin: '882349102405',
+        activeScope: 'acct_882349102405',
+      }),
+      true
+    );
+
+    // Wrong account TIN or client alias -> STRICTLY REJECTED (fails closed)
+    assert.equal(
+      isScopedRecipientTransaction(redactedTx, null, {
+        isAuthenticated: true,
+        activeRecipientTin: '882349102406',
+        activeScope: 'acct_882349102406',
+      }),
+      false
+    );
+    assert.equal(
+      isScopedRecipientTransaction(redactedTx, null, {
+        isAuthenticated: true,
+        activeRecipientTin: 'user5',
+        activeScope: 'v1_user5',
+      }),
+      false
+    );
+
+    const cert = buildPaymentCertificateRecord(redactedTx, true);
+    assert.ok(cert);
+    assert.equal(cert.totalAmount, 3500);
+    assert.equal(cert.items.length, 1);
+    assert.equal(cert.items[0].taxpayerTin, '882349102405');
+  }
+
+  // Case 2: /auth/v1/user omits verified taxpayer_tin -> redactedTx fails closed (never trusts alias 'user5')
+  const unverifiedSnap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-unverified-u5',
+    fetchImpl: makeFetch({ id: 'auth-u5' }),
+  });
+  assert.equal(unverifiedSnap.status, 'ready');
+  if (unverifiedSnap.status === 'ready') {
+    assert.equal(unverifiedSnap.profileTin, null);
+    const unverifiedRedacted = unverifiedSnap.receivedEntries[0].redactedTransaction;
+    assert.equal(unverifiedRedacted.beneficiaryTin, '');
+    assert.equal(
+      isScopedRecipientTransaction(unverifiedRedacted, null, {
+        isAuthenticated: true,
+        activeRecipientTin: '882349102405',
+        activeScope: 'acct_882349102405',
+      }),
+      false
+    );
+  }
+});
+
+test('M02-M04: Expanded User1..User30 isolation sweep verifies distinct numeric TINs, unique scopes, idempotent duplicate guard, and zero cross-account leakage', async () => {
+  const { AUTHORIZED_DIRECTORY_RECORDS } = await import('../../shared/taxpayerAccountsDirectory');
+  const { resolveAccountStorageScope } = await import('../../shared/accountSession');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+
+  const sampledIds = ['user1', 'user2', 'user5', 'user12', 'user15', 'user20', 'user25', 'user30'];
+  const sampled = sampledIds.map((id) => {
+    const rec = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === id);
+    assert.ok(rec, `Missing directory record for ${id}`);
+    assert.match(rec.profile.tin, /^\d{12,13}$/);
+    return rec;
+  });
+  assert.equal(new Set(sampled.map((r) => r.profile.tin)).size, sampledIds.length);
+  assert.equal(new Set(sampled.map((r) => resolveAccountStorageScope(true, r.profile.tin))).size, sampledIds.length);
+
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (k: string) => store.get(k) ?? null,
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k: string) => { store.delete(k); },
+    setItem: (k: string, v: string) => { store.set(k, v); },
+  };
+  const prevLocal = (globalThis as { localStorage?: Storage }).localStorage;
+  const prevWin = (globalThis as { window?: unknown }).window;
+  (globalThis as { localStorage?: Storage }).localStorage = mockStorage;
+  (globalThis as { window?: unknown }).window = { localStorage: mockStorage, dispatchEvent: () => true };
+
+  try {
+    const u5 = sampled.find((r) => r.userId === 'user5')!.profile;
+    const u12 = sampled.find((r) => r.userId === 'user12')!.profile;
+    const u20 = sampled.find((r) => r.userId === 'user20')!.profile;
+    const scope5 = resolveAccountStorageScope(true, u5.tin);
+    const inFlight = new Map<string, PaymentTransaction>();
+
+    const txData = {
+      ownerScope: scope5,
+      taxpayerTin: u5.tin,
+      taxpayerName: u5.name,
+      category: 'tax_with_return' as const,
+      totalAmount: 14000,
+      paymentChannel: 'bKash' as const,
+      status: 'Completed' as const,
+      idempotencyKey: 'sweep-u5-idemp-1',
+      items: [
+        { headId: '125', headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্ন কর', assessmentYear: '2026-2027', amount: 4000, taxpayerTin: u5.tin, taxpayerName: u5.name, category: 'tax_with_return' as const },
+        { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2026-2027', amount: 7500, taxpayerTin: u12.tin, taxpayerName: u12.name, category: 'advance_tax' as const },
+        { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2026-2027', amount: 2500, taxpayerTin: u20.tin, taxpayerName: u20.name, category: 'advance_tax' as const },
+      ],
+    };
+
+    const first = persistIdempotentTransaction({ activeScope: scope5, isAuthenticated: true, currentData: readScopedDomainData(scope5), inFlightMap: inFlight, txData });
+    const replay = persistIdempotentTransaction({ activeScope: scope5, isAuthenticated: true, currentData: readScopedDomainData(scope5), inFlightMap: inFlight, txData });
+    assert.equal(replay.tx.transactionRef, first.tx.transactionRef);
+    assert.equal(readScopedDomainData(scope5).transactions.length, 1);
+
+    for (const rec of sampled) {
+      const sc = resolveAccountStorageScope(true, rec.profile.tin);
+      const txs = readScopedDomainData(sc).transactions;
+      const recvs = getReceivedPaymentsForTin(rec.profile.tin, sc);
+      if (rec.userId === 'user5') {
+        assert.equal(txs.length, 1);
+        assert.equal(recvs.length, 0);
+      } else if (rec.userId === 'user12') {
+        assert.equal(txs.length, 0);
+        assert.equal(recvs.length, 1);
+        assert.equal(recvs[0].allocatedAmount, 7500);
+      } else if (rec.userId === 'user20') {
+        assert.equal(txs.length, 0);
+        assert.equal(recvs.length, 1);
+        assert.equal(recvs[0].allocatedAmount, 2500);
+      } else if (rec.userId === 'user1' || rec.userId === 'user2') {
+        assert.equal(txs.some((t) => t.transactionRef === first.tx.transactionRef), false, `${rec.userId} must never see User5 transactionRef`);
+        assert.equal(recvs.some((r) => r.originalTransactionRef === first.tx.transactionRef), false, `${rec.userId} must never receive User5 allocation`);
+      } else {
+        assert.equal(txs.length, 0, `${rec.userId} must not see User5 transactions`);
+        assert.equal(recvs.length, 0, `${rec.userId} must not see User5 recipient allocations`);
+      }
+    }
+  } finally {
+    if (prevLocal === undefined) delete (globalThis as { localStorage?: Storage }).localStorage;
+    else (globalThis as { localStorage?: Storage }).localStorage = prevLocal;
+    if (prevWin === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWin;
+  }
+});
+
+
 

@@ -74,7 +74,7 @@ export interface PaymentTransaction {
   items: PaymentLineItem[];
   totalAmount: number;
   paymentChannelMode?: 'NOW' | 'OTC';
-  paymentChannel: 'bKash' | 'Nagad' | 'Rocket' | 'Visa/Mastercard' | 'CityBank' | 'SonaliBank' | 'Zero-Tax';
+  paymentChannel: 'bKash' | 'Nagad' | 'Rocket' | 'Visa/Mastercard' | 'CityBank' | 'SonaliBank' | 'Zero-Tax' | 'Unavailable';
   status: 'Completed' | 'Pending' | 'Failed';
   createdAt: string;
   challanNumber: string;

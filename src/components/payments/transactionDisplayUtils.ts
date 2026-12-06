@@ -78,6 +78,9 @@ export function formatChannelSummary(params: {
   if (isZeroTax) {
     return isBn ? 'শূন্য-কর মূল্যায়ন (পেমেন্ট প্রযোজ্য নয়)' : 'Zero-Tax Assessment (No Payment)';
   }
+  if (paymentChannel === 'Unavailable') {
+    return isBn ? 'পেমেন্ট মাধ্যম উপলব্ধ নয়' : 'Payment channel unavailable';
+  }
   const modePrefix = paymentChannelMode === 'OTC'
     ? (isBn ? 'কাউন্টারে (OTC) · ' : 'OTC · ')
     : paymentChannelMode === 'NOW'

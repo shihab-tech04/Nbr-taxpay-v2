@@ -108,7 +108,11 @@ export function buildCertificatePdfLines(cert: PaymentCertificateRecord): string
   const challanShow = cert.challanNumber.trim() || 'Not Issued (Zero-Tax Assessment)';
   const bankShow = cert.bankRef.trim() || 'Not Applicable (No Settlement)';
   const modeTag = cert.paymentChannelMode ? `${cert.paymentChannelMode} · ` : '';
-  const channelShow = isZero ? 'Zero-Tax Assessment (No Payment)' : `${modeTag}${cert.paymentChannel}`;
+  const channelShow = isZero
+    ? 'Zero-Tax Assessment (No Payment)'
+    : cert.paymentChannel === 'Unavailable'
+      ? 'Unavailable (not supplied by backend)'
+      : `${modeTag}${cert.paymentChannel}`;
   const lines = [
     isZero
       ? 'SOHOJKOR CITIZEN PORTAL · সহজকর নাগরিক পোর্টাল — ZERO-TAX ASSESSMENT SUMMARY'

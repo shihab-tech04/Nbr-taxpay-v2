@@ -6,8 +6,10 @@ import { AppButton } from '../../design-system/buttons';
 import { AppSkeleton, AppStateView } from '../../design-system/feedback';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
+import { ConnectedSourceStateView } from '../../components/ConnectedSourceStateView';
 import { useApp } from '../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
+import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import type { AppNotification } from '../../types/tax';
 import { NotificationItemCard } from './NotificationItemCard';
 import { NotificationsFiltersBar } from './NotificationsFiltersBar';
@@ -19,15 +21,11 @@ export const NotificationsView: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const {
-    isAuthenticated,
-    notifications,
-    unreadNotificationCount,
-    notificationsError,
-    retryLoadNotifications,
-    markNotificationRead,
-    toggleNotificationRead,
-    markAllNotificationsRead,
+    isAuthenticated, activeScope, notifications, unreadNotificationCount, notificationsError,
+    retryLoadNotifications, markNotificationRead, toggleNotificationRead, markAllNotificationsRead,
   } = useApp();
+  const v1Read = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
+  const isConnected = v1Read.isConnectedMode;
 
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [kindFilter, setKindFilter] = useState<string>('all');
@@ -105,7 +103,7 @@ export const NotificationsView: React.FC = () => {
         icon={<Bell size={26} />}
         title={t('notifications')}
         badge={
-          unreadNotificationCount > 0 ? (
+          !isConnected && unreadNotificationCount > 0 ? (
             <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-citizen-primary text-white text-sm font-normal tabular-nums">
               {unreadNotificationCount}
             </span>
@@ -117,74 +115,54 @@ export const NotificationsView: React.FC = () => {
             : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'
         }
         actions={
-          <>
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={14} />} onClick={() => { retryLoadNotifications(); setIsLoading(true); }}>
-              {t('refreshAction')}
-            </AppButton>
-            <AppButton
-              actionType="secondary"
-              surface="soft"
-              size="small"
-              data-testid="notifications-mark-all"
-              disabled={unreadNotificationCount === 0}
-              startIcon={<CheckCheck size={14} />}
-              onClick={markAllNotificationsRead}
-            >
-              {t('markAllAsRead')}
-            </AppButton>
-          </>
+          !isConnected ? (
+            <>
+              <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={14} />} onClick={() => { retryLoadNotifications(); setIsLoading(true); }}>
+                {t('refreshAction')}
+              </AppButton>
+              <AppButton actionType="secondary" surface="soft" size="small" data-testid="notifications-mark-all" disabled={unreadNotificationCount === 0} startIcon={<CheckCheck size={14} />} onClick={markAllNotificationsRead}>
+                {t('markAllAsRead')}
+              </AppButton>
+            </>
+          ) : undefined
         }
       />
 
-        <NotificationsFiltersBar
-          readFilter={filter}
-          kindFilter={kindFilter}
-          dateRange={dateRange}
-          totalCount={notifications.length}
-          unreadCount={unreadNotificationCount}
-          onChangeReadFilter={setFilter}
-          onChangeKindFilter={setKindFilter}
-          onChangeDateRange={setDateRange}
-          onReset={resetFilters}
-        />
-
-        {notificationsError ? (
-          <AppStateView
-            variant="error"
-            title={t('notificationsLoadErrorTitle')}
-            description={t('notificationsLoadErrorDesc')}
-            onRetry={() => { retryLoadNotifications(); setIsLoading(true); }}
-            retryLabel={t('retryAction')}
-          />
-        ) : isLoading ? (
-          <div data-testid="notifications-loading">
-            <AppSkeleton variant="card" count={3} />
-          </div>
-        ) : filtered.length === 0 ? (
-          <AppStateView
-            variant="empty"
-            title={emptyTitle}
-            description={emptyDesc}
-            action={
-              hasActiveFilters ? (
-                <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetFilters}>
-                  {isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}
-                </AppButton>
-              ) : undefined
-            }
+        {isConnected ? (
+          <ConnectedSourceStateView
+            state={v1Read.connectedState !== 'ready' ? v1Read.connectedState : 'unavailable'}
+            resource="notifications"
+            errorReason={v1Read.errorReason}
+            onRetry={v1Read.retryConnectedRead}
+            onLogin={() => navigate('/login?returnTo=/notifications')}
           />
         ) : (
-          <div className="space-y-3" data-testid="notifications-list">
-            {filtered.map((item) => (
-              <NotificationItemCard
-                key={item.id}
-                item={item}
-                onMarkRead={markNotificationRead}
-                onToggleRead={toggleNotificationRead}
-                onOpenTarget={handleOpenTarget}
-              />
-            ))}
-          </div>
+          <>
+            <NotificationsFiltersBar
+              readFilter={filter}
+              kindFilter={kindFilter}
+              dateRange={dateRange}
+              totalCount={notifications.length}
+              unreadCount={unreadNotificationCount}
+              onChangeReadFilter={setFilter}
+              onChangeKindFilter={setKindFilter}
+              onChangeDateRange={setDateRange}
+              onReset={resetFilters}
+            />
+            {notificationsError ? (
+              <AppStateView variant="error" title={t('notificationsLoadErrorTitle')} description={t('notificationsLoadErrorDesc')} onRetry={() => { retryLoadNotifications(); setIsLoading(true); }} retryLabel={t('retryAction')} />
+            ) : isLoading ? (
+              <div data-testid="notifications-loading"><AppSkeleton variant="card" count={3} /></div>
+            ) : filtered.length === 0 ? (
+              <AppStateView variant="empty" title={emptyTitle} description={emptyDesc} action={hasActiveFilters ? <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetFilters}>{isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}</AppButton> : undefined} />
+            ) : (
+              <div className="space-y-3" data-testid="notifications-list">
+                {filtered.map((item) => (
+                  <NotificationItemCard key={item.id} item={item} onMarkRead={markNotificationRead} onToggleRead={toggleNotificationRead} onOpenTarget={handleOpenTarget} />
+                ))}
+              </div>
+            )}
+          </>
         )}
     </AppPageContainer>
   );

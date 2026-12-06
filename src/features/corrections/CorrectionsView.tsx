@@ -5,11 +5,13 @@ import { ChevronDown, ChevronUp, Eye, FileText, Filter, LogIn, MessageSquarePlus
 import { useApp } from '../../shared/AppContext';
 import { formatCorrectionChanges } from '../../shared/correctionLogic';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
+import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import { AppDateRangeFilter, AppSearchField, AppSelectField, isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
+import { ConnectedSourceStateView } from '../../components/ConnectedSourceStateView';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import type { CorrectionRequest } from '../../types/tax';
@@ -22,7 +24,9 @@ export const CorrectionsView: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, corrections, unverifiedInquiries } = useApp();
+  const { isAuthenticated, activeScope, corrections, unverifiedInquiries } = useApp();
+  const v1Read = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
+  const connectedBlocked = v1Read.isConnectedMode && (v1Read.connectedState !== 'ready' || v1Read.correctionsStatus !== 'ready');
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
@@ -108,7 +112,7 @@ export const CorrectionsView: React.FC = () => {
           <>
             <ContextualGuideLink guide="corrections" />
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<MessageSquarePlus size={15} />} onClick={() => setInquiryOpen(true)}>{t('unverifiedInquiryAction')}</AppButton>
-            {isAuthenticated && (
+            {isAuthenticated && !connectedBlocked && (
               <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => setApplyOpen(true)}>{t('applyForCorrection')}</AppButton>
             )}
           </>
@@ -126,6 +130,14 @@ export const CorrectionsView: React.FC = () => {
                 <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<MessageSquarePlus size={15} />} onClick={() => setInquiryOpen(true)}>{t('unverifiedInquiryAction')}</AppButton>
               </div>
             }
+          />
+        ) : connectedBlocked ? (
+          <ConnectedSourceStateView
+            state={v1Read.connectedState !== 'ready' ? v1Read.connectedState : 'unavailable'}
+            resource="corrections"
+            errorReason={v1Read.errorReason}
+            onRetry={v1Read.retryConnectedRead}
+            onLogin={() => navigate('/login?returnTo=/corrections')}
           />
         ) : (
           <>
