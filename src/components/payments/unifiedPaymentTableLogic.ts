@@ -57,13 +57,13 @@ function summarizeTxAy(tx: PaymentTransaction): string {
 
 export function buildMyPaymentRows(
   transactions: readonly PaymentTransaction[],
-  params: { userTin: string; corrections: readonly CorrectionRequest[]; isBn: boolean }
+  params: { userTin: string; selfAlias?: string | null; corrections: readonly CorrectionRequest[]; isBn: boolean }
 ): UnifiedPaymentRow[] {
-  const { userTin, corrections, isBn } = params;
+  const { userTin, selfAlias, corrections, isBn } = params;
   return transactions.map((tx) => {
     const zero = isZeroTaxRecord(tx);
     const taxpayers = collectMaskedTransactionTaxpayers(tx, isBn);
-    const ownership = resolvePaymentOwnership(tx, userTin, taxpayers, isBn);
+    const ownership = resolvePaymentOwnership(tx, userTin, taxpayers, isBn, selfAlias);
     const payerName = tx.taxpayerName || (tx.originMode === 'signed_in' ? '—' : (isBn ? 'ওয়াক-ইন' : 'Walk-In'));
     return {
       id: tx.id,

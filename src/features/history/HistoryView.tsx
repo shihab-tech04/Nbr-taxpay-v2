@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../shared/AppContext';
+import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { readScopedDomainData } from '../../shared/scopedDomainStorage';
 import { buildUnifiedActivityEntries, filterUnifiedActivityEntries } from '../../shared/unifiedActivityLogic';
+import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { UnifiedPaymentTable } from '../../components/payments/UnifiedPaymentTable';
@@ -40,6 +42,20 @@ export const HistoryView: React.FC = () => {
     toggleNotificationRead, notificationsError, retryLoadNotifications,
   } = useApp();
 
+  const v1Read = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
+  const isConnected = v1Read.isConnectedMode;
+  const effectiveScope = isConnected && v1Read.connectedProfileId ? `v1_${v1Read.connectedProfileId}` : activeScope;
+  const effectiveUserTin = isConnected ? (v1Read.connectedProfileTin ?? '') : user.tin;
+  const effectiveSelfAlias = isConnected ? v1Read.connectedProfileId : null;
+  const effectiveTransactions = isConnected ? v1Read.connectedTransactions : transactions;
+  const effectiveReceived = isConnected ? v1Read.connectedReceivedEntries : receivedEntries;
+  const effectiveBeneficiaries = isConnected ? v1Read.connectedBeneficiaries : beneficiaries;
+  const effectiveCorrections = useMemo(() => (isConnected ? [] : corrections), [corrections, isConnected]);
+  const effectiveReports = useMemo(() => (isConnected ? [] : unsolicitedReports), [isConnected, unsolicitedReports]);
+  const effectiveInquiries = useMemo(() => (isConnected ? [] : unverifiedInquiries), [isConnected, unverifiedInquiries]);
+  const effectiveEvents = useMemo(() => (isConnected ? [] : accountEvents), [accountEvents, isConnected]);
+  const effectiveNotifications = useMemo(() => (isConnected ? [] : notifications), [isConnected, notifications]);
+
   const tabParam = searchParams.get('tab') || searchParams.get('activityView');
   const isLedgerParam = tabParam === 'ledger' || tabParam === 'financial-ledger';
   const reportParam = searchParams.get('report') === '1';
@@ -55,36 +71,36 @@ export const HistoryView: React.FC = () => {
 
   const claimRef = searchParams.get('claimRef');
   const linkedRef = searchParams.get('ref')?.trim() || '';
-  const pendingWalkInTx = useMemo(() => (isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated]);
-  const eligibleWalkInTxs = useMemo(() => (isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, transactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []), [dismissedClaimRefs, isAuthenticated, transactions, user.phone, user.tin]);
+  const pendingWalkInTx = useMemo(() => (!isConnected && isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated, isConnected]);
+  const eligibleWalkInTxs = useMemo(() => (!isConnected && isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, effectiveTransactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []), [dismissedClaimRefs, effectiveTransactions, isAuthenticated, isConnected, user.phone, user.tin]);
   const isStandaloneLedger = location.pathname === '/ledger';
   const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (isStandaloneLedger ? 'ledger' : 'mine');
   const effectiveTab: HistoryTabKey = isStandaloneLedger ? 'ledger' : tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
   const linkedRefMatch = useMemo(() => {
     if (!linkedRef) return null;
-    const recvTx = receivedEntries.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
+    const recvTx = effectiveReceived.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
     if (effectiveTab === 'received') return recvTx ? { tx: recvTx, recipientMode: true } : null;
-    const ownTx = transactions.find((tx) => tx.transactionRef === linkedRef) ?? null;
+    const ownTx = effectiveTransactions.find((tx) => tx.transactionRef === linkedRef) ?? null;
     if (ownTx) return { tx: ownTx, recipientMode: false };
     if (effectiveTab === 'activity' && recvTx) return { tx: recvTx, recipientMode: true };
     return null;
-  }, [effectiveTab, linkedRef, receivedEntries, transactions]);
+  }, [effectiveReceived, effectiveTab, effectiveTransactions, linkedRef]);
   const linkedRefTx = linkedRefMatch?.tx ?? null;
   const linkedRefRecipientMode = Boolean(linkedRefMatch?.recipientMode);
 
   const activeFilters = useMemo<HistoryFilterState>(() => ({ ...filters, search: filters.search.trim() || linkedRef }), [filters, linkedRef]);
-  const filterOptions = useMemo(() => buildHistoryFilterOptions(transactions, receivedEntries, isBn, beneficiaries, t), [beneficiaries, isBn, receivedEntries, t, transactions]);
-  const filtered = useMemo(() => applyDashboardDrilldownQueryFilter(filterHistoryTransactions(transactions, activeFilters, isBn, beneficiaries), searchParams, beneficiaries, user.tin), [activeFilters, beneficiaries, isBn, searchParams, transactions, user.tin]);
-  const filteredReceived = useMemo(() => filterReceivedEntries(receivedEntries, activeFilters, isBn, beneficiaries), [activeFilters, beneficiaries, isBn, receivedEntries]);
-  const myPaymentRows = useMemo(() => buildMyPaymentRows(filtered, { userTin: user.tin, corrections, isBn }), [corrections, filtered, isBn, user.tin]);
-  const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, unverifiedInquiries, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, unverifiedInquiries, user.name, user.tin]);
-  const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, taxHead: filters.taxHead, beneficiaryTin: filters.beneficiaryTin, relationshipTag: filters.relationshipTag, beneficiaries, isBn }), [activeFilters.search, activityKindFilter, beneficiaries, filters.assessmentYear, filters.beneficiaryTin, filters.dateRange, filters.relationshipTag, filters.status, filters.taxHead, isBn, unifiedItems]);
-  const unreadReceivedRefs = useMemo(() => new Set(notifications.filter((n) => n.kind === 'recipient' && !n.readAt && n.targetRef).map((n) => n.targetRef!)), [notifications]);
-  const ledgerEvents = useMemo(() => projectCitizenLedgerEvents({ isAuthenticated, activeScope, userTin: user.tin, userName: user.name, transactions, receivedEntries, corrections, unsolicitedReports, accountEvents, isBn }), [accountEvents, activeScope, corrections, isAuthenticated, isBn, receivedEntries, transactions, unsolicitedReports, user.name, user.tin]);
-  const canUseSimulation = isAuthenticated && activeScope === 'acct_882349102384';
+  const filterOptions = useMemo(() => buildHistoryFilterOptions(effectiveTransactions, effectiveReceived, isBn, effectiveBeneficiaries, t), [effectiveBeneficiaries, effectiveReceived, effectiveTransactions, isBn, t]);
+  const filtered = useMemo(() => applyDashboardDrilldownQueryFilter(filterHistoryTransactions(effectiveTransactions, activeFilters, isBn, effectiveBeneficiaries), searchParams, effectiveBeneficiaries, effectiveUserTin, effectiveSelfAlias), [activeFilters, effectiveBeneficiaries, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, searchParams]);
+  const filteredReceived = useMemo(() => filterReceivedEntries(effectiveReceived, activeFilters, isBn, effectiveBeneficiaries), [activeFilters, effectiveBeneficiaries, effectiveReceived, isBn]);
+  const myPaymentRows = useMemo(() => buildMyPaymentRows(filtered, { userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, corrections: effectiveCorrections, isBn }), [effectiveCorrections, effectiveSelfAlias, effectiveUserTin, filtered, isBn]);
+  const unifiedItems = useMemo(() => buildUnifiedActivityEntries({ isAuthenticated, activeScope: effectiveScope, userTin: effectiveUserTin, userName: user.name, transactions: effectiveTransactions, receivedEntries: effectiveReceived, corrections: effectiveCorrections, unsolicitedReports: effectiveReports, unverifiedInquiries: effectiveInquiries, accountEvents: effectiveEvents, isBn }), [effectiveCorrections, effectiveEvents, effectiveInquiries, effectiveReceived, effectiveReports, effectiveScope, effectiveTransactions, effectiveUserTin, isAuthenticated, isBn, user.name]);
+  const filteredActivity = useMemo(() => filterUnifiedActivityEntries(unifiedItems, { search: activeFilters.search, dateRange: filters.dateRange, kindFilter: activityKindFilter, status: filters.status, assessmentYear: filters.assessmentYear, taxHead: filters.taxHead, beneficiaryTin: filters.beneficiaryTin, relationshipTag: filters.relationshipTag, beneficiaries: effectiveBeneficiaries, isBn }), [activeFilters.search, activityKindFilter, effectiveBeneficiaries, filters.assessmentYear, filters.beneficiaryTin, filters.dateRange, filters.relationshipTag, filters.status, filters.taxHead, isBn, unifiedItems]);
+  const unreadReceivedRefs = useMemo(() => new Set(effectiveNotifications.filter((n) => n.kind === 'recipient' && !n.readAt && n.targetRef).map((n) => n.targetRef!)), [effectiveNotifications]);
+  const ledgerEvents = useMemo(() => projectCitizenLedgerEvents({ isAuthenticated, activeScope: effectiveScope, userTin: effectiveUserTin, userName: user.name, transactions: effectiveTransactions, receivedEntries: effectiveReceived, corrections: effectiveCorrections, unsolicitedReports: effectiveReports, accountEvents: effectiveEvents, isBn }), [effectiveCorrections, effectiveEvents, effectiveReceived, effectiveReports, effectiveScope, effectiveTransactions, effectiveUserTin, isAuthenticated, isBn, user.name]);
+  const canUseSimulation = !isConnected && isAuthenticated && activeScope === 'acct_882349102384';
   const simulationMode = canUseSimulation && ledgerSourceMode === 'simulation';
   const simulationEvents = useMemo(() => (simulationMode ? buildUser1SimulationLedgerEvents(isBn ? 'bn' : 'en') : []), [isBn, simulationMode]);
-  const ledgerLifecycle = useHistoryLedgerLifecycle({ activeScope, isAuthenticated, simulationMode, notificationsError, retryLoadNotifications, isBn });
+  const ledgerLifecycle = useHistoryLedgerLifecycle({ activeScope: effectiveScope, isAuthenticated, simulationMode, notificationsError: isConnected ? v1Read.connectedState === 'error' : notificationsError, retryLoadNotifications: isConnected ? v1Read.retryConnectedRead : retryLoadNotifications, isBn });
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
     const result = claimWalkInTransactionDetailed(tx, user.tin);
@@ -111,11 +127,11 @@ export const HistoryView: React.FC = () => {
     setToastMsg(isBn ? `${count}টি রেকর্ডের সম্পূর্ণ ফিল্টার্ড CSV ডাউনলোড হয়েছে` : `Exported ${count} filtered record(s) to CSV`);
   };
 
-  const scopedReceiptState = receiptState?.scope === activeScope ? receiptState : null;
+  const scopedReceiptState = receiptState?.scope === effectiveScope ? receiptState : null;
   const activeReceiptTx = scopedReceiptState?.tx || (!reportParam && linkedRefTx && linkedRef !== dismissedRefParam ? linkedRefTx : null);
   const activeRecipientMode = scopedReceiptState ? Boolean(scopedReceiptState.recipientMode) : Boolean(activeReceiptTx && linkedRefRecipientMode);
   const activeRecipientNotif = activeRecipientMode && activeReceiptTx
-    ? notifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
+    ? effectiveNotifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
   const switchTab = (next: HistoryTabKey) => {
     setHistoryTabState({ path: location.pathname, tab: next });
@@ -148,19 +164,19 @@ export const HistoryView: React.FC = () => {
       <HistoryHeaderBar isStandaloneLedger={isStandaloneLedger} isBn={isBn} guideName={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} onViewActivity={() => navigate('/history')} />
       {!isStandaloneLedger && (
         <>
-          <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: activeScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
-          <HistoryTabsBar effectiveTab={effectiveTab} mineCount={transactions.length} receivedCount={receivedEntries.length} activityCount={unifiedItems.length} ledgerCount={ledgerEvents.length} isBn={isBn} onSwitchTab={switchTab} />
+          <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: effectiveScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
+          <HistoryTabsBar effectiveTab={effectiveTab} mineCount={effectiveTransactions.length} receivedCount={effectiveReceived.length} activityCount={unifiedItems.length} ledgerCount={ledgerEvents.length} isBn={isBn} onSwitchTab={switchTab} />
         </>
       )}
       {effectiveTab === 'mine' ? (
-        <UnifiedPaymentTable rows={myPaymentRows} toolbarSlot={embeddedFiltersBar} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: activeScope })} />
+        <UnifiedPaymentTable rows={myPaymentRows} toolbarSlot={embeddedFiltersBar} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: effectiveScope })} />
       ) : effectiveTab === 'received' ? (
-        <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={user.tin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} toolbarSlot={embeddedFiltersBar} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId, scope: activeScope })} autoReportRef={reportParam ? linkedRef : undefined} />
+        <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={effectiveUserTin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} toolbarSlot={embeddedFiltersBar} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId, scope: effectiveScope })} autoReportRef={reportParam ? linkedRef : undefined} />
       ) : effectiveTab === 'ledger' ? (
         <HistoryLedgerSection
-          key={`${activeScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`}
+          key={`${effectiveScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`}
           events={simulationMode ? simulationEvents : ledgerEvents}
-          transactions={simulationMode ? [] : transactions}
+          transactions={simulationMode ? [] : effectiveTransactions}
           language={isBn ? 'bn' : 'en'}
           financialPresentation
           simulationPresentation={simulationMode}
@@ -174,9 +190,9 @@ export const HistoryView: React.FC = () => {
           onExportToast={setToastMsg}
         />
       ) : (
-        <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = notifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: activeScope }); }} />
+        <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: effectiveScope }); }} />
       )}
-      <ReceiptModal open={Boolean(activeReceiptTx)} onClose={() => { setReceiptState(null); if (linkedRef) setDismissedRefParam(linkedRef); }} transaction={activeReceiptTx} recipientViewMode={activeRecipientMode} isAuthenticated={isAuthenticated} activeRecipientTin={user.tin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
+      <ReceiptModal open={Boolean(activeReceiptTx)} onClose={() => { setReceiptState(null); if (linkedRef) setDismissedRefParam(linkedRef); }} transaction={activeReceiptTx} recipientViewMode={activeRecipientMode} isAuthenticated={isAuthenticated} activeRecipientTin={effectiveUserTin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
     </AppPageContainer>
   );

@@ -79,14 +79,16 @@ export function formatTaxpayerGreeting(
 export function computeDashboardOverviewProjections(params: {
   activeScope: string;
   userTin: string;
+  selfAlias?: string | null;
   transactions: readonly PaymentTransaction[];
   beneficiaries: readonly Beneficiary[];
   selectedYear: string;
   language?: 'en' | 'bn';
   t?: (key: string) => string;
 }): DashboardOverviewProjections {
-  const { activeScope, userTin, transactions, beneficiaries, selectedYear, language = 'en', t } = params;
+  const { activeScope, userTin, selfAlias, transactions, beneficiaries, selectedYear, language = 'en', t } = params;
   const cleanUserTin = userTin.trim();
+  const cleanSelfAlias = (selfAlias ?? '').trim();
   const targetAy = normalizeAssessmentYear(selectedYear) || DEFAULT_DASHBOARD_AY;
   const beneficiariesByTin = new Map<string, Beneficiary[]>();
   for (const ben of beneficiaries) {
@@ -129,7 +131,8 @@ export function computeDashboardOverviewProjections(params: {
       const recTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '')
         .replace(/^SAVED_TIN:/i, '')
         .trim();
-      if (recTin && recTin !== cleanUserTin) {
+      const isSelf = Boolean((cleanUserTin && recTin === cleanUserTin) || (cleanSelfAlias && recTin === cleanSelfAlias));
+      if (recTin && !isSelf) {
         const cleanCandidate = (raw?: string) => (raw && !/^SAVED_TIN:/i.test(raw.trim()) ? raw.trim() : '');
         const recAcc = recipientTotals.get(recTin) ?? {
           minor: 0,

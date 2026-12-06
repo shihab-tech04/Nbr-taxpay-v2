@@ -647,3 +647,276 @@ test('B01 / §3.8 / §11.1: Connected dashboard loads owner-scoped V1 beneficiar
   assert.match(unverifiedFollowupsHtml, /data-testid="dashboard-followups-unavailable"/);
 });
 
+test('M02-M04: Connected non-User1 (user5) selfAlias classifies own vs beneficiary allocations accurately, rejects duplicate received rows, and dispatches refresh events', async () => {
+  const { DASHBOARD_REFRESH_EVENT, notifyDashboardRefresh } = await import('../../shared/v1Backend/useV1DashboardRead');
+  const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+  const { AUTHORIZED_DIRECTORY_RECORDS } = await import('../../shared/taxpayerAccountsDirectory');
+
+  // Verify DASHBOARD_REFRESH_EVENT dispatch when window exists
+  let refreshCalls = 0;
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const listeners = new Map<string, Array<() => void>>();
+  (globalThis as { window?: unknown }).window = {
+    dispatchEvent: (evt: Event) => {
+      for (const fn of listeners.get(evt.type) ?? []) fn();
+      return true;
+    },
+    addEventListener: (type: string, fn: () => void) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+    },
+  };
+  try {
+    (globalThis.window as unknown as { addEventListener: (t: string, f: () => void) => void }).addEventListener(DASHBOARD_REFRESH_EVENT, () => {
+      refreshCalls += 1;
+    });
+    notifyDashboardRefresh();
+    assert.equal(refreshCalls, 1);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+
+  // Connected V1 read for non-User1 (user5) with own + user12 + user20 allocations and duplicated received row from backend
+  const validConfig = resolveV1BackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token',
+  });
+  const snap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-user5',
+    fetchImpl: async (url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'auth-u5' }), { status: 200 });
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user5'), { status: 200 });
+      if (target.includes('sim_my_payment_history')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
+        if (body.p_view === 'payer') {
+          return new Response(
+            JSON.stringify([
+              {
+                id: 'p-own-1',
+                transactionId: 'SIM-U5-OWN',
+                payer: 'user5',
+                state: 'SIMULATED',
+                createdAt: '2026-04-15T10:00:00Z',
+                totalMinor: 400000,
+                simulationOnly: true,
+                allocations: [{ id: 'a-own', lineNo: 1, beneficiary: 'user5', category: 'TAX_WITH_RETURN', assessmentYear: '2026-27', amountMinor: 400000 }],
+              },
+              {
+                id: 'p-mix-1',
+                transactionId: 'SIM-U5-MIX',
+                payer: 'user5',
+                state: 'SIMULATED',
+                createdAt: '2026-04-16T10:00:00Z',
+                totalMinor: 1000000,
+                simulationOnly: true,
+                allocations: [
+                  { id: 'a-u12', lineNo: 1, beneficiary: 'user12', category: 'ADVANCE_TAX', assessmentYear: '2026-27', amountMinor: 750000 },
+                  { id: 'a-u20', lineNo: 2, beneficiary: 'user20', category: 'ADVANCE_TAX', assessmentYear: '2026-27', amountMinor: 250000 },
+                ],
+              },
+            ]),
+            { status: 200 }
+          );
+        }
+        const receivedRow = {
+          id: 'r-u5-1',
+          transactionId: 'SIM-FROM-U15',
+          payer: 'user15',
+          state: 'SIMULATED',
+          createdAt: '2026-04-17T08:30:00Z',
+          totalMinor: 320000,
+          simulationOnly: true,
+          allocations: [{ id: 'ar-1', lineNo: 1, beneficiary: 'user5', category: 'SOURCE_TAX', assessmentYear: '2026-27', amountMinor: 320000 }],
+        };
+        return new Response(JSON.stringify([receivedRow]), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    },
+  });
+
+  assert.equal(snap.status, 'ready');
+  if (snap.status === 'ready') {
+    assert.equal(snap.profileId, 'user5');
+    assert.equal(snap.receivedEntries.length, 1);
+    assert.equal(snap.receivedEntries[0].allocatedAmount, 3200);
+
+    const metrics = computeDashboardMetricsForYear({
+      activeScope: 'v1_user5',
+      userTin: '',
+      selfAlias: snap.profileId,
+      transactions: snap.transactions,
+      receivedEntries: snap.receivedEntries,
+      selectedYear: '2026-2027',
+    });
+    assert.equal(metrics.totalPaid, 14000);
+    assert.equal(metrics.selfPaid, 4000);
+    assert.equal(metrics.paidForOthers, 10000);
+    assert.equal(metrics.receivedTotal, 3200);
+    assert.equal(metrics.completedChallansCount, 2);
+
+    const overview = computeDashboardOverviewProjections({
+      activeScope: 'v1_user5',
+      userTin: '',
+      selfAlias: snap.profileId,
+      transactions: snap.transactions,
+      beneficiaries: [],
+      selectedYear: '2026-2027',
+    });
+    assert.equal(overview.topBeneficiaries.some((b) => b.tin === 'user5'), false, 'Connected selfAlias must be excluded from topBeneficiaries');
+    assert.equal(overview.topBeneficiaries.length, 2);
+
+    const rows = buildMyPaymentRows(snap.transactions, { userTin: '', selfAlias: snap.profileId, corrections: [], isBn: false });
+    const ownRow = rows.find((r) => r.reference === 'SIM-U5-OWN');
+    const mixRow = rows.find((r) => r.reference === 'SIM-U5-MIX');
+    assert.equal(ownRow?.ownershipKind, 'own');
+    assert.equal(mixRow?.ownershipKind, 'combined');
+
+    const ownDrilldown = applyDashboardDrilldownQueryFilter(snap.transactions, new URLSearchParams('tag=own'), [], '', snap.profileId);
+    assert.equal(ownDrilldown.length, 1);
+    assert.equal(ownDrilldown[0].transactionRef, 'SIM-U5-OWN');
+  }
+
+  // Duplicate received transactionId from backend must fail closed rather than double-counting totals
+  const dupSnap = await loadV1ConnectedDashboardSnapshot({
+    config: validConfig,
+    accessToken: 'tok-user5-dup',
+    fetchImpl: async (url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'auth-u5' }), { status: 200 });
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user5'), { status: 200 });
+      if (target.includes('sim_my_payment_history')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
+        if (body.p_view === 'beneficiary') {
+          const dupRow = {
+            id: 'r-u5-dup', transactionId: 'SIM-DUP-U15', payer: 'user15', state: 'SIMULATED',
+            createdAt: '2026-04-17T08:30:00Z', totalMinor: 320000, simulationOnly: true,
+            allocations: [{ id: 'ar-d', lineNo: 1, beneficiary: 'user5', category: 'SOURCE_TAX', assessmentYear: '2026-27', amountMinor: 320000 }],
+          };
+          return new Response(JSON.stringify([dupRow, dupRow]), { status: 200 });
+        }
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    },
+  });
+  assert.equal(dupSnap.status, 'error');
+  if (dupSnap.status === 'error') {
+    assert.match(dupSnap.reason, /Duplicate beneficiary transaction/i);
+  }
+
+  // Non-User1 profile preserves lastLoginAt without leaking User1 sample registration fields
+  const user5Record = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user5');
+  const user30Record = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user30');
+  assert.ok(user5Record && user30Record, 'Authorized directory must include User1..User30');
+  assert.equal(AUTHORIZED_DIRECTORY_RECORDS.length, 30);
+
+  const resolvedUser5 = resolveTaxpayerProfile({ ...user5Record.profile, lastLoginAt: '2026-04-18 11:20' }, true, false);
+  assert.ok(resolvedUser5);
+  assert.equal(resolvedUser5.registrationNotLinked, true);
+  assert.equal(resolvedUser5.profile.lastLoginAt, '2026-04-18 11:20');
+  assert.equal(resolvedUser5.profile.registeredAddress, '—');
+});
+
+test('M02-M04: Multi-taxpayer User5 -> User12 + User20 persistence, refresh/relogin readback, AY scope, and User30 zero-leakage isolation', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const { getReceivedPaymentsForTin } = await import('../../shared/receivedPaymentsLogic');
+  const { reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { AUTHORIZED_DIRECTORY_RECORDS } = await import('../../shared/taxpayerAccountsDirectory');
+  const { resolveAccountStorageScope } = await import('../../shared/accountSession');
+
+  const u5 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user5')!.profile;
+  const u12 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user12')!.profile;
+  const u20 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user20')!.profile;
+  const u30 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user30')!.profile;
+
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (k: string) => store.get(k) ?? null,
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k: string) => { store.delete(k); },
+    setItem: (k: string, v: string) => { store.set(k, v); },
+  };
+  const prevLocal = (globalThis as { localStorage?: Storage }).localStorage;
+  const prevWin = (globalThis as { window?: unknown }).window;
+  (globalThis as { localStorage?: Storage }).localStorage = mockStorage;
+  (globalThis as { window?: unknown }).window = { localStorage: mockStorage, dispatchEvent: () => true };
+
+  try {
+    const scope5 = resolveAccountStorageScope(true, u5.tin);
+    const scope12 = resolveAccountStorageScope(true, u12.tin);
+    const scope20 = resolveAccountStorageScope(true, u20.tin);
+    const scope30 = resolveAccountStorageScope(true, u30.tin);
+
+    const initial5 = readScopedDomainData(scope5);
+    const inFlight = new Map<string, PaymentTransaction>();
+    const persisted = persistIdempotentTransaction({
+      activeScope: scope5,
+      isAuthenticated: true,
+      currentData: initial5,
+      inFlightMap: inFlight,
+      txData: {
+        ownerScope: scope5,
+        taxpayerTin: u5.tin,
+        taxpayerName: u5.name,
+        category: 'tax_with_return',
+        totalAmount: 14000,
+        paymentChannel: 'Nagad',
+        status: 'Completed',
+        idempotencyKey: 'm02-u5-multi-1',
+        items: [
+          { headId: '125', headCode: '74', headNameEn: 'Tax with Return', headNameBn: 'রিটার্ন কর', assessmentYear: '2026-2027', amount: 4000, taxpayerTin: u5.tin, taxpayerName: u5.name, category: 'tax_with_return' },
+          { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2026-2027', amount: 7500, taxpayerTin: u12.tin, taxpayerName: u12.name, category: 'advance_tax' },
+          { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম আয়কর', assessmentYear: '2025-2026', amount: 2500, taxpayerTin: u20.tin, taxpayerName: u20.name, category: 'advance_tax' },
+        ],
+      },
+    });
+    assert.ok(persisted.tx.transactionRef);
+
+    // Reload readback for payer User5 across both AYs
+    const reloaded5 = readScopedDomainData(scope5);
+    assert.equal(reloaded5.transactions.length, 1);
+    const m5Ay26 = computeDashboardMetricsForYear({
+      activeScope: scope5, userTin: u5.tin, transactions: reloaded5.transactions, receivedEntries: [], selectedYear: '2026-2027',
+    });
+    assert.equal(m5Ay26.totalPaid, 11500);
+    assert.equal(m5Ay26.selfPaid, 4000);
+    assert.equal(m5Ay26.paidForOthers, 7500);
+    const m5Ay25 = computeDashboardMetricsForYear({
+      activeScope: scope5, userTin: u5.tin, transactions: reloaded5.transactions, receivedEntries: [], selectedYear: '2025-2026',
+    });
+    assert.equal(m5Ay25.totalPaid, 2500);
+    assert.equal(m5Ay25.selfPaid, 0);
+    assert.equal(m5Ay25.paidForOthers, 2500);
+
+    // Recipient User12 readback: only sees its own ৳7,500 redacted allocation, zero User20/User5 leakage
+    const recv12 = getReceivedPaymentsForTin(u12.tin, scope12);
+    assert.equal(recv12.length, 1);
+    assert.equal(recv12[0].allocatedAmount, 7500);
+    assert.equal(recv12[0].redactedTransaction.items.length, 1);
+    assert.equal(recv12[0].redactedTransaction.items[0].taxpayerTin, u12.tin);
+    const notif12 = reconcileScopedNotifications(scope12, readScopedDomainData(scope12), u12.tin, u12.name);
+    assert.equal(notif12.some((n) => n.kind === 'recipient' && n.targetRef === persisted.tx.transactionRef), true);
+
+    // Recipient User20 readback: only sees its own ৳2,500 AY 2025-2026 redacted allocation
+    const recv20 = getReceivedPaymentsForTin(u20.tin, scope20);
+    assert.equal(recv20.length, 1);
+    assert.equal(recv20[0].allocatedAmount, 2500);
+    assert.deepEqual(recv20[0].assessmentYears, ['2025-2026']);
+
+    // Unrelated User30 readback: zero transactions, zero received entries, zero leakage
+    assert.equal(readScopedDomainData(scope30).transactions.length, 0);
+    assert.equal(getReceivedPaymentsForTin(u30.tin, scope30).length, 0);
+  } finally {
+    if (prevLocal === undefined) delete (globalThis as { localStorage?: Storage }).localStorage;
+    else (globalThis as { localStorage?: Storage }).localStorage = prevLocal;
+    if (prevWin === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWin;
+  }
+});
+
+

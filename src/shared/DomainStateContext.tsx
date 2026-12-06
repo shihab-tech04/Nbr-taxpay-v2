@@ -12,6 +12,7 @@ import { reconcileScopedWithDisconnectedRepo } from './disconnectedSyncRecovery'
 import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
+import { notifyDashboardRefresh } from './v1Backend/useV1DashboardRead';
 import { useSession } from './SessionContext';
 
 export type { DomainStateContextValue };
@@ -98,14 +99,14 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!isRestrictedOperationAllowed('payment_submit')) throw new Error('Payment submission is disabled in public preview.');
     const baseData = sliceRef.current.scope === activeScope ? sliceRef.current.data : readScopedDomainData(activeScope);
     const { tx, nextData } = persistIdempotentTransaction({ txData, activeScope, isAuthenticated, currentData: baseData, inFlightMap: inFlightTxRef.current });
-    if (nextData) { sliceRef.current = { scope: activeScope, data: nextData, corruptStorage: false, storageRevision: getDomainStorageRevision() }; setSlice(sliceRef.current); }
+    if (nextData) { sliceRef.current = { scope: activeScope, data: nextData, corruptStorage: false, storageRevision: getDomainStorageRevision() }; setSlice(sliceRef.current); notifyDashboardRefresh(); }
     return tx;
   }, [activeScope, isAuthenticated]);
 
   const claimWalkInTransactionDetailed = useCallback((txOrRef: PaymentTransaction | string, targetTin: string): WalkInClaimResult => {
     if (!isRestrictedOperationAllowed('payment_submit')) return { ok: false, reason: 'invalid_account' };
     const res = claimWalkInTransactionWithResult(txOrRef, targetTin);
-    if (res.ok && activeScope === `acct_${targetTin}`) setSlice({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false, storageRevision: getDomainStorageRevision() });
+    if (res.ok && activeScope === `acct_${targetTin}`) { setSlice({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false, storageRevision: getDomainStorageRevision() }); notifyDashboardRefresh(); }
     return res;
   }, [activeScope]);
 

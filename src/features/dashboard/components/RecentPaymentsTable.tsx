@@ -30,6 +30,7 @@ interface RecentPaymentsTableProps {
   notifications?: readonly AppNotification[];
   selectedYear?: string;
   userTin?: string;
+  selfAlias?: string | null;
   userName?: string;
   isAuthenticated?: boolean;
   onSelectTx: (tx: PaymentTransaction, recipientMode?: boolean, notificationId?: string) => void;
@@ -39,7 +40,7 @@ interface RecentPaymentsTableProps {
 
 export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
   transactions, receivedEntries = [], corrections = [], beneficiaries = [], notifications = [],
-  selectedYear, userTin = '', userName = '', isAuthenticated = true, onSelectTx, onNavigateActivity, onNavigateHistory,
+  selectedYear, userTin = '', selfAlias = null, userName = '', isAuthenticated = true, onSelectTx, onNavigateActivity, onNavigateHistory,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -57,7 +58,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
   const filterOptions = useMemo(() => buildHistoryFilterOptions(ayScopedTransactions, ayScopedReceived, isBn, beneficiaries, t), [ayScopedReceived, ayScopedTransactions, beneficiaries, isBn, t]);
   const filteredMine = useMemo(() => filterHistoryTransactions(ayScopedTransactions, filters, isBn, beneficiaries), [ayScopedTransactions, beneficiaries, filters, isBn]);
   const filteredReceived = useMemo(() => filterReceivedEntries(ayScopedReceived, filters, isBn, beneficiaries), [ayScopedReceived, beneficiaries, filters, isBn]);
-  const myRows = useMemo(() => buildMyPaymentRows(filteredMine, { userTin, corrections, isBn }), [corrections, filteredMine, isBn, userTin]);
+  const myRows = useMemo(() => buildMyPaymentRows(filteredMine, { userTin, selfAlias, corrections, isBn }), [corrections, filteredMine, isBn, selfAlias, userTin]);
 
   const handleExportCsv = () => {
     const csv = activeTab === 'received' ? buildReceivedHistoryCsv(filteredReceived, isBn) : buildHistoryCsv(filteredMine, isBn);

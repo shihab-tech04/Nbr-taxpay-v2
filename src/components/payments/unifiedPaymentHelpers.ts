@@ -101,17 +101,20 @@ export function resolvePaymentOwnership(
   tx: PaymentTransaction,
   userTin: string,
   taxpayers: readonly MaskedTaxpayerIdentity[],
-  isBn: boolean
+  isBn: boolean,
+  selfAlias?: string | null
 ): { kind: PaymentOwnershipKind; label: string } {
   const hasAutomated = tx.category === 'source_tax' || tx.items.some((i) => i.category === 'source_tax');
   if (hasAutomated) return { kind: 'automated_deduction', label: isBn ? 'স্বয়ংক্রিয় উৎস কর (TDS)' : 'Automated deduction (TDS)' };
   if (tx.claimedByTin || tx.originMode === 'walk_in') return { kind: 'external_source', label: isBn ? 'দাবিকৃত / বাহ্যিক উৎস' : 'External / Claimed source' };
   if (taxpayers.length > 1 || tx.items.length > 1) return { kind: 'combined', label: isBn ? `সম্মিলিত বরাদ্দ (${tx.items.length})` : `Combined allocation (${tx.items.length})` };
   const cleanUser = userTin.trim() || tx.taxpayerTin.trim();
+  const cleanAlias = (selfAlias ?? '').trim();
+  const isSelfValue = (val: string) => Boolean((cleanUser && val === cleanUser) || (cleanAlias && val === cleanAlias));
   const isFacilitated =
     tx.category === 'gift_tax' ||
-    Boolean(tx.beneficiaryTin && tx.beneficiaryTin.trim() !== cleanUser) ||
-    taxpayers.some((tp) => Boolean(tp.rawTin && tp.rawTin !== cleanUser));
+    Boolean(tx.beneficiaryTin && !isSelfValue(tx.beneficiaryTin.trim())) ||
+    taxpayers.some((tp) => Boolean(tp.rawTin && !isSelfValue(tp.rawTin)));
   return isFacilitated
     ? { kind: 'facilitated', label: isBn ? 'অন্যের পক্ষে পরিশোধিত' : 'Facilitated payment' }
     : { kind: 'own', label: isBn ? 'নিজস্ব পেমেন্ট' : 'Own payment' };

@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Award, Download, Eye, ShieldCheck } from 'lucide-react';
 import type { PaymentTransaction } from '../../types/tax';
 import { useApp } from '../../shared/AppContext';
+import { PUBLIC_PREVIEW } from '../../shared/previewMode';
+import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { exportCertificateElementToPdf } from '../../shared/certificatePdfExport';
 import { buildPaymentCertificateRecord, type PaymentCertificateRecord } from '../../shared/certificateUtils';
 import { AppButton } from '../../design-system/buttons';
@@ -22,6 +24,10 @@ export const TaxCreditCertificatesView: React.FC = () => {
   const navigate = useNavigate();
   const { goBack } = useAppNavigation();
   const { transactions, isAuthenticated, activeScope } = useApp();
+  const connectedRead = useV1DashboardRead(isAuthenticated && !PUBLIC_PREVIEW, activeScope);
+  const useConnectedData = connectedRead.isConnectedMode && connectedRead.connectedState === 'ready';
+  const effectiveTransactions = useConnectedData ? connectedRead.connectedTransactions : transactions;
+  const effectiveScope = useConnectedData && connectedRead.connectedProfileId ? `v1_${connectedRead.connectedProfileId}` : activeScope;
 
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [exportCert, setExportCert] = useState<PaymentCertificateRecord | null>(null);
@@ -29,16 +35,16 @@ export const TaxCreditCertificatesView: React.FC = () => {
   const offscreenPaperRef = useRef<HTMLElement>(null);
 
   const txByCertId = useMemo(
-    () => new Map(transactions.map((tx) => [`CERT-${tx.transactionRef}`, tx])),
-    [transactions]
+    () => new Map(effectiveTransactions.map((tx) => [`CERT-${tx.transactionRef}`, tx])),
+    [effectiveTransactions]
   );
 
   const certificates = useMemo(
     () =>
-      transactions
+      effectiveTransactions
         .map((tx) => buildPaymentCertificateRecord(tx, isAuthenticated))
-        .filter((item): item is PaymentCertificateRecord => Boolean(item && item.ownerScope === activeScope)),
-    [transactions, isAuthenticated, activeScope]
+        .filter((item): item is PaymentCertificateRecord => Boolean(item && item.ownerScope === effectiveScope)),
+    [effectiveTransactions, isAuthenticated, effectiveScope]
   );
 
   useEffect(() => {

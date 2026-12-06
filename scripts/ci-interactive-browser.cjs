@@ -2361,6 +2361,123 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('tbody tr').count(), 0);
 
+    // M02-M04: Non-User1 (user5) completes multi-beneficiary payment (self + user12 + user20), reloads, and proves exact recipient/unrelated isolation
+    const dismissQueuedNotices = async () => {
+      for (let i = 0; i < 4; i += 1) {
+        const visible = await noticeDialog.isVisible().catch(() => false);
+        if (!visible) break;
+        const nextBtn = noticeDialog.getByRole('button', { name: /Acknowledge & Next/i });
+        const ackBtn = noticeDialog.getByRole('button', { name: /^Acknowledge$/i });
+        const closeBtn = noticeDialog.getByRole('button', { name: /Close notification/i });
+        if ((await nextBtn.count()) > 0) await nextBtn.click();
+        else if ((await ackBtn.count()) > 0) await ackBtn.click();
+        else if ((await closeBtn.count()) > 0) await closeBtn.click();
+        else break;
+        await page.waitForTimeout(150);
+      }
+      await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    };
+
+    await page.getByTestId('rail-logout-btn').click();
+    await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user5', /user5.*882349102405/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+    await page.getByRole('button', { name: /Verify code/i }).click();
+    await page.waitForURL((u) => u.pathname.endsWith('/dashboard'));
+    await noticeDialog.waitFor({ state: 'visible' });
+    await dismissQueuedNotices();
+
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+    await page.getByTestId('alltax-tin-input').fill('882349102412');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('alltax-tin-input').fill('882349102420');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    await page.getByTestId('head-checkbox-125').click();
+    await page.getByTestId('head-amount-input-125').fill('4000');
+    await page.getByTestId('taxpayer-tab-882349102412').click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('head-amount-input-121').fill('7500');
+    await page.getByTestId('taxpayer-tab-882349102420').click();
+    await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('head-amount-input-121').fill('2500');
+    assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /14,000/);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /Nagad/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    const u5Receipt = page.locator('#receipt-modal');
+    await u5Receipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.match(await u5Receipt.getByTestId('payment-certificate-total').innerText(), /14,000/);
+    await page.keyboard.press('Escape');
+    await u5Receipt.waitFor({ state: 'hidden', timeout: 3000 });
+
+    // Payer User5 reload readback on Dashboard & History (exact total 14,000, no 3x duplication)
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'networkidle' });
+    const u5DashText = await page.getByRole('main').innerText();
+    assert.match(u5DashText, /14,000/);
+    assert.equal(/42,000/.test(u5DashText), false, 'Combined 3-taxpayer payment must never be tripled');
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('tbody tr').count(), 1);
+    assert.match(await page.locator('tbody').innerText(), /14,000/);
+
+    // Recipient User12 relogin readback: sees only its 7,500 allocation, zero User20/total leakage
+    await page.getByTestId('rail-logout-btn').click();
+    await page.goto(`${baseUrl}/login?returnTo=/history?tab=received`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user12', /user12.*882349102412/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+    await page.getByRole('button', { name: /Verify code/i }).click();
+    await page.waitForURL((u) => u.pathname.endsWith('/history'));
+    await noticeDialog.waitFor({ state: 'visible' });
+    await dismissQueuedNotices();
+    await page.goto(`${baseUrl}/history?tab=received`, { waitUntil: 'networkidle' });
+    const u12RecvText = await page.locator('tbody').innerText();
+    assert.match(u12RecvText, /7,500/);
+    assert.equal(/2,500|14,000|882349102420/.test(u12RecvText), false, 'User12 must not see User20 allocation or full parent total');
+
+    // Recipient User20 relogin readback: sees only its 2,500 allocation, zero User12/total leakage
+    await page.getByTestId('rail-logout-btn').click();
+    await page.goto(`${baseUrl}/login?returnTo=/history?tab=received`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user20', /user20.*882349102420/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+    await page.getByRole('button', { name: /Verify code/i }).click();
+    await page.waitForURL((u) => u.pathname.endsWith('/history'));
+    await noticeDialog.waitFor({ state: 'visible' });
+    await dismissQueuedNotices();
+    await page.goto(`${baseUrl}/history?tab=received`, { waitUntil: 'networkidle' });
+    const u20RecvText = await page.locator('tbody').innerText();
+    assert.match(u20RecvText, /2,500/);
+    assert.equal(/7,500|14,000|882349102412/.test(u20RecvText), false, 'User20 must not see User12 allocation or full parent total');
+
+    // Unrelated User30 relogin readback: zero payer rows, zero received rows, zero cross-account leakage
+    await page.getByTestId('rail-logout-btn').click();
+    await page.goto(`${baseUrl}/login?returnTo=/history`, { waitUntil: 'networkidle' });
+    await selectDemoAccount(page, 'user30', /user30.*882349102430/i);
+    await page.getByRole('button', { name: /Continue with OTP/i }).click();
+    await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+    await page.getByRole('button', { name: /Verify code/i }).click();
+    await page.waitForURL((u) => u.pathname.endsWith('/history'));
+    await noticeDialog.waitFor({ state: 'visible' });
+    await dismissQueuedNotices();
+    assert.equal(await page.locator('tbody tr').count(), 0);
+    await page.goto(`${baseUrl}/history?tab=received`, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('tbody tr').count(), 0);
+
     await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user1', /user1.*882349102384/i);
@@ -2376,7 +2493,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
-    return 'Verified User1/User2/User4 account isolation, nested payment-modal notice deferral, and acknowledged notice retention';
+    return 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention';
     }, { requires: ['B05-auth-otp-notices'] });
 
     await runScenario('B10-home2-guidance-mobile-backdrop', async () => {

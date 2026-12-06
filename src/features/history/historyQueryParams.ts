@@ -38,7 +38,8 @@ export function applyDashboardDrilldownQueryFilter(
   transactions: readonly PaymentTransaction[],
   searchParams: URLSearchParams,
   beneficiaries: readonly Beneficiary[],
-  userTin: string
+  userTin: string,
+  selfAlias?: string | null
 ): PaymentTransaction[] {
   const rawService = searchParams.get('service')?.trim() ?? '';
   const rawTag = searchParams.get('tag')?.trim() ?? '';
@@ -46,6 +47,8 @@ export function applyDashboardDrilldownQueryFilter(
   if (!serviceFilter && !rawTag) return [...transactions];
 
   const cleanUserTin = userTin.trim();
+  const cleanAlias = (selfAlias ?? '').trim();
+  const isSelfTin = (val: string) => Boolean((cleanUserTin && val === cleanUserTin) || (cleanAlias && val === cleanAlias));
   const byTin = new Map<string, Beneficiary[]>();
   for (const b of beneficiaries) {
     const clean = b.tin.trim();
@@ -63,9 +66,9 @@ export function applyDashboardDrilldownQueryFilter(
     if (rawTag) {
       return tx.items.some((item) => {
         const recTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '').replace(/^SAVED_TIN:/i, '').trim();
-        if (rawTag === 'own') return Boolean(cleanUserTin && recTin === cleanUserTin);
+        if (rawTag === 'own') return isSelfTin(recTin);
         if (!recTin) return rawTag === 'unassigned';
-        if (cleanUserTin && recTin === cleanUserTin) return false;
+        if (isSelfTin(recTin)) return false;
         const matches = byTin.get(recTin) ?? [];
         if (matches.length === 0) return rawTag === 'unassigned';
         const groups = new Set(matches.map((m) => (FAMILY_REL.has(m.relationship) ? 'family' : m.relationship === 'Friends' ? 'friends' : m.relationship === 'Clients' ? 'clients' : 'others')));

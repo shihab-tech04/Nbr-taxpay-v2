@@ -98,12 +98,14 @@ export interface DashboardYearMetrics {
 export function computeDashboardMetricsForYear(params: {
   activeScope: string;
   userTin: string;
+  selfAlias?: string | null;
   transactions: readonly PaymentTransaction[];
   receivedEntries: readonly ReceivedPaymentEntry[];
   selectedYear: string;
 }): DashboardYearMetrics {
-  const { activeScope, userTin, transactions, receivedEntries, selectedYear } = params;
+  const { activeScope, userTin, selfAlias, transactions, receivedEntries, selectedYear } = params;
   const cleanUserTin = userTin.trim();
+  const cleanSelfAlias = (selfAlias ?? '').trim();
   const targetAy = normalizeAssessmentYear(selectedYear) || DEFAULT_DASHBOARD_AY;
 
   let totalPaidMinor = 0;
@@ -129,9 +131,10 @@ export function computeDashboardMetricsForYear(params: {
       const recipientTin = (item.taxpayerTin || tx.beneficiaryTin || tx.taxpayerTin || '')
         .replace(/^SAVED_TIN:/i, '')
         .trim();
+      const isSelf = Boolean((cleanUserTin && recipientTin === cleanUserTin) || (cleanSelfAlias && recipientTin === cleanSelfAlias));
       if (!recipientTin) {
         unknownRecipientMinor += minor;
-      } else if (cleanUserTin && recipientTin === cleanUserTin) {
+      } else if (isSelf) {
         selfPaidMinor += minor;
       } else {
         paidForOthersMinor += minor;

@@ -29,6 +29,11 @@ export interface UseV1DashboardReadResult {
 
 export const DASHBOARD_REFRESH_EVENT = 'sohojkor:dashboard-refresh';
 
+export function notifyDashboardRefresh(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(DASHBOARD_REFRESH_EVENT));
+}
+
 interface ScopedSnapshot {
   sessionKey: string;
   result: V1DashboardReadResult;

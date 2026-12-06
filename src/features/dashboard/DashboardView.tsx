@@ -63,8 +63,8 @@ export const DashboardView: React.FC = () => {
   const filterScopeKey = `${effectiveScope}:${activeAy}`;
   const activeService: BentoServiceKey | 'all' = serviceFilterState?.key === filterScopeKey ? serviceFilterState.service : 'all';
 
-  const yearMetrics = useMemo(() => computeDashboardMetricsForYear({ activeScope: effectiveScope, userTin: effectiveUserTin, transactions: effectiveTransactions, receivedEntries: effectiveReceivedEntries, selectedYear: activeAy }), [activeAy, effectiveReceivedEntries, effectiveScope, effectiveTransactions, effectiveUserTin]);
-  const overviewProjections = useMemo(() => computeDashboardOverviewProjections({ activeScope: effectiveScope, userTin: effectiveUserTin, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }), [activeAy, effectiveBeneficiaries, effectiveScope, effectiveTransactions, effectiveUserTin, isBn, t]);
+  const yearMetrics = useMemo(() => computeDashboardMetricsForYear({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, receivedEntries: effectiveReceivedEntries, selectedYear: activeAy }), [activeAy, effectiveReceivedEntries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin]);
+  const overviewProjections = useMemo(() => computeDashboardOverviewProjections({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, language: isBn ? 'bn' : 'en', t }), [activeAy, effectiveBeneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
   const allBento = useMemo(() => projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, serviceFilter: 'all', language: isBn ? 'bn' : 'en', t }), [activeAy, effectiveBeneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
   const filteredBento = useMemo(() => (activeService === 'all' ? allBento : projectDashboardBentoAnalytics({ activeScope: effectiveScope, userTin: effectiveUserTin, selfAlias: effectiveSelfAlias, transactions: effectiveTransactions, beneficiaries: effectiveBeneficiaries, selectedYear: activeAy, serviceFilter: activeService, language: isBn ? 'bn' : 'en', t })), [activeAy, activeService, allBento, effectiveBeneficiaries, effectiveScope, effectiveSelfAlias, effectiveTransactions, effectiveUserTin, isBn, t]);
 
@@ -173,7 +173,7 @@ export const DashboardView: React.FC = () => {
             beneficiaries={effectiveBeneficiaries}
             notifications={effectiveNotifications}
             selectedYear={activeAy}
-            userTin={effectiveUserTin}
+            userTin={effectiveUserTin} selfAlias={effectiveSelfAlias}
             userName={user.name}
             isAuthenticated={isAuthenticated}
             onSelectTx={handleOpenRecord}

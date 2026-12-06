@@ -134,10 +134,13 @@ export function projectV1RowsToDashboardModels(
     });
   }
 
+  const seenReceived = new Set<string>();
   const receivedEntries: ReceivedPaymentEntry[] = [];
   for (const raw of beneficiaryRowsRaw) {
     const row = validateV1SimulationTransaction(raw, profileId, 'beneficiary');
     if (row.payer === profileId) continue;
+    if (seenReceived.has(row.transactionId)) throw new Error('Duplicate beneficiary transaction');
+    seenReceived.add(row.transactionId);
     const allocatedMinor = row.allocations.reduce((s, a) => s + a.amountMinor, 0);
     const items: PaymentLineItem[] = row.allocations.map((alloc) => ({
       headId: `${alloc.category}-${alloc.lineNo}`,
