@@ -88,7 +88,7 @@ export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
           id={listboxId}
           role="listbox"
           aria-label={isBn ? 'অনুমোদিত অ্যাকাউন্ট তালিকা' : 'Authorized accounts'}
-          className="mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-lg"
+          className="mt-1 max-h-64 overflow-y-auto rounded-lg border border-citizen-border bg-citizen-surface py-1 shadow-lg"
         >
           {filteredAccounts.map((opt, idx) => {
             const isSelected = selectedUserId === opt.value;
@@ -106,12 +106,12 @@ export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
                 onClick={() => combobox.handleSelect(opt.value)}
                 className={`min-h-11 cursor-pointer px-3.5 py-2 text-sm transition-colors ${
                   isActive
-                    ? 'bg-citizen-primary-light dark:bg-slate-800'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-citizen-primary-light'
+                    : 'hover:bg-citizen-surface-hover'
                 }`}
               >
-                <span className="block font-medium text-slate-900 dark:text-slate-100">{opt.label}</span>
-                {opt.secondary && <span className="block text-sm text-slate-600 dark:text-slate-400">{opt.secondary}</span>}
+                <span className="block font-medium text-citizen-text">{opt.label}</span>
+                {opt.secondary && <span className="block text-sm text-citizen-muted">{opt.secondary}</span>}
               </li>
             );
           })}

@@ -24,7 +24,7 @@ export const GiftTaxPayerFieldsSection: React.FC<GiftTaxPayerFieldsSectionProps>
       data-testid="gift-actual-payer-section"
     >
       <div className="px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border space-y-0.5">
-        <h3 className="text-sm font-bold text-citizen-text m-0">
+        <h3 className="text-sm font-semibold text-citizen-text m-0">
           {isBn ? 'প্রকৃত পেমেন্টকারীর তথ্য (Actual Payer)' : 'Actual Payer Information'}
         </h3>
         <p className="text-sm text-citizen-muted m-0">

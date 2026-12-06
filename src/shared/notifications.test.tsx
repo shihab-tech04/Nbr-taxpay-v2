@@ -486,7 +486,9 @@ test('Batch 05: Gmail-style toggleScopedNotificationRead flips unread <-> read c
     <NotificationItemCard item={target} onMarkRead={() => {}} onToggleRead={() => {}} onOpenTarget={() => {}} />
   );
   assert.match(unreadCardHtml, /data-unread="true"/);
-  assert.match(unreadCardHtml, /font-bold/);
+  assert.match(unreadCardHtml, /notification-unread-dot-/);
+  assert.match(unreadCardHtml, /bg-citizen-surface-selected/);
+  assert.doesNotMatch(unreadCardHtml, /font-bold/);
   assert.doesNotMatch(unreadCardHtml, />Unread<|>Read</);
 
   const readCardHtml = renderWithProviders(

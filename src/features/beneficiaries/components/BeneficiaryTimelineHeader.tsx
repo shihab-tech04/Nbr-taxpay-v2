@@ -40,32 +40,32 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
   return (
     <div
       data-testid="beneficiary-profile-summary"
-      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3 text-sm"
+      className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-3 text-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="font-bold text-sm text-slate-900 dark:text-white">{displayHeadline}</div>
-          <div className="font-mono text-citizen-primary">{beneficiary.tin}</div>
-          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+          <div className="font-normal text-sm text-citizen-text">{displayHeadline}</div>
+          <div className="tabular-nums text-citizen-muted">{beneficiary.tin}</div>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-sm text-citizen-muted">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-citizen-surface border border-citizen-border">
               <Tag size={11} /> {listName || (isBn ? 'তালিকাবিহীন' : 'Unassigned')}
             </span>
             {beneficiary.phone && (
-              <span className="inline-flex items-center gap-1 font-mono">
+              <span className="inline-flex items-center gap-1 tabular-nums">
                 <Phone size={11} /> {beneficiary.phone}
               </span>
             )}
           </div>
         </div>
 
-        <div className="text-left sm:text-right space-y-0.5 font-mono">
-          <div className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="text-left sm:text-right space-y-0.5 tabular-nums">
+          <div className="text-sm text-citizen-muted">
             {isBn ? 'লগইনকৃত করদাতার মাধ্যমে পরিশোধিত মোট' : 'Paid by Logged-In Payer'}
           </div>
-          <div data-testid="beneficiary-profile-total" className="text-base font-bold text-citizen-primary">
+          <div data-testid="beneficiary-profile-total" className="text-base font-normal text-citizen-text tabular-nums">
             ৳ {allTotalPaid.toLocaleString()}
           </div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">
+          <div className="text-sm text-citizen-muted">
             {isBn ? `${totalEntries}টি লেনদেন` : `${totalEntries} transaction(s)`}
             {hasActiveFilters ? ` · ${isBn ? 'ফিল্টারকৃত' : 'Filtered'}: ৳ ${filteredTotalPaid.toLocaleString()}` : ''}
           </div>
@@ -73,8 +73,8 @@ export const BeneficiaryTimelineHeader: React.FC<BeneficiaryTimelineHeaderProps>
       </div>
 
       {latestCompletedEntry && (
-        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-slate-600 dark:text-slate-300 font-mono">
+        <div className="pt-2.5 border-t border-citizen-border flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm text-citizen-muted tabular-nums">
             {isBn ? 'সর্বশেষ সম্পন্ন চালান:' : 'Latest Completed:'} {latestCompletedEntry.transaction.transactionRef}
           </span>
           <div className="flex flex-wrap gap-1.5">

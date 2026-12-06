@@ -61,8 +61,10 @@ export function useAllTaxPaymentFlow() {
   const automaticScope = useMemo(() => deriveAutomaticPaymentScope({ isAuthenticated, userTin: user.tin, selectedTaxpayers }), [isAuthenticated, selectedTaxpayers, user.tin]);
   const ownedAllTaxDrafts = useMemo(() => (isAuthenticated ? drafts.filter((d) => d.category !== 'travel_tax' && d.category !== 'gift_tax') : []), [drafts, isAuthenticated]);
   const frequentHeads = useMemo(
-    () => resolveDisconnectedFrequentTaxHeadsForUser(user.tin, isAuthenticated, 5) ?? rankFrequentTaxHeads(transactions, isAuthenticated, 5),
-    [transactions, isAuthenticated, user.tin]
+    () =>
+      resolveDisconnectedFrequentTaxHeadsForUser(user.tin, isAuthenticated, 5) ??
+      rankFrequentTaxHeads(transactions, isAuthenticated, 5, activeScope),
+    [activeScope, transactions, isAuthenticated, user.tin]
   );
   const validItems = useMemo(() => extractValidItemsFromRows(headRows), [headRows]);
   const rowValidation = useMemo(() => validateHeadRowsForProceed(headRows, isBn), [headRows, isBn]);

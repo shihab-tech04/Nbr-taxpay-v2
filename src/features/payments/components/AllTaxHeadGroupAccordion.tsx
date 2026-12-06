@@ -65,13 +65,13 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-bold text-citizen-primary-dark">
+            <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-semibold text-citizen-primary-dark">
               {group.code}
             </span>
-            <span className="text-base font-bold text-citizen-text">{isBn ? group.titleBn : group.titleEn}</span>
+            <span className="text-base font-semibold text-citizen-text">{isBn ? group.titleBn : group.titleEn}</span>
             <span className="text-sm text-citizen-muted">({eligibleCount})</span>
             {groupRows.length > 0 && (
-              <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-semibold text-citizen-primary-dark">
+              <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-normal tabular-nums text-citizen-text">
                 {groupRows.length} {isBn ? 'টি নির্বাচিত' : 'checked'} · ৳ {groupSubtotal.toLocaleString()}
               </span>
             )}
@@ -118,13 +118,13 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                       </span>
                     </div>
                     {secondaryLabel && secondaryLabel !== (isBn ? head.nameBn : head.nameEn) && (
-                      <p className="text-sm text-slate-600 dark:text-slate-400 pl-8 m-0">{secondaryLabel}</p>
+                      <p className="text-sm text-citizen-muted pl-8 m-0">{secondaryLabel}</p>
                     )}
                     {(isBn ? head.descriptionBn : head.descriptionEn) && (
-                      <p className="text-sm text-slate-600 dark:text-slate-400 pl-8 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
+                      <p className="text-sm text-citizen-muted pl-8 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
                     )}
                     {isBlocked && blockedNote && (
-                      <p data-testid={`head-blocked-note-${head.id}`} className="text-sm text-rose-700 dark:text-rose-400 pl-8 m-0 font-medium">
+                      <p data-testid={`head-blocked-note-${head.id}`} className="text-sm text-citizen-status-error pl-8 m-0 font-medium">
                         {blockedNote}
                       </p>
                     )}

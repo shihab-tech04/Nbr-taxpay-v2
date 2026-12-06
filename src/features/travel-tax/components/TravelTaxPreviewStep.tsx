@@ -51,10 +51,10 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
   const notAvailable = isBn ? 'পাওয়া যায়নি' : 'Not available';
 
   return (
-    <div data-testid="travel-stage-3" className="bg-citizen-surface dark:bg-slate-900 rounded-2xl border border-citizen-border dark:border-slate-800 p-5 sm:p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border dark:border-slate-800 pb-3">
-        <h2 className="text-lg font-bold text-citizen-text dark:text-white">{isBn ? 'ধাপ ৩: চূড়ান্ত পর্যালোচনা' : 'Stage 3: Final preview'}</h2>
-        <span className="text-sm font-mono text-citizen-muted dark:text-slate-400">
+    <div data-testid="travel-stage-3" className="bg-citizen-surface rounded-2xl border border-citizen-border p-5 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-3">
+        <h2 className="text-lg font-semibold text-citizen-text">{isBn ? 'ধাপ ৩: চূড়ান্ত পর্যালোচনা' : 'Stage 3: Final preview'}</h2>
+        <span className="text-sm font-mono text-citizen-muted">
           {t('travelTaxYearLabel')}: {TRAVEL_TAX_YEAR} · {t('travelEconomicCodeLabel')}: {TRAVEL_TAX_ECONOMIC_CODE}
         </span>
       </div>

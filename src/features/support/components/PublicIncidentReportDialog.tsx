@@ -109,7 +109,7 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
       }
     >
       {PUBLIC_PREVIEW ? (
-        <div role="status" data-testid="public-incident-unavailable" className="p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+        <div role="status" data-testid="public-incident-unavailable" className="p-4 rounded-xl border border-citizen-status-warning/30 bg-citizen-status-warning-bg text-sm text-citizen-status-warning flex items-start gap-2.5">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
           <p>
             {isBn
@@ -144,24 +144,24 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
         </div>
       ) : phase === 'review' ? (
         <div className="space-y-3 text-sm" data-testid="incident-review-summary">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-            <div><span className="text-slate-500">{isBn ? 'ধরন:' : 'Category:'}</span> <strong>{isBn ? categoryLabel?.labelBn : categoryLabel?.labelEn}</strong></div>
-            <div><span className="text-slate-500">{isBn ? 'বিবরণ:' : 'Description:'}</span><p className="mt-1 whitespace-pre-wrap break-words">{details.trim()}</p></div>
+          <div className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2 text-citizen-text">
+            <div><span className="text-citizen-muted">{isBn ? 'ধরন:' : 'Category:'}</span> <span className="font-semibold">{isBn ? categoryLabel?.labelBn : categoryLabel?.labelEn}</span></div>
+            <div><span className="text-citizen-muted">{isBn ? 'বিবরণ:' : 'Description:'}</span><p className="mt-1 whitespace-pre-wrap break-words">{details.trim()}</p></div>
           </div>
-          {submitError && <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{submitError}</div>}
+          {submitError && <div role="alert" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-status-error/30 text-citizen-status-error">{submitError}</div>}
         </div>
       ) : (
         <div className="space-y-3 text-sm" data-testid="incident-submitted-panel">
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 flex items-start gap-2.5">
-            <CheckCircle2 size={18} className="text-emerald-700 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl border border-citizen-status-success/30 bg-citizen-status-success-bg flex items-start gap-2.5">
+            <CheckCircle2 size={18} className="text-citizen-status-success shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <div className="font-bold text-emerald-900 dark:text-emerald-200">
+              <div className="font-semibold text-citizen-status-success">
                 {isBn ? 'স্থানীয় পরীক্ষামূলক রেফারেন্স তৈরি হয়েছে' : 'Synthetic test acknowledgement recorded'}
               </div>
-              <div className="font-mono font-semibold" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
+              <div className="font-mono font-semibold text-citizen-text" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
             </div>
           </div>
-          <p data-testid="incident-synthetic-notice" className="text-sm text-slate-500">
+          <p data-testid="incident-synthetic-notice" className="text-sm text-citizen-muted">
             {isBn
               ? 'সতর্কতা: এটি শুধু স্থানীয় পরীক্ষার কৃত্রিম রেফারেন্স; সরকারি এনবিআর বা অফিস ব্যবস্থায় কোনো অভিযোগ পাঠানো হয়নি।'
               : 'Test provenance only — this synthetic reference was issued by the isolated local adapter and is not a live NBR submission.'}

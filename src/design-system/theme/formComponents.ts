@@ -86,7 +86,7 @@ export function getFormComponents(
       styleOverrides: {
         root: {
           fontSize: FORM_TOKENS.fontSizeLabel,
-          fontWeight: 500,
+          fontWeight: 400,
           '&.Mui-focused:not(.Mui-error)': {
             color: colors.border.focus,
           },

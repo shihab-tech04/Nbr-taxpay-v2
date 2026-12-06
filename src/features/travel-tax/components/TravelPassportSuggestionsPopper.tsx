@@ -86,8 +86,8 @@ export const TravelPassportSuggestionsPopper: React.FC<TravelPassportSuggestions
             onClick={() => onSelect(s)}
             sx={{ justifyContent: 'space-between', textTransform: 'none', fontSize: '0.875rem' }}
           >
-            <span className="font-mono font-bold">{s.passportNumber}</span>
-            <span className="text-slate-500 truncate ml-2">{maskPassport(s.passportNumber)} · {s.passengerName}</span>
+            <span className="font-mono font-semibold text-citizen-text">{s.passportNumber}</span>
+            <span className="text-citizen-muted truncate ml-2">{maskPassport(s.passportNumber)} · {s.passengerName}</span>
           </AppButton>
         ))}
       </Paper>

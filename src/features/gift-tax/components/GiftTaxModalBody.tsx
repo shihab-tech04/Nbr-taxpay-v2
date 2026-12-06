@@ -32,7 +32,7 @@ export const GiftTaxModalBody: React.FC<GiftTaxModalBodyProps> = ({
     <>
       {accessActive && <PaymentAccessStep service="gift_tax" formId={flow.entry.accessFormId} loginFlow={flow.entry.loginFlow} />}
       {!gateActive && flow.seedRejected && (
-        <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
+        <div role="alert" className="mb-4 p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">
           {isBn ? 'অনুরোধকৃত দানকর লেনদেন বর্তমান অ্যাকাউন্টে অনুপলব্ধ।' : 'Requested Gift Tax record is unavailable for this account.'}
         </div>
       )}

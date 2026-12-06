@@ -50,16 +50,16 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
   return (
     <div
       data-testid={`head-row-config-${row.headId}`}
-      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3"
+      className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-700 pb-2">
-        <span className="text-sm font-mono font-semibold text-slate-700 dark:text-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2">
+        <span className="text-sm font-mono font-semibold text-citizen-text">
           AY {row.assessmentYear}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid={`head-row-calc-${row.rowId}`}
-            className={`text-sm font-mono font-bold ${validAmt !== null ? 'text-citizen-primary' : 'text-amber-700 dark:text-amber-300'}`}
+            className={`text-sm font-normal tabular-nums ${validAmt !== null ? 'text-citizen-text' : 'text-citizen-status-warning'}`}
           >
             {validAmt !== null ? `৳ ${validAmt.toLocaleString()}` : (isBn ? 'বৈধ পরিমাণ অপেক্ষমাণ (ন্যূনতম ৳১০০)' : 'Pending valid amount (min ৳100)')}
           </span>
@@ -123,7 +123,7 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
       </div>
 
       {words && (
-        <p className="text-sm text-slate-600 dark:text-slate-300 m-0">
+        <p className="text-sm text-citizen-muted m-0">
           {words}
         </p>
       )}

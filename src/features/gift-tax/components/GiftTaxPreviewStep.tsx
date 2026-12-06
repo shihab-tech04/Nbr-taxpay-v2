@@ -115,7 +115,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
           ) : (
             <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
               <div className="min-h-12 px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-citizen-text m-0">{payerTitle}</h3>
+                <h3 className="text-sm font-semibold text-citizen-text m-0">{payerTitle}</h3>
                 {p.onEditPayer && (
                   <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Pencil size={13} />} onClick={p.onEditPayer} data-testid="gift-edit-payer-btn">
                     {t('edit')}
@@ -149,7 +149,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
         </div>
       )}
 
-      <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200 text-sm leading-relaxed">
+      <div className="p-3.5 rounded-xl border border-citizen-border bg-citizen-status-warning-bg text-citizen-status-warning text-sm leading-relaxed">
         {t('giftTaxDonorCreditNote')}
       </div>
 

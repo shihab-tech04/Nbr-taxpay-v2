@@ -67,12 +67,12 @@ export const DirtyCloseAlertDialog: React.FC<DirtyCloseAlertDialogProps> = ({
     >
       <DialogTitle id={titleId} className={MODAL_SURFACE_CLASSES.headerDefault}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <AlertTriangle size={20} className="shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          <span className="text-base font-bold text-citizen-text dark:text-white leading-snug">{heading}</span>
+          <AlertTriangle size={20} className="shrink-0 text-citizen-status-warning" aria-hidden="true" />
+          <span className="text-base font-semibold text-citizen-text leading-snug">{heading}</span>
         </div>
       </DialogTitle>
       <DialogContent className="p-5 sm:p-6">
-        <p id={descId} className="m-0 text-sm text-citizen-muted dark:text-slate-300 leading-relaxed">
+        <p id={descId} className="m-0 text-sm text-citizen-muted leading-relaxed">
           {message ?? defaultBody}
         </p>
       </DialogContent>

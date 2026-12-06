@@ -128,7 +128,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
 
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-lang-switch" className="taxpayer-reference-bottom-btn taxpayer-reference-bottom-btn--lang" title={bn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'} aria-label={bn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — বাংলা'} onClick={() => setLanguage(bn ? 'en' : 'bn')} sx={{ justifyContent: 'space-between', width: '100%', minWidth: 0, minHeight: 44 }}>
           <span className="truncate">{bn ? 'ভাষা' : 'Language'}</span>
-          <strong>{bn ? 'English' : 'বাংলা'}</strong>
+          <span className="font-normal">{bn ? 'English' : 'বাংলা'}</span>
         </AppButton>
 
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-logout-btn" className="taxpayer-reference-bottom-btn" disabled={signingOut} onClick={handleLogout} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
@@ -137,7 +137,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
         </AppButton>
 
         {signOutError && (
-          <p role="alert" data-testid="rail-logout-error" className="text-sm text-rose-600 dark:text-rose-400">
+          <p role="alert" data-testid="rail-logout-error" className="text-sm text-citizen-status-error">
             {signOutError}
           </p>
         )}

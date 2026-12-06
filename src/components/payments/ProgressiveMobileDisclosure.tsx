@@ -18,19 +18,19 @@ export const ProgressiveMobileDisclosure: React.FC<ProgressiveMobileDisclosurePr
 }) => (
   <div
     data-testid="progressive-modal-mobile-footer"
-    className="lg:hidden sticky bottom-0 z-10 border-t border-citizen-border bg-citizen-surface-subtle dark:bg-slate-900 shadow-[0_-6px_18px_rgba(15,23,42,0.08)]"
+    className="lg:hidden sticky bottom-0 z-10 border-t border-citizen-border bg-citizen-surface-subtle shadow-[0_-6px_18px_rgba(15,23,42,0.08)]"
   >
     <details key={disclosureKey} data-testid="mobile-summary-disclosure" className="group">
       <summary
         data-testid="mobile-summary-toggle"
-        className="list-none cursor-pointer select-none min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm font-bold text-citizen-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citizen-primary [&::-webkit-details-marker]:hidden"
+        className="list-none cursor-pointer select-none min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold text-citizen-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citizen-primary [&::-webkit-details-marker]:hidden"
       >
         <span className="min-w-0 truncate">{title}</span>
         <span className="inline-flex items-center gap-2 shrink-0">
           <span
             data-testid="progressive-mobile-summary-total"
-            className={`font-mono font-bold ${
-              totalValidated ? 'text-base text-citizen-primary-dark dark:text-blue-300' : 'text-sm text-citizen-muted'
+            className={`font-normal tabular-nums ${
+              totalValidated ? 'text-base text-citizen-text' : 'text-sm text-citizen-muted'
             }`}
           >
             {totalText}
@@ -44,7 +44,7 @@ export const ProgressiveMobileDisclosure: React.FC<ProgressiveMobileDisclosurePr
       </summary>
       <div
         data-testid="progressive-mobile-summary-expanded"
-        className="max-h-[42dvh] overflow-y-auto overscroll-contain border-t border-citizen-border bg-citizen-surface dark:bg-slate-900"
+        className="max-h-[42dvh] overflow-y-auto overscroll-contain border-t border-citizen-border bg-citizen-surface"
       >
         {children}
       </div>

@@ -13,7 +13,7 @@ export const en: HomeCopy = {
   payTax: 'Pay Income Tax',
   otherTax: 'Other Tax',
   langSwitch: 'বাংলা',
-  langSwitchLabel: 'Switch to Bangla',
+  langSwitchLabel: 'বাংলা · Switch to Bangla',
   carousel: {
     regionLabel: 'Tax payment service banners',
     regionDescription:

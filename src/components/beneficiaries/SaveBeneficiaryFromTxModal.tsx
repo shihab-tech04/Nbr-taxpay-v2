@@ -102,7 +102,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
     >
       <form id="save-payee-history-form" onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeCandidate?.alreadySaved && (
-          <div role="alert" className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
+          <div role="alert" className="p-3 rounded-lg bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
             {isBn ? `টিআইএন ${activeCandidate.tin} ইতিমধ্যে আপনার বেনিফিশিয়ারি তালিকায় সংরক্ষিত আছে।` : `TIN ${activeCandidate.tin} is already saved in your Beneficiaries list (duplicate prevention).`}
           </div>
         )}

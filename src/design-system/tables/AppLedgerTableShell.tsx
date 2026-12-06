@@ -16,12 +16,15 @@ export interface AppLedgerTableShellProps {
   mobileCards: React.ReactNode;
 }
 
+const LEDGER_UNIFIED_CELL_CLASSES =
+  'border-separate border-spacing-[2px] text-left [&_thead_th]:text-sm [&_thead_th]:font-normal [&_thead_th]:text-citizen-muted [&_thead_th]:bg-citizen-surface-subtle [&_thead_th]:rounded [&_thead_th]:p-1 [&_tbody_td]:bg-citizen-surface [&_tbody_td]:text-base [&_tbody_td]:font-normal [&_tbody_td]:text-citizen-text [&_tbody_td]:rounded [&_tbody_td]:p-1 [&_tbody_tr:hover_td]:bg-citizen-surface-hover';
+
 export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
   isEmpty,
   emptyMessage,
   tableTestId,
   tableAriaLabel,
-  tableClassName = 'hidden w-full text-left text-sm md:table',
+  tableClassName = 'hidden w-full md:table',
   scrollNote,
   scrollRegionAriaLabel,
   containerRoundedClassName = 'rounded-2xl',
@@ -58,9 +61,9 @@ export const AppLedgerTableShell: React.FC<AppLedgerTableShellProps> = ({
         tabIndex={scrollRegionAriaLabel ? 0 : undefined}
         className="overflow-x-auto focus:outline-none"
       >
-        <table data-testid={tableTestId} aria-label={tableAriaLabel} className={tableClassName}>
+        <table data-testid={tableTestId} aria-label={tableAriaLabel} className={`${LEDGER_UNIFIED_CELL_CLASSES} ${tableClassName}`}>
           {desktopHead}
-          <tbody className={CITIZEN_TABLE_TOKENS.bodyDivider}>{desktopBody}</tbody>
+          <tbody>{desktopBody}</tbody>
         </table>
       </div>
 

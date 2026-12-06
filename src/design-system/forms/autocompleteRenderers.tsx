@@ -32,7 +32,7 @@ export function renderAutocompleteOption(
       <span className="min-w-0 flex-1">
         <span className="block break-words whitespace-normal">{option.label}</span>
         {option.secondary && (
-          <span className="block text-sm text-slate-600 dark:text-slate-400 break-words whitespace-normal">
+          <span className="block text-sm text-citizen-muted break-words whitespace-normal">
             {option.secondary}
           </span>
         )}

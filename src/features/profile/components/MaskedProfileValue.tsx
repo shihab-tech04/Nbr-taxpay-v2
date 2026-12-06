@@ -145,14 +145,14 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
                 title={!canCopy ? (isBn ? 'কপি অনুপলব্ধ' : 'Copy unavailable') : isBn ? `${label} কপি করুন` : `Copy ${label}`}
                 onClick={handleCopy}
               >
-                {copyStatus === 'done' ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
+                {copyStatus === 'done' ? <Check size={15} className="text-citizen-status-success" /> : <Copy size={15} />}
               </AppIconButton>
             )}
           </div>
         )}
       </div>
       {copyStatus === 'failed' && (
-        <span role="alert" className="block text-sm text-rose-600 dark:text-rose-400">
+        <span role="alert" className="block text-sm text-citizen-status-error">
           {isBn ? 'কপি করা যায়নি। আবার চেষ্টা করুন।' : 'Could not copy. Please retry.'}
         </span>
       )}

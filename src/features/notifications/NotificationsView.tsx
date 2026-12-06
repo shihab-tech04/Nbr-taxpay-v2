@@ -58,7 +58,7 @@ export const NotificationsView: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-14 px-6">
+      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
         <div className="max-w-2xl mx-auto">
           <AppStateView
             variant="empty"
@@ -101,20 +101,20 @@ export const NotificationsView: React.FC = () => {
         : t('noFilteredNotificationsDesc');
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
           <div>
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
+            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
               <Bell className="text-citizen-primary" size={26} />
               <span>{t('notifications')}</span>
               {unreadNotificationCount > 0 && (
-                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-taxpay-primary text-white text-sm font-mono">
+                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-citizen-primary text-white text-sm font-normal tabular-nums">
                   {unreadNotificationCount}
                 </span>
               )}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-citizen-muted">
               {isBn
                 ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
                 : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'}

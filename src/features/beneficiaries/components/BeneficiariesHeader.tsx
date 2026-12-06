@@ -19,12 +19,12 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
   const isBn = i18n.language === 'bn';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
       <div>
-        <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
+        <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
           <Users className="text-citizen-primary" size={28} /> {t('beneficiaries')}
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-citizen-muted">
           {isBn
             ? 'সংরক্ষিত করদাতাদের সাজান এবং প্রস্তুত হলে পেমেন্টে এগিয়ে যান।'
             : 'Organize saved taxpayers and continue to payment when you are ready.'}

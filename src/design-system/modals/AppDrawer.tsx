@@ -88,7 +88,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
           ...(id ? { id } : {}),
           'data-modal-topmost': isTopmost ? 'true' : 'false',
           'data-modal-stack-index': String(stackIndex),
-          className: `w-full max-w-md bg-citizen-surface dark:bg-slate-900 border-l border-citizen-border dark:border-slate-800 flex flex-col ${className}`,
+          className: `w-full max-w-md bg-citizen-surface border-l border-citizen-border flex flex-col ${className}`,
         } as Record<string, unknown>,
       }}
     >

@@ -41,7 +41,7 @@ export const DraftsView: React.FC = () => {
       accessor: (d) => d.title,
       cell: (d) => (
         <div>
-          <div className="font-bold text-slate-900 dark:text-white">{d.title}</div>
+          <div className="font-normal text-citizen-text">{d.title}</div>
           <div className="text-sm text-citizen-primary capitalize">{d.category.replace(/_/g, ' ')}</div>
         </div>
       ),
@@ -52,7 +52,7 @@ export const DraftsView: React.FC = () => {
       sortable: true,
       accessor: (d) => d.items.length,
       cell: (d) => (
-        <span className="font-mono text-slate-600 dark:text-slate-300">
+        <span className="font-mono font-normal text-citizen-muted">
           {d.category === 'travel_tax'
             ? `${d.travelDraft?.passengers.length ?? 0} ${isBn ? 'জন যাত্রী' : 'passenger(s)'}`
             : d.category === 'gift_tax'
@@ -66,7 +66,7 @@ export const DraftsView: React.FC = () => {
       header: isBn ? 'সর্বশেষ হালনাগাদ' : 'Last Updated',
       sortable: true,
       accessor: (d) => d.updatedAt,
-      cell: (d) => <span className="font-mono text-slate-600 dark:text-slate-300">{d.updatedAt}</span>,
+      cell: (d) => <span className="font-mono font-normal text-citizen-muted">{d.updatedAt}</span>,
     },
     {
       key: 'actions',
@@ -75,7 +75,7 @@ export const DraftsView: React.FC = () => {
       cell: (d) => (
         <div className="flex items-center justify-end gap-2">
           {d.category === 'gift_tax' ? (
-            <span className="text-sm font-medium text-slate-500 dark:text-slate-400" data-testid={`draft-readonly-${d.id}`}>
+            <span className="text-sm font-normal text-citizen-muted" data-testid={`draft-readonly-${d.id}`}>
               {isBn ? 'ঐতিহাসিক রেকর্ড' : 'Historical (Read-only)'}
             </span>
           ) : (
@@ -96,12 +96,12 @@ export const DraftsView: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-citizen-border pb-4">
           <div>
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('drafts')}</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('drafts')}</h1>
+            <p className="text-sm text-citizen-muted">
               {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
             </p>
           </div>
@@ -109,7 +109,7 @@ export const DraftsView: React.FC = () => {
         </div>
 
         {linkedDraftId && !linkedDraft && (
-          <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+          <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-center justify-between gap-2">
             <span>{isBn ? `সংযুক্ত খসড়া (${linkedDraftId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা মুছে ফেলা হয়েছে।` : `Linked draft (${linkedDraftId}) is unavailable or does not belong to the active account.`}</span>
             <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{isBn ? 'বন্ধ করুন' : 'Dismiss'}</AppButton>
           </div>
@@ -140,28 +140,28 @@ export const DraftsView: React.FC = () => {
       >
         {linkedDraft && (
           <div className="space-y-3 text-sm">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono space-y-1">
-              <div><strong>ID:</strong> {linkedDraft.id}</div>
-              <div><strong>{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</strong> {linkedDraft.updatedAt}</div>
+            <div className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-1">
+              <div><span className="font-medium text-citizen-text">ID:</span> <span className="font-mono">{linkedDraft.id}</span></div>
+              <div><span className="font-medium text-citizen-text">{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</span> <span className="font-mono">{linkedDraft.updatedAt}</span></div>
               {linkedDraft.items.map((item, idx) => (
-                <div key={`${item.headId}-${idx}`} className="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
+                <div key={`${item.headId}-${idx}`} className="flex justify-between gap-2 pt-1 border-t border-citizen-border">
                   <span>[{item.headCode}] {isBn ? item.headNameBn : item.headNameEn} ({item.assessmentYear})</span>
-                  <strong>৳ {item.amount.toLocaleString()}</strong>
+                  <span className="font-normal tabular-nums text-citizen-text whitespace-nowrap">৳ {item.amount.toLocaleString()}</span>
                 </div>
               ))}
               {Boolean(linkedDraft.remarks) && (
-                <div className="pt-1 border-t border-slate-200 dark:border-slate-700 font-sans">
-                  <strong>{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</strong>
+                <div className="pt-1 border-t border-citizen-border font-sans">
+                  <span className="font-medium text-citizen-text">{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</span>
                   <p data-testid="draft-detail-remarks" className="whitespace-pre-wrap break-words m-0 mt-0.5">{linkedDraft.remarks}</p>
                 </div>
               )}
               {linkedDraft.travelDraft && (
-                <div className="pt-1 border-t border-slate-200 dark:border-slate-700">
+                <div className="pt-1 border-t border-citizen-border">
                   {linkedDraft.travelDraft.travelMode} · {linkedDraft.travelDraft.departurePort || '—'} → {linkedDraft.travelDraft.destination || '—'} ({linkedDraft.travelDraft.passengers.length} {isBn ? 'জন' : 'passenger(s)'})
                 </div>
               )}
               {linkedDraft.giftDraft && (
-                <div className="pt-1 border-t border-slate-200 dark:border-slate-700 space-y-0.5">
+                <div className="pt-1 border-t border-citizen-border space-y-0.5">
                   <div>{isBn ? 'পক্ষে (দাতা):' : 'On Behalf Of (Donor):'} {linkedDraft.giftDraft.donor?.name ?? '—'} → {isBn ? 'মাধ্যমে (গ্রহীতা):' : 'Through (Donee):'} {linkedDraft.giftDraft.donee?.name ?? '—'} ({linkedDraft.giftDraft.relationshipTag || linkedDraft.giftDraft.donee?.relationshipTag || linkedDraft.giftDraft.relationship || linkedDraft.giftDraft.donee?.relationship || '—'})</div>
                   {linkedDraft.giftDraft.giftDate && <div>{t('giftDate')}: {linkedDraft.giftDraft.giftDate}</div>}
                   {linkedDraft.giftDraft.remarks && <div>{t('giftRemarksOptional')}: {linkedDraft.giftDraft.remarks}</div>}

@@ -66,7 +66,7 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
   const containerClass =
     variant === 'inline'
       ? 'space-y-2'
-      : 'rounded-xl border border-citizen-border bg-citizen-surface p-4 dark:border-slate-800 dark:bg-slate-900 space-y-2';
+      : 'rounded-xl border border-citizen-border bg-citizen-surface p-4 space-y-2';
 
   const defaultPlaceholder =
     language === 'bn'
@@ -76,9 +76,9 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
   return (
     <div className={containerClass} data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-semibold text-citizen-text dark:text-white">
+        <label htmlFor={id} className="text-sm font-semibold text-citizen-text">
           <span>{paymentRemarksLabel(language)}</span>{' '}
-          <span className="font-normal text-citizen-muted dark:text-slate-300">
+          <span className="font-normal text-citizen-muted">
             {paymentRemarksOptionalLabel(language)}
           </span>
           {subLabel ? <span className="sr-only"> {subLabel}</span> : null}
@@ -89,8 +89,8 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
           aria-live="polite"
           className={`text-sm font-mono tabular-nums ${
             isInvalid || prevented
-              ? 'font-semibold text-rose-700 dark:text-rose-400'
-              : 'text-citizen-muted dark:text-slate-300'
+              ? 'font-semibold text-citizen-status-error'
+              : 'text-citizen-muted'
           }`}
         >
           {counterTestId ? (
@@ -128,7 +128,7 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
           role={isInvalid ? 'alert' : 'status'}
           aria-live={isInvalid ? 'assertive' : 'polite'}
           className={`text-sm m-0 ${
-            isInvalid ? 'font-medium text-rose-700 dark:text-rose-400' : 'text-citizen-muted dark:text-slate-300'
+            isInvalid ? 'font-medium text-citizen-status-error' : 'text-citizen-muted'
           }`}
         >
           {validationMessage}

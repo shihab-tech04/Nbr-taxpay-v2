@@ -1483,11 +1483,11 @@ test('Execution 07 Slice 02: UnifiedActivitySection unified table, exact TIN/hea
     'Md. Rafiqul Islam'
   );
 
-  // Failed status on unified table renders rose badge parity
+  // Failed status on unified table renders semantic error badge parity
   const failedTx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-failed-1', status: 'Failed' as const };
   const [failedRow] = buildMyPaymentRows([failedTx], { userTin: '882349102384', corrections: [], isBn: false });
   const failedTableHtml = renderHistory(<UnifiedPaymentTable rows={[failedRow]} onOpenDetails={() => {}} />);
-  assert.match(failedTableHtml, /bg-rose-50/);
+  assert.match(failedTableHtml, /bg-citizen-status-error-bg/);
   assert.match(failedTableHtml, /Failed/);
 
   // Combined (self + SAVED_TIN beneficiary) + Facilitated (SAVED_TIN) + Self-paid + Received + Nonpayment events

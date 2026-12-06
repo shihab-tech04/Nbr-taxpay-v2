@@ -21,14 +21,14 @@ export const AppUnifiedPreviewTable: React.FC<AppUnifiedPreviewTableProps> = ({
   <div
     data-testid={testId}
     data-unified-table="true"
-    className={`overflow-x-auto border-b border-citizen-border last:border-b-0 dark:border-slate-800 ${className}`.trim()}
+    className={`overflow-x-auto border-b border-citizen-border last:border-b-0 ${className}`.trim()}
   >
     <table
       aria-label={ariaLabel}
       data-preview-table-variant={variant}
-      className={`w-full border-collapse text-left ${CITIZEN_TABLE_TOKENS.bodyText} [&_thead]:bg-citizen-surface-subtle dark:[&_thead]:bg-slate-800/70 [&_thead_th]:border-b [&_thead_th]:border-citizen-border dark:[&_thead_th]:border-slate-800 [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_thead_th]:text-sm [&_thead_th]:font-semibold [&_thead_th]:text-citizen-muted dark:[&_thead_th]:text-slate-300 [&_tbody_tr]:border-b [&_tbody_tr]:border-citizen-border/70 last:[&_tbody_tr]:border-b-0 dark:[&_tbody_tr]:border-slate-800/70 [&_tbody_th]:px-4 [&_tbody_th]:py-2.5 [&_tbody_th]:text-sm [&_tbody_th]:font-medium [&_tbody_th]:text-citizen-muted dark:[&_tbody_th]:text-slate-300 [&_tbody_td]:px-4 [&_tbody_td]:py-2.5 [&_tbody_td]:text-sm [&_tbody_td]:align-top ${
+      className={`w-full border-separate border-spacing-[2px] text-left ${CITIZEN_TABLE_TOKENS.bodyText} [&_thead_th]:bg-citizen-surface-subtle [&_thead_th]:rounded [&_thead_th]:p-1 [&_thead_th]:text-sm [&_thead_th]:font-normal [&_thead_th]:text-citizen-muted [&_tbody_th]:bg-citizen-surface [&_tbody_th]:rounded [&_tbody_th]:p-1 [&_tbody_th]:text-sm [&_tbody_th]:font-normal [&_tbody_th]:text-citizen-muted [&_tbody_td]:bg-citizen-surface [&_tbody_td]:rounded [&_tbody_td]:p-1 [&_tbody_td]:text-base [&_tbody_td]:font-normal [&_tbody_td]:text-citizen-text [&_tbody_td]:align-top ${
         variant === 'kv'
-          ? '[&_tbody_th]:w-[42%] sm:[&_tbody_th]:w-[38%] [&_tbody_td]:font-medium [&_tbody_td]:text-citizen-text dark:[&_tbody_td]:text-white'
+          ? '[&_tbody_th]:w-[42%] sm:[&_tbody_th]:w-[38%]'
           : ''
       } ${tableClassName}`.trim()}
     >

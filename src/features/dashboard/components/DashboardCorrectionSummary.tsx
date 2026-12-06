@@ -115,7 +115,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
               <FileEdit className="text-taxpay-primary shrink-0" size={18} aria-hidden="true" />
               <h2 className="text-[20px] font-semibold leading-snug text-citizen-text">{t('followUpsTitle')}</h2>
             </div>
-            <span className="text-sm font-medium text-citizen-muted">
+            <span className="text-sm font-normal text-citizen-muted">
               {isRequestsReady ? (isBn ? `${activeCount}টি পর্যালোচনাধীন` : `${activeCount} pending review`) : '—'}
             </span>
           </div>
@@ -133,7 +133,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
         <div id={panelId} tabIndex={-1} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-taxpay-primary rounded-xl">
           {!isReady ? (
             <div role={loadState === 'error' || loadState === 'unauthorized' ? 'alert' : 'status'} data-testid="dashboard-followups-state" className="taxpay-surface-subtle px-4 py-8 text-center text-sm space-y-2.5">
-              <p className="font-medium text-citizen-text">
+              <p className="font-normal text-citizen-text">
                 {loadState === 'loading' ? (isBn ? 'পরবর্তী করণীয় লোড হচ্ছে…' : 'Loading pending follow-ups…')
                   : loadState === 'error' ? (isBn ? 'পরবর্তী করণীয় লোড করা যায়নি।' : 'Could not load follow-up items.')
                   : loadState === 'unlinked' ? (isBn ? 'টিআইএন প্রোফাইল যুক্ত নেই।' : 'No taxpayer profile linked.')
@@ -143,7 +143,7 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
             </div>
           ) : !activeTabAvailable ? (
             <div role="status" data-testid="dashboard-followups-unavailable" className="taxpay-surface-subtle px-4 py-8 text-center text-sm text-citizen-muted space-y-2.5">
-              <p className="font-medium text-citizen-text">
+              <p className="font-normal text-citizen-text">
                 {currentTab === 'drafts'
                   ? (isBn ? 'সংযুক্ত সেশনে সংরক্ষিত খসড়ার তথ্য উপলব্ধ নয়।' : 'Saved draft records unavailable in this connected session.')
                   : (isBn ? 'সংযুক্ত সেশনে সংশোধন আবেদনের ইতিহাস উপলব্ধ নয়।' : 'Correction request history unavailable in this connected session.')}
@@ -154,12 +154,12 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
               {visibleRows.map((row) => (
                 <div key={row.id} className="taxpay-surface-subtle p-3.5 flex items-center justify-between gap-3 text-sm">
                   <div className="space-y-0.5 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-900 dark:bg-blue-950/75 dark:text-blue-200 border border-blue-200 dark:border-blue-800 text-sm font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-citizen-surface text-citizen-muted border border-citizen-border text-sm font-normal">
                       {row.id.startsWith('guest-') ? <Link2 size={12} aria-hidden="true" /> : row.id.startsWith('rep-') ? <ShieldAlert size={12} aria-hidden="true" /> : row.id.startsWith('evt-') ? <Bell size={12} aria-hidden="true" /> : <FileText size={12} aria-hidden="true" />}
                       {isBn ? row.badgeBn : row.badgeEn}
                     </span>
-                    <div className="font-semibold text-citizen-text truncate">{row.title}</div>
-                    <div className="text-sm text-citizen-muted truncate">{row.subtitle}</div>
+                    <div className="font-normal text-citizen-text truncate">{row.title}</div>
+                    <div className="text-sm font-normal text-citizen-muted truncate">{row.subtitle}</div>
                   </div>
                   <AppButton actionType="primary" size="small" data-testid={row.testId} endIcon={<ArrowRight size={13} />} onClick={row.onContinue} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {t('continueAction')}

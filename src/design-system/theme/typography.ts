@@ -33,35 +33,46 @@ export function getAppTypography(
 ): NonNullable<ThemeOptions['typography']> {
   return {
     fontFamily: language === 'bn' ? TYPOGRAPHY_TOKENS.fontFamilyBn : TYPOGRAPHY_TOKENS.fontFamily,
-    fontSize: 14,
+    fontSize: 16,
     h1: {
+      fontSize: TYPOGRAPHY_TOKENS.scale.h1,
       fontWeight: 700,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.heading,
     },
     h2: {
+      fontSize: TYPOGRAPHY_TOKENS.scale.h2,
       fontWeight: 600,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.heading,
     },
     h3: {
+      fontSize: TYPOGRAPHY_TOKENS.scale.h3,
+      fontWeight: 600,
+      lineHeight: TYPOGRAPHY_TOKENS.lineHeight.subsection,
+    },
+    h4: {
+      fontSize: TYPOGRAPHY_TOKENS.scale.h4,
       fontWeight: 600,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.subsection,
     },
     body1: {
       fontSize: TYPOGRAPHY_TOKENS.scale.body,
+      fontWeight: 400,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.body,
     },
     body2: {
       fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
+      fontWeight: 400,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.body,
     },
     caption: {
       fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
+      fontWeight: 400,
       lineHeight: 1.45,
     },
     button: {
       textTransform: 'none',
       fontSize: TYPOGRAPHY_TOKENS.scale.readableSm,
-      fontWeight: 600,
+      fontWeight: 400,
       lineHeight: TYPOGRAPHY_TOKENS.lineHeight.control,
     },
   };

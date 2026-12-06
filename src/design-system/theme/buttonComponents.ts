@@ -28,7 +28,7 @@ export function getButtonComponents(
           minHeight: BUTTON_TOKENS.heightMedium,
           padding: BUTTON_TOKENS.paddingMedium,
           fontSize: BUTTON_TOKENS.fontSizeMedium,
-          fontWeight: 600,
+          fontWeight: 400,
           lineHeight: 1.35,
           gap: BUTTON_TOKENS.iconGap,
           boxShadow: 'none',

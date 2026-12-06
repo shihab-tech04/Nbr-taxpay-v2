@@ -31,7 +31,7 @@ export class AppErrorBoundary extends React.Component<
     const isBn = i18n.language === 'bn';
 
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-14 px-6">
+      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
         <div className="max-w-xl mx-auto" data-testid="app-error-boundary">
           <AppStateView
             variant="error"

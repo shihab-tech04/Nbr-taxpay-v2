@@ -63,7 +63,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
             id="gift-declared-role"
             name="gift-declared-role"
             orientation="horizontal"
-            label={<span className="text-sm font-bold text-citizen-text">{isBn ? 'ঘোষিত ভূমিকা (তথ্য উপস্থাপনকারী)' : 'Declared Role (Filing Context)'}</span>}
+            label={<span className="text-sm font-semibold text-citizen-text">{isBn ? 'ঘোষিত ভূমিকা (তথ্য উপস্থাপনকারী)' : 'Declared Role (Filing Context)'}</span>}
             value={declaredRole}
             onChange={(_, val) => onChangeDeclaredRole(val as GiftDeclaredRole)}
             options={[
@@ -149,11 +149,11 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
               </Alert>
             )}
 
-            <div className="text-sm grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
-              <div><span className="text-slate-500">{isBn ? 'দাতা:' : 'Donor:'}</span> <strong className="font-mono">{donor ? `${donor.name} (${maskTinForDisplay(donor.tin)})` : '—'}</strong></div>
-              <div><span className="text-slate-500">{isBn ? 'গ্রহীতা:' : 'Donee:'}</span> <strong className="font-mono">{donee ? `${donee.name} (${maskTinForDisplay(donee.tin)})` : '—'}</strong></div>
-              <div><span className="text-slate-500">{isBn ? 'সম্পর্ক:' : 'Relationship:'}</span> <strong>{relLabel}</strong></div>
-              <div><span className="text-slate-500">{isBn ? 'ঘোষিত ভূমিকা:' : 'Declared Role:'}</span> <strong>{getGiftDeclaredRoleLabel(declaredRole, isBn)}</strong></div>
+            <div className="text-sm grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-citizen-surface-subtle">
+              <div><span className="text-citizen-muted">{isBn ? 'দাতা:' : 'Donor:'}</span> <strong className="font-mono font-semibold text-citizen-text">{donor ? `${donor.name} (${maskTinForDisplay(donor.tin)})` : '—'}</strong></div>
+              <div><span className="text-citizen-muted">{isBn ? 'গ্রহীতা:' : 'Donee:'}</span> <strong className="font-mono font-semibold text-citizen-text">{donee ? `${donee.name} (${maskTinForDisplay(donee.tin)})` : '—'}</strong></div>
+              <div><span className="text-citizen-muted">{isBn ? 'সম্পর্ক:' : 'Relationship:'}</span> <strong className="font-semibold text-citizen-text">{relLabel}</strong></div>
+              <div><span className="text-citizen-muted">{isBn ? 'ঘোষিত ভূমিকা:' : 'Declared Role:'}</span> <strong className="font-semibold text-citizen-text">{getGiftDeclaredRoleLabel(declaredRole, isBn)}</strong></div>
             </div>
 
             {exemptionState.requiresFullSiblingDeclaration && (
@@ -167,7 +167,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
             )}
 
             {exemptionState.confirmationMatches ? (
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300" data-testid="gift-exemption-confirmed-badge">
+              <div className="flex items-center gap-2 text-sm font-semibold text-citizen-status-success" data-testid="gift-exemption-confirmed-badge">
                 <CheckCircle2 size={17} />
                 <span>{isBn ? 'অব্যাহতি দাবি নিশ্চিত ও প্রয়োগ করা হয়েছে (বর্তমান দাতা, গ্রহীতা, সম্পর্ক ও ভূমিকার সাথে সামঞ্জস্যপূর্ণ)।' : 'Exemption claim confirmed and applied for the current Donor, Donee, Relationship, and Declared Role.'}</span>
               </div>

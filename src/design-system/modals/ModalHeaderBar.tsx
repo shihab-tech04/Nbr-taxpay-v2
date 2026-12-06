@@ -54,11 +54,11 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
             </AppIconButton>
           )}
           <div className="min-w-0 flex-1 text-left">
-            <div id={isSheet ? titleId : undefined} className="text-base sm:text-lg font-bold text-citizen-text dark:text-white leading-snug break-words">
+            <div id={isSheet ? titleId : undefined} className="text-base sm:text-lg font-semibold text-citizen-text leading-snug break-words">
               {title}
             </div>
             {subtitle && (
-              <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0 leading-snug break-words">
+              <p className="text-sm text-citizen-muted mt-0.5 mb-0 leading-snug break-words">
                 {subtitle}
               </p>
             )}
@@ -93,10 +93,10 @@ export const ModalHeaderBar: React.FC<ModalHeaderBarProps> = ({
           </AppIconButton>
         )}
         <div className="min-w-0 flex-1 text-left">
-          <div id={isSheet ? titleId : undefined} className="text-base font-bold text-citizen-text dark:text-white leading-snug break-words">
+          <div id={isSheet ? titleId : undefined} className="text-base font-semibold text-citizen-text leading-snug break-words">
             {title}
           </div>
-          {subtitle && <p className="text-sm text-citizen-muted dark:text-slate-400 mt-0.5 mb-0 leading-snug">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-citizen-muted mt-0.5 mb-0 leading-snug">{subtitle}</p>}
         </div>
       </div>
       {(headerActions || showClose) && (

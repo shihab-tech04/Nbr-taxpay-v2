@@ -56,12 +56,16 @@ export interface BentoAnalyticsProjection {
   omittedRecords: number;
 }
 
+import { getThemeColors } from '../../design-system/theme';
+
+const SERVICE_CHART_COLORS = getThemeColors('light').chart.services;
+
 export const BENTO_SERVICE_LABELS: Record<BentoServiceKey, { en: string; bn: string; color: string }> = {
-  income_tax: { en: 'Income Tax', bn: 'আয়কর', color: '#76a9de' },
-  source_tax: { en: 'Source Tax (TDS)', bn: 'উৎসে কর (টিডিএস)', color: '#4ed1c1' },
-  travel_tax: { en: 'Travel Tax', bn: 'ভ্রমণ কর', color: '#a5d7f4' },
-  gift_tax: { en: 'Gift Tax', bn: 'দানকর', color: '#c4b5fd' },
-  other: { en: 'Other Tax', bn: 'অন্যান্য কর', color: '#cbd5e1' },
+  income_tax: { en: 'Income Tax', bn: 'আয়কর', color: SERVICE_CHART_COLORS.income_tax },
+  source_tax: { en: 'Source Tax (TDS)', bn: 'উৎসে কর (টিডিএস)', color: SERVICE_CHART_COLORS.source_tax },
+  travel_tax: { en: 'Travel Tax', bn: 'ভ্রমণ কর', color: SERVICE_CHART_COLORS.travel_tax },
+  gift_tax: { en: 'Gift Tax', bn: 'দানকর', color: SERVICE_CHART_COLORS.gift_tax },
+  other: { en: 'Other Tax', bn: 'অন্যান্য কর', color: SERVICE_CHART_COLORS.other },
 };
 
 export const BENTO_TAG_LABELS: Record<BentoRelationshipTag, { en: string; bn: string }> = {

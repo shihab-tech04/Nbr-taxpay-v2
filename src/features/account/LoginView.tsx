@@ -78,20 +78,20 @@ export const LoginView: React.FC = () => {
       actions={footerAction}
     >
       <div className="space-y-4">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-citizen-muted">
           {isBn
             ? '৩০টি অনুমোদিত অ্যাকাউন্ট, পাসওয়ার্ড ও ওটিপি দিয়ে লগইন করুন'
             : 'Login using any of 30 approved accounts, password & OTP'}
         </p>
         {flow.isAuthenticated && (
-          <div role="status" className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 rounded-lg text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+          <div role="status" className="p-3 bg-citizen-status-warning-bg border border-citizen-border rounded-lg text-sm text-citizen-status-warning flex items-center justify-between gap-3">
             <span>{isBn ? `${flow.user.name} হিসেবে লগইন করা আছে।` : `Logged in as ${flow.user.name}.`}</span>
             <AppButton type="button" actionType="secondary" size="small" startIcon={<LogOut size={16} />} onClick={flow.handleSignOut}>{t('signOut')}</AppButton>
           </div>
         )}
 
         {activeError && (
-          <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 rounded-lg text-sm text-rose-700 dark:text-rose-300">{activeError}</div>
+          <div role="alert" className="p-3 bg-citizen-status-error-bg border border-citizen-border rounded-lg text-sm text-citizen-status-error">{activeError}</div>
         )}
 
         {flow.step === 'tin' ? (
@@ -131,9 +131,9 @@ export const LoginView: React.FC = () => {
           />
         )}
 
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2 text-center text-sm text-slate-500">
-          <div className="flex items-center justify-center gap-1.5 text-sm text-slate-500">
-            <ShieldAlert size={14} className="text-amber-600 shrink-0" />
+        <div className="pt-3 border-t border-citizen-border space-y-2 text-center text-sm text-citizen-muted">
+          <div className="flex items-center justify-center gap-1.5 text-sm text-citizen-muted">
+            <ShieldAlert size={14} className="text-citizen-status-warning shrink-0" />
             <span>{isBn ? 'ফ্রন্টএন্ড প্রিভিউ সিমুলেশন।' : 'Frontend preview simulation.'}</span>
           </div>
           <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>

@@ -31,9 +31,9 @@ interface DashboardAccountServiceRecordsProps {
 }
 
 const STATUS_STYLE: Record<ServiceRecordRow['status'], string> = {
-  Completed: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200',
-  Pending: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
-  Failed: 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200',
+  Completed: 'border-citizen-border bg-citizen-status-success-bg text-citizen-status-success',
+  Pending: 'border-citizen-border bg-citizen-status-warning-bg text-citizen-status-warning',
+  Failed: 'border-citizen-border bg-citizen-status-error-bg text-citizen-status-error',
 };
 
 export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRecordsProps> = ({
@@ -64,9 +64,12 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       className: 'min-w-[200px]',
       cell: (row) => (
         <div className="min-w-0">
-          <div className={`text-citizen-text dark:text-white break-words ${row.isUnread ? 'font-bold' : 'font-semibold'}`}>{isBn ? row.serviceBn : row.serviceEn}</div>
-          <div className="text-sm text-citizen-muted dark:text-slate-300 break-words">{isBn ? row.headDetailBn : row.headDetailEn}</div>
-          <div className="text-sm font-mono text-citizen-muted dark:text-slate-400 break-all">{row.reference}</div>
+          <div className="text-citizen-text break-words font-normal flex items-center gap-1.5">
+            {row.isUnread && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
+            <span>{isBn ? row.serviceBn : row.serviceEn}</span>
+          </div>
+          <div className="text-sm text-citizen-muted break-words">{isBn ? row.headDetailBn : row.headDetailEn}</div>
+          <div className="text-sm font-mono text-citizen-muted break-all">{row.reference}</div>
         </div>
       ),
     },
@@ -76,8 +79,8 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       className: 'min-w-[150px]',
       cell: (row) => (
         <div className="text-sm">
-          <div className="text-citizen-text dark:text-slate-200">{formatPaymentDateTime(row.recordedAt, isBn)}</div>
-          <div className="text-citizen-muted dark:text-slate-400 font-mono">{row.assessmentYear}</div>
+          <div className="text-citizen-text">{formatPaymentDateTime(row.recordedAt, isBn)}</div>
+          <div className="text-citizen-muted font-mono">{row.assessmentYear}</div>
         </div>
       ),
     },
@@ -87,8 +90,8 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       className: 'min-w-[190px]',
       cell: (row) => (
         <div className="text-sm">
-          <div className="font-medium text-citizen-text dark:text-slate-200">{row.role === 'payer' ? (isBn ? 'পরিশোধকারী' : 'Payer') : (isBn ? 'প্রাপক (প্রাপ্ত)' : 'Recipient (Received)')}</div>
-          <div className="text-citizen-muted dark:text-slate-400 break-words">{row.counterpartyLabel}</div>
+          <div className="font-normal text-citizen-text">{row.role === 'payer' ? (isBn ? 'পরিশোধকারী' : 'Payer') : (isBn ? 'প্রাপক (প্রাপ্ত)' : 'Recipient (Received)')}</div>
+          <div className="text-citizen-muted break-words">{row.counterpartyLabel}</div>
         </div>
       ),
     },
@@ -97,7 +100,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       header: isBn ? 'অবস্থা' : 'Status',
       className: 'min-w-[120px]',
       cell: (row) => (
-        <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-sm font-semibold ${STATUS_STYLE[row.status]}`}>
+        <span className={`inline-flex px-2 py-0.5 rounded border text-sm font-normal ${STATUS_STYLE[row.status]}`}>
           {row.status === 'Completed' ? (isBn ? 'নথিভুক্ত' : 'Recorded') : row.status === 'Pending' ? (isBn ? 'অপেক্ষমাণ' : 'Pending') : (isBn ? 'ব্যর্থ' : 'Failed')}
         </span>
       ),
@@ -107,7 +110,7 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       header: isBn ? 'পরিমাণ' : 'Amount',
       align: 'right',
       className: 'min-w-[115px]',
-      cell: (row) => <strong className="font-mono whitespace-nowrap taxpay-type-financial">৳ {formatTakaAmount(row.amount)}</strong>,
+      cell: (row) => <span className="font-mono font-normal whitespace-nowrap taxpay-type-financial tabular-nums">৳ {formatTakaAmount(row.amount)}</span>,
     },
     {
       key: 'action',
@@ -142,10 +145,10 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
       </div>
 
       {loadState === 'loading' ? (
-        <p role="status" className="text-sm text-citizen-muted dark:text-slate-400 py-4">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড হচ্ছে…' : 'Loading account service records…'}</p>
+        <p role="status" className="text-sm text-citizen-muted py-4">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড হচ্ছে…' : 'Loading account service records…'}</p>
       ) : loadState === 'error' ? (
-        <div role="alert" data-testid="dashboard-service-records-error" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-medium text-rose-900 dark:text-rose-200">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}</p>
+        <div role="alert" data-testid="dashboard-service-records-error" className="rounded-xl border border-citizen-border bg-citizen-status-error-bg p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-normal text-citizen-status-error">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}</p>
           {onRetry && <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-service-records-retry" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
         </div>
       ) : loadState === 'unlinked' || loadState === 'unauthorized' ? (

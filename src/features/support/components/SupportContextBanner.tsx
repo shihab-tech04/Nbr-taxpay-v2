@@ -50,13 +50,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
       <div
         role="region"
         aria-label={isBn ? 'ব্যবহার নির্দেশিকা' : 'User Guide Context'}
-        className="p-5 rounded-2xl border border-citizen-primary/25 bg-citizen-primary-light/80 dark:bg-blue-950/30 space-y-2"
+        className="p-5 rounded-2xl border border-citizen-primary/25 bg-citizen-primary-light space-y-2"
       >
-        <div className="flex items-center gap-2 text-sm font-bold text-citizen-primary-dark">
+        <div className="flex items-center gap-2 text-sm font-semibold text-citizen-primary-dark">
           {queryCategory === 'security' ? <ShieldCheck size={18} /> : <BookOpen size={18} />}
           <span>{title}</span>
         </div>
-        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{body}</p>
+        <p className="text-sm text-citizen-text leading-relaxed">{body}</p>
       </div>
     );
   }
@@ -66,13 +66,13 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
       <div
         role="region"
         aria-label={isBn ? 'সমস্যা রিপোর্ট' : 'Incident Report Context'}
-        className="p-5 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 space-y-2"
+        className="p-5 rounded-2xl border border-citizen-status-warning/30 bg-citizen-status-warning-bg space-y-2"
       >
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
+        <div className="flex items-center gap-2 text-sm font-semibold text-citizen-status-warning">
           <AlertTriangle size={18} />
           <span>{isBn ? 'অভিযোগ ও কারিগরি সমস্যা রিপোর্ট' : 'Incident & Payment Issue Reporting'}</span>
         </div>
-        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p className="text-sm text-citizen-text leading-relaxed">
           {PUBLIC_PREVIEW
             ? isBn
               ? 'স্ট্যাটিক পাবলিক প্রিভিউ সংস্করণে টিকেট জমা বন্ধ রয়েছে। নিচে নির্দেশিকা ও প্রশ্নোত্তর দেখুন অথবা ১৬৫৫৫ হেল্পলাইন ব্যবহার করুন।'

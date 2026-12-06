@@ -44,7 +44,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
         }))}
       />
       {isNonCurrent && (
-        <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
+        <div className="p-2.5 rounded-lg bg-citizen-status-warning-bg border border-citizen-border space-y-1">
           <AppCheckbox
             size="medium"
             data-testid={checkboxTestId}
@@ -59,7 +59,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
             }
           />
           {ayError && (
-            <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">
+            <p role="alert" className="text-sm font-medium text-citizen-status-error">
               {ayError}
             </p>
           )}

@@ -58,32 +58,40 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
   const columns: AppColumn<UnifiedActivityItem>[] = [
     {
       key: 'kind', header: isBn ? 'কার্যক্রমের ধরন' : 'Role / Event', sortable: true, accessor: (i) => i.kind,
-      cell: (i) => <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-semibold whitespace-nowrap">{getKindLabel(i.kind, isBn)}</span>,
+      cell: (i) => <span className="inline-block px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text whitespace-nowrap">{getKindLabel(i.kind, isBn)}</span>,
     },
     {
       key: 'originalRef', header: isBn ? 'রেফারেন্স' : 'Reference', sortable: true, accessor: (i) => i.originalRef,
-      cell: (i) => <div><div className="font-mono font-bold text-slate-900 dark:text-white">{i.originalRef}</div>{i.secondaryRef && <div className="text-sm font-mono text-slate-500">{i.secondaryRef}</div>}</div>,
+      cell: (i) => (
+        <div>
+          <div className="font-mono font-normal text-citizen-text flex items-center gap-1.5">
+            {isUnreadItem(i) && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
+            <span>{i.originalRef}</span>
+          </div>
+          {i.secondaryRef && <div className="text-sm font-mono text-citizen-muted">{i.secondaryRef}</div>}
+        </div>
+      ),
     },
     {
       key: 'payerName', header: isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by',
       cell: (i) => (
         <div className="text-sm">
-          <div><strong>{i.payerName}</strong> <span className="font-mono text-slate-500">({maskCellTin(i.payerTin)})</span></div>
-          <div className="text-sm text-slate-600 dark:text-slate-300">→ {i.recipientName} <span className="font-mono">({maskCellTin(i.recipientTin)})</span></div>
+          <div><span className="text-citizen-text font-normal">{i.payerName}</span> <span className="font-mono text-citizen-muted">({maskCellTin(i.payerTin)})</span></div>
+          <div className="text-sm text-citizen-muted">→ {i.recipientName} <span className="font-mono">({maskCellTin(i.recipientTin)})</span></div>
         </div>
       ),
     },
     {
       key: 'head', header: isBn ? 'করের ধরন ও বর্ষ' : 'Tax Type & AY',
-      cell: (i) => <div className="text-sm"><div>{isBn ? i.headSummaryBn : i.headSummaryEn}</div>{i.assessmentYear !== '—' && <div className="text-sm font-mono text-slate-500">AY {i.assessmentYear}</div>}</div>,
+      cell: (i) => <div className="text-sm"><div>{isBn ? i.headSummaryBn : i.headSummaryEn}</div>{i.assessmentYear !== '—' && <div className="text-sm font-mono text-citizen-muted">AY {i.assessmentYear}</div>}</div>,
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
-      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-bold text-citizen-primary whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-slate-400">—</span>,
+      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-normal tabular-nums text-citizen-text whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-citizen-muted">—</span>,
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
-      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-medium text-citizen-primary">{i.status}</span></div></div>,
+      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap text-citizen-muted">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-normal text-citizen-primary">{i.status}</span></div></div>,
     },
     { key: 'actions', header: t('actions'), align: 'right', cell: renderActions },
   ];
@@ -94,8 +102,8 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
 
   return (
     <div data-testid="unified-activity-section" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-        <div className="text-sm text-slate-600 dark:text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-citizen-surface rounded-2xl border border-citizen-border p-4">
+        <div className="text-sm text-citizen-muted">
           {isBn
             ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, অন্যের পক্ষে পেমেন্ট, প্রাপ্ত অংশ, সংশোধন, প্রতিবেদন ও অ্যাকাউন্ট ঘটনা।'
             : 'Chronological self-paid, other-paid, received allocations, corrections, unsolicited reports, and verified account events.'}
@@ -132,7 +140,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
         tableTestId="unified-activity-table"
         paginationTestId="unified-activity-table-pagination"
         emptyMessage={isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'}
-        getRowClassName={(i) => (isUnreadItem(i) ? 'bg-citizen-primary-light/80 dark:bg-blue-950/30 font-semibold' : '')}
+        getRowClassName={(i) => (isUnreadItem(i) ? 'bg-citizen-surface-selected' : '')}
         getRowProps={(i) => ({ 'data-unread': isUnreadItem(i) ? 'true' : 'false' })}
       />
     </div>

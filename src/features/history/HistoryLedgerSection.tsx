@@ -131,7 +131,7 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
       {!blockedByLoadState && (
         <>
           {simulationPresentation && (
-            <div role="note" data-testid="simulation-ledger-notice" className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm font-medium text-amber-900 dark:text-amber-200">
+            <div role="note" data-testid="simulation-ledger-notice" className="rounded-xl border border-citizen-status-warning/30 bg-citizen-status-warning-bg px-4 py-3 text-sm font-normal text-citizen-status-warning">
               {bn
                 ? 'শুধু সিমুলেশন — এটি ব্যবহারকারী ১-এর জন্য কাল্পনিক লেজার দৃশ্যপট ও হিসাব। সরকারি কর দায়, ক্রেডিট, চালান বা প্রকৃত অ্যাকাউন্ট লেনদেন নয়।'
                 : 'Simulation only — fictional User1 scenario postings and balances. Not official NBR liabilities, credits, challans or account transactions.'}
@@ -182,7 +182,7 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
             <AppTablePagination page={safePage} pageSize={pageSize} totalItems={visible.length} onPageChange={setPage} onPageSizeChange={(next) => { setPageSize(next); resetPage(); }} pageSizes={[10, 20, 50]} alwaysShow language={language} />
           </div>
 
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-citizen-muted">
             {simulationPresentation
               ? (bn ? 'সিমুলেশন দৃশ্যপটের এন্ট্রিগুলো সরকারি কর হিসাব বা প্রকৃত পেমেন্ট রেকর্ডের সাথে মেশানো হয় না।' : 'Simulation scenario entries are isolated from recorded account transactions and do not represent official tax balances.')
               : (bn ? 'সহজকর ও বহিরাগত রেকর্ড মূল উৎস অনুযায়ী পৃথক রাখা হয়। সরকারি দায়, নিষ্পত্তি বা কর ক্রেডিটের জন্য স্বতন্ত্রভাবে যাচাইকৃত পোস্টিং প্রয়োজন।' : 'Sohojkor and imported external records are kept by their original source. An official liability, settlement or tax credit requires independently verified postings.')}

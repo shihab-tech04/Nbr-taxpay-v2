@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Radio from '@mui/material/Radio';
 import { useRadioGroup } from '@mui/material/RadioGroup';
@@ -57,6 +57,9 @@ export const AppRadioCard: React.FC<AppRadioCardProps> = ({
 }) => {
   const muiGroup = useRadioGroup();
   const groupCtx = useAppRadioGroupContext();
+  const cardUid = useId();
+  const titleId = `${cardUid}-title`;
+  const descId = `${cardUid}-desc`;
 
   const resolvedPalette = palette ?? groupCtx?.palette ?? 'brand';
   const resolvedSize = size ?? groupCtx?.size ?? 'small';
@@ -104,11 +107,11 @@ export const AppRadioCard: React.FC<AppRadioCardProps> = ({
       })}
       label={
         <span className="grid gap-0.5 min-w-0">
-          <strong className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
+          <strong id={titleId} className="text-sm font-normal leading-snug text-citizen-text">
             {title}
           </strong>
           {description && (
-            <small className="text-sm font-normal leading-snug text-slate-600 dark:text-slate-400">
+            <small id={descId} className="text-sm font-normal leading-snug text-citizen-muted">
               {description}
             </small>
           )}
@@ -145,7 +148,11 @@ export const AppRadioCard: React.FC<AppRadioCardProps> = ({
               readOnly: effectiveReadOnly,
               'aria-readonly': effectiveReadOnly || undefined,
               'aria-invalid': resolvedError || undefined,
-              'aria-describedby': resolvedError ? resolvedErrorId : undefined,
+              'aria-labelledby': titleId,
+              'aria-describedby':
+                [description ? descId : undefined, resolvedError ? resolvedErrorId : undefined]
+                  .filter(Boolean)
+                  .join(' ') || undefined,
             },
           }}
         />

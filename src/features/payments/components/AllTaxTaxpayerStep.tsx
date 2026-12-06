@@ -79,7 +79,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-citizen-border pb-3.5">
         <div className="flex items-center gap-2">
           <Users className="text-citizen-primary" size={20} />
-          <h3 className="text-base font-bold text-citizen-text m-0">
+          <h3 className="text-base font-semibold text-citizen-text m-0">
             {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
           </h3>
         </div>
@@ -88,7 +88,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
         </span>
       </div>
 
-      {errorMsg && <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-sm text-rose-700">{errorMsg}</div>}
+      {errorMsg && <div role="alert" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">{errorMsg}</div>}
 
       {isAuthenticated && (
         <AllTaxOwnAndSavedTaxpayers

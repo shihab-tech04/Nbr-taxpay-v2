@@ -23,17 +23,17 @@ export const HistoryHeaderBar: React.FC<HistoryHeaderBarProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-citizen-border pb-4">
       <div>
-        <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
+        <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
           {isStandaloneLedger ? (
-            <BookOpen className="text-taxpay-primary" size={28} />
+            <BookOpen className="text-citizen-primary" size={28} />
           ) : (
-            <FileText className="text-taxpay-primary" size={28} />
+            <FileText className="text-citizen-primary" size={28} />
           )}
           {isStandaloneLedger ? (isBn ? 'কর লেজার' : 'Tax Ledger') : t('history')}
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-citizen-muted">
           {isStandaloneLedger
             ? isBn
               ? 'করবর্ষভিত্তিক কর হিসাব লেজার, নথিভুক্ত পেমেন্ট ও আর্থিক পোস্টিং।'

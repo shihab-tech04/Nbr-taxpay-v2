@@ -127,7 +127,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
           />
         ) : undefined}
       >
-        <div data-testid="authenticated-received-payment-notice" className="space-y-3 text-sm text-slate-700 dark:text-slate-200">
+        <div data-testid="authenticated-received-payment-notice" className="space-y-3 text-sm text-citizen-text">
           {activeCertNotice ? (
             <ReceivedNoticeCertificateView
               notice={activeCertNotice} cert={activeCert} paperRef={paperRef} exportError={exportError} isBn={isBn}
@@ -136,7 +136,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
             />
           ) : (
             <>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-citizen-muted leading-relaxed">
                 {isBn
                   ? 'আপনার যাচাইকৃত করদাতা প্রোফাইলে নথিভুক্ত পেমেন্টসমূহ নিচে দেখুন। সনদ দেখতে View Certificate-এ ক্লিক করুন বা অপরিচিত পেমেন্ট রিপোর্ট করুন।'
                   : 'Review payments recorded under your verified taxpayer profile. Select View Certificate to inspect details or Report Payment if unrecognized.'}
@@ -149,7 +149,7 @@ export const ReceivedPaymentNoticeModal: React.FC<ReceivedPaymentNoticeModalProp
                   />
                 ))}
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-citizen-muted">
                 {isBn ? 'শুধু নথিভুক্ত পেমেন্ট; সরকারি নিষ্পত্তি বা কর ক্রেডিট নিশ্চিত নয়।' : 'Recorded payment only; settlement and tax credit are not confirmed.'}
               </p>
             </>

@@ -112,10 +112,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         closeLabel={cert ? (isBn ? 'মডাল বন্ধ করুন' : 'Close modal') : (isBn ? 'বিস্তারিত বন্ধ করুন' : 'Close payment details')}
         title={
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${!recipientScopeValid || isPending ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}`}>{!recipientScopeValid || isPending ? <Clock size={24} /> : <CheckCircle size={24} />}</div>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${!recipientScopeValid || isPending ? 'bg-citizen-status-warning-bg text-citizen-status-warning' : 'bg-citizen-status-success-bg text-citizen-status-success'}`}>{!recipientScopeValid || isPending ? <Clock size={24} /> : <CheckCircle size={24} />}</div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{headingText}</h3>
-              {recipientScopeValid && <p className="text-sm text-slate-500 dark:text-slate-400 font-normal">Ref: {transaction.transactionRef}</p>}
+              <h3 className="text-base sm:text-lg font-semibold text-citizen-text">{headingText}</h3>
+              {recipientScopeValid && <p className="text-sm text-citizen-muted font-normal">Ref: {transaction.transactionRef}</p>}
             </div>
           </div>
         }
@@ -135,7 +135,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         <div className="space-y-6">
           <CertificateExportErrorAlert error={exportErr?.msg ?? null} isBn={isBn} onRetry={exportErr ? () => void (exportErr.action === 'print' ? handlePrint() : handleDownloadPdf()) : undefined} />
           {!recipientScopeValid ? (
-            <div role="alert" data-testid="recipient-unscoped-record-alert" className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200">
+            <div role="alert" data-testid="recipient-unscoped-record-alert" className="p-4 rounded-lg bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
               {isBn ? 'এই প্রাপক রেকর্ডটি একক প্রাপকের জন্য যাচাইকৃত নয়। গোপনীয়তা সুরক্ষার কারণে বিবরণ ও সনদ প্রদর্শন বন্ধ রাখা হয়েছে।' : 'This recipient record is not scoped to a single verified recipient allocation. Details and certificate actions are blocked to protect taxpayer privacy.'}
             </div>
           ) : (
@@ -143,23 +143,23 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-primary/25 text-sm text-citizen-primary-dark">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
               {focusedRecipient && (
                 <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-primary/25 text-sm flex flex-wrap items-center justify-between gap-2">
-                  <div><span className="font-semibold text-citizen-primary-dark block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-slate-700 dark:text-slate-300">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${maskTinForDisplay(focusedRecipient.tin)})` : maskTinForDisplay(focusedRecipient.tin)}</span></div>
-                  <div className="text-right font-mono"><div className="font-bold text-sm text-citizen-primary">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-slate-500">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
+                  <div><span className="font-semibold text-citizen-primary-dark block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-citizen-text">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${maskTinForDisplay(focusedRecipient.tin)})` : maskTinForDisplay(focusedRecipient.tin)}</span></div>
+                  <div className="text-right tabular-nums"><div className="font-normal text-sm text-citizen-text">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-citizen-muted">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
                 </div>
               )}
               {cert ? <CertificatePaper cert={cert} paperRef={paperRef} focusedTin={focusedRecipient?.tin} maskPayerTin={recipientViewMode} onCopySuccess={(id) => setToastMsg(isBn ? `${id} কপি হয়েছে` : `Copied ${id} to clipboard`)} /> : <>
-              {!isPending && transaction.category !== 'gift_tax' && <p role="status" data-testid="certificate-unavailable-status" className="text-sm text-slate-700 dark:text-slate-300 m-0">{isBn ? 'এই রেকর্ডের জন্য পেমেন্ট সনদ পাওয়া যাচ্ছে না।' : 'A payment certificate is not available for this record.'}</p>}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm">
-                <div><span className="text-slate-500 block">{t('challanNumberLabel')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{new Date(transaction.createdAt).toLocaleString()} · {transaction.status}</strong></div>
-                <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.taxpayerTin ? (recipientViewMode ? maskTinForDisplay(transaction.taxpayerTin) : transaction.taxpayerTin) : (transaction.originMode === 'signed_in' ? (isBn ? 'অপ্রদত্ত' : 'Not provided') : 'Walk-In')}</strong></div>
-                <div><span className="text-slate-500 block">{transaction.giftDetails ? (isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer') : t('name')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm">{transaction.taxpayerName}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment channel'}</span><strong className="text-sm font-semibold text-citizen-primary">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
-                {transaction.receiptMobile && <div><span className="text-slate-500 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt mobile'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.receiptMobile}</strong></div>}
-                {transaction.receiptEmail && <div><span className="text-slate-500 block">{isBn ? 'ইমেইল' : 'Payer email'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm break-all">{transaction.receiptEmail}</strong></div>}
-                {transaction.nbrNoticeReference && <div><span className="text-slate-500 block">{isBn ? 'রেফারেন্স' : 'Payer reference'}</span><strong className="text-slate-900 dark:text-slate-100 text-sm break-words">{transaction.nbrNoticeReference}</strong></div>}
-                {transaction.giftDate && isValidYmd(transaction.giftDate) && <div data-testid="receipt-gift-date"><span className="text-slate-500 block">{t('giftDate')}</span><strong className="text-slate-900 dark:text-slate-100 text-sm font-mono">{transaction.giftDate}</strong></div>}
+              {!isPending && transaction.category !== 'gift_tax' && <p role="status" data-testid="certificate-unavailable-status" className="text-sm text-citizen-muted m-0">{isBn ? 'এই রেকর্ডের জন্য পেমেন্ট সনদ পাওয়া যাচ্ছে না।' : 'A payment certificate is not available for this record.'}</p>}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-citizen-surface-subtle rounded-lg text-sm">
+                <div><span className="text-citizen-muted block">{t('challanNumberLabel')}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{formatChallanDisplay(transaction.challanNumber, zeroTax, isBn, transaction.status)}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{formatBankRefDisplay(transaction.bankRef, zeroTax, isBn, transaction.status)}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'তারিখ ও অবস্থা' : 'Date & Status'}</span><span className="text-citizen-text font-normal text-sm">{new Date(transaction.createdAt).toLocaleString()} · {transaction.status}</span></div>
+                <div><span className="text-citizen-muted block">{t('taxpayerTin')}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{transaction.taxpayerTin ? (recipientViewMode ? maskTinForDisplay(transaction.taxpayerTin) : transaction.taxpayerTin) : (transaction.originMode === 'signed_in' ? (isBn ? 'অপ্রদত্ত' : 'Not provided') : 'Walk-In')}</span></div>
+                <div><span className="text-citizen-muted block">{transaction.giftDetails ? (isBn ? 'প্রকৃত পেমেন্টকারী' : 'Actual Payer') : t('name')}</span><span className="text-citizen-text font-normal text-sm">{transaction.taxpayerName}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment channel'}</span><span className="text-sm font-normal text-citizen-text">{formatChannelSummary({ paymentChannel: transaction.paymentChannel, paymentChannelMode: transaction.paymentChannelMode, isZeroTax: zeroTax, isBn })}</span></div>
+                {transaction.receiptMobile && <div><span className="text-citizen-muted block">{isBn ? 'রসিদ মোবাইল' : 'Receipt mobile'}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{transaction.receiptMobile}</span></div>}
+                {transaction.receiptEmail && <div><span className="text-citizen-muted block">{isBn ? 'ইমেইল' : 'Payer email'}</span><span className="text-citizen-text font-normal text-sm break-all">{transaction.receiptEmail}</span></div>}
+                {transaction.nbrNoticeReference && <div><span className="text-citizen-muted block">{isBn ? 'রেফারেন্স' : 'Payer reference'}</span><span className="text-citizen-text font-normal text-sm break-words">{transaction.nbrNoticeReference}</span></div>}
+                {transaction.giftDate && isValidYmd(transaction.giftDate) && <div data-testid="receipt-gift-date"><span className="text-citizen-muted block">{t('giftDate')}</span><span className="text-citizen-text font-normal text-sm tabular-nums">{transaction.giftDate}</span></div>}
                 {transaction.category === 'travel_tax' && <TravelManifestBlock travelDetails={transaction.travelDetails} totalAmount={transaction.totalAmount} testId="receipt-travel-summary" />}
               </div>
               {transaction.giftDetails ? (
@@ -167,21 +167,21 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               ) : transaction.beneficiaryTin ? (
                 <div className="p-3 bg-citizen-primary-light rounded-lg border border-citizen-primary/25 text-sm">
                   <span className="font-semibold text-citizen-primary-dark">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>
-                  <span className="text-slate-700 dark:text-slate-300">{transaction.beneficiaryName} ({transaction.beneficiaryTin})</span>
+                  <span className="text-citizen-text">{transaction.beneficiaryName} ({transaction.beneficiaryTin})</span>
                 </div>
               ) : null}
               <div>
-                <div className="flex items-center justify-between mb-3"><h4 className="text-sm font-semibold text-slate-900 dark:text-white">{isBn ? 'কর খাত বিভাজন' : 'Tax head allocations'}</h4><span className="text-sm font-bold text-citizen-primary font-mono">{isBn ? 'নমুনা মোট' : 'Sample total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span></div>
+                <div className="flex items-center justify-between mb-3"><h4 className="text-sm font-semibold text-citizen-text">{isBn ? 'কর খাত বিভাজন' : 'Tax head allocations'}</h4><span className="text-sm font-normal text-citizen-text tabular-nums">{isBn ? 'নমুনা মোট' : 'Sample total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span></div>
                 <AppTable<PaymentLineItem> columns={columns} data={sortedData} keyExtractor={(_, i) => String(i)} sortState={sortState} onSort={handleSort} />
               </div>
               {Boolean(transaction.remarks) && (
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm space-y-1">
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 block">{isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}</span>
-                  <p data-testid="receipt-payment-remarks" className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words m-0">{transaction.remarks}</p>
+                <div className="p-3 rounded-lg bg-citizen-surface-subtle border border-citizen-border text-sm space-y-1">
+                  <span className="font-semibold text-citizen-text block">{isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}</span>
+                  <p data-testid="receipt-payment-remarks" className="text-citizen-muted whitespace-pre-wrap break-words m-0">{transaction.remarks}</p>
                 </div>
               )}
-              <div className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${isPending ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'}`}>
-                {isPending ? <ShieldAlert size={20} className="shrink-0 text-amber-600" /> : <ShieldCheck size={20} className="shrink-0 text-emerald-600" />}
+              <div className={`flex items-center gap-3 p-3 rounded-lg border border-citizen-border text-sm ${isPending ? 'bg-citizen-status-warning-bg text-citizen-status-warning' : 'bg-citizen-status-success-bg text-citizen-status-success'}`}>
+                {isPending ? <ShieldAlert size={20} className="shrink-0 text-citizen-status-warning" /> : <ShieldCheck size={20} className="shrink-0 text-citizen-status-success" />}
                 <span>{zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী: কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।' : 'Zero-tax assessment summary only. No financial settlement, official challan, or tax credit has been issued.') : isPending ? (isBn ? 'কাউন্টারে জমা (OTC) এখনও অপেক্ষমাণ। ব্যাংক কাউন্টার থেকে নিশ্চিত না হওয়া পর্যন্ত এটি সম্পন্ন পেমেন্ট বা সরকারি চালান নয়।' : 'Over-the-Counter (OTC) deposit is Pending confirmation. This deposit slip is NOT a completed payment receipt or official challan.') : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}</span>
               </div>
               </>}

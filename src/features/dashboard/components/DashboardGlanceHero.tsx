@@ -1,12 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '@mui/material/styles';
 import { ArrowRight, CircleHelp, LogIn, WalletCards } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { getThemeColors } from '../../../design-system/theme';
 import { formatTakaAmount } from '../../../components/payments/transactionDisplayUtils';
 import { formatPaymentDateTime } from '../../../components/payments/unifiedPaymentHelpers';
 import type { DashboardDataLoadState } from '../../../shared/v1Backend/useV1DashboardRead';
-import { BENTO_SERVICE_LABELS, type BentoServiceKey } from '../dashboardBentoTypes';
+import { BENTO_SERVICE_LABELS } from '../dashboardBentoTypes';
 import type { DashboardServiceBreakdownItem } from '../dashboardOverviewLogic';
 
 interface DashboardGlanceHeroProps {
@@ -24,14 +26,6 @@ interface DashboardGlanceHeroProps {
   onRetry?: () => void;
 }
 
-const HERO_COLORS: Record<BentoServiceKey, string> = {
-  income_tax: '#76a9de',
-  source_tax: '#4ed1c1',
-  travel_tax: '#a5d7f4',
-  gift_tax: '#c4b5fd',
-  other: '#cbd5e1',
-};
-
 export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
   selectedYear, totalPaid, completedChallansCount, selfPaid, paidForOthers, receivedTotal,
   serviceBreakdown, largestServiceShare, latestPayment, loadState, isConnectedMode = false, onRetry,
@@ -39,6 +33,8 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
+  const theme = useTheme();
+  const chartServices = getThemeColors(theme.palette.mode).chart.services;
 
   const isReady = loadState === 'ready';
   const positiveServices = serviceBreakdown.filter((item) => item.amount > 0);
@@ -50,12 +46,12 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
   const legendItems = positiveServices.slice(0, 3).map((item) => ({
     key: item.key, label: isBn ? item.labelBn : item.labelEn,
     amount: item.amount, sharePercent: item.sharePercent,
-    color: HERO_COLORS[item.key] || BENTO_SERVICE_LABELS.other.color,
+    color: chartServices[item.key] || BENTO_SERVICE_LABELS.other.color,
   }));
   if (positiveServices.length > 3) {
     const restAmount = positiveServices.slice(3).reduce((sum, s) => sum + s.amount, 0);
     const restShare = Math.max(0, Math.round((100 - legendItems.reduce((sum, s) => sum + s.sharePercent, 0)) * 10) / 10);
-    legendItems.push({ key: 'other', label: isBn ? 'অন্যান্য' : 'Other', amount: restAmount, sharePercent: restShare, color: '#cbd5e1' });
+    legendItems.push({ key: 'other', label: isBn ? 'অন্যান্য' : 'Other', amount: restAmount, sharePercent: restShare, color: chartServices.other });
   }
   let ringOffset = 0;
   const ringSegments = legendItems.map((seg) => {
@@ -85,7 +81,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
     : (isBn ? 'নমুনা সেশন কার্যক্রম — অ্যাপ্লিকেশন কার্যক্রম, নিশ্চিত কর ক্রেডিট নয়' : 'Sample session activity — application activity, not confirmed tax credits');
 
   const whiteActionSx = {
-    bgcolor: 'common.white', color: 'var(--color-taxpay-primary)', borderColor: 'common.white', fontWeight: 600,
+    bgcolor: 'common.white', color: 'var(--color-taxpay-primary)', borderColor: 'common.white', fontWeight: 400,
     '&:hover': { bgcolor: 'var(--color-taxpay-tint)', borderColor: 'common.white' },
   };
   const scopedHistoryUrl = `/history?ay=${encodeURIComponent(selectedYear)}&status=Completed`;
@@ -93,12 +89,12 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
   return (
     <div data-testid="dashboard-payments-glance" className="taxpay-overview-feature h-full lg:min-h-[318px] px-5 py-5 sm:px-[23px] sm:py-5 flex flex-col justify-between gap-4 min-w-0">
       <div className="space-y-1">
-        <p className="inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-blue-100">
+        <p className="inline-flex items-center gap-2 text-sm font-normal tracking-wide text-white/90">
           <WalletCards size={16} aria-hidden="true" />
           <span>{isBn ? `পেমেন্ট কার্যক্রম · ${selectedYear}` : `PAYMENT ACTIVITY · ${selectedYear}`}</span>
         </p>
         <h2 className="taxpay-type-h2 font-semibold text-white">{isBn ? 'এক নজরে আপনার পেমেন্ট' : 'Payments at a glance'}</h2>
-        <p data-testid="dashboard-source-indicator" className="text-sm text-blue-100/95">{sourceDisclosure}</p>
+        <p data-testid="dashboard-source-indicator" className="text-sm font-normal text-white/90">{sourceDisclosure}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-4 items-center min-w-0">
@@ -107,7 +103,7 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
             {isReady ? `৳ ${formatTakaAmount(totalPaid)}` : '—'}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <p role={loadState === 'error' || loadState === 'unauthorized' ? 'alert' : 'status'} className="text-sm text-blue-50 leading-snug">{statusLine}</p>
+            <p role={loadState === 'error' || loadState === 'unauthorized' ? 'alert' : 'status'} className="text-sm font-normal text-white/95 leading-snug">{statusLine}</p>
             {loadState === 'error' && onRetry && (
               <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-metrics-retry" onClick={onRetry} sx={whiteActionSx}>
                 {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
@@ -120,12 +116,12 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
             )}
           </div>
           {isReady && ((totalPaid > 0 && selfPaid !== undefined && paidForOthers !== undefined) || (receivedTotal !== undefined && receivedTotal > 0)) && (
-            <div data-testid="dashboard-overview-splits" className="pt-0.5 text-sm text-blue-100 space-y-0.5 taxpay-type-financial">
+            <div data-testid="dashboard-overview-splits" className="pt-0.5 text-sm font-normal text-white/90 space-y-0.5 taxpay-type-financial">
               {totalPaid > 0 && selfPaid !== undefined && paidForOthers !== undefined && (
                 <div>{isBn ? 'নিজের জন্য' : 'Self'}: ৳ {formatTakaAmount(selfPaid)} · {isBn ? 'অন্যের জন্য' : 'Others'}: ৳ {formatTakaAmount(paidForOthers)}</div>
               )}
               {receivedTotal !== undefined && receivedTotal > 0 && (
-                <div className="text-white font-semibold">{isBn ? 'পৃথক প্রাপ্ত বরাদ্দ' : 'Received separately'}: ৳ {formatTakaAmount(receivedTotal)}</div>
+                <div className="text-white font-normal">{isBn ? 'পৃথক প্রাপ্ত বরাদ্দ' : 'Received separately'}: ৳ {formatTakaAmount(receivedTotal)}</div>
               )}
             </div>
           )}
@@ -141,35 +137,35 @@ export const DashboardGlanceHero: React.FC<DashboardGlanceHeroProps> = ({
                 ))}
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2 pointer-events-none">
-                <strong className="text-base font-bold text-white leading-tight taxpay-type-financial">{formattedShare}</strong>
-                <span className="text-sm text-blue-100 leading-tight">{isBn ? 'সর্বোচ্চ' : 'Largest'}</span>
+                <span className="text-base font-normal text-white leading-tight taxpay-type-financial">{formattedShare}</span>
+                <span className="text-sm font-normal text-white/90 leading-tight">{isBn ? 'সর্বোচ্চ' : 'Largest'}</span>
               </div>
             </div>
             <ul className="flex-1 w-full min-w-0 space-y-1.5 text-sm">
               {legendItems.map((item) => (
-                <li key={item.key} className="flex items-baseline justify-between gap-2 text-blue-50">
-                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                <li key={item.key} className="flex items-baseline justify-between gap-2 text-white/95">
+                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate font-normal">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  <strong className="shrink-0 text-white font-semibold taxpay-type-financial">
+                  <span className="shrink-0 text-white font-normal taxpay-type-financial">
                     {item.sharePercent % 1 ? item.sharePercent.toFixed(1) : item.sharePercent.toFixed(0)}%
-                  </strong>
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
         ) : showZeroTaxServices ? (
-          <div data-testid="dashboard-hero-service-ring" className="min-w-0 rounded-xl bg-white/10 border border-white/20 p-3.5 space-y-1.5 text-sm text-blue-50">
+          <div data-testid="dashboard-hero-service-ring" className="min-w-0 rounded-xl bg-white/10 border border-white/20 p-3.5 space-y-1.5 text-sm text-white/95">
             {serviceBreakdown.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-white">{isBn ? item.labelBn : item.labelEn}</span>
-                <span className="taxpay-type-financial">{item.count} {isBn ? 'চালান' : item.count === 1 ? 'challan' : 'challans'} · ৳ 0</span>
+                <span className="font-normal text-white">{isBn ? item.labelBn : item.labelEn}</span>
+                <span className="taxpay-type-financial font-normal">{item.count} {isBn ? 'চালান' : item.count === 1 ? 'challan' : 'challans'} · ৳ 0</span>
               </div>
             ))}
           </div>
         ) : (
-          <div role="status" className="min-w-0 rounded-xl bg-white/10 border border-white/15 px-3.5 py-4 flex items-center gap-2.5 text-blue-50 text-sm font-medium">
+          <div role="status" className="min-w-0 rounded-xl bg-white/10 border border-white/15 px-3.5 py-4 flex items-center gap-2.5 text-white/95 text-sm font-normal">
             <CircleHelp size={20} className="shrink-0" aria-hidden="true" />
             <span>
               {loadState === 'loading' ? (isBn ? 'পেমেন্ট কার্যক্রম লোড হচ্ছে…' : 'Loading payment activity…')

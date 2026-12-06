@@ -125,7 +125,7 @@ export const HistoryView: React.FC = () => {
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
 
   return (
-    <div data-testid={isStandaloneLedger ? 'standalone-ledger-view' : 'history-activity-view'} className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-10">
+    <div data-testid={isStandaloneLedger ? 'standalone-ledger-view' : 'history-activity-view'} className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-4 sm:px-6 lg:px-10">
       <div className="max-w-7xl mx-auto space-y-6">
         <HistoryHeaderBar
           isStandaloneLedger={isStandaloneLedger}

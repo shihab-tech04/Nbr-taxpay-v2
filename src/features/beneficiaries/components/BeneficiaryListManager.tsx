@@ -85,9 +85,9 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
           </AppButton>
         )}
       </div>
-      <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400" data-testid="beneficiary-list-count-status">
+      <div className="flex items-center gap-2 text-sm text-citizen-muted" data-testid="beneficiary-list-count-status">
         <span>{isBn ? `তালিকা ব্যবহার: ${lists.length} / ${MAX_BENEFICIARY_LISTS}` : `Lists used: ${lists.length} / ${MAX_BENEFICIARY_LISTS}`}</span>
-        {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">· {isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
+        {listLimitReached && <span className="text-citizen-status-warning font-medium">· {isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
       </div>
 
       <AppDialog
@@ -105,12 +105,12 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
             options={listOptions}
             onChange={(val) => { onSelectList(val || 'all'); setSubMode('select'); clearPanelInputs(); }}
           />
-          <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-sm text-citizen-muted">
             <span>{isBn ? `তালিকা ব্যবহার: ${lists.length} / ${MAX_BENEFICIARY_LISTS}` : `Lists used: ${lists.length} / ${MAX_BENEFICIARY_LISTS}`}</span>
-            {listLimitReached && <span className="text-amber-700 dark:text-amber-300 font-medium">{isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
+            {listLimitReached && <span className="text-citizen-status-warning font-medium">{isBn ? 'সর্বোচ্চ সীমা পূর্ণ' : 'Limit reached'}</span>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-citizen-border">
             <AppButton actionType="secondary" surface="soft" size="small" previewRestricted disabled={listLimitReached} startIcon={<FolderPlus size={14} />} onClick={() => { clearPanelInputs(); setSubMode('create'); }}>
               {t('createListAction')}
             </AppButton>

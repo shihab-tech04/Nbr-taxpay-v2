@@ -33,7 +33,7 @@ export const PublicGuidanceNav: React.FC<PublicGuidanceNavProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-citizen-muted">
         <AppButton
           actionType="secondary"
           surface="outlined"
@@ -53,7 +53,7 @@ export const PublicGuidanceNav: React.FC<PublicGuidanceNavProps> = ({
 
       <nav
         aria-label={isBn ? 'পাবলিক নির্দেশিকা নেভিগেশন' : 'Public guidance sections'}
-        className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3"
+        className="flex flex-wrap gap-2 border-b border-citizen-border pb-3"
       >
         {navItems.map((item) =>
           activeSection === item.id ? (

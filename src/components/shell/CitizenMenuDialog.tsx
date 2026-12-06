@@ -187,7 +187,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
               {bn ? 'লগইন' : 'Login'}
             </AppButton>
           )}
-          {signOutError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{signOutError}</p>}
+          {signOutError && <p role="alert" className="text-sm text-citizen-status-error">{signOutError}</p>}
         </section>
       </div>
     </div>

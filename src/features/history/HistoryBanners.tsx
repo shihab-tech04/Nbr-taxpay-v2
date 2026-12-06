@@ -43,7 +43,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
   return (
     <>
       {linkedRef && !linkedRefTx && (
-        <div role="alert" data-testid="history-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+        <div role="alert" data-testid="history-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-status-warning/30 text-sm text-citizen-status-warning flex items-center justify-between gap-2">
           <span>{isBn ? `সংযুক্ত লেনদেন (${linkedRef}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা অনুমোদিত নয়।` : `Linked record (${linkedRef}) is unavailable or does not belong to the active account.`}</span>
           <AppButton actionType="secondary" size="small" onClick={onClearParams}>{isBn ? 'সকল দেখুন' : 'Show All'}</AppButton>
         </div>
@@ -58,7 +58,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {(claimError || (isAuthenticated && Boolean(claimRef) && !pendingWalkInTx)) && (
-        <div role="alert" data-testid="walkin-claim-error" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
+        <div role="alert" data-testid="walkin-claim-error" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-status-error/30 text-sm text-citizen-status-error flex items-center justify-between gap-2">
           <span>{claimError || (isBn ? 'ভুল, মেয়াদোত্তীর্ণ বা ইতিমধ্যে দাবিকৃত ওয়াক-ইন রেফারেন্স।' : 'Claim rejected: invalid, stale, or already claimed walk-in reference.')}</span>
           <AppButton actionType="secondary" size="small" onClick={onClearClaimError}>{t('cancel')}</AppButton>
         </div>
@@ -66,8 +66,8 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
       {pendingWalkInTx && (
         <div data-testid="walkin-claim-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
-            <strong className="text-slate-900 dark:text-white block">{isBn ? 'ওয়াক-ইন লেনদেন অ্যাকাউন্টে যুক্ত করবেন?' : `Claim Walk-In Challan ${pendingWalkInTx.transactionRef}?`}</strong>
-            <span className="text-slate-600 dark:text-slate-300 font-mono">
+            <strong className="font-semibold text-citizen-text block">{isBn ? 'ওয়াক-ইন লেনদেন অ্যাকাউন্টে যুক্ত করবেন?' : `Claim Walk-In Challan ${pendingWalkInTx.transactionRef}?`}</strong>
+            <span className="text-citizen-muted tabular-nums">
               {formatChallanDisplay(pendingWalkInTx.challanNumber, isZeroTaxRecord(pendingWalkInTx), isBn, pendingWalkInTx.status)} · ৳ {pendingWalkInTx.totalAmount.toLocaleString()}
             </span>
           </div>
@@ -78,22 +78,22 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {isAuthenticated && remainingEligible.length > 0 && (
-        <div data-testid="eligible-guest-claims-banner" className="p-4 rounded-2xl bg-citizen-primary-light/80 dark:bg-blue-950/30 border border-citizen-primary/25 space-y-3 text-sm">
-          <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <div data-testid="eligible-guest-claims-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 space-y-3 text-sm">
+          <div className="flex items-center gap-2 font-semibold text-citizen-text">
             <Link2 size={16} className="text-citizen-primary" />
             <span>{t('claimGuestPaymentsTitle')} ({remainingEligible.length})</span>
           </div>
-          <p className="text-slate-600 dark:text-slate-300">
+          <p className="text-citizen-muted">
             {isBn
               ? 'আপনার যাচাইকৃত টিআইএন বা মোবাইলের সাথে মিল থাকা পূর্ববর্তী ওয়াক-ইন পেমেন্ট পাওয়া গেছে। মূল রেফারেন্স অক্ষুণ্ণ রেখে যুক্ত করতে নিশ্চিত করুন।'
               : 'Previous walk-in payments matching your verified TIN or mobile were found. Confirm explicitly to link them while preserving original references.'}
           </p>
           <div className="space-y-2">
             {remainingEligible.map((tx) => (
-              <div key={tx.transactionRef} data-testid={`eligible-guest-tx-${tx.transactionRef}`} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-citizen-border flex flex-wrap items-center justify-between gap-2">
+              <div key={tx.transactionRef} data-testid={`eligible-guest-tx-${tx.transactionRef}`} className="p-3 rounded-xl bg-citizen-surface border border-citizen-border flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="font-mono font-bold text-slate-900 dark:text-white">{tx.transactionRef} · ৳ {tx.totalAmount.toLocaleString()}</div>
-                  <div className="text-sm font-mono text-slate-500">
+                  <div className="font-normal tabular-nums text-citizen-text">{tx.transactionRef} · ৳ {tx.totalAmount.toLocaleString()}</div>
+                  <div className="text-sm tabular-nums text-citizen-muted">
                     {formatChallanDisplay(tx.challanNumber, isZeroTaxRecord(tx), isBn, tx.status)} · {new Date(tx.createdAt).toLocaleDateString()}
                   </div>
                 </div>

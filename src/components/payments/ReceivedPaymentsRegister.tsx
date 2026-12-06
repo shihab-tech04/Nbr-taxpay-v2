@@ -146,25 +146,25 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
       />
 
       {reports.length > 0 && (
-        <div data-testid="unsolicited-reports-followup" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-          <h3 className="text-sm font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-            <ShieldAlert size={16} className="text-rose-600" />
+        <div data-testid="unsolicited-reports-followup" className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2 text-citizen-text">
+            <ShieldAlert size={16} className="text-citizen-status-error" />
             {isBn ? 'অযাচিত পেমেন্ট প্রতিবেদন অনুসরণ' : 'Unsolicited Payment Reports & Follow-Up'}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {reports.map((rep) => (
-              <div key={rep.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm space-y-1">
+              <div key={rep.id} className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="font-mono">{rep.ticketNumber}</strong>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold">
+                  <span className="font-mono font-normal text-citizen-text">{rep.ticketNumber}</span>
+                  <span className="px-2 py-0.5 rounded bg-citizen-status-warning-bg text-citizen-status-warning border border-citizen-border font-normal">
                     {getUnsolicitedStatusLabel(rep.status, isBn)}
                   </span>
                 </div>
-                <div className="font-mono text-slate-600 dark:text-slate-300">
+                <div className="font-mono text-citizen-muted">
                   {rep.originalTransactionRef} · {rep.payerName} ({maskTinForDisplay(rep.payerTin)}) · ৳ {rep.allocatedAmount.toLocaleString()}
                 </div>
-                <div className="font-medium text-rose-700 dark:text-rose-300">{getUnsolicitedReasonLabel(rep.reason, isBn)}</div>
-                {rep.details && <p className="text-slate-600 dark:text-slate-400">{rep.details}</p>}
+                <div className="font-normal text-citizen-status-error">{getUnsolicitedReasonLabel(rep.reason, isBn)}</div>
+                {rep.details && <p className="text-citizen-muted">{rep.details}</p>}
               </div>
             ))}
           </div>

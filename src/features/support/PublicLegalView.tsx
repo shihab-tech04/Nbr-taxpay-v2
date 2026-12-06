@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Scale } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppUnifiedPreviewTable } from '../../design-system/tables';
 import {
   LEGAL_DOCUMENTS,
   PROTOTYPE_BOUNDARY_ROWS,
@@ -27,7 +28,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-10">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
       <div className="max-w-5xl mx-auto space-y-6">
         <PublicGuidanceNav activeSection="legal" />
 
@@ -61,17 +62,17 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
 
         <article
           data-testid={`legal-document-${slug}`}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6"
+          className="bg-citizen-surface rounded-2xl border border-citizen-border p-6 space-y-6"
         >
-          <header className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-4">
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+          <header className="space-y-2 border-b border-citizen-border pb-4">
+            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2 text-citizen-text">
               <Scale className="text-citizen-primary shrink-0" size={24} />
               <span>{pickText(doc.title, isBn)}</span>
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-citizen-muted leading-relaxed">
               {pickText(doc.summary, isBn)}
             </p>
-            <p className="text-sm font-mono text-slate-500 dark:text-slate-400">
+            <p className="text-sm font-mono text-citizen-muted">
               {isBn
                 ? `নীতিমালা সংস্করণ ${doc.version} · সর্বশেষ হালনাগাদ ${doc.lastUpdated}`
                 : `Policy v${doc.version} · Last updated ${doc.lastUpdated}`}
@@ -80,7 +81,7 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
 
           <div
             role="note"
-            className="p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200"
+            className="p-4 rounded-xl border border-citizen-border bg-citizen-status-warning-bg flex items-start gap-3 text-sm text-citizen-status-warning"
           >
             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
             <p className="leading-relaxed">
@@ -93,10 +94,10 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
           <div className="space-y-5">
             {doc.clauses.map((clause, idx) => (
               <section key={idx} className="space-y-1.5">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-semibold text-citizen-text">
                   {pickText(clause.heading, isBn)}
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-sm text-citizen-muted leading-relaxed">
                   {pickText(clause.body, isBn)}
                 </p>
               </section>
@@ -104,29 +105,29 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
           </div>
 
           {slug === 'legal' && (
-            <section className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <section className="space-y-3 pt-4 border-t border-citizen-border">
+              <h2 className="text-sm font-semibold text-citizen-text">
                 {isBn ? 'প্রোটোটাইপ নমুনা বনাম সরকারি নিষ্পত্তি তুলনা' : 'Example Prototype Behavior vs Official Settlement'}
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
+              <div className="rounded-xl border border-citizen-border overflow-hidden">
+                <AppUnifiedPreviewTable variant="columnar" ariaLabel={isBn ? 'প্রোটোটাইপ নমুনা বনাম সরকারি নিষ্পত্তি তুলনা' : 'Example Prototype Behavior vs Official Settlement'}>
+                  <thead>
                     <tr>
-                      <th className="p-3 font-semibold border-b border-slate-200 dark:border-slate-800">{isBn ? 'বিষয়' : 'Area'}</th>
-                      <th className="p-3 font-semibold border-b border-slate-200 dark:border-slate-800">{isBn ? 'প্রোটোটাইপ প্রদর্শনী' : 'Example Prototype Behavior'}</th>
-                      <th className="p-3 font-semibold border-b border-slate-200 dark:border-slate-800">{isBn ? 'সরকারি ও আইনগত সীমা' : 'Official Settlement Boundary'}</th>
+                      <th scope="col">{isBn ? 'বিষয়' : 'Area'}</th>
+                      <th scope="col">{isBn ? 'প্রোটোটাইপ প্রদর্শনী' : 'Example Prototype Behavior'}</th>
+                      <th scope="col">{isBn ? 'সরকারি ও আইনগত সীমা' : 'Official Settlement Boundary'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tbody>
                     {PROTOTYPE_BOUNDARY_ROWS.map((row, idx) => (
                       <tr key={idx}>
-                        <td className="p-3 font-semibold text-slate-900 dark:text-white align-top">{pickText(row.topic, isBn)}</td>
-                        <td className="p-3 text-slate-600 dark:text-slate-300 align-top">{pickText(row.prototypeBehavior, isBn)}</td>
-                        <td className="p-3 text-slate-600 dark:text-slate-300 align-top">{pickText(row.officialBoundary, isBn)}</td>
+                        <td className="font-normal text-citizen-text">{pickText(row.topic, isBn)}</td>
+                        <td className="font-normal text-citizen-muted">{pickText(row.prototypeBehavior, isBn)}</td>
+                        <td className="font-normal text-citizen-muted">{pickText(row.officialBoundary, isBn)}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AppUnifiedPreviewTable>
               </div>
             </section>
           )}

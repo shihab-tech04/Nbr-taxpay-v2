@@ -69,41 +69,41 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
 
             return (
               <React.Fragment key={group.tin}>
-                <tr className="bg-citizen-surface-subtle dark:bg-slate-800/50">
-                  <th colSpan={2} scope="rowgroup" className="!py-2.5">
+                <tr className="bg-citizen-surface-subtle">
+                  <th colSpan={2} scope="rowgroup" className="!bg-citizen-surface-subtle !py-2">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <strong className="text-sm font-bold text-citizen-text dark:text-white">
+                        <span className="text-sm font-semibold text-citizen-text">
                           {group.name}
-                        </strong>
-                        <span className="font-mono text-citizen-muted dark:text-slate-400">
+                        </span>
+                        <span className="font-mono text-sm font-normal text-citizen-muted">
                           {maskTinForDisplay(group.tin)}
                         </span>
                         {classification ? (
-                          <span className="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-sm text-citizen-text dark:text-slate-200">
+                          <span className="px-2 py-0.5 rounded bg-citizen-surface text-sm font-normal text-citizen-text border border-citizen-border">
                             {classification}
                           </span>
                         ) : null}
                       </div>
                       <div
                         data-testid={`alltax-preview-jurisdiction-${group.tin}`}
-                        className="text-sm font-normal text-citizen-muted dark:text-slate-400"
+                        className="text-sm font-normal text-citizen-muted"
                       >
                         {isBn ? 'কর অঞ্চল:' : 'Tax Zone:'}{' '}
-                        <strong className="font-medium text-citizen-text dark:text-slate-200">
+                        <span className="font-normal text-citizen-text">
                           {taxZone}
-                        </strong>
+                        </span>
                         {' · '}
                         {isBn ? 'কর সার্কেল:' : 'Tax Circle:'}{' '}
-                        <strong className="font-medium text-citizen-text dark:text-slate-200">
+                        <span className="font-normal text-citizen-text">
                           {taxCircle}
-                        </strong>
+                        </span>
                       </div>
                     </div>
                   </th>
-                  <td className="text-right !py-2.5">
+                  <td className="text-right !bg-citizen-surface-subtle !py-2">
                     <div className="inline-flex items-center justify-end gap-2">
-                      <span className="font-mono font-bold text-taxpay-primary dark:text-blue-300">
+                      <span className="font-mono font-normal tabular-nums text-citizen-primary">
                         ৳ {group.subtotal.toLocaleString()}
                       </span>
                       <AppButton
@@ -122,17 +122,17 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
                 {group.items.map((item, idx) => (
                   <tr key={`${group.tin}-${item.headId}-${item.assessmentYear}-${idx}`}>
                     <td>
-                      <span className="font-mono text-citizen-muted dark:text-slate-400 mr-1">
+                      <span className="font-mono text-citizen-muted mr-1">
                         {formatSourceHeadSection(item.headCode)}
                       </span>
-                      <span className="font-semibold text-citizen-text dark:text-white">
+                      <span className="font-normal text-citizen-text">
                         {isBn ? item.headNameBn : item.headNameEn}
                       </span>
                     </td>
-                    <td className="font-mono text-citizen-muted dark:text-slate-400">
+                    <td className="font-mono text-citizen-muted">
                       AY {item.assessmentYear}
                     </td>
-                    <td className="text-right font-mono font-bold text-citizen-text dark:text-slate-100 whitespace-nowrap">
+                    <td className="text-right font-mono font-normal tabular-nums text-citizen-text whitespace-nowrap">
                       ৳ {item.amount.toLocaleString()}
                     </td>
                   </tr>

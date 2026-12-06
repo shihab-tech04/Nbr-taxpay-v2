@@ -50,13 +50,13 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
         <div className="px-5 py-4 bg-citizen-gift-light border-b border-citizen-gift-border flex items-start gap-3">
           <Info size={24} className="shrink-0 mt-0.5 text-citizen-gift-dark" />
           <div className="space-y-1">
-            <span className="inline-block px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/60 text-citizen-gift-dark text-sm font-mono font-bold">
+            <span className="inline-block px-2 py-0.5 rounded bg-citizen-surface text-citizen-gift-dark border border-citizen-gift-border text-sm font-normal">
               SIMULATED_NO_TAX
             </span>
-            <h2 className="text-lg font-bold text-citizen-text m-0">
+            <h2 className="text-lg font-semibold text-citizen-text m-0">
               {isBn ? 'শূন্য-কর সিমুলেটেড পর্যালোচনা — কোনো লেনদেন তৈরি হয়নি' : 'Simulated No-Tax Review — No Financial Record Created'}
             </h2>
-            <p className="text-sm text-citizen-muted m-0 leading-relaxed">
+            <p className="text-sm font-normal text-citizen-muted m-0 leading-relaxed">
               {calculation.exemptionApplied
                 ? (isBn
                   ? `নিশ্চিতকৃত নিকট-পরিবার অব্যাহতির কারণে ৳ ${formatGiftTaka(calculation.actualExemptedAmount)} অব্যাহতিপ্রাপ্ত হয়েছে এবং আনুমানিক কর ৳ ০। এটি কেবল একটি গণনা পর্যালোচনা।`
@@ -70,43 +70,43 @@ export const GiftTaxSimulatedNoTaxView: React.FC<GiftTaxSimulatedNoTaxViewProps>
 
         <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm m-0 border-b border-citizen-border">
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'দাতা (যার পক্ষে / On Behalf Of)' : 'Donor (On Behalf Of)'}</dt>
-            <dd className="font-semibold text-citizen-text m-0 mt-0.5">{donor.name} ({maskTinForDisplay(donor.tin)})</dd>
+            <dt className="text-citizen-muted font-normal">{isBn ? 'দাতা (যার পক্ষে / On Behalf Of)' : 'Donor (On Behalf Of)'}</dt>
+            <dd className="font-normal text-citizen-text m-0 mt-0.5">{donor.name} ({maskTinForDisplay(donor.tin)})</dd>
           </div>
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'দাতার অঞ্চল ও সার্কেল' : 'Donor Zone & Circle'}</dt>
-            <dd className="font-medium text-citizen-text m-0 mt-0.5">{zoneText} · {circleText}</dd>
+            <dt className="text-citizen-muted font-normal">{isBn ? 'দাতার অঞ্চল ও সার্কেল' : 'Donor Zone & Circle'}</dt>
+            <dd className="font-normal text-citizen-text m-0 mt-0.5">{zoneText} · {circleText}</dd>
           </div>
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'গ্রহীতা (মাধ্যম / Through)' : 'Donee (Through)'}</dt>
-            <dd className="font-semibold text-citizen-text m-0 mt-0.5">{donee.name} ({maskTinForDisplay(donee.tin)}) · {relSummary}</dd>
+            <dt className="text-citizen-muted font-normal">{isBn ? 'গ্রহীতা (মাধ্যম / Through)' : 'Donee (Through)'}</dt>
+            <dd className="font-normal text-citizen-text m-0 mt-0.5">{donee.name} ({maskTinForDisplay(donee.tin)}) · {relSummary}</dd>
           </div>
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'ঘোষিত ভূমিকা ও নমুনা করবর্ষ' : 'Declared Role & Sample AY'}</dt>
-            <dd className="font-medium text-citizen-text m-0 mt-0.5">{getGiftDeclaredRoleLabel(declaredRole, isBn)} · <span className="font-mono">{resolvedAy}</span></dd>
+            <dt className="text-citizen-muted font-normal">{isBn ? 'ঘোষিত ভূমিকা ও নমুনা করবর্ষ' : 'Declared Role & Sample AY'}</dt>
+            <dd className="font-normal text-citizen-text m-0 mt-0.5">{getGiftDeclaredRoleLabel(declaredRole, isBn)} · <span className="taxpay-type-financial">{resolvedAy}</span></dd>
           </div>
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'ঘোষিত দানের মূল্য ও তারিখ' : 'Gift Value & Date'}</dt>
-            <dd className="font-mono font-semibold text-citizen-text m-0 mt-0.5">৳ {formatGiftTaka(calculation.giftAmount)} · {formatYmdDisplay(giftDate, lang)}</dd>
+            <dt className="text-citizen-muted font-normal">{isBn ? 'ঘোষিত দানের মূল্য ও তারিখ' : 'Gift Value & Date'}</dt>
+            <dd className="taxpay-type-financial font-normal text-citizen-text m-0 mt-0.5">৳ {formatGiftTaka(calculation.giftAmount)} · {formatYmdDisplay(giftDate, lang)}</dd>
           </div>
           <div>
-            <dt className="text-citizen-muted">{isBn ? 'অব্যাহতিপ্রাপ্ত / করযোগ্য / আনুমানিক কর' : 'Actual Exempted / Taxable / Tax'}</dt>
-            <dd className="font-mono font-bold text-citizen-gift-dark m-0 mt-0.5">
+            <dt className="text-citizen-muted font-normal">{isBn ? 'অব্যাহতিপ্রাপ্ত / করযোগ্য / আনুমানিক কর' : 'Actual Exempted / Taxable / Tax'}</dt>
+            <dd className="taxpay-type-financial font-normal text-citizen-text m-0 mt-0.5">
               ৳ {formatGiftTaka(calculation.actualExemptedAmount)} / ৳ {formatGiftTaka(calculation.taxableAmount)} / ৳ 0 (0%)
             </dd>
           </div>
 
           {remarks.length > 0 && (
             <div className="sm:col-span-2">
-              <dt className="text-citizen-muted">{isBn ? 'মন্তব্য' : 'Remarks'}</dt>
-              <dd className="font-medium text-citizen-text m-0 mt-0.5 whitespace-pre-wrap break-words">{remarks}</dd>
+              <dt className="text-citizen-muted font-normal">{isBn ? 'মন্তব্য' : 'Remarks'}</dt>
+              <dd className="font-normal text-citizen-text m-0 mt-0.5 whitespace-pre-wrap break-words">{remarks}</dd>
             </div>
           )}
         </dl>
 
         <div
           data-testid="gift-no-tax-non-record-notice"
-          className="mx-5 my-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200 leading-relaxed"
+          className="mx-5 my-4 p-3.5 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm font-normal text-citizen-status-warning leading-relaxed"
         >
           {isBn
             ? 'কোনো পেমেন্ট লেনদেন, সরকারি চালান, ব্যাংক রেফারেন্স, রসিদ, কর ক্রেডিট, সনদ, ইতিহাস এন্ট্রি বা বিজ্ঞপ্তি তৈরি করা হয়নি।'

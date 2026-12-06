@@ -172,7 +172,7 @@ body {
 
   .taxpay-type-action {
     font-size: var(--taxpay-type-meta);
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.35;
   }
 
@@ -210,7 +210,7 @@ body {
   .taxpay-overview-amount {
     font-size: clamp(30px, 2.4vw, 42px);
     line-height: 1.12;
-    font-weight: 800;
+    font-weight: 400;
     letter-spacing: -0.02em;
   }
 
@@ -328,18 +328,17 @@ body {
     text-transform: none;
   }
 
-  .taxpay-bento-tasks__tabs button[aria-pressed="true"] {
-    background-color: var(--citizen-surface);
-    color: var(--citizen-primary);
-    border: 1px solid var(--citizen-border);
-    box-shadow: 0 1px 5px rgb(18 35 58 / 10%);
-    font-weight: 600;
+  .taxpay-bento-tasks__tabs button:hover {
+    background-color: var(--citizen-surface-hover);
+    color: var(--citizen-text);
   }
 
-  .dark .taxpay-bento-tasks__tabs button[aria-pressed="true"] {
-    background-color: #22324c;
-    color: #eff6ff;
-    border-color: #3b5580;
+  .taxpay-bento-tasks__tabs button[aria-pressed="true"] {
+    background-color: var(--citizen-surface-selected);
+    color: var(--citizen-text);
+    border: 1px solid var(--citizen-border);
+    box-shadow: 0 1px 5px rgb(18 35 58 / 10%);
+    font-weight: 400;
   }
 
   .taxpay-summary-metric {
@@ -351,7 +350,7 @@ body {
     right: 14px;
     top: 12px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 400;
     border-radius: 6px;
     padding: 2px 8px;
     line-height: 1.3;
@@ -378,7 +377,7 @@ body {
 @media (min-width: 768px) {
   .taxpay-ledger-table {
     border-collapse: separate;
-    border-spacing: 0;
+    border-spacing: 2px;
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='event'] {
     position: sticky;
@@ -387,7 +386,6 @@ body {
     min-width: 184px;
     max-width: 220px;
     background-color: var(--citizen-sticky-bg);
-    box-shadow: inset -1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='credit'] {
     position: sticky;
@@ -397,7 +395,6 @@ body {
     min-width: 132px;
     max-width: 132px;
     background-color: var(--citizen-sticky-bg);
-    box-shadow: inset 1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
     position: sticky;
@@ -407,7 +404,6 @@ body {
     min-width: 128px;
     max-width: 128px;
     background-color: var(--citizen-sticky-bg);
-    box-shadow: inset 1px 0 0 var(--citizen-sticky-border);
   }
   .taxpay-ledger-table thead th[data-column-key='event'],
   .taxpay-ledger-table thead th[data-column-key='credit'],
@@ -415,10 +411,10 @@ body {
     z-index: 3;
     background-color: var(--citizen-sticky-head-bg);
   }
-  .dark .taxpay-ledger-table :is(th, td)[data-column-key='event'],
-  .dark .taxpay-ledger-table :is(th, td)[data-column-key='credit'],
-  .dark .taxpay-ledger-table :is(th, td)[data-column-key='balance'] {
-    box-shadow: inset 1px 0 0 var(--citizen-sticky-border), inset -1px 0 0 var(--citizen-sticky-border);
+  .taxpay-ledger-table tbody tr:hover :is(td)[data-column-key='event'],
+  .taxpay-ledger-table tbody tr:hover :is(td)[data-column-key='credit'],
+  .taxpay-ledger-table tbody tr:hover :is(td)[data-column-key='balance'] {
+    background-color: var(--citizen-surface-hover);
   }
 }
 
@@ -448,57 +444,16 @@ body {
  * Authoritative V1 Authenticated Left-Rail Workspace, Mobile Shell & Public Header
  * ========================================================================== */
 
-:root {
-  --reference-focus: #5CA8D8;
-  --sobaike-control-focus: #3A7CA5;
-}
-
 .taxpay-citizen-shell.taxpay-taxpayer-reference {
-  --color-taxpay-background: #F0F2F5;
-  --color-taxpay-surface: #FFFFFF;
-  --color-taxpay-surface-subtle: #F0F2F5;
-  --color-taxpay-border: #E4E6EB;
-  --color-taxpay-text: #050505;
-  --color-taxpay-muted: #65676B;
-  --citizen-bg: #F0F2F5;
-  --citizen-surface: #FFFFFF;
-  --citizen-surface-subtle: #F0F2F5;
-  --citizen-border: #E4E6EB;
-  --citizen-text: #050505;
-  --citizen-muted: #65676B;
-  --reference-focus: #5CA8D8;
-  --sobaike-control-focus: #3A7CA5;
-  --sobaike-surface-hover: #E4E6EB;
-  --font-text: 'Noto Sans', 'Noto Sans Bengali', system-ui, sans-serif;
-  --font-numeric: 'Noto Sans', 'Noto Sans Bengali', system-ui, sans-serif;
-  font-family: var(--font-text);
-  font-size: 16px;
-  line-height: 1.625;
+  font-family: var(--taxpay-font-sans);
+  font-size: var(--taxpay-type-body);
+  line-height: 1.5;
   background-color: var(--citizen-bg);
   color: var(--citizen-text);
 }
 
-.dark .taxpay-citizen-shell.taxpay-taxpayer-reference {
-  --color-taxpay-background: #0F172A;
-  --color-taxpay-surface: #1E293B;
-  --color-taxpay-surface-subtle: #1E293B;
-  --color-taxpay-border: #334155;
-  --color-taxpay-text: #F8FAFC;
-  --color-taxpay-muted: #94A3B8;
-  --citizen-bg: #0F172A;
-  --citizen-surface: #1E293B;
-  --citizen-surface-subtle: #1E293B;
-  --citizen-border: #334155;
-  --citizen-text: #F8FAFC;
-  --citizen-muted: #94A3B8;
-  --sobaike-surface-hover: #334155;
-}
-
 .taxpay-citizen-shell.taxpay-taxpayer-reference[lang='bn'] {
-  --font-text: 'Noto Sans Bengali', 'Noto Sans', system-ui, sans-serif;
-  --font-numeric: 'Noto Sans Bengali', 'Noto Sans', system-ui, sans-serif;
-  font-family: var(--font-text);
-  line-height: 1.65;
+  font-family: var(--taxpay-font-bn);
 }
 
 .taxpay-taxpayer-reference :is(button, input, select, textarea, table, .taxpay-type-financial) {
@@ -506,7 +461,7 @@ body {
 }
 
 .taxpay-taxpayer-reference :is(button, input, select, textarea, a, summary):focus-visible {
-  outline: 2px solid var(--sobaike-control-focus);
+  outline: 2px solid var(--citizen-primary);
   outline-offset: 2px;
 }
 
@@ -566,7 +521,7 @@ body {
   color: #FFFFFF;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 400;
   text-transform: none;
   box-shadow: none;
 }
@@ -609,14 +564,14 @@ body {
   background: transparent;
   color: var(--citizen-text);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
   box-shadow: none;
 }
 
 .taxpayer-reference-pay-option.MuiButtonBase-root:hover,
 .taxpayer-reference-pay-option.MuiButtonBase-root:focus-visible {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
 }
 
 .taxpayer-reference-links {
@@ -638,7 +593,7 @@ body {
   color: var(--citizen-muted);
   font-size: 16px;
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 400;
   text-align: left;
   text-transform: none;
   box-shadow: none;
@@ -650,16 +605,16 @@ body {
 }
 
 .taxpayer-reference-link-btn.MuiButtonBase-root:hover {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
   color: var(--citizen-text);
   box-shadow: none;
 }
 
 .taxpayer-reference-link-btn.MuiButtonBase-root[aria-current='page'] {
-  background-color: var(--citizen-surface);
+  background-color: var(--citizen-surface-selected);
   border-color: var(--citizen-border);
   color: var(--citizen-text);
-  font-weight: 600;
+  font-weight: 400;
   box-shadow: none;
 }
 
@@ -679,7 +634,7 @@ body {
   color: #FFFFFF;
   font-size: 14px;
   line-height: 1;
-  font-weight: 600;
+  font-weight: 400;
   flex-shrink: 0;
 }
 
@@ -704,13 +659,13 @@ body {
   color: var(--citizen-muted);
   font-size: 14px;
   line-height: 22px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
   box-shadow: none;
 }
 
 .taxpayer-reference-bottom-btn.MuiButtonBase-root:hover {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
   border-color: var(--citizen-border);
   color: var(--citizen-text);
   box-shadow: none;
@@ -718,19 +673,19 @@ body {
 
 .taxpayer-reference-bottom-btn.MuiButtonBase-root[aria-current='page'] {
   color: var(--citizen-text);
-  font-weight: 600;
-  background-color: var(--citizen-bg);
+  font-weight: 400;
+  background-color: var(--citizen-surface-selected);
 }
 
 .taxpayer-reference-bottom-btn strong {
   padding: 3px 8px;
   border-radius: 8px;
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-subtle);
   color: var(--citizen-text);
   border: 1px solid var(--citizen-border);
   font-size: 14px;
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 /* Mobile Header (<=900px) */
@@ -767,7 +722,7 @@ body {
 
 .citizen-mobile-menu-trigger.MuiButtonBase-root:hover,
 .citizen-header__notification.MuiButtonBase-root:hover {
-  background-color: var(--sobaike-surface-hover, var(--citizen-bg));
+  background-color: var(--citizen-surface-hover);
 }
 
 .citizen-header__badge {
@@ -782,7 +737,7 @@ body {
   color: #FFFFFF;
   font-size: 14px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .citizen-brand__wordmark {
@@ -834,7 +789,7 @@ body {
   border-radius: 12px;
   font-size: 14px;
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--citizen-muted);
   text-decoration: none;
   text-align: center;
@@ -842,14 +797,14 @@ body {
 }
 
 .citizen-bottom-nav__item:hover {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
   color: var(--citizen-text);
 }
 
 .citizen-bottom-nav__item[aria-current='page'] {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-selected);
   color: var(--citizen-text);
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .citizen-bottom-nav__pay.MuiButtonBase-root {
@@ -857,7 +812,7 @@ body {
   color: #FFFFFF;
   font-size: 14px;
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: 400;
   box-shadow: none;
 }
 
@@ -883,12 +838,12 @@ body {
   border-radius: 10px;
   color: var(--citizen-text);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
 }
 
 .citizen-pay-popover__item.MuiButtonBase-root:hover {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
 }
 
 /* Services & menu Dialog (Mobile overlay) */
@@ -927,7 +882,7 @@ body {
 
 .citizen-dialog__title h2 {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--citizen-text);
   margin: 0;
 }
@@ -940,7 +895,7 @@ body {
 
 .citizen-dialog__section-label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--citizen-muted);
   margin: 0 0 4px 4px;
 }
@@ -957,19 +912,19 @@ body {
   border-radius: 12px;
   font-size: 15px;
   line-height: 22px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--citizen-text);
   text-transform: none;
   box-shadow: none;
 }
 
-.citizen-dialog__link.MuiButtonBase-root:hover,
-.citizen-dialog__link.MuiButtonBase-root[aria-current='page'] {
-  background-color: var(--citizen-bg);
+.citizen-dialog__link.MuiButtonBase-root:hover {
+  background-color: var(--citizen-surface-hover);
 }
 
 .citizen-dialog__link.MuiButtonBase-root[aria-current='page'] {
-  font-weight: 700;
+  background-color: var(--citizen-surface-selected);
+  font-weight: 400;
 }
 
 .citizen-dialog__desktop-only {
@@ -989,7 +944,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--citizen-text);
 }
 
@@ -1031,15 +986,19 @@ body {
   padding: 8px 14px;
   border-radius: 10px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--citizen-muted);
   text-decoration: none;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.public-home-nav__link:hover,
+.public-home-nav__link:hover {
+  background-color: var(--citizen-surface-hover);
+  color: var(--citizen-text);
+}
+
 .public-home-nav__link[aria-current='page'] {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-selected);
   color: var(--citizen-text);
 }
 
@@ -1075,12 +1034,12 @@ body {
   border-radius: 10px;
   color: var(--citizen-text);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
 }
 
 .public-home-profile-menu__item.MuiButtonBase-root:hover {
-  background-color: var(--citizen-bg);
+  background-color: var(--citizen-surface-hover);
 }
 
 .public-home-profile-menu__item--danger.MuiButtonBase-root {

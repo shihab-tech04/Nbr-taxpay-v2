@@ -39,7 +39,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
         const title = b.name.trim() ? `${b.name.trim()} · ${finalTag}` : finalTag;
         return (
           <div>
-            <div className="font-bold text-slate-900 dark:text-white">{title}</div>
+            <div className="font-normal text-citizen-text">{title}</div>
             <div className="text-sm text-citizen-primary font-mono">{b.tin}</div>
           </div>
         );
@@ -51,7 +51,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       sortable: true,
       accessor: (b) => (b.listId ? listNameById.get(b.listId) ?? '' : ''),
       cell: (b) => (
-        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sm font-medium whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text whitespace-nowrap">
           {(b.listId && listNameById.get(b.listId)) || (isBn ? 'অনির্ধারিত' : 'Unassigned')}
         </span>
       ),

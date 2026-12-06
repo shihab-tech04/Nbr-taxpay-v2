@@ -81,7 +81,7 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
             : `Requested guide "${guideParam}" was not found. Showing the default All Tax Payments guide below.`}
         </Alert>
       )}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
+      <div className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
         <AppSearchField
           publicCapability="public_help_question"
           label={isBn ? 'নির্দেশিকা খুঁজুন' : 'Search User Guides'}
@@ -119,9 +119,9 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
           <nav
             aria-label={isBn ? 'নির্দেশিকা তালিকা' : 'Guide topics'}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-1.5"
+            className="bg-citizen-surface rounded-2xl border border-citizen-border p-3 space-y-1.5"
           >
-            <div className="px-2 py-1 text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-citizen-muted flex items-center gap-1.5">
               <BookOpen size={13} />
               <span>{isBn ? `বিষয়সমূহ (${filteredGuides.length})` : `Topics (${filteredGuides.length})`}</span>
             </div>

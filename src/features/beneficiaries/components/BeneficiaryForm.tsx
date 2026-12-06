@@ -97,7 +97,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
           )}
         </div>
         {creatingList && onCreateList && (
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2.5">
             <AppTextField
               label={isBn ? 'নতুন তালিকার নাম' : 'New list name'}
               value={newListName}

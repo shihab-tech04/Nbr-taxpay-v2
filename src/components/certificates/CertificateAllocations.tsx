@@ -29,35 +29,36 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
   return (
     <section>
         <h3 className="mb-2 font-semibold">{isBn ? 'প্রাপক ও পেমেন্ট বরাদ্দ' : 'Recipients and payment allocations'}</h3>
-        <div data-pdf-scroll="true" data-testid="payment-certificate-allocation-table-wrap" className="hidden min-[651px]:block print:block border border-slate-200 rounded-lg overflow-x-auto">
-          <table data-testid="payment-certificate-allocation-table" className="w-full table-fixed border-collapse text-left break-words">
-            <thead className="bg-slate-100 text-slate-700">
+        <div data-pdf-scroll="true" data-testid="payment-certificate-allocation-table-wrap" className="hidden min-[651px]:block print:block border border-slate-200 rounded-lg overflow-x-auto bg-white">
+          <table data-testid="payment-certificate-allocation-table" className="w-full table-fixed border-separate border-spacing-[2px] text-left break-words">
+            <thead className="bg-[#f3f4f6] text-slate-600 text-sm">
               <tr>
-                <th scope="col" className="p-2 font-semibold">{partyColLabel}</th>
-                <th scope="col" className="p-2 font-semibold">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</th>
-                <th scope="col" className="p-2 font-semibold">{periodColLabel}</th>
-                <th scope="col" className="p-2 font-semibold text-right">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</th>
+                <th scope="col" className="p-1 rounded font-normal bg-[#f3f4f6]">{partyColLabel}</th>
+                <th scope="col" className="p-1 rounded font-normal bg-[#f3f4f6]">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</th>
+                <th scope="col" className="p-1 rounded font-normal bg-[#f3f4f6]">{periodColLabel}</th>
+                <th scope="col" className="p-1 rounded font-normal bg-[#f3f4f6] text-right">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody>
               {cert.items.map((item, idx) => {
                 const r = recipient(item);
-                return <tr key={idx} data-testid="payment-certificate-line-row" className={r.tin && r.tin === focusedTin ? "break-inside-avoid bg-[#eaf2ff]" : "break-inside-avoid"}>
-                  <td className="p-2 align-top"><strong>{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{passportPrefix}{r.passport}</span>}{r.meta && <span data-testid="certificate-passenger-meta" className="block text-sm text-slate-700">{r.meta}</span>}</td>
-                  <td className="p-2 align-top">
+                const cellBg = r.tin && r.tin === focusedTin ? 'bg-[#eaf2ff]' : 'bg-white';
+                return <tr key={idx} data-testid="payment-certificate-line-row" className="break-inside-avoid">
+                  <td className={`p-1 rounded align-top font-normal ${cellBg}`}><span className="font-normal">{r.name}</span>{r.tin && <span className="block font-mono break-all text-sm text-slate-600">{r.tin}</span>}{r.passport && <span className="block text-sm text-slate-600">{passportPrefix}{r.passport}</span>}{r.meta && <span data-testid="certificate-passenger-meta" className="block text-sm text-slate-700">{r.meta}</span>}</td>
+                  <td className={`p-1 rounded align-top font-normal ${cellBg}`}>
                     {isBn ? item.headNameBn : item.headNameEn}
                     {formatCertificateLineReferences(item, isBn).map((ref) => (
-                      <span key={ref} className="block text-sm font-mono">{ref}</span>
+                      <span key={ref} className="block text-sm font-mono text-slate-600">{ref}</span>
                     ))}
                     {item.remarks && <p className="whitespace-pre-wrap break-words text-sm">{item.remarks}</p>}
                   </td>
-                  <td className="p-2 align-top">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</td>
-                  <td className="p-2 align-top text-right font-mono font-semibold break-all">{amount(item.amount)}</td>
+                  <td className={`p-1 rounded align-top font-normal ${cellBg}`}>{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</td>
+                  <td className={`p-1 rounded align-top text-right font-mono font-normal tabular-nums break-all ${cellBg}`}>{amount(item.amount)}</td>
                 </tr>;
               })}
             </tbody>
-            <tfoot className="bg-[#eaf2ff] border-t border-slate-200 font-bold">
-              <tr><th scope="row" colSpan={3} className="p-2 text-right">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-2 text-right font-mono break-all">{amount(cert.totalAmount)}</td></tr>
+            <tfoot className="bg-[#eaf2ff] font-semibold">
+              <tr><th scope="row" colSpan={3} className="p-1 rounded bg-[#eaf2ff] text-right font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-1 rounded bg-[#eaf2ff] text-right font-mono font-semibold tabular-nums break-all">{amount(cert.totalAmount)}</td></tr>
             </tfoot>
           </table>
         </div>

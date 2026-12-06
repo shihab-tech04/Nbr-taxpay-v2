@@ -55,11 +55,11 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
   }));
 
   return (
-    <div data-testid="travel-stage-2" className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+    <div data-testid="travel-stage-2" className="bg-citizen-surface rounded-2xl shadow-xl border border-citizen-border p-6 sm:p-8 space-y-6">
+      <div className="flex items-center justify-between border-b border-citizen-border pb-4">
         <div>
-          <h2 className="text-lg font-bold">{isBn ? 'ভ্রমণের তথ্য' : 'Travel details'}</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-lg font-semibold text-citizen-text">{isBn ? 'ভ্রমণের তথ্য' : 'Travel details'}</h2>
+          <p className="text-sm text-citizen-muted">
             {isBn ? 'স্থল বা জলপথ, বন্দর, গন্তব্য এবং ভ্রমণের তারিখ নির্বাচন করুন (ঢাকা সময়)।' : 'Choose Land or Water mode, departure port, destination, and planned travel date (Dhaka timezone).'}
           </p>
         </div>

@@ -42,7 +42,7 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
           data-testid="alltax-allocation-limit"
           className={`px-2.5 py-1 rounded-md text-sm font-mono font-semibold border ${
             atLimit
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
+              ? 'bg-citizen-status-warning-bg border-citizen-border text-citizen-status-warning'
               : 'bg-citizen-surface border-citizen-border text-citizen-text'
           }`}
         >

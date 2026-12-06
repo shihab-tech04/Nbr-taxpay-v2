@@ -157,7 +157,7 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
           data-law-status={lawStatusAttr}
           data-law-crosswalk="unverified"
           data-law-source={classification && 'sourceUrl' in classification ? classification.sourceUrl : undefined}
-          className="block rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-left text-sm font-normal leading-relaxed text-slate-700 dark:text-slate-200 shadow-lg"
+          className="block rounded-lg border border-citizen-border bg-citizen-surface p-3 text-left text-sm font-normal leading-relaxed text-citizen-text shadow-lg"
           style={{ position: 'fixed', zIndex: 3000, visibility: 'hidden', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto' }}
           onPointerEnter={clearClose}
           onPointerLeave={scheduleClose}

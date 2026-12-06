@@ -46,7 +46,7 @@ export const GiftTaxPayerStep: React.FC<GiftTaxPayerStepProps> = (p) => {
   return (
     <div className="space-y-5" data-testid="gift-tax-payer-stage" data-payer-mode={payerPresentation.mode}>
       <div>
-        <h3 className="text-base font-bold text-citizen-text m-0">
+        <h3 className="text-base font-semibold text-citizen-text m-0">
           {resolvedRole === 'facilitator'
             ? (isBn ? 'সহায়তাকারীর ও মন্তব্যের তথ্য' : 'Facilitator & remarks details')
             : (isBn ? 'প্রকৃত পেমেন্টকারী ও মন্তব্য' : 'Actual payer & remarks')}
@@ -119,7 +119,7 @@ export const GiftTaxPayerStep: React.FC<GiftTaxPayerStepProps> = (p) => {
         placeholder={isBn ? 'যেমন দানের দলিল বা পেমেন্ট রেফারেন্স' : 'e.g. Gift document or payment reference'}
       />
 
-      <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200 text-sm leading-relaxed">
+      <div className="p-3.5 rounded-xl border border-citizen-border bg-citizen-status-warning-bg text-citizen-status-warning text-sm leading-relaxed">
         {t('giftTaxDonorCreditNote')}
       </div>
 

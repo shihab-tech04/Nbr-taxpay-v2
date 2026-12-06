@@ -116,19 +116,19 @@ export const SelectionBooleanField: React.FC<SelectionBooleanFieldProps> = ({
 
   const labelContent = description ? (
     <span className="grid gap-0.5 min-w-0">
-      <span className="font-semibold leading-snug" style={{ fontSize: labelFontSize }}>
+      <span className="font-normal leading-snug" style={{ fontSize: labelFontSize }}>
         {label}
       </span>
       <span
         id={descriptionId}
-        className="text-slate-600 dark:text-slate-400 leading-snug"
+        className="text-citizen-muted leading-snug"
         style={{ fontSize: SELECTION_TOKENS.descriptionFontSize }}
       >
         {description}
       </span>
     </span>
   ) : (
-    <span className="font-semibold leading-snug" style={{ fontSize: labelFontSize }}>
+    <span className="font-normal leading-snug" style={{ fontSize: labelFontSize }}>
       {label}
     </span>
   );

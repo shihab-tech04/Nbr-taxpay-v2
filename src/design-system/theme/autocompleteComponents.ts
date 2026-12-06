@@ -37,13 +37,13 @@ export function getAutocompleteComponents(
             padding: '8px 14px',
             '&[aria-selected="true"]': {
               backgroundColor: colors.selectedItemBg,
-              fontWeight: 600,
+              fontWeight: 400,
             },
             '&[aria-selected="true"].Mui-focused': {
               backgroundColor: colors.selectedItemHoverBg,
             },
             '&.Mui-focused': {
-              backgroundColor: colors.brand.softBg,
+              backgroundColor: colors.surface.neutralHover,
             },
             '&[aria-disabled="true"]': {
               opacity: 0.5,
@@ -52,7 +52,7 @@ export function getAutocompleteComponents(
         },
         groupLabel: {
           fontSize: '0.875rem',
-          fontWeight: 700,
+          fontWeight: 600,
           letterSpacing: '0.04em',
           textTransform: 'uppercase',
           color: colors.brand.main,

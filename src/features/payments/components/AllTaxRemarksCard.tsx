@@ -24,7 +24,7 @@ export const AllTaxRemarksCard: React.FC<AllTaxRemarksCardProps> = ({
   const isBn = lang === 'bn';
 
   return (
-    <div className="pt-4 border-t border-citizen-border dark:border-slate-800">
+    <div className="pt-4 border-t border-citizen-border">
       <PaymentRemarksField
         id="alltax-parent-remarks"
         language={lang}

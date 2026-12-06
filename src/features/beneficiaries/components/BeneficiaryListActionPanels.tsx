@@ -40,7 +40,7 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
     return (
       <form
         onSubmit={onSaveListName}
-        className="space-y-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
+        className="space-y-3 p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border"
       >
         <AppTextField
           label={isBn ? 'তালিকার নাম' : 'List Label'}
@@ -60,17 +60,17 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
 
   if (subMode === 'delete' && activeList) {
     return (
-      <div className="space-y-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 text-sm">
+      <div className="space-y-3 p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-border text-sm">
         {membersInActive > 0 ? (
           otherLists.length === 0 ? (
-            <p role="alert" className="text-rose-700 dark:text-rose-300">
+            <p role="alert" className="text-citizen-status-error">
               {isBn
                 ? 'এই তালিকায় সদস্য রয়েছে এবং স্থানান্তর করার জন্য অন্য কোনো তালিকা নেই। প্রথমে নতুন তালিকা তৈরি করুন।'
                 : 'This list has members and no target list exists. Create another list first.'}
             </p>
           ) : (
             <>
-              <p className="text-slate-700 dark:text-slate-200">
+              <p className="text-citizen-text">
                 {isBn
                   ? `এই তালিকায় ${membersInActive} জন সদস্য রয়েছে। মুছে ফেলার আগে স্থানান্তরের তালিকা নির্বাচন করুন:`
                   : `${membersInActive} beneficiary(ies) belong to "${activeList.name}". Choose a transfer list before deleting:`}
@@ -87,7 +87,7 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
             </>
           )
         ) : (
-          <p className="text-slate-600 dark:text-slate-300">
+          <p className="text-citizen-muted">
             {isBn ? `"${activeList.name}" তালিকাটি মুছে ফেলা হবে।` : `Delete empty list "${activeList.name}" permanently?`}
           </p>
         )}

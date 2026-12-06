@@ -44,7 +44,7 @@ export const AppSkeleton: React.FC<AppSkeletonProps> = ({
         <div
           key={idx}
           style={style}
-          className={`animate-pulse bg-slate-200 dark:bg-slate-800 ${getVariantStyles()} ${className}`}
+          className={`animate-pulse bg-citizen-surface-subtle ${getVariantStyles()} ${className}`}
         />
       ))}
     </div>

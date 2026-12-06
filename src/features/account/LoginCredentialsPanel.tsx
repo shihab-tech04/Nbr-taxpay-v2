@@ -75,7 +75,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       />
 
       <div className="flex items-center justify-between text-sm">
-        <span className="text-slate-500">{isBn ? 'আপনার তথ্য ভুলে গেছেন?' : 'Forgot your details?'}</span>
+        <span className="text-citizen-muted">{isBn ? 'আপনার তথ্য ভুলে গেছেন?' : 'Forgot your details?'}</span>
         <AppButton
           type="button" actionType="secondary" surface="ghost" size="small"
           startIcon={<HelpCircle size={14} />} aria-expanded={showRecovery} aria-controls="taxpayer-login-recovery"
@@ -94,8 +94,8 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       )}
 
       {lookupResult && (
-        <div data-testid="login-masked-contacts" className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
-          <div className="font-semibold text-slate-700 dark:text-slate-200">{lookupResult.maskedNameHint}</div>
+        <div data-testid="login-masked-contacts" className="p-3.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2 text-sm">
+          <div className="font-semibold text-citizen-text">{lookupResult.maskedNameHint}</div>
           <AppRadioGroup
             orientation="horizontal" name="otp-channel"
             label={isBn ? 'ওটিপি পাঠানোর মাধ্যম' : 'Select masked contact'}

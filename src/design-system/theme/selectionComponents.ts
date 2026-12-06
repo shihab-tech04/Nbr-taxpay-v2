@@ -27,7 +27,7 @@ export function getSelectionComponents(
       styleOverrides: {
         root: {
           fontSize: FORM_TOKENS.fontSizeLabel,
-          fontWeight: 600,
+          fontWeight: 400,
           color: colors.text.primary,
           marginBottom: 6,
           '&.Mui-focused:not(.Mui-error)': {
@@ -58,7 +58,7 @@ export function getSelectionComponents(
         },
         label: {
           fontSize: SELECTION_TOKENS.labelFontSizeMedium,
-          fontWeight: 500,
+          fontWeight: 400,
           lineHeight: 1.45,
           color: colors.text.primary,
           '&.Mui-disabled': {

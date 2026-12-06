@@ -23,10 +23,11 @@ export function buildUnifiedPaymentColumns(params: {
       accessor: (r) => r.reference,
       cell: (r) => (
         <div className="min-w-0">
-          <div className={`font-mono text-sm break-all ${r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'font-semibold text-slate-900 dark:text-white'}`}>
-            {r.reference}
+          <div className="font-mono text-base font-normal text-citizen-text break-all flex items-center gap-1.5">
+            {r.isUnread && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
+            <span>{r.reference}</span>
           </div>
-          <div className="text-sm text-slate-500 dark:text-slate-400 font-mono break-all">{r.challanSubtitle}</div>
+          <div className="text-sm font-normal text-citizen-muted font-mono break-all">{r.challanSubtitle}</div>
         </div>
       ),
     },
@@ -39,12 +40,12 @@ export function buildUnifiedPaymentColumns(params: {
         const summary = formatMultiTaxpayerSummary(r.taxpayers, isBn);
         const showTarget = !r.recipientMode && (r.ownershipKind === 'facilitated' || r.ownershipKind === 'combined' || summary.extraCount > 0);
         return (
-          <div className="min-w-0 space-y-0.5 text-sm">
-            <div className={r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'font-medium text-slate-900 dark:text-white'}>
+          <div className="min-w-0 space-y-0.5 text-base font-normal">
+            <div className="text-citizen-text">
               {r.facilitatorName}
-              {r.facilitatorTinMasked ? <span className="ml-1 font-mono text-slate-500 dark:text-slate-400 font-normal">({r.facilitatorTinMasked})</span> : null}
+              {r.facilitatorTinMasked ? <span className="ml-1 font-mono text-sm text-citizen-muted">({r.facilitatorTinMasked})</span> : null}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm text-citizen-muted">
               <span>{r.ownershipLabel}</span>
               {showTarget && summary.primaryText && (
                 <span data-testid={`multi-taxpayer-summary-${r.id}`} className="text-citizen-primary">
@@ -52,7 +53,7 @@ export function buildUnifiedPaymentColumns(params: {
                   {summary.moreLabel ? (
                     <span
                       data-testid={`more-taxpayers-${r.id}`}
-                      className="ml-1 inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-semibold text-slate-800 dark:text-slate-200"
+                      className="ml-1 inline-flex items-center rounded bg-citizen-surface-subtle px-1.5 py-0.5 text-sm font-normal text-citizen-text"
                       title={isBn ? `মোট ${r.taxpayers.length} জন করদাতা` : `${r.taxpayers.length} taxpayers total`}
                     >
                       {summary.moreLabel}
@@ -70,7 +71,7 @@ export function buildUnifiedPaymentColumns(params: {
       header: isBn ? 'করবর্ষ' : 'Assessment Year',
       sortable: true,
       accessor: (r) => r.assessmentYear,
-      cell: (r) => <span className={`font-mono text-sm ${r.isUnread ? 'font-bold text-slate-950 dark:text-white' : ''}`}>{r.assessmentYear}</span>,
+      cell: (r) => <span className="font-mono text-base font-normal text-citizen-text">{r.assessmentYear}</span>,
     },
     {
       key: 'taxTypeLabel',
@@ -78,9 +79,9 @@ export function buildUnifiedPaymentColumns(params: {
       sortable: true,
       accessor: (r) => `${r.taxTypeLabel} ${r.headDetail}`,
       cell: (r) => (
-        <div className="min-w-0 text-sm">
-          <div className={r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'font-medium text-slate-900 dark:text-white'}>{r.taxTypeLabel}</div>
-          <div className="text-sm text-slate-600 dark:text-slate-300">{r.headDetail}</div>
+        <div className="min-w-0">
+          <div className="text-base font-normal text-citizen-text">{r.taxTypeLabel}</div>
+          <div className="text-sm font-normal text-citizen-muted">{r.headDetail}</div>
         </div>
       ),
     },
@@ -92,10 +93,10 @@ export function buildUnifiedPaymentColumns(params: {
       accessor: (r) => r.allocationAmount,
       cell: (r) => (
         <div className="text-right">
-          <div className={`font-mono text-sm ${r.isUnread ? 'font-bold text-citizen-primary-dark' : 'font-semibold text-citizen-primary'}`}>
+          <div className="font-mono tabular-nums text-base font-normal text-citizen-text">
             ৳ {formatTakaAmount(r.allocationAmount)}
           </div>
-          {r.allocationSubtext && <div className="text-sm text-slate-500 dark:text-slate-400">{r.allocationSubtext}</div>}
+          {r.allocationSubtext && <div className="text-sm font-normal text-citizen-muted">{r.allocationSubtext}</div>}
         </div>
       ),
     },
@@ -105,7 +106,7 @@ export function buildUnifiedPaymentColumns(params: {
       sortable: true,
       accessor: (r) => r.createdAt,
       cell: (r) => (
-        <time dateTime={r.createdAt} className={`font-mono text-sm whitespace-normal ${r.isUnread ? 'font-bold text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+        <time dateTime={r.createdAt} className="font-mono text-sm font-normal whitespace-normal text-citizen-muted">
           {r.dateTimeLabel}
         </time>
       ),
@@ -121,23 +122,23 @@ export function buildUnifiedPaymentColumns(params: {
           <div className="flex flex-col items-start gap-1">
             <span
               data-testid={r.recipientMode ? 'recipient-register-payment-status' : `payment-status-${r.id}`}
-              className={`inline-flex px-2.5 py-0.5 rounded-full border text-sm font-medium whitespace-nowrap ${
+              className={`inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal whitespace-nowrap ${
                 st.isPending
-                  ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                  ? 'bg-citizen-status-warning-bg text-citizen-status-warning'
                   : r.status === 'Failed'
-                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    ? 'bg-citizen-status-error-bg text-citizen-status-error'
+                    : 'bg-citizen-status-success-bg text-citizen-status-success'
               }`}
             >
               {st.label}
             </span>
             {r.correctionStatus && (
-              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800 leading-snug">
+              <span className="inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-warning-bg text-citizen-status-warning leading-snug">
                 {formatCorrectionStatusBadge(r.correctionStatus, isBn)}
               </span>
             )}
             {r.reportStatusLabel && (
-              <span className="inline-flex px-2 py-0.5 rounded-full border text-sm font-medium bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200 border-rose-200 dark:border-rose-800 leading-snug">
+              <span className="inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal bg-citizen-status-error-bg text-citizen-status-error leading-snug">
                 {r.reportStatusLabel}
               </span>
             )}

@@ -29,7 +29,7 @@ export const HistoryLedgerStateNotices: React.FC<HistoryLedgerStateNoticesProps>
       <p
         role="status"
         data-testid="ledger-loading-state"
-        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 text-sm text-slate-600 dark:text-slate-300"
+        className="rounded-xl border border-citizen-border bg-citizen-surface p-5 text-sm text-citizen-muted"
       >
         {t('Loading recorded events…', 'নথিভুক্ত ঘটনা লোড হচ্ছে…')}
       </p>
@@ -51,9 +51,9 @@ export const HistoryLedgerStateNotices: React.FC<HistoryLedgerStateNoticesProps>
       <section
         role="alert"
         data-testid="ledger-error-state"
-        className="space-y-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-slate-900 p-5 text-sm"
+        className="space-y-3 rounded-xl border border-citizen-status-error/30 bg-citizen-surface p-5 text-sm"
       >
-        <p className="text-slate-700 dark:text-slate-200">{errorMessage || defaultMsg}</p>
+        <p className="text-citizen-text">{errorMessage || defaultMsg}</p>
         {onRetry && (
           <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={15} />} onClick={onRetry}>
             {t('Retry', 'আবার চেষ্টা করুন')}
@@ -69,9 +69,9 @@ export const HistoryLedgerStateNotices: React.FC<HistoryLedgerStateNoticesProps>
         <section
           role="alert"
           data-testid="ledger-partial-error-state"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-slate-900 p-4 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-citizen-status-error/30 bg-citizen-surface p-4 text-sm"
         >
-          <p className="text-slate-700 dark:text-slate-200">
+          <p className="text-citizen-text">
             {errorMessage ||
               t(
                 'Sohojkor event history could not be verified. Available external records remain separate.',
@@ -89,7 +89,7 @@ export const HistoryLedgerStateNotices: React.FC<HistoryLedgerStateNoticesProps>
         <div
           role={externalState === 'error' ? 'alert' : 'status'}
           data-testid="ledger-external-status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 text-sm text-slate-600 dark:text-slate-300"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-citizen-border bg-citizen-surface p-3.5 text-sm text-citizen-muted"
         >
           <span>
             {externalState === 'loading'

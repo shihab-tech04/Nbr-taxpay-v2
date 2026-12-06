@@ -17,13 +17,13 @@ const GuideBulletBlock: React.FC<{
 }> = ({ heading, items, isBn, ordered = false, icon }) => {
   const ListTag = ordered ? 'ol' : 'ul';
   return (
-    <section className="space-y-1.5 pt-4 border-t border-slate-200 dark:border-slate-800 first:pt-0 first:border-t-0">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-citizen-primary-dark flex items-center gap-1.5">
+    <section className="space-y-1.5 pt-4 border-t border-citizen-border first:pt-0 first:border-t-0">
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-citizen-primary-dark flex items-center gap-1.5">
         {icon}
         <span>{heading}</span>
       </h3>
       <ListTag
-        className={`text-sm leading-relaxed text-slate-700 dark:text-slate-300 space-y-1.5 ${
+        className={`text-sm leading-relaxed text-citizen-muted space-y-1.5 ${
           ordered ? 'list-decimal pl-5' : 'list-disc pl-5'
         }`}
       >
@@ -41,17 +41,17 @@ export const UserGuideDetailPanel: React.FC<UserGuideDetailPanelProps> = ({ guid
   return (
     <article
       data-testid={`user-guide-detail-${guide.id}`}
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5 min-w-0"
+      className="bg-citizen-surface rounded-2xl border border-citizen-border p-5 sm:p-6 space-y-5 min-w-0"
     >
-      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-citizen-border pb-4">
         <div className="space-y-1.5 min-w-0">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white break-words">
+          <h2 className="text-lg font-semibold text-citizen-text break-words">
             {pickText(guide.title, isBn)}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+          <p className="text-sm text-citizen-muted leading-relaxed break-words">
             {pickText(guide.summary, isBn)}
           </p>
-          <p className="text-sm font-mono text-slate-500 dark:text-slate-400">
+          <p className="text-sm font-mono text-citizen-muted">
             {isBn
               ? `হালনাগাদ: ${guide.lastUpdated} · সংস্করণ ${guide.version}`
               : `Updated ${guide.lastUpdated} · v${guide.version}`}

@@ -18,10 +18,20 @@ export interface ThemeColorTokens {
   confirm: { main: string; hover: string; text: string };
   warning: { main: string };
   error: { main: string; hover: string; focusRing: string };
+  semanticStatus: {
+    successText: string; successSurface: string;
+    warningText: string; warningSurface: string;
+    errorText: string; errorSurface: string;
+  };
+  chart: {
+    services: { income_tax: string; source_tax: string; travel_tax: string; gift_tax: string; other: string };
+    roles: { self: string; others: string; unknown: string; track: string };
+  };
   text: { primary: string; secondary: string; disabled: string; readOnly: string };
   surface: {
     background: string; paper: string; subtle: string; input: string;
-    disabled: string; readOnly: string; neutral: string; neutralHover: string; backdrop: string;
+    disabled: string; readOnly: string; neutral: string; neutralHover: string;
+    selected: string; backdrop: string;
   };
   border: {
     default: string; hover: string; focus: string;
@@ -69,25 +79,49 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
       hover: isLight ? status.errorHoverLight : status.errorHoverDark,
       focusRing: isLight ? 'rgba(225, 29, 72, 0.14)' : 'rgba(251, 113, 133, 0.22)',
     },
+    semanticStatus: {
+      successText: isLight ? status.successTextLight : status.successTextDark,
+      successSurface: isLight ? status.successSurfaceLight : status.successSurfaceDark,
+      warningText: isLight ? status.warningTextLight : status.warningTextDark,
+      warningSurface: isLight ? status.warningSurfaceLight : status.warningSurfaceDark,
+      errorText: isLight ? status.errorTextLight : status.errorTextDark,
+      errorSurface: isLight ? status.errorSurfaceLight : status.errorSurfaceDark,
+    },
+    chart: {
+      services: {
+        income_tax: '#76A9DE',
+        source_tax: '#4ED1C1',
+        travel_tax: '#A5D7F4',
+        gift_tax: '#C4B5FD',
+        other: '#CBD5E1',
+      },
+      roles: {
+        self: brand.main,
+        others: brand.light,
+        unknown: m.border,
+        track: m.surfaceSubtle,
+      },
+    },
     text: { primary: m.text, secondary: m.muted, disabled: m.disabledText, readOnly: m.readOnlyText },
     surface: {
       background: m.bg, paper: m.surface, subtle: m.surfaceSubtle,
       input: isLight ? m.surface : m.bg, disabled: m.surfaceDisabled,
       readOnly: isLight ? m.bg : 'rgba(30, 41, 59, 0.65)',
-      neutral: m.surfaceSubtle, neutralHover: m.surfaceHover, backdrop: m.backdrop,
+      neutral: m.surfaceSubtle, neutralHover: m.surfaceHover,
+      selected: m.surfaceSelected, backdrop: m.backdrop,
     },
     border: {
       default: m.border, hover: m.primary, focus: m.primary,
       neutral: m.border, modalHeader: m.modalHeaderBorder, modalFooter: m.modalFooterBorder,
     },
     focus: {
-      outline: m.primary,
-      ring: isLight ? 'rgba(44, 94, 173, 0.14)' : 'rgba(96, 165, 250, 0.22)',
+      outline: isLight ? brand.main : m.primaryDark,
+      ring: isLight ? 'rgba(44, 94, 173, 0.14)' : 'rgba(147, 197, 253, 0.22)',
       homeOutline: brand.main,
     },
     adornment: m.disabledText,
-    selectedItemBg: isLight ? 'rgba(44, 94, 173, 0.1)' : 'rgba(96, 165, 250, 0.18)',
-    selectedItemHoverBg: isLight ? 'rgba(44, 94, 173, 0.16)' : 'rgba(96, 165, 250, 0.26)',
+    selectedItemBg: m.surfaceSelected,
+    selectedItemHoverBg: m.surfaceSelected,
     switchTrackOff: isLight ? '#94A3B8' : '#475569',
     switchThumbDisabled: isLight ? '#CBD5E1' : '#475569',
     tin: {
@@ -98,7 +132,7 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
       focusOutline: isLight ? '#085587' : m.primary, cardBorder: m.border,
       heading: isLight ? '#172B4D' : '#F1F5F9', label: isLight ? '#334B6C' : '#CBD5E1',
       divider: isLight ? '#ECF0F5' : m.border, suggestionBorder: isLight ? '#C7D4E7' : m.border,
-      suggestionHoverBg: isLight ? '#EDF4FF' : m.primaryLight,
+      suggestionHoverBg: isLight ? m.surfaceSelected : m.primaryLight,
     },
   };
 }

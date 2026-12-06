@@ -42,13 +42,13 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-citizen-muted">{isBn ? 'অবস্থা' : 'Status'}</dt>
-          <dd className={`m-0 font-semibold ${data.readyForReview ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+          <dd className={`m-0 font-semibold ${data.readyForReview ? 'text-citizen-status-success' : 'text-citizen-status-warning'}`}>
             {statusLabel}
           </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-citizen-muted">{isBn ? 'হিসাবকৃত মোট' : 'Calculated total'}</dt>
-          <dd className="m-0 font-mono font-bold text-citizen-primary-dark">{data.disclosureTotalText}</dd>
+          <dd className="m-0 font-normal tabular-nums text-citizen-text">{data.disclosureTotalText}</dd>
         </div>
       </dl>
 
@@ -66,9 +66,9 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
                   {item.ageOnTravelDate !== null ? (isBn ? `বয়স ${item.ageOnTravelDate}` : `Age ${item.ageOnTravelDate}`) : (isBn ? 'বয়স নির্ধারিত নয়' : 'Age pending')} · {bandRateLabel(item.band)}
                 </div>
               </div>
-              <strong className="font-mono text-citizen-text whitespace-nowrap">
+              <span className="font-normal tabular-nums text-citizen-text whitespace-nowrap">
                 {item.amount !== null ? `৳ ${item.amount.toLocaleString()}` : '—'}
-              </strong>
+              </span>
             </div>
           ))}
           {passengerCount === 1 && (
@@ -94,7 +94,7 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
             <strong>{data.bandCounts.exempt}</strong>
           </div>
           {data.bandCounts.pending > 0 && (
-            <div className="flex justify-between gap-2 text-amber-700 dark:text-amber-300">
+            <div className="flex justify-between gap-2 text-citizen-status-warning">
               <span>{isBn ? 'অপেক্ষমাণ' : 'Pending'}</span>
               <strong>{data.bandCounts.pending}</strong>
             </div>

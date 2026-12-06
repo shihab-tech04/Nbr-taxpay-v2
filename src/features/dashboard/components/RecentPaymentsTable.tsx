@@ -94,19 +94,19 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       </div>
 
       {activeTab === 'received' && selectedYear && (
-        <div data-testid="dashboard-received-ay-summary" className="rounded-xl border border-citizen-border dark:border-slate-800 bg-citizen-surface-subtle dark:bg-slate-800/50 p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div data-testid="dashboard-received-ay-summary" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="space-y-0.5">
-            <div className="font-semibold text-citizen-text dark:text-white">
+            <div className="font-semibold text-citizen-text">
               {isBn ? `প্রাপ্ত পেমেন্ট নিবন্ধন · করবর্ষ ${selectedYear}` : `Received Payment Notice Register · AY ${selectedYear}`}
             </div>
-            <div className="text-citizen-muted dark:text-slate-300 taxpay-type-financial">
+            <div className="text-citizen-muted taxpay-type-financial">
               {isBn
                 ? `করবর্ষ ${selectedYear}: ৳ ${formatTakaAmount(aySummary.selectedAyCompletedMinor / 100)} (${aySummary.selectedAyCount}টি) · সব করবর্ষ: ৳ ${formatTakaAmount(aySummary.allCompletedMinor / 100)} (${aySummary.allCount}টি${aySummary.allUnreadCount > 0 ? ` · ${aySummary.allUnreadCount}টি অপঠিত` : ''})`
                 : `AY ${selectedYear}: ৳ ${formatTakaAmount(aySummary.selectedAyCompletedMinor / 100)} (${aySummary.selectedAyCount}) · All recorded years: ৳ ${formatTakaAmount(aySummary.allCompletedMinor / 100)} (${aySummary.allCount}${aySummary.allUnreadCount > 0 ? ` · ${aySummary.allUnreadCount} unread` : ''})`}
             </div>
           </div>
           {aySummary.shouldAutoExpandAllYears && receivedScopeMode === 'all' && (
-            <span className="text-sm text-taxpay-primary dark:text-blue-300 font-medium">
+            <span className="text-sm text-citizen-primary font-normal">
               {isBn ? `করবর্ষ ${selectedYear}-এ কোনো প্রাপ্ত পেমেন্ট না থাকায় সব বছরের রেকর্ড দেখানো হচ্ছে` : `No received notices in AY ${selectedYear}; showing all recorded years`}
             </span>
           )}

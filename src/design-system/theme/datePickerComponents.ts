@@ -119,12 +119,12 @@ export function getDatePickerComponents(
         root: {
           color: colors.text.primary,
           '&:hover': {
-            backgroundColor: colors.brand.softBg,
+            backgroundColor: colors.surface.neutralHover,
           },
           '&.Mui-selected': {
             backgroundColor: colors.brand.main,
             color: '#ffffff',
-            fontWeight: 600,
+            fontWeight: 400,
           },
           '&.Mui-selected:hover, &.Mui-selected:focus': {
             backgroundColor: colors.brand.hover,

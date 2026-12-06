@@ -104,13 +104,13 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               }}
             >
               <span>{tp.name}</span>
-              <span className={`font-mono text-sm ${active ? 'text-blue-100' : 'text-citizen-muted'}`}>
+              <span className={`font-mono text-sm ${active ? 'text-white/80' : 'text-citizen-muted'}`}>
                 ({masked})
               </span>
               {tpRows.length > 0 && (
                 <span
                   aria-hidden="true"
-                  className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-bold leading-none ${
+                  className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-semibold leading-none ${
                     active ? 'bg-white/20 text-white' : 'bg-citizen-primary-light text-citizen-primary'
                   }`}
                 >
@@ -120,8 +120,8 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               {(issues > 0 || (noHeads && selectedTaxpayers.length > 1)) && (
                 <span
                   aria-hidden="true"
-                  className={`w-5 h-5 rounded-full text-sm font-bold inline-grid place-items-center leading-none ${
-                    active ? 'bg-amber-300 text-taxpay-text' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                  className={`w-5 h-5 rounded-full text-sm font-semibold inline-grid place-items-center leading-none ${
+                    active ? 'bg-white text-citizen-status-warning' : 'bg-citizen-status-warning-bg text-citizen-status-warning border border-citizen-border'
                   }`}
                 >
                   !

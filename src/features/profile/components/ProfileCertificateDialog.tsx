@@ -89,12 +89,12 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
     >
       <div ref={paperRef} className="space-y-4 text-sm">
         {downloadError && (
-          <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">
+          <div role="alert" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">
             {downloadError}
           </div>
         )}
-        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-2">
-          <ShieldAlert size={16} className="shrink-0 mt-0.5 text-amber-600" />
+        <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-citizen-status-warning flex items-start gap-2">
+          <ShieldAlert size={16} className="shrink-0 mt-0.5 text-citizen-status-warning" />
           <span>
             {isBn
               ? 'শুধুমাত্র ইউআই প্রিভিউ। এটি এনবিআর-এর সরকারি বা আইনি সনদ নয়।'
@@ -102,46 +102,46 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border">
           <div>
-            <span className="text-slate-500 block">{t('name')}</span>
-            <strong className="text-slate-900 dark:text-white">{profile.taxpayerName}</strong>
+            <span className="text-citizen-muted block">{t('name')}</span>
+            <strong className="font-semibold text-citizen-text">{profile.taxpayerName}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{t('taxpayerTin')}</span>
-            <strong className="font-mono text-slate-900 dark:text-white">
+            <span className="text-citizen-muted block">{t('taxpayerTin')}</span>
+            <strong className="font-mono font-semibold text-citizen-text">
               {formatProfileValue('tin', profile.tin, canReveal)}
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'কর সার্কেল ও অঞ্চল' : 'Circle & Zone'}</span>
-            <strong className="text-slate-900 dark:text-white">
+            <span className="text-citizen-muted block">{isBn ? 'কর সার্কেল ও অঞ্চল' : 'Circle & Zone'}</span>
+            <strong className="font-semibold text-citizen-text">
               {profile.taxesCircle} · {profile.taxesZone}
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'প্রদানকারী কর্মকর্তা' : 'Issuing Officer'}</span>
-            <strong className="text-slate-900 dark:text-white">{profile.issuingOfficer}</strong>
+            <span className="text-citizen-muted block">{isBn ? 'প্রদানকারী কর্মকর্তা' : 'Issuing Officer'}</span>
+            <strong className="font-semibold text-citizen-text">{profile.issuingOfficer}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'সনদ জারির তারিখ' : 'Issued On'}</span>
-            <strong className="font-mono text-slate-900 dark:text-white">{profile.certificateIssuedOn}</strong>
+            <span className="text-citizen-muted block">{isBn ? 'সনদ জারির তারিখ' : 'Issued On'}</span>
+            <strong className="font-mono font-semibold text-citizen-text">{profile.certificateIssuedOn}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'পূর্ববর্তী টিআইএন' : 'Previous TIN'}</span>
-            <strong className="font-mono text-slate-900 dark:text-white">
+            <span className="text-citizen-muted block">{isBn ? 'পূর্ববর্তী টিআইএন' : 'Previous TIN'}</span>
+            <strong className="font-mono font-semibold text-citizen-text">
               {formatProfileValue('previousTin', profile.previousTin, canReveal)}
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'কর অফিসের ফোন' : 'Tax Office Phone'}</span>
-            <strong className="font-mono text-slate-900 dark:text-white">
+            <span className="text-citizen-muted block">{isBn ? 'কর অফিসের ফোন' : 'Tax Office Phone'}</span>
+            <strong className="font-mono font-semibold text-citizen-text">
               {formatProfileValue('taxOfficePhone', profile.taxOfficePhone, canReveal)}
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">{isBn ? 'কর অফিস' : 'Tax Office'}</span>
-            <strong className="text-slate-900 dark:text-white">{profile.taxOfficeAddress}</strong>
+            <span className="text-citizen-muted block">{isBn ? 'কর অফিস' : 'Tax Office'}</span>
+            <strong className="font-semibold text-citizen-text">{profile.taxOfficeAddress}</strong>
           </div>
         </div>
       </div>

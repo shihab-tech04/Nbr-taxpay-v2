@@ -112,7 +112,7 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
           </AppButton>
         </div>
       </div>
-      {exportError && <p role="alert" className="text-sm text-rose-700 m-0">{tr('Unable to download or print the sample. Try again.', 'নমুনা ডাউনলোড বা প্রিন্ট করা যায়নি। আবার চেষ্টা করুন।')}</p>}
+      {exportError && <p role="alert" className="text-sm text-citizen-status-error m-0">{tr('Unable to download or print the sample. Try again.', 'নমুনা ডাউনলোড বা প্রিন্ট করা যায়নি। আবার চেষ্টা করুন।')}</p>}
 
       <div ref={paperRef} className="bg-white text-slate-900 rounded-xl border border-slate-200 p-5 space-y-4 text-sm" lang={language}>
         <article className="space-y-4">
@@ -132,19 +132,19 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
             ))}
           </dl>
 
-          <section className="border border-slate-200 rounded-xl overflow-hidden">
-            <h4 className="px-3.5 py-2.5 bg-slate-100 text-sm font-bold text-slate-900 m-0">{tr('Payment breakdown', 'পেমেন্টের বিবরণ')}</h4>
-            <table className="w-full border-collapse text-sm" data-testid="gift-tax-sample-breakdown">
-              <thead className="bg-slate-50 text-slate-700">
-                <tr><th scope="col" className="p-2.5 text-left">{tr('Description', 'বিবরণ')}</th><th scope="col" className="p-2.5 text-right">{tr('Amount', 'পরিমাণ')}</th></tr>
+          <section className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <h4 className="px-3.5 py-2.5 bg-[#f3f4f6] text-sm font-semibold text-slate-900 m-0">{tr('Payment breakdown', 'পেমেন্টের বিবরণ')}</h4>
+            <table className="w-full border-separate border-spacing-[2px] text-sm" data-testid="gift-tax-sample-breakdown">
+              <thead className="bg-[#f3f4f6] text-slate-600">
+                <tr><th scope="col" className="p-1.5 rounded bg-[#f3f4f6] text-left font-normal">{tr('Description', 'বিবরণ')}</th><th scope="col" className="p-1.5 rounded bg-[#f3f4f6] text-right font-normal">{tr('Amount', 'পরিমাণ')}</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
-                <tr><th scope="row" className="p-2.5 text-left font-normal">{tr('Gift amount', 'দানের পরিমাণ')}</th><td className="p-2.5 text-right font-mono">৳ {formatGiftTaka(calculation.giftAmount)}</td></tr>
-                <tr><th scope="row" className="p-2.5 text-left font-normal">{tr('Actual exempted amount', 'প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ')}</th><td className="p-2.5 text-right font-mono">৳ {formatGiftTaka(calculation.actualExemptedAmount)}</td></tr>
-                <tr><th scope="row" className="p-2.5 text-left font-normal">{tr('Taxable amount', 'করযোগ্য পরিমাণ')}</th><td className="p-2.5 text-right font-mono">৳ {formatGiftTaka(calculation.taxableAmount)}</td></tr>
+              <tbody>
+                <tr><th scope="row" className="p-1.5 rounded bg-white text-left font-normal text-slate-700">{tr('Gift amount', 'দানের পরিমাণ')}</th><td className="p-1.5 rounded bg-white text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.giftAmount)}</td></tr>
+                <tr><th scope="row" className="p-1.5 rounded bg-white text-left font-normal text-slate-700">{tr('Actual exempted amount', 'প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ')}</th><td className="p-1.5 rounded bg-white text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.actualExemptedAmount)}</td></tr>
+                <tr><th scope="row" className="p-1.5 rounded bg-white text-left font-normal text-slate-700">{tr('Taxable amount', 'করযোগ্য পরিমাণ')}</th><td className="p-1.5 rounded bg-white text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.taxableAmount)}</td></tr>
               </tbody>
-              <tfoot className="bg-purple-50/70 font-bold text-slate-900">
-                <tr><th scope="row" className="p-2.5 text-left">{tr('Estimated Gift Tax', 'আনুমানিক দানকর')}</th><td className="p-2.5 text-right font-mono">৳ {formatGiftTaka(calculation.calculatedTax)}</td></tr>
+              <tfoot className="bg-[#f6f0fc] font-semibold text-slate-900">
+                <tr><th scope="row" className="p-1.5 rounded bg-[#f6f0fc] text-left font-semibold">{tr('Estimated Gift Tax', 'আনুমানিক দানকর')}</th><td className="p-1.5 rounded bg-[#f6f0fc] text-right font-mono tabular-nums font-semibold">৳ {formatGiftTaka(calculation.calculatedTax)}</td></tr>
               </tfoot>
             </table>
           </section>

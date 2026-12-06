@@ -40,7 +40,7 @@ export const DashboardRecipientRelationshipsCard: React.FC<DashboardRecipientRel
             {isBn ? 'পেমেন্ট সম্পর্ক' : 'Payment relationships'}
           </h3>
           {activeService !== 'all' && (
-            <span className="text-sm font-semibold text-taxpay-primary dark:text-blue-300">
+            <span className="text-sm font-normal text-citizen-primary">
               {isBn ? BENTO_SERVICE_LABELS[activeService].bn : BENTO_SERVICE_LABELS[activeService].en}
             </span>
           )}
@@ -53,9 +53,9 @@ export const DashboardRecipientRelationshipsCard: React.FC<DashboardRecipientRel
                 <span className="text-citizen-muted">
                   {isBn ? 'প্রাপকের তথ্য নথিভুক্ত আছে' : 'With a recorded recipient'}
                 </span>
-                <strong data-testid="dashboard-recipient-coverage" className="font-bold text-citizen-text taxpay-type-financial">
+                <span data-testid="dashboard-recipient-coverage" className="font-normal text-citizen-text taxpay-type-financial">
                   {coveragePct % 1 ? coveragePct.toFixed(1) : coveragePct.toFixed(0)}%
-                </strong>
+                </span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-citizen-surface-subtle border border-citizen-border overflow-hidden" aria-hidden="true">
                 <div className="h-full rounded-full bg-taxpay-primary transition-all" style={{ width: `${Math.min(100, coveragePct)}%` }} />
@@ -65,15 +65,15 @@ export const DashboardRecipientRelationshipsCard: React.FC<DashboardRecipientRel
             <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
               <div className="taxpay-surface-subtle p-3 space-y-0.5">
                 <dt className="text-citizen-muted">{isBn ? 'অন্য করদাতা' : 'Other taxpayers'}</dt>
-                <dd className="font-bold text-citizen-text taxpay-type-financial">{money(projection.forOthersMinor)}</dd>
+                <dd className="font-normal text-citizen-text taxpay-type-financial">{money(projection.forOthersMinor)}</dd>
               </div>
               <div className="taxpay-surface-subtle p-3 space-y-0.5">
                 <dt className="text-citizen-muted">{isBn ? 'নথিভুক্ত নয়' : 'Not recorded'}</dt>
-                <dd className="font-bold text-citizen-text taxpay-type-financial">{money(projection.unknownRecipientMinor)}</dd>
+                <dd className="font-normal text-citizen-text taxpay-type-financial">{money(projection.unknownRecipientMinor)}</dd>
               </div>
               <div className="taxpay-surface-subtle p-3 space-y-0.5">
                 <dt className="text-citizen-muted">{isBn ? 'নিজের জন্য' : 'For myself'}</dt>
-                <dd className="font-bold text-citizen-text taxpay-type-financial">{money(projection.selfMinor)}</dd>
+                <dd className="font-normal text-citizen-text taxpay-type-financial">{money(projection.selfMinor)}</dd>
               </div>
             </dl>
 

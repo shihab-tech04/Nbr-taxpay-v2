@@ -34,7 +34,7 @@ export const SuggestedAmountInfo: React.FC<SuggestedAmountInfoProps> = ({
         <span
           id={descriptionId}
           role="note"
-          className="absolute right-0 sm:left-0 top-full z-30 mt-1 block w-72 max-w-[min(80vw,20rem)] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-left text-sm font-normal leading-relaxed text-slate-700 dark:text-slate-200 shadow-lg"
+          className="absolute right-0 sm:left-0 top-full z-30 mt-1 block w-72 max-w-[min(80vw,20rem)] rounded-lg border border-citizen-border bg-citizen-surface p-3 text-left text-sm font-normal leading-relaxed text-citizen-text shadow-lg"
         >
           {isBn
             ? `৳ ${suggestion.amount} পরিমাণটি User1-এর পূর্বনির্ধারিত উদাহরণ (${suggestion.id}) থেকে স্বয়ংক্রিয়ভাবে এসেছে; করবর্ষ ${suggestion.assessmentYear}। এটি এনবিআর যাচাইকৃত দাবি নয়। পরিশোধের আগে পরিমাণ মিলিয়ে প্রয়োজনে পরিবর্তন করুন।`

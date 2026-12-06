@@ -84,12 +84,12 @@ export const PaymentCertificateDialog: React.FC<PaymentCertificateDialogProps> =
           <div className="flex items-center gap-2.5">
             <Award className="text-citizen-primary shrink-0" size={22} />
             <div className="min-w-0">
-              <div className="text-base font-bold text-slate-900 dark:text-white truncate">
+              <div className="text-base font-semibold text-citizen-text truncate">
                 {zeroTax
                   ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী' : 'Zero-Tax Assessment Summary')
                   : (isBn ? 'সহজকর পেমেন্ট সনদ' : 'Sohojkor Payment Certificate')}
               </div>
-              <div className="text-sm font-mono text-slate-500 font-normal">
+              <div className="text-sm font-mono text-citizen-muted font-normal">
                 {cert ? `${cert.certificateId} · ${cert.transactionRef}` : transaction.transactionRef}
               </div>
             </div>

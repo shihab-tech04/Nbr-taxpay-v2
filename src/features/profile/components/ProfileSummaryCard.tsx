@@ -117,7 +117,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         <div
           role="alert"
           data-testid="profile-download-error"
-          className="mx-5 mb-4 sm:mx-6 p-3 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-sm text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3"
+          className="mx-5 mb-4 sm:mx-6 p-3 rounded-xl border border-citizen-border bg-citizen-status-error-bg text-sm text-citizen-status-error flex items-center justify-between gap-3"
         >
           <span>{downloadError}</span>
           {onDownloadProfile && (

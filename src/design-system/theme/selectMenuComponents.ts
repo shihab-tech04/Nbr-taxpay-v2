@@ -56,10 +56,14 @@ export function getSelectMenuComponents(
       styleOverrides: {
         root: {
           fontSize: FORM_TOKENS.fontSizeInput,
+          fontWeight: 400,
           minHeight: 44,
+          '&:hover': {
+            backgroundColor: colors.surface.neutralHover,
+          },
           '&.Mui-selected': {
             backgroundColor: colors.selectedItemBg,
-            fontWeight: 600,
+            fontWeight: 400,
           },
           '&.Mui-selected:hover': {
             backgroundColor: colors.selectedItemHoverBg,

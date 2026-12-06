@@ -79,24 +79,24 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
           facilitator={isFacilitation}
           headerRight={
             distinctRecipients.length > 0 ? (
-              <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-taxpay-tint dark:bg-blue-950/60 border border-citizen-border dark:border-blue-800 text-sm font-mono text-taxpay-primary dark:text-blue-200">
+              <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-normal text-citizen-primary">
                 {isBn ? `প্রাপক (${distinctRecipients.length})` : `Recipient(s): ${distinctRecipients.length}`}
               </span>
             ) : undefined
           }
         />
       ) : (
-        <section className="rounded-xl border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 overflow-hidden">
-          <div className="min-h-12 px-4 py-2.5 bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-citizen-text dark:text-slate-100 m-0">
+        <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
+          <div className="min-h-12 px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-citizen-text m-0">
               {isFacilitation ? (isBn ? 'সহায়তাকারীর তথ্য' : 'Facilitator Details') : (isBn ? 'পরিশোধকারীর তথ্য' : 'Payer Details')}
             </h3>
             <div className="flex flex-wrap items-center gap-2 justify-end text-sm">
-              <strong className="font-mono text-citizen-text dark:text-white" data-testid="alltax-preview-payer">
+              <span className="font-mono font-normal text-citizen-text" data-testid="alltax-preview-payer">
                 {maskedPayerTin} ({displayPayerName})
-              </strong>
+              </span>
               {distinctRecipients.length > 0 && (
-                <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-taxpay-tint dark:bg-blue-950/60 border border-citizen-border dark:border-blue-800 text-sm font-mono text-taxpay-primary dark:text-blue-200">
+                <span data-testid="alltax-preview-recipients-tag" className="px-2.5 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-normal text-citizen-primary">
                   {isBn ? `প্রাপক (${distinctRecipients.length})` : `Recipient(s): ${distinctRecipients.length}`}
                 </span>
               )}
@@ -104,7 +104,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
           </div>
 
           <div className="p-4 space-y-4">
-            <p className="text-sm text-citizen-muted dark:text-slate-400 m-0">
+            <p className="text-sm text-citizen-muted m-0">
               {isFacilitation
                 ? (isBn ? 'সহায়তাকারীর তথ্য পেমেন্ট সার্টিফিকেটে দেখানো হবে।' : 'Facilitator information will appear on the payment certificate.')
                 : (isBn ? 'পরিশোধকারীর তথ্য পেমেন্ট সার্টিফিকেটে দেখানো হবে।' : 'Payer information will appear on the payment certificate.')}
@@ -159,7 +159,7 @@ export const AllTaxPreviewStep: React.FC<AllTaxPreviewStepProps> = ({
       )}
 
       {Boolean(remarks) && (
-        <section className="rounded-xl border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 overflow-hidden">
+        <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
           <AppUnifiedPreviewTable
             variant="kv"
             ariaLabel={paymentRemarksLabel(isBn ? 'bn' : 'en')}

@@ -49,7 +49,7 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
   return (
     <div
       data-testid="beneficiaries-shared-toolbar"
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm"
+      className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3 shadow-sm"
     >
       <BeneficiaryListManager
         lists={lists}
@@ -61,7 +61,7 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
         onDeleteList={onDeleteList}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-2 border-t border-slate-100 dark:border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-2 border-t border-citizen-border">
         <div className="sm:col-span-6">
           <AppSearchField
             label={isBn ? 'বেনিফিশিয়ারি খুঁজুন' : 'Search Beneficiaries'}

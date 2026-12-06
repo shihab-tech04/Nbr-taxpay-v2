@@ -24,34 +24,34 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
   return (
     <div data-testid="receipt-gift-attribution" className="p-3 bg-citizen-primary-light rounded-lg border border-citizen-primary/25 text-sm grid grid-cols-1 sm:grid-cols-2 gap-2">
       <div>
-        <span className="font-semibold text-citizen-primary-dark block">
+        <span className="font-normal text-citizen-muted block">
           {isBn ? 'ক্রেডিট ও পক্ষভুক্তি (দাতা / On Behalf Of)' : 'Credit Attribution & On Behalf Of (Donor)'}
         </span>
-        <span className="text-slate-700 dark:text-slate-300 font-mono">
+        <span className="text-citizen-text tabular-nums">
           {giftDetails.onBehalfOfName} ({giftDetails.onBehalfOfTin})
         </span>
       </div>
       <div>
-        <span className="font-semibold text-citizen-primary-dark block">
+        <span className="font-normal text-citizen-muted block">
           {isBn ? 'যার মাধ্যমে (গ্রহীতা / Through)' : 'Through (Donee & Relationship)'}
         </span>
-        <span className="text-slate-700 dark:text-slate-300 font-mono">
+        <span className="text-citizen-text tabular-nums">
           {giftDetails.throughName} ({giftDetails.throughTin}) · {giftDetails.relationshipTag}
         </span>
       </div>
       <div>
-        <span className="font-semibold text-citizen-primary-dark block">
+        <span className="font-normal text-citizen-muted block">
           {isBn ? 'দাতার অঞ্চল ও সার্কেল' : 'Donor Zone & Circle'}
         </span>
-        <span className="text-slate-700 dark:text-slate-300">
+        <span className="text-citizen-text">
           {giftDetails.donorZone?.trim() || notVerified} · {giftDetails.donorCircle?.trim() || notVerified}
         </span>
       </div>
       <div>
-        <span className="font-semibold text-citizen-primary-dark block">
+        <span className="font-normal text-citizen-muted block">
           {isBn ? 'ঘোষিত ভূমিকা ও অব্যাহতি' : 'Declared Role & Exemption'}
         </span>
-        <span className="text-slate-700 dark:text-slate-300">
+        <span className="text-citizen-text">
           {roleLabel} ·{' '}
           {giftDetails.exemptionConfirmed
             ? (isBn ? 'শুধু নমুনার জন্য নিশ্চিত' : 'Confirmed for sample only')
@@ -61,17 +61,17 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
         </span>
       </div>
       <div>
-        <span className="font-semibold text-citizen-primary-dark block">
+        <span className="font-normal text-citizen-muted block">
           {isBn ? 'ঘোষিত দানের মূল্য' : 'Declared Gift Value'}
         </span>
-        <span className="font-mono">৳ {formatTakaAmount(giftDetails.giftValue)}</span>
+        <span className="text-citizen-text tabular-nums">৳ {formatTakaAmount(giftDetails.giftValue)}</span>
       </div>
       {(giftDetails.actualExemptedAmount !== undefined || giftDetails.taxableAmount !== undefined) && (
         <div>
-          <span className="font-semibold text-citizen-primary-dark block">
+          <span className="font-normal text-citizen-muted block">
             {isBn ? 'অব্যাহতিপ্রাপ্ত / করযোগ্য ও হার' : 'Exempted / Taxable & Rates'}
           </span>
-          <span className="font-mono">
+          <span className="text-citizen-text tabular-nums">
             ৳ {formatTakaAmount(giftDetails.actualExemptedAmount ?? 0)} / ৳ {formatTakaAmount(giftDetails.taxableAmount ?? 0)}
             {ratesText ? ` (${ratesText})` : ''}
           </span>
@@ -79,14 +79,14 @@ export const ReceiptGiftAttributionBlock: React.FC<ReceiptGiftAttributionBlockPr
       )}
       {hasDescription && (
         <div data-testid="receipt-gift-description">
-          <span className="font-semibold text-citizen-primary-dark block">{t('giftDescription')}</span>
-          <span>{giftDetails.description}</span>
+          <span className="font-normal text-citizen-muted block">{t('giftDescription')}</span>
+          <span className="text-citizen-text">{giftDetails.description}</span>
         </div>
       )}
       {giftDetails.remarks && (
         <div className="sm:col-span-2" data-testid="receipt-gift-remarks">
-          <span className="font-semibold text-citizen-primary-dark block">{t('giftRemarksOptional')}</span>
-          <span className="whitespace-pre-wrap break-words block">{giftDetails.remarks}</span>
+          <span className="font-normal text-citizen-muted block">{t('giftRemarksOptional')}</span>
+          <span className="text-citizen-text whitespace-pre-wrap break-words block">{giftDetails.remarks}</span>
         </div>
       )}
     </div>

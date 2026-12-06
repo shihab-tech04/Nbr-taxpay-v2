@@ -64,17 +64,17 @@ export const SupportView: React.FC = () => {
       : isBn ? 'সহায়তা টিকেট তৈরি করুন' : 'Create Support Ticket';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-10">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
       <div className="max-w-6xl mx-auto space-y-6">
         <PublicGuidanceNav activeSection={contract === 'user_guide' ? 'guides' : 'support'} />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
           <div>
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2">
+            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
               <HelpCircle className="text-citizen-primary shrink-0" size={26} />
               <span>{t('support')}</span>
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-citizen-muted">
               {isBn
                 ? 'ব্যবহার নির্দেশিকা, সচরাচর প্রশ্নোত্তর, শব্দকোষ এবং এনবিআর হেল্পলাইন ১৬৫৫৫ সহায়তা।'
                 : 'Step-by-step guides, bilingual FAQs, official NBR links, and support tickets.'}
@@ -99,7 +99,7 @@ export const SupportView: React.FC = () => {
           <div className="space-y-3">
             <UserGuidesWorkspace isBn={isBn} syncUrlParam />
             {queryCategory === 'security' && (
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div className="p-4 rounded-2xl border border-citizen-border bg-citizen-surface flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span>
                   {isBn
                     ? 'পূর্ণ প্রোটোটাইপ সীমাবদ্ধতা, গোপনীয়তা নীতি এবং শর্তাবলি দেখুন।'
@@ -117,13 +117,13 @@ export const SupportView: React.FC = () => {
 
         <div className="p-6 bg-taxpay-primary text-white rounded-2xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-bold">
+            <h3 className="text-lg font-semibold">
               {isBn ? 'এনবিআর জাতীয় কল সেন্টার হেল্পলাইন' : 'NBR National Call Center Helpline'}
             </h3>
-            <p className="text-sm text-blue-100">{t('needHelp')}</p>
+            <p className="text-sm text-white/90">{t('needHelp')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-5 py-2.5 bg-white text-taxpay-dark rounded-xl font-bold text-lg flex items-center gap-2 font-mono shadow-sm">
+            <div className="px-5 py-2.5 bg-white text-taxpay-dark rounded-xl font-semibold text-lg flex items-center gap-2 font-mono shadow-sm">
               <PhoneCall size={18} /> {VERIFIED_NBR_HELPLINE}
             </div>
             <AppButton

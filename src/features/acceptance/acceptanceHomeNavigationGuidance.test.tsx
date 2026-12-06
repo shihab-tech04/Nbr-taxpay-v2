@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ThemeProvider } from '@mui/material/styles';
@@ -206,5 +208,139 @@ test('ACC-SHELL-01: Responsive citizen shell, mobile bottom dock, inert modal ba
     assert.equal((innerShell.match(/<main\b/g) ?? []).length, 1, `${spec.id}: single <main> landmark enforced`);
     assert.match(innerShell, /data-testid="navbar-brand-link"/, spec.id);
     assert.match(innerShell, /data-testid="footer-brand-link"/, spec.id);
+  }
+});
+
+function parseRfc4180Csv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch !== '\r') {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function readCsvRecords(relPath: string, expectedCols: number): Record<string, string>[] {
+  const raw = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+  const rows = parseRfc4180Csv(raw);
+  assert.ok(rows.length > 1, `${relPath} must have header and rows`);
+  const header = rows[0];
+  assert.equal(header.length, expectedCols, `${relPath} header column count`);
+  return rows.slice(1).map((cols, idx) => {
+    assert.equal(cols.length, expectedCols, `${relPath} row ${idx + 2} column count`);
+    return Object.fromEntries(header.map((key, colIdx) => [key, cols[colIdx]]));
+  });
+}
+
+test('ACC-TRACE-P02: Requirement CSV integrity, zero orphan applicable stories, immutable Master v4 denominators, and receipt/review parity', () => {
+  const features = readCsvRecords('docs/requirements/features.csv', 10);
+  const stories = readCsvRecords('docs/requirements/stories.csv', 10);
+  const journeys = readCsvRecords('docs/requirements/journeys.csv', 5);
+  const acceptance = readCsvRecords('docs/requirements/acceptance.csv', 7);
+
+  assert.equal(features.length, 172);
+  assert.equal(stories.length, 177);
+  assert.equal(journeys.length, 25);
+  assert.equal(acceptance.length, 1396);
+
+  const featureIds = new Set(features.map((f) => f.feature_id));
+  const storyIds = new Set(stories.map((s) => s.story_id));
+  const journeyIds = new Set(journeys.map((j) => j.journey_id));
+  const acceptanceIds = new Set(acceptance.map((a) => a.acceptance_id));
+
+  assert.equal(featureIds.size, 172);
+  assert.equal(storyIds.size, 177);
+  assert.equal(journeyIds.size, 25);
+  assert.equal(acceptanceIds.size, 1396);
+
+  const uiFeatures = features.filter((f) => f.master_v4_ui_scope === 'DIRECT_UI' || f.master_v4_ui_scope === 'SHARED_UI');
+  assert.equal(uiFeatures.length, 146);
+  assert.equal(features.filter((f) => f.master_v4_ui_scope === 'DIRECT_UI').length, 127);
+  assert.equal(features.filter((f) => f.master_v4_ui_scope === 'SHARED_UI').length, 19);
+
+  const uiStories = stories.filter((s) => s.master_v4_ui_scope === 'DIRECT_UI' || s.master_v4_ui_scope === 'SHARED_UI');
+  assert.equal(uiStories.length, 125);
+  assert.equal(stories.filter((s) => s.master_v4_ui_scope === 'DIRECT_UI').length, 115);
+  assert.equal(stories.filter((s) => s.master_v4_ui_scope === 'SHARED_UI').length, 10);
+
+  assert.equal(acceptance.filter((a) => a.status === 'VERIFIED_UI_PROTOTYPE').length, 813);
+  assert.equal(acceptance.filter((a) => a.status === 'DEFERRED_SQL_API_ONLY').length, 363);
+  assert.equal(acceptance.filter((a) => a.status === 'EXCLUDED_OFFICE_ONLY').length, 180);
+  assert.equal(acceptance.filter((a) => a.status === 'DEFERRED_PROPOSAL').length, 40);
+
+  for (const story of stories) {
+    const refs = story.linked_features.match(/F-\d+/g) ?? [];
+    assert.ok(refs.length > 0, `${story.story_id} must reference at least one feature`);
+    for (const ref of refs) {
+      assert.ok(featureIds.has(ref), `${story.story_id} references unknown feature ${ref}`);
+    }
+  }
+
+  const linkedStoryIds = new Set<string>();
+  for (const journey of journeys) {
+    const refs = journey.linked_stories.split(/[\s,]+/).filter(Boolean);
+    assert.ok(refs.length > 0, `${journey.journey_id} must reference at least one story`);
+    for (const ref of refs) {
+      assert.ok(storyIds.has(ref), `${journey.journey_id} references unknown story ${ref}`);
+      linkedStoryIds.add(ref);
+    }
+  }
+
+  const unlinkedApplicableStories = uiStories.filter((s) => !linkedStoryIds.has(s.story_id)).map((s) => s.story_id);
+  assert.deepEqual(unlinkedApplicableStories, [], 'All 125 applicable UI stories must be linked to journeys');
+
+  for (const row of acceptance) {
+    assert.ok(featureIds.has(row.parent_id) || storyIds.has(row.parent_id), `${row.acceptance_id} unknown parent ${row.parent_id}`);
+  }
+
+  const receiptJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')) as {
+    totalReconciled: number;
+    records: Record<string, { acceptanceId: string; parentId: string }>;
+  };
+  const receiptKeys = Object.keys(receiptJson.records);
+  assert.equal(receiptJson.totalReconciled, 60);
+  assert.equal(receiptKeys.length, 60);
+  for (const key of receiptKeys) {
+    assert.ok(acceptanceIds.has(key), `Receipt reconciliation key ${key} must exist in acceptance.csv`);
+  }
+
+  const reviewJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'docs/requirements/independent-review.json'), 'utf8')) as {
+    summary: { totalUiRows: number; verifiedPass: number; verifiedFail: number; unverified: number };
+    decisions: Record<string, { status: string }>;
+  };
+  assert.equal(reviewJson.summary.totalUiRows, 813);
+  assert.equal(reviewJson.summary.verifiedPass, 0);
+  assert.equal(Object.keys(reviewJson.decisions).length, 813);
+  for (const [id, dec] of Object.entries(reviewJson.decisions)) {
+    assert.ok(acceptanceIds.has(id), `Independent review ID ${id} must exist in acceptance.csv`);
+    assert.equal(dec.status, 'UNVERIFIED', `Automated code cannot mark ${id} PASS`);
   }
 });

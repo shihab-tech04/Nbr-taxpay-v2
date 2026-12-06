@@ -83,7 +83,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Layers className="text-citizen-primary" size={19} />
-          <h3 className="text-base font-bold text-citizen-text m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
+          <h3 className="text-base font-semibold text-citizen-text m-0">{isBn ? 'পেমেন্ট খাত নির্বাচন' : 'Payment Head Configuration'}</h3>
         </div>
         <AppButton actionType="secondary" surface="ghost" size="medium" data-testid="alltax-edit-taxpayers-btn" startIcon={<ArrowLeft size={16} />} onClick={props.onBackToTaxpayers} sx={{ minHeight: 44, px: 1.5, py: 0.5, color: 'var(--citizen-primary)' }}>
           {isBn ? 'করদাতা পরিবর্তন' : 'Edit Taxpayers'}
@@ -99,7 +99,7 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       />
 
       {props.formBannerError && (
-        <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+        <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-citizen-status-error-bg border border-citizen-border rounded-lg text-sm text-citizen-status-error flex flex-wrap items-center justify-between gap-2">
           <span>{props.formBannerError}</span>
           {Object.keys(props.rowErrors).length > 0 && props.onFocusFirstError && (
             <AppButton actionType="secondary" size="medium" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError} sx={{ minHeight: 44, px: 1.5, py: 0.5 }}>

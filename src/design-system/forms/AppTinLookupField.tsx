@@ -94,7 +94,7 @@ export const AppTinLookupField: React.FC<AppTinLookupFieldProps> = ({
       }}
     >
       {heading && (
-        <h3 className="m-0 text-sm font-bold leading-snug" style={{ color: colors.tin.heading }}>
+        <h3 className="m-0 text-sm font-semibold leading-snug" style={{ color: colors.tin.heading }}>
           {heading}
         </h3>
       )}

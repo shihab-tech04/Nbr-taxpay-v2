@@ -140,7 +140,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
           </AppButton>
         </div>
       }
-      title={<h1 className="flex items-start gap-2 min-w-0 max-w-full text-base sm:text-lg font-bold text-citizen-text m-0">{icon && <span className="shrink-0 mt-0.5 inline-flex">{icon}</span>}<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span></h1>}
+      title={<h1 className="flex items-start gap-2 min-w-0 max-w-full text-base sm:text-lg font-semibold text-citizen-text m-0">{icon && <span className="shrink-0 mt-0.5 inline-flex">{icon}</span>}<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >
       <ProgressiveSummaryRail

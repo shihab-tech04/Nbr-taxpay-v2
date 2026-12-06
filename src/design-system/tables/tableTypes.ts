@@ -21,13 +21,14 @@ export interface AppColumn<T, K extends keyof T | string = string> {
 }
 
 export const CITIZEN_TABLE_TOKENS = {
-  container: 'border border-citizen-border dark:border-slate-800 bg-citizen-surface dark:bg-slate-900 overflow-hidden',
-  subtleBar: 'bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border dark:border-slate-800',
-  thead: 'bg-citizen-surface-subtle dark:bg-slate-800/70',
-  theadCell: 'font-semibold text-citizen-muted dark:text-slate-300 text-sm',
-  bodyDivider: 'divide-y divide-citizen-border dark:divide-slate-800',
-  rowHover: 'hover:bg-citizen-surface-subtle/70 dark:hover:bg-slate-800/40 transition-colors',
-  bodyText: 'text-sm text-citizen-text dark:text-slate-100',
-  mutedText: 'text-sm text-citizen-muted dark:text-slate-300',
+  container: 'border border-citizen-border bg-citizen-surface overflow-hidden',
+  subtleBar: 'bg-citizen-surface-subtle border-b border-citizen-border',
+  thead: 'bg-citizen-surface-subtle',
+  theadCell: 'text-sm font-normal text-citizen-muted bg-citizen-surface-subtle rounded p-1 align-middle',
+  tableBase: 'w-full border-separate border-spacing-[2px] text-left',
+  bodyDivider: '',
+  rowHover: 'group transition-colors',
+  bodyCell: 'text-base font-normal text-citizen-text bg-citizen-surface group-hover:bg-citizen-surface-hover rounded p-1 align-top transition-colors',
+  bodyText: 'text-base font-normal text-citizen-text',
+  mutedText: 'text-sm font-normal text-citizen-muted',
 } as const;
-

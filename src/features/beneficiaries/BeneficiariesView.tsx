@@ -115,7 +115,7 @@ export const BeneficiariesView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
       <div className="max-w-5xl mx-auto space-y-6">
         <BeneficiariesHeader
           canReturnToPayment={canReturnToPayment}

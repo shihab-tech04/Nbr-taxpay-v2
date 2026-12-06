@@ -102,14 +102,14 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
       closeLabel={isBn ? 'অযাচিত প্রতিবেদন বন্ধ করুন' : 'Close unsolicited report dialog'}
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-citizen-status-error-bg text-citizen-status-error flex items-center justify-center shrink-0">
             <ShieldAlert size={20} />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-semibold text-citizen-text">
               {isBn ? 'অপরিচিত বা অননুমোদিত পেমেন্ট প্রতিবেদন' : 'Report unknown or unauthorized payment'}
             </h3>
-            <p className="text-sm font-mono text-slate-500">{entry.originalTransactionRef}</p>
+            <p className="text-sm font-mono text-citizen-muted">{entry.originalTransactionRef}</p>
           </div>
         </div>
       }
@@ -130,8 +130,8 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
         <ReceivedPaymentNoticeDetails entry={entry} isBn={isBn} variant="report" />
 
         {displayReport ? (
-          <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2 text-sm focus:outline-none">
-            <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-200">
+          <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border space-y-2 text-sm focus:outline-none">
+            <div className="flex items-center gap-2 font-semibold text-citizen-status-success">
               <CheckCircle2 size={16} />
               <span>
                 {submittedReport
@@ -139,18 +139,18 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
                   : (isBn ? 'এই রেফারেন্সে সক্রিয় প্রতিবেদন বিদ্যমান' : 'Active unsolicited report already logged')}
               </span>
             </div>
-            <div className="font-mono text-slate-700 dark:text-slate-300">
+            <div className="font-mono text-citizen-text">
               {displayReport.ticketNumber} · {getUnsolicitedStatusLabel(displayReport.status, isBn)}
             </div>
-            <div className="text-slate-700 dark:text-slate-300">
-              <strong>{isBn ? 'কারণ:' : 'Reason:'}</strong> {getUnsolicitedReasonLabel(displayReport.reason, isBn)}
+            <div className="text-citizen-text">
+              <span className="font-semibold">{isBn ? 'কারণ:' : 'Reason:'}</span> {getUnsolicitedReasonLabel(displayReport.reason, isBn)}
             </div>
-            {displayReport.details ? <p className="text-slate-600 dark:text-slate-400">{displayReport.details}</p> : null}
+            {displayReport.details ? <p className="text-citizen-muted">{displayReport.details}</p> : null}
           </div>
         ) : (
           <form id="unsolicited-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
             {errors.banner && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-sm text-rose-700 flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error flex items-center gap-2">
                 <AlertTriangle size={15} className="shrink-0" />
                 <span>{errors.banner}</span>
               </div>

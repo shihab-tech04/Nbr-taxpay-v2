@@ -49,7 +49,7 @@ export const SignedInFacilitatorDetailsCard: React.FC<SignedInFacilitatorDetails
       className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden"
     >
       <div className="min-h-[48px] px-4 py-2.5 bg-citizen-surface-subtle border-b border-citizen-border flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="text-sm font-bold text-citizen-text m-0">
+        <h3 id={headingId} className="text-sm font-semibold text-citizen-text m-0">
           {facilitator
             ? (isBn ? 'সহায়তাকারীর তথ্য' : 'Facilitator Details')
             : (isBn ? 'পরিশোধকারীর তথ্য' : 'Payer Details')}
@@ -62,20 +62,20 @@ export const SignedInFacilitatorDetailsCard: React.FC<SignedInFacilitatorDetails
       >
         {entries.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</dt>
-            <dd className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-slate-100 m-0">
+            <dt className="text-sm font-normal text-citizen-muted">{label}</dt>
+            <dd className="mt-1 break-words text-sm font-normal text-citizen-text m-0">
               {value}
             </dd>
           </div>
         ))}
         {extraPaymentEmail && (
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <dt className="text-sm font-normal text-citizen-muted">
               {isBn ? 'পেমেন্টের যোগাযোগের ইমেইল' : 'Payment contact email'}
             </dt>
             <dd
               data-testid="restored-payment-contact-email"
-              className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-slate-100 m-0"
+              className="mt-1 break-words text-sm font-normal text-citizen-text m-0"
             >
               {extraPaymentEmail}
             </dd>

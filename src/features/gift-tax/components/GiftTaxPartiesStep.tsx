@@ -85,7 +85,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         />
       )}
       {p.undoParty && (
-        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 text-sm">
+        <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-citizen-text flex items-center justify-between gap-2 text-sm">
           <span>{!undoCheck.ok ? (isBn ? `পূর্বাবস্থায় ফেরানো যাবে না: ${p.undoParty.party.name}-এর টিআইএন অন্য পক্ষে ব্যবহৃত হচ্ছে।` : `Cannot undo ${p.undoParty.party.name}: TIN is already confirmed on the other party.`) : (isBn ? `${p.undoParty.party.name} সরানো হয়েছে` : `Removed ${p.undoParty.party.name}`)}</span>
           <AppButton actionType="secondary" surface="soft" size="small" disabled={!undoCheck.ok} startIcon={<RotateCcw size={14} />} onClick={p.onUndoRemove} data-testid="gift-undo-remove-btn">{isBn ? 'পূর্বাবস্থায় ফেরান' : 'Undo'}</AppButton>
         </div>
@@ -94,7 +94,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       <section className="space-y-3" data-testid="gift-donor-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-citizen-text m-0">{donorConfirmedHidden ? (isBn ? 'দাতা' : 'Donor') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
+            <h3 className="text-base font-semibold text-citizen-text m-0">{donorConfirmedHidden ? (isBn ? 'দাতা' : 'Donor') : p.editingDonor ? (isBn ? 'দাতা সম্পাদনা' : 'Edit donor') : (isBn ? 'দাতা যোগ করুন' : 'Add donor')}</h3>
             {!donorConfirmedHidden && <p className="text-sm text-citizen-muted m-0 mt-0.5">{p.editingDonor ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন।' : 'Enter a TIN and search.')}</p>}
           </div>
           {donorConfirmedHidden && <CheckCircle2 size={18} className="text-citizen-primary" />}
@@ -117,8 +117,8 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         ) : (
           <>
             {p.editingDonor && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
-                <span className="text-amber-900 dark:text-amber-200">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
+              <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
+                <span className="text-citizen-status-warning">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
                 {p.onCancelEditParty && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donor')} data-testid="gift-cancel-edit-donor-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton>}
               </div>
             )}
@@ -133,7 +133,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
       <section className="pt-5 border-t border-citizen-border space-y-3" data-testid="gift-donee-section">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-citizen-text m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা' : 'Donee') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
+            <h3 className="text-base font-semibold text-citizen-text m-0">{doneeConfirmedHidden ? (isBn ? 'গ্রহীতা' : 'Donee') : p.editingDonee ? (isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit donee') : (isBn ? 'গ্রহীতা যোগ করুন' : 'Add donee')}</h3>
             {!doneeConfirmedHidden && <p className="text-sm text-citizen-muted m-0 mt-0.5">{p.editingDonee ? (isBn ? 'নতুন ব্যক্তি খুঁজুন, অথবা আগের ব্যক্তিকে রাখতে বাতিল করুন।' : 'Search for a replacement, or cancel to keep the current person.') : (isBn ? 'টিআইএন লিখে অনুসন্ধান করুন এবং সম্পর্ক নির্বাচন করুন।' : 'Enter a TIN, search, and select relationship.')}</p>}
           </div>
           {doneeConfirmedHidden && <CheckCircle2 size={18} className="text-citizen-gift" />}
@@ -150,8 +150,8 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         ) : (
           <>
             {p.editingDonee && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
-                <span className="text-amber-900 dark:text-amber-200">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
+              <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
+                <span className="text-citizen-status-warning">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
                 {p.onCancelEditParty && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donee')} data-testid="gift-cancel-edit-donee-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton>}
               </div>
             )}

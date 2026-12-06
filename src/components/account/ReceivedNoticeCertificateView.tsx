@@ -56,7 +56,7 @@ export const ReceivedNoticeCertificateView: React.FC<ReceivedNoticeCertificateVi
           <ReceivedPaymentNoticeDetails entry={entry} isBn={isBn} variant="notice" />
         </div>
       ) : (
-        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+        <p className="text-sm text-citizen-text leading-relaxed">
           {isBn ? notice.bodyBn : notice.bodyEn}
         </p>
       )}

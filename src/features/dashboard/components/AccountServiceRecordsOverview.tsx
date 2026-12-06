@@ -57,9 +57,9 @@ export const AccountServiceRecordsOverview: React.FC<AccountServiceRecordsOvervi
       <div data-testid="dashboard-service-kpi-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {kpiCards.map((card) => (
           <div key={card.key} className="taxpay-surface-subtle p-3.5 space-y-1">
-            <div className="text-sm font-medium text-citizen-muted">{card.title}</div>
-            <div className="text-xl font-bold text-citizen-text taxpay-type-financial">{card.value}</div>
-            <div className="text-sm text-citizen-muted">{card.detail}</div>
+            <div className="text-sm font-normal text-citizen-muted">{card.title}</div>
+            <div className="text-xl font-normal text-citizen-text taxpay-type-financial">{card.value}</div>
+            <div className="text-sm font-normal text-citizen-muted">{card.detail}</div>
           </div>
         ))}
       </div>
@@ -76,8 +76,8 @@ export const AccountServiceRecordsOverview: React.FC<AccountServiceRecordsOvervi
             return (
               <li key={action.id} className="taxpay-card-flat flex flex-col justify-between gap-3 p-3.5">
                 <div className="space-y-1">
-                  <div className="text-sm font-semibold text-citizen-text">{svcLabel}</div>
-                  <p className="text-sm text-citizen-muted leading-snug">{getNextActionDescription(action, isBn)}</p>
+                  <div className="text-sm font-normal text-citizen-text">{svcLabel}</div>
+                  <p className="text-sm font-normal text-citizen-muted leading-snug">{getNextActionDescription(action, isBn)}</p>
                 </div>
                 <div>
                   <AppButton

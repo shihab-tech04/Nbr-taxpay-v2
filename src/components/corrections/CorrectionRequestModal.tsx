@@ -140,22 +140,22 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
     >
       {submittedTicket ? (
         <div className="space-y-4 py-2" data-testid="correction-confirmation">
-          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-sm">
-            <CheckCircle size={20} className="text-emerald-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border flex items-start gap-3 text-sm">
+            <CheckCircle size={20} className="text-citizen-status-success shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <strong className="text-sm text-emerald-900 dark:text-emerald-200 block">{isBn ? 'সংশোধন আবেদন জমা হয়েছে' : 'Correction Request Submitted'}</strong>
-              <p>{isBn ? 'টিকিট নম্বর:' : 'Confirmation Ticket:'} <strong className="font-mono" data-testid="correction-ticket-number">{submittedTicket.ticketNumber}</strong></p>
-              <p className="text-slate-600 dark:text-slate-300">{submittedTicket.challanNumber} · {submittedTicket.reason}</p>
+              <span className="text-sm font-semibold text-citizen-status-success block">{isBn ? 'সংশোধন আবেদন জমা হয়েছে' : 'Correction Request Submitted'}</span>
+              <p>{isBn ? 'টিকিট নম্বর:' : 'Confirmation Ticket:'} <span className="font-mono font-normal" data-testid="correction-ticket-number">{submittedTicket.ticketNumber}</span></p>
+              <p className="text-citizen-muted">{submittedTicket.challanNumber} · {submittedTicket.reason}</p>
             </div>
           </div>
         </div>
       ) : !activeTx ? (
-        <div role="alert" data-testid="correction-unavailable-alert" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
+        <div role="alert" data-testid="correction-unavailable-alert" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
           {isBn ? 'সংশোধনের জন্য আপনার অ্যাকাউন্টে কোনো সম্পন্ন লেনদেন পাওয়া যায়নি।' : 'No completed account-owned transactions are available for correction.'}
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {formError && <div role="alert" data-testid="correction-form-error" className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300">{formError}</div>}
+          {formError && <div role="alert" data-testid="correction-form-error" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">{formError}</div>}
           {!initialTransaction && eligibleTxs.length > 0 && (
             <AppSelectField label={isBn ? 'পেমেন্ট / চালান রেফারেন্স' : 'Payment / Challan Reference'} value={activeTx.id} onChange={(e) => { setSelectedTxId(String(e.target.value)); setAllocationIndexStr(''); resetProposedFields(); }} options={eligibleTxs.map((tx) => ({ value: tx.id, label: `${tx.challanNumber} (${tx.transactionRef} · ৳ ${tx.totalAmount.toLocaleString()})` }))} />
           )}
@@ -168,11 +168,11 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
           )}
           {currentItem && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" data-testid="correction-readonly-summary">
-                <div><span className="text-slate-500 block">{t('taxpayerTin')}</span><strong className="font-mono">{currentItem.taxpayerTin || activeTx.taxpayerTin}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'বর্তমান কর বর্ষ' : 'Current Assessment Year'}</span><strong className="font-mono">{currentAy}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'বর্তমান সার্কেল' : 'Current Tax Circle'}</span><strong>{currentCircle || (isBn ? 'নথিভুক্ত নয়' : 'Not recorded')}</strong></div>
-                <div><span className="text-slate-500 block">{isBn ? 'বর্তমান কর খাত' : 'Current Payment Head'}</span><strong>[{currentItem.headCode}] {isBn ? currentItem.headNameBn : currentItem.headNameEn}</strong></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-citizen-surface-subtle text-sm" data-testid="correction-readonly-summary">
+                <div><span className="text-citizen-muted block">{t('taxpayerTin')}</span><span className="font-mono font-normal text-citizen-text">{currentItem.taxpayerTin || activeTx.taxpayerTin}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'বর্তমান কর বর্ষ' : 'Current Assessment Year'}</span><span className="font-mono font-normal text-citizen-text">{currentAy}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'বর্তমান সার্কেল' : 'Current Tax Circle'}</span><span className="font-normal text-citizen-text">{currentCircle || (isBn ? 'নথিভুক্ত নয়' : 'Not recorded')}</span></div>
+                <div><span className="text-citizen-muted block">{isBn ? 'বর্তমান কর খাত' : 'Current Payment Head'}</span><span className="font-normal text-citizen-text">[{currentItem.headCode}] {isBn ? currentItem.headNameBn : currentItem.headNameEn}</span></div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <AppSelectField label={isBn ? 'প্রস্তাবিত কর বর্ষ' : 'Proposed Assessment Year'} value={proposedAy} onChange={(e) => { setProposedAy(String(e.target.value)); setFormError(null); }} options={ayOptions} />

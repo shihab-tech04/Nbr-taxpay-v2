@@ -88,25 +88,25 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
       key: 'date', header: isBn ? 'তারিখ ও রেফারেন্স' : 'Date & Ref', sortable: true, accessor: (e) => e.transaction.createdAt,
       cell: (e) => (
         <div>
-          <div className="font-mono font-bold text-slate-900 dark:text-white">{e.transaction.transactionRef}</div>
-          <div className="text-sm text-slate-500 font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
+          <div className="font-mono font-normal text-citizen-text">{e.transaction.transactionRef}</div>
+          <div className="text-sm text-citizen-muted font-mono">{new Date(e.transaction.createdAt).toLocaleDateString()}</div>
         </div>
       ),
     },
-    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-sm">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
-    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-sm">{e.assessmentYears.join(', ') || '—'}</span> },
+    { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-base font-normal text-citizen-text">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
+    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-base font-normal text-citizen-text">{e.assessmentYears.join(', ') || '—'}</span> },
     {
       key: 'allocatedAmount', header: isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
       cell: (e) => (
         <div className="text-right">
-          <span className="font-mono font-bold text-citizen-primary">৳ {e.allocatedAmount.toLocaleString()}</span>
-          {e.isCombinedBatch && <div className="text-sm font-mono text-slate-500">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
+          <span className="font-mono font-normal tabular-nums text-citizen-text">৳ {e.allocatedAmount.toLocaleString()}</span>
+          {e.isCombinedBatch && <div className="text-sm font-mono text-citizen-muted">{isBn ? `মোট ব্যাচ: ৳ ${e.transaction.totalAmount.toLocaleString()}` : `Batch: ৳ ${e.transaction.totalAmount.toLocaleString()}`}</div>}
         </div>
       ),
     },
     {
       key: 'status', header: t('status'),
-      cell: (e) => <span className={`text-sm font-semibold px-2 py-0.5 rounded ${e.transaction.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{e.transaction.status}</span>,
+      cell: (e) => <span className={`text-sm font-normal px-2 py-0.5 rounded border border-citizen-border ${e.transaction.status === 'Completed' ? 'bg-citizen-status-success-bg text-citizen-status-success' : 'bg-citizen-status-warning-bg text-citizen-status-warning'}`}>{e.transaction.status}</span>,
     },
     {
       key: 'actions', header: t('actions'), align: 'right',

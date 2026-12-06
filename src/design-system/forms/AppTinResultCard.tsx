@@ -86,10 +86,10 @@ export const AppTinResultCard: React.FC<AppTinResultCardProps> = ({
           <dt className="text-sm font-normal" style={{ color: colors.text.secondary }}>
             {bn ? 'করদাতার নাম' : 'Taxpayer name'}
           </dt>
-          <dd className="m-0 text-right text-sm font-semibold break-words">
+          <dd className="m-0 text-right text-sm font-normal break-words">
             <span>{name}</span>
             {classification ? (
-              <span className="font-medium" style={{ color: colors.text.secondary }}>
+              <span className="font-normal" style={{ color: colors.text.secondary }}>
                 {` · ${classification}`}
               </span>
             ) : null}
@@ -100,7 +100,7 @@ export const AppTinResultCard: React.FC<AppTinResultCardProps> = ({
           <dt className="text-sm font-normal" style={{ color: colors.text.secondary }}>
             {bn ? 'টিআইএন' : 'TIN'}
           </dt>
-          <dd className="m-0 flex items-center justify-end gap-2 text-right text-sm font-semibold tabular-nums">
+          <dd className="m-0 flex items-center justify-end gap-2 text-right text-sm font-normal tabular-nums">
             <span>{displayedTin}</span>
             {canReveal && (
               <AppIconButton

@@ -14,7 +14,7 @@ export const PublicNotFoundView: React.FC = () => {
   return (
     <div
       data-testid="route-not-found"
-      className="min-h-[70vh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-10"
+      className="min-h-[70vh] bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10"
     >
       <div className="max-w-5xl mx-auto space-y-6">
         <PublicGuidanceNav />

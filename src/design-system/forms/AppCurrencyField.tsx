@@ -42,7 +42,7 @@ export const AppCurrencyField: React.FC<AppCurrencyFieldProps> = ({
         <InputAdornment position="start">
           <span
             aria-hidden="true"
-            className="font-semibold text-emerald-700 dark:text-emerald-400 select-none leading-none"
+            className="font-normal text-citizen-text select-none leading-none"
           >
             {currencySymbol}
           </span>

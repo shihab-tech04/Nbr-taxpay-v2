@@ -61,12 +61,12 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
               className="p-3 rounded-[10px] bg-citizen-surface border border-citizen-border flex items-start justify-between gap-2.5"
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-sm font-bold text-citizen-text break-words">{tp.name}</div>
+                <div className="text-sm font-semibold text-citizen-text break-words">{tp.name}</div>
                 <div className="text-sm font-mono text-citizen-muted">
                   {maskTinForDisplay(tp.tin)}
                 </div>
                 {showFinancialSubtotals && rows.length > 0 && (
-                  <div className="text-sm font-mono font-semibold text-citizen-primary-dark pt-0.5">
+                  <div className="text-sm font-normal tabular-nums text-citizen-text pt-0.5">
                     {rows.length} {isBn ? 'টি খাত' : 'head(s)'} · ৳ {subtotal.toLocaleString()}
                   </div>
                 )}

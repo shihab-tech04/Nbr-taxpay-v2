@@ -46,7 +46,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-bold text-citizen-text m-0">
+          <h4 className="text-sm font-semibold text-citizen-text m-0">
             {isBn ? 'সম্মিলিত হিসাব সারাংশ' : 'Grouped calculation'}
           </h4>
           {headRows.length > 0 && (
@@ -67,7 +67,7 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
         <div className="text-right ml-auto">
           <span
             data-testid="alltax-stage2-grand-total"
-            className={`text-sm font-mono font-bold ${hasValidatedTotal ? 'text-citizen-primary-dark' : 'text-citizen-muted'}`}
+            className={`text-sm font-normal tabular-nums ${hasValidatedTotal ? 'text-citizen-text' : 'text-citizen-muted'}`}
           >
             {totalText}
           </span>
@@ -77,14 +77,14 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
 
       {showCalc && headRows.length > 0 && (
         <div data-testid="alltax-calculations-breakdown" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-border space-y-1.5 text-sm">
-          <div className="flex items-center justify-between font-semibold text-citizen-primary-dark">
+          <div className="flex items-center justify-between font-normal text-citizen-text">
             <span>{isBn ? 'মোট সক্রিয় বণ্টন' : 'Active Allocations'}</span>
-            <span className="font-mono">{headRows.length} / {MAX_COMBINED_ALLOCATIONS}</span>
+            <span className="tabular-nums">{headRows.length} / {MAX_COMBINED_ALLOCATIONS}</span>
           </div>
           {catSubtotals.map(({ cat, count, subtotal }) => (
             <div key={cat.id} className="flex items-center justify-between gap-2 text-citizen-text">
               <span>[{cat.code}] {isBn ? cat.titleBn : cat.titleEn} ({count})</span>
-              <span className="font-mono font-semibold">৳ {subtotal.toLocaleString()}</span>
+              <span className="tabular-nums font-normal">৳ {subtotal.toLocaleString()}</span>
             </div>
           ))}
         </div>
@@ -102,9 +102,9 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
             const tpSubtotal = sumAmountsInMinorUnits(tpRows.map((r) => parseRowValidatedAmount(r) ?? 0));
             return (
               <div key={tp.tin} className="p-3 rounded-lg bg-citizen-surface-subtle border border-citizen-border space-y-1.5 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-citizen-text border-b border-citizen-border pb-1">
-                  <span>{tp.name} <span className="font-mono text-citizen-muted">({maskTinForDisplay(tp.tin)})</span></span>
-                  <span className="font-mono text-citizen-primary-dark">৳ {tpSubtotal.toLocaleString()}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 font-normal text-citizen-text border-b border-citizen-border pb-1">
+                  <span>{tp.name} <span className="tabular-nums text-citizen-muted">({maskTinForDisplay(tp.tin)})</span></span>
+                  <span className="tabular-nums text-citizen-text">৳ {tpSubtotal.toLocaleString()}</span>
                 </div>
                 {tpRows.map((row) => {
                   const amt = parseRowValidatedAmount(row);
@@ -132,9 +132,9 @@ export const AllTaxGroupedSummary: React.FC<AllTaxGroupedSummaryProps> = ({
                           <span className="truncate">{rowLabel}</span>
                         </AppButton>
                       ) : (
-                        <span className="text-slate-700 dark:text-slate-300 truncate">{rowLabel}</span>
+                        <span className="text-citizen-muted truncate">{rowLabel}</span>
                       )}
-                      <span className={`font-mono font-semibold shrink-0 ${amt !== null ? 'text-slate-900 dark:text-white' : 'text-amber-700 dark:text-amber-400'}`}>
+                      <span className={`tabular-nums font-normal shrink-0 ${amt !== null ? 'text-citizen-text' : 'text-citizen-status-warning'}`}>
                         {amt !== null ? `৳ ${amt.toLocaleString()}` : (isBn ? 'অসম্পূর্ণ' : 'Pending')}
                       </span>
                     </div>

@@ -40,7 +40,7 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
         data-testid="beneficiary-bulk-bar"
         className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm"
       >
-        <div className="flex items-center gap-2 font-semibold text-citizen-primary-dark">
+        <div className="flex items-center gap-2 font-normal text-citizen-primary-dark">
           <span>{t('bulkSelectedCount', { count: selectedCount })}</span>
           <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<X size={13} />} onClick={onClearSelection}>
             {t('cancel')}
@@ -97,7 +97,7 @@ export const BeneficiaryBulkBar: React.FC<BeneficiaryBulkBarProps> = ({
         }
       >
         <div className="space-y-4 text-sm">
-          <p className="text-slate-600 dark:text-slate-300">
+          <p className="text-citizen-muted">
             {isBn ? `${selectedCount} জন নির্বাচিত বেনিফিশিয়ারির জন্য নতুন তালিকা বেছে নিন:` : `Choose destination list for ${selectedCount} selected beneficiary(ies):`}
           </p>
           <AppAutocomplete

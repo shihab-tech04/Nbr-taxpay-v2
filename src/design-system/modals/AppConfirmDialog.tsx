@@ -77,7 +77,7 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
       title={
         <div className="flex items-center gap-2">
           {isDestructive ? (
-            <AlertTriangle className="size-5 text-rose-600 shrink-0" />
+            <AlertTriangle className="size-5 text-citizen-status-error shrink-0" />
           ) : (
             <Info className="size-5 text-citizen-primary shrink-0" />
           )}
@@ -107,7 +107,7 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
         </>
       }
     >
-      <div className="space-y-3 text-sm text-citizen-muted dark:text-slate-300">
+      <div className="space-y-3 text-sm text-citizen-muted">
         {errorMessage && (
           <Alert severity="error" role="alert" data-testid="confirm-dialog-error">
             {errorMessage}

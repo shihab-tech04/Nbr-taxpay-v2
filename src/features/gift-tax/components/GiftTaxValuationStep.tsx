@@ -55,10 +55,10 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
   return (
     <div className="space-y-5" data-testid="gift-stage-2">
       <div>
-        <h3 className="text-base font-bold text-citizen-text dark:text-white m-0">
+        <h3 className="text-base font-semibold text-citizen-text m-0">
           {isBn ? 'দান ও করের তথ্য' : 'Gift & tax information'}
         </h3>
-        <p className="text-sm text-citizen-muted dark:text-slate-400 m-0 mt-0.5">
+        <p className="text-sm text-citizen-muted m-0 mt-0.5">
           {isBn ? 'দানের বিবরণ লিখুন ও যাচাই করুন।' : 'Enter and review the details of the gift.'}
         </p>
       </div>
@@ -76,7 +76,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
           helperText={errors.giftAmount || (isBn ? 'বার্ষিক ২০,০০০ টাকা অব্যাহতি সীমা প্রযোজ্য' : 'Annual ৳20,000 exempt allowance applies')}
           required
           slotProps={{
-            input: { startAdornment: <InputAdornment position="start"><span aria-hidden="true" className="font-semibold text-emerald-700 dark:text-emerald-400 select-none leading-none">৳</span></InputAdornment> },
+            input: { startAdornment: <InputAdornment position="start"><span aria-hidden="true" className="font-normal text-citizen-text select-none leading-none">৳</span></InputAdornment> },
             htmlInput: { inputMode: 'decimal', autoComplete: 'off', 'data-testid': 'gift-amount-input' },
           }}
         />

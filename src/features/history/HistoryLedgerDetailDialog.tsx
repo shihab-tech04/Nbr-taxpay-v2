@@ -27,8 +27,8 @@ interface HistoryLedgerDetailDialogProps {
 
 const FactItem: React.FC<{ title: string; value: React.ReactNode }> = ({ title, value }) => (
   <div className="min-w-0">
-    <dt className="text-sm text-slate-500 dark:text-slate-400">{title}</dt>
-    <dd className="mt-0.5 break-words text-sm font-medium text-slate-900 dark:text-white">{value || '—'}</dd>
+    <dt className="text-sm text-citizen-muted">{title}</dt>
+    <dd className="mt-0.5 break-words text-sm font-normal text-citizen-text">{value || '—'}</dd>
   </div>
 );
 
@@ -94,13 +94,13 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           ) : undefined}
         >
           <section className="space-y-4 text-sm" data-testid="tax-event-details">
-            <div className="flex items-center gap-2 text-slate-500"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
+            <div className="flex items-center gap-2 text-citizen-muted"><Clock3 size={15} />{formatLedgerDateTime(selectedEvent.occurredAt, language)}</div>
             {selectedEvent.simulationOnly && simulationPresentation && (
-              <p role="note" className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 font-medium text-amber-900 dark:text-amber-200">
+              <p role="note" className="rounded-lg border border-citizen-status-warning/30 bg-citizen-status-warning-bg p-3 font-normal text-citizen-status-warning">
                 {t('Simulation only — no official financial effect.', 'শুধু সিমুলেশন — এর কোনো সরকারি আর্থিক প্রভাব নেই।')}
               </p>
             )}
-            <p className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 text-slate-700 dark:text-slate-200">
+            <p className="rounded-lg border border-citizen-border bg-citizen-surface-subtle p-3 text-citizen-text">
               {t('Ledger events retain their recorded source; corrections must be added as linked events.', 'লেজারের মূল ঘটনাটি অপরিবর্তিত থাকে; সংশোধন নতুন সংযুক্ত ঘটনা হিসেবে যোগ হয়।')}
             </p>
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -137,11 +137,11 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
               <FactItem title={t('Reference', 'রেফারেন্স')} value={selectedEvent.reference || '—'} />
               <FactItem title={t('Status', 'অবস্থা')} value={eventStatusText} />
             </dl>
-            {selectedEvent.reason && <p className="whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">{selectedEvent.reason}</p>}
+            {selectedEvent.reason && <p className="whitespace-pre-wrap break-words text-citizen-muted">{selectedEvent.reason}</p>}
             {selectedEvent.linkedReferences?.length ? (
               <div>
-                <h3 className="mb-1 font-semibold text-slate-800 dark:text-slate-200">{t('Related references', 'সংযুক্ত রেফারেন্স')}</h3>
-                <p className="break-all text-slate-500">{selectedEvent.linkedReferences.join(' · ')}</p>
+                <h3 className="mb-1 font-semibold text-citizen-text">{t('Related references', 'সংযুক্ত রেফারেন্স')}</h3>
+                <p className="break-all text-citizen-muted">{selectedEvent.linkedReferences.join(' · ')}</p>
               </div>
             ) : null}
           </section>
@@ -159,31 +159,31 @@ export const HistoryLedgerDetailDialog: React.FC<HistoryLedgerDetailDialogProps>
           title={t('Payment details', 'পেমেন্টের বিবরণ')}
         >
           <div className="space-y-4 text-sm" data-testid="payment-lifecycle-details">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-citizen-border bg-citizen-surface p-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-slate-500">{t('Payment record', 'পেমেন্ট রেকর্ড')}</p>
-                <h3 className="mt-0.5 break-all text-sm font-bold font-mono">{selectedPayment.reference}</h3>
+                <p className="text-citizen-muted">{t('Payment record', 'পেমেন্ট রেকর্ড')}</p>
+                <h3 className="mt-0.5 break-all text-sm font-semibold tabular-nums text-citizen-text">{selectedPayment.reference}</h3>
               </div>
-              <strong className="text-lg font-mono tabular-nums text-citizen-primary">{formatMinorBdt(selectedPayment.amountMinor, language)}</strong>
+              <span className="text-lg font-normal tabular-nums text-citizen-text">{formatMinorBdt(selectedPayment.amountMinor, language)}</span>
             </div>
-            <section className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2.5">
-              <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('Activity history', 'কার্যক্রমের ইতিহাস')}</h3>
+            <section className="rounded-xl border border-citizen-border p-4 space-y-2.5">
+              <h3 className="font-semibold text-citizen-text">{t('Activity history', 'কার্যক্রমের ইতিহাস')}</h3>
               {selectedPayment.events.map((m) => (
                 <div key={m.id} className="space-y-0.5">
-                  <p className="font-medium text-slate-900 dark:text-white">{m.title}</p>
-                  <p className="text-slate-500">{m.actor || unavailable} · {m.source || unavailable} · {formatLedgerDateTime(m.occurredAt, language)}</p>
-                  {m.note && <p className="whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">{m.note}</p>}
+                  <p className="font-normal text-citizen-text">{m.title}</p>
+                  <p className="text-citizen-muted">{m.actor || unavailable} · {m.source || unavailable} · {formatLedgerDateTime(m.occurredAt, language)}</p>
+                  {m.note && <p className="whitespace-pre-wrap break-words text-citizen-muted">{m.note}</p>}
                 </div>
               ))}
             </section>
-            <section className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
-              <h3 className="font-semibold text-slate-800 dark:text-slate-200">{t('Tax treatment', 'কর সমন্বয়')}</h3>
+            <section className="rounded-xl border border-citizen-border p-4 space-y-3">
+              <h3 className="font-semibold text-citizen-text">{t('Tax treatment', 'কর সমন্বয়')}</h3>
               <dl className="grid gap-3 sm:grid-cols-3">
                 <FactItem title={t('Liability settled', 'নিষ্পত্তিকৃত করদায়')} value={stateText(selectedPayment.liabilitySettled)} />
                 <FactItem title={t('Tax credit', 'কর ক্রেডিট')} value={stateText(selectedPayment.taxCreditStatus)} />
                 <FactItem title={t('Remaining balance', 'অবশিষ্ট ব্যালেন্স')} value={stateText(selectedPayment.remainingBalance)} />
               </dl>
-              <p className="text-slate-500">
+              <p className="text-citizen-muted">
                 {t('A saved payment record is separate from Treasury settlement and tax-ledger credit. Credit is shown only when verified source events establish it.', 'সংরক্ষিত পেমেন্ট, ট্রেজারি নিষ্পত্তি ও কর লেজারের ক্রেডিট পৃথক। যাচাইকৃত উৎসে নিশ্চিত হলেই ক্রেডিট দেখানো হয়।')}
               </p>
             </section>

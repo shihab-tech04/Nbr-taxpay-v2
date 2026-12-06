@@ -51,18 +51,18 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
         sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
       >
         {isReady && completedChallansCount === 0 && (
-          <small className="taxpay-summary-metric__badge bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <small className="taxpay-summary-metric__badge bg-citizen-surface-subtle text-citizen-muted border border-citizen-border">
             {isBn ? 'কার্যক্রম নেই' : 'No activity'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[900px]:pr-24">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-normal min-[900px]:pr-24">
           <FileCheck2 size={16} aria-hidden="true" />
           {hasScopedOverview ? (isBn ? 'সম্পন্ন পেমেন্ট' : 'Completed Payments') : t('totalPaidSummary')}
         </span>
-        <div className="text-[28px] leading-tight font-extrabold text-citizen-primary taxpay-type-financial">
+        <div className="text-[28px] leading-tight font-normal text-citizen-text taxpay-type-financial">
           {!isReady ? '—' : hasScopedOverview ? completedChallansCount : `৳ ${totalPaid.toLocaleString()}`}
         </div>
-        <p className="text-sm text-citizen-muted">
+        <p className="text-sm text-citizen-muted font-normal">
           {!isReady
             ? (isBn ? 'পেমেন্টের সংখ্যা উপলব্ধ নয়' : 'Payment count unavailable')
             : isBn
@@ -87,14 +87,14 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
             {isBn ? 'কোনো খসড়া নেই' : 'No drafts'}
           </small>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium min-[900px]:pr-24">
+        <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-normal min-[900px]:pr-24">
           <FilePenLine size={16} aria-hidden="true" />
           {t('activeDraftsCount')}
         </span>
-        <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
+        <div className="text-[28px] leading-tight font-normal text-citizen-text taxpay-type-financial">
           {draftsReady ? draftsCount : '—'}
         </div>
-        <p className="text-sm text-citizen-muted">
+        <p className="text-sm text-citizen-muted font-normal">
           {!draftsReady
             ? (isBn ? 'খসড়ার সংখ্যা উপলব্ধ নয়' : 'Draft count unavailable')
             : draftsCount === 0
@@ -111,14 +111,14 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
         >
-          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-medium">
+          <span className="inline-flex items-center gap-1.5 text-sm text-citizen-muted font-normal">
             <ReceiptText size={16} aria-hidden="true" />
             {isBn ? 'সংশোধনের আবেদন' : 'Correction Requests'}
           </span>
-          <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
+          <div className="text-[28px] leading-tight font-normal text-citizen-text taxpay-type-financial">
             {correctionsReady ? correctionsCount : '—'}
           </div>
-          <p className="text-sm text-citizen-muted">
+          <p className="text-sm text-citizen-muted font-normal">
             {!correctionsReady
               ? (isBn ? 'আবেদনের সংখ্যা উপলব্ধ নয়' : 'Request count unavailable')
               : correctionsCount === 0
@@ -133,11 +133,11 @@ export const DashboardSummaryCards: React.FC<DashboardSummaryCardsProps> = ({
           className={cardClass}
           sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', justifyContent: 'space-between' }}
         >
-          <span className="text-sm text-citizen-muted font-medium">{t('beneficiariesCount')}</span>
-          <div className="text-[28px] leading-tight font-extrabold text-citizen-text taxpay-type-financial">
+          <span className="text-sm text-citizen-muted font-normal">{t('beneficiariesCount')}</span>
+          <div className="text-[28px] leading-tight font-normal text-citizen-text taxpay-type-financial">
             {beneficiariesReady ? beneficiariesCount : '—'}
           </div>
-          <p className="text-sm text-citizen-muted">
+          <p className="text-sm text-citizen-muted font-normal">
             {!beneficiariesReady
               ? (isBn ? 'প্রাপকের সংখ্যা উপলব্ধ নয়' : 'Beneficiary count unavailable')
               : (isBn ? 'সংরক্ষিত পরিবার ও ক্লায়েন্ট প্রাপক' : 'Illustrative family and client records')}

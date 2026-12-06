@@ -15,7 +15,7 @@ export const LedgerSourceToggle: React.FC<LedgerSourceToggleProps> = ({ mode, on
       role="group"
       aria-label={bn ? 'লেজার তথ্যের উৎস' : 'Ledger data source'}
       data-testid="ledger-source-toggle"
-      className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5"
+      className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-citizen-border bg-citizen-surface p-1.5"
     >
       <AppButton
         size="small"

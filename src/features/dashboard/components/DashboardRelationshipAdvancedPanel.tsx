@@ -82,10 +82,10 @@ export const DashboardRelationshipAdvancedPanel: React.FC<DashboardRelationshipA
                   sx={{ flexDirection: 'column', alignItems: 'stretch', textAlign: 'left', gap: 0.75, p: 1.25 }}
                 >
                   <div className="flex items-baseline justify-between gap-2 w-full">
-                    <span className="font-medium text-citizen-text">{isBn ? row.labelBn : row.labelEn} · {row.allocationCount}</span>
-                    <strong className="font-semibold text-citizen-text taxpay-type-financial">
+                    <span className="font-normal text-citizen-text">{isBn ? row.labelBn : row.labelEn} · {row.allocationCount}</span>
+                    <span className="font-normal text-citizen-text taxpay-type-financial tabular-nums">
                       {money(row.amountMinor)} ({row.sharePercent % 1 ? row.sharePercent.toFixed(1) : row.sharePercent.toFixed(0)}%)
-                    </strong>
+                    </span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-citizen-border/70 overflow-hidden" aria-hidden="true">
                     <div className="h-full rounded-full bg-taxpay-secondary" style={{ width: `${Math.max(4, row.sharePercent)}%` }} />
@@ -110,7 +110,7 @@ export const DashboardRelationshipAdvancedPanel: React.FC<DashboardRelationshipA
               })}
             </div>
             {activeTag && (
-              <p role="status" className="text-sm text-taxpay-primary dark:text-blue-300 font-medium">
+              <p role="status" className="text-sm text-citizen-primary font-normal">
                 {isBn ? `নির্বাচিত ট্যাগ: ${BENTO_TAG_LABELS[activeTag].bn}` : `Active tag filter: ${BENTO_TAG_LABELS[activeTag].en}`}
               </p>
             )}
@@ -138,8 +138,8 @@ export const DashboardRelationshipAdvancedPanel: React.FC<DashboardRelationshipA
                       className="w-full rounded-lg border border-citizen-border bg-citizen-surface"
                       sx={{ justifyContent: 'space-between', px: 1.5, py: 1, textAlign: 'left', gap: 1 }}
                     >
-                      <span className="truncate font-medium text-citizen-text">{person.displayName}</span>
-                      <strong className="shrink-0 taxpay-type-financial text-citizen-text">{money(person.amountMinor)}</strong>
+                      <span className="truncate font-normal text-citizen-text">{person.displayName}</span>
+                      <span className="shrink-0 font-normal taxpay-type-financial tabular-nums text-citizen-text">{money(person.amountMinor)}</span>
                     </AppCardButton>
                   </li>
                 ))}

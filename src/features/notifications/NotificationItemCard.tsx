@@ -51,8 +51,8 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
       data-unread={isUnread ? 'true' : 'false'}
       className={`rounded-2xl border p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
         isUnread
-          ? 'bg-citizen-primary-light/80 dark:bg-blue-950/25 border-citizen-primary/25 dark:border-blue-800'
-          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+          ? 'border-l-4 border-l-citizen-primary bg-citizen-surface-selected border-citizen-border'
+          : 'bg-citizen-surface border-citizen-border'
       }`}
     >
       <div className="flex items-start gap-3 min-w-0">
@@ -60,30 +60,31 @@ export const NotificationItemCard: React.FC<NotificationItemCardProps> = ({
           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
             isUnread
               ? 'bg-taxpay-primary text-white'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              : 'bg-citizen-surface-subtle text-citizen-muted'
           }`}
         >
           <KindIcon size={18} />
         </div>
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2
-              className={`text-sm break-words ${
-                isUnread
-                  ? 'font-bold text-slate-900 dark:text-white'
-                  : 'font-medium text-slate-700 dark:text-slate-200'
-              }`}
-            >
+            {isUnread && (
+              <span
+                data-testid={`notification-unread-dot-${item.id}`}
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-citizen-primary shrink-0"
+              />
+            )}
+            <h2 className="text-sm font-normal text-citizen-text break-words m-0">
               {isBn ? item.titleBn : item.titleEn}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="px-2 py-0.5 rounded text-sm font-normal bg-citizen-surface-subtle text-citizen-muted border border-citizen-border">
               {getKindLabel(item.kind, isBn)}
             </span>
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-300 break-words">
+          <p className="text-sm font-normal text-citizen-muted break-words">
             {isBn ? item.bodyBn : item.bodyEn}
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-normal text-citizen-muted taxpay-type-financial">
             <span>{new Date(item.createdAt).toLocaleString()}</span>
             {item.headLabel && <span>{item.headLabel}</span>}
             {item.assessmentYear && <span>{isBn ? `করবর্ষ ${item.assessmentYear}` : `Assessment Year (AY ${item.assessmentYear})`}</span>}

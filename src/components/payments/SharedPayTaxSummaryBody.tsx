@@ -54,12 +54,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
   const badgeTone =
     accentTone === 'gift'
       ? 'bg-citizen-gift-light border-citizen-gift-border text-citizen-gift-dark'
-      : 'bg-citizen-primary-light border-citizen-border text-citizen-primary-dark dark:text-blue-200';
-
-  const totalTone =
-    accentTone === 'gift'
-      ? 'text-citizen-gift-dark'
-      : 'text-citizen-primary-dark dark:text-blue-300';
+      : 'bg-citizen-primary-light border-citizen-border text-citizen-primary-dark';
 
   return (
     <div className="p-4 space-y-3.5 text-sm">
@@ -68,7 +63,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
           <div className="text-sm text-citizen-muted">{summaryTotalLabel}</div>
           <div
             data-testid="progressive-summary-total"
-            className={`font-mono font-bold ${summaryTotalValidated ? `text-[26px] leading-tight ${totalTone}` : 'text-sm text-citizen-muted'}`}
+            className={`font-normal tabular-nums ${summaryTotalValidated ? 'text-[26px] leading-tight text-citizen-text' : 'text-sm text-citizen-muted'}`}
           >
             {totalDisplay}
           </div>
@@ -101,7 +96,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
                   <div className="font-semibold text-citizen-text break-words">{line.label}</div>
                   {line.meta && <div className="text-sm text-citizen-muted font-mono break-words">{line.meta}</div>}
                 </div>
-                <strong className="font-mono text-citizen-text whitespace-nowrap">{line.amountText}</strong>
+                <span className="font-normal tabular-nums text-citizen-text whitespace-nowrap">{line.amountText}</span>
               </div>
             ))}
           </div>

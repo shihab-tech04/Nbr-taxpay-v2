@@ -44,7 +44,7 @@ export const NotificationsFiltersBar: React.FC<NotificationsFiltersBarProps> = (
   return (
     <div
       data-testid="notifications-filters-bar"
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4"
+      className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -71,7 +71,7 @@ export const NotificationsFiltersBar: React.FC<NotificationsFiltersBarProps> = (
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pt-2 border-t border-citizen-border">
         <div className="flex-1 min-w-0">
           <AppDateRangeFilter
             value={dateRange}

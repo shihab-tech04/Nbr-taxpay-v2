@@ -63,7 +63,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         }`}
       >
         <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2 text-sm font-bold text-citizen-primary-dark">
+          <div className="flex items-center gap-2 text-sm font-semibold text-citizen-primary-dark">
             <UserCheck size={16} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
@@ -85,7 +85,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={17} className="text-citizen-primary" />
-            <h4 className="text-base font-bold text-citizen-text m-0">
+            <h4 className="text-base font-semibold text-citizen-text m-0">
               {isBn ? `সংরক্ষিত বেনিফিশিয়ারি (${beneficiaries.length})` : `Saved Beneficiaries (${beneficiaries.length})`}
             </h4>
           </div>
@@ -111,7 +111,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         </div>
 
         {beneficiaries.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300 m-0">
+          <p className="text-sm text-citizen-muted m-0">
             {isBn
               ? 'কোনো সংরক্ষিত বেনিফিশিয়ারি নেই। নিচের টিআইএন অনুসন্ধান ব্যবহার করুন বা বেনিফিশিয়ারি পরিচালনা খুলুন।'
               : 'No saved beneficiaries yet. Search by 12-digit TIN below or open Manage Beneficiary.'}
@@ -147,7 +147,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
               )}
             </div>
             {hasActiveFilter && (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-citizen-muted">
                 <span>
                   {isBn ? `প্রদর্শিত: ${filteredBeneficiaries.length} / ${beneficiaries.length}` : `Showing ${filteredBeneficiaries.length} of ${beneficiaries.length}`}
                 </span>

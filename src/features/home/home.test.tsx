@@ -1522,3 +1522,60 @@ test('F-001-T03: Public Home 2 reload and search/banner failure preserves approv
   assert.equal(firstRender, reloadRender);
 });
 
+test('P03 D-V1-01: Home2 EN/BN language switcher uses exact accessible label prefix in desktop and mobile layouts', async () => {
+  assert.equal(homeCopy.en.langSwitch, 'বাংলা');
+  assert.equal(homeCopy.en.langSwitchLabel, 'বাংলা · Switch to Bangla');
+  assert.equal(homeCopy.bn.langSwitch, 'English');
+
+  const enDesktop = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  const enMobile = renderHomeWithTheme(
+    React.createElement(HomeMobileLayout, {
+      c: homeCopy.en,
+      language: 'en',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  assert.match(enDesktop, /aria-label="বাংলা · Switch to Bangla"[^>]*data-testid="home-desktop-lang-switch"/);
+  assert.match(enMobile, /aria-label="বাংলা · Switch to Bangla"[^>]*data-testid="home-mobile-lang-switch"/);
+
+  const bnDesktop = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.bn,
+      language: 'bn',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  const bnMobile = renderHomeWithTheme(
+    React.createElement(HomeMobileLayout, {
+      c: homeCopy.bn,
+      language: 'bn',
+      onToggleLang: () => {},
+      onAction: () => {},
+      onSearch: () => {},
+      signedIn: false,
+      sliderPaused: true,
+    })
+  );
+  assert.match(bnDesktop, /aria-label="English · ভাষা পরিবর্তন করুন · Switch to English"[^>]*data-testid="home-desktop-lang-switch"/);
+  assert.match(bnMobile, /aria-label="English · ভাষা পরিবর্তন করুন · Switch to English"[^>]*data-testid="home-mobile-lang-switch"/);
+});
+
+

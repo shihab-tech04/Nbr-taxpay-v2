@@ -215,3 +215,45 @@ test('Selection guards block mouse clicks and Space/Enter/Arrow keys when disabl
   assert.equal(prevented, 0);
   assert.equal(stopped, 0);
 });
+
+test('P03 D-V1-02: AppRadioCard separates aria-labelledby title from aria-describedby description with 2px gap', () => {
+  const html = renderWithProviders(
+    <AppRadioGroup
+      id="channel-mode"
+      label="Channel Mode"
+      value="NOW"
+      error
+      helperText="Select a channel mode"
+      onChange={() => {}}
+      columns={2}
+    >
+      <AppRadioCard
+        value="NOW"
+        title="Pay Now (Online / Instant)"
+        description="MFS wallets, debit/credit cards, or online banking"
+      />
+      <AppRadioCard
+        value="OTC"
+        title="Over the Counter (OTC / Bank)"
+        description="Authorized bank branch counter or Sonali e-Sheba deposit slip"
+      />
+    </AppRadioGroup>,
+    'light',
+    'en'
+  );
+
+  const labelMatches = [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)];
+  assert.equal(labelMatches.length, 2);
+  const nowInput = labelMatches[0][0];
+  const otcInput = labelMatches[1][0];
+  const nowLabelledBy = nowInput.match(/aria-labelledby="([^"]+)"/)?.[1];
+  const nowDescribedBy = nowInput.match(/aria-describedby="([^"]+)"/)?.[1] ?? '';
+  assert.ok(nowLabelledBy, 'Expected aria-labelledby on Pay Now radio');
+  assert.ok(html.includes(`<strong id="${nowLabelledBy}"`));
+  assert.ok(!nowDescribedBy.includes(nowLabelledBy), 'aria-describedby must not duplicate title id');
+  assert.ok(nowDescribedBy.includes('channel-mode-helper'), 'aria-describedby should include group helper/error id');
+  assert.match(html, /class="grid gap-0\.5 min-w-0"/);
+  assert.match(nowInput, /checked=""/);
+  assert.doesNotMatch(otcInput, /checked=""/);
+});
+

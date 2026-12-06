@@ -47,11 +47,11 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
       <div className="p-3 bg-citizen-primary-light border border-citizen-border rounded-lg text-sm text-citizen-primary-dark space-y-1">
         <div>
           {isBn
-            ? <>ওটিপি মাধ্যম <strong className="uppercase">{channel}</strong> · <strong className="font-mono">{mask}</strong> (ডেমো: <span className="font-mono font-bold">111111</span> / <span className="font-mono font-bold">123456</span>)</>
-            : <>OTP via <strong className="uppercase">{channel}</strong> to <strong className="font-mono">{mask}</strong> (Demo: <span className="font-mono font-bold">111111</span> / <span className="font-mono font-bold">123456</span>)</>}
+            ? <>ওটিপি মাধ্যম <strong className="uppercase">{channel}</strong> · <strong className="font-mono">{mask}</strong> (ডেমো: <span className="font-mono font-semibold">111111</span> / <span className="font-mono font-semibold">123456</span>)</>
+            : <>OTP via <strong className="uppercase">{channel}</strong> to <strong className="font-mono">{mask}</strong> (Demo: <span className="font-mono font-semibold">111111</span> / <span className="font-mono font-semibold">123456</span>)</>}
         </div>
         {resendCount > 0 && (
-          <div data-testid="otp-resent-status" className="font-semibold text-emerald-700 dark:text-emerald-300">
+          <div data-testid="otp-resent-status" className="font-semibold text-citizen-status-success">
             {isBn ? `পুনরায় ওটিপি পাঠানো হয়েছে (#${resendCount})` : `OTP resent (#${resendCount})`}
           </div>
         )}

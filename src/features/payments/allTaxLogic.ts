@@ -73,21 +73,27 @@ export type FrequentTaxHeadItem = TaxHeadItem & { lastUsedAt?: string };
 export function resolveFrequentTooltipHeadId<T extends string | number>(
   focused: T | null,
   hovered: T | null,
-  source: 'hover' | 'focus'
+  source: 'hover' | 'focus',
+  dismissed: T | null = null
 ): T | null {
-  return source === 'hover' ? hovered ?? focused : focused ?? hovered;
+  const candidate = source === 'hover' ? hovered ?? focused : focused ?? hovered;
+  if (candidate !== null && dismissed !== null && candidate === dismissed) return null;
+  return candidate;
 }
 
 export function rankFrequentTaxHeads(
   transactions: readonly PaymentTransaction[],
   isAuthenticated: boolean,
-  limit = 5
+  limit = 5,
+  ownerScope?: string
 ): FrequentTaxHeadItem[] {
-  if (!isAuthenticated || !Number.isInteger(limit) || limit < 1) return [];
+  if (!isAuthenticated || ownerScope === 'walkin' || !Number.isInteger(limit) || limit < 1) return [];
   const counts = new Map<string, { head: TaxHeadItem; count: number; last: number }>();
   let completedAllTaxCount = 0;
   for (const tx of transactions) {
     if (tx.status !== 'Completed') continue;
+    if (tx.ownerScope === 'walkin' || (tx.originMode === 'walk_in' && !tx.claimedByTin)) continue;
+    if (ownerScope && tx.ownerScope && tx.ownerScope !== ownerScope) continue;
     const timestamp = Date.parse(tx.createdAt);
     if (!Number.isFinite(timestamp)) continue;
     const txHeads = new Map<string, TaxHeadItem>();

@@ -95,7 +95,7 @@ function resolvePrimaryStyle(
         return {
           bgcolor: colors.confirm.main,
           color: colors.confirm.text,
-          fontWeight: 700,
+          fontWeight: 400,
           '&:hover': { bgcolor: colors.confirm.hover, color: '#FFFFFF' },
           ...geometrySx,
         };

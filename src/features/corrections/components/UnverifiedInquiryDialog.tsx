@@ -88,19 +88,19 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
       }
     >
       {submitted ? (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-sm" data-testid="unverified-inquiry-confirmation">
-          <CheckCircle size={20} className="text-emerald-600 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border flex items-start gap-3 text-sm" data-testid="unverified-inquiry-confirmation">
+          <CheckCircle size={20} className="text-citizen-status-success shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <strong className="text-sm text-emerald-900 dark:text-emerald-200 block">{isBn ? 'অযাচাইকৃত অনুসন্ধান নথিভুক্ত হয়েছে' : 'Unverified Inquiry Logged'}</strong>
+            <strong className="text-sm font-semibold text-citizen-status-success block">{isBn ? 'অযাচাইকৃত অনুসন্ধান নথিভুক্ত হয়েছে' : 'Unverified Inquiry Logged'}</strong>
             <p>{isBn ? 'অনুসন্ধান টিকিট:' : 'Inquiry Ticket:'} <strong className="font-mono" data-testid="inquiry-ticket-number">{submitted.ticketNumber}</strong></p>
-            <p className="text-slate-600 dark:text-slate-300">
+            <p className="text-citizen-muted">
               {isBn ? 'এটি কোনো কর ক্রেডিট, পরিমাণ বা মালিকানা পরিবর্তন করে না।' : 'This inquiry never modifies tax credit, paid amount, or transaction ownership.'}
             </p>
           </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-start gap-2">
             <Info size={16} className="shrink-0 mt-0.5" />
             <span>
               {isBn

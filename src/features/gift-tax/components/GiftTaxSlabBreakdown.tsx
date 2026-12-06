@@ -65,11 +65,11 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
         <dl className="m-0 divide-y divide-citizen-border" data-testid="gift-tax-breakdown-totals">
           {totals.map(({ key, label, value }) => (
             <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2">
-              <dt className={key === 'total' ? 'font-bold text-citizen-text' : 'text-citizen-muted'}>
+              <dt className={key === 'total' ? 'font-semibold text-citizen-text' : 'text-citizen-muted'}>
                 {label}
               </dt>
               <dd
-                className="m-0 font-mono font-semibold text-right text-citizen-text break-all"
+                className="m-0 font-normal tabular-nums text-right text-citizen-text break-all"
                 data-testid={`gift-slab-${key}`}
               >
                 {money(value)}
@@ -94,13 +94,13 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
                   </dt>
                   <dd className="m-0 flex flex-wrap justify-between gap-2 text-citizen-muted">
                     <span>{tr('Taxable', 'করযোগ্য')}</span>
-                    <span className="font-mono text-right" data-testid={`gift-slab-base-${ratePct}`}>
+                    <span className="font-normal tabular-nums text-citizen-text text-right" data-testid={`gift-slab-base-${ratePct}`}>
                       {money(slab?.taxableSlice)}
                     </span>
                   </dd>
                   <dd className="m-0 flex flex-wrap justify-between gap-2 text-citizen-muted">
                     <span>{tr('Tax', 'কর')}</span>
-                    <span className="font-mono text-right" data-testid={`gift-slab-tax-${ratePct}`}>
+                    <span className="font-normal tabular-nums text-citizen-text text-right" data-testid={`gift-slab-tax-${ratePct}`}>
                       {money(slab?.taxAmount)}
                     </span>
                   </dd>

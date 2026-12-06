@@ -35,7 +35,7 @@ export const PaymentAccessStep: React.FC<PaymentAccessStepProps> = ({
       </p>
 
       {activeError && (
-        <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-sm text-rose-700 dark:text-rose-300">
+        <div role="alert" className="p-3 bg-citizen-status-error-bg border border-citizen-status-error/30 rounded-lg text-sm text-citizen-status-error">
           {activeError}
         </div>
       )}

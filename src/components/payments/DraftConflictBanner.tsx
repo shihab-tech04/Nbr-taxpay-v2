@@ -29,13 +29,13 @@ export const DraftConflictBanner: React.FC<DraftConflictBannerProps> = ({
     <div
       role="alert"
       data-testid="draft-conflict-banner"
-      className="mb-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-sm text-amber-950 dark:text-amber-100 space-y-3"
+      className="mb-4 p-4 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-text space-y-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <AlertTriangle size={18} className="text-citizen-status-warning shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <div className="font-bold">
+            <div className="font-semibold text-citizen-text">
               {conflictDraft
                 ? isBn
                   ? `খসড়া সংস্করণ দ্বন্দ্ব (${conflictDraft.title})`
@@ -44,7 +44,7 @@ export const DraftConflictBanner: React.FC<DraftConflictBannerProps> = ({
                   ? 'সংরক্ষিত খসড়াটি আর পাওয়া যাচ্ছে না'
                   : 'Saved Draft No Longer Exists'}
             </div>
-            <p className="m-0 text-sm text-amber-900 dark:text-amber-200">
+            <p className="m-0 text-sm text-citizen-muted">
               {conflictDraft
                 ? isBn
                   ? `এই খসড়াটি অন্য কোথাও সংস্করণ #${conflictDraft.revision ?? 1}-এ হালনাগাদ হয়েছে। কোনো তথ্য নষ্ট না করতে আপনি সর্বশেষ খসড়া লোড করতে পারেন বা আপনার বর্তমান পরিবর্তন দিয়ে প্রতিস্থাপন করতে পারেন।`

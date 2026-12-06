@@ -74,13 +74,13 @@ export const ProgressiveSummaryRail: React.FC<ProgressiveSummaryRailProps> = ({
     return (
       <>
         <div className={`grid grid-cols-1 ${mountRail ? splitGridClass : ''} items-stretch min-h-full`}>
-          <div className="min-w-0 p-4 sm:p-6 bg-citizen-surface dark:bg-slate-900">{children}</div>
+          <div className="min-w-0 p-4 sm:p-6 bg-citizen-surface">{children}</div>
           {mountRail && (
             <aside
               data-testid="progressive-modal-summary-rail"
-              className={`min-w-0 bg-citizen-surface-subtle dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-citizen-border ${railHiddenOnMobile ? 'hidden lg:flex' : 'flex'} flex-col`}
+              className={`min-w-0 bg-citizen-surface-subtle border-t lg:border-t-0 lg:border-l border-citizen-border ${railHiddenOnMobile ? 'hidden lg:flex' : 'flex'} flex-col`}
             >
-              <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-bold text-citizen-text bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border">
+              <h2 className="min-h-[52px] px-4 py-3.5 m-0 flex items-center text-base font-semibold text-citizen-text bg-citizen-surface-subtle border-b border-citizen-border">
                 {summaryTitle}
               </h2>
               {summaryBody}
@@ -104,7 +104,7 @@ export const ProgressiveSummaryRail: React.FC<ProgressiveSummaryRailProps> = ({
   if (isEmbedded) {
     return (
       <>
-        <div className="p-4 sm:p-6 bg-citizen-surface dark:bg-slate-900">{children}</div>
+        <div className="p-4 sm:p-6 bg-citizen-surface">{children}</div>
         {mountDisclosure && (
           <ProgressiveMobileDisclosure
             disclosureKey={disclosureKey}

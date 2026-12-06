@@ -58,9 +58,9 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
 
   return (
     <section data-testid={testId} className="space-y-5">
-      <div className="rounded-xl border border-citizen-border bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="min-h-[48px] px-4 py-3 bg-citizen-surface-subtle dark:bg-slate-800/70 border-b border-citizen-border">
-          <h2 className="text-base font-bold text-citizen-text m-0">
+      <div className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden">
+        <div className="min-h-[48px] px-4 py-3 bg-citizen-surface-subtle border-b border-citizen-border">
+          <h2 className="text-base font-semibold text-citizen-text m-0">
             {isBn ? 'পেমেন্ট চ্যানেল বেছে নিন' : 'Choose payment channel'}
           </h2>
           <p className="text-sm text-citizen-muted m-0 mt-0.5">
@@ -94,7 +94,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           </AppRadioGroup>
 
           {channelMode === '' ? (
-            <div data-testid="channel-method-prompt" className="p-4 rounded-xl border border-dashed border-citizen-border bg-citizen-surface-subtle dark:bg-slate-800/50 text-sm text-citizen-muted dark:text-slate-300">
+            <div data-testid="channel-method-prompt" className="p-4 rounded-xl border border-dashed border-citizen-border bg-citizen-surface-subtle text-sm text-citizen-muted">
               {isBn
                 ? 'প্রযোজ্য পেমেন্ট মাধ্যমগুলো দেখতে প্রথমে উপরে "এখনই পরিশোধ (Pay Now)" অথবা "কাউন্টারে পরিশোধ (OTC)" নির্বাচন করুন।'
                 : 'Select "Pay Now" or "Over the Counter (OTC)" above to view and choose a compatible payment method.'}
@@ -115,7 +115,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
                     if (items.length === 0) return null;
                     return (
                       <div key={grp.id} className="space-y-2">
-                        <div className="text-sm font-semibold text-citizen-text dark:text-slate-300">{grp.label}</div>
+                        <div className="text-sm font-normal text-citizen-text">{grp.label}</div>
                         <div className={`grid gap-3 ${items.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
                           {items.map((channel) => (
                             <AppRadioCard
@@ -144,16 +144,16 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
           {hasValidSelection && selectedMode && selectedMethod && (
             <div data-testid="selected-channel-summary" className="px-4 py-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm text-citizen-primary-dark flex flex-wrap justify-between gap-2">
               <span>{isBn ? 'নির্বাচিত চ্যানেল ও মাধ্যম:' : 'Selected Channel & Method:'}</span>
-              <strong className="font-mono">{isBn ? selectedMode.titleBn : selectedMode.titleEn} · {isBn ? selectedMethod.titleBn : selectedMethod.title}</strong>
+              <strong className="font-normal tabular-nums">{isBn ? selectedMode.titleBn : selectedMode.titleEn} · {isBn ? selectedMethod.titleBn : selectedMethod.title}</strong>
             </div>
           )}
         </div>
 
-        <div className="px-4 sm:px-5 py-3.5 border-t border-citizen-border bg-citizen-surface-subtle dark:bg-slate-800/40 flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-citizen-border bg-citizen-surface-subtle flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <span className="text-sm font-medium text-citizen-muted">{isBn ? 'মোট পেমেন্ট' : 'Payment total'}</span>
-            <div className="text-[23px] font-bold font-mono text-citizen-text leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
-            {totalWords && <div className="text-sm text-citizen-muted dark:text-slate-300">{totalWords}</div>}
+            <span className="text-sm font-normal text-citizen-muted">{isBn ? 'মোট পেমেন্ট' : 'Payment total'}</span>
+            <div className="text-[23px] font-normal tabular-nums text-citizen-text leading-tight">৳ {formatTakaAmount(totalAmount)}</div>
+            {totalWords && <div className="text-sm text-citizen-muted">{totalWords}</div>}
           </div>
           <ShieldCheck className="text-citizen-primary shrink-0" size={28} />
         </div>

@@ -23,13 +23,13 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
 
   return (
     <>
-      <div className="px-4 py-2.5 bg-citizen-surface-subtle dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <strong className="text-citizen-text dark:text-slate-200">
+      <div className="px-4 py-2.5 bg-citizen-surface-subtle flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="font-semibold text-citizen-text">
           {isBn
             ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ'
             : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}
-        </strong>
-        <span data-testid="individual-confirm-progress" className="text-sm text-citizen-muted dark:text-slate-400 font-mono">
+        </span>
+        <span data-testid="individual-confirm-progress" className="text-sm text-citizen-muted font-mono">
           {isBn ? `${confirmedCount} / ${passengers.length} জন নিশ্চিতকৃত` : `${confirmedCount} of ${passengers.length} confirmed`}
         </span>
       </div>
@@ -51,8 +51,8 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
             <tr key={p.id}>
               <td>
                 <div className="space-y-1">
-                  <strong className="text-citizen-text dark:text-white block">#{idx + 1} {p.passengerName}</strong>
-                  <div className="text-sm text-citizen-muted dark:text-slate-400">
+                  <span className="font-normal text-citizen-text block">#{idx + 1} {p.passengerName}</span>
+                  <div className="text-sm text-citizen-muted">
                     {p.passportType}{p.nationality ? ` (${p.nationality})` : ''} · DOB {p.dob}
                   </div>
                   <AppCheckbox
@@ -71,11 +71,11 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
               <td className="font-mono">{p.passportMasked}</td>
               <td className="font-mono">
                 <div>{isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}</div>
-                <div className="text-taxpay-primary dark:text-blue-300 font-semibold">
+                <div className="text-citizen-primary font-normal">
                   {getTravelRateBandLabel(p.ageOnTravelDate, language)}
                 </div>
               </td>
-              <td className="text-right font-mono font-bold text-taxpay-primary dark:text-blue-300 whitespace-nowrap">
+              <td className="text-right font-mono font-normal tabular-nums text-citizen-text whitespace-nowrap">
                 ৳ {p.amount.toLocaleString()}
               </td>
             </tr>

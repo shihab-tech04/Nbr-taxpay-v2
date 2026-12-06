@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Radio from '@mui/material/Radio';
 import { SELECTION_TOKENS } from '../theme';
@@ -33,6 +33,9 @@ export const AppRadioOptionItem: React.FC<AppRadioOptionItemProps> = ({
   const optionDisabled = groupDisabled || Boolean(option.disabled);
   const labelFontSize =
     size === 'small' ? SELECTION_TOKENS.labelFontSizeSmall : SELECTION_TOKENS.labelFontSizeMedium;
+  const uid = useId();
+  const labelId = `${uid}-label`;
+  const descId = `${uid}-desc`;
 
   return (
     <FormControlLabel
@@ -43,11 +46,12 @@ export const AppRadioOptionItem: React.FC<AppRadioOptionItemProps> = ({
       label={
         option.description ? (
           <span className="grid gap-0.5 min-w-0">
-            <span className="font-semibold leading-snug" style={{ fontSize: labelFontSize }}>
+            <span id={labelId} className="font-normal leading-snug" style={{ fontSize: labelFontSize }}>
               {option.label}
             </span>
             <span
-              className="text-slate-600 dark:text-slate-400 leading-snug"
+              id={descId}
+              className="text-citizen-muted leading-snug"
               style={{ fontSize: SELECTION_TOKENS.descriptionFontSize }}
             >
               {option.description}
@@ -69,6 +73,8 @@ export const AppRadioOptionItem: React.FC<AppRadioOptionItemProps> = ({
               readOnly,
               'aria-readonly': readOnly || undefined,
               'aria-invalid': error || undefined,
+              'aria-labelledby': option.description ? labelId : undefined,
+              'aria-describedby': option.description ? descId : undefined,
             },
           }}
         />

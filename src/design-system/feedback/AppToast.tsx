@@ -33,7 +33,7 @@ export const AppToast: React.FC<AppToastProps> = ({
         variant="filled"
         sx={{
           borderRadius: '12px',
-          fontWeight: 600,
+          fontWeight: 400,
           fontSize: '0.875rem',
           boxShadow: '0 10px 25px -5px rgba(0,0,0,0.2)',
         }}

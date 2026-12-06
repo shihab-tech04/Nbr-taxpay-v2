@@ -159,7 +159,7 @@ export const PublicHomeHeader: React.FC = () => {
                       <LogOut size={17} aria-hidden="true" className="shrink-0" />
                       <span>{bn ? 'লগআউট' : 'Logout'}</span>
                     </AppButton>
-                    {signOutError && <p role="alert" className="px-3 py-1 text-sm text-rose-600 dark:text-rose-400">{signOutError}</p>}
+                    {signOutError && <p role="alert" className="px-3 py-1 text-sm text-citizen-status-error">{signOutError}</p>}
                   </nav>
                 )}
               </div>

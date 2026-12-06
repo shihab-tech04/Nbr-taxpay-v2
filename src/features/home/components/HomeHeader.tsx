@@ -33,7 +33,7 @@ export function HomeHeader({
           <CitizenLanguageToggle
             variant="home-mobile"
             label={c.langSwitch}
-            ariaLabel={isBn ? `ভাষা পরিবর্তন করুন · ${c.langSwitchLabel}` : `Switch Language (EN/BN) · ${c.langSwitchLabel}`}
+            ariaLabel={isBn ? `English · ভাষা পরিবর্তন করুন · ${c.langSwitchLabel}` : c.langSwitchLabel}
             testId="home-mobile-lang-switch"
             onToggle={onToggleLang}
           />
@@ -54,7 +54,7 @@ export function HomeHeader({
           <CitizenLanguageToggle
             variant="home-desktop"
             label={c.langSwitch}
-            ariaLabel={isBn ? `ভাষা পরিবর্তন করুন · ${c.langSwitchLabel}` : `Switch Language (EN/BN) · ${c.langSwitchLabel}`}
+            ariaLabel={isBn ? `English · ভাষা পরিবর্তন করুন · ${c.langSwitchLabel}` : c.langSwitchLabel}
             testId="home-desktop-lang-switch"
             onToggle={onToggleLang}
           />

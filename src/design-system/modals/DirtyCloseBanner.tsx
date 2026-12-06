@@ -34,11 +34,11 @@ export const DirtyCloseBanner: React.FC<DirtyCloseBannerProps> = ({
     <div
       role="alert"
       data-testid="modal-dirty-guard"
-      className="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="mb-4 p-3.5 rounded-xl bg-citizen-status-warning-bg border border-citizen-status-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
-      <div className="flex items-start gap-2.5 text-sm text-amber-900 dark:text-amber-200">
-        <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-        <span className="font-medium">{message ?? defaultMsg}</span>
+      <div className="flex items-start gap-2.5 text-sm text-citizen-text">
+        <AlertTriangle size={18} className="shrink-0 mt-0.5 text-citizen-status-warning" />
+        <span className="font-normal">{message ?? defaultMsg}</span>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
         {onSaveDraft && (

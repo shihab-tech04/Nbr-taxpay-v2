@@ -137,14 +137,14 @@ export function buildReceiptLineColumns(params: {
         return (
           <div className={isFocused ? 'border-l-2 border-citizen-primary pl-2' : undefined}>
             <div className="font-medium">{isBn ? item.headNameBn : item.headNameEn}</div>
-            <div className="text-sm text-slate-500 font-mono">
+            <div className="text-sm text-citizen-muted tabular-nums">
               {formatCertificateLineReferences(item, isBn, { receiptColumnLegacyPrefix: true }).map((ref, idx) => (
                 <span key={ref} className={idx > 0 ? 'block' : undefined}>{ref}</span>
               ))}
               {item.taxpayerTin ? ` · ${item.taxpayerName ?? ''} (${item.taxpayerTin})` : ''}
             </div>
             {item.remarks && (
-              <div className="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words mt-0.5">
+              <div className="text-sm text-citizen-muted whitespace-pre-wrap break-words mt-0.5">
                 {item.remarks}
               </div>
             )}
@@ -157,7 +157,7 @@ export function buildReceiptLineColumns(params: {
       header: t('assessmentYear'),
       sortable: true,
       accessor: (item) => item.assessmentYear,
-      cell: (item) => <span className="font-mono">{item.assessmentYear}</span>,
+      cell: (item) => <span className="tabular-nums">{item.assessmentYear}</span>,
     },
     {
       key: 'amount',
@@ -165,7 +165,7 @@ export function buildReceiptLineColumns(params: {
       align: 'right',
       sortable: true,
       accessor: (item) => item.amount,
-      cell: (item) => <span className="font-semibold font-mono">৳ {formatTakaAmount(item.amount)}</span>,
+      cell: (item) => <span className="font-normal tabular-nums text-citizen-text">৳ {formatTakaAmount(item.amount)}</span>,
     },
   ];
 }

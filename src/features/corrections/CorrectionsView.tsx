@@ -58,8 +58,8 @@ export const CorrectionsView: React.FC = () => {
       key: 'challanNumber', header: isBn ? 'টিকিট ও রেফারেন্স' : 'Ticket & Reference', sortable: true, accessor: (c) => c.ticketNumber || c.challanNumber,
       cell: (c) => (
         <div>
-          <div className="font-bold font-mono text-slate-900 dark:text-white">{c.ticketNumber || c.id}</div>
-          <div className="text-sm text-slate-500 font-mono">{c.challanNumber}{c.transactionRef ? ` · ${c.transactionRef}` : ''}</div>
+          <div className="font-normal font-mono text-citizen-text">{c.ticketNumber || c.id}</div>
+          <div className="text-sm text-citizen-muted font-mono">{c.challanNumber}{c.transactionRef ? ` · ${c.transactionRef}` : ''}</div>
         </div>
       ),
     },
@@ -67,15 +67,22 @@ export const CorrectionsView: React.FC = () => {
       key: 'reason', header: t('requestedChangesLabel'),
       cell: (c) => (
         <div className="text-sm">
-          <div className="font-medium text-citizen-primary">{formatCorrectionChanges(c, isBn)}</div>
-          <div className="text-sm text-slate-500 line-clamp-1">{c.description}</div>
+          <div className="font-normal text-citizen-primary">{formatCorrectionChanges(c, isBn)}</div>
+          <div className="text-sm text-citizen-muted line-clamp-1">{c.description}</div>
         </div>
       ),
     },
-    { key: 'createdAt', header: t('submissionDateLabel'), sortable: true, accessor: (c) => c.createdAt, cell: (c) => <span className="font-mono">{c.createdAt}</span> },
+    { key: 'createdAt', header: t('submissionDateLabel'), sortable: true, accessor: (c) => c.createdAt, cell: (c) => <span className="font-mono font-normal text-citizen-text">{c.createdAt}</span> },
     {
       key: 'status', header: t('status'), sortable: true, accessor: (c) => c.status,
-      cell: (c) => <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-sm font-medium">{c.status}</span>,
+      cell: (c) => {
+        const tone = c.status === 'Approved'
+          ? 'bg-citizen-status-success-bg text-citizen-status-success'
+          : c.status === 'Rejected'
+            ? 'bg-citizen-status-error-bg text-citizen-status-error'
+            : 'bg-citizen-status-warning-bg text-citizen-status-warning';
+        return <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border border-citizen-border text-sm font-normal ${tone}`}>{c.status}</span>;
+      },
     },
     {
       key: 'actions', header: t('actions'), align: 'right',
@@ -90,12 +97,12 @@ export const CorrectionsView: React.FC = () => {
   const activeModalCorrection = selectedCorrection || (linkedCorrection && linkedTicketId !== dismissedTicketId ? linkedCorrection : null);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-6 lg:px-12">
+    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
           <div>
-            <h1 className="taxpay-type-h1 font-bold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('corrections')}</h1>
-            <p className="text-sm text-slate-500">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
+            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('corrections')}</h1>
+            <p className="text-sm text-citizen-muted">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ContextualGuideLink guide="corrections" />
@@ -121,13 +128,13 @@ export const CorrectionsView: React.FC = () => {
         ) : (
           <>
             {linkedTicketId && !linkedCorrection && (
-              <div role="alert" data-testid="corrections-ref-inaccessible" className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+              <div role="alert" data-testid="corrections-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-center justify-between gap-2">
                 <span>{isBn ? `সংযুক্ত আবেদন (${linkedTicketId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয়।` : `Linked correction request (${linkedTicketId}) is unavailable or belongs to another account.`}</span>
                 <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{t('close')}</AppButton>
               </div>
             )}
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+            <div className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'টিকিট, চালান বা কারণ...' : 'Ticket, challan ref, or change...'} clearAriaLabel={t('clearSearch')} />
                 <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[
@@ -139,22 +146,7 @@ export const CorrectionsView: React.FC = () => {
               <AppDateRangeFilter value={dateRange} onChange={setDateRange} />
             </div>
 
-            <div className="hidden md:block">
-              <AppTable columns={columns} data={pagedData} keyExtractor={(c) => c.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সংশোধন আবেদন পাওয়া যায়নি।' : 'No correction requests found.'} />
-            </div>
-            <div className="md:hidden space-y-3" data-testid="corrections-mobile-cards">
-              {pagedData.map((c) => (
-                <div key={c.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="font-mono">{c.ticketNumber || c.id}</strong>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">{c.status}</span>
-                  </div>
-                  <div className="font-mono text-slate-500">{c.challanNumber} · {c.createdAt}</div>
-                  <div className="text-citizen-primary font-medium">{formatCorrectionChanges(c, isBn)}</div>
-                  <AppButton actionType="secondary" size="small" fullWidth onClick={() => setSelectedCorrection(c)}>{t('viewDetailsLabel')}</AppButton>
-                </div>
-              ))}
-            </div>
+            <AppTable columns={columns} data={pagedData} keyExtractor={(c) => c.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} mobileCardsTestId="corrections-mobile-cards" emptyMessage={isBn ? 'কোনো সংশোধন আবেদন পাওয়া যায়নি।' : 'No correction requests found.'} />
           </>
         )}
 

@@ -39,15 +39,16 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
   const safePage = Math.min(Math.max(1, page), totalPages);
   const start = totalItems === 0 ? 0 : (safePage - 1) * safeSize + 1;
   const end = totalItems === 0 ? 0 : Math.min(totalItems, safePage * safeSize);
-  const rowsLabel = rowsPerPageLabel ?? (bn ? 'প্রতি পৃষ্ঠায় সারি' : 'Rows per page');
+  const rowsLabel = rowsPerPageLabel ?? (bn ? 'প্রতি পৃষ্ঠায় সারি:' : 'Rows per page:');
+  const resolvedPageSizes = pageSizes.includes(safeSize) ? pageSizes : [...pageSizes, safeSize].sort((a, b) => a - b);
 
   return (
     <nav
       aria-label={ariaLabel ?? (bn ? 'সারণি পৃষ্ঠা বিভাজন' : 'Table pagination')}
       data-testid={dataTestId}
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 sm:px-4 py-3 text-sm text-slate-600 dark:text-slate-300"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-citizen-border bg-citizen-surface-subtle px-3 sm:px-4 py-3 text-sm font-normal text-citizen-muted"
     >
-      <p className="tabular-nums" role="status" aria-live="polite">
+      <p className="tabular-nums font-normal text-citizen-muted" role="status" aria-live="polite">
         {totalItems === 0
           ? (bn ? 'মোট ০টি রেকর্ড' : 'Showing 0 of 0 records')
           : bn
@@ -56,13 +57,13 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">{rowsLabel}</span>
+          <span className="text-citizen-muted whitespace-nowrap font-normal">{rowsLabel}</span>
           <div className="w-20">
             <AppSelectField
               aria-label={rowsLabel}
               value={safeSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value) || safeSize)}
-              options={pageSizes.map((size) => ({ value: size, label: String(size) }))}
+              options={resolvedPageSizes.map((size) => ({ value: size, label: String(size) }))}
               slotProps={{ select: { SelectDisplayProps: { 'aria-label': rowsLabel } } }}
             />
           </div>
@@ -78,7 +79,7 @@ export const AppTablePagination: React.FC<AppTablePaginationProps> = ({
           >
             {bn ? 'পূর্ববর্তী' : 'Previous'}
           </AppButton>
-          <span className="px-2 font-medium tabular-nums">
+          <span className="px-2 font-normal tabular-nums text-citizen-text">
             {bn ? `পৃষ্ঠা ${safePage} / ${totalPages}` : `Page ${safePage} of ${totalPages}`}
           </span>
           <AppButton

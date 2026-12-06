@@ -94,33 +94,33 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <p className="text-sm font-normal text-citizen-text">
             {simulationPresentation ? t('Simulated ledger scenario', 'সিমুলেটেড লেজার দৃশ্যপট') : t('Recorded ledger activity', 'নথিভুক্ত লেজার কার্যক্রম')}
           </p>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-citizen-muted">
             {t('A payment record alone does not confirm a tax credit.', 'শুধু পেমেন্ট রেকর্ড থাকলেই কর ক্রেডিট নিশ্চিত হয় না।')}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-right">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-citizen-border bg-citizen-surface px-3.5 py-2.5 text-right">
+          <p className="text-sm text-citizen-muted">
             {simulationPresentation ? t('Simulated balance for selected year', 'নির্বাচিত করবর্ষের সিমুলেশন ব্যালেন্স')
               : showRecordedScenarioBalance ? t('Calculated balance for selected year', 'নির্বাচিত করবর্ষের হিসাবকৃত ব্যালেন্স')
                 : t('Balance after eligible entries', 'যোগ্য এন্ট্রির পর ব্যালেন্স')}
           </p>
-          <p className="mt-0.5 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+          <p className="mt-0.5 text-lg font-normal tabular-nums text-citizen-text">
             {balanceMinor === null ? t('Not verified', 'যাচাই হয়নি') : formatMinorBdt(balanceMinor, language)}
           </p>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{visibleCount} {t('events', 'ঘটনা')}</p>
+          <p className="text-sm text-citizen-muted">{visibleCount} {t('events', 'ঘটনা')}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+      <div className="rounded-2xl border border-citizen-border bg-citizen-surface p-4 space-y-3">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-semibold text-citizen-text">
               {financialPresentation && financialFilter !== 'payments' ? t('Financial tax ledger', 'আর্থিক কর লেজার') : t('Tax event register', 'কর ঘটনার তালিকা')}
             </h2>
-            <p className="text-sm text-slate-500" role="status" aria-live="polite">
+            <p className="text-sm text-citizen-muted" role="status" aria-live="polite">
               {visibleCount}{totalCount !== visibleCount ? ` / ${totalCount}` : ''} {t('records', 'রেকর্ড')}
             </p>
           </div>
@@ -154,7 +154,7 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
         </nav>
 
         {filtersExpanded && (
-          <div className="grid grid-cols-1 gap-3 border-t border-slate-200 dark:border-slate-800 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-citizen-border pt-3 sm:grid-cols-2 lg:grid-cols-3">
             <AppSelectField label={t('Assessment year', 'করবর্ষ')} aria-label={t('Filter ledger by year', 'করবর্ষ অনুযায়ী লেজার')} value={currentYear} onChange={(e) => onYearChange(e.target.value)} options={[{ value: 'all', label: t('All years', 'সব করবর্ষ') }, ...allYears.map((y) => ({ value: y, label: y }))]} />
             {onTaxTypeChange && (
               <AppSelectField label={t('Tax type', 'করের ধরন')} aria-label={t('Filter ledger by tax type', 'করের ধরন অনুযায়ী লেজার')} value={taxTypeFilter} onChange={(e) => onTaxTypeChange(e.target.value)} options={[{ value: 'all', label: t('All tax types', 'সব করের ধরন') }, ...allTaxTypes.map((tp) => ({ value: tp, label: tp }))]} />

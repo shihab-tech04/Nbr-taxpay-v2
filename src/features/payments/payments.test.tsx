@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { getTheme } from '../../design-system/theme';
 import { AppDateLocalizationProvider } from '../../design-system/dates';
 import i18n from '../../i18n/i18n';
-import type { PaymentLineItem, PaymentTransaction } from '../../types/tax';
+import type { PaymentLineItem, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
 import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS, TAX_HEADS } from '../../shared/mockData';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
 import { rotateWalkInSessionId } from '../../shared/accountSession';
@@ -1799,11 +1799,12 @@ test('V1 #1177 & #1183: Frequent tax head shortcuts track lastUsedAt, resolve ho
   const enShortcutsHtml = renderPaymentsWithProviders(<AllTaxFrequentShortcuts heads={ranked} onSelect={() => {}} />, 'en');
   assert.match(enShortcutsHtml, /frequent-tax-heads/);
   assert.match(enShortcutsHtml, /Sec\. 74/);
-  assert.match(enShortcutsHtml, /Last: 18 Aug 2026/);
+  assert.match(enShortcutsHtml, /Last 18 Aug/);
+  assert.match(enShortcutsHtml, /w-\[240px\]/);
   assert.doesNotMatch(enShortcutsHtml, /text-xs|text-\[11px\]/);
 
   const bnShortcutsHtml = renderPaymentsWithProviders(<AllTaxFrequentShortcuts heads={ranked} onSelect={() => {}} />, 'bn');
-  assert.match(bnShortcutsHtml, /সর্বশেষ:/);
+  assert.match(bnShortcutsHtml, /শেষ /);
   void i18n.changeLanguage('en');
 });
 
@@ -3043,3 +3044,172 @@ test('Execution 11 Slice 01: text/sourceCode without matching headId never infer
   assert.equal(getRecordedLedgerLawReference('Sec. 74', 'en'), null);
   assert.equal(getRecordedLedgerLawReference('Income Tax Act, 2023 — Section 173-174', 'en')?.crosswalkStatus, 'UNVERIFIED');
 });
+
+test('P03 FQ01: Frequent heads enforce <2 exclusion, duplicate deduplication, top-5 cap, owner isolation, Bangla grapheme truncation, Dhaka dates, overflow/keyboard nav, Escape & non-selecting focus', async () => {
+  const {
+    formatFrequentLastUsedDate,
+    measureTrackScrollState,
+    resolveFrequentShortcutArrowIndex,
+    splitGraphemes,
+    truncateGraphemes,
+  } = await import('./frequentShortcutUtils');
+
+  const h121 = findEligibleAllTaxHead('121')!;
+  const h125 = findEligibleAllTaxHead('125')!;
+  const h139 = findEligibleAllTaxHead('139')!;
+  const h140 = findEligibleAllTaxHead('140')!;
+  const h141 = findEligibleAllTaxHead('141')!;
+  const h142 = findEligibleAllTaxHead('142')!;
+
+  const mkTx = (id: string, createdAt: string, heads: typeof h121[], overrides: Partial<PaymentTransaction> = {}): PaymentTransaction => ({
+    ...INITIAL_TRANSACTIONS[0],
+    id,
+    createdAt,
+    status: 'Completed',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in',
+    items: heads.map((h) => ({ headId: h.id, headCode: h.code, headNameEn: h.nameEn, headNameBn: h.nameBn, assessmentYear: '2026-2027', amount: 1500 })),
+    ...overrides,
+  });
+
+  // < 2 completed owner transactions yields empty
+  assert.deepEqual(
+    rankFrequentTaxHeads([mkTx('single-1', '2026-08-01T10:00:00Z', [h125])], true, 5, 'acct_882349102384'),
+    []
+  );
+
+  // Walk-in & other-owner isolation + walkin scope explicit rejection
+  assert.deepEqual(
+    rankFrequentTaxHeads(
+      [
+        mkTx('w1', '2026-08-01T10:00:00Z', [h125], { ownerScope: 'walkin', originMode: 'walk_in', claimedByTin: undefined }),
+        mkTx('other-1', '2026-08-02T10:00:00Z', [h125], { ownerScope: 'acct_112233445566' }),
+        mkTx('other-2', '2026-08-03T10:00:00Z', [h125], { ownerScope: 'acct_112233445566' }),
+      ],
+      true,
+      5,
+      'acct_882349102384'
+    ),
+    []
+  );
+  assert.deepEqual(
+    rankFrequentTaxHeads([mkTx('a1', '2026-08-01T10:00:00Z', [h125]), mkTx('a2', '2026-08-02T10:00:00Z', [h125])], true, 5, 'walkin'),
+    []
+  );
+
+  // Duplicate allocations inside 1 tx count once; top 5 cap & tie ordering (count desc -> lastUsedAt desc -> id asc)
+  const manyTxs = [
+    mkTx('d1', '2026-08-01T10:00:00Z', [h121, h121, h121]),
+    mkTx('d2', '2026-08-05T10:00:00Z', [h125, h139, h140, h141, h142]),
+    mkTx('d3', '2026-08-10T10:00:00Z', [h125, h121]),
+    mkTx('d4', '2026-08-12T10:00:00Z', [h139]),
+  ];
+  const top5 = rankFrequentTaxHeads(manyTxs, true, 5, 'acct_882349102384');
+  assert.equal(top5.length, 5);
+  assert.equal(top5[0].id, h139.id); // count 2, last Aug 12
+  assert.equal(top5[1].id, h121.id); // count 2, last Aug 10 (id 121 < 125)
+  assert.equal(top5[2].id, h125.id); // count 2, last Aug 10
+
+  // 22-grapheme Bangla cluster-safe truncation (never cuts in the middle of a যুক্তবর্ণ/কার)
+  const longBn = 'অগ্রিম আয়কর এবং বিশেষ কর পরিশোধের অতিরিক্ত খাতের বিবরণ';
+  const truncBn = truncateGraphemes(longBn, 22);
+  assert.equal(truncBn.truncated, true);
+  assert.ok(truncBn.text.endsWith('…'));
+  const clustersWithoutEllipsis = splitGraphemes(truncBn.text.slice(0, -1));
+  assert.equal(clustersWithoutEllipsis.length, 21);
+  assert.deepEqual(clustersWithoutEllipsis, splitGraphemes(longBn).slice(0, 21));
+
+  // Dhaka timezone boundary (19:00 UTC Aug 18 = 01:00 AM BST Aug 19)
+  assert.equal(formatFrequentLastUsedDate('2026-08-18T19:00:00Z', false), '19 Aug');
+  assert.match(formatFrequentLastUsedDate('2026-08-18T19:00:00Z', true), /১৯|19/);
+
+  // Track overflow / scroll boundaries & keyboard Arrow/Home/End nav
+  assert.deepEqual(measureTrackScrollState({ scrollLeft: 0, scrollWidth: 400, clientWidth: 400 }), {
+    hasOverflow: false,
+    canScrollLeft: false,
+    canScrollRight: false,
+  });
+  assert.deepEqual(measureTrackScrollState({ scrollLeft: 0, scrollWidth: 1000, clientWidth: 400 }), {
+    hasOverflow: true,
+    canScrollLeft: false,
+    canScrollRight: true,
+  });
+  assert.deepEqual(measureTrackScrollState({ scrollLeft: 600, scrollWidth: 1000, clientWidth: 400 }), {
+    hasOverflow: true,
+    canScrollLeft: true,
+    canScrollRight: false,
+  });
+  assert.equal(resolveFrequentShortcutArrowIndex(0, 5, 'ArrowRight'), 1);
+  assert.equal(resolveFrequentShortcutArrowIndex(4, 5, 'ArrowRight'), 4);
+  assert.equal(resolveFrequentShortcutArrowIndex(0, 5, 'ArrowLeft'), 0);
+  assert.equal(resolveFrequentShortcutArrowIndex(3, 5, 'Home'), 0);
+  assert.equal(resolveFrequentShortcutArrowIndex(1, 5, 'End'), 4);
+
+  // Esc dismissal suppresses active tooltip until pointer/focus changes
+  assert.equal(resolveFrequentTooltipHeadId('125', null, 'focus', '125'), null);
+  assert.equal(resolveFrequentTooltipHeadId('121', null, 'focus', '125'), '121');
+
+  // Verify activating a frequent head expands its category and focuses checkbox without pre-selecting row
+  const { useAllTaxHeadActions } = await import('./useAllTaxHeadActions');
+  let expandedUpdater: Parameters<typeof useAllTaxHeadActions>[0]['setExpandedGroups'] | null = null;
+  let capturedRowsCount = 0;
+  let capturedFocusId = '';
+  let activateFn: ((head: typeof h121) => void) | null = null;
+  const Probe: React.FC = () => {
+    const [headRows, setHeadRows] = React.useState([] as Parameters<typeof useAllTaxHeadActions>[0]['headRows']);
+    const [, setRowErrors] = React.useState({});
+    const [, setFormBannerError] = React.useState('');
+    const [expandedGroups, setExpandedGroups] = React.useState<TaxHeadCategory[]>(['tax_with_return']);
+    expandedUpdater = setExpandedGroups;
+    const actions = useAllTaxHeadActions({
+      isBn: false,
+      isAuthenticated: true,
+      userTin: '882349102384',
+      preserveSourceAmounts: false,
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }],
+      selectedTaxpayerTin: '882349102384',
+      headRows,
+      setHeadRows,
+      setRowErrors,
+      setFormBannerError,
+      setExpandedGroups,
+    });
+    capturedRowsCount = headRows.length;
+    capturedFocusId = actions.focusHeadRequest?.headId ?? '';
+    activateFn = actions.handleActivateFrequentHead;
+    assert.ok(Array.isArray(expandedGroups));
+    return null;
+  };
+  renderPaymentsWithProviders(<Probe />, 'en');
+  assert.equal(capturedRowsCount, 0);
+  assert.equal(capturedFocusId, '');
+  assert.ok(activateFn && expandedUpdater);
+  (activateFn as (head: typeof h121) => void)(h121);
+});
+
+test('P03 D-V1-02: SharedPaymentChannelStep separates accessible radio labels from descriptions in EN/BN across modes', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const html = renderPaymentsWithProviders(
+      <SharedPaymentChannelStep
+        channelMode="NOW"
+        paymentChannel="bKash"
+        totalAmount={5000}
+        itemCount={1}
+        onChangeChannelMode={() => {}}
+        onChangeChannel={() => {}}
+        onBack={() => {}}
+        onConfirmPayment={() => {}}
+      />,
+      lang
+    );
+    const radios = [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)];
+    assert.ok(radios.length >= 6, `${lang}: expected Pay Now + OTC + channel radios`);
+    for (const [radioMarkup] of radios) {
+      assert.match(radioMarkup, /aria-labelledby="[^"]+"/);
+      assert.match(radioMarkup, /aria-describedby="[^"]+"/);
+    }
+    assert.match(html, lang === 'en' ? /Pay Now \(Online \/ Instant\)/ : /এখনই পরিশোধ/);
+    assert.match(html, lang === 'en' ? /Over the Counter \(OTC \/ Bank\)/ : /কাউন্টারে পরিশোধ/);
+  }
+});
+

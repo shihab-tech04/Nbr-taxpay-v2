@@ -23,8 +23,8 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
 }) => {
   const title = isBn ? notice.titleBn : notice.titleEn;
   const surfaceClass = isUnread
-    ? 'border-citizen-primary/25 dark:border-blue-800 bg-citizen-primary-light/80 dark:bg-blue-950/25'
-    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
+    ? 'border-citizen-border border-l-4 border-l-citizen-primary bg-citizen-surface-selected'
+    : 'border-citizen-border bg-citizen-surface';
 
   return (
     <article
@@ -33,10 +33,11 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
       className={`rounded-xl border p-3.5 space-y-2.5 transition-colors ${surfaceClass}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className={`text-sm leading-snug text-slate-900 dark:text-white ${isUnread ? 'font-bold' : 'font-medium'}`}>
-          {title}
+        <h3 className="text-sm leading-snug font-normal text-citizen-text flex items-center gap-2">
+          {isUnread && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
+          <span>{title}</span>
         </h3>
-        <span className="text-sm font-mono text-slate-500 dark:text-slate-400 shrink-0">
+        <span className="text-sm font-mono font-normal text-citizen-muted shrink-0">
           {notice.issuedAt}
         </span>
       </div>
@@ -44,7 +45,7 @@ export const ReceivedNoticeListCard: React.FC<ReceivedNoticeListCardProps> = ({
       {notice.receivedEntry ? (
         <ReceivedPaymentNoticeDetails entry={notice.receivedEntry} isBn={isBn} variant="notice" />
       ) : (
-        <p className={`text-sm text-slate-700 dark:text-slate-200 leading-relaxed ${isUnread ? 'font-semibold' : ''}`}>
+        <p className="text-sm font-normal text-citizen-text leading-relaxed">
           {isBn ? notice.bodyBn : notice.bodyEn}
         </p>
       )}
