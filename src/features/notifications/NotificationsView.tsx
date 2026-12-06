@@ -5,6 +5,7 @@ import { Bell, CheckCheck, LogIn, RefreshCw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSkeleton, AppStateView } from '../../design-system/feedback';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useApp } from '../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import type { AppNotification } from '../../types/tax';
@@ -58,26 +59,24 @@ export const NotificationsView: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
-        <div className="max-w-2xl mx-auto">
-          <AppStateView
-            variant="empty"
-            title={t('notificationsSignInRequired')}
-            description={
-              isBn
-                ? 'লগইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।'
-                : 'Account notifications remain isolated behind TIN authentication.'
-            }
-            action={
-              !PUBLIC_PREVIEW ? (
-                <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/notifications')}>
-                  {t('signIn')}
-                </AppButton>
-              ) : undefined
-            }
-          />
-        </div>
-      </div>
+      <AppPageContainer innerClassName="max-w-2xl py-8">
+        <AppStateView
+          variant="empty"
+          title={t('notificationsSignInRequired')}
+          description={
+            isBn
+              ? 'লগইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।'
+              : 'Account notifications remain isolated behind TIN authentication.'
+          }
+          action={
+            !PUBLIC_PREVIEW ? (
+              <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/notifications')}>
+                {t('signIn')}
+              </AppButton>
+            ) : undefined
+          }
+        />
+      </AppPageContainer>
     );
   }
 
@@ -101,26 +100,24 @@ export const NotificationsView: React.FC = () => {
         : t('noFilteredNotificationsDesc');
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
-          <div>
-            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
-              <Bell className="text-citizen-primary" size={26} />
-              <span>{t('notifications')}</span>
-              {unreadNotificationCount > 0 && (
-                <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-citizen-primary text-white text-sm font-normal tabular-nums">
-                  {unreadNotificationCount}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-citizen-muted">
-              {isBn
-                ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
-                : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <AppPageContainer>
+      <AppPageHeader
+        icon={<Bell size={26} />}
+        title={t('notifications')}
+        badge={
+          unreadNotificationCount > 0 ? (
+            <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-citizen-primary text-white text-sm font-normal tabular-nums">
+              {unreadNotificationCount}
+            </span>
+          ) : undefined
+        }
+        subtitle={
+          isBn
+            ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
+            : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'
+        }
+        actions={
+          <>
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={14} />} onClick={() => { retryLoadNotifications(); setIsLoading(true); }}>
               {t('refreshAction')}
             </AppButton>
@@ -135,8 +132,9 @@ export const NotificationsView: React.FC = () => {
             >
               {t('markAllAsRead')}
             </AppButton>
-          </div>
-        </div>
+          </>
+        }
+      />
 
         <NotificationsFiltersBar
           readFilter={filter}
@@ -188,7 +186,6 @@ export const NotificationsView: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
-    </div>
+    </AppPageContainer>
   );
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, LifeBuoy, PhoneCall, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import {
   OFFICIAL_RESOURCES,
   RESOURCE_SECURITY_CHECKLIST,
@@ -15,21 +16,18 @@ export const PublicResourcesView: React.FC = () => {
   const isBn = i18n.language === 'bn';
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <PublicGuidanceNav activeSection="resources" />
+    <AppPageContainer>
+      <PublicGuidanceNav activeSection="resources" />
 
-        <header className="space-y-1.5 border-b border-citizen-border pb-4">
-          <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
-            <LifeBuoy className="text-citizen-primary shrink-0" size={26} />
-            <span>{isBn ? 'সহায়তা যোগাযোগ ও যাচাইকৃত সরকারি লিংক' : 'Help Contacts & Verified Official NBR Resources'}</span>
-          </h1>
-          <p className="text-sm text-citizen-muted leading-relaxed">
-            {isBn
-              ? 'শুধুমাত্র যাচাইকৃত জাতীয় রাজস্ব বোর্ডের যোগাযোগ মাধ্যম ও পোর্টাল নির্দেশিকা—কোনো অনুমানভিত্তিক বা অযাচাইকৃত ঠিকানা এখানে প্রদর্শিত হয় না।'
-              : 'Verified public helpline details and official NBR resource links only. Unverified government emails, phone lines, or portals are intentionally omitted.'}
-          </p>
-        </header>
+      <AppPageHeader
+        icon={<LifeBuoy size={26} />}
+        title={isBn ? 'সহায়তা যোগাযোগ ও যাচাইকৃত সরকারি লিংক' : 'Help Contacts & Verified Official NBR Resources'}
+        subtitle={
+          isBn
+            ? 'শুধুমাত্র যাচাইকৃত জাতীয় রাজস্ব বোর্ডের যোগাযোগ মাধ্যম ও পোর্টাল নির্দেশিকা—কোনো অনুমানভিত্তিক বা অযাচাইকৃত ঠিকানা এখানে প্রদর্শিত হয় না।'
+            : 'Verified public helpline details and official NBR resource links only. Unverified government emails, phone lines, or portals are intentionally omitted.'
+        }
+      />
 
         <section data-testid="verified-support-contacts" className="space-y-3">
           {SUPPORT_CONTACTS.map((contact) => (
@@ -41,7 +39,7 @@ export const PublicResourcesView: React.FC = () => {
                 <h2 className="taxpay-type-h2 font-semibold">{pickText(contact.title, isBn)}</h2>
                 <p className="text-sm text-white/90 leading-relaxed">{pickText(contact.description, isBn)}</p>
               </div>
-              <div className="px-5 py-3 rounded-xl bg-white text-taxpay-dark font-semibold text-lg font-mono inline-flex items-center gap-2 self-start sm:self-center shrink-0">
+              <div className="px-5 py-3 rounded-xl bg-white text-taxpay-dark font-normal text-lg font-mono inline-flex items-center gap-2 self-start sm:self-center shrink-0">
                 <PhoneCall size={18} />
                 <span>{contact.value}</span>
               </div>
@@ -107,7 +105,6 @@ export const PublicResourcesView: React.FC = () => {
             ))}
           </ul>
         </section>
-      </div>
-    </div>
+    </AppPageContainer>
   );
 };

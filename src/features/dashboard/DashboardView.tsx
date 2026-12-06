@@ -1,17 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { listEligibleWalkInTransactions } from '../../shared/walkInClaim';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { PaymentTransaction } from '../../types/tax';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
+import { AppPageContainer } from '../../design-system/layout';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { DashboardMetrics } from './components/DashboardMetrics';
 import { DashboardCorrectionSummary, type FollowUpTab } from './components/DashboardCorrectionSummary';
+import { DashboardRecentFallbackCard } from './components/DashboardRecentFallbackCard';
 import { DashboardRecipientsSection } from './components/DashboardRecipientsSection';
 import { DashboardTaxJourneySection } from './components/DashboardTaxJourneySection';
 import { RecentPaymentsTable } from './components/RecentPaymentsTable';
@@ -92,21 +94,19 @@ export const DashboardView: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
-        <div className="max-w-2xl mx-auto">
-          <AppStateView
-            variant="empty"
-            title={isBn ? 'অ্যাকাউন্ট ড্যাশবোর্ড দেখতে লগইন করুন' : 'Login to view your account dashboard'}
-            description={isBn ? 'লগইন ছাড়া কোনো নমুনা করদাতার তথ্য বা লেনদেন দেখানো হয় না। আপনি ওয়াক-ইন হিসেবে কর প্রদান করতে পারেন।' : 'Sample taxpayer records, beneficiaries, and drafts stay isolated behind login. You can still make a walk-in tax payment.'}
-            action={(
-              <div className="flex flex-wrap justify-center gap-3">
-                {!PUBLIC_PREVIEW && <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/dashboard')}>{t('signIn')}</AppButton>}
-                <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/all-taxes', { state: { walkInConfirmed: true } })}>{isBn ? 'ওয়াক-ইন পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}</AppButton>
-              </div>
-            )}
-          />
-        </div>
-      </div>
+      <AppPageContainer innerClassName="max-w-2xl py-8">
+        <AppStateView
+          variant="empty"
+          title={isBn ? 'অ্যাকাউন্ট ড্যাশবোর্ড দেখতে লগইন করুন' : 'Login to view your account dashboard'}
+          description={isBn ? 'লগইন ছাড়া কোনো নমুনা করদাতার তথ্য বা লেনদেন দেখানো হয় না। আপনি ওয়াক-ইন হিসেবে কর প্রদান করতে পারেন।' : 'Sample taxpayer records, beneficiaries, and drafts stay isolated behind login. You can still make a walk-in tax payment.'}
+          action={(
+            <div className="flex flex-wrap justify-center gap-3">
+              {!PUBLIC_PREVIEW && <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/dashboard')}>{t('signIn')}</AppButton>}
+              <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/all-taxes', { state: { walkInConfirmed: true } })}>{isBn ? 'ওয়াক-ইন পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}</AppButton>
+            </div>
+          )}
+        />
+      </AppPageContainer>
     );
   }
 
@@ -121,14 +121,13 @@ export const DashboardView: React.FC = () => {
   const tableState = loadState !== 'ready' ? loadState : receivedLoadState;
 
   return (
-    <div key={effectiveScope} className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
-      <div className="taxpay-workspace-inner space-y-5 pb-10">
+    <AppPageContainer key={effectiveScope} innerClassName="space-y-5">
         <section data-testid="dashboard-greeting" aria-label={isBn ? 'স্বাগতম' : 'Welcome'} className="px-0.5">
           <div className="space-y-1 min-w-0">
             <p className="text-sm text-citizen-muted">{greeting.salutation}</p>
-            <p className="text-lg font-semibold text-citizen-text break-words">{greeting.welcome}</p>
+            <h1 className="taxpay-type-h2 text-citizen-text break-words">{greeting.welcome}</h1>
             <p className="text-sm text-citizen-muted break-words">
-              {metadata.maskedTin && <>TIN: <strong className="font-mono text-taxpay-primary">{metadata.maskedTin}</strong> · </>}
+              {metadata.maskedTin && <>TIN: <strong className="font-mono font-normal text-taxpay-primary">{metadata.maskedTin}</strong> · </>}
               {metadata.extraParts.join(' · ')}
             </p>
           </div>
@@ -166,30 +165,35 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <section className="taxpay-card-flat min-w-0 p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="taxpay-type-h3 text-citizen-text">{t('recentActivity')}</h2>
-              <p className="text-sm text-citizen-muted">{isBn ? `করবর্ষ ${activeAy} এবং প্রাপ্ত পেমেন্ট নিবন্ধনের রেকর্ড।` : `Payer records for AY ${activeAy} and dedicated received-payment notice register.`}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history?tab=activity')}>{t('unifiedActivityTab')}</AppButton>
-              <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/history')}>{isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}</AppButton>
-            </div>
-          </div>
-          {tableState === 'ready' ? (
-            <RecentPaymentsTable transactions={effectiveTransactions} receivedEntries={effectiveReceivedEntries} corrections={effectiveCorrections} beneficiaries={effectiveBeneficiaries} notifications={effectiveNotifications} selectedYear={activeAy} userTin={effectiveUserTin} userName={user.name} isAuthenticated={isAuthenticated} onSelectTx={handleOpenRecord} />
-          ) : (
-            <div role={tableState === 'error' || tableState === 'unauthorized' ? 'alert' : 'status'} data-testid="dashboard-recent-table-state" className="taxpay-surface-subtle p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="text-citizen-text font-medium">
-                {tableState === 'loading' ? (isBn ? 'সাম্প্রতিক কার্যক্রম লোড হচ্ছে…' : 'Loading recent activity…') : tableState === 'error' ? (isBn ? 'সাম্প্রতিক কার্যক্রম লোড করা যায়নি।' : 'Could not load recent activity.') : tableState === 'unlinked' ? (isBn ? 'টিআইএন প্রোফাইল যুক্ত না থাকায় রেকর্ড অনুপলব্ধ।' : 'Recent records unavailable until taxpayer profile is linked.') : (isBn ? 'পুনরায় লগইন প্রয়োজন।' : 'Session expired — login required.')}
-              </span>
-              {tableState === 'error' && <AppButton actionType="secondary" surface="outlined" size="small" onClick={handleRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
-            </div>
-          )}
-        </section>
-      </div>
+        {tableState === 'ready' ? (
+          <RecentPaymentsTable
+            transactions={effectiveTransactions}
+            receivedEntries={effectiveReceivedEntries}
+            corrections={effectiveCorrections}
+            beneficiaries={effectiveBeneficiaries}
+            notifications={effectiveNotifications}
+            selectedYear={activeAy}
+            userTin={effectiveUserTin}
+            userName={user.name}
+            isAuthenticated={isAuthenticated}
+            onSelectTx={handleOpenRecord}
+            onNavigateActivity={() => navigate('/history?tab=activity')}
+            onNavigateHistory={() => navigate('/history')}
+          />
+        ) : (
+          <DashboardRecentFallbackCard
+            title={t('recentActivity')}
+            subtitle={isBn ? `করবর্ষ ${activeAy} এবং প্রাপ্ত পেমেন্ট নিবন্ধনের রেকর্ড।` : `Payer records for AY ${activeAy} and dedicated received-payment notice register.`}
+            unifiedActivityLabel={t('unifiedActivityTab')}
+            viewAllLabel={isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}
+            tableState={tableState}
+            isBn={isBn}
+            onNavigateActivity={() => navigate('/history?tab=activity')}
+            onNavigateHistory={() => navigate('/history')}
+            onRetry={handleRetry}
+          />
+        )}
       <ReceiptModal open={Boolean(scopedSelectedReceipt)} onClose={() => setSelectedReceipt(null)} transaction={scopedSelectedReceipt?.tx ?? null} recipientViewMode={Boolean(scopedSelectedReceipt?.recipientMode)} isAuthenticated={isAuthenticated} activeRecipientTin={effectiveUserTin} onPayAgain={handlePayAgain} isRecordRead={activeRecipientNotif ? Boolean(activeRecipientNotif.readAt) : undefined} onToggleRead={activeRecipientNotif ? () => toggleNotificationRead(activeRecipientNotif.id) : undefined} />
-    </div>
+    </AppPageContainer>
   );
 };

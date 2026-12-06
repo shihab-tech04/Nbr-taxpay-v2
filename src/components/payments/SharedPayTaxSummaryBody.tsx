@@ -93,7 +93,7 @@ export const SharedPayTaxSummaryBody: React.FC<SharedPayTaxSummaryBodyProps> = (
             {summaryLines.map((line) => (
               <div key={line.id} className="pt-2 first:pt-0 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-semibold text-citizen-text break-words">{line.label}</div>
+                  <div className="font-normal text-citizen-text break-words">{line.label}</div>
                   {line.meta && <div className="text-sm text-citizen-muted font-mono break-words">{line.meta}</div>}
                 </div>
                 <span className="font-normal tabular-nums text-citizen-text whitespace-nowrap">{line.amountText}</span>

@@ -40,7 +40,7 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
 
   return (
     <div data-testid="alltax-rail-taxpayers" className="space-y-2.5 pt-2 border-t border-citizen-border">
-      <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm font-semibold text-citizen-text">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm font-normal text-citizen-text">
         <span className="inline-flex items-center gap-1.5">
           <Users size={15} className="text-citizen-primary" />
           {isBn ? `নির্বাচিত করদাতা (${selectedTaxpayers.length})` : `Selected Taxpayers (${selectedTaxpayers.length})`}
@@ -61,7 +61,7 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
               className="p-3 rounded-[10px] bg-citizen-surface border border-citizen-border flex items-start justify-between gap-2.5"
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-sm font-semibold text-citizen-text break-words">{tp.name}</div>
+                <div className="text-sm font-normal text-citizen-text break-words">{tp.name}</div>
                 <div className="text-sm font-mono text-citizen-muted">
                   {maskTinForDisplay(tp.tin)}
                 </div>

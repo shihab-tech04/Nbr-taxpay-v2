@@ -52,7 +52,7 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
         aria-label={isBn ? 'ব্যবহার নির্দেশিকা' : 'User Guide Context'}
         className="p-5 rounded-2xl border border-citizen-primary/25 bg-citizen-primary-light space-y-2"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-citizen-primary-dark">
+        <div className="flex items-center gap-2 text-sm font-normal text-citizen-primary-dark">
           {queryCategory === 'security' ? <ShieldCheck size={18} /> : <BookOpen size={18} />}
           <span>{title}</span>
         </div>
@@ -68,7 +68,7 @@ export const SupportContextBanner: React.FC<SupportContextBannerProps> = ({
         aria-label={isBn ? 'সমস্যা রিপোর্ট' : 'Incident Report Context'}
         className="p-5 rounded-2xl border border-citizen-status-warning/30 bg-citizen-status-warning-bg space-y-2"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-citizen-status-warning">
+        <div className="flex items-center gap-2 text-sm font-normal text-citizen-status-warning">
           <AlertTriangle size={18} />
           <span>{isBn ? 'অভিযোগ ও কারিগরি সমস্যা রিপোর্ট' : 'Incident & Payment Issue Reporting'}</span>
         </div>

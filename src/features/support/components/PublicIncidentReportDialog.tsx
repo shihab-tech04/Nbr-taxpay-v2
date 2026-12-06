@@ -145,7 +145,7 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
       ) : phase === 'review' ? (
         <div className="space-y-3 text-sm" data-testid="incident-review-summary">
           <div className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2 text-citizen-text">
-            <div><span className="text-citizen-muted">{isBn ? 'ধরন:' : 'Category:'}</span> <span className="font-semibold">{isBn ? categoryLabel?.labelBn : categoryLabel?.labelEn}</span></div>
+            <div><span className="text-citizen-muted">{isBn ? 'ধরন:' : 'Category:'}</span> <span className="font-normal">{isBn ? categoryLabel?.labelBn : categoryLabel?.labelEn}</span></div>
             <div><span className="text-citizen-muted">{isBn ? 'বিবরণ:' : 'Description:'}</span><p className="mt-1 whitespace-pre-wrap break-words">{details.trim()}</p></div>
           </div>
           {submitError && <div role="alert" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-status-error/30 text-citizen-status-error">{submitError}</div>}
@@ -155,10 +155,10 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
           <div className="p-4 rounded-xl border border-citizen-status-success/30 bg-citizen-status-success-bg flex items-start gap-2.5">
             <CheckCircle2 size={18} className="text-citizen-status-success shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <div className="font-semibold text-citizen-status-success">
+              <div className="font-normal text-citizen-status-success">
                 {isBn ? 'স্থানীয় পরীক্ষামূলক রেফারেন্স তৈরি হয়েছে' : 'Synthetic test acknowledgement recorded'}
               </div>
-              <div className="font-mono font-semibold text-citizen-text" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
+              <div className="font-mono font-normal text-citizen-text" data-testid="incident-tracking-ref">{submittedRecord?.trackingReference}</div>
             </div>
           </div>
           <p data-testid="incident-synthetic-notice" className="text-sm text-citizen-muted">

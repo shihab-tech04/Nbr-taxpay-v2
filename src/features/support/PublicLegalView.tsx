@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Scale } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppPageContainer } from '../../design-system/layout';
 import { AppUnifiedPreviewTable } from '../../design-system/tables';
 import {
   LEGAL_DOCUMENTS,
@@ -28,9 +29,8 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <PublicGuidanceNav activeSection="legal" />
+    <AppPageContainer>
+      <PublicGuidanceNav activeSection="legal" />
 
         <div className="flex flex-wrap gap-2">
           {subTabs.map((tab) =>
@@ -132,7 +132,6 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
             </section>
           )}
         </article>
-      </div>
-    </div>
+    </AppPageContainer>
   );
 };

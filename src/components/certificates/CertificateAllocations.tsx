@@ -57,8 +57,8 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
                 </tr>;
               })}
             </tbody>
-            <tfoot className="bg-[#eaf2ff] font-semibold">
-              <tr><th scope="row" colSpan={3} className="p-1 rounded bg-[#eaf2ff] text-right font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-1 rounded bg-[#eaf2ff] text-right font-mono font-semibold tabular-nums break-all">{amount(cert.totalAmount)}</td></tr>
+            <tfoot className="bg-[#eaf2ff] font-normal">
+              <tr><th scope="row" colSpan={3} className="p-1 rounded bg-[#eaf2ff] text-right font-normal">{isBn ? 'মোট অর্থ' : 'Total amount'}</th><td data-testid="payment-certificate-total-row" className="p-1 rounded bg-[#eaf2ff] text-right font-mono font-normal tabular-nums break-all">{amount(cert.totalAmount)}</td></tr>
             </tfoot>
           </table>
         </div>
@@ -66,15 +66,15 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
           {cert.items.map((item, idx) => {
             const r = recipient(item);
             return <article key={idx} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-[#eaf2ff]" : ""}`}>
-              <strong className="block break-words">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{passportPrefix}{r.passport}</span>}{r.meta && <span className="block text-sm text-slate-700">{r.meta}</span>}
+              <strong className="block break-words font-normal">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{passportPrefix}{r.passport}</span>}{r.meta && <span className="block text-sm text-slate-700">{r.meta}</span>}
               <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-medium">{isBn ? item.headNameBn : item.headNameEn}{formatCertificateLineReferences(item, isBn).map((ref) => (<span key={ref} className="block font-mono">{ref}</span>))}{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
-                <div><dt className="text-slate-700">{periodColLabel}</dt><dd className="mt-1 font-medium">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</dd></div>
-                <div className="text-right"><dt className="text-slate-700">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</dt><dd className="mt-1 font-bold font-mono break-all">{amount(item.amount)}</dd></div>
+                <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-normal">{isBn ? item.headNameBn : item.headNameEn}{formatCertificateLineReferences(item, isBn).map((ref) => (<span key={ref} className="block font-mono">{ref}</span>))}{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
+                <div><dt className="text-slate-700">{periodColLabel}</dt><dd className="mt-1 font-normal">{cert.travelDetails?.travelDate || item.assessmentYear || '—'}</dd></div>
+                <div className="text-right"><dt className="text-slate-700">{isBn ? 'বরাদ্দের পরিমাণ' : 'Allocated amount'}</dt><dd className="mt-1 font-normal font-mono break-all">{amount(item.amount)}</dd></div>
               </dl>
             </article>;
           })}
-          <div className="flex items-center justify-between gap-3 bg-[#eaf2ff] px-3 py-3 font-bold"><span>{isBn ? 'মোট অর্থ' : 'Total amount'}</span><span className="font-mono break-all">{amount(cert.totalAmount)}</span></div>
+          <div className="flex items-center justify-between gap-3 bg-[#eaf2ff] px-3 py-3 font-normal"><span>{isBn ? 'মোট অর্থ' : 'Total amount'}</span><span className="font-mono break-all">{amount(cert.totalAmount)}</span></div>
         </div>
       </section>
   );

@@ -32,3 +32,38 @@ export const CITIZEN_TABLE_TOKENS = {
   bodyText: 'text-base font-normal text-citizen-text',
   mutedText: 'text-sm font-normal text-citizen-muted',
 } as const;
+
+export const APP_TABLE_HEAD_CELL_SX = {
+  px: { xs: '6px', md: '5px', xl: '8px' },
+  py: { xs: '6px', xl: '8px' },
+  borderBottom: 'none',
+  borderRadius: '4px',
+  fontSize: '0.875rem',
+  fontWeight: 400,
+  lineHeight: 1.3,
+  overflowWrap: 'anywhere',
+  color: 'var(--citizen-muted)',
+  backgroundColor: 'var(--citizen-surface-subtle)',
+} as const;
+
+export const APP_TABLE_SORT_LABEL_SX = {
+  fontWeight: 400,
+  color: 'inherit',
+  whiteSpace: 'normal',
+  lineHeight: 1.25,
+  '& .MuiTableSortLabel-icon': { fontSize: '15px', ml: '2px', mr: 0, flexShrink: 0 },
+  '&:hover': { color: 'var(--citizen-text)' },
+  '&.Mui-active': { fontWeight: 400, color: 'var(--citizen-text)' },
+} as const;
+
+export const APP_TABLE_BODY_CELL_SX = {
+  px: { xs: '6px', md: '5px', xl: '8px' },
+  py: { xs: '6px', xl: '8px' },
+  borderBottom: 'none',
+  borderRadius: '4px',
+  fontSize: '1rem',
+  fontWeight: 400,
+  overflowWrap: 'anywhere',
+  color: 'var(--citizen-text)',
+} as const;
+

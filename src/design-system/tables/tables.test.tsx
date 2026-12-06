@@ -4,6 +4,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../../i18n/i18n';
+import { AppPageContainer, AppPageHeader } from '../layout';
+import { AppLedgerTableShell } from './AppLedgerTableShell';
 import { AppTable } from './AppTable';
 import { sortTableData, paginateTableData, resolveValidPage } from './tableUtils';
 import type { AppColumn } from './tableTypes';
@@ -191,5 +193,60 @@ test('Slice 02: AppUnifiedPreviewTable renders columnar & kv variants and shares
   );
   assert.match(kvHtml, /data-testid="preview-kv-table"/);
   assert.match(kvHtml, /Tax Zone-01, Dhaka/);
+});
+
+test('Phase 1 Design System: AppTable, AppLedgerTableShell, AppPageContainer & AppPageHeader enforce single enclosing container and unified structure', async () => {
+  await i18n.changeLanguage('en');
+  const tableHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppTable
+        title="Tax Records"
+        subtitle="3 records"
+        toolbarActions={<button type="button">Filter</button>}
+        columns={columns}
+        data={testData}
+        keyExtractor={(r) => r.id}
+        sortState={{ columnKey: 'name', direction: 'asc' }}
+        pagination={{ page: 0, rowsPerPage: 10 }}
+        totalRows={3}
+        tableTestId="unified-test-wrapper"
+        paginationTestId="unified-test-pager"
+      />
+    </I18nextProvider>
+  );
+  const toolbarIdx = tableHtml.indexOf('data-testid="app-table-toolbar"');
+  const tableIdx = tableHtml.indexOf('<table');
+  const pagerIdx = tableHtml.indexOf('data-testid="unified-test-pager"');
+  assert.ok(toolbarIdx > 0 && tableIdx > toolbarIdx && pagerIdx > tableIdx);
+  assert.match(tableHtml, />Tax Records</);
+
+  const ledgerEmptyHtml = renderToStaticMarkup(
+    <AppLedgerTableShell
+      isEmpty
+      emptyMessage="No ledger entries"
+      tableTestId="ledger-shell-test"
+      tableAriaLabel="Ledger test"
+      toolbar={<div data-testid="ledger-embedded-toolbar">Ledger Filters</div>}
+      pagination={<div data-testid="ledger-embedded-pager">Page 1 of 1</div>}
+      desktopHead={<thead />}
+      desktopBody={<tbody />}
+      mobileCards={null}
+    />
+  );
+  assert.match(ledgerEmptyHtml, /taxpay-ledger-records/);
+  assert.match(ledgerEmptyHtml, /data-testid="ledger-embedded-toolbar"/);
+  assert.match(ledgerEmptyHtml, /No ledger entries/);
+  assert.match(ledgerEmptyHtml, /data-testid="ledger-embedded-pager"/);
+
+  const pageHtml = renderToStaticMarkup(
+    <AppPageContainer>
+      <AppPageHeader title="Unified Title" subtitle="Unified Subtitle" actions={<span>ActionBtn</span>} />
+    </AppPageContainer>
+  );
+  assert.match(pageHtml, /data-testid="app-page-container"/);
+  assert.match(pageHtml, /data-testid="app-page-header"/);
+  assert.match(pageHtml, /Unified Title/);
+  assert.match(pageHtml, /Unified Subtitle/);
+  assert.match(pageHtml, /ActionBtn/);
 });
 

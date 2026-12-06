@@ -4,6 +4,7 @@ import { ArrowUpRight, BookMarked, HelpCircle, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import { AppSearchField, AppSelectField } from '../../design-system/forms';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import {
   FAQ_CATEGORY_LABELS,
   filterFaqItems,
@@ -36,21 +37,18 @@ export const PublicFaqGlossaryView: React.FC = () => {
     (showFaq ? filteredFaqs.length : 0) + (showGlossary ? filteredGlossary.length : 0) === 0;
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <PublicGuidanceNav activeSection="faq" />
+    <AppPageContainer>
+      <PublicGuidanceNav activeSection="faq" />
 
-        <header className="space-y-1.5 border-b border-citizen-border pb-4">
-          <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
-            <HelpCircle className="text-citizen-primary shrink-0" size={26} />
-            <span>{isBn ? 'সচরাচর প্রশ্নোত্তর ও কর পরিভাষা শব্দকোষ' : 'FAQ & Plain-Language Payment Glossary'}</span>
-          </h1>
-          <p className="text-sm text-citizen-muted leading-relaxed">
-            {isBn
-              ? 'টিআইএন, কর বর্ষ, কর খাত, চালান, ওটিসি, দাতা, প্রাপক ও সমন্বয় সংক্রান্ত সহজ ব্যাখ্যা ও প্রশ্নোত্তর খুঁজুন।'
-              : 'Search categorized answers and plain-language definitions for TIN, AY, payment heads, challan, OTC, Pay Now, payer, recipient, and reconciliation.'}
-          </p>
-        </header>
+      <AppPageHeader
+        icon={<HelpCircle size={26} />}
+        title={isBn ? 'সচরাচর প্রশ্নোত্তর ও কর পরিভাষা শব্দকোষ' : 'FAQ & Plain-Language Payment Glossary'}
+        subtitle={
+          isBn
+            ? 'টিআইএন, কর বর্ষ, কর খাত, চালান, ওটিসি, দাতা, প্রাপক ও সমন্বয় সংক্রান্ত সহজ ব্যাখ্যা ও প্রশ্নোত্তর খুঁজুন।'
+            : 'Search categorized answers and plain-language definitions for TIN, AY, payment heads, challan, OTC, Pay Now, payer, recipient, and reconciliation.'
+        }
+      />
 
         <div className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
@@ -130,7 +128,7 @@ export const PublicFaqGlossaryView: React.FC = () => {
                       data-testid={`glossary-term-${entry.id}`}
                       className="p-4 rounded-xl border border-citizen-border bg-citizen-surface-subtle space-y-2"
                     >
-                      <dt className="text-sm font-semibold text-citizen-text flex items-baseline justify-between gap-2">
+                      <dt className="text-sm font-normal text-citizen-text flex items-baseline justify-between gap-2">
                         <span className="break-words">{pickText(entry.term, isBn)}</span>
                         {entry.abbr && (
                           <span className="font-mono text-sm text-citizen-primary shrink-0">{entry.abbr}</span>
@@ -156,7 +154,6 @@ export const PublicFaqGlossaryView: React.FC = () => {
             )}
           </div>
         )}
-      </div>
-    </div>
+    </AppPageContainer>
   );
 };

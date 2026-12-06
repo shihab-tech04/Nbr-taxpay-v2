@@ -1049,9 +1049,14 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   assert.equal(missingTzGate.passed, false);
   assert.ok(missingTzGate.failures.some((msg: string) => /4 required timezones/i.test(msg)));
 
-  // Reject < 14 passing browser checkpoints
+  // Reject < total passing browser checkpoints
   const missingCheckpointManifest = buildPassingGateManifest();
-  missingCheckpointManifest.summary.browserCheckpointCounts = { total: 14, pass: 13, fail: 0, unverified: 1 };
+  missingCheckpointManifest.summary.browserCheckpointCounts = {
+    total: BROWSER_SCENARIO_IDS.length,
+    pass: BROWSER_SCENARIO_IDS.length - 1,
+    fail: 0,
+    unverified: 1,
+  };
   const missingCheckpointGate = evaluateReleaseEvidenceGate(missingCheckpointManifest, {
     expectedSourceSha: syntheticSha,
     expectedSourceDigest: digest,

@@ -109,7 +109,7 @@ export const AllTaxFrequentShortcuts: React.FC<AllTaxFrequentShortcutsProps> = (
         role="group"
         aria-label={isBn ? 'বেশি ব্যবহৃত করের খাত' : 'Frequently used tax payment heads'}
         onScroll={syncScrollState}
-        className="flex flex-nowrap items-stretch gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth pb-1"
+        className="flex flex-nowrap items-stretch gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {visibleHeads.map((head, index) => {
           const fullLabel = isBn ? head.nameBn : head.nameEn;

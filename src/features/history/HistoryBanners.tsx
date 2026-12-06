@@ -66,7 +66,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
       {pendingWalkInTx && (
         <div data-testid="walkin-claim-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
-            <strong className="font-semibold text-citizen-text block">{isBn ? 'ওয়াক-ইন লেনদেন অ্যাকাউন্টে যুক্ত করবেন?' : `Claim Walk-In Challan ${pendingWalkInTx.transactionRef}?`}</strong>
+            <strong className="font-normal text-citizen-text block">{isBn ? 'ওয়াক-ইন লেনদেন অ্যাকাউন্টে যুক্ত করবেন?' : `Claim Walk-In Challan ${pendingWalkInTx.transactionRef}?`}</strong>
             <span className="text-citizen-muted tabular-nums">
               {formatChallanDisplay(pendingWalkInTx.challanNumber, isZeroTaxRecord(pendingWalkInTx), isBn, pendingWalkInTx.status)} · ৳ {pendingWalkInTx.totalAmount.toLocaleString()}
             </span>
@@ -79,7 +79,7 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
       )}
       {isAuthenticated && remainingEligible.length > 0 && (
         <div data-testid="eligible-guest-claims-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 space-y-3 text-sm">
-          <div className="flex items-center gap-2 font-semibold text-citizen-text">
+          <div className="flex items-center gap-2 font-normal text-citizen-text">
             <Link2 size={16} className="text-citizen-primary" />
             <span>{t('claimGuestPaymentsTitle')} ({remainingEligible.length})</span>
           </div>

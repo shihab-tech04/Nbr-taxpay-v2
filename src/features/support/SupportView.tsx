@@ -5,6 +5,7 @@ import { ArrowUpRight, HelpCircle, PhoneCall, Plus } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { AppToast } from '../../design-system/feedback';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { VERIFIED_NBR_HELPLINE, VERIFIED_NBR_PORTAL_URL } from '../../shared/publicContent';
@@ -64,22 +65,18 @@ export const SupportView: React.FC = () => {
       : isBn ? 'সহায়তা টিকেট তৈরি করুন' : 'Create Support Ticket';
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-8 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <PublicGuidanceNav activeSection={contract === 'user_guide' ? 'guides' : 'support'} />
+    <AppPageContainer>
+      <PublicGuidanceNav activeSection={contract === 'user_guide' ? 'guides' : 'support'} />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
-          <div>
-            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
-              <HelpCircle className="text-citizen-primary shrink-0" size={26} />
-              <span>{t('support')}</span>
-            </h1>
-            <p className="text-sm text-citizen-muted">
-              {isBn
-                ? 'ব্যবহার নির্দেশিকা, সচরাচর প্রশ্নোত্তর, শব্দকোষ এবং এনবিআর হেল্পলাইন ১৬৫৫৫ সহায়তা।'
-                : 'Step-by-step guides, bilingual FAQs, official NBR links, and support tickets.'}
-            </p>
-          </div>
+      <AppPageHeader
+        icon={<HelpCircle size={26} />}
+        title={t('support')}
+        subtitle={
+          isBn
+            ? 'ব্যবহার নির্দেশিকা, সচরাচর প্রশ্নোত্তর, শব্দকোষ এবং এনবিআর হেল্পলাইন ১৬৫৫৫ সহায়তা।'
+            : 'Step-by-step guides, bilingual FAQs, official NBR links, and support tickets.'
+        }
+        actions={
           <AppButton
             actionType="primary"
             geometry="toolbar"
@@ -91,7 +88,8 @@ export const SupportView: React.FC = () => {
               ? isBn ? 'সমস্যা রিপোর্ট করুন' : 'Report an Issue'
               : isBn ? 'সহায়তা টিকেট খুলুন' : 'Open Support Ticket'}
           </AppButton>
-        </div>
+        }
+      />
 
         <SupportContextBanner contract={contract} queryCategory={queryCategory} isBn={isBn} />
 
@@ -123,7 +121,7 @@ export const SupportView: React.FC = () => {
             <p className="text-sm text-white/90">{t('needHelp')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-5 py-2.5 bg-white text-taxpay-dark rounded-xl font-semibold text-lg flex items-center gap-2 font-mono shadow-sm">
+            <div className="px-5 py-2.5 bg-white text-taxpay-dark rounded-xl font-normal text-lg flex items-center gap-2 font-mono shadow-sm">
               <PhoneCall size={18} /> {VERIFIED_NBR_HELPLINE}
             </div>
             <AppButton
@@ -142,7 +140,6 @@ export const SupportView: React.FC = () => {
         </div>
 
         <SupportFaqList />
-      </div>
 
       {contract === 'incident' ? (
         <PublicIncidentReportDialog open={showModal} onClose={() => setShowModal(false)} />
@@ -188,6 +185,6 @@ export const SupportView: React.FC = () => {
       )}
 
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
-    </div>
+    </AppPageContainer>
   );
 };

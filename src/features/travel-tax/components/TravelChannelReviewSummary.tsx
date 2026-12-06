@@ -29,7 +29,7 @@ export const TravelChannelReviewSummary: React.FC<TravelChannelReviewSummaryProp
       className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-3 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2">
-        <span className="font-semibold text-citizen-text">
+        <span className="font-normal text-citizen-text">
           {isBn ? 'যাচাইকৃত ভ্রমণ কর সারসংক্ষেপ' : 'Confirmed Travel Tax Review Summary'}
         </span>
         <span className="font-normal tabular-nums text-citizen-text">
@@ -37,9 +37,9 @@ export const TravelChannelReviewSummary: React.FC<TravelChannelReviewSummaryProp
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-citizen-muted">
-        <div>{isBn ? 'পথ ও বন্দর:' : 'Route & Port:'} <span className="font-semibold text-citizen-text">{modeDisplay} · {details.departurePort}</span></div>
-        <div>{isBn ? 'গন্তব্য ও তারিখ:' : 'Destination & Date:'} <span className="font-semibold text-citizen-text">{details.destination} ({details.travelDate})</span></div>
-        <div className="sm:col-span-2">{isBn ? 'রসিদ মোবাইল:' : 'Receipt Mobile:'} <span className="font-mono font-semibold text-citizen-text">{receiptMobile}</span></div>
+        <div>{isBn ? 'পথ ও বন্দর:' : 'Route & Port:'} <span className="font-normal text-citizen-text">{modeDisplay} · {details.departurePort}</span></div>
+        <div>{isBn ? 'গন্তব্য ও তারিখ:' : 'Destination & Date:'} <span className="font-normal text-citizen-text">{details.destination} ({details.travelDate})</span></div>
+        <div className="sm:col-span-2">{isBn ? 'রসিদ মোবাইল:' : 'Receipt Mobile:'} <span className="font-mono font-normal text-citizen-text">{receiptMobile}</span></div>
       </div>
       <div className="space-y-1 border-t border-citizen-border pt-2">
         {passengers.map((p, idx) => (

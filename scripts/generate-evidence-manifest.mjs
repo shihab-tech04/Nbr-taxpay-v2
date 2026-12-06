@@ -562,6 +562,7 @@ export const BROWSER_SCENARIO_IDS = [
   'A01-tokens-contrast',
   'A02-A06-inner-shell-320-1280',
   'A10-Home2-copy-A06',
+  'DS-phase1-design-system-closure',
 ];
 const BROWSER_SCENARIO_SET = new Set(BROWSER_SCENARIO_IDS);
 

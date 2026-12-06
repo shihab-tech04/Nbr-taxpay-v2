@@ -35,7 +35,7 @@ export const TravelPassengerRail: React.FC<TravelPassengerRailProps> = ({
   return (
     <>
       <div data-testid="confirmed-passengers-list" className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 text-sm font-semibold text-citizen-text">
+        <div className="flex items-center justify-between gap-2 text-sm font-normal text-citizen-text">
           <span>
             {isBn
               ? `নিশ্চিত যাত্রী (${confirmedPassengers.length})`
@@ -50,7 +50,7 @@ export const TravelPassengerRail: React.FC<TravelPassengerRailProps> = ({
               className="p-3 rounded-[10px] bg-citizen-surface border border-citizen-border flex items-start justify-between gap-2 text-sm"
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="font-semibold text-citizen-text break-words">
+                <div className="font-normal text-citizen-text break-words">
                   #{idx + 1} {p.passengerName}
                 </div>
                 <div className="font-mono text-citizen-muted">
@@ -61,7 +61,7 @@ export const TravelPassengerRail: React.FC<TravelPassengerRailProps> = ({
                   {p.nationality ? ` · ${p.nationality}` : ''}
                 </div>
                 {p.needsRevalidation && (
-                  <div className="text-citizen-status-warning font-semibold">
+                  <div className="text-citizen-status-warning font-normal">
                     {isBn ? 'পাসপোর্ট পুনঃযাচাই প্রয়োজন' : 'Revalidate Passport'}
                   </div>
                 )}

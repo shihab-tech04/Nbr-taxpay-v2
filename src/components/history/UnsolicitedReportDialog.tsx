@@ -131,7 +131,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
 
         {displayReport ? (
           <div ref={statusCardRef} tabIndex={-1} data-testid="unsolicited-report-status-card" className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border space-y-2 text-sm focus:outline-none">
-            <div className="flex items-center gap-2 font-semibold text-citizen-status-success">
+            <div className="flex items-center gap-2 font-normal text-citizen-status-success">
               <CheckCircle2 size={16} />
               <span>
                 {submittedReport
@@ -143,7 +143,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
               {displayReport.ticketNumber} · {getUnsolicitedStatusLabel(displayReport.status, isBn)}
             </div>
             <div className="text-citizen-text">
-              <span className="font-semibold">{isBn ? 'কারণ:' : 'Reason:'}</span> {getUnsolicitedReasonLabel(displayReport.reason, isBn)}
+              <span className="font-normal">{isBn ? 'কারণ:' : 'Reason:'}</span> {getUnsolicitedReasonLabel(displayReport.reason, isBn)}
             </div>
             {displayReport.details ? <p className="text-citizen-muted">{displayReport.details}</p> : null}
           </div>

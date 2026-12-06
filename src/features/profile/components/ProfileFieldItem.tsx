@@ -37,8 +37,8 @@ export const ProfileFieldItem: React.FC<ProfileFieldItemProps> = ({
       data-source={meta.source}
       className={hiddenUnavailable ? 'hidden' : `grid min-w-0 gap-1 py-3 border-b border-citizen-border last:border-b-0 ${twoColBorderClass} sm:grid-cols-[minmax(135px,43%)_minmax(0,1fr)] sm:gap-4 items-start`}
     >
-      <dt className="text-sm font-medium text-citizen-muted">{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-medium text-citizen-text">
+      <dt className="text-sm font-normal text-citizen-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-sm font-normal text-citizen-text">
         <MaskedProfileValue
           meta={meta}
           value={displayRaw}

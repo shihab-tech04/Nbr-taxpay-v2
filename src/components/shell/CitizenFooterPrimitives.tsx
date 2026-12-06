@@ -66,7 +66,7 @@ export function CitizenFooterLinkSection({
                 {item.label}
               </a>
             ) : (
-              <span className="text-citizen-primary-dark font-medium">{item.note ?? item.label}</span>
+              <span className="text-citizen-primary-dark font-normal">{item.note ?? item.label}</span>
             )}
           </li>
         ))}

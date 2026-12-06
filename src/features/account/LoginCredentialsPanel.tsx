@@ -79,7 +79,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         <AppButton
           type="button" actionType="secondary" surface="ghost" size="small"
           startIcon={<HelpCircle size={14} />} aria-expanded={showRecovery} aria-controls="taxpayer-login-recovery"
-          onClick={onToggleRecovery} sx={{ whiteSpace: 'nowrap', flexShrink: 0, color: '#2b5cab', fontSize: '0.875rem', fontWeight: 600 }}
+          onClick={onToggleRecovery} sx={{ whiteSpace: 'nowrap', flexShrink: 0, color: '#2b5cab', fontSize: '0.875rem', fontWeight: 400 }}
         >
           {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover account'}
         </AppButton>
@@ -95,7 +95,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
 
       {lookupResult && (
         <div data-testid="login-masked-contacts" className="p-3.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2 text-sm">
-          <div className="font-semibold text-citizen-text">{lookupResult.maskedNameHint}</div>
+          <div className="font-normal text-citizen-text">{lookupResult.maskedNameHint}</div>
           <AppRadioGroup
             orientation="horizontal" name="otp-channel"
             label={isBn ? 'ওটিপি পাঠানোর মাধ্যম' : 'Select masked contact'}
@@ -111,7 +111,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       {!hideSubmitButton && (
         <AppButton
           type="submit" actionType="primary" size="large" fullWidth previewRestricted disabled={isAuthenticated}
-          endIcon={<ArrowRight size={18} />} sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 700 }}
+          endIcon={<ArrowRight size={18} />} sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400 }}
         >
           {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
         </AppButton>

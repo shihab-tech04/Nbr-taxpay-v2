@@ -23,7 +23,7 @@ export const ProgressiveMobileDisclosure: React.FC<ProgressiveMobileDisclosurePr
     <details key={disclosureKey} data-testid="mobile-summary-disclosure" className="group">
       <summary
         data-testid="mobile-summary-toggle"
-        className="list-none cursor-pointer select-none min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold text-citizen-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citizen-primary [&::-webkit-details-marker]:hidden"
+        className="list-none cursor-pointer select-none min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm font-normal text-citizen-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citizen-primary [&::-webkit-details-marker]:hidden"
       >
         <span className="min-w-0 truncate">{title}</span>
         <span className="inline-flex items-center gap-2 shrink-0">

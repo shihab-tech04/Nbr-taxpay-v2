@@ -28,6 +28,13 @@ export const getTheme = (mode: 'light' | 'dark', language: 'en' | 'bn' = 'en') =
         dark: colors.brand.dark,
         contrastText: '#0F172A',
       },
+      success: {
+        main: colors.confirm.main,
+        contrastText: colors.confirm.text,
+      },
+      warning: {
+        main: colors.warning.main,
+      },
       error: {
         main: colors.error.main,
       },

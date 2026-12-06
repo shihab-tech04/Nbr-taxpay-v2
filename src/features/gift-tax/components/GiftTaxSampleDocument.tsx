@@ -127,7 +127,7 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
             {rows.map(([label, val]) => (
               <div key={label}>
                 <dt className="text-slate-600">{label}</dt>
-                <dd className="m-0 mt-0.5 font-semibold text-slate-900 break-words whitespace-pre-wrap">{val}</dd>
+                <dd className="m-0 mt-0.5 font-normal text-slate-900 break-words whitespace-pre-wrap">{val}</dd>
               </div>
             ))}
           </dl>
@@ -143,14 +143,14 @@ export const GiftTaxSampleDocument: React.FC<GiftTaxSampleDocumentProps> = ({
                 <tr><th scope="row" className="p-1.5 rounded bg-white text-left font-normal text-slate-700">{tr('Actual exempted amount', 'প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ')}</th><td className="p-1.5 rounded bg-white text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.actualExemptedAmount)}</td></tr>
                 <tr><th scope="row" className="p-1.5 rounded bg-white text-left font-normal text-slate-700">{tr('Taxable amount', 'করযোগ্য পরিমাণ')}</th><td className="p-1.5 rounded bg-white text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.taxableAmount)}</td></tr>
               </tbody>
-              <tfoot className="bg-[#f6f0fc] font-semibold text-slate-900">
-                <tr><th scope="row" className="p-1.5 rounded bg-[#f6f0fc] text-left font-semibold">{tr('Estimated Gift Tax', 'আনুমানিক দানকর')}</th><td className="p-1.5 rounded bg-[#f6f0fc] text-right font-mono tabular-nums font-semibold">৳ {formatGiftTaka(calculation.calculatedTax)}</td></tr>
+              <tfoot className="bg-[#f6f0fc] font-normal text-slate-900">
+                <tr><th scope="row" className="p-1.5 rounded bg-[#f6f0fc] text-left font-normal">{tr('Estimated Gift Tax', 'আনুমানিক দানকর')}</th><td className="p-1.5 rounded bg-[#f6f0fc] text-right font-mono tabular-nums font-normal">৳ {formatGiftTaka(calculation.calculatedTax)}</td></tr>
               </tfoot>
             </table>
           </section>
 
           <footer className="border-t border-slate-200 pt-3 space-y-1.5 text-sm text-slate-700">
-            <p className="font-semibold m-0" data-testid="gift-tax-sample-disclosure">{warning}</p>
+            <p className="font-normal m-0" data-testid="gift-tax-sample-disclosure">{warning}</p>
             <p className="m-0">{tr('No official verification QR is issued for this sample.', 'এই নমুনার জন্য কোনো সরকারি যাচাইকরণ কিউআর কোড ইস্যু করা হয় না।')}</p>
             <p className="font-mono m-0">{tr('Page 1 / 1', 'পৃষ্ঠা ১ / ১')}</p>
           </footer>

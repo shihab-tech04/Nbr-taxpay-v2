@@ -96,15 +96,15 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         assessmentYearLine={`${t('assessmentYear')}: ${cert.assessmentYears}`}
       >
         <div data-certificate-continuation-hide="true" className="flex flex-wrap items-center justify-between gap-2 bg-[#eaf2ff] border border-[#cfe0f8] rounded-lg p-3">
-          <span className="font-semibold">{isBn ? 'মোট অর্থ' : 'Total amount'}</span>
-          <strong data-testid="payment-certificate-total" className="text-xl font-bold font-mono break-all">{amount(cert.totalAmount)}</strong>
+          <span className="font-normal">{isBn ? 'মোট অর্থ' : 'Total amount'}</span>
+          <strong data-testid="payment-certificate-total" className="text-xl font-normal font-mono break-all">{amount(cert.totalAmount)}</strong>
         </div>
       </CertificateBrandHeader>
       <section className="grid grid-cols-1 min-[651px]:grid-cols-3 gap-3 rounded-lg bg-slate-50 border border-slate-200 p-3">
         <div data-testid="payment-certificate-reference">
           <span className="block text-slate-700">{isBn ? 'সনদ রেফারেন্স' : 'Certificate reference'}</span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <strong className="font-mono break-all">{cert.certificateId}</strong>
+            <strong className="font-mono font-normal break-all">{cert.certificateId}</strong>
           <div className="flex items-center gap-1.5 no-print">
             <AppIconButton
               size="small"
@@ -122,33 +122,33 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
           </div>
           </div>
         </div>
-        <div><span className="block text-slate-700">{isBn ? 'পেমেন্ট রেফারেন্স' : 'Payment reference'}</span><strong className="font-mono break-all">{cert.transactionRef}</strong></div>
-        <div><span className="block text-slate-700">{isBn ? 'পেমেন্টের তারিখ' : 'Payment date'}</span><strong>{Number.isFinite(Date.parse(cert.createdAt)) ? new Intl.DateTimeFormat(isBn ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(cert.createdAt)) : '—'}</strong></div>
+        <div><span className="block text-slate-700">{isBn ? 'পেমেন্ট রেফারেন্স' : 'Payment reference'}</span><strong className="font-mono font-normal break-all">{cert.transactionRef}</strong></div>
+        <div><span className="block text-slate-700">{isBn ? 'পেমেন্টের তারিখ' : 'Payment date'}</span><strong className="font-normal">{Number.isFinite(Date.parse(cert.createdAt)) ? new Intl.DateTimeFormat(isBn ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(cert.createdAt)) : '—'}</strong></div>
       </section>
       <section data-certificate-continuation-hide="true" className="grid grid-cols-1 sm:grid-cols-2 min-[651px]:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-        <div><span className="text-slate-600 block">{t('challanNumberLabel')}</span><strong className="font-mono break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
-        <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><strong className="font-mono break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
-        <div><span className="text-slate-600 block">{isBn ? 'পেমেন্ট পদ্ধতি' : 'Payment method'}</span><strong>{formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
-        <div><span className="text-slate-600 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-in taxpayer')}</strong></div>
-        <div><span className="text-slate-600 block">{t('taxpayerTin')}</span><strong className="font-mono">{cert.taxpayerTin ? (maskPayerTin ? maskTinForDisplay(cert.taxpayerTin) : cert.taxpayerTin) : 'Walk-In'}</strong></div>
-        <div><span className="text-slate-600 block">{t('assessmentYear')}</span><strong className="font-mono">{cert.assessmentYears}</strong></div>
+        <div><span className="text-slate-600 block">{t('challanNumberLabel')}</span><strong className="font-mono font-normal break-all">{formatChallanDisplay(cert.challanNumber, zeroTax, isBn)}</strong></div>
+        <div><span className="text-slate-600 block">{isBn ? 'ব্যাংক রেফারেন্স' : 'Bank reference'}</span><strong className="font-mono font-normal break-all">{formatBankRefDisplay(cert.bankRef, zeroTax, isBn)}</strong></div>
+        <div><span className="text-slate-600 block">{isBn ? 'পেমেন্ট পদ্ধতি' : 'Payment method'}</span><strong className="font-normal">{formatChannelSummary({ paymentChannel: cert.paymentChannel, paymentChannelMode: cert.paymentChannelMode, isZeroTax: zeroTax, isBn })}</strong></div>
+        <div><span className="text-slate-600 block">{isBn ? 'প্রদানকারী' : 'Payer'}</span><strong className="font-normal break-words">{cert.taxpayerName || (isBn ? 'ওয়াক-ইন করদাতা' : 'Walk-in taxpayer')}</strong></div>
+        <div><span className="text-slate-600 block">{t('taxpayerTin')}</span><strong className="font-mono font-normal">{cert.taxpayerTin ? (maskPayerTin ? maskTinForDisplay(cert.taxpayerTin) : cert.taxpayerTin) : 'Walk-In'}</strong></div>
+        <div><span className="text-slate-600 block">{t('assessmentYear')}</span><strong className="font-mono font-normal">{cert.assessmentYears}</strong></div>
         {cert.receiptMobile && (
-          <div><span className="text-slate-600 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt mobile'}</span><strong className="font-mono break-all">{cert.receiptMobile}</strong></div>
+          <div><span className="text-slate-600 block">{isBn ? 'রসিদ মোবাইল' : 'Receipt mobile'}</span><strong className="font-mono font-normal break-all">{cert.receiptMobile}</strong></div>
         )}
         {cert.receiptEmail && (
-          <div><span className="text-slate-600 block">{isBn ? 'পেমেন্টের ইমেইল' : 'Payment email'}</span><strong className="break-all">{cert.receiptEmail}</strong></div>
+          <div><span className="text-slate-600 block">{isBn ? 'পেমেন্টের ইমেইল' : 'Payment email'}</span><strong className="font-normal break-all">{cert.receiptEmail}</strong></div>
         )}
         {cert.nbrNoticeReference && (
-          <div><span className="text-slate-600 block">{isBn ? 'রেফারেন্স' : 'Payer reference'}</span><strong className="break-words">{cert.nbrNoticeReference}</strong></div>
+          <div><span className="text-slate-600 block">{isBn ? 'রেফারেন্স' : 'Payer reference'}</span><strong className="font-normal break-words">{cert.nbrNoticeReference}</strong></div>
         )}
         {cert.beneficiaryTin && (
           <div className="sm:col-span-2 min-[651px]:col-span-3">
             <span className="text-slate-600 block">{isBn ? 'সুবিধাভোগী / প্রাপক' : 'Recipient / Beneficiary'}</span>
-            <strong className="break-words">{cert.beneficiaryName} (TIN: {cert.beneficiaryTin})</strong>
+            <strong className="font-normal break-words">{cert.beneficiaryName} (TIN: {cert.beneficiaryTin})</strong>
           </div>
         )}
         {cert.giftDate && (
-          <div><span className="text-slate-600 block">{t('giftDate')}</span><strong className="font-mono">{cert.giftDate}</strong></div>
+          <div><span className="text-slate-600 block">{t('giftDate')}</span><strong className="font-mono font-normal">{cert.giftDate}</strong></div>
         )}
         {cert.travelDetails && (
           <TravelManifestBlock
@@ -163,7 +163,7 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
 
       {Boolean(cert.remarks) && (
         <section data-testid="certificate-payment-remarks" data-certificate-continuation-hide="true" className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-          <div className="font-semibold text-slate-800">{isBn ? 'পেমেন্টের মন্তব্য' : 'Payment remarks'}</div>
+          <div className="font-normal text-slate-800">{isBn ? 'পেমেন্টের মন্তব্য' : 'Payment remarks'}</div>
           <p data-testid="receipt-payment-remarks" className="whitespace-pre-wrap break-words text-slate-700 m-0">{cert.remarks}</p>
         </section>
       )}

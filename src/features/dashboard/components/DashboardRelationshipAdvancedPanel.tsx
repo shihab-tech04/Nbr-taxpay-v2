@@ -45,7 +45,7 @@ export const DashboardRelationshipAdvancedPanel: React.FC<DashboardRelationshipA
 
   return (
     <details data-testid="dashboard-recipient-advanced" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle/60">
-      <summary className="cursor-pointer select-none px-3.5 py-2.5 text-sm font-semibold text-citizen-text">
+      <summary className="cursor-pointer select-none px-3.5 py-2.5 text-sm font-normal text-citizen-text">
         {isBn ? 'সম্পর্ক ফিল্টার ও বিস্তারিত' : 'Relationship filters and details'}
       </summary>
       <div className="px-3.5 pb-3.5 pt-2.5 space-y-3 border-t border-citizen-border text-sm">
@@ -152,7 +152,7 @@ export const DashboardRelationshipAdvancedPanel: React.FC<DashboardRelationshipA
 
         {(projection.unclassified.recipientKnownMinor > 0 || projection.unclassified.recipientMissingMinor > 0) && (
           <div className="pt-2 border-t border-citizen-border space-y-1.5">
-            <p className="font-semibold text-citizen-text">{isBn ? 'কিছু ব্যয় কেন অশ্রেণিবদ্ধ' : 'Why some spending is unclassified'}</p>
+            <p className="font-normal text-citizen-text">{isBn ? 'কিছু ব্যয় কেন অশ্রেণিবদ্ধ' : 'Why some spending is unclassified'}</p>
             <p className="text-citizen-muted">
               {isBn
                 ? `ট্যাগবিহীন প্রাপক: ${money(projection.unclassified.recipientKnownMinor)} · প্রাপক নথিভুক্ত নয়: ${money(projection.unclassified.recipientMissingMinor)}`

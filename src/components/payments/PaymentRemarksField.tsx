@@ -76,7 +76,7 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
   return (
     <div className={containerClass} data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-semibold text-citizen-text">
+        <label htmlFor={id} className="text-sm font-normal text-citizen-text">
           <span>{paymentRemarksLabel(language)}</span>{' '}
           <span className="font-normal text-citizen-muted">
             {paymentRemarksOptionalLabel(language)}
@@ -89,7 +89,7 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
           aria-live="polite"
           className={`text-sm font-mono tabular-nums ${
             isInvalid || prevented
-              ? 'font-semibold text-citizen-status-error'
+              ? 'font-normal text-citizen-status-error'
               : 'text-citizen-muted'
           }`}
         >
@@ -128,7 +128,7 @@ export const PaymentRemarksField: React.FC<PaymentRemarksFieldProps> = ({
           role={isInvalid ? 'alert' : 'status'}
           aria-live={isInvalid ? 'assertive' : 'polite'}
           className={`text-sm m-0 ${
-            isInvalid ? 'font-medium text-citizen-status-error' : 'text-citizen-muted'
+            isInvalid ? 'font-normal text-citizen-status-error' : 'text-citizen-muted'
           }`}
         >
           {validationMessage}

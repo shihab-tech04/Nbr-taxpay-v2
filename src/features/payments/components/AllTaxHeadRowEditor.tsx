@@ -53,7 +53,7 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
       className="p-4 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2">
-        <span className="text-sm font-mono font-semibold text-citizen-text">
+        <span className="text-sm font-mono font-normal text-citizen-text">
           AY {row.assessmentYear}
         </span>
         <div className="flex flex-wrap items-center gap-2">

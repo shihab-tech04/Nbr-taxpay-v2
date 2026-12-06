@@ -2,17 +2,11 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Download, Filter, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
-import { AppDateRangeFilter, AppSearchField, AppSelectField } from '../../design-system/forms';
-import {
-  countActiveAdvancedFilters,
-  hasActiveHistoryFilters,
-  type HistoryFilterState,
-} from './paymentFilterLogic';
+import { AppSearchField } from '../../design-system/forms';
+import { PaymentFiltersAdvancedPanel, type PaymentFilterOption } from './PaymentFiltersAdvancedPanel';
+import { countActiveAdvancedFilters, hasActiveHistoryFilters, type HistoryFilterState } from './paymentFilterLogic';
 
-export interface PaymentFilterOption {
-  value: string;
-  label: string;
-}
+export type { PaymentFilterOption };
 
 export interface PaymentFiltersBarProps {
   filters: HistoryFilterState;
@@ -24,6 +18,13 @@ export interface PaymentFiltersBarProps {
   isReceivedTab: boolean;
   showInlineSearch?: boolean;
   defaultExpanded?: boolean;
+  embedded?: boolean;
+  title?: React.ReactNode;
+  titleHeadingLevel?: 'h2' | 'h3';
+  subtitle?: React.ReactNode;
+  topBarActions?: React.ReactNode;
+  tabsRow?: React.ReactNode;
+  extraFilters?: React.ReactNode;
   onChange: (patch: Partial<HistoryFilterState>) => void;
   onReset: () => void;
   onExportCsv: () => void;
@@ -39,6 +40,13 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
   isReceivedTab,
   showInlineSearch = false,
   defaultExpanded = false,
+  embedded = false,
+  title,
+  titleHeadingLevel = 'h2',
+  subtitle,
+  topBarActions,
+  tabsRow,
+  extraFilters,
   onChange,
   onReset,
   onExportCsv,
@@ -48,132 +56,102 @@ export const PaymentFiltersBar: React.FC<PaymentFiltersBarProps> = ({
   const [expanded, setExpanded] = useState(defaultExpanded);
   const active = hasActiveHistoryFilters(filters);
   const advancedCount = countActiveAdvancedFilters(filters, isReceivedTab);
+  const HeadingTag = titleHeadingLevel;
+
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      {showInlineSearch && (
+        <div className="w-full sm:w-64">
+          <AppSearchField
+            label={t('searchHistoryLabel')}
+            value={filters.search}
+            onChange={(e) => onChange({ search: e.target.value })}
+            onClear={() => onChange({ search: '' })}
+            placeholder={t('searchHistoryPlaceholder')}
+            clearAriaLabel={t('clearSearch')}
+          />
+        </div>
+      )}
+      {extraFilters}
+      <AppButton
+        actionType="secondary"
+        surface="outlined"
+        size="small"
+        data-testid="toggle-filters-btn"
+        aria-expanded={expanded}
+        aria-controls="history-filters-panel"
+        startIcon={<Filter size={14} />}
+        endIcon={expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        {isBn ? `ফিল্টার${advancedCount > 0 ? ` (${advancedCount})` : ''}` : `Filters${advancedCount > 0 ? ` (${advancedCount})` : ''}`}
+      </AppButton>
+      {active && (
+        <AppButton
+          actionType="secondary"
+          surface="ghost"
+          size="small"
+          data-testid="history-reset-filters-btn"
+          startIcon={<RotateCcw size={14} />}
+          onClick={onReset}
+        >
+          {isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}
+        </AppButton>
+      )}
+      <AppButton
+        actionType="primary"
+        size="small"
+        data-testid="history-export-btn"
+        disabled={filteredCount === 0}
+        startIcon={<Download size={14} />}
+        onClick={onExportCsv}
+      >
+        {isBn ? `CSV ডাউনলোড (${filteredCount})` : `Export CSV (${filteredCount})`}
+      </AppButton>
+    </div>
+  );
 
   return (
-    <div data-testid="history-filters-bar" className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-          {showInlineSearch && (
-            <div className="w-full sm:w-72">
-              <AppSearchField
-                label={t('searchHistoryLabel')}
-                value={filters.search}
-                onChange={(e) => onChange({ search: e.target.value })}
-                onClear={() => onChange({ search: '' })}
-                placeholder={t('searchHistoryPlaceholder')}
-                clearAriaLabel={t('clearSearch')}
-              />
-            </div>
-          )}
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            data-testid="toggle-filters-btn"
-            aria-expanded={expanded}
-            aria-controls="history-filters-panel"
-            startIcon={<Filter size={14} />}
-            endIcon={expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            onClick={() => setExpanded((prev) => !prev)}
-          >
-            {isBn
-              ? `ফিল্টার${advancedCount > 0 ? ` (${advancedCount})` : ''}`
-              : `Filters${advancedCount > 0 ? ` (${advancedCount})` : ''}`}
-          </AppButton>
-          {active && (
-            <AppButton
-              actionType="secondary"
-              surface="ghost"
-              size="small"
-              data-testid="history-reset-filters-btn"
-              startIcon={<RotateCcw size={14} />}
-              onClick={onReset}
-            >
-              {isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}
-            </AppButton>
-          )}
+    <div
+      data-testid="history-filters-bar"
+      className={
+        embedded
+          ? 'border-b border-citizen-border bg-citizen-surface px-4 py-3.5 space-y-3'
+          : 'bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4'
+      }
+    >
+      {title || subtitle || topBarActions ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-0.5">
+            {title && <HeadingTag className="text-base font-semibold text-citizen-text m-0">{title}</HeadingTag>}
+            {subtitle && <div className="text-sm font-normal text-citizen-muted">{subtitle}</div>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {topBarActions}
+            {!tabsRow && controls}
+          </div>
         </div>
+      ) : null}
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <AppButton
-            actionType="primary"
-            size="small"
-            data-testid="history-export-btn"
-            disabled={filteredCount === 0}
-            startIcon={<Download size={14} />}
-            onClick={onExportCsv}
-          >
-            {isBn ? `CSV ডাউনলোড (${filteredCount})` : `Export CSV (${filteredCount})`}
-          </AppButton>
+      {tabsRow ? (
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">{tabsRow}</div>
+          {controls}
         </div>
-      </div>
+      ) : !title && !subtitle && !topBarActions ? (
+        controls
+      ) : null}
 
       {expanded && (
-        <div id="history-filters-panel" data-testid="history-filters-panel" className="space-y-4 pt-3 border-t border-citizen-border">
-          <div className={`grid grid-cols-1 sm:grid-cols-2 ${isReceivedTab ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-3`}>
-            <AppSelectField
-              label={isBn ? 'কর খাত' : 'Tax Head'}
-              value={filters.taxHead}
-              data-testid="history-filter-taxhead"
-              onChange={(e) => onChange({ taxHead: String(e.target.value) })}
-              options={[
-                { value: 'all', label: isBn ? 'সকল কর খাত' : 'All Tax Heads' },
-                ...taxHeadOptions,
-              ]}
-            />
-            <AppSelectField
-              label={t('assessmentYear')}
-              value={filters.assessmentYear}
-              data-testid="history-filter-ay"
-              onChange={(e) => onChange({ assessmentYear: String(e.target.value) })}
-              options={[
-                { value: 'all', label: isBn ? 'সকল কর বর্ষ' : 'All Assessment Years' },
-                ...ayOptions,
-              ]}
-            />
-            <AppSelectField
-              label={isReceivedTab ? (isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by') : (isBn ? 'প্রাপক / বেনিফিশিয়ারি' : 'Beneficiary / Party')}
-              value={filters.beneficiaryTin}
-              data-testid="history-filter-beneficiary"
-              onChange={(e) => onChange({ beneficiaryTin: String(e.target.value) })}
-              options={[
-                { value: 'all', label: isReceivedTab ? (isBn ? 'সকল সহায়তাকারী' : 'All Facilitators') : (isBn ? 'সকল পক্ষ' : 'All Parties') },
-                ...(!isReceivedTab ? [{ value: '__self__', label: isBn ? 'শুধু নিজস্ব (কোনো প্রাপক নয়)' : 'Self Only (No Beneficiary)' }] : []),
-                ...beneficiaryOptions,
-              ]}
-            />
-            <AppSelectField
-              label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relationship / Tag'}
-              value={filters.relationshipTag}
-              data-testid="history-filter-tag"
-              onChange={(e) => onChange({ relationshipTag: String(e.target.value) })}
-              options={[
-                { value: 'all', label: isBn ? 'সকল সম্পর্ক / ট্যাগ' : 'All Relationships / Tags' },
-                ...relationshipTagOptions,
-              ]}
-            />
-            {!isReceivedTab && (
-              <AppSelectField
-                label={t('status')}
-                value={filters.status}
-                data-testid="history-filter-status"
-                onChange={(e) => onChange({ status: String(e.target.value) })}
-                options={[
-                  { value: 'all', label: isBn ? 'সকল অবস্থা' : 'All Statuses' },
-                  { value: 'Completed', label: isBn ? 'সম্পন্ন (Completed)' : 'Completed' },
-                  { value: 'Pending', label: isBn ? 'অপেক্ষমাণ (Pending)' : 'Pending' },
-                ]}
-              />
-            )}
-          </div>
-
-          <div className="pt-1 border-t border-citizen-border">
-            <AppDateRangeFilter
-              value={filters.dateRange}
-              onChange={(dateRange) => onChange({ dateRange })}
-            />
-          </div>
-        </div>
+        <PaymentFiltersAdvancedPanel
+          filters={filters}
+          taxHeadOptions={taxHeadOptions}
+          ayOptions={ayOptions}
+          beneficiaryOptions={beneficiaryOptions}
+          relationshipTagOptions={relationshipTagOptions}
+          isReceivedTab={isReceivedTab}
+          onChange={onChange}
+        />
       )}
     </div>
   );

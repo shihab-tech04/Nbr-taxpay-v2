@@ -83,7 +83,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
             {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
           </h3>
         </div>
-        <span data-testid="alltax-auto-scope-badge" className="text-sm font-semibold text-citizen-primary-dark inline-flex items-center gap-1.5">
+        <span data-testid="alltax-auto-scope-badge" className="text-sm font-normal text-citizen-primary-dark inline-flex items-center gap-1.5">
           <ShieldCheck size={15} />{scopeLabel}
         </span>
       </div>

@@ -65,10 +65,10 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-semibold text-citizen-primary-dark">
+            <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-mono font-normal text-citizen-primary-dark">
               {group.code}
             </span>
-            <span className="text-base font-semibold text-citizen-text">{isBn ? group.titleBn : group.titleEn}</span>
+            <span className="text-base font-normal text-citizen-text">{isBn ? group.titleBn : group.titleEn}</span>
             <span className="text-sm text-citizen-muted">({eligibleCount})</span>
             {groupRows.length > 0 && (
               <span className="px-2 py-0.5 rounded bg-citizen-primary-light border border-citizen-border text-sm font-normal tabular-nums text-citizen-text">
@@ -108,7 +108,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                         disabled={isBlocked}
                         onChange={(_, c) => onToggleHead(head, c)}
                         label={
-                          <span className="text-base font-semibold text-citizen-text">
+                          <span className="text-base font-normal text-citizen-text">
                             <span className="font-mono text-citizen-primary">{formatSourceHeadSection(head.code)}</span> — {isBn ? head.nameBn : head.nameEn}
                           </span>
                         }
@@ -124,7 +124,7 @@ export const AllTaxHeadGroupAccordion: React.FC<AllTaxHeadGroupAccordionProps> =
                       <p className="text-sm text-citizen-muted pl-8 m-0">{isBn ? head.descriptionBn : head.descriptionEn}</p>
                     )}
                     {isBlocked && blockedNote && (
-                      <p data-testid={`head-blocked-note-${head.id}`} className="text-sm text-citizen-status-error pl-8 m-0 font-medium">
+                      <p data-testid={`head-blocked-note-${head.id}`} className="text-sm text-citizen-status-error pl-8 m-0 font-normal">
                         {blockedNote}
                       </p>
                     )}

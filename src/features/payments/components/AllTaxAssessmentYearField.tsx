@@ -51,7 +51,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
             checked={ayConfirmed}
             onChange={(_, checked) => onChangeAyConfirmed(checked)}
             label={
-              <span className="text-sm font-semibold">
+              <span className="text-sm font-normal">
                 {isBn
                   ? `আমি নিশ্চিত করছি যে পূর্ববর্তী/অন্যান্য কর বর্ষ ${assessmentYear} (বর্তমান ${CURRENT_ASSESSMENT_YEAR} নয়) নির্বাচন ইচ্ছাকৃত।`
                   : `Confirm non-current Assessment Year ${assessmentYear} (current configured AY is ${CURRENT_ASSESSMENT_YEAR}).`}
@@ -59,7 +59,7 @@ export const AllTaxAssessmentYearField: React.FC<AllTaxAssessmentYearFieldProps>
             }
           />
           {ayError && (
-            <p role="alert" className="text-sm font-medium text-citizen-status-error">
+            <p role="alert" className="text-sm font-normal text-citizen-status-error">
               {ayError}
             </p>
           )}

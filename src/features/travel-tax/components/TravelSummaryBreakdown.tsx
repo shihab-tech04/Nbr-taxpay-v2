@@ -34,15 +34,15 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
       <dl className="m-0 space-y-1.5">
         <div className="flex justify-between gap-2">
           <dt className="text-citizen-muted">{isBn ? 'মোট যাত্রী' : 'Passengers'}</dt>
-          <dd className="m-0 font-mono font-semibold text-citizen-text">{passengerCount}</dd>
+          <dd className="m-0 font-mono font-normal text-citizen-text">{passengerCount}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-citizen-muted">{isBn ? 'যাতায়াতের মাধ্যম' : 'Travel mode'}</dt>
-          <dd className="m-0 font-semibold text-citizen-text">{modeLabel}</dd>
+          <dd className="m-0 font-normal text-citizen-text">{modeLabel}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-citizen-muted">{isBn ? 'অবস্থা' : 'Status'}</dt>
-          <dd className={`m-0 font-semibold ${data.readyForReview ? 'text-citizen-status-success' : 'text-citizen-status-warning'}`}>
+          <dd className={`m-0 font-normal ${data.readyForReview ? 'text-citizen-status-success' : 'text-citizen-status-warning'}`}>
             {statusLabel}
           </dd>
         </div>
@@ -61,7 +61,7 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
           {data.items.map((item) => (
             <div key={item.id} className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="font-semibold text-citizen-text break-words">{item.passengerName}</div>
+                <div className="font-normal text-citizen-text break-words">{item.passengerName}</div>
                 <div className="text-sm text-citizen-muted font-mono">
                   {item.ageOnTravelDate !== null ? (isBn ? `বয়স ${item.ageOnTravelDate}` : `Age ${item.ageOnTravelDate}`) : (isBn ? 'বয়স নির্ধারিত নয়' : 'Age pending')} · {bandRateLabel(item.band)}
                 </div>
@@ -83,20 +83,20 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
         <div className="pt-2 border-t border-citizen-border space-y-1.5 font-mono">
           <div className="flex justify-between gap-2">
             <span>{isBn ? 'পূর্ণ হার (১৩+)' : 'Full rate (13+)'}</span>
-            <strong>{data.bandCounts.full}</strong>
+            <span className="font-normal">{data.bandCounts.full}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span>{isBn ? 'অর্ধেক হার (৬–১২)' : 'Half rate (6–12)'}</span>
-            <strong>{data.bandCounts.half}</strong>
+            <span className="font-normal">{data.bandCounts.half}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span>{isBn ? 'করমুক্ত (০–৫)' : 'Exempt (0–5)'}</span>
-            <strong>{data.bandCounts.exempt}</strong>
+            <span className="font-normal">{data.bandCounts.exempt}</span>
           </div>
           {data.bandCounts.pending > 0 && (
             <div className="flex justify-between gap-2 text-citizen-status-warning">
               <span>{isBn ? 'অপেক্ষমাণ' : 'Pending'}</span>
-              <strong>{data.bandCounts.pending}</strong>
+              <span className="font-normal">{data.bandCounts.pending}</span>
             </div>
           )}
         </div>
@@ -104,7 +104,7 @@ export const TravelSummaryBreakdown: React.FC<TravelSummaryBreakdownProps> = ({
 
       <div className="pt-2 border-t border-citizen-border flex items-start justify-between gap-2">
         <span className="text-citizen-muted shrink-0">{isBn ? 'কথায় মোট' : 'Total in words'}</span>
-        <span className="text-right font-medium text-citizen-text">{data.totalInWords}</span>
+        <span className="text-right font-normal text-citizen-text">{data.totalInWords}</span>
       </div>
     </div>
   );

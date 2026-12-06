@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, FileText, LogIn, MessageSquarePlus, Plus } from 'lucide-react';
+import { Eye, FileText, LogIn, MessageSquarePlus, Plus, RotateCcw } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { formatCorrectionChanges } from '../../shared/correctionLogic';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView } from '../../design-system/feedback';
 import { AppDateRangeFilter, AppSearchField, AppSelectField, isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
@@ -97,21 +98,21 @@ export const CorrectionsView: React.FC = () => {
   const activeModalCorrection = selectedCorrection || (linkedCorrection && linkedTicketId !== dismissedTicketId ? linkedCorrection : null);
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-citizen-border pb-4">
-          <div>
-            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('corrections')}</h1>
-            <p className="text-sm text-citizen-muted">{isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <AppPageContainer>
+      <AppPageHeader
+        icon={<FileText size={28} />}
+        title={t('corrections')}
+        subtitle={isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}
+        actions={
+          <>
             <ContextualGuideLink guide="corrections" />
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<MessageSquarePlus size={15} />} onClick={() => setInquiryOpen(true)}>{t('unverifiedInquiryAction')}</AppButton>
             {isAuthenticated && (
               <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => setApplyOpen(true)}>{t('applyForCorrection')}</AppButton>
             )}
-          </div>
-        </div>
+          </>
+        }
+      />
 
         {!isAuthenticated ? (
           <AppStateView
@@ -134,28 +135,41 @@ export const CorrectionsView: React.FC = () => {
               </div>
             )}
 
-            <div className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'টিকিট, চালান বা কারণ...' : 'Ticket, challan ref, or change...'} clearAriaLabel={t('clearSearch')} />
-                <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[
-                  { value: 'all', label: isBn ? 'সকল অবস্থা' : 'All Statuses' },
-                  { value: 'Submitted', label: 'Submitted' }, { value: 'Under Review', label: 'Under Review' },
-                  { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' },
-                ]} />
-              </div>
-              <AppDateRangeFilter value={dateRange} onChange={setDateRange} />
-            </div>
-
-            <AppTable columns={columns} data={pagedData} keyExtractor={(c) => c.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} mobileCardsTestId="corrections-mobile-cards" emptyMessage={isBn ? 'কোনো সংশোধন আবেদন পাওয়া যায়নি।' : 'No correction requests found.'} />
+            <AppTable
+              title={isBn ? 'যাচাইকৃত সংশোধন আবেদন' : 'Verified Correction Requests'}
+              subtitle={isBn ? `${filtered.length}টি আবেদন` : `${filtered.length} correction request(s)`}
+              toolbarActions={
+                <>
+                  <div className="w-full sm:w-64">
+                    <AppSearchField label={isBn ? 'সংশোধন অনুসন্ধান' : 'Search Corrections'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={isBn ? 'টিকিট, চালান বা কারণ...' : 'Ticket, challan ref, or change...'} clearAriaLabel={t('clearSearch')} />
+                  </div>
+                  {(search || statusFilter !== 'all' || dateRange.from || dateRange.to) && (
+                    <AppButton actionType="secondary" surface="ghost" size="small" startIcon={<RotateCcw size={13} />} onClick={() => { setSearch(''); setStatusFilter('all'); setDateRange({ from: '', to: '' }); }}>
+                      {isBn ? 'রিসেট' : 'Reset'}
+                    </AppButton>
+                  )}
+                </>
+              }
+              toolbarFilters={
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                  <AppSelectField label={t('status')} value={statusFilter} onChange={(e) => setStatusFilter(String(e.target.value))} options={[
+                    { value: 'all', label: isBn ? 'সকল অবস্থা' : 'All Statuses' },
+                    { value: 'Submitted', label: 'Submitted' }, { value: 'Under Review', label: 'Under Review' },
+                    { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' },
+                  ]} />
+                  <AppDateRangeFilter value={dateRange} onChange={setDateRange} />
+                </div>
+              }
+              columns={columns} data={pagedData} keyExtractor={(c) => c.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} mobileCardsTestId="corrections-mobile-cards" emptyMessage={isBn ? 'কোনো সংশোধন আবেদন পাওয়া যায়নি।' : 'No correction requests found.'}
+            />
           </>
         )}
 
         <UnverifiedInquiriesSection inquiries={unverifiedInquiries} />
-      </div>
 
       {isAuthenticated && <CorrectionRequestModal open={applyOpen} onClose={() => setApplyOpen(false)} />}
       <UnverifiedInquiryDialog open={inquiryOpen} onClose={() => setInquiryOpen(false)} />
       <CorrectionDetailDialog correction={activeModalCorrection} onClose={() => { setSelectedCorrection(null); if (linkedTicketId) { setDismissedTicketId(linkedTicketId); setSearchParams({}); } }} />
-    </div>
+    </AppPageContainer>
   );
 };

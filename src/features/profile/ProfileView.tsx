@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off, Moon, Sun } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useAppNavigation } from '../../design-system/navigation';
 import { usePreferences } from '../../shared/PreferencesContext';
 import { useSession } from '../../shared/SessionContext';
@@ -32,31 +33,29 @@ export const ProfileView: React.FC = () => {
 
   if (!resolved) {
     return (
-      <div className="min-h-screen bg-citizen-bg text-citizen-text py-14 px-6">
-        <div className="max-w-2xl mx-auto" data-testid="profile-auth-gate">
-          <AppStateView
-            variant="empty"
-            title={isBn ? 'প্রোফাইল দেখতে লগইন করুন।' : 'Login to view your profile.'}
-            description={
-              isBn
-                ? '২৪-ক্ষেত্রের করদাতা প্রোফাইল ও ই-টিআইএন তথ্য লগইন ছাড়া প্রদর্শন করা হয় না।'
-                : 'Your 24-field taxpayer profile and masked TIN details are isolated behind authenticated login.'
-            }
-            action={
-              <div className="flex flex-wrap justify-center gap-3">
-                {!PUBLIC_PREVIEW && (
-                  <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/profile')}>
-                    {t('signIn')}
-                  </AppButton>
-                )}
-                <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/')}>
-                  {t('home')}
+      <AppPageContainer innerClassName="max-w-2xl py-8" testId="profile-auth-gate">
+        <AppStateView
+          variant="empty"
+          title={isBn ? 'প্রোফাইল দেখতে লগইন করুন।' : 'Login to view your profile.'}
+          description={
+            isBn
+              ? '২৪-ক্ষেত্রের করদাতা প্রোফাইল ও ই-টিআইএন তথ্য লগইন ছাড়া প্রদর্শন করা হয় না।'
+              : 'Your 24-field taxpayer profile and masked TIN details are isolated behind authenticated login.'
+          }
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              {!PUBLIC_PREVIEW && (
+                <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/profile')}>
+                  {t('signIn')}
                 </AppButton>
-              </div>
-            }
-          />
-        </div>
-      </div>
+              )}
+              <AppButton actionType="secondary" surface="outlined" onClick={() => navigate('/')}>
+                {t('home')}
+              </AppButton>
+            </div>
+          }
+        />
+      </AppPageContainer>
     );
   }
 
@@ -79,17 +78,16 @@ export const ProfileView: React.FC = () => {
   };
 
   return (
-    <div data-testid="taxpayer-unified-profile-page" className="min-h-screen bg-citizen-bg text-citizen-text py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
-      <div className="taxpay-workspace-inner space-y-4 pb-10">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack('/dashboard')}>
-              {t('back')}
-            </AppButton>
-            <h1 className="taxpay-type-h1 text-citizen-text">
-              {isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
-            </h1>
-          </div>
+    <AppPageContainer testId="taxpayer-unified-profile-page" innerClassName="space-y-4">
+      <AppPageHeader
+        divider={false}
+        backAction={
+          <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack('/dashboard')}>
+            {t('back')}
+          </AppButton>
+        }
+        title={isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
+        actions={
           <AppButton
             actionType="secondary"
             surface="outlined"
@@ -101,7 +99,8 @@ export const ProfileView: React.FC = () => {
           >
             {themeMode === 'light' ? (isBn ? 'ডার্ক মোড' : 'Dark mode') : (isBn ? 'লাইট মোড' : 'Light mode')}
           </AppButton>
-        </div>
+        }
+      />
 
         <ProfileSummaryCard
           profile={profile}
@@ -123,7 +122,7 @@ export const ProfileView: React.FC = () => {
             <div className="flex items-start gap-2.5 min-w-0">
               <Link2Off size={16} className="text-taxpay-primary mt-0.5 shrink-0" aria-hidden="true" />
               <div className="min-w-0 space-y-0.5">
-                <p className="font-semibold text-citizen-text">
+                <p className="font-normal text-citizen-text">
                   {isBn ? 'নিবন্ধনের রেকর্ড সংযুক্ত নেই' : 'Registration record not linked'}
                 </p>
                 <p className="text-citizen-muted">
@@ -152,10 +151,8 @@ export const ProfileView: React.FC = () => {
           <ProfileGroupCard groupKey="contact" titleEn="Contact and addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={<Phone size={18} />} fields={byGroup('contact')} profile={profile} canReveal={canReveal} profileContext hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-start-2" />
           <ProfileGroupCard groupKey="certificate" titleEn="Certificate details" titleBn="সনদের তথ্য" icon={<FileCheck size={18} />} fields={byGroup('certificate')} profile={profile} canReveal={canReveal} profileContext twoColumnDesktop hideUnavailableRegistration={registrationNotLinked && !showUnavailable} onCopySuccess={handleCopySuccess} className="lg:col-span-2" />
         </div>
-      </div>
-
       <ProfileCertificateDialog open={showCertModal} onClose={() => setShowCertModal(false)} profile={profile} canReveal={canReveal} />
       <AppToast open={Boolean(toastMessage)} onClose={() => setToastMessage(null)} message={toastMessage} severity="success" />
-    </div>
+    </AppPageContainer>
   );
 };

@@ -91,7 +91,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
           className="p-3 rounded-lg bg-citizen-status-success-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm"
         >
           <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-base font-semibold text-citizen-status-success">
+            <div className="flex items-center gap-1.5 text-base font-normal text-citizen-status-success">
               <CheckCircle2 size={15} />
               <span>{confirmedGuestPayer.name} ({maskTinForDisplay(confirmedGuestPayer.tin)})</span>
             </div>

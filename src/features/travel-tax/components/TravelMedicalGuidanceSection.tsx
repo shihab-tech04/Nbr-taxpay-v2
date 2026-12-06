@@ -83,7 +83,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
               ? 'অনলাইনে কোনো অব্যাহতি বা শূন্য-কর অনুমোদন দেওয়া হয় না। আপনার পূরণকৃত যাত্রীর সকল তথ্য অপরিবর্তিত রয়েছে।'
               : 'No online exemption or rate relief is automatically granted. All entered passenger details remain preserved when you return.'}
           </Alert>
-          <p className="font-semibold text-citizen-text">
+          <p className="font-normal text-citizen-text">
             {isBn ? 'বহির্গমন বন্দরে কর ডেস্কে সাথে আনবেন:' : 'Documents required at the departure port tax desk:'}
           </p>
           <ul className="list-disc pl-5 space-y-1.5">

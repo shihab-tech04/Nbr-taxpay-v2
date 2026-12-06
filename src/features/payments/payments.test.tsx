@@ -3213,3 +3213,19 @@ test('P03 D-V1-02: SharedPaymentChannelStep separates accessible radio labels fr
   }
 });
 
+test('DS07/DS14: AllTaxFrequentShortcuts hides native horizontal scrollbars while keeping prev/next controls and 5-head cap', () => {
+  const sampleHeads = ALL_TAX_CATALOGUE.filter((h) => !h.blocked).slice(0, 6).map((h, i) => ({
+    ...h,
+    usageCount: 6 - i,
+    lastUsedAt: '2026-08-12T10:00:00.000Z',
+  }));
+  const html = renderPaymentsWithProviders(
+    <AllTaxFrequentShortcuts heads={sampleHeads} onSelect={() => {}} />,
+    'en'
+  );
+  assert.match(html, /data-testid="frequent-tax-heads"/);
+  assert.match(html, /\[scrollbar-width:none\]/);
+  assert.match(html, /\[-ms-overflow-style:none\]/);
+  assert.match(html, /\[&amp;::-webkit-scrollbar\]:hidden|\[&::-webkit-scrollbar\]:hidden/);
+  assert.equal((html.match(/data-testid="frequent-head-btn-/g) ?? []).length, 5);
+});

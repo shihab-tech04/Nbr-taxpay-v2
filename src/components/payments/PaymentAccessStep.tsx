@@ -120,7 +120,7 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
           minHeight: 48,
           borderRadius: '9px',
           fontSize: '0.875rem',
-          fontWeight: 700,
+          fontWeight: 400,
         }}
       >
         {submitLabel}
@@ -148,7 +148,7 @@ export const PaymentAccessFooter: React.FC<PaymentAccessFooterProps> = ({
           minHeight: 48,
           borderRadius: '9px',
           fontSize: '0.875rem',
-          fontWeight: 700,
+          fontWeight: 400,
           color: '#265ca6',
           bgcolor: '#FFFFFF',
           borderColor: '#c7d8ee',

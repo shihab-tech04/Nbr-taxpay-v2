@@ -7,7 +7,6 @@ import type { Language } from '../../types/tax';
 import {
   EXTERNAL_LEDGER_SOURCE_LABELS,
   FINANCIAL_LEDGER_FILTERS,
-  formatMinorBdt,
   LEDGER_CATEGORIES,
   type FinancialLedgerFilter,
   type LedgerEventCategory,
@@ -42,8 +41,6 @@ interface HistoryLedgerToolbarProps {
   toDate?: string;
   onToDateChange?: (value: string) => void;
   showExternalSources: boolean;
-  balanceMinor: number | null;
-  showRecordedScenarioBalance: boolean;
   simulationPresentation?: boolean;
   onExportCsv?: () => void;
 }
@@ -54,7 +51,7 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
   filtersExpanded, onToggleFilters, currentYear, allYears, onYearChange, sourceFilter, onSourceFilterChange,
   allTaxTypes = [], taxTypeFilter = 'all', onTaxTypeChange, allHeads = [], headFilter = 'all', onHeadChange,
   fromDate = '', onFromDateChange, toDate = '', onToDateChange,
-  showExternalSources, balanceMinor, showRecordedScenarioBalance, simulationPresentation = false, onExportCsv,
+  showExternalSources, simulationPresentation = false, onExportCsv,
 }) => {
   const bn = language === 'bn';
   const t = (en: string, b: string) => (bn ? b : en);
@@ -91,94 +88,70 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="border-b border-citizen-border bg-citizen-surface p-4 space-y-3" data-testid="ledger-table-toolbar">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-sm font-normal text-citizen-text">
-            {simulationPresentation ? t('Simulated ledger scenario', 'সিমুলেটেড লেজার দৃশ্যপট') : t('Recorded ledger activity', 'নথিভুক্ত লেজার কার্যক্রম')}
-          </p>
-          <p className="mt-0.5 text-sm text-citizen-muted">
-            {t('A payment record alone does not confirm a tax credit.', 'শুধু পেমেন্ট রেকর্ড থাকলেই কর ক্রেডিট নিশ্চিত হয় না।')}
+          <h2 className="text-base font-semibold text-citizen-text">
+            {financialPresentation && financialFilter !== 'payments' ? t('Financial tax ledger', 'আর্থিক কর লেজার') : t('Tax event register', 'কর ঘটনার তালিকা')}
+          </h2>
+          <p className="text-sm text-citizen-muted" role="status" aria-live="polite">
+            {visibleCount}{totalCount !== visibleCount ? ` / ${totalCount}` : ''} {t('records', 'রেকর্ড')}
           </p>
         </div>
-        <div className="rounded-xl border border-citizen-border bg-citizen-surface px-3.5 py-2.5 text-right">
-          <p className="text-sm text-citizen-muted">
-            {simulationPresentation ? t('Simulated balance for selected year', 'নির্বাচিত করবর্ষের সিমুলেশন ব্যালেন্স')
-              : showRecordedScenarioBalance ? t('Calculated balance for selected year', 'নির্বাচিত করবর্ষের হিসাবকৃত ব্যালেন্স')
-                : t('Balance after eligible entries', 'যোগ্য এন্ট্রির পর ব্যালেন্স')}
-          </p>
-          <p className="mt-0.5 text-lg font-normal tabular-nums text-citizen-text">
-            {balanceMinor === null ? t('Not verified', 'যাচাই হয়নি') : formatMinorBdt(balanceMinor, language)}
-          </p>
-          <p className="text-sm text-citizen-muted">{visibleCount} {t('events', 'ঘটনা')}</p>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-citizen-border bg-citizen-surface p-4 space-y-3">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-citizen-text">
-              {financialPresentation && financialFilter !== 'payments' ? t('Financial tax ledger', 'আর্থিক কর লেজার') : t('Tax event register', 'কর ঘটনার তালিকা')}
-            </h2>
-            <p className="text-sm text-citizen-muted" role="status" aria-live="polite">
-              {visibleCount}{totalCount !== visibleCount ? ` / ${totalCount}` : ''} {t('records', 'রেকর্ড')}
-            </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-full sm:w-64">
+            <AppSearchField label={t('Search ledger events', 'লেজারের ঘটনা খুঁজুন')} placeholder={t('Event or reference', 'ঘটনা বা রেফারেন্স')} value={search} onChange={(e) => onSearchChange(e.target.value)} onClear={() => onSearchChange('')} clearAriaLabel={t('Clear search', 'অনুসন্ধান মুছুন')} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-full sm:w-64">
-              <AppSearchField label={t('Search ledger events', 'লেজারের ঘটনা খুঁজুন')} placeholder={t('Event or reference', 'ঘটনা বা রেফারেন্স')} value={search} onChange={(e) => onSearchChange(e.target.value)} onClear={() => onSearchChange('')} clearAriaLabel={t('Clear search', 'অনুসন্ধান মুছুন')} />
-            </div>
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Filter size={15} />} aria-expanded={filtersExpanded} onClick={onToggleFilters}>
-              {t('Filter', 'ফিল্টার')}
+          <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<Filter size={15} />} aria-expanded={filtersExpanded} onClick={onToggleFilters}>
+            {t('Filter', 'ফিল্টার')}
+          </AppButton>
+          {onExportCsv && (
+            <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Download size={15} />} disabled={visibleCount === 0} onClick={onExportCsv}>
+              {t('Export ledger', 'লেজার রপ্তানি')}
             </AppButton>
-            {onExportCsv && (
-              <AppButton actionType="secondary" surface="soft" size="small" startIcon={<Download size={15} />} disabled={visibleCount === 0} onClick={onExportCsv}>
-                {t('Export ledger', 'লেজার রপ্তানি')}
-              </AppButton>
-            )}
-          </div>
+          )}
         </div>
-
-        <nav className="flex max-w-full flex-wrap gap-2" aria-label={t('Ledger categories', 'লেজারের শ্রেণি')}>
-          {financialPresentation && onFinancialFilterChange
-            ? FINANCIAL_LEDGER_FILTERS.map((item) => (
-                <AppButton key={item.key} data-testid={`ledger-filter-${item.key}`} {...(financialFilter === item.key ? { actionType: 'primary' as const } : { actionType: 'secondary' as const, surface: 'outlined' as const })} size="small" aria-pressed={financialFilter === item.key} onClick={() => onFinancialFilterChange(item.key)}>
-                  {bn ? item.bn : item.en}
-                </AppButton>
-              ))
-            : LEDGER_CATEGORIES.map((item) => (
-                <AppButton key={item.key} data-testid={`ledger-category-${item.key}`} {...(category === item.key ? { actionType: 'primary' as const } : { actionType: 'secondary' as const, surface: 'outlined' as const })} size="small" aria-pressed={category === item.key} onClick={() => onCategoryChange(item.key)}>
-                  {bn ? item.bn : item.en}
-                </AppButton>
-              ))}
-        </nav>
-
-        {filtersExpanded && (
-          <div className="grid grid-cols-1 gap-3 border-t border-citizen-border pt-3 sm:grid-cols-2 lg:grid-cols-3">
-            <AppSelectField label={t('Assessment year', 'করবর্ষ')} aria-label={t('Filter ledger by year', 'করবর্ষ অনুযায়ী লেজার')} value={currentYear} onChange={(e) => onYearChange(e.target.value)} options={[{ value: 'all', label: t('All years', 'সব করবর্ষ') }, ...allYears.map((y) => ({ value: y, label: y }))]} />
-            {onTaxTypeChange && (
-              <AppSelectField label={t('Tax type', 'করের ধরন')} aria-label={t('Filter ledger by tax type', 'করের ধরন অনুযায়ী লেজার')} value={taxTypeFilter} onChange={(e) => onTaxTypeChange(e.target.value)} options={[{ value: 'all', label: t('All tax types', 'সব করের ধরন') }, ...allTaxTypes.map((tp) => ({ value: tp, label: tp }))]} />
-            )}
-            {onHeadChange && (
-              <AppSelectField label={t('Tax head', 'কর খাত')} aria-label={t('Filter ledger by tax head', 'কর খাত অনুযায়ী লেজার')} value={headFilter} onChange={(e) => onHeadChange(e.target.value)} options={[{ value: 'all', label: t('All tax heads', 'সব কর খাত') }, ...allHeads.map((hd) => ({ value: hd, label: hd }))]} />
-            )}
-            {showExternalSources && !simulationPresentation && (
-              <AppSelectField label={t('Payment source', 'পেমেন্টের উৎস')} aria-label={t('Filter ledger by payment source', 'পেমেন্টের উৎস অনুযায়ী লেজার')} value={sourceFilter} onChange={(e) => onSourceFilterChange(e.target.value)} options={[{ value: 'all', label: t('All sources', 'সব উৎস') }, { value: 'SOHOJKOR', label: 'Sohojkor' }, ...Object.entries(EXTERNAL_LEDGER_SOURCE_LABELS).map(([value, label]) => ({ value, label }))]} />
-            )}
-            {onFromDateChange && <AppDateField label={t('From', 'শুরু')} ariaLabel={t('From date', 'শুরুর তারিখ')} value={fromDate} onChange={onFromDateChange} />}
-            {onToDateChange && <AppDateField label={t('To', 'শেষ')} ariaLabel={t('To date', 'শেষ তারিখ')} value={toDate} onChange={onToDateChange} />}
-          </div>
-        )}
-
-        {activeChips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active table filters">
-            {activeChips.map((chip) => (
-              <AppButton key={chip.key} actionType="secondary" surface="soft" size="small" endIcon={<X size={13} />} aria-label={`Remove filter: ${chip.label}`} onClick={chip.onRemove}>{chip.label}</AppButton>
-            ))}
-            <AppButton actionType="secondary" surface="ghost" size="small" onClick={handleClearAll}>{t('Clear all', 'সব ফিল্টার মুছুন')}</AppButton>
-          </div>
-        )}
       </div>
+
+      <nav className="flex max-w-full flex-wrap gap-2" aria-label={t('Ledger categories', 'লেজারের শ্রেণি')}>
+        {financialPresentation && onFinancialFilterChange
+          ? FINANCIAL_LEDGER_FILTERS.map((item) => (
+              <AppButton key={item.key} data-testid={`ledger-filter-${item.key}`} {...(financialFilter === item.key ? { actionType: 'primary' as const } : { actionType: 'secondary' as const, surface: 'outlined' as const })} size="small" aria-pressed={financialFilter === item.key} onClick={() => onFinancialFilterChange(item.key)}>
+                {bn ? item.bn : item.en}
+              </AppButton>
+            ))
+          : LEDGER_CATEGORIES.map((item) => (
+              <AppButton key={item.key} data-testid={`ledger-category-${item.key}`} {...(category === item.key ? { actionType: 'primary' as const } : { actionType: 'secondary' as const, surface: 'outlined' as const })} size="small" aria-pressed={category === item.key} onClick={() => onCategoryChange(item.key)}>
+                {bn ? item.bn : item.en}
+              </AppButton>
+            ))}
+      </nav>
+
+      {filtersExpanded && (
+        <div className="grid grid-cols-1 gap-3 border-t border-citizen-border pt-3 sm:grid-cols-2 lg:grid-cols-3">
+          <AppSelectField label={t('Assessment year', 'করবর্ষ')} aria-label={t('Filter ledger by year', 'করবর্ষ অনুযায়ী লেজার')} value={currentYear} onChange={(e) => onYearChange(e.target.value)} options={[{ value: 'all', label: t('All years', 'সব করবর্ষ') }, ...allYears.map((y) => ({ value: y, label: y }))]} />
+          {onTaxTypeChange && (
+            <AppSelectField label={t('Tax type', 'করের ধরন')} aria-label={t('Filter ledger by tax type', 'করের ধরন অনুযায়ী লেজার')} value={taxTypeFilter} onChange={(e) => onTaxTypeChange(e.target.value)} options={[{ value: 'all', label: t('All tax types', 'সব করের ধরন') }, ...allTaxTypes.map((tp) => ({ value: tp, label: tp }))]} />
+          )}
+          {onHeadChange && (
+            <AppSelectField label={t('Tax head', 'কর খাত')} aria-label={t('Filter ledger by tax head', 'কর খাত অনুযায়ী লেজার')} value={headFilter} onChange={(e) => onHeadChange(e.target.value)} options={[{ value: 'all', label: t('All tax heads', 'সব কর খাত') }, ...allHeads.map((hd) => ({ value: hd, label: hd }))]} />
+          )}
+          {showExternalSources && !simulationPresentation && (
+            <AppSelectField label={t('Payment source', 'পেমেন্টের উৎস')} aria-label={t('Filter ledger by payment source', 'পেমেন্টের উৎস অনুযায়ী লেজার')} value={sourceFilter} onChange={(e) => onSourceFilterChange(e.target.value)} options={[{ value: 'all', label: t('All sources', 'সব উৎস') }, { value: 'SOHOJKOR', label: 'Sohojkor' }, ...Object.entries(EXTERNAL_LEDGER_SOURCE_LABELS).map(([value, label]) => ({ value, label }))]} />
+          )}
+          {onFromDateChange && <AppDateField label={t('From', 'শুরু')} ariaLabel={t('From date', 'শুরুর তারিখ')} value={fromDate} onChange={onFromDateChange} />}
+          {onToDateChange && <AppDateField label={t('To', 'শেষ')} ariaLabel={t('To date', 'শেষ তারিখ')} value={toDate} onChange={onToDateChange} />}
+        </div>
+      )}
+
+      {activeChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active table filters">
+          {activeChips.map((chip) => (
+            <AppButton key={chip.key} actionType="secondary" surface="soft" size="small" endIcon={<X size={13} />} aria-label={`Remove filter: ${chip.label}`} onClick={chip.onRemove}>{chip.label}</AppButton>
+          ))}
+          <AppButton actionType="secondary" surface="ghost" size="small" onClick={handleClearAll}>{t('Clear all', 'সব ফিল্টার মুছুন')}</AppButton>
+        </div>
+      )}
     </div>
   );
 };

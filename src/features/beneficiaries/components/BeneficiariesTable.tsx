@@ -11,6 +11,7 @@ interface BeneficiariesTableProps {
   beneficiaries: readonly Beneficiary[];
   lists: readonly BeneficiaryList[];
   selectedIds: readonly string[];
+  toolbarSlot?: React.ReactNode;
   onToggleSelect: (id: string, checked: boolean) => void;
   onToggleSelectAll: (ids: string[], checked: boolean) => void;
   onMakePayment: (beneficiary: Beneficiary) => void;
@@ -20,7 +21,7 @@ interface BeneficiariesTableProps {
 }
 
 export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
-  beneficiaries, lists, selectedIds, onToggleSelect, onToggleSelectAll,
+  beneficiaries, lists, selectedIds, toolbarSlot, onToggleSelect, onToggleSelectAll,
   onMakePayment, onViewTimeline, onRequestEdit, onRequestDelete,
 }) => {
   const { t, i18n } = useTranslation();
@@ -51,7 +52,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       sortable: true,
       accessor: (b) => (b.listId ? listNameById.get(b.listId) ?? '' : ''),
       cell: (b) => (
-        <span className="px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text whitespace-nowrap">
+        <span className="inline-block px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text">
           {(b.listId && listNameById.get(b.listId)) || (isBn ? 'অনির্ধারিত' : 'Unassigned')}
         </span>
       ),
@@ -61,7 +62,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       header: t('phone'),
       sortable: true,
       accessor: (b) => b.phone ?? '',
-      cell: (b) => <span className="font-mono whitespace-nowrap">{b.phone?.trim() || '—'}</span>,
+      cell: (b) => <span className="font-mono break-all">{b.phone?.trim() || '—'}</span>,
     },
     {
       key: 'actions',
@@ -70,7 +71,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       cell: (b) => {
         const displayName = formatBeneficiaryDisplayName(b, t);
         return (
-          <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+          <div className="inline-flex flex-wrap items-center justify-end gap-1">
             <AppButton actionType="primary" size="small" endIcon={<ArrowRight size={13} />} onClick={() => onMakePayment(b)}>
               {isBn ? 'কর দিন' : 'Make Payment'}
             </AppButton>
@@ -133,6 +134,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
       onPageChange={handlePageChange}
       onRowsPerPageChange={handleRowsPerPageChange}
       totalRows={totalRows}
+      toolbarSlot={toolbarSlot}
       tableTestId="beneficiaries-unified-table"
       paginationTestId="beneficiaries-unified-table-pagination"
       emptyMessage={isBn ? 'কোনো বেনিফিশিয়ারি পাওয়া যায়নি।' : 'No beneficiaries found.'}

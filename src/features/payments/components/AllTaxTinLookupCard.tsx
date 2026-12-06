@@ -79,7 +79,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
 
   return (
     <div data-testid="alltax-tin-lookup-box" className="pt-4 border-t border-citizen-border space-y-3 [&_.MuiFormHelperText-root]:text-sm">
-      <p className="text-base font-semibold text-citizen-text m-0">
+      <p className="text-base font-normal text-citizen-text m-0">
         {isBn ? '১২-অঙ্কের টিআইএন অনুসন্ধান করে করদাতা যোগ করুন' : 'Search & Add 12-Digit Taxpayer TIN'}
       </p>
       <AppTinLookupField
@@ -99,7 +99,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
       )}
       {isAuthenticated && onSaveNewBeneficiary && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start pt-1">
-          <AppCheckbox size="medium" checked={saveAsBeneficiary} onChange={(_, c) => { setSaveAsBeneficiary(c); setRelationship(''); setRelationshipNote(''); setSaveErrors({}); onErrorMsg(''); }} label={<span className="text-sm font-semibold">{isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save taxpayer to Beneficiaries'}</span>} />
+          <AppCheckbox size="medium" checked={saveAsBeneficiary} onChange={(_, c) => { setSaveAsBeneficiary(c); setRelationship(''); setRelationshipNote(''); setSaveErrors({}); onErrorMsg(''); }} label={<span className="text-sm font-normal">{isBn ? 'বেনিফিশিয়ারি তালিকায় সংরক্ষণ করুন' : 'Save taxpayer to Beneficiaries'}</span>} />
           {saveAsBeneficiary && (
             <AppAutocomplete
               label={isBn ? 'সম্পর্ক / ট্যাগ' : 'Relation / Tag'} value={relationship} required

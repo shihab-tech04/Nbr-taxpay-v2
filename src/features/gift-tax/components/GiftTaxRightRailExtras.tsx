@@ -100,7 +100,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
 
       <section className="space-y-1.5" data-testid="gift-rail-donor">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-citizen-primary">{isBn ? 'দাতা' : 'Donor'}</span>
+          <span className="text-sm font-normal text-citizen-primary">{isBn ? 'দাতা' : 'Donor'}</span>
           <div className="flex items-center gap-1">
             <span className="text-sm font-normal text-citizen-muted">{donor ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
             {donor && !ownDonorLocked && (
@@ -123,7 +123,7 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
 
       <section className="space-y-1.5" data-testid="gift-rail-donee">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-citizen-gift">{isBn ? 'গ্রহীতা' : 'Donee'}</span>
+          <span className="text-sm font-normal text-citizen-gift">{isBn ? 'গ্রহীতা' : 'Donee'}</span>
           <div className="flex items-center gap-1">
             <span className="text-sm font-normal text-citizen-muted">{donee ? (isBn ? 'যোগ হয়েছে' : 'Added') : (isBn ? 'অপেক্ষমাণ' : 'Pending')}</span>
             {donee && (

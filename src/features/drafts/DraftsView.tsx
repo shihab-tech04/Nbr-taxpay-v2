@@ -8,6 +8,7 @@ import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
 import { AppConfirmDialog, AppDialog } from '../../design-system/modals';
 import { AppToast } from '../../design-system/feedback';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import type { PaymentDraft } from '../../types/tax';
 
@@ -96,17 +97,13 @@ export const DraftsView: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-citizen-border pb-4">
-          <div>
-            <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2"><FileText className="text-citizen-primary" size={28} /> {t('drafts')}</h1>
-            <p className="text-sm text-citizen-muted">
-              {isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
-            </p>
-          </div>
-          <ContextualGuideLink guide="drafts" />
-        </div>
+    <AppPageContainer>
+      <AppPageHeader
+        icon={<FileText size={28} />}
+        title={t('drafts')}
+        subtitle={isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
+        actions={<ContextualGuideLink guide="drafts" />}
+      />
 
         {linkedDraftId && !linkedDraft && (
           <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-center justify-between gap-2">
@@ -115,8 +112,11 @@ export const DraftsView: React.FC = () => {
           </div>
         )}
 
-        <AppTable columns={columns} data={pagedData} keyExtractor={(d) => d.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সংরক্ষিত খসড়া পাওয়া যায়নি।' : 'No saved payment drafts found.'} />
-      </div>
+        <AppTable
+          title={t('drafts')}
+          subtitle={isBn ? `${drafts.length}টি সংরক্ষিত খসড়া` : `${drafts.length} saved draft(s)`}
+          columns={columns} data={pagedData} keyExtractor={(d) => d.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সংরক্ষিত খসড়া পাওয়া যায়নি।' : 'No saved payment drafts found.'}
+        />
 
       <AppDialog
         open={Boolean(linkedDraft && linkedDraftId !== dismissedDraftParam)}
@@ -141,8 +141,8 @@ export const DraftsView: React.FC = () => {
         {linkedDraft && (
           <div className="space-y-3 text-sm">
             <div className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-1">
-              <div><span className="font-medium text-citizen-text">ID:</span> <span className="font-mono">{linkedDraft.id}</span></div>
-              <div><span className="font-medium text-citizen-text">{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</span> <span className="font-mono">{linkedDraft.updatedAt}</span></div>
+              <div><span className="font-normal text-citizen-text">ID:</span> <span className="font-mono">{linkedDraft.id}</span></div>
+              <div><span className="font-normal text-citizen-text">{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</span> <span className="font-mono">{linkedDraft.updatedAt}</span></div>
               {linkedDraft.items.map((item, idx) => (
                 <div key={`${item.headId}-${idx}`} className="flex justify-between gap-2 pt-1 border-t border-citizen-border">
                   <span>[{item.headCode}] {isBn ? item.headNameBn : item.headNameEn} ({item.assessmentYear})</span>
@@ -151,7 +151,7 @@ export const DraftsView: React.FC = () => {
               ))}
               {Boolean(linkedDraft.remarks) && (
                 <div className="pt-1 border-t border-citizen-border font-sans">
-                  <span className="font-medium text-citizen-text">{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</span>
+                  <span className="font-normal text-citizen-text">{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</span>
                   <p data-testid="draft-detail-remarks" className="whitespace-pre-wrap break-words m-0 mt-0.5">{linkedDraft.remarks}</p>
                 </div>
               )}
@@ -180,6 +180,6 @@ export const DraftsView: React.FC = () => {
         onConfirm={() => { if (deleteTarget && isRestrictedOperationAllowed('draft_write')) { deleteDraft(deleteTarget.id); setToastMsg(isBn ? 'খসড়া মুছে ফেলা হয়েছে' : 'Draft deleted'); } }}
       />
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
-    </div>
+    </AppPageContainer>
   );
 };

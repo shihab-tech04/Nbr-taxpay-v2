@@ -103,7 +103,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         {donorConfirmedHidden && p.donor ? (
           <div className="p-3.5 rounded-xl bg-citizen-primary-light border border-citizen-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
             <div className="min-w-0">
-              <div className="font-semibold text-citizen-text break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
+              <div className="font-normal text-citizen-text break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
               <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donor.tin)}</div>
             </div>
             {p.ownDonorLocked && p.onChangeDeclaredRole ? (
@@ -142,7 +142,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         {doneeConfirmedHidden && p.donee ? (
           <div className="p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donee-confirmed">
             <div className="min-w-0">
-              <div className="font-semibold text-citizen-text break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
+              <div className="font-normal text-citizen-text break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
               <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donee.tin)}</div>
             </div>
             <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donee')} data-testid="gift-edit-donee-btn">{isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'}</AppButton>

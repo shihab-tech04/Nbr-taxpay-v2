@@ -102,7 +102,7 @@ export const DashboardRecipientsSection: React.FC<DashboardRecipientsSectionProp
                 <article className="taxpay-card-flat min-w-0 min-h-[260px] p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <h3 className="taxpay-type-h3 text-citizen-text">{isBn ? 'পেমেন্ট সম্পর্ক' : 'Payment relationships'}</h3>
                   <div role={loadState === 'error' || loadState === 'unauthorized' ? 'alert' : 'status'} data-testid="dashboard-relationships-state" className="flex-1 flex flex-col items-center justify-center text-center py-6 px-4 space-y-2.5">
-                    <p className="text-sm font-semibold text-citizen-text">
+                    <p className="text-sm font-normal text-citizen-text">
                       {loadState === 'loading' ? (isBn ? 'প্রাপকের তথ্য লোড হচ্ছে…' : 'Loading recipient activity…')
                         : loadState === 'error' ? (isBn ? 'প্রাপকের তথ্য লোড করা যায়নি' : 'Could not load recipient activity')
                         : loadState === 'unlinked' ? (isBn ? 'টিআইএন প্রোফাইল যুক্ত নেই' : 'No taxpayer profile linked')

@@ -118,7 +118,7 @@ export const AppTinInput: React.FC<AppTinInputProps> = ({
       <div className="flex items-center justify-between gap-2 min-w-0 min-h-[28px]">
         <label
           htmlFor={fieldId}
-          className="min-w-0 text-sm font-semibold leading-snug"
+          className="min-w-0 text-sm font-normal leading-snug"
           style={{ color: error ? colors.error.main : colors.tin.label }}
         >
           {resolvedLabel}

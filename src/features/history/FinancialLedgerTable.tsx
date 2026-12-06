@@ -18,6 +18,8 @@ interface FinancialLedgerTableProps {
   visible: readonly TaxAccountEvent[];
   language: Language;
   simulationPresentation?: boolean;
+  toolbar?: React.ReactNode;
+  pagination?: React.ReactNode;
   onSelectEvent: (event: TaxAccountEvent) => void;
 }
 
@@ -65,6 +67,8 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
   visible,
   language,
   simulationPresentation = false,
+  toolbar,
+  pagination,
   onSelectEvent,
 }) => {
   const bn = language === 'bn';
@@ -84,8 +88,9 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
       )}
       tableTestId="financial-ledger-table"
       tableAriaLabel={t('Financial tax ledger', 'আর্থিক কর লেজার')}
-      containerRoundedClassName="rounded-t-2xl"
       mobileCardsTestId="financial-ledger-mobile-cards"
+      toolbar={toolbar}
+      pagination={pagination}
       desktopHead={
         <thead>
           <tr>

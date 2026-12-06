@@ -18,6 +18,10 @@ interface BeneficiariesToolbarProps {
   selectedTagKey: string;
   tagOptions: readonly TagOption[];
   search: string;
+  embedded?: boolean;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  bulkBar?: React.ReactNode;
   onSelectList: (id: string) => void;
   onCreateList: (name: string) => BeneficiaryList | null;
   onRenameList: (listId: string, name: string) => void;
@@ -34,6 +38,10 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
   selectedTagKey,
   tagOptions,
   search,
+  embedded = false,
+  title,
+  subtitle,
+  bulkBar,
   onSelectList,
   onCreateList,
   onRenameList,
@@ -49,8 +57,19 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
   return (
     <div
       data-testid="beneficiaries-shared-toolbar"
-      className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3 shadow-sm"
+      className={
+        embedded
+          ? 'border-b border-citizen-border bg-citizen-surface p-4 space-y-3'
+          : 'bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3 shadow-sm'
+      }
     >
+      {title && (
+        <div>
+          <h2 className="text-base font-semibold text-citizen-text">{title}</h2>
+          {subtitle && <p className="text-sm text-citizen-muted">{subtitle}</p>}
+        </div>
+      )}
+
       <BeneficiaryListManager
         lists={lists}
         beneficiaries={beneficiaries}
@@ -99,6 +118,8 @@ export const BeneficiariesToolbar: React.FC<BeneficiariesToolbarProps> = ({
           )}
         </div>
       </div>
+
+      {bulkBar}
     </div>
   );
 };

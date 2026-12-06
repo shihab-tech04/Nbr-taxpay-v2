@@ -101,7 +101,7 @@ export const CitizenShellLayout: React.FC<CitizenShellLayoutProps> = ({
         <a
           href="#main-content"
           data-testid="skip-to-main-link"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-taxpay-primary focus:text-white focus:text-sm focus:font-semibold"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-taxpay-primary focus:text-white focus:text-sm focus:font-normal"
         >
           {language === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to main content'}
         </a>

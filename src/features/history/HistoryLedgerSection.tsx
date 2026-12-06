@@ -13,6 +13,7 @@ import {
   type PaymentLifecycleRecord,
   type TaxAccountEvent,
 } from './historyLedgerTypes';
+import { HistoryLedgerBalanceSummary } from './HistoryLedgerBalanceSummary';
 import { HistoryLedgerDetailDialog } from './HistoryLedgerDetailDialog';
 import {
   HistoryLedgerStateNotices,
@@ -124,6 +125,32 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
 
   const blockedByLoadState = (loadState === 'loading' || loadState === 'error' || loadState === 'network_error') && externalState !== 'ready';
 
+  const toolbarNode = (
+    <HistoryLedgerToolbar
+      language={language} visibleCount={visible.length} totalCount={displayedEvents.length}
+      search={search} onSearchChange={(v) => { setSearch(v); resetPage(); }}
+      category={category} onCategoryChange={(v) => { setCategory(v); resetPage(); }}
+      financialPresentation={financialPresentation} financialFilter={financialFilter}
+      onFinancialFilterChange={(v) => { setFinancialFilter(v); resetPage(); }}
+      filtersExpanded={filtersExpanded} onToggleFilters={() => setFiltersExpanded((prev) => !prev)}
+      currentYear={currentYear} allYears={allYears} onYearChange={handleYearChange}
+      sourceFilter={sourceFilter} onSourceFilterChange={(v) => { setSourceFilter(v); resetPage(); }}
+      allTaxTypes={allTaxTypes} taxTypeFilter={taxTypeFilter} onTaxTypeChange={(v) => { setTaxTypeFilter(v); resetPage(); }}
+      allHeads={allHeads} headFilter={headFilter} onHeadChange={(v) => { setHeadFilter(v); resetPage(); }}
+      fromDate={fromDate} onFromDateChange={(v) => { setFromDate(v); resetPage(); }}
+      toDate={toDate} onToDateChange={(v) => { setToDate(v); resetPage(); }}
+      showExternalSources={showExternalSources} simulationPresentation={simulationPresentation} onExportCsv={handleExport}
+    />
+  );
+
+  const paginationNode = (
+    <AppTablePagination
+      page={safePage} pageSize={pageSize} totalItems={visible.length}
+      onPageChange={setPage} onPageSizeChange={(next) => { setPageSize(next); resetPage(); }}
+      pageSizes={[10, 20, 50]} alwaysShow language={language}
+    />
+  );
+
   return (
     <section className="space-y-4" data-testid="event-tax-ledger">
       {simulationToggle}
@@ -138,49 +165,13 @@ export const HistoryLedgerSection: React.FC<HistoryLedgerSectionProps> = ({
             </div>
           )}
 
-          <HistoryLedgerToolbar
-            language={language}
-            visibleCount={visible.length}
-            totalCount={displayedEvents.length}
-            search={search}
-            onSearchChange={(v) => { setSearch(v); resetPage(); }}
-            category={category}
-            onCategoryChange={(v) => { setCategory(v); resetPage(); }}
-            financialPresentation={financialPresentation}
-            financialFilter={financialFilter}
-            onFinancialFilterChange={(v) => { setFinancialFilter(v); resetPage(); }}
-            filtersExpanded={filtersExpanded}
-            onToggleFilters={() => setFiltersExpanded((prev) => !prev)}
-            currentYear={currentYear}
-            allYears={allYears}
-            onYearChange={handleYearChange}
-            sourceFilter={sourceFilter}
-            onSourceFilterChange={(v) => { setSourceFilter(v); resetPage(); }}
-            allTaxTypes={allTaxTypes}
-            taxTypeFilter={taxTypeFilter}
-            onTaxTypeChange={(v) => { setTaxTypeFilter(v); resetPage(); }}
-            allHeads={allHeads}
-            headFilter={headFilter}
-            onHeadChange={(v) => { setHeadFilter(v); resetPage(); }}
-            fromDate={fromDate}
-            onFromDateChange={(v) => { setFromDate(v); resetPage(); }}
-            toDate={toDate}
-            onToDateChange={(v) => { setToDate(v); resetPage(); }}
-            showExternalSources={showExternalSources}
-            balanceMinor={balanceMinor}
-            showRecordedScenarioBalance={showRecordedScenarioBalance}
-            simulationPresentation={simulationPresentation}
-            onExportCsv={handleExport}
-          />
+          <HistoryLedgerBalanceSummary language={language} visibleCount={visible.length} balanceMinor={balanceMinor} showRecordedScenarioBalance={showRecordedScenarioBalance} simulationPresentation={simulationPresentation} />
 
-          <div>
-            {showLifecycle ? (
-              <HistoryLedgerTable visible={pagedVisible} totalCount={displayedEvents.length} language={language} canShowBalance={canShowBalance} showRecordedScenarioBalance={showRecordedScenarioBalance} showExternalSources={showExternalSources} onSelectEvent={setSelectedEvent} />
-            ) : (
-              <FinancialLedgerTable visible={pagedVisible} language={language} simulationPresentation={simulationPresentation} onSelectEvent={setSelectedEvent} />
-            )}
-            <AppTablePagination page={safePage} pageSize={pageSize} totalItems={visible.length} onPageChange={setPage} onPageSizeChange={(next) => { setPageSize(next); resetPage(); }} pageSizes={[10, 20, 50]} alwaysShow language={language} />
-          </div>
+          {showLifecycle ? (
+            <HistoryLedgerTable visible={pagedVisible} totalCount={displayedEvents.length} language={language} canShowBalance={canShowBalance} showRecordedScenarioBalance={showRecordedScenarioBalance} showExternalSources={showExternalSources} toolbar={toolbarNode} pagination={paginationNode} onSelectEvent={setSelectedEvent} />
+          ) : (
+            <FinancialLedgerTable visible={pagedVisible} language={language} simulationPresentation={simulationPresentation} toolbar={toolbarNode} pagination={paginationNode} onSelectEvent={setSelectedEvent} />
+          )}
 
           <p className="text-sm text-citizen-muted">
             {simulationPresentation

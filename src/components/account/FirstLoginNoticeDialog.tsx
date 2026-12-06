@@ -109,7 +109,7 @@ export const FirstLoginNoticeDialog: React.FC<FirstLoginNoticeDialogProps> = ({
         className="space-y-3 text-sm text-citizen-text leading-relaxed"
       >
         {badgeText && (
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-citizen-primary-light text-citizen-primary-dark border border-citizen-primary/25 text-sm font-semibold">
+          <span className="inline-block px-2.5 py-0.5 rounded-full bg-citizen-primary-light text-citizen-primary-dark border border-citizen-primary/25 text-sm font-normal">
             {badgeText}
           </span>
         )}

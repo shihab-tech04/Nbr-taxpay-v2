@@ -49,7 +49,7 @@ export const AppTinDigitCell: React.FC<AppTinDigitCellProps> = ({
   return (
     <span
       aria-hidden="true"
-      className="flex items-center justify-center min-w-0 text-sm font-semibold tabular-nums select-none transition-colors"
+      className="flex items-center justify-center min-w-0 text-sm font-normal tabular-nums select-none transition-colors"
       style={{
         borderRadius: `${TIN_TOKENS.cellRadiusDesktop}px`,
         border: `1px solid ${cellBorderColor}`,

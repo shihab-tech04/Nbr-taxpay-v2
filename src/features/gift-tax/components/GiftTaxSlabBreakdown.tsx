@@ -39,7 +39,7 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
       className="mt-3 min-w-0 rounded-lg border border-citizen-border bg-citizen-surface"
       data-testid="gift-tax-slab-breakdown"
     >
-      <summary className="cursor-pointer p-3 text-sm font-semibold text-citizen-text select-none">
+      <summary className="cursor-pointer p-3 text-sm font-normal text-citizen-text select-none">
         {tr('Tax Slab Breakdown', 'কর স্ল্যাবের বিস্তারিত')}
       </summary>
       <div className="min-w-0 border-t border-citizen-border px-3 pb-3 pt-2 text-sm space-y-2.5">
@@ -57,7 +57,7 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
         )}
 
         {hasValidAmount && calculation?.exemptionApplied && (
-          <p className="font-semibold text-citizen-gift-dark m-0" data-testid="gift-tax-slab-exempt-rate">
+          <p className="font-normal text-citizen-gift-dark m-0" data-testid="gift-tax-slab-exempt-rate">
             {formatRate(0)} — {tr('Confirmed qualifying relationship (sample only)', 'নিশ্চিত যোগ্য সম্পর্ক (শুধু নমুনা)')}
           </p>
         )}
@@ -65,7 +65,7 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
         <dl className="m-0 divide-y divide-citizen-border" data-testid="gift-tax-breakdown-totals">
           {totals.map(({ key, label, value }) => (
             <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2">
-              <dt className={key === 'total' ? 'font-semibold text-citizen-text' : 'text-citizen-muted'}>
+              <dt className={key === 'total' ? 'font-normal text-citizen-text' : 'text-citizen-muted'}>
                 {label}
               </dt>
               <dd
@@ -79,7 +79,7 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
         </dl>
 
         <div className="pt-2 border-t border-citizen-border space-y-1.5">
-          <p className="font-semibold text-citizen-text m-0">{tr('Progressive rates', 'ক্রমবর্ধমান করহার')}</p>
+          <p className="font-normal text-citizen-text m-0">{tr('Progressive rates', 'ক্রমবর্ধমান করহার')}</p>
           <p className="text-sm text-citizen-muted m-0">
             {tr('Gift Tax Act, 1990 — Schedule (section 3).', 'দানকর আইন, ১৯৯০ — তফসিল (ধারা ৩)।')}
           </p>
@@ -88,7 +88,7 @@ export const GiftTaxSlabBreakdown: React.FC<GiftTaxSlabBreakdownProps> = ({
               const slab = hasValidAmount ? calculation?.brackets[idx] : undefined;
               return (
                 <div key={ratePct} className="py-2 space-y-0.5" data-testid={`gift-slab-rate-${ratePct}`}>
-                  <dt className="flex flex-wrap justify-between gap-1 font-medium text-citizen-text">
+                  <dt className="flex flex-wrap justify-between gap-1 font-normal text-citizen-text">
                     <span>{SLAB_TIER_LABELS[idx][isBn ? 1 : 0]}</span>
                     <span className="font-mono">{formatRate(ratePct)}</span>
                   </dt>

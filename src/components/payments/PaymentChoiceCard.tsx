@@ -71,9 +71,9 @@ export const PaymentChoiceCard: React.FC<PaymentChoiceCardProps> = ({
         {icon}
       </span>
       <span className="min-w-0 flex-1 space-y-1">
-        <strong className="block text-base font-semibold text-citizen-text break-words">
+        <span className="block text-base font-normal text-citizen-text break-words">
           {title}
-        </strong>
+        </span>
         <span className="block text-sm text-citizen-muted">
           {description}
         </span>

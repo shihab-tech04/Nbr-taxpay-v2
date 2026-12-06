@@ -24,7 +24,7 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
   return (
     <>
       <div className="px-4 py-2.5 bg-citizen-surface-subtle flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-semibold text-citizen-text">
+        <span className="font-normal text-citizen-text">
           {isBn
             ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ'
             : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}

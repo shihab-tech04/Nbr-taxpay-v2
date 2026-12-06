@@ -81,7 +81,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               aria-pressed={active}
               title={`${tp.name} · ${masked}`}
               onClick={() => onSelectTin(tp.tin)}
-              className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[9px] border text-sm font-semibold transition-colors whitespace-nowrap ${
+              className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[9px] border text-sm font-normal transition-colors whitespace-nowrap ${
                 active
                   ? 'bg-taxpay-primary border-taxpay-primary text-white'
                   : 'bg-citizen-surface border-citizen-border text-citizen-text hover:bg-citizen-surface-subtle'
@@ -110,7 +110,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               {tpRows.length > 0 && (
                 <span
                   aria-hidden="true"
-                  className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-semibold leading-none ${
+                  className={`px-1.5 py-0.5 rounded-full text-sm font-mono font-normal leading-none ${
                     active ? 'bg-white/20 text-white' : 'bg-citizen-primary-light text-citizen-primary'
                   }`}
                 >
@@ -120,7 +120,7 @@ export const AllTaxTaxpayerChips: React.FC<AllTaxTaxpayerChipsProps> = ({
               {(issues > 0 || (noHeads && selectedTaxpayers.length > 1)) && (
                 <span
                   aria-hidden="true"
-                  className={`w-5 h-5 rounded-full text-sm font-semibold inline-grid place-items-center leading-none ${
+                  className={`w-5 h-5 rounded-full text-sm font-normal inline-grid place-items-center leading-none ${
                     active ? 'bg-white text-citizen-status-warning' : 'bg-citizen-status-warning-bg text-citizen-status-warning border border-citizen-border'
                   }`}
                 >

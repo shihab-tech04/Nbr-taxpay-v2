@@ -47,7 +47,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
         <div className="flex w-full min-w-0 items-start gap-4 sm:w-auto sm:flex-1">
           <div
             data-testid="user1-profile-identity-badge"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-citizen-primary-light text-lg font-semibold text-taxpay-primary"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-citizen-primary-light text-lg font-normal text-taxpay-primary"
             aria-hidden="true"
           >
             {initials || <UserRound size={20} />}
@@ -141,11 +141,11 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
               data-source={field.source}
               className="min-w-0 border-b border-citizen-border px-5 py-3.5 last:border-b-0 md:border-r sm:px-6 md:max-xl:[&:nth-child(3n)]:border-r-0 md:[&:nth-child(n+4)]:border-b-0 xl:border-b-0 xl:last:border-r-0"
             >
-              <span className="text-sm font-medium text-citizen-muted block">
+              <span className="text-sm font-normal text-citizen-muted block">
                 {isBn ? field.labelBn : field.labelEn}
               </span>
               <strong
-                className={`text-sm font-semibold text-citizen-text mt-1 block break-words${isMonoField ? ' font-mono taxpay-type-financial' : ''}`}
+                className={`text-sm font-normal text-citizen-text mt-1 block break-words${isMonoField ? ' font-mono taxpay-type-financial' : ''}`}
               >
                 {profile[field.key]}
               </strong>

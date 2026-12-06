@@ -121,7 +121,7 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
             aria-label={isBn ? 'নির্দেশিকা তালিকা' : 'Guide topics'}
             className="bg-citizen-surface rounded-2xl border border-citizen-border p-3 space-y-1.5"
           >
-            <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-citizen-muted flex items-center gap-1.5">
+            <div className="px-2 py-1 text-sm font-normal uppercase tracking-wider text-citizen-muted flex items-center gap-1.5">
               <BookOpen size={13} />
               <span>{isBn ? `বিষয়সমূহ (${filteredGuides.length})` : `Topics (${filteredGuides.length})`}</span>
             </div>

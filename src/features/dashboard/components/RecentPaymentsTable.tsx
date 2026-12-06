@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppToast } from '../../../design-system/feedback';
 import { UnifiedPaymentTable } from '../../../components/payments/UnifiedPaymentTable';
@@ -32,19 +33,13 @@ interface RecentPaymentsTableProps {
   userName?: string;
   isAuthenticated?: boolean;
   onSelectTx: (tx: PaymentTransaction, recipientMode?: boolean, notificationId?: string) => void;
+  onNavigateActivity?: () => void;
+  onNavigateHistory?: () => void;
 }
 
 export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
-  transactions,
-  receivedEntries = [],
-  corrections = [],
-  beneficiaries = [],
-  notifications = [],
-  selectedYear,
-  userTin = '',
-  userName = '',
-  isAuthenticated = true,
-  onSelectTx,
+  transactions, receivedEntries = [], corrections = [], beneficiaries = [], notifications = [],
+  selectedYear, userTin = '', userName = '', isAuthenticated = true, onSelectTx, onNavigateActivity, onNavigateHistory,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -71,32 +66,72 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
     setToastMsg(isBn ? `${count}টি রেকর্ডের ফিল্টার্ড CSV ডাউনলোড হয়েছে` : `Exported ${count} filtered record(s) to CSV`);
   };
 
+  const tabsRow = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div data-testid="dashboard-payment-tabs" className="inline-flex flex-wrap gap-2">
+        {([
+          ['mine', 'dashboard-tab-mine', isBn ? `আমার পেমেন্ট (${ayScopedTransactions.length})` : `My Payments (${ayScopedTransactions.length})`],
+          ['received', 'dashboard-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
+        ] as const).map(([key, testId, label]) => (
+          activeTab === key
+            ? <AppButton key={key} actionType="primary" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
+            : <AppButton key={key} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
+        ))}
+      </div>
+      {selectedYear && (
+        <AppButton actionType="secondary" surface="ghost" size="small" data-testid="dashboard-ay-scope-toggle" onClick={() => setAyScopeOverride({ ay: selectedYear, mode: (activeTab === 'received' ? receivedScopeMode : mineScopeMode) === 'selected' ? 'all' : 'selected' })}>
+          {(activeTab === 'received' ? receivedScopeMode : mineScopeMode) === 'selected'
+            ? (isBn ? `সব করবর্ষ দেখুন (${selectedYear} ফিল্টার্ড)` : `Show all years (${selectedYear} only)`)
+            : (isBn ? `শুধু ${selectedYear} দেখুন` : `Filter to AY ${selectedYear}`)}
+        </AppButton>
+      )}
+    </div>
+  );
+
+  const topBarActions = (onNavigateActivity || onNavigateHistory) ? (
+    <>
+      {onNavigateActivity && (
+        <AppButton actionType="secondary" surface="outlined" size="small" endIcon={<ArrowRight size={14} />} onClick={onNavigateActivity}>
+          {t('unifiedActivityTab')}
+        </AppButton>
+      )}
+      {onNavigateHistory && (
+        <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={onNavigateHistory}>
+          {isBn ? 'সম্পূর্ণ ইতিহাস দেখুন' : 'View All History'}
+        </AppButton>
+      )}
+    </>
+  ) : undefined;
+
+  const toolbarSlot = (
+    <PaymentFiltersBar
+      embedded
+      showInlineSearch
+      title={t('recentActivity')}
+      subtitle={selectedYear
+        ? (isBn ? `করবর্ষ ${selectedYear} এবং প্রাপ্ত পেমেন্ট নিবন্ধনের রেকর্ড।` : `Payer records for AY ${selectedYear} and dedicated received-payment notice register.`)
+        : undefined}
+      topBarActions={topBarActions}
+      tabsRow={tabsRow}
+      filters={filters}
+      taxHeadOptions={filterOptions.taxHeads}
+      ayOptions={filterOptions.assessmentYears}
+      beneficiaryOptions={filterOptions.beneficiaries}
+      relationshipTagOptions={filterOptions.relationshipTags}
+      filteredCount={activeTab === 'received' ? filteredReceived.length : filteredMine.length}
+      isReceivedTab={activeTab === 'received'}
+      onChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+      onReset={() => setFilters(INITIAL_HISTORY_FILTERS)}
+      onExportCsv={handleExportCsv}
+    />
+  );
+
   return (
     <div data-testid="dashboard-unified-payments" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div data-testid="dashboard-payment-tabs" className="inline-flex flex-wrap gap-2">
-          {([
-            ['mine', 'dashboard-tab-mine', isBn ? `আমার পেমেন্ট (${ayScopedTransactions.length})` : `My Payments (${ayScopedTransactions.length})`],
-            ['received', 'dashboard-tab-received', isBn ? `প্রাপ্ত পেমেন্ট (${receivedEntries.length})` : `Received Payments (${receivedEntries.length})`],
-          ] as const).map(([key, testId, label]) => (
-            activeTab === key
-              ? <AppButton key={key} actionType="primary" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
-              : <AppButton key={key} actionType="secondary" surface="outlined" size="small" data-testid={testId} onClick={() => setActiveTab(key)}>{label}</AppButton>
-          ))}
-        </div>
-        {selectedYear && (
-          <AppButton actionType="secondary" surface="ghost" size="small" data-testid="dashboard-ay-scope-toggle" onClick={() => setAyScopeOverride({ ay: selectedYear, mode: (activeTab === 'received' ? receivedScopeMode : mineScopeMode) === 'selected' ? 'all' : 'selected' })}>
-            {(activeTab === 'received' ? receivedScopeMode : mineScopeMode) === 'selected'
-              ? (isBn ? `সব করবর্ষ দেখুন (${selectedYear} ফিল্টার্ড)` : `Show all years (${selectedYear} only)`)
-              : (isBn ? `শুধু ${selectedYear} দেখুন` : `Filter to AY ${selectedYear}`)}
-          </AppButton>
-        )}
-      </div>
-
       {activeTab === 'received' && selectedYear && (
         <div data-testid="dashboard-received-ay-summary" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="space-y-0.5">
-            <div className="font-semibold text-citizen-text">
+            <div className="font-normal text-citizen-text">
               {isBn ? `প্রাপ্ত পেমেন্ট নিবন্ধন · করবর্ষ ${selectedYear}` : `Received Payment Notice Register · AY ${selectedYear}`}
             </div>
             <div className="text-citizen-muted taxpay-type-financial">
@@ -113,12 +148,27 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
         </div>
       )}
 
-      <PaymentFiltersBar filters={filters} taxHeadOptions={filterOptions.taxHeads} ayOptions={filterOptions.assessmentYears} beneficiaryOptions={filterOptions.beneficiaries} relationshipTagOptions={filterOptions.relationshipTags} filteredCount={activeTab === 'received' ? filteredReceived.length : filteredMine.length} isReceivedTab={activeTab === 'received'} showInlineSearch onChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))} onReset={() => setFilters(INITIAL_HISTORY_FILTERS)} onExportCsv={handleExportCsv} />
-
       {activeTab === 'mine' ? (
-        <UnifiedPaymentTable rows={myRows} onOpenDetails={(row) => onSelectTx(row.sourceTransaction, false)} initialRowsPerPage={5} tableTestId="dashboard-unified-table" emptyMessage={isBn ? 'এই করবর্ষে কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।' : 'No payment activities found for this scope.'} />
+        <UnifiedPaymentTable
+          rows={myRows}
+          onOpenDetails={(row) => onSelectTx(row.sourceTransaction, false)}
+          initialRowsPerPage={5}
+          tableTestId="dashboard-unified-table"
+          toolbarSlot={toolbarSlot}
+          emptyMessage={isBn ? 'এই করবর্ষে কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।' : 'No payment activities found for this scope.'}
+        />
       ) : (
-        <ReceivedPaymentsRegister isAuthenticated={isAuthenticated} userTin={userTin} userName={userName} searchQuery={filters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} onViewReceipt={(tx, notificationId) => onSelectTx(tx, true, notificationId)} initialRowsPerPage={5} />
+        <ReceivedPaymentsRegister
+          isAuthenticated={isAuthenticated}
+          userTin={userTin}
+          userName={userName}
+          searchQuery={filters.search}
+          dateRange={filters.dateRange}
+          filteredEntries={filteredReceived}
+          onViewReceipt={(tx, notificationId) => onSelectTx(tx, true, notificationId)}
+          initialRowsPerPage={5}
+          toolbarSlot={toolbarSlot}
+        />
       )}
 
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />

@@ -8,6 +8,7 @@ import { exportCertificateElementToPdf } from '../../shared/certificatePdfExport
 import { buildPaymentCertificateRecord, type PaymentCertificateRecord } from '../../shared/certificateUtils';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
+import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useAppNavigation } from '../../design-system/navigation';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
@@ -106,34 +107,31 @@ export const TaxCreditCertificatesView: React.FC = () => {
     useTableState(certificates, { columns, initialSort: { columnKey: 'certificateId', direction: 'desc' }, initialRowsPerPage: 10 });
 
   return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-citizen-border pb-4">
-          <div className="flex items-center gap-3">
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack(isAuthenticated ? '/dashboard' : '/')}>
-              {t('back')}
-            </AppButton>
-            <div>
-              <h1 className="taxpay-type-h1 font-semibold flex items-center gap-2">
-                <Award className="text-citizen-primary" size={28} />
-                {isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
-              </h1>
-              <p className="text-sm text-citizen-muted">
-                {isBn
-                  ? 'কর রেয়াত সনদ এবং প্রতিটি সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ পৃথকভাবে সংরক্ষিত।'
-                  : 'Tax Credit Certificates and Combined Transaction Payment Certificates are kept strictly separate.'}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <AppPageContainer>
+      <AppPageHeader
+        backAction={
+          <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<ArrowLeft size={16} />} onClick={() => goBack(isAuthenticated ? '/dashboard' : '/')}>
+            {t('back')}
+          </AppButton>
+        }
+        icon={<Award size={28} />}
+        title={isBn ? 'কর সনদ ও পেমেন্ট সনদ' : 'Certificates & Payment Receipts'}
+        subtitle={
+          isBn
+            ? 'কর রেয়াত সনদ এবং প্রতিটি সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ পৃথকভাবে সংরক্ষিত।'
+            : 'Tax Credit Certificates and Combined Transaction Payment Certificates are kept strictly separate.'
+        }
+        actions={
+          <>
             <ContextualGuideLink guide="certificates" />
             {!isAuthenticated && (
               <AppButton actionType="primary" size="small" onClick={() => navigate('/login?returnTo=/certificates')}>
                 {t('signIn')}
               </AppButton>
             )}
-          </div>
-        </div>
+          </>
+        }
+      />
 
         <section data-testid="tax-credit-certificates-section" className="space-y-3">
           <h2 className="taxpay-type-h2 font-semibold text-citizen-text flex items-center gap-2">
@@ -152,18 +150,14 @@ export const TaxCreditCertificatesView: React.FC = () => {
           />
         </section>
 
-        <section data-testid="payment-certificates-section" className="space-y-4">
-          <div>
-            <h2 className="taxpay-type-h2 font-semibold text-citizen-text">
-              {isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
-            </h2>
-            <p className="text-sm text-citizen-muted">
-              {isAuthenticated
-                ? isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.'
-                : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'}
-            </p>
-          </div>
+        <section data-testid="payment-certificates-section">
           <AppTable
+            title={isBn ? 'সম্পন্ন লেনদেনের সম্মিলিত পেমেন্ট সনদ' : 'Transaction Payment Certificates (One Combined Certificate Per Transaction)'}
+            subtitle={
+              isAuthenticated
+                ? isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.'
+                : isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.'
+            }
             columns={columns}
             data={pagedData}
             keyExtractor={(c) => c.certificateId}
@@ -176,7 +170,6 @@ export const TaxCreditCertificatesView: React.FC = () => {
             emptyMessage={isBn ? 'কোনো সম্পন্ন পেমেন্ট সনদ নেই।' : 'No completed transaction certificates found.'}
           />
         </section>
-      </div>
 
       {exportCert && (
         <div className="fixed -left-[9999px] top-0 w-[760px]" aria-hidden="true">
@@ -185,6 +178,6 @@ export const TaxCreditCertificatesView: React.FC = () => {
       )}
       <PaymentCertificateDialog open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} transaction={selectedTx} isAuthenticated={isAuthenticated} />
       <AppToast open={Boolean(toastState)} onClose={() => setToastState(null)} message={toastState?.msg ?? null} severity={toastState?.severity ?? 'success'} />
-    </div>
+    </AppPageContainer>
   );
 };

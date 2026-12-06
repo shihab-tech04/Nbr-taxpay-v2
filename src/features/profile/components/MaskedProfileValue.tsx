@@ -114,7 +114,7 @@ export const MaskedProfileValue: React.FC<MaskedProfileValueProps> = ({
         <span
           data-testid={`profile-value-${meta.key}`}
           className={`text-citizen-text block break-words min-w-0 ${
-            large ? 'text-xl sm:text-2xl font-semibold tracking-wide' : 'text-sm font-medium'
+            large ? 'text-xl sm:text-2xl font-normal tracking-wide' : 'text-sm font-normal'
           } ${meta.maskable || meta.key.includes('Tin') || meta.key.includes('Phone') ? 'font-mono' : ''}`}
         >
           {displayValue}

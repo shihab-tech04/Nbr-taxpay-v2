@@ -60,7 +60,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
       </div>
 
       <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-citizen-text">
+        <span className="font-normal text-citizen-text">
           {isAuthenticated
             ? (isBn ? `লগইনকৃত করদাতা: ${taxpayerName || 'Taxpayer'}` : `Logged-in Taxpayer: ${taxpayerName || 'Taxpayer'}`)
             : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / Walk-In Entry (login optional)')}
@@ -89,7 +89,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
               minHeight: 44, p: '6px', borderRadius: '12px', border: '1px solid var(--citizen-border)', bgcolor: 'var(--citizen-surface-subtle)',
               '& .MuiTabs-indicator': { display: 'none' },
               '& .MuiTab-root': {
-                minHeight: 44, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 600, textTransform: 'none', color: 'var(--citizen-muted)',
+                minHeight: 44, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, textTransform: 'none', color: 'var(--citizen-muted)',
                 '&.Mui-selected': { bgcolor: 'var(--citizen-surface)', color: 'var(--citizen-primary)', boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)' },
               },
             }}

@@ -140,13 +140,16 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
         latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)}
       />
 
-      <BeneficiaryTimelineFilters
-        tagFilter={tagFilter} headFilter={headFilter} ayFilter={ayFilter} dateRange={dateRange}
-        tagOptions={tagOptions} headOptions={[...headOptionsMap.values()]} ayOptions={ayOptions} hasActiveFilters={hasActiveFilters}
-        onChangeTag={setTagFilter} onChangeHead={setHeadFilter} onChangeAy={setAyFilter} onChangeDateRange={setDateRange} onResetFilters={resetFilters}
-      />
-
       <AppTable
+        title={isBn ? 'পেমেন্ট সময়রেখা' : 'Payment Timeline'}
+        titleHeadingLevel="h3"
+        toolbarFilters={
+          <BeneficiaryTimelineFilters
+            tagFilter={tagFilter} headFilter={headFilter} ayFilter={ayFilter} dateRange={dateRange}
+            tagOptions={tagOptions} headOptions={[...headOptionsMap.values()]} ayOptions={ayOptions} hasActiveFilters={hasActiveFilters}
+            onChangeTag={setTagFilter} onChangeHead={setHeadFilter} onChangeAy={setAyFilter} onChangeDateRange={setDateRange} onResetFilters={resetFilters}
+          />
+        }
         columns={columns} data={pagedData} keyExtractor={(e) => e.transaction.id} sortState={sortState} onSort={handleSort}
         pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={emptyMessage}
       />

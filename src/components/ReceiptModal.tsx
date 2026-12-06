@@ -143,7 +143,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-primary/25 text-sm text-citizen-primary-dark">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}
               {focusedRecipient && (
                 <div data-testid="receipt-beneficiary-allocation-banner" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-primary/25 text-sm flex flex-wrap items-center justify-between gap-2">
-                  <div><span className="font-semibold text-citizen-primary-dark block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-citizen-text">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${maskTinForDisplay(focusedRecipient.tin)})` : maskTinForDisplay(focusedRecipient.tin)}</span></div>
+                  <div><span className="font-normal text-citizen-primary-dark block">{isBn ? 'এই বেনিফিশিয়ারির বরাদ্দ অংশ' : 'Focused Beneficiary Allocation Share'}</span><span className="font-mono text-citizen-text">{focusedRecipient.name?.trim() ? `${focusedRecipient.name} (${maskTinForDisplay(focusedRecipient.tin)})` : maskTinForDisplay(focusedRecipient.tin)}</span></div>
                   <div className="text-right tabular-nums"><div className="font-normal text-sm text-citizen-text">৳ {focusedRecipient.allocatedAmount.toLocaleString()}</div><div className="text-sm text-citizen-muted">{isBn ? 'সম্মিলিত ব্যাচ মোট:' : 'Combined Batch Total:'} ৳ {transaction.totalAmount.toLocaleString()}</div></div>
                 </div>
               )}
@@ -166,17 +166,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <ReceiptGiftAttributionBlock giftDetails={transaction.giftDetails} />
               ) : transaction.beneficiaryTin ? (
                 <div className="p-3 bg-citizen-primary-light rounded-lg border border-citizen-primary/25 text-sm">
-                  <span className="font-semibold text-citizen-primary-dark">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>
+                  <span className="font-normal text-citizen-primary-dark">{isBn ? 'প্রাপকের পক্ষে দাখিলকৃত: ' : 'Filed On Behalf Of Beneficiary: '}</span>
                   <span className="text-citizen-text">{transaction.beneficiaryName} ({transaction.beneficiaryTin})</span>
                 </div>
               ) : null}
-              <div>
-                <div className="flex items-center justify-between mb-3"><h4 className="text-sm font-semibold text-citizen-text">{isBn ? 'কর খাত বিভাজন' : 'Tax head allocations'}</h4><span className="text-sm font-normal text-citizen-text tabular-nums">{isBn ? 'নমুনা মোট' : 'Sample total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span></div>
-                <AppTable<PaymentLineItem> columns={columns} data={sortedData} keyExtractor={(_, i) => String(i)} sortState={sortState} onSort={handleSort} />
-              </div>
+              <AppTable<PaymentLineItem>
+                title={isBn ? 'কর খাত বিভাজন' : 'Tax head allocations'} titleHeadingLevel="h3"
+                toolbarActions={<span className="text-sm font-normal text-citizen-text tabular-nums">{isBn ? 'নমুনা মোট' : 'Sample total'}: ৳ {formatTakaAmount(transaction.totalAmount)}</span>}
+                columns={columns} data={sortedData} keyExtractor={(_, i) => String(i)} sortState={sortState} onSort={handleSort}
+              />
               {Boolean(transaction.remarks) && (
                 <div className="p-3 rounded-lg bg-citizen-surface-subtle border border-citizen-border text-sm space-y-1">
-                  <span className="font-semibold text-citizen-text block">{isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}</span>
+                  <span className="font-normal text-citizen-text block">{isBn ? 'পেমেন্ট মন্তব্য / চালান রেফারেন্স' : 'Payment Remarks / Invoice Reference'}</span>
                   <p data-testid="receipt-payment-remarks" className="text-citizen-muted whitespace-pre-wrap break-words m-0">{transaction.remarks}</p>
                 </div>
               )}

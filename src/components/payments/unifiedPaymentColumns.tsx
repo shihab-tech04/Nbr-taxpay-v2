@@ -41,9 +41,9 @@ export function buildUnifiedPaymentColumns(params: {
         const showTarget = !r.recipientMode && (r.ownershipKind === 'facilitated' || r.ownershipKind === 'combined' || summary.extraCount > 0);
         return (
           <div className="min-w-0 space-y-0.5 text-base font-normal">
-            <div className="text-citizen-text">
+            <div className="text-citizen-text break-words">
               {r.facilitatorName}
-              {r.facilitatorTinMasked ? <span className="ml-1 font-mono text-sm text-citizen-muted">({r.facilitatorTinMasked})</span> : null}
+              {r.facilitatorTinMasked ? <span className="ml-1 font-mono text-sm text-citizen-muted break-all">({r.facilitatorTinMasked})</span> : null}
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-sm text-citizen-muted">
               <span>{r.ownershipLabel}</span>
@@ -71,7 +71,7 @@ export function buildUnifiedPaymentColumns(params: {
       header: isBn ? 'করবর্ষ' : 'Assessment Year',
       sortable: true,
       accessor: (r) => r.assessmentYear,
-      cell: (r) => <span className="font-mono text-base font-normal text-citizen-text">{r.assessmentYear}</span>,
+      cell: (r) => <span className="font-mono text-base font-normal text-citizen-text break-words">{r.assessmentYear}</span>,
     },
     {
       key: 'taxTypeLabel',
@@ -80,8 +80,8 @@ export function buildUnifiedPaymentColumns(params: {
       accessor: (r) => `${r.taxTypeLabel} ${r.headDetail}`,
       cell: (r) => (
         <div className="min-w-0">
-          <div className="text-base font-normal text-citizen-text">{r.taxTypeLabel}</div>
-          <div className="text-sm font-normal text-citizen-muted">{r.headDetail}</div>
+          <div className="text-base font-normal text-citizen-text break-words">{r.taxTypeLabel}</div>
+          <div className="text-sm font-normal text-citizen-muted break-words">{r.headDetail}</div>
         </div>
       ),
     },
@@ -122,7 +122,7 @@ export function buildUnifiedPaymentColumns(params: {
           <div className="flex flex-col items-start gap-1">
             <span
               data-testid={r.recipientMode ? 'recipient-register-payment-status' : `payment-status-${r.id}`}
-              className={`inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal whitespace-nowrap ${
+              className={`inline-flex px-2 py-0.5 rounded border border-citizen-border text-sm font-normal ${
                 st.isPending
                   ? 'bg-citizen-status-warning-bg text-citizen-status-warning'
                   : r.status === 'Failed'
@@ -151,7 +151,7 @@ export function buildUnifiedPaymentColumns(params: {
       header: t('actions'),
       align: 'right',
       cell: (r) => (
-        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onOpenDetails(r)} sx={{ px: 1.25, minWidth: 0, whiteSpace: 'nowrap' }}>
+        <AppButton actionType="secondary" size="small" startIcon={<Eye size={14} />} onClick={() => onOpenDetails(r)} sx={{ px: 1, minWidth: 0 }}>
           {isBn ? 'বিস্তারিত' : 'Details'}
         </AppButton>
       ),

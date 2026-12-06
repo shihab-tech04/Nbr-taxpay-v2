@@ -143,7 +143,7 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
           <div className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border flex items-start gap-3 text-sm">
             <CheckCircle size={20} className="text-citizen-status-success shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <span className="text-sm font-semibold text-citizen-status-success block">{isBn ? 'সংশোধন আবেদন জমা হয়েছে' : 'Correction Request Submitted'}</span>
+              <span className="text-sm font-normal text-citizen-status-success block">{isBn ? 'সংশোধন আবেদন জমা হয়েছে' : 'Correction Request Submitted'}</span>
               <p>{isBn ? 'টিকিট নম্বর:' : 'Confirmation Ticket:'} <span className="font-mono font-normal" data-testid="correction-ticket-number">{submittedTicket.ticketNumber}</span></p>
               <p className="text-citizen-muted">{submittedTicket.challanNumber} · {submittedTicket.reason}</p>
             </div>

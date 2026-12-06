@@ -4,7 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { AppSkeleton, AppStateView } from '../feedback';
 import { AppTableMobileCards } from './AppTableMobileCards';
 import { AppTablePagination } from './AppTablePagination';
-import { CITIZEN_TABLE_TOKENS, type AppColumn, type TablePaginationState, type TableSortState } from './tableTypes';
+import { AppTableToolbar } from './AppTableToolbar';
+import {
+  APP_TABLE_BODY_CELL_SX,
+  APP_TABLE_HEAD_CELL_SX,
+  APP_TABLE_SORT_LABEL_SX,
+  CITIZEN_TABLE_TOKENS,
+  type AppColumn,
+  type TablePaginationState,
+  type TableSortState,
+} from './tableTypes';
 
 export interface AppTableProps<T> {
   columns: readonly AppColumn<T>[];
@@ -16,6 +25,13 @@ export interface AppTableProps<T> {
   onPageChange?: (newPage: number) => void;
   onRowsPerPageChange?: (newRowsPerPage: number) => void;
   totalRows?: number;
+  title?: React.ReactNode;
+  titleHeadingLevel?: 'h2' | 'h3';
+  subtitle?: React.ReactNode;
+  toolbarActions?: React.ReactNode;
+  toolbarFilters?: React.ReactNode;
+  toolbarSlot?: React.ReactNode;
+  toolbarTestId?: string;
   isLoading?: boolean;
   isError?: boolean;
   errorMessage?: string;
@@ -33,7 +49,8 @@ export interface AppTableProps<T> {
 
 export function AppTable<T>({
   columns, data, keyExtractor, sortState, onSort, pagination, onPageChange, onRowsPerPageChange,
-  totalRows, isLoading = false, isError = false, errorMessage, emptyMessage, onRetry, retryLabel,
+  totalRows, title, titleHeadingLevel, subtitle, toolbarActions, toolbarFilters, toolbarSlot, toolbarTestId,
+  isLoading = false, isError = false, errorMessage, emptyMessage, onRetry, retryLabel,
   className = '', tableTestId, paginationTestId, mobileCardsTestId, hideMobileCards = false, getRowClassName, getRowProps,
 }: AppTableProps<T>) {
   const { i18n } = useTranslation();
@@ -51,6 +68,16 @@ export function AppTable<T>({
 
   return (
     <Paper elevation={0} data-testid={tableTestId} className={`rounded-2xl ${CITIZEN_TABLE_TOKENS.container} ${className}`}>
+      {toolbarSlot ?? (
+        <AppTableToolbar
+          title={title}
+          titleHeadingLevel={titleHeadingLevel}
+          subtitle={subtitle}
+          actions={toolbarActions}
+          filters={toolbarFilters}
+          dataTestId={toolbarTestId}
+        />
+      )}
       <TableContainer
         tabIndex={0}
         className={`${hideMobileCards ? 'block' : 'hidden md:block'} overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-taxpay-primary`}
@@ -62,14 +89,9 @@ export function AppTable<T>({
                 const isSorted = sortState?.columnKey === col.key;
                 const align = col.align ?? 'left';
                 return (
-                  <TableCell
-                    key={String(col.key)}
-                    align={align}
-                    sx={{ p: '4px', borderBottom: 'none', borderRadius: '4px', fontSize: '0.875rem', fontWeight: 400 }}
-                    className={CITIZEN_TABLE_TOKENS.theadCell}
-                  >
+                  <TableCell key={String(col.key)} align={align} sx={APP_TABLE_HEAD_CELL_SX} className={CITIZEN_TABLE_TOKENS.theadCell}>
                     {col.sortable && onSort ? (
-                      <TableSortLabel active={isSorted} direction={isSorted ? sortState.direction : 'asc'} onClick={() => onSort(String(col.key))}>
+                      <TableSortLabel active={isSorted} direction={isSorted ? sortState.direction : 'asc'} onClick={() => onSort(String(col.key))} sx={APP_TABLE_SORT_LABEL_SX}>
                         {col.header}
                       </TableSortLabel>
                     ) : (
@@ -112,7 +134,7 @@ export function AppTable<T>({
                         <TableCell
                           key={String(col.key)}
                           align={align}
-                          sx={{ p: '4px', borderBottom: 'none', borderRadius: '4px', fontSize: '1rem', fontWeight: 400 }}
+                          sx={APP_TABLE_BODY_CELL_SX}
                           className={`${CITIZEN_TABLE_TOKENS.bodyCell} ${isUnread ? '!bg-citizen-surface-selected' : ''} ${col.className ?? ''}`}
                         >
                           {cellContent}

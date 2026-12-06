@@ -73,7 +73,7 @@ export const AllTaxPreviewTable: React.FC<AllTaxPreviewTableProps> = ({
                   <th colSpan={2} scope="rowgroup" className="!bg-citizen-surface-subtle !py-2">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-citizen-text">
+                        <span className="text-sm font-normal text-citizen-text">
                           {group.name}
                         </span>
                         <span className="font-mono text-sm font-normal text-citizen-muted">

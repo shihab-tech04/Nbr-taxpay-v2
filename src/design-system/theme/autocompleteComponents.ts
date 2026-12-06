@@ -52,7 +52,7 @@ export function getAutocompleteComponents(
         },
         groupLabel: {
           fontSize: '0.875rem',
-          fontWeight: 600,
+          fontWeight: 400,
           letterSpacing: '0.04em',
           textTransform: 'uppercase',
           color: colors.brand.main,

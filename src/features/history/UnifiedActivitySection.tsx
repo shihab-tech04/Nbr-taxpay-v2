@@ -15,6 +15,7 @@ interface UnifiedActivitySectionProps {
   onChangeKindFilter: (next: string) => void;
   onViewReceipt: (tx: PaymentTransaction, recipientMode?: boolean) => void;
   unreadReceivedRefs?: ReadonlySet<string>;
+  toolbarSlot?: React.ReactNode;
 }
 
 function getKindLabel(kind: UnifiedActivityKind, isBn: boolean): string {
@@ -29,8 +30,32 @@ function getKindLabel(kind: UnifiedActivityKind, isBn: boolean): string {
   }
 }
 
+export const ActivityKindFilterField: React.FC<{
+  value: string;
+  onChange: (next: string) => void;
+  isBn: boolean;
+}> = ({ value, onChange, isBn }) => (
+  <div className="w-full sm:w-56">
+    <AppSelectField
+      label={isBn ? 'কার্যক্রমের ধরন' : 'Activity Type'}
+      value={value}
+      data-testid="unified-activity-type-filter"
+      onChange={(e) => onChange(String(e.target.value))}
+      options={[
+        { value: 'all', label: isBn ? 'সকল কার্যক্রম' : 'All Activity' },
+        { value: 'self_paid', label: isBn ? 'নিজস্ব পেমেন্ট' : 'Self-Paid' },
+        { value: 'other_paid', label: isBn ? 'অন্যের পক্ষে পেমেন্ট' : 'Paid for Others' },
+        { value: 'received', label: isBn ? 'প্রাপ্ত পেমেন্ট' : 'Received Payments' },
+        { value: 'correction', label: isBn ? 'সংশোধন আবেদন' : 'Correction Requests' },
+        { value: 'unsolicited', label: isBn ? 'অযাচিত প্রতিবেদন' : 'Unsolicited Reports' },
+        { value: 'account_event', label: isBn ? 'অ্যাকাউন্ট ঘটনা' : 'Verified Account Events' },
+      ]}
+    />
+  </div>
+);
+
 export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
-  items, kindFilter, onChangeKindFilter, onViewReceipt, unreadReceivedRefs,
+  items, kindFilter, onChangeKindFilter, onViewReceipt, unreadReceivedRefs, toolbarSlot,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -58,26 +83,26 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
   const columns: AppColumn<UnifiedActivityItem>[] = [
     {
       key: 'kind', header: isBn ? 'কার্যক্রমের ধরন' : 'Role / Event', sortable: true, accessor: (i) => i.kind,
-      cell: (i) => <span className="inline-block px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text whitespace-nowrap">{getKindLabel(i.kind, isBn)}</span>,
+      cell: (i) => <span className="inline-block px-2 py-0.5 rounded bg-citizen-surface-subtle text-sm font-normal text-citizen-text leading-snug">{getKindLabel(i.kind, isBn)}</span>,
     },
     {
       key: 'originalRef', header: isBn ? 'রেফারেন্স' : 'Reference', sortable: true, accessor: (i) => i.originalRef,
       cell: (i) => (
         <div>
-          <div className="font-mono font-normal text-citizen-text flex items-center gap-1.5">
+          <div className="font-mono font-normal text-citizen-text break-all flex items-center gap-1.5">
             {isUnreadItem(i) && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
             <span>{i.originalRef}</span>
           </div>
-          {i.secondaryRef && <div className="text-sm font-mono text-citizen-muted">{i.secondaryRef}</div>}
+          {i.secondaryRef && <div className="text-sm font-mono text-citizen-muted break-all">{i.secondaryRef}</div>}
         </div>
       ),
     },
     {
       key: 'payerName', header: isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by',
       cell: (i) => (
-        <div className="text-sm">
-          <div><span className="text-citizen-text font-normal">{i.payerName}</span> <span className="font-mono text-citizen-muted">({maskCellTin(i.payerTin)})</span></div>
-          <div className="text-sm text-citizen-muted">→ {i.recipientName} <span className="font-mono">({maskCellTin(i.recipientTin)})</span></div>
+        <div className="text-sm break-words">
+          <div><span className="text-citizen-text font-normal">{i.payerName}</span> <span className="font-mono text-citizen-muted break-all">({maskCellTin(i.payerTin)})</span></div>
+          <div className="text-sm text-citizen-muted">→ {i.recipientName} <span className="font-mono break-all">({maskCellTin(i.recipientTin)})</span></div>
         </div>
       ),
     },
@@ -87,11 +112,11 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
     },
     {
       key: 'allocatedAmount', header: isBn ? 'আপনার বরাদ্দ' : 'Your Allocation', align: 'right', sortable: true, accessor: (i) => i.allocatedAmount ?? -1,
-      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-normal tabular-nums text-citizen-text whitespace-nowrap">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-citizen-muted">—</span>,
+      cell: (i) => i.allocatedAmount !== null ? <span className="font-mono font-normal tabular-nums text-citizen-text">৳ {i.allocatedAmount.toLocaleString()}</span> : <span className="text-sm text-citizen-muted">—</span>,
     },
     {
       key: 'createdAt', header: isBn ? 'তারিখ ও সময়' : 'Date & Time', sortable: true, accessor: (i) => i.createdAt,
-      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-nowrap text-citizen-muted">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-normal text-citizen-primary">{i.status}</span></div></div>,
+      cell: (i) => <div className="text-sm"><time dateTime={i.createdAt} className="font-mono whitespace-normal text-citizen-muted">{formatPaymentDateTime(i.createdAt, isBn)}</time><div><span className="text-sm font-normal text-citizen-primary">{i.status}</span></div></div>,
     },
     { key: 'actions', header: t('actions'), align: 'right', cell: renderActions },
   ];
@@ -101,32 +126,7 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
   });
 
   return (
-    <div data-testid="unified-activity-section" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-citizen-surface rounded-2xl border border-citizen-border p-4">
-        <div className="text-sm text-citizen-muted">
-          {isBn
-            ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, অন্যের পক্ষে পেমেন্ট, প্রাপ্ত অংশ, সংশোধন, প্রতিবেদন ও অ্যাকাউন্ট ঘটনা।'
-            : 'Chronological self-paid, other-paid, received allocations, corrections, unsolicited reports, and verified account events.'}
-        </div>
-        <div className="w-full sm:w-64">
-          <AppSelectField
-            label={isBn ? 'কার্যক্রমের ধরন' : 'Activity Type'}
-            value={kindFilter}
-            data-testid="unified-activity-type-filter"
-            onChange={(e) => onChangeKindFilter(String(e.target.value))}
-            options={[
-              { value: 'all', label: isBn ? 'সকল কার্যক্রম' : 'All Activity' },
-              { value: 'self_paid', label: isBn ? 'নিজস্ব পেমেন্ট' : 'Self-Paid' },
-              { value: 'other_paid', label: isBn ? 'অন্যের পক্ষে পেমেন্ট' : 'Paid for Others' },
-              { value: 'received', label: isBn ? 'প্রাপ্ত পেমেন্ট' : 'Received Payments' },
-              { value: 'correction', label: isBn ? 'সংশোধন আবেদন' : 'Correction Requests' },
-              { value: 'unsolicited', label: isBn ? 'অযাচিত প্রতিবেদন' : 'Unsolicited Reports' },
-              { value: 'account_event', label: isBn ? 'অ্যাকাউন্ট ঘটনা' : 'Verified Account Events' },
-            ]}
-          />
-        </div>
-      </div>
-
+    <div data-testid="unified-activity-section">
       <AppTable
         columns={columns}
         data={pagedData}
@@ -137,6 +137,15 @@ export const UnifiedActivitySection: React.FC<UnifiedActivitySectionProps> = ({
         onPageChange={handlePageChange}
         onRowsPerPageChange={handleRowsPerPageChange}
         totalRows={totalRows}
+        hideMobileCards
+        title={t('unifiedActivityTab')}
+        subtitle={
+          isBn
+            ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, অন্যের পক্ষে পেমেন্ট, প্রাপ্ত অংশ, সংশোধন, প্রতিবেদন ও অ্যাকাউন্ট ঘটনা।'
+            : 'Chronological self-paid, other-paid, received allocations, corrections, unsolicited reports, and verified account events.'
+        }
+        toolbarActions={<ActivityKindFilterField value={kindFilter} onChange={onChangeKindFilter} isBn={isBn} />}
+        toolbarSlot={toolbarSlot}
         tableTestId="unified-activity-table"
         paginationTestId="unified-activity-table-pagination"
         emptyMessage={isBn ? 'কোনো সমন্বিত কার্যক্রম পাওয়া যায়নি।' : 'No matching activity records found.'}

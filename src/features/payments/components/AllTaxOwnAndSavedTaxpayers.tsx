@@ -63,11 +63,11 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
         }`}
       >
         <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2 text-sm font-semibold text-citizen-primary-dark">
+          <div className="flex items-center gap-2 text-sm font-normal text-citizen-primary-dark">
             <UserCheck size={16} />
             <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
           </div>
-          <div className="text-base font-semibold text-citizen-text break-words">{userName}</div>
+          <div className="text-base font-normal text-citizen-text break-words">{userName}</div>
           <div className="text-sm font-mono text-citizen-muted">
             TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
           </div>
@@ -77,7 +77,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
           data-testid="alltax-own-taxpayer-checkbox"
           checked={isSelfSelected}
           onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
-          label={<span className="text-sm font-semibold">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
+          label={<span className="text-sm font-normal">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
         />
       </div>
 
@@ -98,7 +98,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                 indeterminate={!allSelected && someSelected}
                 disabled={filteredBeneficiaries.length === 0}
                 onChange={(_, checked) => onToggleAllBeneficiaries(checked, filteredBeneficiaries)}
-                label={<span className="text-sm font-semibold">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
+                label={<span className="text-sm font-normal">{isBn ? 'সব নির্বাচন' : 'Select All'}</span>}
               />
             )}
             <AppButton
@@ -172,7 +172,7 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
                   <AppCheckbox
                     size="medium" key={b.id} data-testid={`alltax-beneficiary-checkbox-${b.tin}`} checked={checked}
                     onChange={(_, c) => onToggleBeneficiary(b, c)}
-                    label={<span className="text-sm font-medium">{label}</span>}
+                    label={<span className="text-sm font-normal">{label}</span>}
                   />
                 );
               })}

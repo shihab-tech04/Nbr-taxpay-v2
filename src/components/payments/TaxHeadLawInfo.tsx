@@ -162,25 +162,25 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
           onPointerEnter={clearClose}
           onPointerLeave={scheduleClose}
         >
-          <strong className="block text-sm text-citizen-text">{bn ? 'আইনি তথ্য' : 'Law information'}</strong>
+          <strong className="block text-sm font-normal text-citizen-text">{bn ? 'আইনি তথ্য' : 'Law information'}</strong>
           <span className="mt-1 block">{isLedger ? (bn ? 'উৎসে নথিভুক্ত ধারা: ' : 'Recorded section: ') : (bn ? 'মূল খাতের কোড: ' : 'Source head code: ')}{label}</span>
           {reference ? (
             <>
-              <strong className="mt-2 block text-citizen-text">{bn ? 'আয়কর আইন, ২০২৩ — ধারা ' : 'Income Tax Act, 2023 — Section '}{reference.section}</strong>
-              <strong className="block">{reference.title}</strong>
+              <strong className="mt-2 block font-normal text-citizen-text">{bn ? 'আয়কর আইন, ২০২৩ — ধারা ' : 'Income Tax Act, 2023 — Section '}{reference.section}</strong>
+              <strong className="block font-normal">{reference.title}</strong>
               <span className="mt-1 block">{reference.description}</span>
               <span className="mt-2 block">
                 {isLedger
                   ? (bn ? 'উৎস: বাংলাদেশ কোড। নথিভুক্ত ধারার আইনি তথ্য; পেমেন্টের প্রযোজ্যতা বা কর ক্রেডিটের প্রমাণ নয়। ' : 'Source: Laws of Bangladesh. Statutory information for the recorded reference; not proof of payment applicability or tax credit. ')
                   : (bn ? 'উৎস: বাংলাদেশ কোড (৩০ নভেম্বর ২০২৬)। এটি সংশ্লিষ্ট আইনের তথ্য, অনুমোদিত এনবিআর খাত-ম্যাপিং নয়। করদাতার ক্ষেত্রে প্রযোজ্যতা পৃথকভাবে যাচাই করুন। ' : 'Source: Laws of Bangladesh (30 November 2026). Related statutory provision, not an approved NBR head mapping. Confirm taxpayer applicability separately. ')}
-                <a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-citizen-primary underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
+                <a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-normal text-citizen-primary underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
               </span>
             </>
           ) : classification?.status === 'historical_only' ? (
             <>
-              <strong className="mt-2 block text-citizen-text">{classification.itoSection}</strong>
+              <strong className="mt-2 block font-normal text-citizen-text">{classification.itoSection}</strong>
               <span className="mt-1 block">{classification.description}</span>
-              <a href={classification.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-citizen-primary underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
+              <a href={classification.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-normal text-citizen-primary underline hover:opacity-80" onMouseDown={(e) => e.preventDefault()}>{bn ? 'আইন দেখুন' : 'Laws of Bangladesh'}</a>
             </>
           ) : classification?.status === 'owner_review' ? (<span className="mt-2 block">{classification.description}</span>
           ) : (

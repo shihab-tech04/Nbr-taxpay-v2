@@ -13,6 +13,8 @@ interface HistoryLedgerTableProps {
   canShowBalance: boolean;
   showRecordedScenarioBalance: boolean;
   showExternalSources: boolean;
+  toolbar?: React.ReactNode;
+  pagination?: React.ReactNode;
   onSelectEvent: (event: TaxAccountEvent) => void;
 }
 
@@ -24,7 +26,7 @@ const LedgerSectionCell: React.FC<{ section: string; language: Language }> = ({ 
 );
 
 export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
-  visible, totalCount, language, canShowBalance, showRecordedScenarioBalance, showExternalSources, onSelectEvent,
+  visible, totalCount, language, canShowBalance, showRecordedScenarioBalance, showExternalSources, toolbar, pagination, onSelectEvent,
 }) => {
   const bn = language === 'bn';
   const t = (en: string, b: string) => (bn ? b : en);
@@ -45,6 +47,8 @@ export const HistoryLedgerTable: React.FC<HistoryLedgerTableProps> = ({
         'উৎসের অতিরিক্ত কলাম দেখতে লেজারটি পাশে স্ক্রল করুন; ঘটনা, ক্রেডিট ও ব্যালেন্স দেখা যাবে।'
       )}
       scrollRegionAriaLabel={t('Scrollable tax event ledger', 'স্ক্রলযোগ্য কর ঘটনার লেজার')}
+      toolbar={toolbar}
+      pagination={pagination}
       desktopHead={
         <thead>
           <tr>

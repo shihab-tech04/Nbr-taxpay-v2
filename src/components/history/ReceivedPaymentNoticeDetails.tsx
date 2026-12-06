@@ -44,7 +44,7 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
         <dl className="divide-y divide-citizen-border rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm">
           <div className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-2">
             <dt className="text-citizen-muted">{isBn ? 'পেমেন্ট রেফারেন্স নম্বর' : 'Payment reference number'}</dt>
-            <dd className="font-mono font-medium text-citizen-text break-all">
+            <dd className="font-mono font-normal text-citizen-text break-all">
               {entry.originalTransactionRef}
               {entry.challanNumber ? <span className="block text-sm font-normal text-citizen-muted">{entry.challanNumber}</span> : null}
             </dd>
@@ -67,11 +67,11 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
           </div>
           <div className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-2">
             <dt className="text-citizen-muted">{isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}</dt>
-            <dd className="font-medium text-citizen-text">{facilitatedBy}</dd>
+            <dd className="font-normal text-citizen-text">{facilitatedBy}</dd>
           </div>
         </dl>
         <p className="text-sm text-citizen-muted">
-          <span className="font-semibold text-citizen-text">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}:</span> {statusText}
+          <span className="font-normal text-citizen-text">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}:</span> {statusText}
         </p>
       </div>
     );
@@ -82,13 +82,13 @@ export const ReceivedPaymentNoticeDetails: React.FC<ReceivedPaymentNoticeDetails
       data-testid="received-payment-notice-details"
       className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-citizen-surface-subtle border border-citizen-border p-2.5 sm:p-3 text-sm"
     >
-      <div className="col-span-2"><dt className="text-citizen-muted">{isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}</dt><dd className="font-medium text-citizen-text">{facilitatedBy}</dd></div>
+      <div className="col-span-2"><dt className="text-citizen-muted">{isBn ? 'যার মাধ্যমে পরিশোধ করা হয়েছে' : 'Facilitated by'}</dt><dd className="font-normal text-citizen-text">{facilitatedBy}</dd></div>
       <div><dt className="text-citizen-muted">{isBn ? 'করের ধরন' : 'Tax type'}</dt><dd className="text-citizen-text">{taxType}</dd></div>
       <div><dt className="text-citizen-muted">{isBn ? 'করবর্ষ' : 'Assessment Year'}</dt><dd className="font-mono text-citizen-text">{assessmentYear}</dd></div>
       <div><dt className="text-citizen-muted">{isBn ? 'পেমেন্টের পরিমাণ' : 'Payment amount'}</dt><dd className="text-citizen-text"><span data-testid="received-notice-amount" className="text-lg sm:text-xl font-normal tabular-nums text-citizen-text">{amountText}</span></dd></div>
       <div><dt className="text-citizen-muted">{isBn ? 'তারিখ ও সময়' : 'Date and time'}</dt><dd className="text-citizen-text"><time dateTime={entry.createdAt}>{dateTimeText}</time></dd></div>
       <div className="col-span-2 sm:col-span-1"><dt className="text-citizen-muted">{isBn ? 'পেমেন্ট রেফারেন্স নম্বর' : 'Payment reference number'}</dt><dd className="font-mono text-citizen-text break-all">{entry.originalTransactionRef}</dd></div>
-      <div className="col-span-2 sm:col-span-1"><dt className="text-citizen-muted">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}</dt><dd><span data-testid="received-notice-status" className="mt-0.5 inline-flex max-w-full rounded-full border border-citizen-border px-2.5 py-0.5 text-sm font-medium text-citizen-text">{statusText}</span></dd></div>
+      <div className="col-span-2 sm:col-span-1"><dt className="text-citizen-muted">{isBn ? 'পেমেন্টের অবস্থা' : 'Payment status'}</dt><dd><span data-testid="received-notice-status" className="mt-0.5 inline-flex max-w-full rounded-full border border-citizen-border px-2.5 py-0.5 text-sm font-normal text-citizen-text">{statusText}</span></dd></div>
     </dl>
   );
 };

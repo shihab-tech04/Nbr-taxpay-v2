@@ -35,7 +35,7 @@ export const DraftConflictBanner: React.FC<DraftConflictBannerProps> = ({
         <div className="flex items-start gap-2.5">
           <AlertTriangle size={18} className="text-citizen-status-warning shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <div className="font-semibold text-citizen-text">
+            <div className="font-normal text-citizen-text">
               {conflictDraft
                 ? isBn
                   ? `খসড়া সংস্করণ দ্বন্দ্ব (${conflictDraft.title})`

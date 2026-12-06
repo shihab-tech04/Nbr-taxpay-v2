@@ -91,8 +91,8 @@ export const UnverifiedInquiryDialog: React.FC<UnverifiedInquiryDialogProps> = (
         <div className="p-4 rounded-xl bg-citizen-status-success-bg border border-citizen-border flex items-start gap-3 text-sm" data-testid="unverified-inquiry-confirmation">
           <CheckCircle size={20} className="text-citizen-status-success shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <strong className="text-sm font-semibold text-citizen-status-success block">{isBn ? 'অযাচাইকৃত অনুসন্ধান নথিভুক্ত হয়েছে' : 'Unverified Inquiry Logged'}</strong>
-            <p>{isBn ? 'অনুসন্ধান টিকিট:' : 'Inquiry Ticket:'} <strong className="font-mono" data-testid="inquiry-ticket-number">{submitted.ticketNumber}</strong></p>
+            <span className="text-sm font-normal text-citizen-status-success block">{isBn ? 'অযাচাইকৃত অনুসন্ধান নথিভুক্ত হয়েছে' : 'Unverified Inquiry Logged'}</span>
+            <p>{isBn ? 'অনুসন্ধান টিকিট:' : 'Inquiry Ticket:'} <span className="font-mono font-normal" data-testid="inquiry-ticket-number">{submitted.ticketNumber}</span></p>
             <p className="text-citizen-muted">
               {isBn ? 'এটি কোনো কর ক্রেডিট, পরিমাণ বা মালিকানা পরিবর্তন করে না।' : 'This inquiry never modifies tax credit, paid amount, or transaction ownership.'}
             </p>

@@ -68,7 +68,7 @@ export const PaymentReviewTotal: React.FC<PaymentReviewTotalProps> = ({
       className="px-4 sm:px-5 py-3.5 border-t border-citizen-border bg-citizen-surface space-y-1"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold text-citizen-text">
+        <span className="text-sm font-normal text-citizen-text">
           {label ?? (language === 'bn' ? 'মোট পেমেন্ট' : 'Payment total')}
         </span>
         <output

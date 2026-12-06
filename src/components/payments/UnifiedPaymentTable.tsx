@@ -11,6 +11,13 @@ interface UnifiedPaymentTableProps {
   emptyMessage?: string;
   tableTestId?: string;
   paginationTestId?: string;
+  title?: React.ReactNode;
+  titleHeadingLevel?: 'h2' | 'h3';
+  subtitle?: React.ReactNode;
+  toolbarActions?: React.ReactNode;
+  toolbarFilters?: React.ReactNode;
+  toolbarSlot?: React.ReactNode;
+  hideMobileCards?: boolean;
 }
 
 export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
@@ -20,6 +27,13 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
   emptyMessage,
   tableTestId = 'history-unified-table',
   paginationTestId,
+  title,
+  titleHeadingLevel,
+  subtitle,
+  toolbarActions,
+  toolbarFilters,
+  toolbarSlot,
+  hideMobileCards = true,
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -49,6 +63,13 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
       onPageChange={handlePageChange}
       onRowsPerPageChange={handleRowsPerPageChange}
       totalRows={totalRows}
+      title={title}
+      titleHeadingLevel={titleHeadingLevel}
+      subtitle={subtitle}
+      toolbarActions={toolbarActions}
+      toolbarFilters={toolbarFilters}
+      toolbarSlot={toolbarSlot}
+      hideMobileCards={hideMobileCards}
       emptyMessage={resolvedEmpty}
       tableTestId={tableTestId}
       paginationTestId={paginationTestId ?? `${tableTestId}-pagination`}

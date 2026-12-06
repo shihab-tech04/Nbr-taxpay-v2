@@ -1,23 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ReceiptModal } from '../../components/ReceiptModal';
-import { AppToast } from '../../design-system/feedback';
-import { AppConfirmDialog } from '../../design-system/modals';
+import { AppPageContainer } from '../../design-system/layout';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 import { hasAllTaxRoundtripSnapshot } from '../../shared/allTaxBeneficiaryRoundtrip';
 import {
-  formatBeneficiaryDisplayName, formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey, validateBeneficiaryInput,
-  type BeneficiaryFormErrors, type BeneficiaryTimelineEntry,
+  formatBeneficiaryDisplayTag, resolveBeneficiaryTagKey, validateBeneficiaryInput,
+  type BeneficiaryFormErrors,
 } from './beneficiaryLogic';
 import { BeneficiariesHeader } from './components/BeneficiariesHeader';
 import { BeneficiariesTable } from './components/BeneficiariesTable';
 import { BeneficiariesToolbar } from './components/BeneficiariesToolbar';
 import { BeneficiaryBulkBar } from './components/BeneficiaryBulkBar';
-import { BeneficiaryFormDialog } from './components/BeneficiaryFormDialog';
-import { BeneficiaryTimelineDialog } from './components/BeneficiaryTimelineDialog';
+import { BeneficiaryDialogs } from './components/BeneficiaryDialogs';
 
 export const BeneficiariesView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -114,78 +111,80 @@ export const BeneficiariesView: React.FC = () => {
     resetAndCloseModal();
   };
 
-  return (
-    <div className="min-h-screen bg-citizen-bg text-citizen-text py-10 px-6 lg:px-12">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <BeneficiariesHeader
-          canReturnToPayment={canReturnToPayment}
-          onReturnToPayment={() => navigate('/all-taxes', { state: { resumeFromBeneficiaries: true } })}
-          onOpenCreate={openCreateModal}
-        />
-
-        <BeneficiariesToolbar
-          lists={beneficiaryLists} beneficiaries={beneficiaries} selectedListId={selectedListId}
-          selectedTagKey={selectedTagKey} tagOptions={tagOptions} search={search}
-          onSelectList={(id) => { setSelectedListId(id); setSelectedIds([]); }}
-          onCreateList={createBeneficiaryList} onRenameList={renameBeneficiaryList} onDeleteList={deleteBeneficiaryList}
-          onSelectTagKey={(tag) => { setSelectedTagKey(tag); setSelectedIds([]); }}
-          onChangeSearch={setSearch}
-          onResetAll={() => { setSelectedListId('all'); setSelectedTagKey('all'); setSearch(''); setSelectedIds([]); }}
-        />
-
+  const embeddedToolbar = (
+    <BeneficiariesToolbar
+      embedded title={isBn ? 'সংরক্ষিত বেনিফিশিয়ারি তালিকা' : 'Saved beneficiaries'}
+      subtitle={isBn ? `${filteredBeneficiaries.length} জন প্রাপক` : `${filteredBeneficiaries.length} beneficiary record(s)`}
+      lists={beneficiaryLists} beneficiaries={beneficiaries} selectedListId={selectedListId}
+      selectedTagKey={selectedTagKey} tagOptions={tagOptions} search={search}
+      onSelectList={(id) => { setSelectedListId(id); setSelectedIds([]); }}
+      onCreateList={createBeneficiaryList} onRenameList={renameBeneficiaryList} onDeleteList={deleteBeneficiaryList}
+      onSelectTagKey={(tag) => { setSelectedTagKey(tag); setSelectedIds([]); }}
+      onChangeSearch={setSearch}
+      onResetAll={() => { setSelectedListId('all'); setSelectedTagKey('all'); setSearch(''); setSelectedIds([]); }}
+      bulkBar={
         <BeneficiaryBulkBar
           selectedCount={activeSelectedIds.length} lists={beneficiaryLists}
           onClearSelection={() => setSelectedIds([])}
           onConfirmMove={(targetListId) => {
             const moved = bulkMoveBeneficiaries(activeSelectedIds, targetListId);
-            setSelectedIds([]);
-            setToastMsg(isBn ? `${moved} জন বেনিফিশিয়ারি স্থানান্তরিত হয়েছে` : `Moved ${moved} beneficiary(ies)`);
+            setSelectedIds([]); setToastMsg(isBn ? `${moved} জন বেনিফিশিয়ারি স্থানান্তরিত হয়েছে` : `Moved ${moved} beneficiary(ies)`);
           }}
           onConfirmDelete={() => {
             const removed = bulkDeleteBeneficiaries(activeSelectedIds);
-            setSelectedIds([]);
-            setToastMsg(isBn ? `${removed} জন বেনিফিশিয়ারি মুছে ফেলা হয়েছে` : `Removed ${removed} beneficiary(ies)`);
+            setSelectedIds([]); setToastMsg(isBn ? `${removed} জন বেনিফিশিয়ারি মুছে ফেলা হয়েছে` : `Removed ${removed} beneficiary(ies)`);
           }}
         />
+      }
+    />
+  );
 
-        <BeneficiaryFormDialog
-          open={modalOpen} editingTarget={editingTarget} isDirty={isDirty}
-          name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}
-          listId={listId} lists={beneficiaryLists} phone={phone} errors={errors}
-          onClose={resetAndCloseModal} onRequestDelete={(target) => { resetAndCloseModal(); setDeleteTarget(target); }}
-          onChangeName={(v) => { setName(v); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }}
-          onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
-          onChangeRelationship={(nextRel) => { setRelationship(nextRel); if (nextRel !== 'Others') setRelationshipNote(''); setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined })); }}
-          onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
-          onChangeListId={setListId} onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} onCreateList={createBeneficiaryList} onSubmit={handleSubmit}
-        />
-
-        <BeneficiariesTable
-          beneficiaries={filteredBeneficiaries} lists={beneficiaryLists} selectedIds={activeSelectedIds}
-          onToggleSelect={(id, checked) => setSelectedIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)))}
-          onToggleSelectAll={(ids, checked) => setSelectedIds((prev) => (checked ? [...new Set([...prev, ...ids])] : prev.filter((x) => !ids.includes(x))))}
-          onMakePayment={(b) => navigate('/all-taxes', { state: { beneficiaryId: b.id } })}
-          onViewTimeline={(b) => setTimelineTarget(b)}
-          onRequestEdit={(b) => { if (isRestrictedOperationAllowed('beneficiary_write')) openEditModal(b); }}
-          onRequestDelete={(b) => { if (isRestrictedOperationAllowed('beneficiary_write')) setDeleteTarget(b); }}
-        />
-      </div>
-
-      <BeneficiaryTimelineDialog
-        beneficiary={timelineTarget} lists={beneficiaryLists} transactions={transactions} ownerScope={activeScope}
-        onClose={() => setTimelineTarget(null)}
-        onViewReceipt={(tx, entry: BeneficiaryTimelineEntry) => setReceiptState({ tx, focusedRecipient: timelineTarget ? { tin: timelineTarget.tin, name: timelineTarget.name, allocatedAmount: entry.allocatedAmount } : undefined })}
+  return (
+    <AppPageContainer>
+      <BeneficiariesHeader
+        canReturnToPayment={canReturnToPayment}
+        onReturnToPayment={() => navigate('/all-taxes', { state: { resumeFromBeneficiaries: true } })}
+        onOpenCreate={openCreateModal}
       />
-      <ReceiptModal open={Boolean(receiptState)} onClose={() => setReceiptState(null)} transaction={receiptState?.tx ?? null} focusedRecipient={receiptState?.focusedRecipient ?? null} isAuthenticated={isAuthenticated} />
-
-      <AppConfirmDialog
-        open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} intent="destructive"
-        title={isBn ? 'বেনিফিশিয়ারি মুছে ফেলবেন?' : 'Delete Beneficiary?'}
-        message={isBn ? `"${deleteTarget ? formatBeneficiaryDisplayName(deleteTarget, t) : ''}" কে তালিকা থেকে মুছলেও পূর্বের পেমেন্ট রেকর্ড সংরক্ষিত থাকবে।` : `Remove "${deleteTarget ? formatBeneficiaryDisplayName(deleteTarget, t) : ''}" from your saved beneficiaries? Historical payment records will remain preserved.`}
-        confirmLabel={t('delete')}
-        onConfirm={() => { if (!deleteTarget || !isRestrictedOperationAllowed('beneficiary_write')) return; deleteBeneficiary(deleteTarget.id); setToastMsg(isBn ? 'বেনিফিশিয়ারি মুছে ফেলা হয়েছে' : 'Beneficiary removed'); }}
+      <BeneficiariesTable
+        beneficiaries={filteredBeneficiaries} lists={beneficiaryLists} selectedIds={activeSelectedIds} toolbarSlot={embeddedToolbar}
+        onToggleSelect={(id, checked) => setSelectedIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)))}
+        onToggleSelectAll={(ids, checked) => setSelectedIds((prev) => (checked ? [...new Set([...prev, ...ids])] : prev.filter((x) => !ids.includes(x))))}
+        onMakePayment={(b) => navigate('/all-taxes', { state: { beneficiaryId: b.id } })}
+        onViewTimeline={(b) => setTimelineTarget(b)}
+        onRequestEdit={(b) => { if (isRestrictedOperationAllowed('beneficiary_write')) openEditModal(b); }}
+        onRequestDelete={(b) => { if (isRestrictedOperationAllowed('beneficiary_write')) setDeleteTarget(b); }}
       />
-      <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
-    </div>
+      <BeneficiaryDialogs
+        modalOpen={modalOpen} editingTarget={editingTarget} isDirty={isDirty}
+        name={name} tin={tin} relationship={relationship} relationshipNote={relationshipNote}
+        listId={listId} beneficiaryLists={beneficiaryLists} phone={phone} errors={errors}
+        onCloseForm={resetAndCloseModal}
+        onRequestDelete={(target) => { resetAndCloseModal(); setDeleteTarget(target); }}
+        onChangeName={(v) => { setName(v); if (errors.name) setErrors((p) => ({ ...p, name: undefined })); }}
+        onChangeTin={(v) => { setTin(v); if (errors.tin) setErrors((p) => ({ ...p, tin: undefined })); }}
+        onChangeRelationship={(nextRel) => { setRelationship(nextRel); if (nextRel !== 'Others') setRelationshipNote(''); setErrors((p) => ({ ...p, relationship: undefined, relationshipNote: undefined })); }}
+        onChangeRelationshipNote={(v) => { setRelationshipNote(v); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
+        onChangeListId={setListId}
+        onChangePhone={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }}
+        onCreateList={createBeneficiaryList}
+        onSubmitForm={handleSubmit}
+        timelineTarget={timelineTarget} transactions={transactions} activeScope={activeScope}
+        onCloseTimeline={() => setTimelineTarget(null)}
+        onOpenReceipt={setReceiptState}
+        receiptState={receiptState} onCloseReceipt={() => setReceiptState(null)}
+        isAuthenticated={isAuthenticated}
+        deleteTarget={deleteTarget} onCloseDelete={() => setDeleteTarget(null)}
+        onConfirmDelete={() => {
+          if (!deleteTarget || !isRestrictedOperationAllowed('beneficiary_write')) return;
+          deleteBeneficiary(deleteTarget.id);
+          setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
+          if (timelineTarget?.id === deleteTarget.id) setTimelineTarget(null);
+          setDeleteTarget(null);
+          setToastMsg(isBn ? 'বেনিফিশিয়ারি মুছে ফেলা হয়েছে' : 'Beneficiary deleted');
+        }}
+        toastMsg={toastMsg} onCloseToast={() => setToastMsg(null)}
+      />
+    </AppPageContainer>
   );
 };

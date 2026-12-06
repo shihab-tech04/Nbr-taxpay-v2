@@ -33,14 +33,14 @@ export const AllTaxBatchToolbar: React.FC<AllTaxBatchToolbarProps> = ({
   return (
     <div className="p-3.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p data-testid="alltax-head-catalogue-status" role="status" className="text-sm font-medium text-citizen-muted m-0">
+        <p data-testid="alltax-head-catalogue-status" role="status" className="text-sm font-normal text-citizen-muted m-0">
           {isBn
             ? `${distinctSelectedHeadCount}টি খাত · ${activeTaxpayerRowCount}টি করবর্ষ · ${ALL_TAX_ACTIVE_HEAD_COUNT}টি করের খাত উপলব্ধ`
             : `${distinctSelectedHeadCount} heads · ${activeTaxpayerRowCount} years · ${ALL_TAX_ACTIVE_HEAD_COUNT} available payment heads`}
         </p>
         <span
           data-testid="alltax-allocation-limit"
-          className={`px-2.5 py-1 rounded-md text-sm font-mono font-semibold border ${
+          className={`px-2.5 py-1 rounded-md text-sm font-mono font-normal border ${
             atLimit
               ? 'bg-citizen-status-warning-bg border-citizen-border text-citizen-status-warning'
               : 'bg-citizen-surface border-citizen-border text-citizen-text'

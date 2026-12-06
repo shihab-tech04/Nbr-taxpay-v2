@@ -110,7 +110,7 @@ export const UserIdComboboxField: React.FC<UserIdComboboxFieldProps> = ({
                     : 'hover:bg-citizen-surface-hover'
                 }`}
               >
-                <span className="block font-medium text-citizen-text">{opt.label}</span>
+                <span className="block font-normal text-citizen-text">{opt.label}</span>
                 {opt.secondary && <span className="block text-sm text-citizen-muted">{opt.secondary}</span>}
               </li>
             );

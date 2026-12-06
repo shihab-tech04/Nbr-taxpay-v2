@@ -106,7 +106,7 @@ export function getDatePickerComponents(
     MuiPickersCalendarHeader: {
       styleOverrides: {
         label: {
-          fontWeight: 600,
+          fontWeight: 400,
           color: colors.text.primary,
         },
         switchViewButton: {

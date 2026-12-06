@@ -122,8 +122,8 @@ export function getThemeColors(mode: 'light' | 'dark'): ThemeColorTokens {
     adornment: m.disabledText,
     selectedItemBg: m.surfaceSelected,
     selectedItemHoverBg: m.surfaceSelected,
-    switchTrackOff: isLight ? '#94A3B8' : '#475569',
-    switchThumbDisabled: isLight ? '#CBD5E1' : '#475569',
+    switchTrackOff: isLight ? CITIZEN_SEMANTIC_PALETTE.dark.disabledText : m.border,
+    switchThumbDisabled: isLight ? CITIZEN_SEMANTIC_PALETTE.dark.muted : m.border,
     tin: {
       cellBg: isLight ? m.surface : m.bg, cellBorder: isLight ? '#D0D9E3' : m.border,
       cellFilledBorder: isLight ? '#BFCBD8' : '#475569', cellActiveBorder: m.primary,

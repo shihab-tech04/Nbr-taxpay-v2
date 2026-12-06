@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { UnsolicitedReportDialog } from '../history/UnsolicitedReportDialog';
 import { UnifiedPaymentTable } from './UnifiedPaymentTable';
+import { UnsolicitedReportsFollowup } from './UnsolicitedReportsFollowup';
 import { buildReceivedPaymentRows, type UnifiedPaymentRow } from './unifiedPaymentTableLogic';
 import { useOptionalDomainState } from '../../shared/DomainStateContext';
 import { getReceivedPaymentsForTin, type ReceivedPaymentEntry } from '../../shared/receivedPaymentsLogic';
 import { maskTinForDisplay } from '../../shared/tinDisplay';
-import { getUnsolicitedReasonLabel, getUnsolicitedStatusLabel } from '../../shared/unsolicitedReportsLogic';
 import type { AppNotification, CorrectionRequest, PaymentTransaction, UnsolicitedPaymentReport } from '../../types/tax';
 
 const EMPTY_REPORTS: readonly UnsolicitedPaymentReport[] = [];
@@ -28,6 +28,12 @@ export interface ReceivedPaymentsRegisterProps {
   autoReportRef?: string;
   onAutoReportConsumed?: () => void;
   initialRowsPerPage?: number;
+  title?: React.ReactNode;
+  titleHeadingLevel?: 'h2' | 'h3';
+  subtitle?: React.ReactNode;
+  toolbarActions?: React.ReactNode;
+  toolbarFilters?: React.ReactNode;
+  toolbarSlot?: React.ReactNode;
 }
 
 export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> = ({
@@ -42,6 +48,12 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
   autoReportRef,
   onAutoReportConsumed,
   initialRowsPerPage = 10,
+  title,
+  titleHeadingLevel,
+  subtitle,
+  toolbarActions,
+  toolbarFilters,
+  toolbarSlot,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -138,6 +150,12 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
         onOpenDetails={handleOpenDetails}
         initialRowsPerPage={initialRowsPerPage}
         tableTestId="received-unified-table"
+        title={title}
+        titleHeadingLevel={titleHeadingLevel}
+        subtitle={subtitle}
+        toolbarActions={toolbarActions}
+        toolbarFilters={toolbarFilters}
+        toolbarSlot={toolbarSlot}
         emptyMessage={
           isBn
             ? 'আপনার টিআইএন-এ কোনো নিশ্চিত প্রাপ্ত পেমেন্ট পাওয়া যায়নি।'
@@ -145,31 +163,7 @@ export const ReceivedPaymentsRegister: React.FC<ReceivedPaymentsRegisterProps> =
         }
       />
 
-      {reports.length > 0 && (
-        <div data-testid="unsolicited-reports-followup" className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 space-y-3">
-          <h3 className="text-sm font-semibold flex items-center gap-2 text-citizen-text">
-            <ShieldAlert size={16} className="text-citizen-status-error" />
-            {isBn ? 'অযাচিত পেমেন্ট প্রতিবেদন অনুসরণ' : 'Unsolicited Payment Reports & Follow-Up'}
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {reports.map((rep) => (
-              <div key={rep.id} className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-normal text-citizen-text">{rep.ticketNumber}</span>
-                  <span className="px-2 py-0.5 rounded bg-citizen-status-warning-bg text-citizen-status-warning border border-citizen-border font-normal">
-                    {getUnsolicitedStatusLabel(rep.status, isBn)}
-                  </span>
-                </div>
-                <div className="font-mono text-citizen-muted">
-                  {rep.originalTransactionRef} · {rep.payerName} ({maskTinForDisplay(rep.payerTin)}) · ৳ {rep.allocatedAmount.toLocaleString()}
-                </div>
-                <div className="font-normal text-citizen-status-error">{getUnsolicitedReasonLabel(rep.reason, isBn)}</div>
-                {rep.details && <p className="text-citizen-muted">{rep.details}</p>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <UnsolicitedReportsFollowup reports={reports} isBn={isBn} />
 
       {domainState && (
         <UnsolicitedReportDialog

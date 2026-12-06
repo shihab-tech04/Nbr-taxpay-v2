@@ -36,7 +36,7 @@ export const LoginView: React.FC = () => {
       previewRestricted
       disabled={flow.isAuthenticated}
       endIcon={<ArrowRight size={18} aria-hidden="true" />}
-      sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 700, width: '100%' }}
+      sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, width: '100%' }}
     >
       {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
     </AppButton>
@@ -50,7 +50,7 @@ export const LoginView: React.FC = () => {
       previewRestricted
       disabled={flow.isSubmitting || !isRestrictedOperationAllowed('sign_in')}
       endIcon={<UserCheck size={18} aria-hidden="true" />}
-      sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 700, width: '100%' }}
+      sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, width: '100%' }}
     >
       {flow.isSubmitting
         ? (isBn ? 'যাচাই হচ্ছে...' : 'Verifying...')
