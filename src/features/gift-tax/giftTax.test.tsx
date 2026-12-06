@@ -1818,5 +1818,62 @@ test('WP04a Gift Tax 16.4/16.5: Stage 1 identity rail hides total, SIMULATED_NO_
   assert.match(simFooterHtml, /gift-no-tax-close-btn/);
 });
 
+test('Phase A A2/A4: GiftTaxView wires Stage 2 mobile disclosure while SharedPaymentResultV1 renders recovered Travel Tax passengers & route without summary rail', async () => {
+  const { SharedPayTaxProgressiveModal } = await import('../../components/payments/SharedPayTaxProgressiveModal');
+  const { SharedPaymentResultV1 } = await import('../../components/payments/SharedPaymentResultV1');
+  const { GiftTaxRightRailExtras } = await import('./components/GiftTaxRightRailExtras');
+  const donor = { tin: '882349102384', name: 'Md. Rafiqul Islam' };
+  const donee = { tin: '992384102938', name: 'Mrs. Fatema Begum' };
+  const calc = calculateGiftTaxAmount('520001');
+
+  const stage2DisclosureHtml = await renderGift(
+    <SharedPayTaxProgressiveModal
+      open disablePortal onClose={() => {}}
+      modalVariant="embedded" accentTone="gift" progressCurrent={2} progressTotal={4}
+      desktopRailMode="calculation" mobileSummaryMode="disclosure"
+      disclosureKey="gift-stage-2" disclosureTitle="Summary · AY 2027-28" disclosureTotalText="৳ 25,000.10"
+      showSummaryTotal title="Gift tax" subtitle="Walk-in payment" stepIndicator="Stage 2 of 4"
+      summaryTitle="Payment summary" summaryLines={[]} summaryEmptyText=""
+      summaryTotalLabel="Estimated Gift Tax" summaryTotalAmount={calc.calculatedTax} summaryTotalValidated
+      summaryCustomContent={<GiftTaxRightRailExtras stage={2} donor={donor} donee={donee} relationship="Mother" relationshipTag="Mother" giftDate="2026-07-01" calculation={calc} undoParty={null} onEditParty={() => {}} onRemoveParty={() => {}} onUndoRemove={() => {}} />}
+    >
+      <div>Stage 2 body</div>
+    </SharedPayTaxProgressiveModal>,
+    'en'
+  );
+  assert.match(stage2DisclosureHtml, /data-testid="mobile-summary-disclosure"/);
+  assert.match(stage2DisclosureHtml, /Summary · AY 2027-28/);
+  assert.match(stage2DisclosureHtml, /data-testid="progressive-mobile-summary-total"[^>]*>৳ 25,000\.10</);
+
+  const travelResultHtml = await renderGift(
+    <SharedPaymentResultV1
+      isAuthenticated={false}
+      onViewReceipt={() => {}} onSignInToClaim={() => {}} onContinueWalkIn={() => {}} onReturnDashboard={() => {}}
+      transaction={{
+        id: 'tx-travel-1', transactionRef: 'SOHO-2026-880011', taxpayerTin: '', taxpayerName: 'Md. Rafiqul Islam',
+        category: 'travel_tax', totalAmount: 1500, paymentChannel: 'Rocket', paymentChannelMode: 'NOW',
+        status: 'Completed', createdAt: '2026-08-01T10:00:00Z', challanNumber: 'NBR-CHL-880011', bankRef: 'BK-880011',
+        receiptMobile: '01712345678',
+        travelDetails: {
+          travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15',
+          contactMobile: '01712345678',
+          passengers: [
+            { id: 'p1', passengerName: 'Md. Rafiqul Islam', passportType: 'BD', passportMasked: '••••3456', dob: '1988-05-14', ageOnTravelDate: 38, amount: 1000, confirmed: true },
+            { id: 'p2', passengerName: 'Elena Vance', passportType: 'Foreign', nationality: 'United Kingdom', passportMasked: '••••8899', dob: '2016-09-01', ageOnTravelDate: 10, amount: 500, confirmed: true },
+          ],
+        },
+        items: [],
+      }}
+    />,
+    'en'
+  );
+  assert.match(travelResultHtml, /data-testid="result-travel-details"/);
+  assert.match(travelResultHtml, /Md\. Rafiqul Islam \(••••3456\), Elena Vance \(••••8899\)/);
+  assert.match(travelResultHtml, /Pay Now · Rocket/);
+  assert.match(travelResultHtml, /01712345678/);
+  assert.doesNotMatch(travelResultHtml, /progressive-modal-summary-rail/);
+});
+
+
 
 

@@ -111,6 +111,25 @@ export const SharedPaymentResultV1: React.FC<SharedPaymentResultV1Props> = ({
                 <div><dt className="text-slate-500 font-sans">{isBn ? 'গ্রহীতা (Through)' : 'Donee (Through)'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5 font-sans">{transaction.giftDetails.throughName} ({transaction.giftDetails.throughTin})</dd></div>
               </>
             )}
+            {transaction.travelDetails && (
+              <div className="sm:col-span-2" data-testid="result-travel-details">
+                <dt className="text-slate-500 font-sans">{isBn ? 'ভ্রমণ ও যাত্রী' : 'Travel Route & Passengers'}</dt>
+                <dd className="font-semibold text-citizen-text m-0 mt-0.5 font-sans">
+                  {transaction.travelDetails.passengers && transaction.travelDetails.passengers.length > 0
+                    ? transaction.travelDetails.passengers.map((p) => `${p.passengerName} (${p.passportMasked})`).join(', ')
+                    : (transaction.travelDetails.passengerName || '—')}
+                  {[transaction.travelDetails.travelMode, transaction.travelDetails.departurePort, transaction.travelDetails.destination].filter(Boolean).length > 0 && (
+                    <span className="block text-sm font-normal text-citizen-muted mt-0.5">
+                      {[
+                        transaction.travelDetails.travelMode,
+                        [transaction.travelDetails.departurePort, transaction.travelDetails.destination].filter(Boolean).join(' → '),
+                        transaction.travelDetails.travelDate,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
             {(transaction.receiptMobile || transaction.travelDetails?.contactMobile) && (
               <div><dt className="text-slate-500 font-sans">{isBn ? 'রসিদ মোবাইল' : 'Receipt Mobile'}</dt><dd className="font-semibold text-citizen-text m-0 mt-0.5">{transaction.receiptMobile || transaction.travelDetails?.contactMobile}</dd></div>
             )}

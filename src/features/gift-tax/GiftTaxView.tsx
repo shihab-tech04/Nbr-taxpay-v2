@@ -86,7 +86,18 @@ const GiftTaxFlowContent: React.FC = () => {
         progressCurrent={!gateActive && flow.step === 'stages' ? flow.stage : undefined}
         progressTotal={flow.totalStages}
         desktopRailMode={isStage1 ? 'identity' : isStage2 ? 'calculation' : 'none'}
-        mobileSummaryMode="none"
+        mobileSummaryMode={isStage2 ? 'disclosure' : 'none'}
+        disclosureKey={isStage2 ? 'gift-stage-2' : undefined}
+        disclosureTitle={
+          isStage2 && flow.derivedAssessmentYear
+            ? (isBn ? `হিসাব · করবর্ষ ${flow.derivedAssessmentYear}` : `Summary · AY ${flow.derivedAssessmentYear}`)
+            : (isBn ? 'পেমেন্ট সারসংক্ষেপ' : 'Payment summary')
+        }
+        disclosureTotalText={
+          flow.hasValidatedEstimate
+            ? `৳ ${formatGiftTaka(flow.completedTx?.totalAmount ?? flow.calculation.calculatedTax)}`
+            : '—'
+        }
         splitGridClass={isStage2 ? 'lg:grid-cols-[minmax(0,1.22fr)_minmax(270px,1fr)]' : undefined}
         showSummaryTotal={isStage2}
         hideLineItemsWhenCustom={false}
