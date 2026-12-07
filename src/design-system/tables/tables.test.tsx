@@ -658,7 +658,7 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
       },
     ],
     totalAmount: 5000,
-    paymentChannel: 'bKash',
+    paymentChannel: 'bKash' as const,
     paymentChannelMode: 'NOW' as const,
     status: 'Completed' as const,
     createdAt: '2026-04-10T10:00:00Z',
@@ -710,8 +710,9 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
       <BeneficiariesTable
         beneficiaries={[sampleBen]}
         lists={[]}
-        transactions={[sampleTx]}
-        ownerScope="acct_882349102384"
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onToggleSelectAll={() => {}}
         onMakePayment={() => {}}
         onViewTimeline={() => {}}
         onRequestEdit={() => {}}
@@ -782,13 +783,12 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
         passengers={[
           {
             id: 'p-1',
-            passportType: 'Bangladeshi',
+            passportType: 'BD' as const,
             passportNumber: 'TEST123456',
             passportMasked: 'TE******56',
             passengerName: 'Md. Rafiqul Islam',
-            dateOfBirth: '1988-05-12',
+            dob: '1988-05-12',
             nationality: 'Bangladesh',
-            medicalExemptionChecked: false,
             ageOnTravelDate: 38,
             amount: 1000,
           },
@@ -873,23 +873,23 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   const t23t24Html = renderToStaticMarkup(
     <CertificateAllocations
       cert={{
-        certificateRef: 'CERT-2026-M1701',
-        transactionId: sampleTx.id,
+        certificateId: 'CERT-2026-M1701',
         transactionRef: sampleTx.transactionRef,
         challanNumber: sampleTx.challanNumber,
         bankRef: sampleTx.bankRef,
+        createdAt: sampleTx.createdAt,
+        paymentChannelMode: sampleTx.paymentChannelMode,
+        paymentChannel: sampleTx.paymentChannel,
+        category: sampleTx.category,
+        ownerScope: sampleTx.ownerScope,
         taxpayerTin: sampleTx.taxpayerTin,
         taxpayerName: sampleTx.taxpayerName,
-        ownerScope: sampleTx.ownerScope,
-        originMode: sampleTx.originMode,
-        category: sampleTx.category,
         items: sampleTx.items,
+        assessmentYears: '2026-2027',
         totalAmount: sampleTx.totalAmount,
-        paymentChannel: sampleTx.paymentChannel,
-        paymentChannelMode: sampleTx.paymentChannelMode,
-        status: sampleTx.status,
-        issuedAt: sampleTx.createdAt,
-        createdAt: sampleTx.createdAt,
+        lifecycleMode: 'signed_in',
+        lifecycleNoteEn: 'Signed-in combined payment certificate',
+        lifecycleNoteBn: 'লগইনকৃত সম্মিলিত পেমেন্ট সনদ',
       }}
       isBn={false}
     />
@@ -902,7 +902,7 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   const t25Html = renderToStaticMarkup(
     <GiftTaxSampleDocument
       language="en"
-      kind="sample-certificate"
+      kind="zero-review"
       donor={{ tin: '882349102384', name: 'Md. Rafiqul Islam' }}
       donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
       relationship="Mother"

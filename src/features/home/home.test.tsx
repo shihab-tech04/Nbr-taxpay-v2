@@ -2357,7 +2357,7 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
   } = await import('./hooks/useBrandLogos');
   const { resetBrandingHealthForTest } = await import('./services/brandingCmsHealth');
 
-  resetBrandingCmsHealthForTest();
+  resetBrandingHealthForTest();
   resetCmsPublicationEventsForTest();
   resetPublishedBannersSnapshotForTest();
   resetBrandLogosSnapshotForTest();
@@ -2436,7 +2436,7 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
   assert.equal(attempts, 1, 'Error cooldown must prevent retry storm');
 
   // After cooldown expires (reset in test), explicit retry succeeds cleanly
-  resetBrandingCmsHealthForTest();
+  resetBrandingHealthForTest();
   const recoveredSnap = await readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: failingThenOkFetcher });
   assert.equal(recoveredSnap.cmsState, 'ready');
   assert.equal(recoveredSnap.slides[0]?.id, 'banner-recovered');
@@ -2464,7 +2464,7 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
   await readPublishedBrandLogosSnapshot({ explicit: true, config: cmsConfig, fetcher: logoFetcher });
   assert.equal(logoReads, 1);
 
-  resetBrandingCmsHealthForTest();
+  resetBrandingHealthForTest();
   resetCmsPublicationEventsForTest();
   resetPublishedBannersSnapshotForTest();
   resetBrandLogosSnapshotForTest();

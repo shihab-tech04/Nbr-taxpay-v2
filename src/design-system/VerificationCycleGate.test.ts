@@ -8,6 +8,7 @@ import {
   EXPLICIT_DIRECT_REQUIREMENT_ENTRIES,
   EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
   FROZEN_B_280_IDS,
+  FROZEN_BASELINE_SOURCE_DIGEST,
   FROZEN_EARLIEST_54_IDS,
   FROZEN_R_281_IDS,
   UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS,
@@ -16,11 +17,31 @@ import {
   FROZEN_C0_CONSUMER_OBLIGATIONS,
   MILESTONE_GROUP_DEFINITIONS,
   evaluateCycleProgress,
+  validateHistoricalBaselineArtifact,
   verifyChecksumsFile,
 } from '../../scripts/verify-cycle-progress.mjs';
 
 const SYNTHETIC_DIGEST = 'a'.repeat(64);
 const SYNTHETIC_SHA = '1'.repeat(40);
+
+const ALL_BROWSER_CONSUMER_PROOF_KEYS = [
+  'M16-all-tax-modal',
+  'M16-travel-tax-modal',
+  'M16-gift-tax-modal',
+  'F-020-T03',
+  'F-022-T03',
+  'F-023-T03',
+  'F-031-T02',
+  'F-031-T03',
+  'F-039-T03',
+  'F-178-T01',
+  'T20',
+];
+
+const ALL_TABLE_CONSUMER_PROOF_KEYS = [
+  'T01', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10', 'T11', 'T12',
+  'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T21', 'T22', 'T23', 'T24', 'T25',
+];
 
 function buildSyntheticExecutedManifest(overrides?: {
   directIds?: string[];
@@ -29,6 +50,7 @@ function buildSyntheticExecutedManifest(overrides?: {
   browserFailIds?: string[];
   viewportFailIds?: string[];
   pdfFailIds?: string[];
+  omitPerConsumerProofs?: boolean;
   sourceDigest?: string;
   allRequiredCheckpointsPassed?: boolean;
   includeRunMeta?: boolean;
@@ -123,7 +145,13 @@ function buildSyntheticExecutedManifest(overrides?: {
     },
     executedCheckpoints: {
       browserScenarios: browserIds.map((id) => ({ scenarioId: id, status: browserFail.has(id) ? 'FAIL' : 'PASS' })),
+      browserConsumerProofs: overrides?.omitPerConsumerProofs
+        ? {}
+        : Object.fromEntries(ALL_BROWSER_CONSUMER_PROOF_KEYS.map((k) => [k, { status: 'PASS' }])),
       viewportMatrixChecks: viewportIds.map((id) => ({ checkId: id, status: viewportFail.has(id) ? 'FAIL' : 'PASS' })),
+      tableConsumerResults: overrides?.omitPerConsumerProofs
+        ? {}
+        : Object.fromEntries(ALL_TABLE_CONSUMER_PROOF_KEYS.map((k) => [k, { status: 'PASS' }])),
       pdfPrintChecks: pdfIds.map((id) => ({ checkId: id, status: pdfFail.has(id) ? 'FAIL' : 'PASS' })),
     },
     uiAcceptanceRecords: records,
@@ -198,13 +226,25 @@ test('Rev6 §7A: Static mode reports UNVERIFIED_STATIC_ONLY and never claims MET
   assert.equal(rejectedExec.passed, false);
 });
 
-test('Rev6 §7A: Positive synthetic executed fixture satisfies all 3 gates, dirname-relative checksums, and real source diff', () => {
+test('Rev9 §F: Positive synthetic executed fixture satisfies all gates when historical #233 artifact, baseline diff, per-consumer proofs, and external publisher are verified', () => {
   const { dir, checksumsPath } = createTempChecksumsDir({
     'unit-test-evidence.tap': 'TAP version 13\nok 1 - pass\n1..1\n',
     'evidence-manifest-run.json': '{"ok":true}\n',
   });
   try {
     const manifest = buildSyntheticExecutedManifest();
+    const validHistoricalArtifact = buildSyntheticExecutedManifest({
+      directIds: [...FROZEN_B_280_IDS],
+      sourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+    });
+    assert.equal(validateHistoricalBaselineArtifact(validHistoricalArtifact), true);
+
+    const invalidHistoricalMissingB = buildSyntheticExecutedManifest({
+      directIds: FROZEN_B_280_IDS.slice(1),
+      sourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+    });
+    assert.equal(validateHistoricalBaselineArtifact(invalidHistoricalMissingB), false);
+
     const report = evaluateCycleProgress({
       manifest,
       requireExecuted: true,
@@ -213,11 +253,17 @@ test('Rev6 §7A: Positive synthetic executed fixture satisfies all 3 gates, dirn
       expectedSourceSha: SYNTHETIC_SHA,
       baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
       currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: validateHistoricalBaselineArtifact(validHistoricalArtifact),
+      externalPublisherVerified: true,
     });
     assert.equal(report.passed, true);
     assert.equal(report.executedGatePassed, true);
+    assert.equal(report.candidateEngineeringChecksPassed, true);
+    assert.equal(report.perConsumerProofsPassed, true);
     assert.equal(report.cycleGateStatus, 'MET_CI_EXECUTED');
-    assert.equal(report.historicalBVerificationStatus, 'UNVERIFIED_EXTERNAL_ARTIFACT');
+    assert.equal(report.historicalBVerificationStatus, 'VERIFIED_EXTERNAL_ARTIFACT');
+    assert.equal(report.sourceDiffStatus, 'VERIFIED_IMPLEMENTATION_DIFF');
+    assert.equal(report.externalPublisherStatus, 'VERIFIED_EXTERNAL_PUBLISHER');
     assert.equal(report.setArithmetic.lostFromBCount, 0);
     assert.ok(report.setArithmetic.netNewOverBCount >= 163);
     assert.deepEqual(report.milestoneGroups.newlyClosedIds, ['M15', 'M16', 'M17', 'M18']);
@@ -228,17 +274,96 @@ test('Rev6 §7A: Positive synthetic executed fixture satisfies all 3 gates, dirn
     const m20 = report.milestoneGroups.groups.find((g) => g.id === 'M20');
     assert.equal(m19?.currentStatus, 'OPEN');
     assert.equal(m20?.currentStatus, 'OPEN');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
-    // Explicit verified external #233 artifact flag updates status truthfully
-    const verifiedHistReport = evaluateCycleProgress({
+test('Rev9 §F: Four mandatory negative cases — absent #233 artifact despite green candidate, generic composite proof, missing baseline source diff, and open external CMS publisher', () => {
+  const { dir, checksumsPath } = createTempChecksumsDir({
+    'unit-test-evidence.tap': 'TAP version 13\nok 1 - pass\n1..1\n',
+    'evidence-manifest-run.json': '{"ok":true}\n',
+  });
+  try {
+    const manifest = buildSyntheticExecutedManifest();
+
+    // Case 1: Absent historical #233 artifact despite completely green candidate engineering checks
+    const missingHistorical = evaluateCycleProgress({
+      manifest,
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: false,
+      externalPublisherVerified: true,
+    });
+    assert.equal(missingHistorical.candidateEngineeringChecksPassed, true);
+    assert.equal(missingHistorical.executedGatePassed, false);
+    assert.equal(missingHistorical.passed, false);
+    assert.equal(missingHistorical.cycleGateStatus, 'UNVERIFIED_MISSING_HISTORICAL_BASELINE');
+    assert.equal(missingHistorical.historicalBVerificationStatus, 'UNVERIFIED_EXTERNAL_ARTIFACT');
+
+    // Case 2: Generic composite scenario/checkpoint PASS without per-consumer proof keys is rejected
+    const genericOnly = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest({ omitPerConsumerProofs: true }),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(genericOnly.passed, false);
+    assert.equal(genericOnly.perConsumerProofsPassed, false);
+    assert.equal(genericOnly.candidateEngineeringChecksPassed, false);
+    assert.equal(genericOnly.cycleGateStatus, 'NOT_MET');
+    const cM16 = genericOnly.consumerInventory.obligations.find((o) => o.consumerKey === 'C0-M16-01');
+    const cM17 = genericOnly.consumerInventory.obligations.find((o) => o.consumerKey === 'C0-M17-01');
+    assert.equal(cM16?.currentStatus, 'UNVERIFIED_GENERIC_CHECKPOINT_ONLY');
+    assert.equal(cM17?.currentStatus, 'UNVERIFIED_GENERIC_CHECKPOINT_ONLY');
+
+    // Case 3: Missing baseline source inventory diff in strict executed mode
+    const missingDiff = evaluateCycleProgress({
       manifest,
       requireExecuted: true,
       checksumsPath,
       expectedSourceDigest: SYNTHETIC_DIGEST,
       expectedSourceSha: SYNTHETIC_SHA,
       historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
     });
-    assert.equal(verifiedHistReport.historicalBVerificationStatus, 'VERIFIED_EXTERNAL_ARTIFACT');
+    assert.equal(missingDiff.candidateEngineeringChecksPassed, true);
+    assert.equal(missingDiff.executedGatePassed, false);
+    assert.equal(missingDiff.passed, false);
+    assert.equal(missingDiff.sourceDiffStatus, 'UNVERIFIED_MISSING_BASELINE_INVENTORY');
+    assert.equal(missingDiff.cycleGateStatus, 'UNVERIFIED_MISSING_BASELINE_INVENTORY');
+
+    // Case 4: Open external CMS publisher blocker keeps M18 honestly OPEN (UNVERIFIED_EXTERNAL_PUBLISHER)
+    const openPublisher = evaluateCycleProgress({
+      manifest,
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: false,
+    });
+    assert.equal(openPublisher.candidateEngineeringChecksPassed, true);
+    assert.equal(openPublisher.executedGatePassed, false);
+    assert.equal(openPublisher.passed, false);
+    assert.equal(openPublisher.externalPublisherStatus, 'UNVERIFIED_EXTERNAL_PUBLISHER');
+    assert.equal(openPublisher.cycleGateStatus, 'UNVERIFIED_EXTERNAL_PUBLISHER');
+    const m18 = openPublisher.milestoneGroups.groups.find((g) => g.id === 'M18');
+    const cM18Cross = openPublisher.consumerInventory.obligations.find((o) => o.consumerKey === 'C0-M18-06');
+    assert.equal(m18?.currentStatus, 'OPEN');
+    assert.equal(cM18Cross?.currentStatus, 'UNVERIFIED_EXTERNAL_PUBLISHER');
+    assert.deepEqual(openPublisher.milestoneGroups.newlyClosedIds, ['M15', 'M16', 'M17']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

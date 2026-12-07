@@ -1,20 +1,24 @@
 {
-  "schemaVersion": "3.1.0",
-  "generatedAt": "2026-12-07T08:37:35.775Z",
+  "schemaVersion": "3.2.0",
+  "generatedAt": "2026-12-07T15:42:41.905Z",
   "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_STATIC_ONLY",
   "executedProofPresent": false,
   "staticRegistrationPassed": true,
+  "candidateEngineeringChecksPassed": false,
+  "perConsumerProofsPassed": false,
   "passed": true,
   "executedGatePassed": false,
   "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-  "historicalBVerificationNote": "FROZEN_B_280_IDS (280 non-conflict IDs derived from immutable R=281 minus F-003-T02) is enforced as the static continuity floor; original external Workflow #233 executed artifact is not bundled in-repo and remains UNVERIFIED_EXTERNAL_ARTIFACT.",
+  "historicalBVerificationNote": "FROZEN_B_280_IDS (280 non-conflict IDs derived from immutable R=281 minus F-003-T02) is enforced as the static continuity floor; original external Workflow #233 executed artifact is not bundled in-repo and remains UNVERIFIED_EXTERNAL_ARTIFACT (blocking MET cycle status in --require-executed mode).",
+  "sourceDiffStatus": "UNVERIFIED_STATIC_ONLY",
+  "externalPublisherStatus": "UNVERIFIED_EXTERNAL_PUBLISHER",
   "sourceMetadata": {
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "a3b41b119ff7df8cfa93eb7e6f0a7e535d6a2d9c0c17ede00c578f4191a8f308",
-    "expectedSourceDigest": "a3b41b119ff7df8cfa93eb7e6f0a7e535d6a2d9c0c17ede00c578f4191a8f308",
+    "candidateSourceDigest": "f2c1e32f329cbbb9ee80882533d3d8b47bdbe4a7f137a2e685446086642da3ab",
+    "expectedSourceDigest": "f2c1e32f329cbbb9ee80882533d3d8b47bdbe4a7f137a2e685446086642da3ab",
     "digestMatches": true,
     "candidateSourceSha": null,
     "ciRunId": null
@@ -2317,10 +2321,10 @@
     }
   ],
   "consumerInventory": {
-    "totalC0": 36,
+    "totalC0": 37,
     "baselinePassCount": 16,
-    "baselineOpenO0Count": 20,
-    "requiredOpenClosures": 4,
+    "baselineOpenO0Count": 21,
+    "requiredOpenClosures": 5,
     "closedOpenCount": 0,
     "regressedPassCount": 0,
     "obligations": [
@@ -2687,12 +2691,22 @@
         "requirementKey": "US-001-T01",
         "callerFile": "src/features/payments/AllTaxView.tsx",
         "routeOrState": "/all-taxes (walk-in & signed-in progressive modal)",
-        "behavior": "End-to-end Tax with Return & Other Tax progressive stages, preview, channel & claim",
+        "behavior": "End-to-end Tax with Return & Other Tax progressive stages, lookup retry, Back/Forward, preview, channel & claim",
         "primitive": "SharedPayTaxProgressiveModal",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "browser_scenario",
-          "id": "B04-all-tax-walkin"
+          "kind": "browser_consumer_proof",
+          "scenarioId": "B04-all-tax-walkin",
+          "requiredProofKeys": [
+            "M16-all-tax-modal",
+            "F-020-T03",
+            "F-022-T03",
+            "F-023-T03",
+            "F-031-T02",
+            "F-031-T03",
+            "F-039-T03",
+            "F-178-T01"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2708,8 +2722,11 @@
         "primitive": "SharedPayTaxProgressiveModal",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "browser_scenario",
-          "id": "B03-travel-other-tax-walkin"
+          "kind": "browser_consumer_proof",
+          "scenarioId": "B03-travel-other-tax-walkin",
+          "requiredProofKeys": [
+            "M16-travel-tax-modal"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2721,12 +2738,16 @@
         "requirementKey": "Gift-Walkin",
         "callerFile": "src/features/gift-tax/GiftTaxView.tsx",
         "routeOrState": "/gift-tax (Donor/Donee & valuation)",
-        "behavior": "Gift Tax donor/donee attribution, statutory exemption & walk-in recovery",
+        "behavior": "Gift Tax donor/donee attribution, statutory exemption, walk-in T20 payer table & recovery",
         "primitive": "SharedPayTaxProgressiveModal",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "browser_scenario",
-          "id": "B02-gift-tax-walkin"
+          "kind": "browser_consumer_proof",
+          "scenarioId": "B02-gift-tax-walkin",
+          "requiredProofKeys": [
+            "M16-gift-tax-modal",
+            "T20"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2769,15 +2790,25 @@
       {
         "consumerKey": "C0-M17-01",
         "milestoneGroup": "M17",
-        "requirementKey": "T01-T03-T04-T07",
+        "requirementKey": "T01-T03-T04-T07-T10-T11-T12",
         "callerFile": "src/components/payments/UnifiedPaymentTable.tsx",
-        "routeOrState": "/history (My Payments, Received Payments, Unified Activity)",
-        "behavior": "4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination",
+        "routeOrState": "/dashboard, /history, /drafts, /corrections, /certificates (record tables)",
+        "behavior": "4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination across T01, T03, T04, T07, T10, T11, T12",
         "primitive": "AppTable",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "viewport_check",
-          "id": "M02-history-14-viewports-table-scroll-and-pagination"
+          "kind": "table_consumer_proof",
+          "checkpointKind": "viewport",
+          "checkpointId": "M02-history-14-viewports-table-scroll-and-pagination",
+          "requiredTableKeys": [
+            "T01",
+            "T03",
+            "T04",
+            "T07",
+            "T10",
+            "T11",
+            "T12"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2788,13 +2819,18 @@
         "milestoneGroup": "M17",
         "requirementKey": "T05-T06-Ledger",
         "callerFile": "src/features/history/components/TaxLedgerSection.tsx",
-        "routeOrState": "/ledger (12-col lifecycle, 6-col financial, 10-col simulation)",
-        "behavior": "Desktop fit without horizontal overflow across 901..1920 breakpoints",
+        "routeOrState": "/ledger (12-col lifecycle T06 & 6-col financial T05)",
+        "behavior": "Desktop fit without horizontal overflow across 901..1920 breakpoints for T05 & T06",
         "primitive": "AppLedgerTableShell",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "browser_scenario",
-          "id": "B08-ledger-profile-certificates"
+          "kind": "table_consumer_proof",
+          "checkpointKind": "browser",
+          "checkpointId": "B08-ledger-profile-certificates",
+          "requiredTableKeys": [
+            "T05",
+            "T06"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2803,15 +2839,20 @@
       {
         "consumerKey": "C0-M17-03",
         "milestoneGroup": "M17",
-        "requirementKey": "T08-Beneficiaries",
-        "callerFile": "src/features/beneficiaries/components/BeneficiaryTable.tsx",
-        "routeOrState": "/beneficiaries (T08 record table)",
-        "behavior": "Beneficiary table computed cell geometry & mobile cards across breakpoints",
+        "requirementKey": "T08-T09-Beneficiaries",
+        "callerFile": "src/features/beneficiaries/components/BeneficiariesTable.tsx",
+        "routeOrState": "/beneficiaries (T08 directory & T09 timeline dialog)",
+        "behavior": "Beneficiary directory T08 & timeline dialog T09 computed cell geometry across breakpoints",
         "primitive": "AppTable",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "viewport_check",
-          "id": "M05-dashboard-profile-beneficiaries-matrix"
+          "kind": "table_consumer_proof",
+          "checkpointKind": "viewport",
+          "checkpointId": "M05-dashboard-profile-beneficiaries-matrix",
+          "requiredTableKeys": [
+            "T08",
+            "T09"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2820,15 +2861,30 @@
       {
         "consumerKey": "C0-M17-04",
         "milestoneGroup": "M17",
-        "requirementKey": "T12-T14-Certs",
+        "requirementKey": "T13-T25-Previews-Docs",
         "callerFile": "src/components/certificates/CertificatePaper.tsx",
-        "routeOrState": "/certificates & ReceiptModal (document tables + PDF)",
-        "behavior": "Multipage EN/BN PDF, raster inspection, print afterprint focus & export retry",
+        "routeOrState": "/all-taxes, /travel-tax, /gift-tax, /legal, /certificates & ReceiptModal (T13-T19, T21-T25 + PDF)",
+        "behavior": "Preview & document tables T13-T19, T21-T25 geometry, multipage EN/BN PDF, raster inspection, print afterprint focus & export retry",
         "primitive": "CertificatePaper",
         "baselineStatus": "OPEN",
         "proofRef": {
-          "kind": "pdf_check",
-          "id": "P05-rendered-pdf-raster-inspection"
+          "kind": "table_consumer_proof",
+          "checkpointKind": "pdf",
+          "checkpointId": "P05-rendered-pdf-raster-inspection",
+          "requiredTableKeys": [
+            "T13",
+            "T14",
+            "T15",
+            "T16",
+            "T17",
+            "T18",
+            "T19",
+            "T21",
+            "T22",
+            "T23",
+            "T24",
+            "T25"
+          ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2890,7 +2946,7 @@
         "milestoneGroup": "M18",
         "requirementKey": "Home2-CMS-Pub",
         "callerFile": "src/features/home/hooks/usePublishedBanners.ts",
-        "routeOrState": "/ (Home2 desktop & mobile 14 viewports + CMS publication sync)",
+        "routeOrState": "/ (Home2 desktop & mobile 14 viewports + local CMS publication sync)",
         "behavior": "14 viewports 0 overflow, 650/651 Help boundary & zero idle/focus CMS polling",
         "primitive": "HomeView",
         "baselineStatus": "OPEN",
@@ -2935,6 +2991,23 @@
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
         "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-06",
+        "milestoneGroup": "M18",
+        "requirementKey": "Home2-CMS-CrossSession",
+        "callerFile": "src/features/home/services/cmsPublicationEvents.ts",
+        "routeOrState": "/ (cross-session authoritative CMS publication)",
+        "behavior": "Authoritative cross-device/session CMS publication push without polling (external publisher dependency)",
+        "primitive": "cmsPublicationEvents",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "external_publisher_blocker",
+          "id": "CMS-CROSS-SESSION-PUBLISHER"
+        },
+        "currentStatus": "UNVERIFIED_EXTERNAL_PUBLISHER",
+        "proofVerified": false,
+        "proofReason": "Authoritative cross-session CMS publisher (CMS-CROSS-SESSION-PUBLISHER) unavailable in V2 frontend scope; requires authorized backend/ChatGPT handoff."
       }
     ]
   },
@@ -3105,9 +3178,9 @@
         "id": "M18",
         "title": "Shell, Overlays, Buttons/Tabs, CMS Publication Sync & Citizen Copy",
         "baselineStatus": "OPEN",
-        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "currentStatus": "OPEN",
         "newlyClosed": false,
-        "consumerTotal": 5,
+        "consumerTotal": 6,
         "consumerPassed": 0,
         "requiredDirectIds": [
           "F-082-T01",
@@ -3123,7 +3196,7 @@
           "F-142-T01",
           "US-044-T01"
         ],
-        "externalBlocker": null
+        "externalBlocker": "Authoritative server/V1 CMS publication transport unavailable across independent devices/sessions (local same-origin BroadcastChannel/storage verified; cross-session publisher requires authorized backend/ChatGPT handoff)."
       },
       {
         "id": "M19",
@@ -3155,5 +3228,7 @@
   "sourceDiffSummary": null,
   "independentReviewStatus": "0/813 UNVERIFIED",
   "staticFailures": [],
+  "candidateEngineeringFailures": [],
+  "historicalAndExternalBlockers": [],
   "executedFailures": []
 }

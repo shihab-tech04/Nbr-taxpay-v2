@@ -101,7 +101,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
       {lookupUnavailable && lookupError && (
         <div role="alert" data-testid="alltax-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-citizen-text">
           <span>{lookupError}</span>
-          <AppButton type="button" variant="secondary" size="sm" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin}>
+          <AppButton type="button" actionType="secondary" size="small" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin}>
             {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
           </AppButton>
         </div>

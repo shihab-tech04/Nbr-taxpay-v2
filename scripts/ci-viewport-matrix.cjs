@@ -89,6 +89,46 @@ async function seedPaginatedHistoryTransactions(page) {
       bankRef: `BK-VP-${idx + 1}`,
     }));
     data.transactions = [...extra, ...base];
+    if (!Array.isArray(data.drafts) || data.drafts.length === 0) {
+      data.drafts = [{
+        id: 'draft-vp-1',
+        revision: 1,
+        title: 'Advance Tax - AY 2026-2027',
+        category: 'advance_tax',
+        beneficiaryTin: '992384102938',
+        remarks: 'Viewport matrix draft seed',
+        items: [{
+          headId: '121',
+          headCode: '64',
+          headNameEn: 'Advance Tax',
+          headNameBn: 'অগ্রিম আয়কর',
+          assessmentYear: '2026-2027',
+          amount: 3500,
+          taxpayerTin: '992384102938',
+          taxpayerName: 'Mrs. Fatema Begum',
+          category: 'advance_tax',
+        }],
+        updatedAt: '2026-04-05T10:00:00Z',
+      }];
+    }
+    if (!Array.isArray(data.corrections) || data.corrections.length === 0) {
+      data.corrections = [{
+        id: 'corr-vp-1',
+        ticketNumber: 'CORR-2026-VP01',
+        ownerScope: 'acct_882349102384',
+        transactionId: 'tx-vp-page-1',
+        transactionRef: 'SOHO-2026-VP001',
+        challanNumber: 'NBR-CHL-VP-1',
+        allocationIndex: 0,
+        taxpayerTin: '882349102384',
+        currentAssessmentYear: '2025-2026',
+        proposedAssessmentYear: '2026-2027',
+        reason: 'Assessment Year Update',
+        description: 'Viewport matrix correction seed',
+        status: 'Submitted',
+        createdAt: '2026-04-05T10:00:00Z',
+      }];
+    }
     window.localStorage.setItem(key, JSON.stringify(data));
     return data.transactions.length;
   });
@@ -220,6 +260,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
   const errors = [];
   const checks = [];
   const viewportResults = [];
+  const tableConsumerResults = {};
   const onPageError = (err) => errors.push(err.message);
   const onConsole = (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -322,6 +363,11 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.deepEqual(histGeom.issues, [], `/history desktop table geometry issues at ${width}px: ${histGeom.issues.join('; ')}`);
       }
 
+      const histGeomCheck = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(histGeomCheck.tableCount >= 1, '/history My Payments (T03) must render standard table');
+      assert.deepEqual(histGeomCheck.issues, [], `/history Mine (T03) geometry issues at 1280px: ${histGeomCheck.issues.join('; ')}`);
+      tableConsumerResults['T03'] = { status: 'PASS', checkId: 'M02-history-14-viewports-table-scroll-and-pagination', detail: 'History Mine payments table T03 verified across 14 viewports & 6 desktop widths' };
+
       // Mandatorily verify Received Payments register tab (T04) & Unified Activity tab (T07) on /history at 1280px (no silent skip)
       await page.setViewportSize({ width: 1280, height: 900 });
       const receivedTabBtn = page.getByTestId('history-tab-received');
@@ -329,7 +375,9 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await receivedTabBtn.click();
       await page.waitForTimeout(120);
       const recvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(recvGeom.tableCount >= 1, '/history Received tab (T04) must render received-unified-table');
       assert.deepEqual(recvGeom.issues, [], `/history Received tab geometry issues at 1280px: ${recvGeom.issues.join('; ')}`);
+      tableConsumerResults['T04'] = { status: 'PASS', checkId: 'M02-history-14-viewports-table-scroll-and-pagination', detail: 'History Received Payments table T04 verified at 1280px' };
 
       const activityTabBtn = page.getByTestId('history-tab-activity');
       await activityTabBtn.waitFor({ state: 'visible', timeout: 5000 });
@@ -338,6 +386,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       const actGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
       assert.ok(actGeom.tableCount >= 1, '/history Unified Activity tab (T07) must render unified-activity-table at 1280px');
       assert.deepEqual(actGeom.issues, [], `/history Unified Activity tab geometry issues at 1280px: ${actGeom.issues.join('; ')}`);
+      tableConsumerResults['T07'] = { status: 'PASS', checkId: 'M02-history-14-viewports-table-scroll-and-pagination', detail: 'History Unified Activity table T07 verified at 1280px' };
 
       await page.getByTestId('history-tab-mine').click();
 
@@ -362,12 +411,14 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       const finGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
       assert.ok(finGeom.tableCount >= 1, '/ledger Simulation Financial view must render 6-col financial-ledger-table');
       assert.deepEqual(finGeom.issues, [], `/ledger financial table (6-col) geometry issues at 1280px: ${finGeom.issues.join('; ')}`);
+      tableConsumerResults['T05'] = { status: 'PASS', checkId: 'B08-ledger-profile-certificates', detail: 'Ledger Financial table T05 (6-col) verified at 1280px' };
 
       await payLifecycleBtn.click();
       await page.getByTestId('event-ledger-table').waitFor({ state: 'visible', timeout: 5000 });
       const simEvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
       assert.ok(simEvGeom.tableCount >= 1, '/ledger Simulation Lifecycle must render 10-col event-ledger-table');
       assert.deepEqual(simEvGeom.issues, [], `/ledger Simulation Lifecycle (10-col) geometry issues at 1280px: ${simEvGeom.issues.join('; ')}`);
+      tableConsumerResults['T06'] = { status: 'PASS', checkId: 'B08-ledger-profile-certificates', detail: 'Ledger Event Lifecycle table T06 (12-col & 10-col) verified at 1280px' };
 
       const recBtn = page.getByTestId('ledger-source-recorded');
       if (await recBtn.isVisible().catch(() => false)) await recBtn.click();
@@ -426,6 +477,8 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           });
           assert.ok(docTableGeom.tableCount >= 1, '#receipt-modal document certificate must render allocation table at 1280px');
           assert.deepEqual(docTableGeom.issues, [], `#receipt-modal document table geometry issues at 1280px: ${docTableGeom.issues.join('; ')}`);
+          tableConsumerResults['T23'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'ReceiptModal document summary/allocation table T23 verified at 1280px' };
+          tableConsumerResults['T24'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'Combined Payment Certificate allocation table T24 verified at 1280px' };
         }
 
         // Verify keyboard Tab containment inside #receipt-modal
@@ -590,9 +643,11 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       }
 
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      await page.setViewportSize({ width: 1280, height: viewportHeightFor(1280) });
+      await page.setViewportSize({ width: 1280, height: 900 });
       const dashGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(dashGeom.tableCount >= 1, '/dashboard must render RecentPaymentsTable (T01) at 1280px');
       assert.deepEqual(dashGeom.issues, [], `/dashboard table geometry issues at 1280px: ${dashGeom.issues.join('; ')}`);
+      tableConsumerResults['T01'] = { status: 'PASS', checkId: 'M05-dashboard-profile-beneficiaries-matrix', detail: 'Dashboard RecentPaymentsTable T01 verified at 1280px' };
 
       await page.goto(`${baseUrl}/beneficiaries`, { waitUntil: 'networkidle' });
       await page.getByTestId('beneficiaries-shared-toolbar').waitFor({ state: 'visible', timeout: 5000 });
@@ -605,8 +660,22 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           const benGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
           assert.ok(benGeom.tableCount >= 1, `/beneficiaries must render beneficiary table (T08) at ${width}px`);
           assert.deepEqual(benGeom.issues, [], `/beneficiaries table geometry issues at ${width}px: ${benGeom.issues.join('; ')}`);
+          if (width === 1280) {
+            tableConsumerResults['T08'] = { status: 'PASS', checkId: 'M05-dashboard-profile-beneficiaries-matrix', detail: 'Beneficiaries directory table T08 verified across desktop breakpoints' };
+          }
         }
       }
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.locator('tbody tr').first().getByRole('button', { name: /Timeline/i }).click();
+      const timelineDlg = page.locator('#beneficiary-timeline-dialog');
+      await timelineDlg.waitFor({ state: 'visible', timeout: 5000 });
+      const timelineGeom = await inspectTableGeometry(page, '#beneficiary-timeline-dialog', { checkDesktopNoOverflow: true });
+      assert.ok(timelineGeom.tableCount >= 1, '#beneficiary-timeline-dialog (T09) must render AppTable at 1280px');
+      assert.deepEqual(timelineGeom.issues, [], `#beneficiary-timeline-dialog table geometry issues at 1280px: ${timelineGeom.issues.join('; ')}`);
+      tableConsumerResults['T09'] = { status: 'PASS', checkId: 'M05-dashboard-profile-beneficiaries-matrix', detail: 'BeneficiaryTimelineDialog table T09 verified at 1280px' };
+      await page.keyboard.press('Escape');
+      await timelineDlg.waitFor({ state: 'detached', timeout: 4000 });
+
       for (const vpWidth of [390, 1280]) {
         await page.setViewportSize({ width: vpWidth, height: viewportHeightFor(vpWidth) });
         await page.getByRole('button', { name: /Add (?:New )?Beneficiary/i }).click();
@@ -619,11 +688,23 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       }
 
       await page.setViewportSize({ width: 1280, height: 900 });
+      const routeTableIds = {
+        '/drafts': 'T10',
+        '/corrections': 'T11',
+        '/certificates': 'T12',
+        '/legal': 'T22',
+      };
       for (const route of ['/drafts', '/corrections', '/certificates', '/legal']) {
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
         assert.equal((await measureViewportHealth(page)).docOverflow, false, `${route} docOverflow at 1280px`);
         const routeGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+        assert.ok(routeGeom.tableCount >= 1, `${route} must render ${routeTableIds[route]} table at 1280px`);
         assert.deepEqual(routeGeom.issues, [], `${route} table geometry issues at 1280px: ${routeGeom.issues.join('; ')}`);
+        tableConsumerResults[routeTableIds[route]] = {
+          status: 'PASS',
+          checkId: route === '/legal' ? 'P05-rendered-pdf-raster-inspection' : 'M02-history-14-viewports-table-scroll-and-pagination',
+          detail: `${route} table ${routeTableIds[route]} verified at 1280px`,
+        };
       }
       return 'Verified /dashboard, /profile (24 fields), /beneficiaries, /drafts, /corrections, /certificates & /legal across breakpoints, M17 table geometry, Dark+BN & dialog geometry';
     });
@@ -662,12 +743,14 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.ok(remarksBox && remarksBox.width <= width, `AllTax preview remarks overflows at ${width}px`);
         if (width === 1280) {
           const previewTableGeom = await inspectTableGeometry(page, '[data-testid="all-tax-preview-step"]', { checkDesktopNoOverflow: true });
-          assert.ok(previewTableGeom.tableCount >= 1, 'AllTax Stage 3 preview must render unified preview table at 1280px');
+          assert.ok(previewTableGeom.tableCount >= 2, 'AllTax Stage 3 preview must render allocation (T13) & remarks KV (T14) tables at 1280px');
           assert.deepEqual(previewTableGeom.issues, [], `AllTax Stage 3 preview table geometry issues at 1280px: ${previewTableGeom.issues.join('; ')}`);
+          tableConsumerResults['T13'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'AllTax Stage 3 allocations preview table T13 verified at 1280px' };
+          tableConsumerResults['T14'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'AllTax Stage 3 remarks KV table T14 verified at 1280px' };
         }
       }
 
-      // Gift Tax layout check across 320, 390, 1280, 1920
+      // Gift Tax layout check across 320, 390, 1280, 1920 + Stage 4 tables (T17, T18, T19, T21) + Sample Document table (T25)
       await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
       const giftModal = page.locator('#shared-pay-tax-modal');
       await giftModal.waitFor({ state: 'visible', timeout: 5000 });
@@ -678,8 +761,51 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         const dlgBox = await giftModal.boundingBox();
         assert.ok(dlgBox && dlgBox.width <= width + 1, `/gift-tax modal overflows ${width}px`);
       }
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.getByTestId('gift-donor-confirmed').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByRole('combobox', { name: /Relationship/i }).click();
+      await page.getByRole('option', { name: /^Mother$/i }).click();
+      await page.getByTestId('gift-donee-tin-input').fill('992384102938');
+      await page.getByRole('button', { name: /Search Donee TIN/i }).click();
+      await page.getByTestId('gift-add-donee-btn').click();
+      await page.getByTestId('gift-stage1-next-btn').click();
+      await page.getByTestId('gift-stage-2').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByTestId('gift-amount-input').fill('520001');
+      const vpGiftDateGroup = page.locator('[data-testid="gift-stage-2"] [role="group"]').first();
+      await vpGiftDateGroup.locator('[role="spinbutton"]').first().click();
+      await page.keyboard.type('10042026');
+      await page.getByTestId('gift-stage2-next-btn').click();
+      await page.getByTestId('gift-tax-payer-stage').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByTestId('gift-final-remarks-textarea').fill('Viewport matrix T21 remarks');
+      await page.getByTestId('gift-stage3-next-btn').click();
+      await page.getByTestId('gift-stage-4').waitFor({ state: 'visible', timeout: 5000 });
+      const giftStage4Geom = await inspectTableGeometry(page, '[data-testid="gift-stage-4"]', { checkDesktopNoOverflow: true });
+      assert.ok(giftStage4Geom.tableCount >= 4, `GiftTax Stage 4 must render 4 preview tables (T17, T18, T19, T21), got ${giftStage4Geom.tableCount}`);
+      assert.deepEqual(giftStage4Geom.issues, [], `GiftTax Stage 4 table geometry issues at 1280px: ${giftStage4Geom.issues.join('; ')}`);
+      for (const tid of ['T17', 'T18', 'T19', 'T21']) {
+        tableConsumerResults[tid] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: `GiftTax Stage 4 preview table ${tid} verified at 1280px` };
+      }
+      await page.getByTestId('gift-edit-valuation-btn').click();
+      await page.getByTestId('gift-stage-2').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByTestId('gift-amount-input').fill('18000');
+      await page.getByTestId('gift-stage2-next-btn').click();
+      await page.getByTestId('gift-proceed-channel-btn').click();
+      await page.getByTestId('gift-simulated-no-tax-view').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByTestId('gift-tax-sample-certificate-action').click();
+      const vpGiftSampleDoc = page.getByTestId('gift-tax-sample-certificate');
+      await vpGiftSampleDoc.waitFor({ state: 'visible', timeout: 5000 });
+      const t25Geom = await inspectTableGeometry(page, '[data-testid="gift-tax-sample-certificate"]', {
+        checkDesktopNoOverflow: true,
+        checkCellGeometry: true,
+        checkTypography: false,
+      });
+      assert.ok(t25Geom.tableCount >= 1, 'GiftTaxSampleDocument (T25) must render breakdown table at 1280px');
+      assert.deepEqual(t25Geom.issues, [], `GiftTaxSampleDocument (T25) geometry issues at 1280px: ${t25Geom.issues.join('; ')}`);
+      tableConsumerResults['T25'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'GiftTaxSampleDocument breakdown table T25 verified at 1280px' };
+      await page.keyboard.press('Escape');
+      await vpGiftSampleDoc.waitFor({ state: 'detached', timeout: 4000 });
 
-      // Travel Tax modal + passport autocomplete dropdown bounds across 390px and 1280px
+      // Travel Tax modal + passport autocomplete dropdown bounds across 390px and 1280px + Stage 3 preview tables (T15, T16)
       await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
       const travelModal = page.locator('#shared-pay-tax-modal');
       await travelModal.waitFor({ state: 'visible', timeout: 5000 });
@@ -695,7 +821,26 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         await page.keyboard.press('Escape');
         await listbox.waitFor({ state: 'hidden', timeout: 3000 });
       }
-      return 'Verified AllTax/Gift/Travel modal geometries, Stage 3 multiline preview wrapping & dropdown listbox bounds';
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
+      await page.getByRole('button', { name: /Check Passport/i }).click();
+      await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+      await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+      await page.getByTestId('travel-stage-2').waitFor({ state: 'visible', timeout: 5000 });
+      await page.getByRole('combobox', { name: /Land Port/i }).click();
+      await page.getByRole('option', { name: /Benapole/i }).click();
+      await page.getByLabel(/Travel Destination/i).fill('Kolkata, India');
+      const vpTravelDateGroup = page.locator('[data-testid="travel-stage-2"] [role="group"]').first();
+      await vpTravelDateGroup.locator('[role="spinbutton"]').first().click();
+      await page.keyboard.type('15012027');
+      await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+      await page.getByTestId('travel-stage-3').waitFor({ state: 'visible', timeout: 5000 });
+      const travelStage3Geom = await inspectTableGeometry(page, '[data-testid="travel-stage-3"]', { checkDesktopNoOverflow: true });
+      assert.ok(travelStage3Geom.tableCount >= 2, `TravelTax Stage 3 must render details (T15) & passenger (T16) tables, got ${travelStage3Geom.tableCount}`);
+      assert.deepEqual(travelStage3Geom.issues, [], `TravelTax Stage 3 table geometry issues at 1280px: ${travelStage3Geom.issues.join('; ')}`);
+      tableConsumerResults['T15'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'TravelTax Stage 3 travel details KV table T15 verified at 1280px' };
+      tableConsumerResults['T16'] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: 'TravelTax Stage 3 passenger breakdown table T16 verified at 1280px' };
+      return 'Verified AllTax/Gift/Travel modal geometries, Stage 3/4 preview tables (T13-T25), multiline preview wrapping & dropdown listbox bounds';
     });
 
     await recordCheck('M07-loading-error-empty-states-matrix', async () => {
@@ -772,6 +917,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       totalConsoleErrors: errors.length,
       checks,
       viewportMeasurements: viewportResults,
+      tableConsumerResults,
     };
     const jsonOutPath = options.jsonOutPath || process.env.CI_VIEWPORT_REPORT_PATH;
     if (jsonOutPath) {
