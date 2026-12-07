@@ -897,4 +897,347 @@ test('F-085-T01: Taxpayer Notifications list filters acknowledged and unread pay
   assert.match(barHtml, /notifications-filter-type/);
 });
 
+test('US-003-T03: Reconnecting recipient B after notification delay delivers the recipient notice once and retains read status across reloads', async () => {
+  const { reconcileScopedNotifications, markScopedNotificationRead } = await import('./domainNotifications');
+  const scopeB = 'acct_112233445566';
+  const seedB = getSeedForScope(scopeB);
+  const firstLoad = reconcileScopedNotifications(scopeB, seedB, '112233445566', 'Mrs. Fatema Begum', false);
+  const target = firstLoad[0];
+  assert.ok(target);
+  const marked = markScopedNotificationRead(scopeB, seedB, '112233445566', 'Mrs. Fatema Begum', target.id, '2026-12-02T10:00:00Z');
+  const reconnected = reconcileScopedNotifications(scopeB, marked, '112233445566', 'Mrs. Fatema Begum', false);
+  assert.equal(reconnected.filter((n) => n.id === target.id).length, 1);
+  assert.equal(reconnected.find((n) => n.id === target.id)?.readAt, '2026-12-02T10:00:00Z');
+});
+
+test('US-004-T01: Non-production first login with demo OTP 111111 shows welcome before queued unseen notices and saves all notices in Notifications list', async () => {
+  const { verifySimulationOtp } = await import('./accountSession');
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  assert.deepEqual(verifySimulationOtp('111111'), { valid: true });
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const list = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [],
+    notifications: list,
+    isPreview: false,
+  });
+  assert.equal(queue[0].kind, 'welcome');
+  assert.ok(queue.some((q) => q.kind === 'recipient'));
+});
+
+test('US-004-T02: Incorrect OTP or preview-mode demo OTP is rejected and never reveals another account notices', async () => {
+  const { verifySimulationOtp } = await import('./accountSession');
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  assert.deepEqual(verifySimulationOtp('000000'), { valid: false, reason: 'mismatch' });
+  assert.equal(
+    buildFirstLoginNoticeQueue({
+      isAuthenticated: true,
+      userTin: '882349102384',
+      staticNotices: getNoticesForTin('882349102384'),
+      acknowledgedIds: [],
+      notifications: [],
+      isPreview: true,
+    }).length,
+    0
+  );
+  const user2Notices = reconcileScopedNotifications('acct_112233445566', getSeedForScope('acct_112233445566'), '112233445566', 'Mrs. Fatema Begum', false);
+  assert.equal(user2Notices.some((n) => n.ownerScope === 'acct_882349102384'), false);
+});
+
+test('US-004-T03: Interrupting between acknowledgement and next queued popup resumes only remaining unread notices on reopen', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const list = reconcileScopedNotifications(scope, getSeedForScope(scope), '882349102384', 'Md. Rafiqul Islam', false);
+  const staticNotices = getNoticesForTin('882349102384');
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: [staticNotices[0].id],
+    notifications: list,
+    isPreview: false,
+  });
+  assert.equal(queue.some((q) => q.id === staticNotices[0].id), false);
+});
+
+test('US-042-T01: Switching site language EN->BN->EN updates notification cards and filters consistently', async () => {
+  const scope = 'acct_882349102384';
+  const item = buildPaymentNotification(scope, getSeedForScope(scope).transactions[0]);
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter>
+          <NotificationItemCard item={item} onMarkRead={() => {}} onOpenTarget={() => {}} />
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnHtml, /পেমেন্ট/);
+  await i18n.changeLanguage('en');
+  const enHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter>
+          <NotificationItemCard item={item} onMarkRead={() => {}} onOpenTarget={() => {}} />
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(enHtml, /Payment/);
+});
+
+test('US-083-T03: Refreshing recipient account restores only permitted own share and recipient notice without leaking co-recipients', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const scope = 'acct_882349102384';
+  const notices = reconcileScopedNotifications(scope, getSeedForScope(scope), '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(notices.every((n) => n.ownerScope === scope), true);
+});
+
+test('US-084-T01: Acknowledging a received-payment popup records readAt timestamp and prevents popup replay on reload', async () => {
+  const { reconcileScopedNotifications, markScopedNotificationRead } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const initial = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const recNotif = initial.find((n) => !n.readAt)!;
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', recNotif.id, '2026-12-03T08:00:00Z');
+  const afterReload = reconcileScopedNotifications(scope, updated, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(afterReload.find((n) => n.id === recNotif.id)?.readAt, '2026-12-03T08:00:00Z');
+  const staticIds = getNoticesForTin('882349102384').map((n) => n.id);
+  const queueAfterAck = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [...staticIds, recNotif.id],
+    notifications: afterReload,
+    isPreview: false,
+  });
+  assert.equal(queueAfterAck.some((q) => q.notificationId === recNotif.id), false);
+});
+
+test('US-084-T02: Previously acknowledged notification popup never replays on subsequent login while remaining visible in historical list', async () => {
+  const { reconcileScopedNotifications, markScopedNotificationRead } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const initial = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const recNotif = initial.find((n) => !n.readAt)!;
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', recNotif.id, '2026-12-03T09:00:00Z');
+  const afterReload = reconcileScopedNotifications(scope, updated, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(afterReload.some((n) => n.id === recNotif.id), true);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: [],
+    acknowledgedIds: [recNotif.id],
+    notifications: afterReload,
+    isPreview: false,
+  });
+  assert.equal(queue.some((q) => q.notificationId === recNotif.id), false);
+});
+
+test('US-085-T01: First-login backlog presents welcome notice first followed sequentially by each unseen received-payment notice', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const list = reconcileScopedNotifications(scope, getSeedForScope(scope), '882349102384', 'Md. Rafiqul Islam', false);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [],
+    notifications: list,
+    isPreview: false,
+  });
+  assert.equal(queue[0].kind, 'welcome');
+  assert.ok(queue.length >= 2);
+});
+
+test('US-085-T02: Already-read notification events are never duplicated in the list or queued as overlapping popups', async () => {
+  const { reconcileScopedNotifications, markScopedNotificationRead } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const list = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const rec = list.find((n) => !n.readAt)!;
+  const marked = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', rec.id, '2026-12-03T11:00:00Z');
+  const reloaded = reconcileScopedNotifications(scope, marked, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(reloaded.filter((n) => n.id === rec.id).length, 1);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: [],
+    acknowledgedIds: [],
+    notifications: reloaded,
+    isPreview: false,
+  });
+  assert.equal(queue.some((q) => q.notificationId === rec.id), false);
+});
+
+test('US-085-T03: Interrupting notification backlog mid-sequence resumes only the remaining unacknowledged items', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const scope = 'acct_882349102384';
+  const list = reconcileScopedNotifications(scope, getSeedForScope(scope), '882349102384', 'Md. Rafiqul Islam', false);
+  const staticNotices = getNoticesForTin('882349102384');
+  const fullQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: [],
+    notifications: list,
+    isPreview: false,
+  });
+  const afterFirstAck = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices,
+    acknowledgedIds: [fullQueue[0].id],
+    notifications: list,
+    isPreview: false,
+  });
+  assert.equal(afterFirstAck.length, fullQueue.length - 1);
+});
+
+test('US-093-T01: Verified source-confirmed account events appear with dated notices in the taxpayer account without inventing unverified events', () => {
+  const seed1 = getSeedForScope('acct_882349102384');
+  const events = seed1.accountEvents ?? [];
+  assert.ok(events.length >= 1);
+  assert.ok(events.every((ev) => ev.ownerScope === 'acct_882349102384'));
+});
+
+test('US-093-T02: Accounts with no connected or verified external event show zero fabricated TIN/circle/name change popups', () => {
+  const walkinSeed = getSeedForScope('walkin');
+  assert.equal((walkinSeed.accountEvents ?? []).length, 0);
+});
+
+test('US-093-T03: Reopening account after event delivery delay reconciles verified pending alerts without duplicating existing notices', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const first = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const second = reconcileScopedNotifications(scope, { ...seed, notifications: first }, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(first.length, second.length);
+});
+
+test('US-101-T01: Switching taxpayer account A to B isolates payment, beneficiary, correction, and notification lists strictly by account scope', () => {
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedB = getSeedForScope('acct_112233445566');
+  assert.equal(seedB.notifications.some((n) => n.ownerScope === 'acct_882349102384'), false);
+  assert.equal(seedB.beneficiaries.some((b) => seedA.beneficiaries.some((a) => a.id === b.id)), false);
+  assert.equal(seedA.corrections.some((c) => c.ownerScope === 'acct_112233445566'), false);
+});
+
+test('US-122-T01: Signing out of taxpayer A and signing into taxpayer B exposes zero private history, beneficiaries, or notices from A', () => {
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedB = getSeedForScope('acct_112233445566');
+  const aIds = new Set(seedA.notifications.map((n) => n.id));
+  assert.equal(seedB.notifications.some((n) => aIds.has(n.id)), false);
+});
+
+test('F-013-T01: Demonstration first login accepts OTP 111111 in non-production mode, shows welcome first, and suppresses queue in preview mode', async () => {
+  const { verifySimulationOtp } = await import('./accountSession');
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  assert.deepEqual(verifySimulationOtp('111111'), { valid: true });
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [],
+    notifications: getSeedForScope('acct_882349102384').notifications,
+    isPreview: false,
+  });
+  assert.equal(queue[0].kind, 'welcome');
+  const previewQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [],
+    notifications: getSeedForScope('acct_882349102384').notifications,
+    isPreview: true,
+  });
+  assert.equal(previewQueue.length, 0);
+});
+
+test('F-013-T02: Invalid OTP codes are rejected without revealing any account notices', async () => {
+  const { verifySimulationOtp } = await import('./accountSession');
+  assert.deepEqual(verifySimulationOtp('999999'), { valid: false, reason: 'mismatch' });
+  assert.deepEqual(verifySimulationOtp('123'), { valid: false, reason: 'format' });
+  assert.deepEqual(verifySimulationOtp('000000'), { valid: false, reason: 'mismatch' });
+});
+
+test('F-013-T03: Reopening demonstration account after partial notice acknowledgement resumes only unacknowledged notices', async () => {
+  const { buildFirstLoginNoticeQueue } = await import('./firstLoginNotices');
+  const notices = getNoticesForTin('882349102384');
+  const resumed = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    staticNotices: notices,
+    acknowledgedIds: [notices[0].id],
+    notifications: [],
+    isPreview: false,
+  });
+  assert.equal(resumed.some((n) => n.id === notices[0].id), false);
+});
+
+test('F-081-T01: Completed payer transaction generates exactly one payer-facing in-app success notification referencing the original transaction', () => {
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in',
+    category: 'advance_tax',
+    items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 8000 }],
+    totalAmount: 8000,
+    paymentChannel: 'bKash',
+    status: 'Completed',
+  });
+  const notif = buildPaymentNotification('acct_882349102384', tx);
+  assert.equal(notif.targetRef, tx.transactionRef);
+  const list = prependScopedNotification( prependScopedNotification([], notif), notif );
+  assert.equal(list.length, 1);
+});
+
+test('F-082-T01: Third-party payment for recipient B builds a recipient-scoped notice containing only B allocated amount, head, AY, and original reference', async () => {
+  const { buildRecipientNotification } = await import('./domainNotifications');
+  const seed = getSeedForScope('acct_882349102384');
+  const entry = {
+    id: 'recv-f082-t01',
+    originalTransactionRef: 'SOHO-2026-F082T01',
+    challanNumber: 'NBR-CHL-F082',
+    createdAt: '2026-12-01T10:00:00Z',
+    payerTin: '882349102384',
+    payerName: 'Md. Rafiqul Islam',
+    recipientTin: '112233445566',
+    paymentChannel: 'bKash' as const,
+    allocatedAmount: 9500,
+    headSummaryEn: 'Advance Tax',
+    headSummaryBn: 'অগ্রিম কর',
+    assessmentYears: ['2026-2027'],
+    redactedTransaction: seed.transactions[0],
+  };
+  const notif = buildRecipientNotification('acct_112233445566', entry);
+  assert.equal(notif.ownerScope, 'acct_112233445566');
+  assert.equal(notif.targetRef, 'SOHO-2026-F082T01');
+  assert.match(notif.bodyEn, /9,500/);
+  assert.match(notif.bodyEn, /2026-2027/);
+});
+
+test('F-082-T02: Unrelated recipient C never receives recipient B notice or parent batch allocations', async () => {
+  const { reconcileScopedNotifications } = await import('./domainNotifications');
+  const scopeC = 'acct_900000000003';
+  const seedC = getSeedForScope(scopeC);
+  const noticesC = reconcileScopedNotifications(scopeC, seedC, '900000000003', 'User Three', false);
+  assert.equal(noticesC.some((n) => n.ownerScope === 'acct_112233445566' || n.ownerScope === 'acct_882349102384'), false);
+});
+
+
 

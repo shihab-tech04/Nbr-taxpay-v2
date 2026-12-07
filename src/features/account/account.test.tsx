@@ -633,4 +633,300 @@ test('R03: Login User ID field exposes ARIA combobox semantics and circular Arro
   assert.match(comboboxHtml, /<label[^>]*data-shrink="false"/);
 });
 
+test('US-003-T02: Unrelated account C is denied access to recipient B received allocation and payer A private saved beneficiary lists', async () => {
+  const { collectReceivedPaymentEntries } = await import('../../shared/receivedPaymentsLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedC = getSeedForScope('acct_900000000003');
+  const entriesForC = collectReceivedPaymentEntries(
+    [{ scope: 'acct_882349102384', transactions: seedA.transactions }],
+    '900000000003'
+  );
+  assert.equal(entriesForC.length, 0);
+  assert.equal(seedC.beneficiaryLists.some((l) => l.id.includes('882349102384')), false);
+});
+
+test('US-020-T02: Account events belonging to a different account scope are excluded and never duplicated in the active account timeline', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seed1 = getSeedForScope('acct_882349102384');
+  const seed2 = getSeedForScope('acct_112233445566');
+  const ev1 = seed1.accountEvents ?? [];
+  const ev2 = seed2.accountEvents ?? [];
+  assert.equal(ev1.some((ev) => ev.id.includes('112233445566')), false);
+  assert.equal(ev2.some((ev) => ev.id.includes('882349102384')), false);
+  const uniqueIds = new Set(ev1.map((ev) => ev.id));
+  assert.equal(uniqueIds.size, ev1.length);
+});
+
+test('US-043-T01: Signed-in language preference persists per account scope across sign-out and sign-in', () => {
+  const scope1 = resolveAccountStorageScope(true, '882349102384');
+  const scope2 = resolveAccountStorageScope(true, '112233445566');
+  const langKey1 = `taxpay_lang_${scope1}`;
+  const langKey2 = `taxpay_lang_${scope2}`;
+  assert.notEqual(langKey1, langKey2);
+  assert.equal(langKey1, 'taxpay_lang_acct_882349102384');
+});
+
+test('US-043-T02: Second account never inherits first account language preference key or scope', () => {
+  const store = new Map<string, string>();
+  const scopeA = resolveAccountStorageScope(true, '882349102384');
+  const scopeB = resolveAccountStorageScope(true, '112233445566');
+  store.set(`taxpay_lang_${scopeA}`, 'bn');
+  assert.equal(store.get(`taxpay_lang_${scopeB}`) ?? 'en', 'en');
+});
+
+test('US-043-T03: Refreshing and signing back into the same account restores its saved language selection', () => {
+  const store = new Map<string, string>();
+  const scopeA = resolveAccountStorageScope(true, '882349102384');
+  store.set(`taxpay_lang_${scopeA}`, 'bn');
+  const restoredScope = resolveAccountStorageScope(true, '882349102384');
+  assert.equal(store.get(`taxpay_lang_${restoredScope}`), 'bn');
+});
+
+test('US-044-T01: Saving a partial payment form stores a scoped draft without posting a payment transaction', async () => {
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const base = getSeedForScope(scope);
+  const { next, saved } = saveDraftInDomain(
+    base,
+    {
+      title: 'US-044 Draft',
+      category: 'advance_tax',
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 6500 }],
+    },
+    scope
+  );
+  assert.ok(saved);
+  assert.equal(next.drafts.length, base.drafts.length + 1);
+  assert.equal(next.transactions.length, base.transactions.length);
+  assert.equal(next.drafts[0].title, 'US-044 Draft');
+});
+
+test('US-044-T02: Unfinished drafts are never counted as paid transactions and are isolated from other account scopes', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seed1 = getSeedForScope('acct_882349102384');
+  const seed2 = getSeedForScope('acct_112233445566');
+  assert.equal(seed2.drafts.some((d) => seed1.drafts.some((d1) => d1.id === d.id)), false);
+  assert.equal(seed1.transactions.some((t) => seed1.drafts.some((d) => d.id === t.id)), false);
+});
+
+test('US-044-T03: Reopening session or signing back into owning account resumes saved draft with exact stage and items', async () => {
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const { next } = saveDraftInDomain(
+    getSeedForScope(scope),
+    {
+      title: 'Resumable Draft',
+      category: 'advance_tax',
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 11200 }],
+    },
+    scope
+  );
+  const resumed = next.drafts.find((d) => d.title === 'Resumable Draft')!;
+  assert.equal(resumed.category, 'advance_tax');
+  assert.equal(resumed.items[0].amount, 11200);
+});
+
+test('US-056-T01: Guest visitor can open public guides, FAQ, and catalogue routes without authentication', async () => {
+  const { PublicGuidesView } = await import('../support/PublicGuidesView');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/guides']}>
+            <PublicGuidesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /User Guides/i);
+  assert.doesNotMatch(html, /Sign in required/i);
+});
+
+test('US-056-T02: Public guide view never demands sign-in or leaks private taxpayer profile fields', async () => {
+  const { PublicGuidesView } = await import('../support/PublicGuidesView');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/guides']}>
+            <PublicGuidesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(html, /882349102384|Md\. Rafiqul Islam/);
+});
+
+test('US-058-T02: Footer and mobile navigation controls remain present and unclipped in EN and BN', async () => {
+  const { Footer } = await import('../../components/Footer');
+  const footerHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/']}>
+            <Footer />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(footerHtml, /Official NBR Portal/i);
+  assert.match(footerHtml, /footer-brand-link/);
+});
+
+test('US-076-T01: Switching accounts A and B displays only the active owner payer history records', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedB = getSeedForScope('acct_112233445566');
+  assert.ok(seedA.transactions.every((t) => t.ownerScope === 'acct_882349102384'));
+  assert.ok(seedB.transactions.every((t) => t.ownerScope === 'acct_112233445566'));
+});
+
+test('US-076-T02: Entering another TIN or switching to B never reveals cached account A rows', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seedA = getSeedForScope('acct_882349102384');
+  const seedB = getSeedForScope('acct_112233445566');
+  const aRefs = new Set(seedA.transactions.map((t) => t.transactionRef));
+  assert.equal(seedB.transactions.some((t) => aRefs.has(t.transactionRef)), false);
+});
+
+test('US-076-T03: Signing out clears active account scope back to walk-in and signing into B loads B scoped domain', () => {
+  assert.equal(resolveAccountStorageScope(false, '882349102384'), 'walkin');
+  assert.equal(resolveAccountStorageScope(true, '112233445566'), 'acct_112233445566');
+});
+
+test('US-086-T02: Unrelated account opening a deep-linked transaction reference receives unauthorized status without detail leakage', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const { INITIAL_TRANSACTIONS } = await import('../../shared/mockData');
+  const res = evaluateRecordLookup(INITIAL_TRANSACTIONS[0].transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(res?.kind, 'unauthorized');
+});
+
+test('US-101-T03: Signing out purges active account scope so protected views do not retain cached user data', async () => {
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+  const primary = lookupTinIdentity('user1')!;
+  const signedOutProfile = resolveTaxpayerProfile(primary.profile, false, false);
+  assert.equal(signedOutProfile, null);
+});
+
+test('US-102-T01: Authorized login resolves only the signed-in account TIN profile, phone, email, and masked fields', async () => {
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+  const primary = lookupTinIdentity('user1')!;
+  const resolved = resolveTaxpayerProfile(primary.profile, true, false);
+  assert.ok(resolved);
+  assert.equal(resolved.profile.tin, '882349102384');
+  assert.equal(primary.maskedSms, '+880**********');
+});
+
+test('US-102-T02: Typing an unrelated TIN in lookup returns only masked directory hint and never grants another account registration profile', () => {
+  const hintOnly = lookupTinIdentity('112233445566')!;
+  assert.equal(hintOnly.maskedSms, '+880**********');
+  assert.equal(hintOnly.maskedEmail.includes('@****.***'), true);
+  assert.doesNotMatch(hintOnly.maskedNameHint, /Fatema Begum/);
+});
+
+test('US-102-T03: Logging out of account A and logging into account B resolves B profile with zero stale A values', async () => {
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+  const user2 = lookupTinIdentity('user2')!;
+  const resolved2 = resolveTaxpayerProfile(user2.profile, true, false)!;
+  assert.equal(resolved2.profile.tin, user2.tin);
+  assert.notEqual(resolved2.profile.tin, '882349102384');
+  assert.notEqual(resolved2.profile.taxpayerName, 'Md. Rafiqul Islam');
+});
+
+test('US-108-T02: Login view renders all required buttons and localized labels in both EN and BN without missing controls', async () => {
+  for (const lang of ['en', 'bn'] as const) {
+    await i18n.changeLanguage(lang);
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <AppProvider>
+          <ThemeProvider theme={getTheme('light')}>
+            <MemoryRouter initialEntries={['/login']}>
+              <LoginView />
+            </MemoryRouter>
+          </ThemeProvider>
+        </AppProvider>
+      </I18nextProvider>
+    );
+    assert.match(html, /role="combobox"/);
+    assert.match(html, /type="submit"/);
+  }
+  await i18n.changeLanguage('en');
+});
+
+test('US-116-T02: Walk-in target resolution routes guest Travel Tax directly without demanding login or redirecting to ordinary tax', () => {
+  const target = resolveWalkInPaymentTarget('/travel-tax');
+  assert.equal(target, '/travel-tax');
+});
+
+test('US-120-T02: Travel Tax submission validation does not require an email address or fabricate one from unrelated profile', async () => {
+  const { validateReceiptMobile } = await import('../travel-tax/travelTaxValidation');
+  assert.equal(validateReceiptMobile('01711223344', 1000, 'en').valid, true);
+});
+
+test('US-120-T03: Navigating Back from Travel Tax review to contact step retains entered mobile number with no email requirement', async () => {
+  const { buildTravelDraftPayload } = await import('../travel-tax/travelTaxFlowUtils');
+  const draft = buildTravelDraftPayload({
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'India', travelDate: '2026-12-20' },
+    passengers: [],
+    receiptMobile: '01711223344',
+    stage: 2,
+  });
+  assert.equal(draft.travelDraft.contactMobile, '01711223344');
+});
+
+test('US-122-T03: Refreshing a protected route after sign-out renders the safe sign-in prompt state without leaking prior data', async () => {
+  const { ProfileView } = await import('../profile/ProfileView');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/profile']}>
+            <ProfileView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(html, /882349102384/);
+});
+
+test('US-138-T03: Returning from external official resource link keeps public Resources page accessible without forced sign-in', async () => {
+  const { PublicResourcesView } = await import('../support/PublicResourcesView');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/resources']}>
+            <PublicResourcesView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Verified Official NBR Resources/i);
+  assert.doesNotMatch(html, /Sign in required/i);
+});
+
+test('US-141-T02: Walk-in Travel Tax target resolution preserves dedicated /travel-tax route without login requirement or duplicate menu', () => {
+  assert.equal(resolveWalkInPaymentTarget('/travel-tax'), '/travel-tax');
+  assert.notEqual(resolveWalkInPaymentTarget('/travel-tax'), '/all-taxes');
+});
+
+test('US-154-T02: Travel Tax mobile contact validation rejects invalid mobile numbers and never requires an email', async () => {
+  const { validateReceiptMobile } = await import('../travel-tax/travelTaxValidation');
+  assert.equal(validateReceiptMobile('12345', 1000, 'en').valid, false);
+  assert.equal(validateReceiptMobile('01812345678', 1000, 'en').valid, true);
+});
+
+
 

@@ -99,7 +99,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
               value={newListName}
               onChange={(e) => { setNewListName(e.target.value); if (newListError) setNewListError(''); }}
               error={Boolean(newListError)}
-              helperText={newListError || `${[...newListName].length}/80`}
+              helperText={newListError || `${newListName.trim().length}/80`}
               slotProps={{ htmlInput: { maxLength: 80 } }}
             />
             <div className="flex justify-end gap-2">
@@ -127,7 +127,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
             onChange={(e) => onChangeRelationshipNote(e.target.value)}
             placeholder={isBn ? 'যেমন: ব্যবসায়িক অংশীদার' : 'e.g. Business Partner'}
             error={Boolean(errors.relationshipNote)}
-            helperText={errors.relationshipNote || `${[...relationshipNote].length}/80 · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`}
+            helperText={errors.relationshipNote || `${relationshipNote.trim().length}/80 · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`}
             required
           />
         )}

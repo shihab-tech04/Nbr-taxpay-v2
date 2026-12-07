@@ -1273,7 +1273,7 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
   }
 
   // Revalidated partial/scope-constrained mappings stay MAPPED_REGRESSION_SUITE (never promoted)
-  for (const id of ['US-001-T02', 'US-005-T01', 'US-005-T02']) {
+  for (const id of ['US-001-T02', 'US-005-T01', 'US-005-T02', 'F-003-T01', 'F-003-T02', 'F-003-T03']) {
     const rec = byId.get(id) as CanonicalAcceptanceRecord | undefined;
     assert.ok(rec, `${id} must exist in uiAcceptanceRecords`);
     assert.equal(rec.evidenceResolutionMode, 'MAPPED_REGRESSION_SUITE', `${id} must remain MAPPED_REGRESSION_SUITE`);

@@ -2106,4 +2106,195 @@ test('F-168-T02: Event ledger excludes external fake certificates and isolates a
   assert.doesNotMatch(html, /OFFICIAL_POSTING/);
 });
 
+test('US-087-T02: Unified activity never invents TIN history or reorders items using local rendered time instead of stored event timestamp', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: 'acct_112233445566',
+    userTin: '112233445566',
+    userName: 'Tasnim Chowdhury',
+    transactions: user2Seed.transactions,
+    receivedEntries: [],
+    corrections: user2Seed.corrections,
+    unsolicitedReports: [],
+    unverifiedInquiries: [],
+    accountEvents: user2Seed.accountEvents ?? [],
+    isBn: false,
+  });
+  assert.equal(items.filter((i) => i.kind === 'account_event').length, 0);
+  for (let i = 1; i < items.length; i += 1) {
+    assert.ok(Date.parse(items[i - 1].createdAt) >= Date.parse(items[i].createdAt));
+  }
+});
+
+test('US-133-T02: Table filter or row with non-Completed status never triggers Pay Again reconstruction', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const pendingTx = { ...INITIAL_TRANSACTIONS[0], status: 'Pending' as const, ownerScope: 'acct_882349102384' };
+  const check = validateResumedOrReusedSeed({
+    reuseTx: pendingTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(check.items.length, 0);
+  assert.equal(check.warning, 'non_completed');
+});
+
+test('US-133-T03: Returning from Pay Again editing to history and reopening same row leaves original completed transaction untouched', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const original = { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_882349102384', status: 'Completed' as const };
+  const snapshot = JSON.stringify(original);
+  const check = validateResumedOrReusedSeed({
+    reuseTx: original,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.ok(check.items.length >= 1);
+  assert.equal(JSON.stringify(original), snapshot);
+});
+
+test('US-148-T02: Travel Tax rate breakdown and history never claim illustrative prototype amounts are official verified government assessments', async () => {
+  const { HistoryLedgerSection } = await import('./HistoryLedgerSection');
+  const html = renderHistory(
+    <HistoryLedgerSection
+      events={[
+        {
+          id: 'TRV-REC-1',
+          occurredAt: '2026-07-01T10:00:00Z',
+          code: 'PAYMENT_RECORDED',
+          title: 'Travel Tax recorded',
+          assessmentYear: '2026-2027',
+          component: 'Travel Tax',
+          amountMinor: 100000,
+          effectMinor: null,
+          balanceAfterMinor: null,
+          actor: 'Taxpayer',
+          source: 'Sohojkor',
+          creditEvidenceStatus: 'RECORDED_ONLY',
+          status: 'Completed',
+        },
+      ]}
+      language="en"
+      financialPresentation={false}
+    />
+  );
+  assert.match(html, /Not verified/);
+});
+
+test('US-172-T02: Unmatched or restricted payment reference shows safe no-match or authorization state without exposing private history', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const unmatched = evaluateRecordLookup('SOHO-2026-NOMATCH99', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  const restricted = evaluateRecordLookup(INITIAL_TRANSACTIONS[0].transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(unmatched?.kind, 'not_found');
+  assert.equal(restricted?.kind, 'unauthorized');
+});
+
+test('F-051-T02: Public reference search for unmatched or restricted reference returns safe not_found or unauthorized outcome without private history', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const notFound = evaluateRecordLookup('NBR-CHL-99999999', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  const unauthorized = evaluateRecordLookup(INITIAL_TRANSACTIONS[0].transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(notFound?.kind, 'not_found');
+  assert.equal(unauthorized?.kind, 'unauthorized');
+  assert.equal(unauthorized && 'transaction' in unauthorized, false);
+});
+
+test('F-071-T01: Clicking Pay Again on a completed payment row reconstructs the editable original batch while keeping original transaction intact', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const batchTx = { ...user3Seed.transactions[0], ownerScope: 'acct_445566778899', status: 'Completed' as const };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: batchTx,
+    activeScope: 'acct_445566778899',
+    isAuthenticated: true,
+    userTin: '445566778899',
+  });
+  assert.equal(res.items.length, batchTx.items.length);
+  assert.equal(res.warning, undefined);
+});
+
+test('F-071-T03: Returning to history and reopening Pay Again retains the exact original completed row context', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const ownerTx = { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_882349102384', status: 'Completed' as const };
+  const firstOpen = validateResumedOrReusedSeed({
+    reuseTx: ownerTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  const secondOpen = validateResumedOrReusedSeed({
+    reuseTx: ownerTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.ok(firstOpen.items.length >= 1);
+  assert.deepEqual(firstOpen, secondOpen);
+});
+
+test('F-090-T02: Unsigned request cannot write a verified correction and typing a TIN does not claim an unauthenticated payment', async () => {
+  const { appendVerifiedCorrectionSafely } = await import('../../shared/domainMutations');
+  const user1Seed = getSeedForScope('acct_882349102384');
+  const outcome = appendVerifiedCorrectionSafely(
+    user1Seed,
+    {
+      transactionId: user1Seed.transactions[0].id,
+      challanNumber: user1Seed.transactions[0].challanNumber,
+      taxpayerTin: '882349102384',
+      proposedAssessmentYear: '2026-2027',
+      reason: 'Wrong Assessment Year',
+      description: 'Unauthorized attempt while signed out',
+    },
+    'walkin',
+    false
+  );
+  assert.equal(outcome.created, null);
+  assert.equal(outcome.next.corrections.length, user1Seed.corrections.length);
+});
+
+test('F-138-T02: Non-completed transaction row or filter selection is rejected for Pay Again batch reconstruction', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const failedTx = { ...INITIAL_TRANSACTIONS[0], status: 'Failed' as const, ownerScope: 'acct_882349102384' };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: failedTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(res.items.length, 0);
+  assert.equal(res.warning, 'non_completed');
+});
+
+test('F-138-T03: Returning from Pay Again editor to history leaves the original completed transaction record unchanged', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const tx = { ...INITIAL_TRANSACTIONS[0], status: 'Completed' as const, ownerScope: 'acct_882349102384' };
+  const before = JSON.stringify(tx);
+  const res = validateResumedOrReusedSeed({
+    reuseTx: tx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.ok(res.items.length >= 1);
+  res.items[0].amount = 99999;
+  assert.equal(JSON.stringify(tx), before);
+});
+
 

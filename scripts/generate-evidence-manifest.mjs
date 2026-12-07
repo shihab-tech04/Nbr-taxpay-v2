@@ -83,6 +83,7 @@ const SOURCE_DIGEST_EXCLUDED_PATHS = new Set([
   'public/version.txt',
   'docs/requirements/evidence-manifest.json',
   'docs/requirements/independent-review.json',
+  'docs/requirements/cycle-progress-report.json',
 ]);
 const SOURCE_DIGEST_IGNORED_FILE_PATTERN = /(?:^|\/)(?:\.env(?!\.example$).*|.*\.(?:log|tmp|bak|orig|swp))$/i;
 const TEXT_NORMALIZED_EXTENSIONS = new Set([

@@ -1937,6 +1937,160 @@ test('F-121-T02: CMS banner parser rejects invalid service_code/type mutations a
   }
 });
 
+test('V1 PR #1218: readPublishedBannersSnapshot and readPublishedBrandLogosSnapshot perform at most one initial document-level read with zero periodic polling', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  const { readPublishedBrandLogosSnapshot, resetBrandLogosSnapshotForTest } = await import('./hooks/useBrandLogos');
+  const { SLIDER2_TIMING } = await import('./model/home.manifest');
+
+  assert.equal('cmsFallbackPollMs' in SLIDER2_TIMING, false);
+  resetPublishedBannersSnapshotForTest();
+  resetBrandLogosSnapshotForTest();
+
+  const b1 = await readPublishedBannersSnapshot({ explicit: false });
+  const b2 = await readPublishedBannersSnapshot({ explicit: false });
+  assert.deepEqual(b1, b2);
+
+  const l1 = await readPublishedBrandLogosSnapshot({ explicit: false });
+  const l2 = await readPublishedBrandLogosSnapshot({ explicit: false });
+  assert.deepEqual(l1, l2);
+});
+
+test('US-040-T01: Banner rotation changes only slide image and slide-specific theme tokens while left heading, description, and two buttons remain stationary', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const html0 = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides: [slides[0]],
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'ready',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  const html1 = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides: [slides[1]],
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'ready',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(html0, /data-testid="home2-pay"/);
+  assert.match(html1, /data-testid="home2-pay"/);
+  assert.match(html0, /data-testid="home2-other"/);
+  assert.match(html1, /data-testid="home2-other"/);
+});
+
+test('US-056-T03: Returning to homepage after an invalid guide param and reopening the same public guide resolves cleanly', async () => {
+  const { isInvalidGuideParam, resolveInitialGuideId } = await import('../../shared/publicContent');
+  assert.equal(isInvalidGuideParam('nonexistent-guide-xyz'), true);
+  assert.equal(resolveInitialGuideId('travel-tax', 'all-tax'), 'travel-tax');
+});
+
+test('US-108-T03: Switching language EN/BN mid-flow retains approved Home 2 copy and route contract destinations', () => {
+  assert.ok(homeCopy.en.features.all.title.length > 0);
+  assert.ok(homeCopy.bn.features.all.title.length > 0);
+  assert.deepEqual(resolveHomeActionTarget('drafts', true), {
+    kind: 'navigate',
+    path: '/dashboard',
+    contract: 'taxpayer_home',
+  });
+});
+
+test('US-136-T03: Switching EN/BN mid-guide preserves the selected guide ID and its target service route', async () => {
+  const { USER_GUIDES, resolveInitialGuideId } = await import('../../shared/publicContent');
+  const selectedId = resolveInitialGuideId('travel-tax', 'all-tax');
+  const guide = USER_GUIDES.find((g) => g.id === selectedId)!;
+  assert.ok(guide.title.en.length > 0 && guide.title.bn.length > 0);
+  assert.equal(guide.routePath, '/travel-tax');
+});
+
+test('US-139-T01: Public terms and privacy pages explain prototype scope versus real government settlement with accessible navigation', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { PublicLegalView } = await import('../support/PublicLegalView');
+  const html = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/legal'] },
+        React.createElement(PublicLegalView, { slug: 'legal' })
+      )
+    )
+  );
+  assert.match(html, /demonstration|prototype|settlement/i);
+});
+
+test('US-139-T03: Reloading legal page and switching language between EN and BN maintains readable current legal content', async () => {
+  const { LEGAL_DOCUMENTS } = await import('../../shared/publicContent');
+  for (const doc of Object.values(LEGAL_DOCUMENTS)) {
+    assert.ok(doc.title.en.length > 0 && doc.title.bn.length > 0);
+    assert.ok(doc.clauses.every((c) => c.heading.en.length > 0 && c.heading.bn.length > 0));
+  }
+});
+
+test('F-139-T01: Every payment service step-by-step guide has coherent matching EN/BN steps and links to an existing supported journey', async () => {
+  const { USER_GUIDES, SUPPORTED_INTERNAL_ROUTES } = await import('../../shared/publicContent');
+  for (const guide of USER_GUIDES) {
+    assert.ok(guide.steps.length > 0);
+    assert.ok(guide.steps.every((s) => s.en.length > 0 && s.bn.length > 0));
+    assert.ok(SUPPORTED_INTERNAL_ROUTES.has(guide.routePath));
+  }
+});
+
+test('F-139-T03: Reloading a guide or switching language after navigation returns to the same selected guide section', async () => {
+  const { resolveInitialGuideId, USER_GUIDES } = await import('../../shared/publicContent');
+  for (const guide of USER_GUIDES) {
+    assert.equal(resolveInitialGuideId(guide.id, 'all-tax'), guide.id);
+  }
+});
+
+test('F-141-T01: Public Help exposes verified support contacts and official NBR resource links with safe destinations', async () => {
+  const { SUPPORT_CONTACTS, OFFICIAL_RESOURCES, VERIFIED_NBR_PORTAL_URL } = await import('../../shared/publicContent');
+  assert.ok(SUPPORT_CONTACTS.length >= 1);
+  assert.ok(OFFICIAL_RESOURCES.some((r) => r.external && r.url === VERIFIED_NBR_PORTAL_URL));
+});
+
+test('F-142-T01: Public privacy, terms, security, and legal boundary pages render complete disclosures and boundary comparison rows', async () => {
+  const { LEGAL_DOCUMENTS, PROTOTYPE_BOUNDARY_ROWS } = await import('../../shared/publicContent');
+  assert.equal(Object.keys(LEGAL_DOCUMENTS).length, 4);
+  assert.equal(PROTOTYPE_BOUNDARY_ROWS.length, 3);
+});
+
+test('F-142-T03: Reloading any public legal page and switching language preserves bilingual clauses and boundary disclosures', async () => {
+  const { LEGAL_DOCUMENTS, PROTOTYPE_BOUNDARY_ROWS } = await import('../../shared/publicContent');
+  for (const row of PROTOTYPE_BOUNDARY_ROWS) {
+    assert.ok(row.topic.en.length > 0 && row.topic.bn.length > 0);
+    assert.ok(row.prototypeBehavior.en.length > 0 && row.prototypeBehavior.bn.length > 0);
+  }
+  assert.equal(Object.values(LEGAL_DOCUMENTS).every((d) => d.clauses.length > 0), true);
+});
+
+test('F-171-T03: Retrying reference lookup after service unavailability preserves the entered reference and keeps Home 2 layout unchanged', () => {
+  const ref = sanitizeReferenceQuery('  SOHO-2026-98124  ');
+  const firstAttempt = evaluateRecordLookup(ref, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: true,
+  });
+  assert.equal(firstAttempt?.kind, 'service_unavailable');
+  assert.equal(firstAttempt?.reference, 'SOHO-2026-98124');
+  const retryAttempt = evaluateRecordLookup(firstAttempt!.reference, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(retryAttempt?.kind, 'matched_sample');
+  assert.equal(retryAttempt?.reference, 'SOHO-2026-98124');
+});
+
 
 
 

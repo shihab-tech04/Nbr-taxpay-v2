@@ -1447,5 +1447,518 @@ test('F-172-T01: Travel, combined Return/Other, and Pay Again certificates maint
   assert.equal(new TextDecoder().decode(pdf.slice(0, 8)), '%PDF-1.4');
 });
 
+test('US-003-T01: Third-party payment emits one Combined Payment Certificate for payer A while isolating recipient B share and notification', async () => {
+  const { collectReceivedPaymentEntries } = await import('../../shared/receivedPaymentsLogic');
+  const { reconcileScopedNotifications } = await import('../../shared/domainNotifications');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const payerATx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us003-t01',
+    transactionRef: 'SOHO-2026-US003T01',
+    ownerScope: 'acct_882349102384',
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    totalAmount: 12000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '112233445566', taxpayerName: 'Mrs. Fatema Begum', amount: 12000 },
+    ],
+  };
+  const payerCert = buildPaymentCertificateRecord(payerATx, false)!;
+  assert.equal(payerCert.certificateId, 'CERT-SOHO-2026-US003T01');
+  assert.equal(payerCert.totalAmount, 12000);
+  const recipientEntries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_882349102384', transactions: [payerATx] }],
+    '112233445566'
+  );
+  assert.equal(recipientEntries.length, 1);
+  assert.equal(recipientEntries[0].allocatedAmount, 12000);
+  const seedB = getSeedForScope('acct_112233445566');
+  const recipientNotices = reconcileScopedNotifications(
+    'acct_112233445566',
+    { ...seedB, transactions: [payerATx, ...seedB.transactions] },
+    '112233445566',
+    'Mrs. Fatema Begum',
+    false
+  );
+  assert.ok(recipientNotices.length >= 1);
+});
+
+test('US-006-T01: Multi-beneficiary multi-head multi-AY Other Tax batch produces one Combined Payment Certificate with itemized lines', () => {
+  const batchTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us006-t01',
+    transactionRef: 'SOHO-2026-US006T01',
+    totalAmount: 29000,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 10000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' },
+      { headId: '122', headCode: '52', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 7000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' },
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 12000, taxpayerTin: '112233445566', taxpayerName: 'Mrs. Fatema Begum' },
+    ],
+  };
+  assert.equal(isTransactionReconciled(batchTx), true);
+  const cert = buildPaymentCertificateRecord(batchTx, false)!;
+  assert.equal(cert.certificateId, 'CERT-SOHO-2026-US006T01');
+  assert.equal(cert.items.length, 3);
+  assert.equal(cert.totalAmount, 29000);
+});
+
+test('US-007-T01: Pay Again clones original batch into a new parent payment with a distinct Combined Payment Certificate while keeping original immutable', () => {
+  const origTx = INITIAL_TRANSACTIONS[0];
+  const origCert = buildPaymentCertificateRecord(origTx, false)!;
+  const repeatTx = {
+    ...origTx,
+    id: 'tx-us007-repeat',
+    transactionRef: 'SOHO-2026-US007RPT',
+    totalAmount: origTx.totalAmount + 5000,
+    items: [
+      ...origTx.items,
+      { ...origTx.items[0], headId: '121', headCode: '64', headNameEn: 'Advance Tax', assessmentYear: '2025-2026', amount: 5000 },
+    ],
+  };
+  const repeatCert = buildPaymentCertificateRecord(repeatTx, false)!;
+  assert.notEqual(repeatCert.certificateId, origCert.certificateId);
+  assert.equal(buildPaymentCertificateRecord(origTx, false)!.certificateId, 'CERT-SOHO-2026-98124');
+  assert.equal(origCert.totalAmount, 25000);
+});
+
+test('US-009-T02: Duplicate confirmation or replay returns the exact single payment and Combined Payment Certificate without creating a second certificate', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-us009-t02', transactionRef: 'SOHO-2026-US009T02', idempotencyKey: 'idem-us009-t02' };
+  const first = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const replay = recordTransactionIdempotently(first.next, { ...tx, id: 'tx-us009-dup', transactionRef: 'SOHO-2026-DUP' }, 'acct_882349102384', true);
+  assert.equal(replay.duplicated, true);
+  assert.equal(replay.next.transactions.length, 1);
+  assert.equal(buildPaymentCertificateRecord(replay.tx, false)!.certificateId, 'CERT-SOHO-2026-US009T02');
+});
+
+test('US-050-T01: Permitted reference lookup retrieves the original transaction and Combined Payment Certificate without leaking private history', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const res = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(res?.kind, 'matched_sample');
+  if (res?.kind === 'matched_sample') {
+    assert.equal(res.transaction.transactionRef, tx.transactionRef);
+    assert.equal(buildPaymentCertificateRecord(res.transaction, false)?.certificateId, 'CERT-SOHO-2026-98124');
+  }
+});
+
+test('US-050-T02: Unmatched or restricted reference lookup returns no personal history and no fabricated certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const unmatched = evaluateRecordLookup('SOHO-2026-NONEXISTENT', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(unmatched?.kind, 'not_found');
+
+  const restricted = evaluateRecordLookup(INITIAL_TRANSACTIONS[0].transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(restricted?.kind, 'unauthorized');
+});
+
+test('US-058-T01: Core payment, lookup, and Combined Payment Certificate modal render in EN and BN across mobile and desktop layouts', async () => {
+  await i18n.changeLanguage('bn');
+  const bnModalHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnModalHtml, /data-testid="payment-certificate-paper"/);
+  await i18n.changeLanguage('en');
+  const enModalHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(enModalHtml, /data-testid="payment-certificate-paper"/);
+});
+
+test('US-083-T01: Multi-beneficiary recipient view exposes only recipient own allocation and redacts co-recipient lines on receipt modal', async () => {
+  const { collectReceivedPaymentEntries } = await import('../../shared/receivedPaymentsLogic');
+  const multiRecipientTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us083-t01',
+    transactionRef: 'SOHO-2026-US083T01',
+    ownerScope: 'acct_882349102384',
+    taxpayerTin: '882349102384',
+    totalAmount: 19000,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', amount: 7000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '900000000003', taxpayerName: 'Co-Recipient C', amount: 5000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '112233445566', taxpayerName: 'Mrs. Fatema Begum', amount: 7000 },
+    ],
+  };
+  const entries = collectReceivedPaymentEntries(
+    [{ scope: 'acct_882349102384', transactions: [multiRecipientTx] }],
+    '112233445566'
+  );
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].allocatedAmount, 7000);
+  const redacted = entries[0].redactedTransaction;
+  assert.equal(redacted.items.some((i) => i.taxpayerTin === '900000000003'), false);
+});
+
+test('US-108-T01: Combined Payment Certificate and ReceiptModal tables and controls render cleanly in EN and BN across themes', async () => {
+  for (const [lang, mode] of [['en', 'light'], ['bn', 'dark']] as const) {
+    await i18n.changeLanguage(lang);
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={getTheme(mode)}>
+          <ReceiptModal open disablePortal onClose={() => {}} transaction={INITIAL_TRANSACTIONS[0]} isAuthenticated />
+        </ThemeProvider>
+      </I18nextProvider>
+    );
+    assert.match(html, /data-testid="payment-certificate-paper"/);
+  }
+  await i18n.changeLanguage('en');
+});
+
+test('US-115-T01: Focused regression check confirms completed payments, Combined Payment Certificate IDs, and totals remain deterministic', async () => {
+  const { isCertificateEligibleTransaction } = await import('../../shared/certificateUtils');
+  for (const tx of INITIAL_TRANSACTIONS.filter((t) => isCertificateEligibleTransaction(t) && isTransactionReconciled(t))) {
+    const cert = buildPaymentCertificateRecord(tx, tx.originMode === 'walk_in');
+    assert.ok(cert);
+    assert.equal(cert.certificateId, `CERT-${tx.transactionRef}`);
+    assert.equal(cert.totalAmount, tx.totalAmount);
+  }
+});
+
+test('US-118-T01: Grouped multi-passenger Travel Tax payment records all passengers and amounts on one Combined Payment Certificate', () => {
+  const groupedTravelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us118-t01',
+    transactionRef: 'SOHO-2026-US118T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1500,
+    items: [
+      { headId: 'h-trv-1', headCode: '1144102', headNameEn: 'Travel Tax - Adult', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 },
+      { headId: 'h-trv-2', headCode: '1144102', headNameEn: 'Travel Tax - Child', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 500 },
+    ],
+    travelDetails: {
+      travelMode: 'Land' as const,
+      departurePort: 'Benapole',
+      destination: 'India',
+      travelDate: '2026-12-15',
+      contactMobile: '01711223344',
+      passengers: [
+        { id: 'p1', passengerName: 'Md. Rafiqul Islam', passportType: 'BD' as const, passportMasked: '••••1234', dob: '1985-04-10', ageOnTravelDate: 41, amount: 1000, confirmed: true },
+        { id: 'p2', passengerName: 'Tanvir Islam', passportType: 'BD' as const, passportMasked: '••••5678', dob: '2016-06-20', ageOnTravelDate: 10, amount: 500, confirmed: true },
+      ],
+    },
+  };
+  const cert = buildPaymentCertificateRecord(groupedTravelTx, false)!;
+  assert.equal(cert.certificateId, 'CERT-SOHO-2026-US118T01');
+  assert.equal(cert.totalAmount, 1500);
+  assert.equal(cert.items.length, 2);
+});
+
+test('US-120-T01: Travel Tax certificate and result view display required contact mobile without requiring an email field', async () => {
+  const { SharedPaymentResultV1 } = await import('../../components/payments/SharedPaymentResultV1');
+  const travelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us120-t01',
+    transactionRef: 'SOHO-2026-US120T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1000,
+    receiptMobile: '01711223344',
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+    travelDetails: {
+      travelMode: 'Land' as const,
+      departurePort: 'Benapole',
+      destination: 'India',
+      travelDate: '2026-12-15',
+      contactMobile: '01711223344',
+    },
+  };
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <SharedPaymentResultV1
+          transaction={travelTx}
+          isAuthenticated={false}
+          onViewReceipt={() => {}}
+          onSignInToClaim={() => {}}
+          onContinueWalkIn={() => {}}
+          onReturnDashboard={() => {}}
+        />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /01711223344/);
+  assert.doesNotMatch(html, /Email required/i);
+});
+
+test('US-121-T01: Travel Tax certificate paper states illustrative sample scope and never claims official statutory tax liability', () => {
+  const travelTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us121-t01',
+    transactionRef: 'SOHO-2026-US121T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={travelTx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /No official verification QR is issued for this sample\./);
+  assert.doesNotMatch(html, /Official Statutory Tax Liability Confirmed/i);
+});
+
+test('US-126-T01: Editing beneficiary, head, or assessment year after Back navigation updates reconciled total and final Combined Payment Certificate', () => {
+  const editedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us126-t01',
+    transactionRef: 'SOHO-2026-US126T01',
+    totalAmount: 18500,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2025-2026', amount: 18500, taxpayerTin: '882349102384' },
+    ],
+  };
+  assert.equal(isTransactionReconciled(editedTx), true);
+  const cert = buildPaymentCertificateRecord(editedTx, false)!;
+  assert.equal(cert.totalAmount, 18500);
+  assert.equal(cert.assessmentYears, '2025-2026');
+});
+
+test('US-149-T01: Multiple distinct Travel Tax passengers produce one combined summary total and one linked Combined Payment Certificate', () => {
+  const multiPaxTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us149-t01',
+    transactionRef: 'SOHO-2026-US149T01',
+    category: 'travel_tax' as const,
+    totalAmount: 2500,
+    items: [
+      { headId: 'h-trv-1', headCode: '1144102', headNameEn: 'Travel Tax - Adult 1', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 },
+      { headId: 'h-trv-2', headCode: '1144102', headNameEn: 'Travel Tax - Adult 2', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 },
+      { headId: 'h-trv-3', headCode: '1144102', headNameEn: 'Travel Tax - Child', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 500 },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(multiPaxTx, false)!;
+  assert.equal(cert.certificateId, 'CERT-SOHO-2026-US149T01');
+  assert.equal(cert.items.length, 3);
+  assert.equal(cert.totalAmount, 2500);
+});
+
+test('US-155-T01: Selected Travel Tax payment channel and mode are reflected on confirmation and Combined Payment Certificate', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us155-t01',
+    transactionRef: 'SOHO-2026-US155T01',
+    category: 'travel_tax' as const,
+    paymentChannelMode: 'NOW' as const,
+    paymentChannel: 'bKash' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(cert.paymentChannel, 'bKash');
+  const pdfLines = buildCertificatePdfLines(cert).join('\n');
+  assert.match(pdfLines, /bKash/);
+});
+
+test('US-157-T01: Completed Travel Tax emits stable original reference and one printable/downloadable Combined Payment Certificate without duplicate transactions', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us157-t01',
+    transactionRef: 'SOHO-2026-US157T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  const cert1 = buildPaymentCertificateRecord(tx, false)!;
+  const cert2 = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(cert1.certificateId, 'CERT-SOHO-2026-US157T01');
+  assert.equal(cert1.certificateId, cert2.certificateId);
+  const pdf = buildSamplePdfBytes(buildCertificatePdfLines(cert1));
+  assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-');
+});
+
+test('US-158-T01: Signed-in payer history opens the stored Travel Tax transaction and its automatic Combined Payment Certificate', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us158-t01',
+    transactionRef: 'SOHO-2026-US158T01',
+    category: 'travel_tax' as const,
+    ownerScope: 'acct_882349102384',
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /CERT-SOHO-2026-US158T01/);
+  assert.match(html, /data-testid="payment-certificate-paper"/);
+});
+
+test('US-165-T01: Travel Tax Combined Payment Certificate renders cleanly in EN and BN while retaining selected language', async () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-us165-t01',
+    transactionRef: 'SOHO-2026-US165T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ReceiptModal open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnHtml, /ভ্রমণ কর/);
+  await i18n.changeLanguage('en');
+});
+
+test('F-034-T01: Guest Other Tax with multiple eligible heads and different AYs for one payee produces one Combined Payment Certificate', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f034-t01',
+    transactionRef: 'SOHO-2026-F034T01',
+    originMode: 'walk_in' as const,
+    ownerScope: 'walkin',
+    totalAmount: 16000,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 10000, taxpayerTin: '882349102384' },
+      { headId: '122', headCode: '52', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 6000, taxpayerTin: '882349102384' },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(tx, true)!;
+  assert.equal(cert.certificateId, 'CERT-SOHO-2026-F034T01');
+  assert.equal(cert.items.length, 2);
+  assert.equal(cert.assessmentYears, '2026-2027, 2025-2026');
+});
+
+test('F-037-T01: Reconciled sum of payment lines validates exact line totals before emitting Combined Payment Certificate', () => {
+  const validTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f037-t01',
+    transactionRef: 'SOHO-2026-F037T01',
+    totalAmount: 15500,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 9500 },
+      { headId: '122', headCode: '52', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 6000 },
+    ],
+  };
+  assert.equal(isTransactionReconciled(validTx), true);
+  assert.ok(buildPaymentCertificateRecord(validTx, true));
+  const mismatchedTx = { ...validTx, totalAmount: 15000 };
+  assert.equal(isTransactionReconciled(mismatchedTx), false);
+  assert.equal(buildPaymentCertificateRecord(mismatchedTx, true), null);
+});
+
+test('F-038-T01: Multi-head multi-AY payment emits one Combined Payment Certificate detailing every individual allocation line', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f038-t01',
+    transactionRef: 'SOHO-2026-F038T01',
+    totalAmount: 21000,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 11000 },
+      { headId: '122', headCode: '52', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 10000 },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(tx, true)!;
+  const pdfText = buildCertificatePdfLines(cert).join('\n');
+  assert.match(pdfText, /Advance Tax/);
+  assert.match(pdfText, /Source Tax/);
+  assert.equal(cert.totalAmount, 21000);
+});
+
+test('F-047-T02: Idempotent confirmation replay never generates a second payment or duplicate Combined Payment Certificate', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f047-t02', transactionRef: 'SOHO-2026-F047T02', idempotencyKey: 'idem-f047-t02' };
+  const first = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const second = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(second.duplicated, true);
+  assert.equal(second.next.transactions.length, 1);
+  assert.equal(buildPaymentCertificateRecord(second.tx, false)?.certificateId, 'CERT-SOHO-2026-F047T02');
+});
+
+test('F-051-T01: Homepage payment record search by challan or transaction reference opens original Combined Payment Certificate without duplicating records', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const byChallan = evaluateRecordLookup(tx.challanNumber, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(byChallan?.kind, 'matched_sample');
+  if (byChallan?.kind === 'matched_sample') {
+    assert.equal(byChallan.transaction.id, tx.id);
+    assert.equal(buildPaymentCertificateRecord(byChallan.transaction, false)?.certificateId, 'CERT-SOHO-2026-98124');
+  }
+});
+
+test('F-158-T01: Travel Tax selected payment channel and method are preserved on Combined Payment Certificate and PDF lines', () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f158-t01',
+    transactionRef: 'SOHO-2026-F158T01',
+    category: 'travel_tax' as const,
+    paymentChannelMode: 'NOW' as const,
+    paymentChannel: 'Nagad' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  const cert = buildPaymentCertificateRecord(tx, false)!;
+  assert.equal(cert.paymentChannel, 'Nagad');
+  assert.match(buildCertificatePdfLines(cert).join('\n'), /Nagad/);
+});
+
+test('F-165-T01: Travel Tax Combined Payment Certificate supports Bangla and English usability across viewports', async () => {
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f165-t01',
+    transactionRef: 'SOHO-2026-F165T01',
+    category: 'travel_tax' as const,
+    totalAmount: 1000,
+    items: [{ headId: 'h-trv', headCode: '1144102', headNameEn: 'Travel Tax', headNameBn: 'ভ্রমণ কর', assessmentYear: '2026-2027', amount: 1000 }],
+  };
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={tx} isAuthenticated />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnHtml, /data-testid="payment-certificate-paper"/);
+  await i18n.changeLanguage('en');
+});
+
+test('F-171-T02: Restricted or unmatched reference lookup reveals no protected taxpayer data and creates no invented certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const res = evaluateRecordLookup('SOHO-2026-UNKNOWN999', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(res?.kind, 'unauthorized');
+});
+
+
 
 

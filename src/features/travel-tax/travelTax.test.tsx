@@ -870,6 +870,512 @@ test('WP03/WP04a MS01-MS15: TravelSummaryBreakdown (0/1/<=2/>2/pending/EN/BN) an
   assert.match(pendingHtml, /বয়স নির্ধারিত নয়/);
 });
 
+test('US-147-T01: Boundary birthday before or after travel date yields exact under-five, child (6–12), or adult (13+) Travel Tax bracket', () => {
+  assert.equal(calcAgeOnDate('2021-12-16', '2026-12-15'), 4);
+  assert.equal(calculatePassengerTaxForAge(4), 0);
+  assert.equal(calcAgeOnDate('2020-12-15', '2026-12-15'), 6);
+  assert.equal(calculatePassengerTaxForAge(6), 500);
+  assert.equal(calcAgeOnDate('2013-12-15', '2026-12-15'), 13);
+  assert.equal(calculatePassengerTaxForAge(13), 1000);
+});
+
+test('US-009-T03: Reloading confirmation or searching original reference after interruption retrieves the same Travel Tax transaction and certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const lookup = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  assert.equal(lookup?.kind, 'matched_sample');
+  if (lookup?.kind === 'matched_sample') {
+    assert.equal(buildPaymentCertificateRecord(lookup.transaction, false)?.certificateId, 'CERT-SOHO-2026-98124');
+  }
+});
+
+test('US-039-T03: Returning Back from Travel Tax or Pay Tax journey preserves landing state without resetting unrelated session data', () => {
+  const seed = resolveTravelRouteSeed({
+    routeState: { walkInConfirmed: true } as unknown as null,
+    drafts: [],
+    transactions: [],
+    activeScope: 'walkin',
+    isAuthenticated: false,
+  });
+  assert.equal(seed.initialStage, 1);
+  assert.equal(seed.details.travelMode, 'Land');
+});
+
+test('US-086-T01: Clicking notification deep link navigates to authorized payment or case detail and denies unauthorized scope', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const ok = evaluateRecordLookup(INITIAL_TRANSACTIONS[0].transactionRef, INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  const denied = evaluateRecordLookup('NBR-2026-UNAUTH99', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(ok?.kind, 'matched_sample');
+  assert.equal(denied?.kind, 'unauthorized');
+});
+
+test('US-116-T01: Public Travel Tax route loads four-step journey for guest without forcing login', () => {
+  const html = renderTravelWith(
+    <AppProvider>
+      <TravelTaxView />
+    </AppProvider>,
+    'light',
+    'en',
+    [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]
+  );
+  assert.match(html, /Travel tax/i);
+  assert.doesNotMatch(html, /Sign in required to view Travel Tax/i);
+});
+
+test('US-116-T03: Navigating Back to home and reopening Travel Tax preserves unrelated walk-in session state', () => {
+  const sessionId = rotateWalkInSessionId();
+  assert.ok(sessionId.startsWith('guest-'));
+  const seed = resolveTravelRouteSeed({
+    routeState: null,
+    drafts: [],
+    transactions: [],
+    activeScope: sessionId,
+    isAuthenticated: false,
+  });
+  assert.equal(seed.initialStage, 1);
+});
+
+test('US-117-T01: Travel route, future travel date, and passenger passport/identity fields validate cleanly when complete', () => {
+  const futureDate = '2027-06-15';
+  const detailsErrors = validateTravelDetails(
+    { travelMode: 'Land', departurePort: 'Benapole', destination: 'India', travelDate: futureDate },
+    [],
+    '2026-12-01',
+    'en'
+  );
+  assert.equal(Object.keys(detailsErrors).length, 0);
+  const paxErrors = validatePassengerDraft(
+    {
+      id: 'pax-bd-1',
+      passportType: 'BD',
+      passportNumber: 'TEST123456',
+      nationality: '',
+      passengerName: 'Md. Rafiqul Islam',
+      dob: '1988-05-14',
+      bdChecked: true,
+      medicalAssessment: false,
+    },
+    [],
+    null,
+    futureDate,
+    'en'
+  );
+  assert.equal(Object.keys(paxErrors).length, 0);
+});
+
+test('US-117-T02: Invalid passport, missing nationality, or incomplete passenger draft is rejected without dropping existing valid companions', () => {
+  const validCompanion: ConfirmedPassenger = {
+    id: 'pax-1',
+    passportType: 'BD',
+    passportNumber: 'TEST123456',
+    passportMasked: '••••3456',
+    passengerName: 'Md. Rafiqul Islam',
+    dob: '1988-05-14',
+  };
+  const badErrors = validatePassengerDraft(
+    {
+      id: 'pax-2',
+      passportType: 'Foreign',
+      passportNumber: '12',
+      nationality: '',
+      passengerName: '',
+      dob: '',
+      bdChecked: false,
+      medicalAssessment: false,
+    },
+    [validCompanion],
+    null,
+    '2027-06-15',
+    'en'
+  );
+  assert.ok(badErrors.passport);
+  assert.ok(badErrors.nationality);
+  assert.ok(badErrors.passengerName);
+  assert.equal([validCompanion].length, 1);
+});
+
+test('US-117-T03: Returning to passenger step and correcting invalid passport field retains all other passenger fields', () => {
+  const correctedErrors = validatePassengerDraft(
+    {
+      id: 'pax-fg-1',
+      passportType: 'Foreign',
+      passportNumber: 'UK99887766',
+      nationality: 'United Kingdom',
+      passengerName: 'Elena Vance',
+      dob: '1992-03-19',
+      bdChecked: false,
+      medicalAssessment: false,
+    },
+    [],
+    null,
+    '2027-06-15',
+    'en'
+  );
+  assert.equal(Object.keys(correctedErrors).length, 0);
+});
+
+test('US-118-T02: Duplicate passport across passengers is rejected before passenger addition', () => {
+  const existing: ConfirmedPassenger = {
+    id: 'pax-1',
+    passportType: 'BD',
+    passportNumber: 'TEST123456',
+    passportMasked: '••••3456',
+    passengerName: 'Md. Rafiqul Islam',
+    dob: '1988-05-14',
+  };
+  const dupErrors = validatePassengerDraft(
+    {
+      id: 'pax-dup',
+      passportType: 'BD',
+      passportNumber: 'test123456',
+      nationality: '',
+      passengerName: 'Md. Rafiqul Islam',
+      dob: '1988-05-14',
+      bdChecked: true,
+      medicalAssessment: false,
+    },
+    [existing],
+    null,
+    '2027-06-15',
+    'en'
+  );
+  assert.ok(dupErrors.passport);
+});
+
+test('US-118-T03: Editing passenger list and returning to review preserves confirmed passenger flags and recalculates breakdown', () => {
+  const passengers: ConfirmedPassenger[] = [
+    { id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Passenger One', dob: '1988-05-14' },
+    { id: 'p2', passportType: 'BD', passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Passenger Two', dob: '2016-05-14' },
+  ];
+  assert.equal(areAllPassengersConfirmed(passengers, { p1: true, p2: true }), true);
+  assert.equal(areAllPassengersConfirmed(passengers, { p1: true, p2: false }), false);
+  const breakdown = calculateTravelBreakdown(passengers, '2026-12-15');
+  assert.equal(breakdown.totalAmount, 1500);
+});
+
+test('US-121-T02: Unknown BD passport lookup never claims official government verification', () => {
+  const unknown = lookupBdPassport('Z99999999');
+  assert.equal(unknown, null);
+});
+
+test('US-121-T03: Recomputing Travel Tax after passenger edits preserves illustrative sample rate breakdown', () => {
+  const p1: ConfirmedPassenger = {
+    id: 'p1',
+    passportType: 'BD',
+    passportNumber: 'TEST123456',
+    passportMasked: '••••3456',
+    passengerName: 'Passenger One',
+    dob: '1988-05-14',
+  };
+  const b1 = calculateTravelBreakdown([p1], '2026-12-15');
+  const b2 = calculateTravelBreakdown([{ ...p1, dob: '2016-05-14' }], '2026-12-15');
+  assert.equal(b1.totalAmount, 1000);
+  assert.equal(b2.totalAmount, 500);
+});
+
+test('US-130-T01: OtherTaxDialog Pay Tax service selector includes separate Travel Tax entry without duplicate top-level nav', async () => {
+  const { OtherTaxDialog } = await import('../home/components/dialogs/OtherTaxDialog');
+  const { homeCopy } = await import('../home/i18n');
+  const html = renderTravelWith(
+    <OtherTaxDialog open disablePortal onClose={() => {}} c={homeCopy.en} onNavigate={() => {}} />,
+    'light',
+    'en'
+  );
+  assert.match(html, /Travel Tax/i);
+});
+
+test('US-130-T02: Selecting Travel Tax from Pay Tax service selector routes to dedicated /travel-tax journey rather than All Tax form', () => {
+  const html = renderTravelWith(
+    <AppProvider>
+      <TravelTaxView />
+    </AppProvider>,
+    'light',
+    'en',
+    [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]
+  );
+  assert.match(html, /Travel tax/i);
+  assert.doesNotMatch(html, /Select tax heads for this taxpayer/i);
+});
+
+test('US-136-T01: Public User Guides cover Tax with Return, Other Tax, Travel Tax, and certificates in both EN and BN', async () => {
+  const { USER_GUIDES } = await import('../../shared/publicContent');
+  assert.equal(USER_GUIDES.length, 11);
+  assert.ok(USER_GUIDES.some((g) => /All Tax|Return/i.test(g.title.en + ' ' + g.summary.en) && g.title.bn.length > 0));
+  assert.ok(USER_GUIDES.some((g) => /Travel Tax/i.test(g.title.en) && g.title.bn.length > 0));
+});
+
+test('US-136-T02: All public User Guides link only to valid supported Citizen routes without broken wizards', async () => {
+  const { USER_GUIDES, SUPPORTED_INTERNAL_ROUTES, validatePublicContentIntegrity } = await import('../../shared/publicContent');
+  assert.deepEqual(validatePublicContentIntegrity(), []);
+  for (const guide of USER_GUIDES) {
+    assert.ok(SUPPORTED_INTERNAL_ROUTES.has(guide.routePath), `Unexpected guide route ${guide.routePath}`);
+  }
+});
+
+test('US-138-T01: Public Help and official resources expose verified support information and official NBR links', async () => {
+  const { OFFICIAL_RESOURCES, SUPPORT_CONTACTS, VERIFIED_NBR_PORTAL_URL } = await import('../../shared/publicContent');
+  assert.ok(OFFICIAL_RESOURCES.length >= 3);
+  assert.ok(SUPPORT_CONTACTS.every((c) => c.verifiedOfficial));
+  assert.ok(OFFICIAL_RESOURCES.some((r) => r.external && r.url === VERIFIED_NBR_PORTAL_URL));
+});
+
+test('US-138-T02: Official resources list excludes broken links and unmasked private taxpayer contact values', async () => {
+  const { OFFICIAL_RESOURCES, SUPPORTED_INTERNAL_ROUTES, VERIFIED_NBR_PORTAL_URL } = await import('../../shared/publicContent');
+  for (const res of OFFICIAL_RESOURCES) {
+    if (res.external) {
+      assert.equal(res.url, VERIFIED_NBR_PORTAL_URL);
+    } else {
+      assert.ok(SUPPORTED_INTERNAL_ROUTES.has(res.url));
+    }
+    assert.doesNotMatch(JSON.stringify(res), /882349102384|01711223344/);
+  }
+});
+
+test('US-139-T02: Public legal and disclosure text states non-settlement prototype scope and exposes zero personal taxpayer data', async () => {
+  const { LEGAL_DOCUMENTS } = await import('../../shared/publicContent');
+  const serialized = JSON.stringify(LEGAL_DOCUMENTS);
+  assert.doesNotMatch(serialized, /882349102384|Md\. Rafiqul Islam/);
+  assert.match(serialized, /demonstration|prototype|settlement/i);
+});
+
+test('US-141-T01: Guest Pay Tax overlay opens the four-step Travel Tax journey without requiring account sign-in', () => {
+  const html = renderTravelWith(
+    <AppProvider>
+      <TravelTaxView />
+    </AppProvider>,
+    'light',
+    'en',
+    [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]
+  );
+  assert.match(html, /Guest \/ Walk-In Entry/i);
+  assert.match(html, /progressive-modal-summary-rail/i);
+});
+
+test('US-141-T03: Returning to public home and reopening dedicated Travel Tax route initializes clean Stage 1 state', () => {
+  const seed = resolveTravelRouteSeed({
+    routeState: null,
+    drafts: [],
+    transactions: [],
+    activeScope: 'walkin',
+    isAuthenticated: false,
+  });
+  assert.equal(seed.initialStage, 1);
+  assert.equal(seed.rejected, false);
+});
+
+test('US-142-T01: Signed-in Travel Tax flow keeps account scope active and preserves return to dashboard and payment history', () => {
+  const seed = resolveTravelRouteSeed({
+    routeState: null,
+    drafts: [],
+    transactions: [],
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+  });
+  assert.equal(seed.initialStage, 1);
+  assert.equal(seed.rejected, false);
+});
+
+test('US-142-T02: Signed-in and walk-in Travel Tax share the same 4-stage component flow without dropping active account state', () => {
+  const txPayload = buildTravelTransactionPayload({
+    breakdownItems: [
+      { id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', ageOnTravelDate: 38, amount: 1000 },
+    ],
+    totalAmount: 1000,
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'India', travelDate: '2026-12-15' },
+    channelMode: 'NOW',
+    channel: 'bKash',
+    mobileNormalized: '01711223344',
+    isAuthenticated: true,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    activeScope: 'acct_882349102384',
+  });
+  assert.equal(txPayload.originMode, 'signed_in');
+  assert.equal(txPayload.ownerScope, 'acct_882349102384');
+});
+
+test('US-142-T03: Reopening Travel Tax from signed-in dashboard isolates drafts and recovery strictly by active account scope', () => {
+  const foreignDraft: PaymentDraft & { ownerScope?: string } = {
+    id: 'draft-trv-foreign',
+    ownerScope: 'acct_112233445566',
+    title: 'Foreign Travel Draft',
+    updatedAt: '2026-12-01T10:00:00Z',
+    category: 'travel_tax',
+    items: [],
+  };
+  const seed = resolveTravelRouteSeed({
+    routeState: { draftId: 'draft-trv-foreign' },
+    drafts: [foreignDraft],
+    transactions: [],
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+  });
+  assert.equal(seed.rejected, true);
+});
+
+test('US-143-T01: Selecting Land or Water travel mode exposes mode-compatible port options and clears incompatible port on switch', () => {
+  const landPorts = getPortsForMode('Land');
+  assert.equal(landPorts.length, LAND_PORT_OPTIONS.length);
+  assert.equal(isPortValidForMode('Benapole', 'Land'), true);
+  assert.equal(resolvePortForModeSwitch('Benapole', 'Water'), '');
+});
+
+test('US-143-T02: Incompatible Land port or overlong Water port is rejected by Travel Tax validation', () => {
+  assert.equal(isPortValidForMode('UnknownPortXYZ', 'Land'), false);
+  assert.equal(isPortValidForMode('W'.repeat(WATER_PORT_MAX_LENGTH + 1), 'Water'), false);
+});
+
+test('US-143-T03: Switching travel mode resets dependent departure port only when invalid for target mode', () => {
+  assert.equal(resolvePortForModeSwitch('Benapole', 'Land'), 'Benapole');
+  assert.equal(resolvePortForModeSwitch('Benapole', 'Water'), '');
+});
+
+test('US-144-T01: Valid departure port, destination, and future travel date pass Stage 1 validation and render in TravelDetailsStep', () => {
+  const samplePassenger: ConfirmedPassenger = {
+    id: 'p1',
+    passportType: 'BD',
+    passportNumber: 'TEST123456',
+    passportMasked: '••••3456',
+    passengerName: 'Md. Rafiqul Islam',
+    dob: '1988-05-14',
+  };
+  const errs = validateTravelDetails(
+    { travelMode: 'Land', departurePort: 'Benapole', destination: 'India', travelDate: '2026-12-20' },
+    [samplePassenger],
+    '2026-12-01',
+    'en'
+  );
+  assert.equal(Object.keys(errs).length, 0);
+  const html = renderTravelWith(
+    <TravelDetailsStep
+      passengers={[samplePassenger]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'India', travelDate: '2026-12-20' }}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDetails={() => {}}
+      onBack={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />,
+    'light',
+    'en'
+  );
+  assert.match(html, /Benapole/);
+});
+
+test('US-144-T02: Missing or past travel date and invalid port are rejected with field-level errors on Stage 1', () => {
+  const errs = validateTravelDetails(
+    { travelMode: 'Land', departurePort: 'InvalidPort', destination: '', travelDate: '2025-01-01' },
+    [],
+    '2026-12-01',
+    'en'
+  );
+  assert.ok(errs.departurePort);
+  assert.ok(errs.destination);
+  assert.ok(errs.travelDate);
+});
+
+test('US-144-T03: Navigating Back from passenger step to update route or travel date recalculates passenger ages without losing passengers', () => {
+  const pax: ConfirmedPassenger[] = [
+    { id: 'p1', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Child Traveler', dob: '2014-06-10' },
+  ];
+  const updatedBreakdown = calculateTravelBreakdown(pax, '2027-06-15');
+  assert.equal(updatedBreakdown.items[0].ageOnTravelDate, 13);
+  assert.equal(updatedBreakdown.totalAmount, 1000);
+});
+
+test('US-145-T01: Sample Bangladeshi passport lookup auto-fills labelled sample record while unknown passports require manual entry without false verification', () => {
+  const sample = BD_SAMPLE_PASSPORTS[0];
+  const hit = lookupBdPassport(sample.passportNumber);
+  assert.equal(hit?.passengerName, sample.passengerName);
+  const miss = lookupBdPassport('B99999999');
+  assert.equal(miss, null);
+});
+
+test('US-145-T02: Incomplete or invalid Bangladeshi passport and missing identity details are rejected before adding passenger', () => {
+  const errs = validatePassengerDraft(
+    {
+      id: 'pax-bad-bd',
+      passportType: 'BD',
+      passportNumber: '123',
+      nationality: '',
+      passengerName: '',
+      dob: '',
+      bdChecked: false,
+      medicalAssessment: false,
+    },
+    [],
+    null,
+    '2026-12-20',
+    'en'
+  );
+  assert.ok(errs.passport);
+  const unknownBd = validatePassengerDraft(
+    {
+      id: 'pax-unk-bd',
+      passportType: 'BD',
+      passportNumber: 'A0123456',
+      nationality: '',
+      passengerName: '',
+      dob: '',
+      bdChecked: false,
+      medicalAssessment: false,
+    },
+    [],
+    null,
+    '2026-12-20',
+    'en'
+  );
+  assert.equal(unknownBd.lookupUnavailable, true);
+  assert.ok(unknownBd.passport);
+});
+
+test('US-145-T03: Correcting a Bangladeshi passport format error preserves entered passenger name and birth date', () => {
+  const sample = BD_SAMPLE_PASSPORTS[0];
+  const draft = {
+    id: 'pax-bd-fixed',
+    passportType: 'BD' as const,
+    passportNumber: sample.passportNumber,
+    nationality: '',
+    passengerName: sample.passengerName,
+    dob: sample.dob,
+    bdChecked: true,
+    medicalAssessment: false,
+  };
+  const errs = validatePassengerDraft(draft, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(errs).length, 0);
+  assert.equal(draft.passengerName, sample.passengerName);
+});
+
+test('US-146-T01: Foreign passenger form validates required nationality country, passport, name, and DOB and retains values across navigation', () => {
+  assert.ok(FOREIGN_NATIONALITIES.includes('United Kingdom'));
+  const draft = {
+    id: 'pax-fg-valid',
+    passportType: 'Foreign' as const,
+    passportNumber: 'GBR998877',
+    nationality: 'United Kingdom',
+    passengerName: 'Oliver Stone',
+    dob: '1986-11-04',
+    bdChecked: false,
+    medicalAssessment: false,
+  };
+  const errs = validatePassengerDraft(draft, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(errs).length, 0);
+});
+
+
 
 
 

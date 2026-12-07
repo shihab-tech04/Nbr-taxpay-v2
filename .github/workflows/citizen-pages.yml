@@ -278,6 +278,10 @@ jobs:
             --verify-release-gate="$RUNNER_TEMP/evidence-manifest-run.json" \
             --source-sha="$GITHUB_SHA" \
             --source-digest="$source_digest"
+          node scripts/verify-cycle-progress.mjs \
+            --evidence-manifest="$RUNNER_TEMP/evidence-manifest-run.json" \
+            --checksums="$RUNNER_TEMP/evidence-SHA256SUMS" \
+            --no-write
       - uses: actions/upload-artifact@v4
         with:
           name: citizen-pages-dist

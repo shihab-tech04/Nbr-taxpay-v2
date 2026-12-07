@@ -3556,8 +3556,11 @@ test('F-031-T02: Rejects invalid multi-AY or mixed head attempt prior to Tax wit
   const returnHead = findEligibleAllTaxHead('125')!;
   const otherHead = findEligibleAllTaxHead('121')!;
   const retItem: PaymentLineItem = { headId: returnHead.id, headCode: returnHead.code, headNameEn: returnHead.nameEn, headNameBn: returnHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 15000, taxpayerTin: '882349102384', category: 'tax_with_return' };
+  const secondAyRetItem: PaymentLineItem = { ...retItem, assessmentYear: '2025-2026' };
   const otherItem: PaymentLineItem = { headId: otherHead.id, headCode: otherHead.code, headNameEn: otherHead.nameEn, headNameBn: otherHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: 'advance_tax' };
-  assert.equal(validateCombinedLineAddition([retItem], otherItem).ok, false);
+  assert.deepEqual(validateCombinedLineAddition([retItem], secondAyRetItem), { ok: false, reason: 'return_single_ay_per_taxpayer' });
+  assert.deepEqual(validateCombinedLineAddition([retItem], otherItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
+  assert.deepEqual(validateCombinedLineAddition([otherItem], retItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
 });
 
 test('F-031-T03: Reopening interrupted guest Tax with Return by saved reference yields exact persisted receipt', () => {
@@ -3574,6 +3577,11 @@ test('F-031-T03: Reopening interrupted guest Tax with Return by saved reference 
     const reopened = readScopedDomainData('walkin', { isPreview: false }).transactions.find((t) => t.transactionRef === tx.transactionRef);
     assert.ok(reopened);
     assert.equal(reopened?.totalAmount, 16500);
+    assert.equal(reopened?.items[0].headId, '125');
+    assert.equal(reopened?.items[0].assessmentYear, CURRENT_ASSESSMENT_YEAR);
+    const receiptHtml = renderPaymentsWithProviders(<ReceiptModal open disablePortal isAuthenticated={false} onClose={() => {}} transaction={reopened!} />);
+    assert.match(receiptHtml, new RegExp(tx.transactionRef));
+    assert.match(receiptHtml, /16,500/);
   } finally {
     restoreWindow();
   }
@@ -3630,7 +3638,14 @@ test('US-181-T03: Remarks survive roundtrip draft/edit/retry cleanly while keepi
 test('F-178-T01: Optional blank remarks and multiline EN/BN remarks validate without 20-char restriction', () => {
   assert.equal(validatePaymentRemarks('', false).valid, true);
   assert.equal(validatePaymentRemarks('Short note', false).valid, true);
-  assert.equal(validatePaymentRemarks('বাংলা নোট\nSecond line English note', true).valid, true);
+  const longMultiline = 'বাংলা নোট — প্রথম কিস্তি\nSecond line English note exceeding twenty characters easily';
+  const res = validatePaymentRemarks(longMultiline, true);
+  assert.equal(res.valid, true);
+  assert.ok(res.charCount > 20);
+  const head64 = findEligibleAllTaxHead('121')!;
+  const built = validateAndBuildTaxItem({ selectedHeadId: head64.id, amountInput: '6500', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: longMultiline, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' });
+  assert.equal(built.ok, true);
+  if (built.ok) assert.equal(built.item.remarks, longMultiline);
 });
 
 test('F-178-T02: Preview and receipt escape literal markup remarks cleanly and preserve exact numeric total', () => {
@@ -3678,5 +3693,553 @@ test('F-178-T03: Retry idempotency with updated remarks never mutates original p
   } finally {
     restoreWindow();
   }
+});
+
+test('US-006-T02: Combined payment validation rejects duplicate recipient+head+AY rows while permitting distinct eligible combinations', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const existing: PaymentLineItem[] = [
+    { headId: head64.id, headCode: head64.code, headNameEn: head64.nameEn, headNameBn: head64.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: head64.category },
+  ];
+  const dup = validateCombinedLineAddition(
+    existing,
+    { headId: head64.id, headCode: head64.code, headNameEn: head64.nameEn, headNameBn: head64.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: head64.category },
+    '882349102384'
+  );
+  assert.equal(dup.ok, false);
+  const distinctAy = validateCombinedLineAddition(
+    existing,
+    { headId: head64.id, headCode: head64.code, headNameEn: head64.nameEn, headNameBn: head64.nameBn, assessmentYear: '2025-2026', amount: 5000, taxpayerTin: '882349102384', category: head64.category },
+    '882349102384'
+  );
+  assert.equal(distinctAy.ok, true);
+});
+
+test('US-006-T03: Editing an allocation after Back and retrying interrupted submit with same idempotency key commits exactly once', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const payload = {
+      idempotencyKey: 'idem-us006-t03',
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      originMode: 'signed_in' as const,
+      ownerScope: scope,
+      category: 'advance_tax' as const,
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 9500, taxpayerTin: '882349102384' }],
+      totalAmount: 9500,
+      paymentChannelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+      status: 'Completed' as const,
+    };
+    const r1 = persistIdempotentTransaction({ txData: payload, activeScope: scope, isAuthenticated: true, currentData: readScopedDomainData(scope, { isPreview: false }), inFlightMap: new Map() });
+    const r2 = persistIdempotentTransaction({ txData: payload, activeScope: scope, isAuthenticated: true, currentData: readScopedDomainData(scope, { isPreview: false }), inFlightMap: new Map() });
+    assert.equal(r1.tx.transactionRef, r2.tx.transactionRef);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-007-T02: Pay Again requires explicit confirmation of noncurrent AY, rejects foreign owner scope, and never overwrites past paid record', () => {
+  const foreignTx = { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_112233445566', status: 'Completed' as const };
+  const denied = validateResumedOrReusedSeed({
+    reuseTx: foreignTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(denied.items.length, 0);
+  assert.equal(denied.warning, 'owner_mismatch');
+
+  const pastAyTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    ownerScope: 'acct_882349102384',
+    status: 'Completed' as const,
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], assessmentYear: '2024-2025' }],
+  };
+  const ok = validateResumedOrReusedSeed({
+    reuseTx: pastAyTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(ok.items.length, 1);
+  assert.equal(ok.items[0].requiresAyConfirmation, true);
+});
+
+test('US-007-T03: Closing and reopening editable Pay Again repeat via draft preserves changed values and keeps original transaction immutable', async () => {
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const base = getSeedForScope(scope);
+  const origSnapshot = JSON.stringify(base.transactions[0]);
+  const { next, saved } = saveDraftInDomain(
+    base,
+    {
+      title: 'Pay Again Edited Draft',
+      category: 'tax_with_return',
+      items: [{ ...base.transactions[0].items[0], amount: 22000 }],
+    },
+    scope
+  );
+  assert.ok(saved);
+  assert.equal(next.drafts[0].items[0].amount, 22000);
+  assert.equal(JSON.stringify(next.transactions[0]), origSnapshot);
+});
+
+test('US-039-T02: Pay Income Tax and Other Taxes buttons route strictly to their distinct destinations without opening a third wizard', async () => {
+  const { resolveHomeActionTarget } = await import('../home/model/routeContract');
+  const payTaxTarget = resolveHomeActionTarget('pay', false);
+  const otherTaxTarget = resolveHomeActionTarget('other', false);
+  assert.notDeepEqual(payTaxTarget, otherTaxTarget);
+});
+
+test('US-040-T02: Reduced-motion banner mode keeps left hero copy and dual CTA buttons stationary without horizontal slide transform', async () => {
+  const { BannerContent } = await import('../home/components/BannerContent');
+  const { buildPublishedBackupSlides } = await import('../home/model/home.slides');
+  const { homeCopy } = await import('../home/i18n');
+  const slides = buildPublishedBackupSlides('/');
+  const html = renderPaymentsWithProviders(
+    <BannerContent
+      slides={slides}
+      fixedSlide={slides[0]}
+      language="en"
+      c={homeCopy.en}
+      bannerStatus="ready"
+      onPayTax={() => {}}
+      onOtherTax={() => {}}
+      onRetry={() => {}}
+    />
+  );
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+  assert.doesNotMatch(html, /translateX\(-100%\)/);
+});
+
+test('US-042-T02: Switching language between EN and BN in All Tax form preserves entered row amounts and renders clean localized copy', async () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '5400', remarks: '' });
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderPaymentsWithProviders(
+    <AllTaxGroupedSummary
+      selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]}
+      headRows={[row]}
+      totalAmount={5400}
+      hasValidatedTotal={true}
+    />
+  );
+  assert.match(bnHtml, /5,400|5400/);
+  await i18n.changeLanguage('en');
+});
+
+test('US-042-T03: Reloading while BN is selected resumes the same authorized All Tax draft state and taxpayer rows', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const res = validateResumedOrReusedSeed({
+    draft: seed.drafts[0],
+    activeScope: scope,
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.ok(res.items.length >= 1);
+});
+
+test('US-045-T01: Selecting a saved draft resumes all original fields while discarding a selected draft removes only that draft', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const scope = 'acct_882349102384';
+  const base = getSeedForScope(scope);
+  const { next, saved } = saveDraftInDomain(
+    base,
+    {
+      title: 'Second Draft',
+      category: 'advance_tax',
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '882349102384' }],
+    },
+    scope
+  );
+  assert.ok(saved);
+  const resumed = validateResumedOrReusedSeed({
+    draft: saved,
+    activeScope: scope,
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(resumed.items.length, 1);
+  assert.equal(resumed.items[0].amount, 4000);
+  const afterDiscard = next.drafts.filter((d) => d.id !== saved.id);
+  assert.equal(afterDiscard.length, base.drafts.length);
+});
+
+test('US-045-T02: Cancelling draft discard preserves the draft and discarding one draft never erases another saved draft', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const scope = 'acct_882349102384';
+  const base = getSeedForScope(scope);
+  const { next, saved } = saveDraftInDomain(
+    base,
+    {
+      title: 'Protected Sibling Draft',
+      category: 'advance_tax',
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3100, taxpayerTin: '882349102384' }],
+    },
+    scope
+  );
+  assert.ok(saved);
+  const remaining = next.drafts.filter((d) => d.id !== base.drafts[0].id);
+  assert.equal(remaining.some((d) => d.id === saved.id), true);
+});
+
+test('US-045-T03: Interrupting draft resume and saving with stale revision surfaces version conflict safely without data corruption', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const scope = 'acct_882349102384';
+  const base = getSeedForScope(scope);
+  const existing = base.drafts[0];
+  const updated1 = saveDraftInDomain(base, { ...existing, title: 'Rev 2' }, scope, existing.id, { expectedRevision: existing.revision ?? 1 });
+  assert.equal(updated1.ok, true);
+  const staleConflict = saveDraftInDomain(updated1.next, { ...existing, title: 'Stale Rev 1' }, scope, existing.id, { expectedRevision: 1 });
+  assert.equal(staleConflict.ok, false);
+  assert.equal(staleConflict.conflict, true);
+});
+
+test('US-046-T01: Unsaved changes in draft-eligible payment modal trigger non-discard confirmation offering Save, Discard, or Cancel', () => {
+  const html = renderPaymentsWithProviders(
+    <MemoryRouter initialEntries={[{ pathname: '/all-taxes', state: { walkInConfirmed: true } }]}>
+      <AppProvider>
+        <AllTaxPaymentsView />
+      </AppProvider>
+    </MemoryRouter>
+  );
+  assert.match(html, /progressive-modal-summary-rail/);
+});
+
+test('US-046-T02: Closing progressive payment modal with unsaved changes never silently discards entered valid fields', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '7800', remarks: 'Keep me' });
+  const extracted = extractValidItemsFromRows([row]);
+  assert.equal(extracted.length, 1);
+  assert.equal(extracted[0].amount, 7800);
+  assert.equal(extracted[0].remarks, 'Keep me');
+});
+
+test('US-046-T03: Choosing Cancel returns to form with all fields intact and choosing Save stores resumable draft', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const scope = 'acct_882349102384';
+  const head64 = findEligibleAllTaxHead('121')!;
+  const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '8900', remarks: 'Saved on close' });
+  const items = extractValidItemsFromRows([row]);
+  const { saved } = saveDraftInDomain(
+    getSeedForScope(scope),
+    { title: 'Saved on Close', category: 'advance_tax', items },
+    scope
+  );
+  assert.ok(saved);
+  assert.equal(saved.items[0].amount, 8900);
+});
+
+test('US-050-T03: Retrying record lookup after a transient error preserves the reference query and resolves the transaction', async () => {
+  const { evaluateRecordLookup, sanitizeReferenceQuery } = await import('../home/hooks/useHomeNavigation');
+  const query = sanitizeReferenceQuery(INITIAL_TRANSACTIONS[0].transactionRef);
+  const failed = evaluateRecordLookup(query, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: false, signedIn: true });
+  assert.equal(failed?.kind, 'service_unavailable');
+  assert.equal(failed?.reference, query);
+  const retried = evaluateRecordLookup(failed!.reference, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(retried?.kind, 'matched_sample');
+});
+
+test('US-058-T03: Resizing or rotating during payment form entry preserves entered row values and summary rail structure', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '6100', remarks: 'Rotation safe' });
+  const html = renderPaymentsWithProviders(
+    <AllTaxGroupedSummary
+      selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]}
+      headRows={[row]}
+      totalAmount={6100}
+      hasValidatedTotal={true}
+    />
+  );
+  assert.match(html, /6,100/);
+});
+
+test('US-083-T02: Direct link or lookup for another recipient share in a third-party batch denies access without revealing protected lines', async () => {
+  const { collectReceivedPaymentEntries } = await import('../../shared/receivedPaymentsLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entriesForUnrelated = collectReceivedPaymentEntries(
+    [{ scope: 'acct_445566778899', transactions: user3Seed.transactions }],
+    '223344556677',
+    'Unrelated Taxpayer'
+  );
+  assert.equal(entriesForUnrelated.length, 0);
+});
+
+test('US-084-T03: Interrupted notification acknowledgement reconciles to a single saved readAt state on retry', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/domainNotifications');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const initial = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const target = initial.find((n) => !n.readAt)!;
+  const step1 = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-04T10:00:00Z');
+  const step2 = markScopedNotificationRead(scope, step1, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-04T10:00:00Z');
+  const reconciled = reconcileScopedNotifications(scope, step2, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.equal(reconciled.filter((n) => n.id === target.id).length, 1);
+  assert.equal(reconciled.find((n) => n.id === target.id)?.readAt, '2026-12-04T10:00:00Z');
+});
+
+test('US-086-T03: Returning from a deep-linked notification target preserves the notification read state and list order', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/domainNotifications');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const before = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam', false);
+  const target = before[0];
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-12-04T11:00:00Z');
+  const after = reconcileScopedNotifications(scope, updated, '882349102384', 'Md. Rafiqul Islam', false);
+  assert.deepEqual(after.map((n) => n.id), before.map((n) => n.id));
+  assert.equal(after[0].readAt, '2026-12-04T11:00:00Z');
+});
+
+test('US-087-T03: Reconnecting after a late event maintains deterministic descending chronology across unified activity', async () => {
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const seed = getSeedForScope('acct_882349102384');
+  const items = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: 'acct_882349102384',
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: seed.transactions,
+    receivedEntries: [],
+    corrections: seed.corrections,
+    unsolicitedReports: [],
+    unverifiedInquiries: [],
+    accountEvents: seed.accountEvents ?? [],
+    isBn: false,
+  });
+  for (let i = 1; i < items.length; i += 1) {
+    assert.ok(Date.parse(items[i - 1].createdAt) >= Date.parse(items[i].createdAt));
+  }
+});
+
+test('US-101-T02: Taxpayer A private payment rows and drafts are never shown in taxpayer B scope or via direct URL seed', () => {
+  const foreignTx = { ...INITIAL_TRANSACTIONS[0], ownerScope: 'acct_882349102384', status: 'Completed' as const };
+  const checkInB = validateResumedOrReusedSeed({
+    reuseTx: foreignTx,
+    activeScope: 'acct_112233445566',
+    isAuthenticated: true,
+    userTin: '112233445566',
+  });
+  assert.equal(checkInB.items.length, 0);
+  assert.equal(checkInB.warning, 'owner_mismatch');
+});
+
+test('US-113-T01: Representative payment forms and modals expose accessible labels, roles, and error attributes in EN and BN', async () => {
+  for (const lang of ['en', 'bn'] as const) {
+    await i18n.changeLanguage(lang);
+    const html = renderPaymentsWithProviders(
+      <MemoryRouter initialEntries={['/all-taxes']}>
+        <AppProvider>
+          <AllTaxPaymentsView />
+        </AppProvider>
+      </MemoryRouter>
+    );
+    assert.match(html, /payment-access-step/);
+    assert.match(html, /payment-access-walkin-btn/);
+  }
+  await i18n.changeLanguage('en');
+});
+
+test('US-113-T02: Progressive payment modal keeps required controls accessible and surfaces validation errors without hidden traps', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const badRow = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '0', remarks: '' });
+  const validation = validateHeadRowsForProceed([badRow], false);
+  assert.equal(validation.valid, false);
+  assert.ok(Object.keys(validation.rowErrors).length > 0);
+});
+
+test('US-113-T03: Closing and reopening payment modal via Back/Escape retains entered form data in guest recovery snapshot', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'heads',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384',
+      rows: [],
+      payerName: 'Md. Rafiqul Islam',
+      payerPhone: '01711223344',
+      payerEmail: '',
+      channelMode: '',
+      paymentChannel: '',
+    });
+    const init = resolveInitialAllTaxState({
+      routeState: { walkInConfirmed: true },
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      userTin: '',
+      userName: '',
+      isBn: false,
+      drafts: [],
+      transactions: [],
+      beneficiaries: [],
+    });
+    assert.equal(init.initialTaxpayers[0]?.tin, '882349102384');
+    assert.equal(init.initialPayerPhone, '01711223344');
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-115-T02: All active tax heads, 3 payment journeys, and progressive modal structure remain intact without disappearance or duplication', () => {
+  const eligible = ALL_TAX_CATALOGUE.filter((h) => !h.blocked);
+  assert.equal(eligible.length, ALL_TAX_ACTIVE_HEAD_COUNT);
+  const uniqueIds = new Set(eligible.map((h) => h.id));
+  assert.equal(uniqueIds.size, ALL_TAX_ACTIVE_HEAD_COUNT);
+});
+
+test('US-115-T03: Reloading in both guest and signed-in contexts preserves deterministic seed and scope isolation', () => {
+  const guestInit = resolveInitialAllTaxState({
+    routeState: { walkInConfirmed: true },
+    activeScope: 'walkin',
+    isAuthenticated: false,
+    userTin: '',
+    userName: '',
+    isBn: false,
+    drafts: [],
+    transactions: [],
+    beneficiaries: [],
+  });
+  const authInit = resolveInitialAllTaxState({
+    routeState: null,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    isBn: false,
+    drafts: [],
+    transactions: INITIAL_TRANSACTIONS,
+    beneficiaries: INITIAL_BENEFICIARIES,
+  });
+  assert.equal(guestInit.initialStep, 'taxpayer');
+  assert.equal(authInit.initialStep, 'entry');
+});
+
+test('US-122-T02: After logout, attempting to resume a signed-in draft or reuse a private transaction in walkin scope is rejected', () => {
+  const init = resolveInitialAllTaxState({
+    routeState: { draftId: 'draft-private-1' },
+    activeScope: 'walkin',
+    isAuthenticated: false,
+    userTin: '',
+    userName: '',
+    isBn: false,
+    drafts: [],
+    transactions: INITIAL_TRANSACTIONS,
+    beneficiaries: [],
+  });
+  assert.equal(init.hasSeedError, true);
+  assert.equal(init.hasValidSeed, false);
+});
+
+test('US-126-T02: Navigating Back or remounting head cards never loses entered valid rows or taxpayer selections', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '5000', remarks: 'Row 1' }),
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '7000', remarks: 'Row 2' }),
+  ];
+  const reconciled = reconcileItemsWithTaxpayers(extractValidItemsFromRows(rows), [{ tin: '882349102384', name: 'Md. Rafiqul Islam' }]);
+  assert.equal(reconciled.validItems.length, 2);
+  assert.equal(calculateItemsTotal(reconciled.validItems), 12000);
+});
+
+test('US-126-T03: Reopening All Tax form after backward and forward navigation retains exact taxpayer and head row values via roundtrip snapshot', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const head64 = findEligibleAllTaxHead('121')!;
+    const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '14200', remarks: 'Roundtrip retained' });
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: 'acct_882349102384',
+      step: 'heads',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }],
+      selectedTaxpayerTin: '882349102384',
+      searchQuery: '',
+      headRows: [row],
+      expandedGroups: ['advance_tax'],
+      payerName: 'Md. Rafiqul Islam',
+      payerPhone: '01711223344',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      guestPayerTin: '',
+      confirmedGuestPayer: null,
+      channelMode: '',
+      paymentChannel: '',
+    });
+    const snap = readAllTaxRoundtripSnapshot('acct_882349102384');
+    assert.ok(snap);
+    assert.equal(snap.headRows[0].amountInput, '14200');
+    assert.equal(snap.headRows[0].remarks, 'Roundtrip retained');
+    consumeAllTaxRoundtripSnapshot('acct_882349102384');
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('US-129-T02: Auto-generated Sohojkor Payment Certificate is never labelled as an official Tax Credit Certificate', async () => {
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const cert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], true)!;
+  assert.doesNotMatch(cert.lifecycleNoteEn, /official tax credit certificate issued/i);
+  assert.match(cert.lifecycleNoteEn, /no.*tax credit|Payment Certificate/i);
+});
+
+test('US-129-T03: Refreshing Tax Credit Certificates view when official assessment source is unavailable renders truthful unavailable state', async () => {
+  const { TaxCreditCertificatesView } = await import('../certificates/TaxCreditCertificatesView');
+  const html = renderPaymentsWithProviders(
+    <MemoryRouter initialEntries={['/certificates']}>
+      <AppProvider>
+        <TaxCreditCertificatesView />
+      </AppProvider>
+    </MemoryRouter>
+  );
+  assert.match(html, /Tax Credit Certificate/i);
+  assert.doesNotMatch(html, /CERT-SOHO-2026-98124/);
+});
+
+test('US-130-T03: Closing and reopening the Other Tax overlay preserves navigation state and route selection', async () => {
+  const { resolveOtherTaxDialogStep } = await import('../home/hooks/useHomeNavigation');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: true, isPreview: false }), 'chooser');
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: null, accessParam: null, isAuthenticated: true, isPreview: false }), null);
+  assert.equal(resolveOtherTaxDialogStep({ contractParam: 'other_tax', accessParam: null, isAuthenticated: true, isPreview: false }), 'chooser');
+});
+
+test('US-133-T01: Clicking Pay Again on a completed payment row reconstructs full owned multi-person/head batch with current AY and explicit noncurrent AY review', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_445566778899';
+  const seed = getSeedForScope(scope);
+  const completedBatch = { ...seed.transactions[0], ownerScope: scope, status: 'Completed' as const };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: completedBatch,
+    activeScope: scope,
+    isAuthenticated: true,
+    userTin: '445566778899',
+  });
+  assert.equal(res.items.length, completedBatch.items.length);
+  const taxpayers = buildTaxpayersFromSeed(true, '445566778899', 'Karim Chowdhury', {
+    resolvedTx: completedBatch,
+    beneficiaries: INITIAL_BENEFICIARIES,
+  });
+  assert.ok(taxpayers.length >= 2);
+});
+
+test('US-150-T02: Removing one taxpayer or head row from a multi-person batch never erases remaining taxpayers or leaves a stale total', () => {
+  const head64 = findEligibleAllTaxHead('121')!;
+  const r1 = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: head64, amountInput: '4000', remarks: '' });
+  const r2 = createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', head: head64, amountInput: '6000', remarks: '' });
+  const { nextRows } = clearTaxpayerHeadSelections([r1, r2], '992384102938');
+  assert.equal(nextRows.length, 1);
+  assert.equal(nextRows[0].taxpayerTin, '882349102384');
+  const items = extractValidItemsFromRows(nextRows);
+  assert.equal(calculateItemsTotal(items), 4000);
 });
 

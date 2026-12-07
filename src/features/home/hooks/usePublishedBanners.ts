@@ -1,120 +1,168 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { SLIDER2_TIMING } from '../model/home.manifest';
+import { useCallback, useEffect, useState } from 'react';
+import { readPublicBackendConfig } from '../../../config/publicBackend';
 import { buildPublishedBackupSlides } from '../model/home.slides';
-import type {
-  BannerCmsConnectionState,
-  BannerLoadStatus,
-  BannerSlide,
-} from '../model/home.types';
-import { fetchPublishedBanners, isBannerCmsConfigured } from '../services/bannerService';
+import type { BannerCmsConnectionState, BannerLoadStatus, BannerSlide } from '../model/home.types';
+import {
+  fetchPublishedBanners,
+  isBannerCmsConfigured,
+  type BannerEnvConfig,
+} from '../services/bannerService';
 import { brandingReadsAllowed, noteBrandingResponse } from '../services/brandingCmsHealth';
 
-export function usePublishedBanners() {
-  const configured = isBannerCmsConfigured();
-  const [slides, setSlides] = useState<BannerSlide[]>(() => buildPublishedBackupSlides());
-  const [bannerStatus, setBannerStatus] = useState<BannerLoadStatus>(() =>
-    configured ? 'loading' : 'ready'
-  );
-  const [cmsState, setCmsState] = useState<BannerCmsConnectionState>(() =>
-    configured ? 'configured' : 'unconfigured'
-  );
-  const [retryNonce, setRetryNonce] = useState(0);
+export interface PublishedBannerSnapshot {
+  slides: BannerSlide[];
+  bannerStatus: BannerLoadStatus;
+  cmsState: BannerCmsConnectionState;
+  isLiveCmsConnected: boolean;
+}
 
-  const slidesRef = useRef<BannerSlide[]>(slides);
-  const lastPublishedSignatureRef = useRef<string | null>(null);
-  const hasLiveLoadRef = useRef(false);
+let bannerSnapshot: PublishedBannerSnapshot | null = null;
+let initialBannerAttempted = false;
+let activeBannerRead: Promise<PublishedBannerSnapshot> | null = null;
+
+function buildDefaultBannerSnapshot(config?: BannerEnvConfig): PublishedBannerSnapshot {
+  const baseUrl = readPublicBackendConfig().baseUrl;
+  const backupSlides = buildPublishedBackupSlides(baseUrl);
+  const configured = isBannerCmsConfigured(config);
+  return {
+    slides: backupSlides,
+    bannerStatus: 'ready',
+    cmsState: configured ? 'loading' : 'unconfigured',
+    isLiveCmsConnected: false,
+  };
+}
+
+export function resetPublishedBannersSnapshotForTest(): void {
+  bannerSnapshot = null;
+  initialBannerAttempted = false;
+  activeBannerRead = null;
+}
+
+export async function readPublishedBannersSnapshot(options?: {
+  explicit?: boolean;
+  config?: BannerEnvConfig;
+  fetcher?: typeof fetch;
+  signal?: AbortSignal;
+}): Promise<PublishedBannerSnapshot> {
+  const explicit = options?.explicit === true;
+  const baseUrl = options?.config?.baseUrl ?? readPublicBackendConfig().baseUrl;
+  const backupSlides = buildPublishedBackupSlides(baseUrl);
+  const configured = isBannerCmsConfigured(options?.config);
+
+  if (!configured) {
+    const unconfigured: PublishedBannerSnapshot = {
+      slides: backupSlides,
+      bannerStatus: 'ready',
+      cmsState: 'unconfigured',
+      isLiveCmsConnected: false,
+    };
+    bannerSnapshot = unconfigured;
+    initialBannerAttempted = true;
+    return unconfigured;
+  }
+
+  if (!explicit && initialBannerAttempted && bannerSnapshot) {
+    return bannerSnapshot;
+  }
+
+  if (!brandingReadsAllowed()) {
+    const cooldownSnapshot: PublishedBannerSnapshot = bannerSnapshot ?? {
+      slides: backupSlides,
+      bannerStatus: 'ready',
+      cmsState: 'unavailable',
+      isLiveCmsConnected: false,
+    };
+    bannerSnapshot = cooldownSnapshot;
+    initialBannerAttempted = true;
+    return cooldownSnapshot;
+  }
+
+  if (activeBannerRead && !explicit) {
+    return activeBannerRead;
+  }
+
+  initialBannerAttempted = true;
+  const pending = fetchPublishedBanners({
+    config: options?.config,
+    fetcher: options?.fetcher,
+    signal: options?.signal,
+  })
+    .then((liveSlides): PublishedBannerSnapshot => {
+      const next: PublishedBannerSnapshot =
+        liveSlides.length > 0
+          ? {
+              slides: liveSlides,
+              bannerStatus: 'ready',
+              cmsState: 'ready',
+              isLiveCmsConnected: true,
+            }
+          : {
+              slides: backupSlides,
+              bannerStatus: 'ready',
+              cmsState: 'empty',
+              isLiveCmsConnected: true,
+            };
+      bannerSnapshot = next;
+      return next;
+    })
+    .catch((err: unknown): PublishedBannerSnapshot => {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        noteBrandingResponse(undefined, true);
+      }
+      const fallback: PublishedBannerSnapshot = {
+        slides: backupSlides,
+        bannerStatus: 'ready',
+        cmsState: 'unavailable',
+        isLiveCmsConnected: false,
+      };
+      bannerSnapshot = fallback;
+      return fallback;
+    })
+    .finally(() => {
+      if (activeBannerRead === pending) {
+        activeBannerRead = null;
+      }
+    });
+
+  activeBannerRead = pending;
+  return pending;
+}
+
+export function usePublishedBanners() {
+  const [snapshot, setSnapshot] = useState<PublishedBannerSnapshot>(
+    () => bannerSnapshot ?? buildDefaultBannerSnapshot()
+  );
 
   const retryLoad = useCallback(() => {
-    if (!isBannerCmsConfigured()) {
-      setCmsState('unconfigured');
-      return;
-    }
-    setBannerStatus('loading');
-    setCmsState('loading');
-    setRetryNonce((n) => n + 1);
+    void readPublishedBannersSnapshot({ explicit: true }).then((next) => {
+      setSnapshot(next);
+    });
   }, []);
 
   useEffect(() => {
     if (!isBannerCmsConfigured()) {
-      setCmsState('unconfigured');
       return;
     }
-
-    let active = true;
-    let inFlightController: AbortController | null = null;
-    let lastRefreshStart = 0;
-
-    const refresh = (force = false) => {
-      if (!active || inFlightController !== null || !brandingReadsAllowed()) return;
-      const now = Date.now();
-      if (!force && lastRefreshStart && now - lastRefreshStart < 60_000) return;
-
-      const controller = new AbortController();
-      inFlightController = controller;
-      lastRefreshStart = now;
-      if (!hasLiveLoadRef.current) {
-        setCmsState('loading');
+    if (initialBannerAttempted && bannerSnapshot) {
+      setSnapshot(bannerSnapshot);
+      return;
+    }
+    let mounted = true;
+    void readPublishedBannersSnapshot({ explicit: false }).then((next) => {
+      if (mounted) {
+        setSnapshot(next);
       }
-
-      void fetchPublishedBanners({ signal: controller.signal })
-        .then((next) => {
-          if (!active || controller.signal.aborted) return;
-          hasLiveLoadRef.current = true;
-          const signature = JSON.stringify(next);
-          if (signature !== lastPublishedSignatureRef.current) {
-            lastPublishedSignatureRef.current = signature;
-            slidesRef.current = next;
-            setSlides(next);
-          }
-          if (next.length > 0) {
-            setBannerStatus('ready');
-            setCmsState('ready');
-          } else {
-            setBannerStatus('unavailable');
-            setCmsState('empty');
-          }
-        })
-        .catch((error: unknown) => {
-          if (!active || controller.signal.aborted) return;
-          if (error instanceof DOMException && error.name === 'AbortError') return;
-          noteBrandingResponse(undefined, true);
-          setCmsState('unavailable');
-          setBannerStatus(slidesRef.current.length > 0 ? 'ready' : 'unavailable');
-        })
-        .finally(() => {
-          if (inFlightController === controller) {
-            inFlightController = null;
-          }
-        });
-    };
-
-    refresh(retryNonce > 0);
-
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh(false);
-    };
-
-    window.addEventListener('focus', onVisible);
-    window.addEventListener('online', onVisible);
-    document.addEventListener('visibilitychange', onVisible);
-    const poll = window.setInterval(onVisible, SLIDER2_TIMING.cmsFallbackPollMs);
-
+    });
     return () => {
-      active = false;
-      inFlightController?.abort();
-      inFlightController = null;
-      window.clearInterval(poll);
-      window.removeEventListener('focus', onVisible);
-      window.removeEventListener('online', onVisible);
-      document.removeEventListener('visibilitychange', onVisible);
+      mounted = false;
     };
-  }, [retryNonce]);
+  }, []);
 
   return {
-    slides,
-    bannerStatus,
-    cmsState,
-    isLiveCmsConnected: cmsState === 'ready' || cmsState === 'empty',
+    slides: snapshot.slides,
+    bannerStatus: snapshot.bannerStatus,
+    cmsState: snapshot.cmsState,
+    isLiveCmsConnected: snapshot.isLiveCmsConnected,
     retryLoad,
   };
 }

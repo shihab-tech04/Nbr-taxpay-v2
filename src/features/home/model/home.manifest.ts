@@ -13,7 +13,6 @@ export const HOME_LAYOUT = {
 
 export const SLIDER2_TIMING = {
   autoplayIntervalMs: 8_000,
-  cmsFallbackPollMs: 5 * 60_000,
   swipeThresholdPx: 45,
   swipeDominanceRatio: 1.2,
   crossfadeDurationMs: 750,

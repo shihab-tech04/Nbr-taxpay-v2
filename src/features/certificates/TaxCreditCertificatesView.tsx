@@ -148,11 +148,11 @@ export const TaxCreditCertificatesView: React.FC = () => {
           <AppStateView
             variant="empty"
             className="max-w-none w-full my-0"
-            title={isBn ? 'সরকারি কর রেয়াত সনদ এই প্রোটোটাইপে উপলব্ধ নয়' : 'Official Tax Credit Certificates Require Live NBR Verification'}
+            title={isBn ? 'সরকারি কর রেয়াত সনদের জন্য যাচাইকৃত এনবিআর কর নির্ধারণী রেকর্ড প্রয়োজন' : 'Official Tax Credit Certificates Require Live NBR Verification'}
             description={
               isBn
-                ? 'কর রেয়াত সনদ শুধুমাত্র অনুমোদিত SQL/API মূল্যায়ন লেজার যুক্ত হলে তৈরি হবে। প্রতিটি পেমেন্ট সনদ নিচে পৃথকভাবে দেখানো হয়েছে।'
-                : 'Tax Credit Certificates depend on verified SQL/API assessment records (F-18, currently deferred) and are never substituted with transaction payment receipts.'
+                ? 'সরকারি কর রেয়াত সনদ শুধুমাত্র আপনার অ্যাকাউন্টের যাচাইকৃত এনবিআর কর নির্ধারণী রেকর্ড উপলব্ধ থাকলে ইস্যু করা হয় এবং এটি কখনোই লেনদেন পেমেন্ট সনদের স্থলাভিষিক্ত হয় না। প্রতিটি পেমেন্ট সনদ নিচে পৃথকভাবে দেখানো হয়েছে।'
+                : 'Official Tax Credit Certificates are issued only when verified NBR assessment records are available for your account and are never substituted with transaction payment certificates.'
             }
           />
         </section>

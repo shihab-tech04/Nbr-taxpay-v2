@@ -2167,9 +2167,31 @@ test('F-020-T02: Short, overlong, non-numeric, or unregistered TINs return struc
 
 test('F-020-T03: Failed lookup retry avoids phantom beneficiary creation while accepting later fallback resolution', async () => {
   const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const { AppTinLookupField } = await import('../../design-system/forms');
   const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
-  resolveTinDirectoryLookup({ rawTin: '667788990022', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  const firstAttempt = resolveTinDirectoryLookup({ rawTin: '667788990022', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(firstAttempt.status, 'not_found');
   assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+
+  const recovered = resolveTinDirectoryLookup({
+    rawTin: '667788990022',
+    isAuthenticated: true,
+    beneficiaries: INITIAL_BENEFICIARIES,
+    lang: 'en',
+    fallbackLookup: (tin) => ({ tin, name: 'Recovered One-Time Taxpayer', classification: 'Individual' }),
+  });
+  assert.equal(recovered.status, 'found');
+  if (recovered.status === 'found') {
+    assert.equal(recovered.record.tin, '667788990022');
+    assert.equal(recovered.record.name, 'Recovered One-Time Taxpayer');
+    assert.equal(recovered.record.classification, 'Individual');
+  }
+  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+  const fieldHtml = renderWithProviders(
+    <AppTinLookupField label="12-Digit TIN" value="667788990022" canSearch onChange={() => {}} onSearch={() => {}} helperText="Recovered One-Time Taxpayer" />
+  );
+  assert.match(fieldHtml, /667788990022/);
+  assert.match(fieldHtml, /Recovered One-Time Taxpayer/);
 });
 
 test('F-021-T01: Selecting resolved taxpayer confirms exact name and 12-digit TIN pair', async () => {
@@ -2230,8 +2252,28 @@ test('F-022-T02: Paying on behalf of recipient never overwrites payer identity o
 });
 
 test('F-022-T03: Stepping back from payer review keeps previously selected recipients unchanged', async () => {
-  const { deriveAutomaticPaymentScope } = await import('../payments/allTaxLogic');
-  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers: [{ tin: '992384102938' }] }), 'facilitation');
+  const { deriveAutomaticPaymentScope, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
+  const selectedTaxpayers = [
+    { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' as const },
+    { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
+  ];
+  const initialItems = [
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' },
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7500, taxpayerTin: '992384102938' },
+  ];
+  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers }), 'facilitation');
+  const beforeBack = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', selectedTaxpayers, items: initialItems,
+  });
+  const afterBackReconciled = reconcileItemsWithTaxpayers(initialItems, selectedTaxpayers);
+  const afterBack = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', selectedTaxpayers, items: afterBackReconciled.validItems,
+  });
+  assert.equal(afterBackReconciled.validItems.length, 2);
+  assert.deepEqual(afterBack, beforeBack);
+  assert.equal(afterBack.payerTin, '882349102384');
+  assert.equal(afterBack.beneficiaryTin, '992384102938');
 });
 
 test('F-023-T01: One-time lookup payee builds valid payment line item without requiring contact save', async () => {
@@ -2253,12 +2295,46 @@ test('F-023-T02: Rejects invalid one-time TIN before item build without demandin
 
 test('F-023-T03: Re-entering one-time lookup TIN retains already configured line item amount', async () => {
   const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
   const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const { createExperimentalTransaction } = await import('../../shared/mockLedgerAdapter');
+  const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
+  const lookup = resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(lookup.status, 'found');
+  if (lookup.status !== 'found') return;
+
   const advHead = findEligibleAllTaxHead('121')!;
-  const res = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '8250', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.' });
+  const res = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '8250', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: 'One-time corporate advance tax', taxpayerTin: lookup.record.tin, taxpayerName: lookup.record.name });
   assert.equal(res.ok, true);
   if (!res.ok) return;
-  assert.equal(res.item.amount, 8250);
+
+  const reconciled = reconcileItemsWithTaxpayers([res.item], [{ tin: lookup.record.tin, name: lookup.record.name }]);
+  assert.equal(reconciled.validItems.length, 1);
+  assert.equal(reconciled.validItems[0].amount, 8250);
+  const payerAndRec = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+    selectedTaxpayers: [{ tin: lookup.record.tin, name: lookup.record.name }],
+    items: reconciled.validItems,
+  });
+  const completedTx = createExperimentalTransaction({
+    taxpayerTin: payerAndRec.payerTin,
+    taxpayerName: payerAndRec.payerName,
+    beneficiaryTin: payerAndRec.beneficiaryTin,
+    beneficiaryName: payerAndRec.beneficiaryName,
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in',
+    category: 'advance_tax',
+    items: reconciled.validItems,
+    totalAmount: 8250,
+    paymentChannelMode: 'NOW',
+    paymentChannel: 'bKash',
+    status: 'Completed',
+  });
+  assert.equal(completedTx.beneficiaryTin, '445566778899');
+  assert.equal(completedTx.totalAmount, 8250);
+  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+  assert.equal(INITIAL_BENEFICIARIES.some((b) => b.tin === '445566778899'), false);
 });
 
 test('F-039-T01: Batch reconciles combined saved beneficiary and one-time lookup recipient amounts accurately', async () => {
@@ -2280,13 +2356,32 @@ test('F-039-T02: Duplicate line on same beneficiary within combined batch is blo
 });
 
 test('F-039-T03: Cancelling failed one-time lookup leaves already allocated saved-recipient lines intact', async () => {
-  const { reconcileItemsWithTaxpayers } = await import('../payments/allTaxSeedLogic');
+  const { calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
   const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
-  const kept = reconcileItemsWithTaxpayers(
-    [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938' }],
-    [{ tin: '992384102938', name: 'Mrs. Fatema Begum' }]
-  );
-  assert.equal(kept.validItems.length, 1);
+  const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
+  const taxpayers = [
+    { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
+    { tin: '112938475601', name: 'GreenCorp Ltd.', source: 'lookup' as const },
+  ];
+  const combinedItems = [
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' },
+    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5500, taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.' },
+  ];
+  const failedThirdLookup = resolveTinDirectoryLookup({ rawTin: '000011112222', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
+  assert.equal(failedThirdLookup.status, 'not_found');
+
+  const kept = reconcileItemsWithTaxpayers(combinedItems, taxpayers);
+  assert.equal(kept.validItems.length, 2);
+  assert.equal(calculateItemsTotal(kept.validItems), 9500);
+  const resolved = resolveAllTaxPayerAndRecipients({
+    isAuthenticated: true,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    selectedTaxpayers: taxpayers,
+    items: kept.validItems,
+  });
+  assert.equal(resolved.payerTin, '882349102384');
+  assert.equal(resolved.beneficiaryTin, '992384102938, 112938475601');
 });
 
 test('F-136-T01: Suggested TIN list surfaces saved beneficiaries ahead of 30 sample suggestions', async () => {

@@ -184,7 +184,7 @@ export const HistoryView: React.FC = () => {
         <div className="space-y-4">
           {isConnected && (
             <div role="status" data-testid="connected-activity-partial-note" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle px-4 py-3 text-sm text-citizen-muted">
-              {isBn ? 'সংযুক্ত মোডে শুধু পেমেন্ট ও প্রাপ্ত পেমেন্ট প্রদর্শিত হচ্ছে। সংশোধন, বিজ্ঞপ্তি, অযাচিত প্রতিবেদন ও অ্যাকাউন্ট ঘটনা এখনও ব্যাকএন্ড চুক্তিতে উপলব্ধ নয়।' : 'Connected mode shows verified payment and received records only. Corrections, notifications, unsolicited reports, and account events are currently unavailable from the backend contract.'}
+              {isBn ? 'সংযুক্ত মোডে শুধু পেমেন্ট ও প্রাপ্ত পেমেন্ট প্রদর্শিত হচ্ছে। সংশোধন, বিজ্ঞপ্তি, অযাচিত প্রতিবেদন ও অ্যাকাউন্ট ঘটনা সংযুক্ত অ্যাকাউন্টের জন্য সাময়িকভাবে উপলব্ধ নয়।' : 'Connected mode shows verified payment and received records only. Corrections, notifications, unsolicited reports, and account events are temporarily unavailable for connected accounts.'}
             </div>
           )}
           <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: effectiveScope }); }} />
