@@ -279,6 +279,7 @@ jobs:
             --source-sha="$GITHUB_SHA" \
             --source-digest="$source_digest"
           node scripts/verify-cycle-progress.mjs \
+            --require-executed \
             --evidence-manifest="$RUNNER_TEMP/evidence-manifest-run.json" \
             --checksums="$RUNNER_TEMP/evidence-SHA256SUMS" \
             --no-write

@@ -1,5 +1,6 @@
 import type { BeneficiaryList, CorrectionRequest, PaymentDraft } from '../types/tax';
 import { ALL_TAX_CATALOGUE } from './allTaxCatalogue';
+import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from './beneficiaryUtils';
 import { deriveActualCurrentCircle, validateVerifiedCorrection } from './correctionLogic';
 import { buildCorrectionNotification, prependScopedNotification } from './domainNotifications';
 import { saveDraftWithConcurrency, type SaveDraftOptions, type SaveDraftResult } from './draftConflictLogic';
@@ -17,7 +18,7 @@ export function createListInDomain(
   prepared?: BeneficiaryList
 ): { next: ScopedDomainData; created: BeneficiaryList | null } {
   const clean = rawName.trim();
-  if (!clean || curr.beneficiaryLists.length >= MAX_BENEFICIARY_LISTS) {
+  if (!clean || countTrimmedUnicodeChars(clean) > MAX_BENEFICIARY_LABEL_CHARS || curr.beneficiaryLists.length >= MAX_BENEFICIARY_LISTS) {
     return { next: curr, created: null };
   }
   if (curr.beneficiaryLists.some((l) => l.name.trim().toLowerCase() === clean.toLowerCase())) {

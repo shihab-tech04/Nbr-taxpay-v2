@@ -1,20 +1,16 @@
 import { validateBangladeshPhone, validateTin } from '../design-system/forms';
 import type { Beneficiary, PaymentLineItem, PaymentTransaction } from '../types/tax';
 
+export const MAX_BENEFICIARY_LABEL_CHARS = 80;
+export const countTrimmedUnicodeChars = (value: string): number => [...value.trim()].length;
 export const APPROVED_RELATIONSHIPS: readonly Beneficiary['relationship'][] = [
   'Father', 'Mother', 'Siblings', 'Son', 'Daughter', 'Spouse', 'Friends', 'Clients', 'Others',
 ] as const;
 
 export const RELATIONSHIP_I18N: Record<Beneficiary['relationship'], string> = {
-  Father: 'father',
-  Mother: 'mother',
-  Siblings: 'siblings',
-  Son: 'son',
-  Daughter: 'daughter',
-  Spouse: 'spouse',
-  Friends: 'friends',
-  Clients: 'clients',
-  Others: 'others',
+  Father: 'father', Mother: 'mother', Siblings: 'siblings',
+  Son: 'son', Daughter: 'daughter', Spouse: 'spouse',
+  Friends: 'friends', Clients: 'clients', Others: 'others',
 };
 
 export function formatBeneficiaryDisplayTag(
@@ -91,7 +87,8 @@ export function validateBeneficiaryInput(
   }
 
   if (input.relationship === 'Others') {
-    if (cleanNote.length < 1 || cleanNote.length > 80) {
+    const noteLength = countTrimmedUnicodeChars(cleanNote);
+    if (noteLength < 1 || noteLength > MAX_BENEFICIARY_LABEL_CHARS) {
       errors.relationshipNote = isBn
         ? 'কাস্টম সম্পর্কের বিবরণ ১–৮০ অক্ষরের মধ্যে হতে হবে।'
         : 'Custom relationship label must be between 1 and 80 characters.';

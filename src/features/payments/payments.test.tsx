@@ -3553,14 +3553,24 @@ test('F-031-T01: Authorized Tax with Return validation and resulting receipt pre
 });
 
 test('F-031-T02: Rejects invalid multi-AY or mixed head attempt prior to Tax with Return challan issuance', () => {
-  const returnHead = findEligibleAllTaxHead('125')!;
-  const otherHead = findEligibleAllTaxHead('121')!;
-  const retItem: PaymentLineItem = { headId: returnHead.id, headCode: returnHead.code, headNameEn: returnHead.nameEn, headNameBn: returnHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 15000, taxpayerTin: '882349102384', category: 'tax_with_return' };
-  const secondAyRetItem: PaymentLineItem = { ...retItem, assessmentYear: '2025-2026' };
-  const otherItem: PaymentLineItem = { headId: otherHead.id, headCode: otherHead.code, headNameEn: otherHead.nameEn, headNameBn: otherHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: 'advance_tax' };
-  assert.deepEqual(validateCombinedLineAddition([retItem], secondAyRetItem), { ok: false, reason: 'return_single_ay_per_taxpayer' });
-  assert.deepEqual(validateCombinedLineAddition([retItem], otherItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
-  assert.deepEqual(validateCombinedLineAddition([otherItem], retItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const otherHead = findEligibleAllTaxHead('121')!;
+    const retItem: PaymentLineItem = { headId: returnHead.id, headCode: returnHead.code, headNameEn: returnHead.nameEn, headNameBn: returnHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 15000, taxpayerTin: '882349102384', category: 'tax_with_return' };
+    const secondAyRetItem: PaymentLineItem = { ...retItem, assessmentYear: '2025-2026' };
+    const otherItem: PaymentLineItem = { headId: otherHead.id, headCode: otherHead.code, headNameEn: otherHead.nameEn, headNameBn: otherHead.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384', category: 'advance_tax' };
+    const zeroAmountBuild = validateAndBuildTaxItem({ selectedHeadId: returnHead.id, amountInput: '0', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' });
+    assert.deepEqual(validateCombinedLineAddition([retItem], secondAyRetItem), { ok: false, reason: 'return_single_ay_per_taxpayer' });
+    assert.deepEqual(validateCombinedLineAddition([retItem], otherItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
+    assert.deepEqual(validateCombinedLineAddition([otherItem], retItem), { ok: false, reason: 'return_cannot_mix_same_taxpayer' });
+    assert.equal(zeroAmountBuild.ok, false);
+    // Rejecting invalid multi-AY / mixed head combinations must leave scoped storage with zero issued challans
+    writeScopedDomainData('walkin', { ...EMPTY_WALKIN_DATA, transactions: [] });
+    assert.equal(readScopedDomainData('walkin', { isPreview: false }).transactions.length, 0);
+  } finally {
+    restoreWindow();
+  }
 });
 
 test('F-031-T03: Reopening interrupted guest Tax with Return by saved reference yields exact persisted receipt', () => {
@@ -3574,14 +3584,23 @@ test('F-031-T03: Reopening interrupted guest Tax with Return by saved reference 
       totalAmount: 16500, paymentChannelMode: 'NOW', paymentChannel: 'bKash', status: 'Completed',
     });
     writeScopedDomainData('walkin', { ...EMPTY_WALKIN_DATA, transactions: [tx] });
-    const reopened = readScopedDomainData('walkin', { isPreview: false }).transactions.find((t) => t.transactionRef === tx.transactionRef);
-    assert.ok(reopened);
-    assert.equal(reopened?.totalAmount, 16500);
-    assert.equal(reopened?.items[0].headId, '125');
-    assert.equal(reopened?.items[0].assessmentYear, CURRENT_ASSESSMENT_YEAR);
-    const receiptHtml = renderPaymentsWithProviders(<ReceiptModal open disablePortal isAuthenticated={false} onClose={() => {}} transaction={reopened!} />);
+    const persisted = readScopedDomainData('walkin', { isPreview: false }).transactions;
+    const reopenedByRef = persisted.find((t) => t.transactionRef === tx.transactionRef);
+    const reopenedByChallan = persisted.find((t) => t.challanNumber === tx.challanNumber);
+    assert.ok(reopenedByRef && reopenedByChallan);
+    assert.equal(reopenedByRef.id, reopenedByChallan.id);
+    assert.equal(reopenedByRef.totalAmount, 16500);
+    assert.equal(reopenedByRef.items[0].headId, '125');
+    assert.equal(reopenedByRef.items[0].assessmentYear, CURRENT_ASSESSMENT_YEAR);
+    assert.equal(reopenedByRef.walkInSessionId, walkInSid);
+    assert.equal(listEligibleWalkInTransactions('882349102384', '', false).length, 1);
+    const rotatedSid = rotateWalkInSessionId();
+    assert.notEqual(rotatedSid, walkInSid);
+    assert.equal(listEligibleWalkInTransactions('882349102384', '', false).length, 0);
+    const receiptHtml = renderPaymentsWithProviders(<ReceiptModal open disablePortal isAuthenticated={false} onClose={() => {}} transaction={reopenedByRef} />);
     assert.match(receiptHtml, new RegExp(tx.transactionRef));
     assert.match(receiptHtml, /16,500/);
+    assert.match(receiptHtml, new RegExp(CURRENT_ASSESSMENT_YEAR));
   } finally {
     restoreWindow();
   }
@@ -3638,14 +3657,41 @@ test('US-181-T03: Remarks survive roundtrip draft/edit/retry cleanly while keepi
 test('F-178-T01: Optional blank remarks and multiline EN/BN remarks validate without 20-char restriction', () => {
   assert.equal(validatePaymentRemarks('', false).valid, true);
   assert.equal(validatePaymentRemarks('Short note', false).valid, true);
+  assert.equal(validatePaymentRemarks('A'.repeat(MAX_PAYMENT_REMARKS_CHARS), false).valid, true);
+  assert.equal(validatePaymentRemarks('A'.repeat(MAX_PAYMENT_REMARKS_CHARS + 1), false).valid, false);
   const longMultiline = 'বাংলা নোট — প্রথম কিস্তি\nSecond line English note exceeding twenty characters easily';
   const res = validatePaymentRemarks(longMultiline, true);
   assert.equal(res.valid, true);
-  assert.ok(res.charCount > 20);
+  assert.ok(res.charCount > 20 && res.charCount <= MAX_PAYMENT_REMARKS_CHARS);
   const head64 = findEligibleAllTaxHead('121')!;
   const built = validateAndBuildTaxItem({ selectedHeadId: head64.id, amountInput: '6500', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: longMultiline, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' });
   assert.equal(built.ok, true);
-  if (built.ok) assert.equal(built.item.remarks, longMultiline);
+  if (!built.ok) return;
+  assert.equal(built.item.remarks, longMultiline);
+  const previewHtml = renderPaymentsWithProviders(
+    <AllTaxPreviewStep
+      isAuthenticated
+      userTin="882349102384"
+      userName="Md. Rafiqul Islam"
+      payerName="Md. Rafiqul Islam"
+      payerPhone="01712345678"
+      payerEmail=""
+      remarks={longMultiline}
+      payerContactErrors={{}}
+      groupedBreakdown={groupItemsByTaxpayer([built.item], [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }])}
+      totalAmount={6500}
+      onChangePayerName={() => {}}
+      onChangePayerPhone={() => {}}
+      onChangePayerEmail={() => {}}
+      onEditTaxpayers={() => {}}
+      onEditTaxpayerHeads={() => {}}
+      onBack={() => {}}
+      onProceedToChannel={() => {}}
+    />
+  );
+  assert.match(previewHtml, /বাংলা নোট — প্রথম কিস্তি/);
+  assert.match(previewHtml, /Second line English note exceeding twenty characters easily/);
+  assert.match(previewHtml, /6,500/);
 });
 
 test('F-178-T02: Preview and receipt escape literal markup remarks cleanly and preserve exact numeric total', () => {

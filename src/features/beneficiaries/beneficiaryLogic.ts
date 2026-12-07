@@ -3,7 +3,9 @@ import type { Beneficiary, PaymentTransaction } from '../../types/tax';
 
 export {
   APPROVED_RELATIONSHIPS,
+  MAX_BENEFICIARY_LABEL_CHARS,
   RELATIONSHIP_I18N,
+  countTrimmedUnicodeChars,
   formatBeneficiaryDisplayName,
   formatBeneficiaryDisplayTag,
   resolveBeneficiaryTagKey,

@@ -1,172 +1,39 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "3.0.0",
+  "generatedAt": "2026-12-07T03:58:45.908Z",
+  "mode": "STATIC_REGISTRATION_CHECK",
+  "cycleGateStatus": "UNVERIFIED_STATIC_ONLY",
+  "executedProofPresent": false,
+  "staticRegistrationPassed": true,
   "passed": true,
-  "failures": [],
-  "baseline": {
+  "executedGatePassed": false,
+  "sourceMetadata": {
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
-    "currentSourceDigest": "0abc823a6d84c2a5a483988b56d12a18df22327c864cc11fd16b71dfd2fb04d0",
-    "nonEmptyImplementationDiff": true,
-    "changedProductionFiles": [
-      "src/features/home/model/home.manifest.ts",
-      "src/features/home/hooks/usePublishedBanners.ts",
-      "src/features/home/hooks/useBrandLogos.ts",
-      "src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx",
-      "src/features/certificates/TaxCreditCertificatesView.tsx",
-      "src/features/history/HistoryView.tsx",
-      "src/features/beneficiaries/components/BeneficiaryForm.tsx"
-    ],
-    "changedTestAndScriptFiles": [
-      "scripts/ci-viewport-matrix.cjs",
-      "scripts/requirement-assertion-registry.mjs",
-      "src/features/beneficiaries/beneficiaries.test.tsx",
-      "src/features/certificates/certificates.test.tsx",
-      "src/shared/notifications.test.tsx",
-      "src/features/account/account.test.tsx",
-      "src/features/travel-tax/travelTax.test.tsx",
-      "src/features/history/history.test.tsx",
-      "src/features/home/home.test.tsx",
-      "src/features/payments/payments.test.tsx"
-    ]
+    "candidateSourceDigest": "8f54ae03921ed92ef19ebe6a1a44fd98b40239739346f8037ee9d50e9aa2911e",
+    "expectedSourceDigest": "8f54ae03921ed92ef19ebe6a1a44fd98b40239739346f8037ee9d50e9aa2911e",
+    "digestMatches": true,
+    "candidateSourceSha": null,
+    "ciRunId": null
   },
-  "milestoneGroups": {
-    "requiredNewlyClosedFloor": 4,
-    "newlyClosedCount": 4,
-    "newlyClosedGroupIds": [
-      "M15",
-      "M16",
-      "M17",
-      "M18"
+  "setArithmetic": {
+    "universeU": 813,
+    "actualR233Count": 281,
+    "earliest54Count": 54,
+    "validBaselineBCount": 280,
+    "registeredDirectCount": 448,
+    "executedDirectPassCount": 0,
+    "lostFromBCount": 0,
+    "lostFromB": [],
+    "droppedFromRCount": 1,
+    "droppedFromR": [
+      "F-003-T02"
     ],
-    "groups": [
-      {
-        "id": "M11",
-        "title": "Tokens, Typography, Theme & Visual Identity Parity",
-        "baselineStatus": "CLOSED",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": [
-          "FA01-02"
-        ]
-      },
-      {
-        "id": "M12",
-        "title": "Home2 Carousel, Brand Snapshot, Benefits & Record Lookup",
-        "baselineStatus": "CLOSED",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": [
-          "FA01-02"
-        ]
-      },
-      {
-        "id": "M13",
-        "title": "Account Session, OTP Login, 30-Account Directory & Profile",
-        "baselineStatus": "CLOSED",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": []
-      },
-      {
-        "id": "M14",
-        "title": "Taxpayer Dashboard, Connected Read Adapter & Bento Breakdown",
-        "baselineStatus": "CLOSED",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": [
-          "FA06"
-        ]
-      },
-      {
-        "id": "M15",
-        "title": "Forms, Inputs, Selectors, Counters & Validation Primitives (FI01-FI16)",
-        "baselineStatus": "OPEN",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": true,
-        "closedRootFixes": [
-          "FA12"
-        ],
-        "requiredConsumerGroup": "M15",
-        "evidenceTests": [
-          "src/design-system/forms/forms.test.tsx",
-          "src/features/beneficiaries/beneficiaries.test.tsx",
-          "src/features/account/account.test.tsx",
-          "src/features/travel-tax/travelTax.test.tsx"
-        ]
-      },
-      {
-        "id": "M16",
-        "title": "Payment Journeys (Tax with Return, Other Tax, Gift Tax, Travel Tax) & Progressive Modals",
-        "baselineStatus": "OPEN",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": true,
-        "closedRootFixes": [],
-        "requiredConsumerGroup": "M16",
-        "evidenceTests": [
-          "src/features/payments/payments.test.tsx",
-          "src/features/gift-tax/giftTax.test.tsx",
-          "src/features/travel-tax/travelTax.test.tsx",
-          "src/design-system/modals/modals.test.tsx"
-        ]
-      },
-      {
-        "id": "M17",
-        "title": "All 25 Table Consumers (T01-T25), 60 Document Reconciliations & 14-Viewport Table Geometry",
-        "baselineStatus": "OPEN",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": true,
-        "closedRootFixes": [
-          "FA06",
-          "FA07"
-        ],
-        "requiredConsumerGroup": "M17",
-        "evidenceTests": [
-          "scripts/ci-viewport-matrix.cjs",
-          "src/features/history/history.test.tsx",
-          "src/features/certificates/certificates.test.tsx",
-          "src/features/dashboard/dashboardShellParity.test.tsx"
-        ]
-      },
-      {
-        "id": "M18",
-        "title": "Navigation, Overlays, Buttons/Tabs, Notifications, Copy & CMS Snapshot Discipline",
-        "baselineStatus": "OPEN",
-        "currentStatus": "CLOSED",
-        "newlyClosedInCycle": true,
-        "closedRootFixes": [
-          "FA01-02",
-          "FA07"
-        ],
-        "requiredConsumerGroup": "M18",
-        "evidenceTests": [
-          "src/features/home/home.test.tsx",
-          "src/shared/notifications.test.tsx",
-          "src/design-system/buttons/buttons.test.tsx",
-          "src/features/support/supportGuidance.test.tsx"
-        ]
-      },
-      {
-        "id": "M19",
-        "title": "Cumulative Feature/Story Direct Acceptance Consolidation (448/813 Direct Executed)",
-        "baselineStatus": "OPEN",
-        "currentStatus": "IN_PROGRESS",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": []
-      },
-      {
-        "id": "M20",
-        "title": "Final Release Handoff, Independent Human Review & Production Sign-Off",
-        "baselineStatus": "OPEN",
-        "currentStatus": "IN_PROGRESS",
-        "newlyClosedInCycle": false,
-        "residualFixesClosed": []
-      }
-    ]
-  },
-  "directAcceptanceAccounting": {
-    "frozenRCount": 281,
-    "frozenBCount": 276,
-    "repairedExistingRCount": 7,
+    "netNewOverBCount": 168,
+    "netNewOutsideRCount": 168,
+    "netDeltaOverB": 168,
+    "requiredNetNewFloor": 163,
+    "exhaustionVerified": false,
     "repairedExistingRIds": [
       "F-020-T03",
       "F-022-T03",
@@ -176,8 +43,7 @@
       "F-031-T03",
       "F-178-T01"
     ],
-    "scopeConflictsCount": 3,
-    "scopeConflicts": [
+    "unresolvedCrossSystemScopeConflicts": [
       {
         "acceptanceId": "F-003-T01",
         "reason": "Office-only cross-system scope conflict"
@@ -191,255 +57,3099 @@
         "reason": "Office-only cross-system scope conflict"
       }
     ],
-    "eFinalCount": 448,
-    "newOutsideRCount": 167,
-    "netNewOverBCount": 172,
-    "netDeltaOverB": 172,
-    "lostFromBCount": 0,
-    "lostFromBIds": [],
-    "requiredNetNewFloor": 163,
-    "requiredEFinalFloor": 444,
-    "parentRollup": {
-      "totalUiParents": 271,
-      "fullyDirectParents": 148,
-      "partialDirectParents": 3,
-      "regressionMappedParents": 120
+    "intentionallyBroadRegressionIds": [
+      "US-001-T02",
+      "US-005-T01",
+      "US-005-T02"
+    ]
+  },
+  "baselineRDispositions": [
+    {
+      "acceptanceId": "F-001-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-001-T01: Public Home 2 desktop and mobile EN/BN renders guest Pay Tax, record lookup, all six approved benefits, and hides legacy Home 1/3 sections"
     },
-    "newOutsideRIds": [
-      "F-020-T03",
-      "F-022-T03",
-      "F-023-T03",
-      "F-039-T03",
-      "F-031-T02",
-      "F-031-T03",
-      "F-178-T01",
-      "US-140-T03",
-      "US-141-T01",
-      "US-141-T02",
-      "US-141-T03",
-      "US-142-T01",
-      "US-142-T02",
-      "US-142-T03",
-      "US-143-T01",
-      "US-143-T02",
-      "US-143-T03",
-      "US-144-T01",
-      "US-144-T02",
-      "US-144-T03",
-      "US-145-T01",
-      "US-145-T02",
-      "US-145-T03",
-      "US-146-T01",
-      "US-146-T02",
-      "US-146-T03",
-      "US-147-T01",
-      "US-147-T02",
-      "US-147-T03",
-      "US-148-T01",
-      "US-148-T02",
-      "US-148-T03",
-      "US-149-T01",
-      "US-149-T02",
-      "US-149-T03",
-      "US-150-T01",
-      "US-150-T02",
-      "US-150-T03",
-      "US-151-T01",
-      "US-151-T02",
-      "US-151-T03",
-      "US-152-T01",
-      "US-152-T02",
-      "US-152-T03",
-      "US-153-T01",
-      "US-153-T02",
-      "US-153-T03",
-      "US-154-T01",
-      "US-154-T02",
-      "US-154-T03",
-      "US-155-T01",
-      "US-155-T02",
-      "US-155-T03",
-      "US-156-T01",
-      "US-156-T02",
-      "US-156-T03",
-      "US-157-T01",
-      "US-157-T02",
-      "US-157-T03",
-      "US-158-T01",
-      "US-158-T02",
-      "US-158-T03",
-      "US-159-T01",
-      "US-159-T02",
-      "US-159-T03",
-      "US-160-T01",
-      "US-160-T02",
-      "US-160-T03",
-      "US-161-T01",
-      "US-161-T02",
-      "US-161-T03",
-      "US-162-T01",
-      "US-162-T02",
-      "US-162-T03",
-      "US-165-T01",
-      "US-165-T02",
-      "US-165-T03",
-      "US-166-T01",
-      "US-166-T02",
-      "US-166-T03",
-      "US-167-T01",
-      "US-167-T02",
-      "US-167-T03",
-      "US-168-T01",
-      "US-168-T02",
-      "US-168-T03",
-      "US-169-T01",
-      "US-169-T02",
-      "US-169-T03",
-      "US-170-T01",
-      "US-170-T02",
-      "US-170-T03",
-      "US-172-T01",
-      "US-172-T02",
-      "US-172-T03",
-      "US-173-T01",
-      "US-173-T02",
-      "US-173-T03",
-      "US-181-T01",
-      "US-181-T02",
-      "US-181-T03",
-      "F-001-T01",
-      "F-001-T02",
-      "F-001-T03",
-      "F-002-T01",
-      "F-002-T02",
-      "F-002-T03",
-      "F-004-T01",
-      "F-004-T02",
-      "F-004-T03",
-      "F-005-T01",
-      "F-005-T02",
-      "F-005-T03",
-      "F-006-T01",
-      "F-006-T02",
-      "F-006-T03",
-      "F-007-T01",
-      "F-007-T02",
-      "F-007-T03",
-      "F-008-T01",
-      "F-008-T02",
-      "F-008-T03",
-      "F-009-T01",
-      "F-009-T02",
-      "F-009-T03",
-      "F-011-T01",
-      "F-011-T02",
-      "F-011-T03",
-      "F-012-T01",
-      "F-012-T02",
-      "F-012-T03",
-      "F-013-T01",
-      "F-013-T02",
-      "F-013-T03",
-      "F-015-T01",
-      "F-015-T02",
-      "F-015-T03",
-      "F-016-T01",
-      "F-016-T02",
-      "F-016-T03",
-      "F-017-T01",
-      "F-017-T02",
-      "F-017-T03",
-      "F-018-T01",
-      "F-018-T02",
-      "F-018-T03",
-      "F-019-T01",
-      "F-019-T02",
-      "F-019-T03",
-      "F-020-T01",
-      "F-020-T02",
-      "F-021-T01",
-      "F-021-T02",
-      "F-021-T03",
-      "F-022-T01",
-      "F-022-T02",
-      "F-023-T01",
-      "F-023-T02",
-      "F-024-T01",
-      "F-024-T02",
-      "F-024-T03",
-      "F-025-T01",
-      "F-025-T02",
-      "F-025-T03",
-      "F-026-T01",
-      "F-026-T02",
-      "F-026-T03"
+    {
+      "acceptanceId": "F-001-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-001-T02: Public Home 2 invalid or restricted record lookup never leaks private status/history and keeps profile benefits hidden from guests"
+    },
+    {
+      "acceptanceId": "F-001-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-001-T03: Public Home 2 reload and search/banner failure preserves approved layout and allows retry"
+    },
+    {
+      "acceptanceId": "F-003-T02",
+      "inActualR233": true,
+      "inValidB": false,
+      "disposition": "EXCLUDED_CROSS_SYSTEM_SCOPE_CONFLICT",
+      "reason": "Office-only cross-system scope conflict (F-003-T02); retained as MAPPED_REGRESSION_SUITE and never counted in E_final."
+    },
+    {
+      "acceptanceId": "F-004-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-004-T03: Reload during hero slide dissolve preserves image visibility and primary CTA access"
+    },
+    {
+      "acceptanceId": "F-007-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-007-T03: Reload during multi-slide rotation keeps slide order, visibility, and action access intact"
+    },
+    {
+      "acceptanceId": "F-009-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-009-T03: Cached brand asset invalidation preserves deterministic revisioned fallback on reload"
+    },
+    {
+      "acceptanceId": "F-011-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-011-T01: Guest facilitated payment completes without forced login and reveals recipient share only after recipient sign-in"
+    },
+    {
+      "acceptanceId": "F-011-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-011-T02: Typed TIN alone never exposes guest or recipient records to unrelated account"
+    },
+    {
+      "acceptanceId": "F-011-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-011-T03: Reclaiming or reloading after first sign-in never duplicates received notification or transaction row"
+    },
+    {
+      "acceptanceId": "F-015-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "F-015-T01: Signed-in User1 existing profile renders one page with top summary and all code-defined certificate fields"
+    },
+    {
+      "acceptanceId": "F-015-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "F-015-T02: Single taxpayer profile never adds duplicate tabs, detached Account card, or unverified secondary values"
+    },
+    {
+      "acceptanceId": "F-016-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-016-T01: Eligible guest payments matching verified account identity appear for explicit claim after sign-in"
+    },
+    {
+      "acceptanceId": "F-016-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-016-T02: Unverified account or mismatched reference is rejected by walk-in claim guard"
+    },
+    {
+      "acceptanceId": "F-016-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-016-T03: Recovered account transaction retains original reference, challan number, and owner isolation across sign-out/sign-in"
+    },
+    {
+      "acceptanceId": "F-019-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-019-T01: Saved beneficiary search prioritizes saved list matches ahead of generic suggestions"
+    },
+    {
+      "acceptanceId": "F-019-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-019-T02: Unauthenticated lookup never reads saved beneficiaries classification tags"
+    },
+    {
+      "acceptanceId": "F-019-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-019-T03: Retrying fallback lookup preserves exact trimmed TIN and leaves beneficiaries array untouched"
+    },
+    {
+      "acceptanceId": "F-020-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-020-T01: 12-digit TIN lookup returns saved beneficiary metadata or verified directory name cleanly"
+    },
+    {
+      "acceptanceId": "F-020-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-020-T02: Short, overlong, non-numeric, or unregistered TINs return structured invalid or not_found result"
+    },
+    {
+      "acceptanceId": "F-020-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-020-T03: Failed lookup retry avoids phantom beneficiary creation while accepting later fallback resolution"
+    },
+    {
+      "acceptanceId": "F-021-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-021-T01: Selecting resolved taxpayer confirms exact name and 12-digit TIN pair"
+    },
+    {
+      "acceptanceId": "F-021-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-021-T02: Malformed TIN error localizes properly in both English and Bangla without fallback leakage"
+    },
+    {
+      "acceptanceId": "F-021-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-021-T03: Re-confirming TIN after initial not_found resolves clean found state"
+    },
+    {
+      "acceptanceId": "F-022-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-022-T01: Self vs third-party payer resolution separates payer TIN from recipient TIN cleanly"
+    },
+    {
+      "acceptanceId": "F-022-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-022-T02: Paying on behalf of recipient never overwrites payer identity or promotes guest ownership"
+    },
+    {
+      "acceptanceId": "F-022-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-022-T03: Stepping back from payer review keeps previously selected recipients unchanged"
+    },
+    {
+      "acceptanceId": "F-023-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-023-T01: One-time lookup payee builds valid payment line item without requiring contact save"
+    },
+    {
+      "acceptanceId": "F-023-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-023-T02: Rejects invalid one-time TIN before item build without demanding saved contact creation"
+    },
+    {
+      "acceptanceId": "F-023-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-023-T03: Re-entering one-time lookup TIN retains already configured line item amount"
+    },
+    {
+      "acceptanceId": "F-024-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-024-T01: Eligible payment history payee candidate opens Save Beneficiary workflow preserving TIN and name"
+    },
+    {
+      "acceptanceId": "F-024-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-024-T02: Rejects saving transaction payee without mandatory relationship or into unowned account scope"
+    },
+    {
+      "acceptanceId": "F-024-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-024-T03: Saved one-time transaction payee persists independently while transaction snapshot remains invariant"
+    },
+    {
+      "acceptanceId": "F-026-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-026-T01: Tax with Return category stands separate and supports valid one-taxpayer one-AY selection"
+    },
+    {
+      "acceptanceId": "F-026-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-026-T02: Frontend validation rejects mixing second AY or non-Return head into same taxpayer Tax with Return selection"
+    },
+    {
+      "acceptanceId": "F-026-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-026-T03: Reverting prohibited combination and clearing selections permits valid exclusive Tax with Return submission"
+    },
+    {
+      "acceptanceId": "F-027-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-027-T01: Single beneficiary Tax with Return form accepts single taxpayer without duplicating beneficiary rows"
+    },
+    {
+      "acceptanceId": "F-027-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-027-T02: Frontend rejects duplicate Return head allocation for the same taxpayer and AY"
+    },
+    {
+      "acceptanceId": "F-027-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-027-T03: Going back to remove extra Return allocation yields clean single-taxpayer submission state"
+    },
+    {
+      "acceptanceId": "F-028-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-028-T01: Single assessment-year rule allows choosing one eligible AY for Tax with Return"
+    },
+    {
+      "acceptanceId": "F-028-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-028-T02: Frontend rejects second assessment year for Tax with Return on same taxpayer"
+    },
+    {
+      "acceptanceId": "F-028-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-028-T03: Removing conflicting AY line restores valid single-AY exclusive Tax with Return transaction"
+    },
+    {
+      "acceptanceId": "F-029-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-029-T01: Return head and Advance Tax head remain structurally isolated in category catalogue"
+    },
+    {
+      "acceptanceId": "F-029-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-029-T02: Frontend prevents adding non-Return head onto same taxpayer alongside Tax with Return and vice versa"
+    },
+    {
+      "acceptanceId": "F-029-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-029-T03: Clearing non-Return selections recovers clean exclusive Tax with Return head state"
+    },
+    {
+      "acceptanceId": "F-030-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-030-T01: Exclusive Tax with Return works for guest self context and confirmed third-party payer context"
+    },
+    {
+      "acceptanceId": "F-030-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-030-T02: Rejects second AY or mixed head on same taxpayer before preview/submission in both contexts"
+    },
+    {
+      "acceptanceId": "F-030-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-030-T03: Interrupted guest Tax with Return recovers cleanly without duplicating payment"
+    },
+    {
+      "acceptanceId": "F-031-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-031-T01: Authorized Tax with Return validation and resulting receipt preserve exact TIN, AY, head, and amount"
+    },
+    {
+      "acceptanceId": "F-031-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-031-T02: Rejects invalid multi-AY or mixed head attempt prior to Tax with Return challan issuance"
+    },
+    {
+      "acceptanceId": "F-031-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-031-T03: Reopening interrupted guest Tax with Return by saved reference yields exact persisted receipt"
+    },
+    {
+      "acceptanceId": "F-039-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-039-T01: Batch reconciles combined saved beneficiary and one-time lookup recipient amounts accurately"
+    },
+    {
+      "acceptanceId": "F-039-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-039-T02: Duplicate line on same beneficiary within combined batch is blocked without saving one-time contact"
+    },
+    {
+      "acceptanceId": "F-039-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-039-T03: Cancelling failed one-time lookup leaves already allocated saved-recipient lines intact"
+    },
+    {
+      "acceptanceId": "F-047-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-047-T01: Completed payment renders normal citizen wording in certificate view without leaking internal technical state codes"
+    },
+    {
+      "acceptanceId": "F-048-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-048-T01: Repeated reads of completed payment return exact same single certificate identity and total without duplicates"
+    },
+    {
+      "acceptanceId": "F-050-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-050-T01: ReceiptModal exposes certificate Download and Print actions beside transaction breakdown while keeping Tax Credit separate"
+    },
+    {
+      "acceptanceId": "F-052-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-052-T01: Certificate paper and PDF copy avoid claiming statutory NBR validation or bank settlement while matching official presentation"
+    },
+    {
+      "acceptanceId": "F-055-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-055-T01: Creating, renaming, selecting, and transferring list members preserves owner boundaries and member counts"
+    },
+    {
+      "acceptanceId": "F-055-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-055-T02: Deleting list without valid transfer target is blocked and existing payment history stays unchanged"
+    },
+    {
+      "acceptanceId": "F-055-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-055-T03: Recovering from cancelled list deletion restores exact original list and member assignments"
+    },
+    {
+      "acceptanceId": "F-056-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-056-T01: Beneficiaries unified toolbar filters owned entries across all lists without mini split subtables"
+    },
+    {
+      "acceptanceId": "F-056-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-056-T02: Selecting All Lists never drops beneficiaries assigned to secondary lists or leaks preview seeds"
+    },
+    {
+      "acceptanceId": "F-056-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-056-T03: Moving beneficiaries across lists and returning to All Lists restores complete aggregate"
+    },
+    {
+      "acceptanceId": "F-057-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-057-T01: Beneficiary form supports create, review, edit validation, and deletion transfer flow"
+    },
+    {
+      "acceptanceId": "F-057-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-057-T02: Unauthorized edit, duplicate tag text, missing tag, and TIN collisions are rejected by validator"
+    },
+    {
+      "acceptanceId": "F-057-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-057-T03: Closing edit dialog without confirmation preserves prior saved beneficiary list and tag"
+    },
+    {
+      "acceptanceId": "F-058-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-058-T01: Mandatory relationship tag is required for create/edit and custom Others avoids redundant prefix"
+    },
+    {
+      "acceptanceId": "F-058-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-058-T02: Missing mandatory tag or >80-char Others label fails with inline error without saving contact"
+    },
+    {
+      "acceptanceId": "F-058-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-058-T03: Correcting tag errors yields clean empty validation error map across session reload"
+    },
+    {
+      "acceptanceId": "F-059-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-059-T01: Boundary 1-char and exact 80-char Others labels pass validation cleanly without duplication"
+    },
+    {
+      "acceptanceId": "F-059-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-059-T02: Empty and 81-char Others relationship labels are rejected without silent HTML truncation"
+    },
+    {
+      "acceptanceId": "F-059-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-059-T03: Fixing invalid >80-char Others label preserves selected TIN, name, and target list"
+    },
+    {
+      "acceptanceId": "F-060-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-060-T01: All 9 approved relationship categories map cleanly to one concise final display tag without duplicates"
+    },
+    {
+      "acceptanceId": "F-060-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-060-T02: Unsupported relationship value or duplicate standard tag label inside Others is blocked"
+    },
+    {
+      "acceptanceId": "F-060-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-060-T03: Reverting canceled relationship edit preserves previously stored category"
+    },
+    {
+      "acceptanceId": "F-061-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-061-T01: Beneficiaries toolbar, search, list/tag filters, and table actions render with approved design system hierarchy"
+    },
+    {
+      "acceptanceId": "F-061-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-061-T02: Unified beneficiary table renders single <table> with all columns and zero separate mobile list blocks"
+    },
+    {
+      "acceptanceId": "F-061-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-061-T03: Search and list filter criteria remain deterministic after closing detail dialog"
+    },
+    {
+      "acceptanceId": "F-062-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-062-T01: Beneficiaries header and table keep Add Beneficiary primary CTA while hiding dormant Excel import buttons"
+    },
+    {
+      "acceptanceId": "F-062-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-062-T02: Dormant import suppression leaves existing manual Add and Edit beneficiary forms fully functional"
+    },
+    {
+      "acceptanceId": "F-062-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-062-T03: Bilingual switch keeps Add Beneficiary enabled and dormant import hidden"
+    },
+    {
+      "acceptanceId": "F-063-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-063-T01: Account A beneficiary list and saved entries never appear inside Account B seed"
+    },
+    {
+      "acceptanceId": "F-063-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-063-T02: Scoped beneficiary seeds block account B from reading or filtering account A beneficiary records"
+    },
+    {
+      "acceptanceId": "F-063-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-063-T03: Reloading scoped beneficiary data restores exact owner lists and zero cross-account contamination"
+    },
+    {
+      "acceptanceId": "F-065-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/design-system/dates/dates.test.tsx",
+      "assertionKey": "F-065-T01: In payer Payment History filter date/head/AY/tag/beneficiary and open original receipt/Payment Certificate via permitted row"
+    },
+    {
+      "acceptanceId": "F-065-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-065-T02: Restricted reference and unregistered payer scope fail closed in filter and preview storage"
+    },
+    {
+      "acceptanceId": "F-065-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-065-T03: Reapplying saved filter state after reload selects the exact same history detail record"
+    },
+    {
+      "acceptanceId": "F-066-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-066-T01: Permitted recipient receipt view hides protected co-recipient metadata while showing own allocation"
+    },
+    {
+      "acceptanceId": "F-066-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-066-T02: Unscoped recipient receipt invocation fails closed when activeRecipientTin is missing"
+    },
+    {
+      "acceptanceId": "F-066-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-066-T03: Reloading received payment rows after acknowledgement retains read state without duplication"
+    },
+    {
+      "acceptanceId": "F-067-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-067-T01: Beneficiary timeline header summarizes name, final tag, TIN, payment total, and receipt link"
+    },
+    {
+      "acceptanceId": "F-067-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-067-T02: Beneficiary timeline enforces strict ownerScope match blocking foreign payer records for same recipient TIN"
+    },
+    {
+      "acceptanceId": "F-067-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-067-T03: Reopening beneficiary timeline recovers identical entries and total sums"
+    },
+    {
+      "acceptanceId": "F-068-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-068-T01: Beneficiary timeline sorts dated payments descending with head code, AY, allocated amount, and reference"
+    },
+    {
+      "acceptanceId": "F-068-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-068-T02: Beneficiary timeline excludes unrelated recipient allocations from same parent batch"
+    },
+    {
+      "acceptanceId": "F-068-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-068-T03: Reapplying timeline filter selection recovers exact original payment entry"
+    },
+    {
+      "acceptanceId": "F-069-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-069-T01: Filtering beneficiary timeline by head, AY, tag, and date isolates matching payments cleanly"
+    },
+    {
+      "acceptanceId": "F-069-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-069-T02: Searching other account reference or TIN in timeline/history exposes zero foreign rows"
+    },
+    {
+      "acceptanceId": "F-069-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-069-T03: Returning from timeline detail dialog preserves filter reset and filtered total consistency"
+    },
+    {
+      "acceptanceId": "F-070-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-070-T01: Combined parent batch timeline entry preserves allocated amount alongside parent batch context"
+    },
+    {
+      "acceptanceId": "F-070-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-070-T02: Combined batch timeline never counts full batch total as beneficiary share or exposes unrelated lists"
+    },
+    {
+      "acceptanceId": "F-070-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-070-T03: Reopening combined parent timeline entry restores exact same allocation and batch totals"
+    },
+    {
+      "acceptanceId": "F-074-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-074-T01: Received history CSV export includes only permitted filtered recipient entries"
+    },
+    {
+      "acceptanceId": "F-074-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-074-T02: History CSV generator never expands beyond passed permitted subset or leaks sibling payers"
+    },
+    {
+      "acceptanceId": "F-074-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-074-T03: Re-exporting received history CSV after retry returns exact same normalized rows"
+    },
+    {
+      "acceptanceId": "F-081-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-081-T02: Received activity deduplication blocks duplicate references and unauthorized account leakage"
+    },
+    {
+      "acceptanceId": "F-081-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-081-T03: Reconnecting activity feed preserves acknowledged event order and filters"
+    },
+    {
+      "acceptanceId": "F-083-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/shared/notifications.test.tsx",
+      "assertionKey": "F-083-T01: First login retrieves unseen recipient-payment notices, shows welcome first before queued notices, and keeps items in Notifications"
+    },
+    {
+      "acceptanceId": "F-083-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/shared/notifications.test.tsx",
+      "assertionKey": "F-083-T03: Interrupting between notice acknowledgement and reopening account resumes only unread queued items"
+    },
+    {
+      "acceptanceId": "F-085-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/shared/notifications.test.tsx",
+      "assertionKey": "F-085-T01: Taxpayer Notifications list filters acknowledged and unread payment/correction entries with dates, event IDs, and owner isolation"
+    },
+    {
+      "acceptanceId": "F-086-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-086-T01: Unified chronological activity view filters cleanly across self, other, and received categories"
+    },
+    {
+      "acceptanceId": "F-086-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-086-T03: Reloading unified activity after delayed sync preserves deterministic order and selected filter"
+    },
+    {
+      "acceptanceId": "F-087-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-087-T01: Verified correction, unsolicited report, and external registry events appear once with status and route"
+    },
+    {
+      "acceptanceId": "F-087-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-087-T02: Account activity never synthesizes unowned external events or leaks sibling scopes"
+    },
+    {
+      "acceptanceId": "F-098-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-098-T01: Taxpayer dashboard compares self-paid, paid-for-others and received totals against source allocations"
+    },
+    {
+      "acceptanceId": "F-098-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-098-T02: Combined parent transaction is never counted once per recipient or merged with received totals"
+    },
+    {
+      "acceptanceId": "F-098-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-098-T03: Switching assessment year recalculates payer and received metrics cleanly without double counting"
+    },
+    {
+      "acceptanceId": "F-099-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T01 / F-099-T01: Signed-in dashboard shows Completed Payments, Saved Drafts, and Correction Requests triad"
+    },
+    {
+      "acceptanceId": "F-099-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T02 / F-099-T02: Dashboard KPI cards never fabricate counts or convert load errors to zeros"
+    },
+    {
+      "acceptanceId": "F-099-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T03 / F-099-T03: Dashboard error recovery preserves Retry controls across Hero, Recipients, Journey, Follow-ups and Service Records"
+    },
+    {
+      "acceptanceId": "F-100-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-100-T01: Dashboard projections recalculate accurately by assessment year and service category"
+    },
+    {
+      "acceptanceId": "F-100-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-100-T02 / F-100-T03: Connected V1 backend config fails closed when absent or secret-keyed, and handles unlinked/unauthorized/error states without fake zeros"
+    },
+    {
+      "acceptanceId": "F-100-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-100-T02 / F-100-T03: Connected V1 backend config fails closed when absent or secret-keyed, and handles unlinked/unauthorized/error states without fake zeros"
+    },
+    {
+      "acceptanceId": "F-101-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-101-T01 / F-101-T02 / F-101-T03: Relationship spending breakdown sums payer-owned allocations without parent duplication or cross-account leakage"
+    },
+    {
+      "acceptanceId": "F-101-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-101-T01 / F-101-T02 / F-101-T03: Relationship spending breakdown sums payer-owned allocations without parent duplication or cross-account leakage"
+    },
+    {
+      "acceptanceId": "F-101-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-101-T01 / F-101-T02 / F-101-T03: Relationship spending breakdown sums payer-owned allocations without parent duplication or cross-account leakage"
+    },
+    {
+      "acceptanceId": "F-102-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-102-T01 / F-102-T02 / F-102-T03: My Tax Journey preserves deterministic stored chronology and gates Pay Again strictly to verified reusable transactions"
+    },
+    {
+      "acceptanceId": "F-102-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-102-T01 / F-102-T02 / F-102-T03: My Tax Journey preserves deterministic stored chronology and gates Pay Again strictly to verified reusable transactions"
+    },
+    {
+      "acceptanceId": "F-102-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "F-102-T01 / F-102-T02 / F-102-T03: My Tax Journey preserves deterministic stored chronology and gates Pay Again strictly to verified reusable transactions"
+    },
+    {
+      "acceptanceId": "F-103-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "F-103-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "F-103-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "F-121-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-121-T02: CMS banner parser rejects invalid service_code/type mutations and preserves image-derived styling bounds"
+    },
+    {
+      "acceptanceId": "F-125-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/design-system/tables/tables.test.tsx",
+      "assertionKey": "F-125-T01: Run repeatable representative record-volume performance tests on existing history, beneficiaries and search at agreed mobile/desktop baselines"
+    },
+    {
+      "acceptanceId": "F-125-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-125-T02: Empty or failed fetch fallback renders empty state cleanly without cross-account leakage"
+    },
+    {
+      "acceptanceId": "F-125-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/design-system/tables/tables.test.tsx",
+      "assertionKey": "F-125-T03: Retry/reload after network delay; correct state and pagination/filter restored"
+    },
+    {
+      "acceptanceId": "F-131-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "F-131-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "F-131-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "F-132-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-132-T01: Tax Credit Certificates route isolates credit section from ordinary Payment Certificates without mixing pending records"
+    },
+    {
+      "acceptanceId": "F-134-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-134-T01: Beneficiary timeline header renders Name · Final Tag on line 1 and raw TIN digits cleanly"
+    },
+    {
+      "acceptanceId": "F-134-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-134-T02: Beneficiary timeline header omits TIN: prefix and duplicate custom tag text"
+    },
+    {
+      "acceptanceId": "F-134-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-134-T03: Updating custom relationship tag immediately updates rendered Name · Final Tag across table rows"
+    },
+    {
+      "acceptanceId": "F-136-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-136-T01: Suggested TIN list surfaces saved beneficiaries ahead of 30 sample suggestions"
+    },
+    {
+      "acceptanceId": "F-136-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-136-T02: 30 suggested example TINs never masquerade as private list entries or verified lookup hits"
+    },
+    {
+      "acceptanceId": "F-136-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "F-136-T03: Retrying failed fallback TIN lookup confirms taxpayer identity without modifying beneficiaries"
+    },
+    {
+      "acceptanceId": "F-140-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/support/supportGuidance.test.tsx",
+      "assertionKey": "F-140-T01: Public FAQ and glossary EN/BN cross-check real payment, receipt, AY, and correction terms with discoverable help links"
+    },
+    {
+      "acceptanceId": "F-140-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/support/supportGuidance.test.tsx",
+      "assertionKey": "F-140-T03: Recover broken FAQ category/search combination back to full guest catalogue access"
+    },
+    {
+      "acceptanceId": "F-166-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "F-166-T01: Single signed-in profile covers exact 24 fields with masked last digits, eye reveal, and copy buttons"
+    },
+    {
+      "acceptanceId": "F-166-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "F-166-T02: No fake certificate values, no cross-account exposure when signed out, and no paste icon replacing copy"
+    },
+    {
+      "acceptanceId": "F-166-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "F-166-T03: Reloading or switching owner scope restores masked default state cleanly"
+    },
+    {
+      "acceptanceId": "F-167-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T01 / F-167-T01: Walk-in Other Tax permits blank optional payer TIN or confirmed 12-digit payer TIN stored separately from recipient and linked on verified sign-in"
+    },
+    {
+      "acceptanceId": "F-167-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T02 / F-167-T02: Walk-in Other Tax rejects unconfirmed invalid payer TIN without forcing entry or granting history access from typed TIN alone"
+    },
+    {
+      "acceptanceId": "F-167-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T03 / F-167-T03: Walk-in Other Tax recovers from failed payer TIN lookup and defers history claiming strictly to verified sign-in"
+    },
+    {
+      "acceptanceId": "F-168-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-168-T01: Signed-in taxpayer ledger displays recorded history and permits receipt print/download actions"
+    },
+    {
+      "acceptanceId": "F-168-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "F-168-T02: Event ledger excludes external fake certificates and isolates accounts strictly by active scope"
+    },
+    {
+      "acceptanceId": "F-171-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "F-171-T01: Find payment record under banner supports challan, token, transactionRef, no-match, and single receipt retrieval"
+    },
+    {
+      "acceptanceId": "F-172-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "F-172-T01: Travel, combined Return/Other, and Pay Again certificates maintain 1-per-parent parity, valid PDF header, and accurate itemized sums"
+    },
+    {
+      "acceptanceId": "F-178-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "REPAIRED_AND_VERIFIED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-178-T01: Optional blank remarks and multiline EN/BN remarks validate without 20-char restriction"
+    },
+    {
+      "acceptanceId": "F-178-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-178-T02: Preview and receipt escape literal markup remarks cleanly and preserve exact numeric total"
+    },
+    {
+      "acceptanceId": "F-178-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "F-178-T03: Retry idempotency with updated remarks never mutates original paid challan or creates duplicates"
+    },
+    {
+      "acceptanceId": "US-001-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-001-T01: Guest Tax with Return completes payment, emits confirmation & Payment Certificate, and opens same payment in verified account history"
+    },
+    {
+      "acceptanceId": "US-001-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-001-T03: Interrupted guest Tax with Return reopens by saved reference and verified sign-in without duplicating payment"
+    },
+    {
+      "acceptanceId": "US-002-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-002-T01: Guest Other Tax submits multiple eligible heads and AYs as one parent with combined certificate and payer history lines"
+    },
+    {
+      "acceptanceId": "US-002-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-002-T02: Mixed Other Tax batch rejects duplicate beneficiary/head/AY line and Return head without losing valid lines"
+    },
+    {
+      "acceptanceId": "US-002-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-002-T03: Network-interrupted Other Tax submission retries safely with same idempotencyKey maintaining one parent and all valid lines"
+    },
+    {
+      "acceptanceId": "US-005-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-005-T03: Go back from invalid combination, remove prohibited selections, and resubmit one valid exclusive Tax with Return transaction"
+    },
+    {
+      "acceptanceId": "US-009-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-009-T01: Completed authorized payment produces confirmation reference, receipt, and Payment Certificate with View, Print and Download without duplicates on replay"
+    },
+    {
+      "acceptanceId": "US-010-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-010-T01: Creating named list and adding beneficiary with TIN, mandatory relationship, and search match succeeds"
+    },
+    {
+      "acceptanceId": "US-010-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-010-T02: Omitting mandatory tag or entering 81-char Others note fails validation cleanly"
+    },
+    {
+      "acceptanceId": "US-010-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-010-T03: Resuming valid beneficiary fields persists record while keeping historical transactions untouched"
+    },
+    {
+      "acceptanceId": "US-011-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-011-T01: Beneficiary profile displays this payer own dated payments for that TIN with reference and amounts"
+    },
+    {
+      "acceptanceId": "US-011-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-011-T02: Another payer inspecting same beneficiary TIN never sees first payer private timeline rows"
+    },
+    {
+      "acceptanceId": "US-011-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-011-T03: Refreshing beneficiary timeline after filter selection retains exact sorted payment sequence"
+    },
+    {
+      "acceptanceId": "US-012-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-012-T01: Signed-in Received Payments filters own incoming allocation by date and head with receipt access"
+    },
+    {
+      "acceptanceId": "US-012-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-012-T02: Received Payments denies private sibling allocations and unpermitted payer lists"
+    },
+    {
+      "acceptanceId": "US-012-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-012-T03: Repeating Received Payments collection across reloads yields identical deduplicated entries"
+    },
+    {
+      "acceptanceId": "US-013-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-013-T01: AllTaxOwnAndSavedTaxpayers shows owned list filter, saved beneficiaries, and single-Return vs multi-Other selection"
+    },
+    {
+      "acceptanceId": "US-013-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-013-T02: Attempting multiple Tax with Return recipients for same taxpayer is rejected cleanly"
+    },
+    {
+      "acceptanceId": "US-013-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-013-T03: Returning to beneficiary selector preserves chosen eligible taxpayers and roles"
+    },
+    {
+      "acceptanceId": "US-014-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-014-T01: Combined batch supports mixing saved beneficiary and confirmed one-time TIN lookup without auto-saving contact"
+    },
+    {
+      "acceptanceId": "US-014-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-014-T02: Combined batch rejects duplicated recipient head+AY line and malformed lookup TIN without mutating saved list"
+    },
+    {
+      "acceptanceId": "US-014-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-014-T03: Cancelling one-time lookup retains existing saved-beneficiary lines intact"
+    },
+    {
+      "acceptanceId": "US-015-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-015-T01: Saved TIN returns saved beneficiary first while absent valid TIN invokes fallback lookup"
+    },
+    {
+      "acceptanceId": "US-015-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-015-T02: Malformed or unmatched TIN fails closed and never treats sample suggestion as verified identity"
+    },
+    {
+      "acceptanceId": "US-015-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-015-T03: Recovering failed fallback lookup confirms same TIN cleanly"
+    },
+    {
+      "acceptanceId": "US-016-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-016-T01: One-time payee completes payment allocation cleanly without persisting into saved beneficiaries list"
+    },
+    {
+      "acceptanceId": "US-016-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-016-T02: One-time payment does not require saving contact and rejects invalid TIN format"
+    },
+    {
+      "acceptanceId": "US-016-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-016-T03: Going back to recipient step retains confirmed one-time payee TIN cleanly"
+    },
+    {
+      "acceptanceId": "US-017-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-017-T01: Extracting eligible one-time transaction payee assigns saved status correctly and validates tag assignment"
+    },
+    {
+      "acceptanceId": "US-017-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-017-T02: Rejects saving transaction payee without tag or into invalid duplicate entry"
+    },
+    {
+      "acceptanceId": "US-017-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-017-T03: Saving newly added payee keeps original payment transaction immutable"
+    },
+    {
+      "acceptanceId": "US-019-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-019-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-019-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-020-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-020-T01: Unified activity combines self, other, received, correction, and account events in dated order"
+    },
+    {
+      "acceptanceId": "US-020-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-020-T03: Reloading unified activity timeline preserves descending chronological sort and active filter results"
+    },
+    {
+      "acceptanceId": "US-029-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-029-T02: Reject stale path traversal and malformed CMS payload from altering published brand logo"
+    },
+    {
+      "acceptanceId": "US-029-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-029-T03: Reload after cache invalidation resolves latest published brand logo revision cleanly"
+    },
+    {
+      "acceptanceId": "US-036-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-036-T03: Reload after cached banner asset invalidation retains published revision consistently"
+    },
+    {
+      "acceptanceId": "US-039-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-039-T01: Banner two approved buttons open Pay Tax and Travel Tax / Other Tax chooser with valid Back navigation"
+    },
+    {
+      "acceptanceId": "US-040-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-040-T03: Reload during banner carousel transition preserves valid slide index and action buttons"
+    },
+    {
+      "acceptanceId": "US-047-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/design-system/dates/dates.test.tsx",
+      "assertionKey": "US-047-T01: Search owned history by reference, date, head, AY, tag and beneficiary; open chosen payment and beneficiary profile"
+    },
+    {
+      "acceptanceId": "US-047-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-047-T02: Searching other account reference or TIN in scoped history returns no cross-account rows"
+    },
+    {
+      "acceptanceId": "US-047-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-047-T03: Filtered history preserves state across detail inspection and restores all rows cleanly"
+    },
+    {
+      "acceptanceId": "US-048-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-048-T01: Filtered history CSV export matches filtered row count, column headers, and amounts"
+    },
+    {
+      "acceptanceId": "US-048-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-048-T02: Filtered CSV export omits excluded rows and sanitizes formula-injection prefixes"
+    },
+    {
+      "acceptanceId": "US-048-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-048-T03: Repeating CSV export for identical filtered snapshot produces byte-identical output"
+    },
+    {
+      "acceptanceId": "US-049-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-049-T01: Saved completed payment receipt and Payment Certificate show matching breakdown and Printable/Downloadable actions"
+    },
+    {
+      "acceptanceId": "US-049-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-049-T02: Missing line reconciliation or blocked print/download shows truthful unavailability notice without fake document"
+    },
+    {
+      "acceptanceId": "US-049-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-049-T03: Retrying PDF export after interruption reuses exact existing certificate bytes without creating any duplicate payment"
+    },
+    {
+      "acceptanceId": "US-051-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-051-T01: Account recorded Payment Certificate builds valid downloadable PDF linked strictly to its saved transaction"
+    },
+    {
+      "acceptanceId": "US-051-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-051-T02: Reject HTML masquerading as PDF and deny cross-account unpermitted certificate viewers"
+    },
+    {
+      "acceptanceId": "US-051-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-051-T03: Reloading historical certificate retains identical certificate ID and valid PDF output"
+    },
+    {
+      "acceptanceId": "US-052-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-052-T01: Manual Add Beneficiary CTA remains active while Excel import button stays hidden"
+    },
+    {
+      "acceptanceId": "US-052-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-052-T02: Hiding Excel import affordances leaves dormant parser/seed data and manual forms intact"
+    },
+    {
+      "acceptanceId": "US-052-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-052-T03: Switching EN/BN keeps manual Add Beneficiary visible and Excel import suppressed"
+    },
+    {
+      "acceptanceId": "US-053-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-053-T01: Edit Beneficiary modal preserves Make Payment separation, exposes Delete inside Edit, and saves owner updates"
+    },
+    {
+      "acceptanceId": "US-053-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-053-T02: Rejects unauthorized edit duplicate TIN, missing tag, or duplicate built-in tag label in Others"
+    },
+    {
+      "acceptanceId": "US-053-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-053-T03: Canceling Edit modal without saving keeps original beneficiary values intact"
+    },
+    {
+      "acceptanceId": "US-054-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-054-T01 / US-054-T02 / US-054-T03: Bento relationship projection isolates missing recipients from self, excludes self from Top beneficiaries, and supports immutable service cross-filtering"
+    },
+    {
+      "acceptanceId": "US-054-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-054-T01 / US-054-T02 / US-054-T03: Bento relationship projection isolates missing recipients from self, excludes self from Top beneficiaries, and supports immutable service cross-filtering"
+    },
+    {
+      "acceptanceId": "US-054-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-054-T01 / US-054-T02 / US-054-T03: Bento relationship projection isolates missing recipients from self, excludes self from Top beneficiaries, and supports immutable service cross-filtering"
+    },
+    {
+      "acceptanceId": "US-055-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-055-T01: Filtering combined payment history to one AY matches only relevant parent without inflating allocation share"
+    },
+    {
+      "acceptanceId": "US-055-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-055-T02: Received allocation projection under one AY never exposes sibling AY shares or full batch total"
+    },
+    {
+      "acceptanceId": "US-055-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-055-T03: Clearing and reapplying AY filter recovers complete parent transaction totals without mutation"
+    },
+    {
+      "acceptanceId": "US-059-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-059-T01: Notifications and activity entries display searchable records without duplicate keys"
+    },
+    {
+      "acceptanceId": "US-059-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-059-T02: Activity aggregation rejects cross-account transactions and foreign corrections"
+    },
+    {
+      "acceptanceId": "US-059-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-059-T03: Reopening unified activity after acknowledgement retains order and notification status"
+    },
+    {
+      "acceptanceId": "US-074-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-074-T01: Verified payer sign-in discovers and claims only matching prior walk-in payments"
+    },
+    {
+      "acceptanceId": "US-074-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-074-T02: Typed TIN alone or unrelated account cannot claim walk-in payment history"
+    },
+    {
+      "acceptanceId": "US-074-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-074-T03: Re-reading claimed account history preserves claimed walk-in payment and blocks duplicate reclaim"
+    },
+    {
+      "acceptanceId": "US-075-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-075-T01: Recipient first sign-in reveals prior verified incoming allocations made to own TIN only"
+    },
+    {
+      "acceptanceId": "US-075-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-075-T02: Typed or unauthenticated recipient TIN cannot claim another account received allocations"
+    },
+    {
+      "acceptanceId": "US-075-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-075-T03: After first login backlog refresh, received notifications and rows remain consistent without duplicates"
+    },
+    {
+      "acceptanceId": "US-087-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-087-T01: Account activity sorts dated payments, corrections, and external events with deep-link routes"
+    },
+    {
+      "acceptanceId": "US-094-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-094-T01 / US-094-T02 / US-094-T03: Payer totals, received separation, and dashboard-to-History query drilldowns agree without mutating default all-year Activity"
+    },
+    {
+      "acceptanceId": "US-094-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-094-T01 / US-094-T02 / US-094-T03: Payer totals, received separation, and dashboard-to-History query drilldowns agree without mutating default all-year Activity"
+    },
+    {
+      "acceptanceId": "US-094-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-094-T01 / US-094-T02 / US-094-T03: Payer totals, received separation, and dashboard-to-History query drilldowns agree without mutating default all-year Activity"
+    },
+    {
+      "acceptanceId": "US-095-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "US-095-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "US-095-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-095-T01 / US-095-T02 / US-095-T03 / F-103-T01 / F-103-T02 / F-103-T03: Empty accounts share universal User1 components with truthful no-data guidance and zero invented balances"
+    },
+    {
+      "acceptanceId": "US-109-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/design-system/tables/tables.test.tsx",
+      "assertionKey": "US-109-T01: With representative allowed larger list inspect search/filter/pagination responsiveness for payment history and beneficiaries"
+    },
+    {
+      "acceptanceId": "US-109-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-109-T02: Scoped history filters reflect newest array mutations immediately without stale cross-account rows"
+    },
+    {
+      "acceptanceId": "US-109-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-109-T03: Switching history tabs and re-filtering preserves persisted latest records and counts"
+    },
+    {
+      "acceptanceId": "US-111-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-111-T03: Stale cache invalidation across banner and logo readers yields consistent source revision"
+    },
+    {
+      "acceptanceId": "US-123-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-123-T01: TIN lookup distinguishes saved verified beneficiary matches from sample directory records"
+    },
+    {
+      "acceptanceId": "US-123-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-123-T02: Sample TIN suggestions never leak saved beneficiary list names when unauthenticated"
+    },
+    {
+      "acceptanceId": "US-123-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-123-T03: Clearing input and retrying fallback preserves chosen verified identity without cross-contamination"
+    },
+    {
+      "acceptanceId": "US-125-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-125-T01: All Beneficiaries view aggregates every owned list entry under one unified search and tag filter"
+    },
+    {
+      "acceptanceId": "US-125-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-125-T02: Re-filtering All Lists retains hidden list entries without mixing foreign accounts"
+    },
+    {
+      "acceptanceId": "US-125-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-125-T03: Moving beneficiaries across lists preserves complete aggregate count after refresh"
+    },
+    {
+      "acceptanceId": "US-127-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-127-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-127-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-019-T01 / US-019-T02 / US-019-T03 / US-127-T01 / US-127-T02 / US-127-T03 / F-131-T01 / F-131-T02 / F-131-T03: Partial backend resource failure isolates failing section and preserves working payer data without fake zeros"
+    },
+    {
+      "acceptanceId": "US-128-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T01 / F-099-T01: Signed-in dashboard shows Completed Payments, Saved Drafts, and Correction Requests triad"
+    },
+    {
+      "acceptanceId": "US-128-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T02 / F-099-T02: Dashboard KPI cards never fabricate counts or convert load errors to zeros"
+    },
+    {
+      "acceptanceId": "US-128-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+      "assertionKey": "US-128-T03 / F-099-T03: Dashboard error recovery preserves Retry controls across Hero, Recipients, Journey, Follow-ups and Service Records"
+    },
+    {
+      "acceptanceId": "US-129-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-129-T01: Dedicated Tax Credit Certificates menu keeps tax-credit eligibility distinct from Payment Certificates"
+    },
+    {
+      "acceptanceId": "US-131-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-131-T01: Beneficiary table renders first line as Name · Final Tag and second line as raw TIN digits"
+    },
+    {
+      "acceptanceId": "US-131-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-131-T02: Beneficiary row never duplicates relationship text or adds TIN: prefix"
+    },
+    {
+      "acceptanceId": "US-131-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-131-T03: Updating relationship tag updates final display tag immediately across row and header"
+    },
+    {
+      "acceptanceId": "US-132-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-132-T01: Signed-in TIN selector resolves saved beneficiaries first and otherwise resolves explicit TIN directory entry"
+    },
+    {
+      "acceptanceId": "US-132-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-132-T02: Suggested 30 TINs are excluded from verified identity lookup unless found in directory or fallback"
+    },
+    {
+      "acceptanceId": "US-132-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/beneficiaries/beneficiaries.test.tsx",
+      "assertionKey": "US-132-T03: Fallback retry recovers valid taxpayer without auto-saving into user beneficiaries list"
+    },
+    {
+      "acceptanceId": "US-137-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/support/supportGuidance.test.tsx",
+      "assertionKey": "US-137-T01: Browse FAQ and glossary by topic, switch EN/BN language, and locate existing payment services"
+    },
+    {
+      "acceptanceId": "US-137-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/support/supportGuidance.test.tsx",
+      "assertionKey": "US-137-T02: Excluded homepage area omits FAQ section and guidance does not invent official rules"
+    },
+    {
+      "acceptanceId": "US-137-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/support/supportGuidance.test.tsx",
+      "assertionKey": "US-137-T03: Missing or empty FAQ/glossary search returns clean no-match and recovers on reset to catalogue"
+    },
+    {
+      "acceptanceId": "US-167-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/profile/profile.test.tsx",
+      "assertionKey": "US-167-T02: No duplicate Overview/TIN tabs, detached Account card or invented source values"
+    },
+    {
+      "acceptanceId": "US-168-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T01 / F-167-T01: Walk-in Other Tax permits blank optional payer TIN or confirmed 12-digit payer TIN stored separately from recipient and linked on verified sign-in"
+    },
+    {
+      "acceptanceId": "US-168-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T02 / F-167-T02: Walk-in Other Tax rejects unconfirmed invalid payer TIN without forcing entry or granting history access from typed TIN alone"
+    },
+    {
+      "acceptanceId": "US-168-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-168-T03 / F-167-T03: Walk-in Other Tax recovers from failed payer TIN lookup and defers history claiming strictly to verified sign-in"
+    },
+    {
+      "acceptanceId": "US-169-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-169-T01: Logged-in ledger and history surface recorded payments, receipts, and available auto certificates"
+    },
+    {
+      "acceptanceId": "US-169-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/history/history.test.tsx",
+      "assertionKey": "US-169-T02: Event ledger keeps unavailable official postings unverified and never leaks foreign scope events"
+    },
+    {
+      "acceptanceId": "US-172-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-172-T01: Homepage Find a payment record lookup searches by challan, token, and transactionRef while isolating private records"
+    },
+    {
+      "acceptanceId": "US-172-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/home/home.test.tsx",
+      "assertionKey": "US-172-T03: Retry record lookup after timeout preserves entered reference and original Home2 layout"
+    },
+    {
+      "acceptanceId": "US-173-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/certificates/certificates.test.tsx",
+      "assertionKey": "US-173-T01: Return, combined, Travel, and Pay Again parents each emit one clean Sohojkor Payment Certificate without internal status labels"
+    },
+    {
+      "acceptanceId": "US-181-T01",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-181-T01: Multiline 20+ char English and Bangla payment remarks persist intact without silent truncation"
+    },
+    {
+      "acceptanceId": "US-181-T02",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-181-T02: Unicode, literal HTML/script markup, and >450-char limits render safely as plain text without altering structured amount"
+    },
+    {
+      "acceptanceId": "US-181-T03",
+      "inActualR233": true,
+      "inValidB": true,
+      "disposition": "VALID_RETAINED",
+      "testFile": "src/features/payments/payments.test.tsx",
+      "assertionKey": "US-181-T03: Remarks survive roundtrip draft/edit/retry cleanly while keeping original completed challan immutable"
+    }
+  ],
+  "consumerInventory": {
+    "totalC0": 36,
+    "baselinePassCount": 16,
+    "baselineOpenO0Count": 20,
+    "requiredOpenClosures": 4,
+    "closedOpenCount": 0,
+    "regressedPassCount": 0,
+    "obligations": [
+      {
+        "consumerKey": "C0-M11-01",
+        "milestoneGroup": "M11",
+        "requirementKey": "F-001-T01",
+        "callerFile": "src/features/home/HomeView.tsx",
+        "routeOrState": "/ (Home2 reference lookup)",
+        "behavior": "Public reference lookup & validation",
+        "primitive": "AppSearchField",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-001-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M11-02",
+        "milestoneGroup": "M11",
+        "requirementKey": "F-019-T01",
+        "callerFile": "src/design-system/forms/AppTinLookupField.tsx",
+        "routeOrState": "/all-taxes & /beneficiaries",
+        "behavior": "Saved-first TIN lookup & fallback confirmation",
+        "primitive": "AppTinLookupField",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-019-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M11-03",
+        "milestoneGroup": "M11",
+        "requirementKey": "F-020-T03",
+        "callerFile": "src/design-system/forms/AppTinLookupField.tsx",
+        "routeOrState": "/all-taxes (one-time TIN lookup retry)",
+        "behavior": "Failed lookup retry avoids phantom beneficiary creation",
+        "primitive": "AppTinLookupField",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-020-T03"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M11-04",
+        "milestoneGroup": "M11",
+        "requirementKey": "F-136-T01",
+        "callerFile": "src/shared/taxpayerDirectory.ts",
+        "routeOrState": "/all-taxes (TIN suggestions)",
+        "behavior": "Saved beneficiaries prioritized before 30 suggested TINs",
+        "primitive": "AppTinSuggestionsPopper",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-136-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M12-01",
+        "milestoneGroup": "M12",
+        "requirementKey": "F-065-T01",
+        "callerFile": "src/components/payments/PaymentFiltersBar.tsx",
+        "routeOrState": "/history (date & criteria filters)",
+        "behavior": "Inclusive date range and multi-criteria filtering",
+        "primitive": "AppDateRangeFilter",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-065-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M12-02",
+        "milestoneGroup": "M12",
+        "requirementKey": "F-074-T01",
+        "callerFile": "src/features/history/HistoryView.tsx",
+        "routeOrState": "/history (filtered CSV export)",
+        "behavior": "Export all filtered rows with CSV formula sanitization",
+        "primitive": "AppButton",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-074-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M12-03",
+        "milestoneGroup": "M12",
+        "requirementKey": "F-101-T01",
+        "callerFile": "src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx",
+        "routeOrState": "/dashboard (always-visible breakdown)",
+        "behavior": "Payer-owned service & relationship breakdown without duplication",
+        "primitive": "DashboardPaymentBreakdownDetails",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-101-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M12-04",
+        "milestoneGroup": "M12",
+        "requirementKey": "US-054-T01",
+        "callerFile": "src/features/dashboard/components/TaxpayerOverviewBento.tsx",
+        "routeOrState": "/dashboard (top 5 & relationship filter)",
+        "behavior": "Unknown vs self isolation and immutable service cross-filter",
+        "primitive": "TaxpayerOverviewBento",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "US-054-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M13-01",
+        "milestoneGroup": "M13",
+        "requirementKey": "F-055-T01",
+        "callerFile": "src/features/beneficiaries/BeneficiariesView.tsx",
+        "routeOrState": "/beneficiaries (list CRUD & cap 5)",
+        "behavior": "Named beneficiary lists with 5-list cap and ownership isolation",
+        "primitive": "BeneficiariesView",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-055-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M13-02",
+        "milestoneGroup": "M13",
+        "requirementKey": "F-059-T01",
+        "callerFile": "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "routeOrState": "/beneficiaries (Add/Edit Beneficiary)",
+        "behavior": "Mandatory tag and 1-80 char Unicode Others validation",
+        "primitive": "BeneficiaryForm",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-059-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M13-03",
+        "milestoneGroup": "M13",
+        "requirementKey": "F-062-T01",
+        "callerFile": "src/features/beneficiaries/BeneficiariesView.tsx",
+        "routeOrState": "/beneficiaries (dormant F-062 guard)",
+        "behavior": "Hidden beneficiary import remains dormant and safe",
+        "primitive": "BeneficiariesView",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-062-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M13-04",
+        "milestoneGroup": "M13",
+        "requirementKey": "F-022-T03",
+        "callerFile": "src/features/payments/components/AllTaxEntryStep.tsx",
+        "routeOrState": "/all-taxes (taxpayer selection & Back)",
+        "behavior": "Back from review preserves selected recipients & amounts",
+        "primitive": "AllTaxEntryStep",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-022-T03"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M14-01",
+        "milestoneGroup": "M14",
+        "requirementKey": "US-002-T01",
+        "callerFile": "src/features/payments/allTaxLogic.ts",
+        "routeOrState": "/all-taxes (combined allocations)",
+        "behavior": "Eligible head catalogue, multi-head allocations and sum accuracy",
+        "primitive": "AllTaxHeadsStep",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "US-002-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M14-02",
+        "milestoneGroup": "M14",
+        "requirementKey": "F-031-T02",
+        "callerFile": "src/features/payments/allTaxLogic.ts",
+        "routeOrState": "/all-taxes (Tax with Return exclusivity)",
+        "behavior": "Rejects invalid multi-AY or mixed Return+Other before issuance",
+        "primitive": "AllTaxHeadsStep",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-031-T02"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M14-03",
+        "milestoneGroup": "M14",
+        "requirementKey": "F-178-T01",
+        "callerFile": "src/components/payments/PaymentRemarksField.tsx",
+        "routeOrState": "/all-taxes (EN/BN multiline remarks)",
+        "behavior": "Blank and multiline EN/BN remarks without 20-char limit",
+        "primitive": "PaymentRemarksField",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-178-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M14-04",
+        "milestoneGroup": "M14",
+        "requirementKey": "US-168-T01",
+        "callerFile": "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "routeOrState": "/all-taxes (walk-in optional payer TIN)",
+        "behavior": "Optional payer TIN separated from recipient and claimed on verified sign-in",
+        "primitive": "AllTaxGuestPayerTinBox",
+        "baselineStatus": "PASS",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "US-168-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M15-01",
+        "milestoneGroup": "M15",
+        "requirementKey": "FI01-FI04",
+        "callerFile": "src/design-system/forms/AppTextField.tsx",
+        "routeOrState": "All citizen forms",
+        "behavior": "MUI native Outlined Medium 56px height, 8px radius, floating labels",
+        "primitive": "AppTextField",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B01-forms-access-i18n-isolation"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M15-02",
+        "milestoneGroup": "M15",
+        "requirementKey": "L01-L08",
+        "callerFile": "src/features/account/components/UserIdComboboxField.tsx",
+        "routeOrState": "/login (User ID combobox)",
+        "behavior": "Single anchored User1-User30 combobox with 56px/12px login exception & zero reflow",
+        "primitive": "UserIdComboboxField",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B05-auth-otp-notices"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M15-03",
+        "milestoneGroup": "M15",
+        "requirementKey": "FI08-Unicode80",
+        "callerFile": "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "routeOrState": "/beneficiaries (Add/Edit Beneficiary & inline list)",
+        "behavior": "Unified 80-char trimmed Unicode code-point counter & validation across form and list",
+        "primitive": "BeneficiaryForm",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M05-dashboard-profile-beneficiaries-matrix"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M15-04",
+        "milestoneGroup": "M15",
+        "requirementKey": "FI10-Travel",
+        "callerFile": "src/features/travel-tax/components/TravelPassengerStep.tsx",
+        "routeOrState": "/travel-tax (BD/Foreign passport & nationality)",
+        "behavior": "Passport autocomplete listbox bounds, age-on-travel-date & medical referral form states",
+        "primitive": "AppAutocomplete",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M06-payment-forms-previews-dropdowns-matrix"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M15-05",
+        "milestoneGroup": "M15",
+        "requirementKey": "FI13-Remarks",
+        "callerFile": "src/components/payments/PaymentRemarksField.tsx",
+        "routeOrState": "/all-taxes (Stage 2 & 3 remarks)",
+        "behavior": "Multiline EN/BN remarks wrapping and XSS escaping on preview",
+        "primitive": "AppTextArea",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-178-T02"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M16-01",
+        "milestoneGroup": "M16",
+        "requirementKey": "US-001-T01",
+        "callerFile": "src/features/payments/AllTaxView.tsx",
+        "routeOrState": "/all-taxes (walk-in & signed-in progressive modal)",
+        "behavior": "End-to-end Tax with Return & Other Tax progressive stages, preview, channel & claim",
+        "primitive": "SharedPayTaxProgressiveModal",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B04-all-tax-walkin"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M16-02",
+        "milestoneGroup": "M16",
+        "requirementKey": "US-116-T01",
+        "callerFile": "src/features/travel-tax/TravelTaxView.tsx",
+        "routeOrState": "/travel-tax (Air/Land/Water multi-passenger)",
+        "behavior": "Travel Tax BD/Foreign multi-passenger, land 16 ports, water free-text & zero-tax honesty",
+        "primitive": "SharedPayTaxProgressiveModal",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B03-travel-other-tax-walkin"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M16-03",
+        "milestoneGroup": "M16",
+        "requirementKey": "Gift-Walkin",
+        "callerFile": "src/features/gift-tax/GiftTaxView.tsx",
+        "routeOrState": "/gift-tax (Donor/Donee & valuation)",
+        "behavior": "Gift Tax donor/donee attribution, statutory exemption & walk-in recovery",
+        "primitive": "SharedPayTaxProgressiveModal",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B02-gift-tax-walkin"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M16-04",
+        "milestoneGroup": "M16",
+        "requirementKey": "F-031-T03",
+        "callerFile": "src/features/payments/AllTaxView.tsx",
+        "routeOrState": "/all-taxes (interrupted recovery & draft conflict)",
+        "behavior": "Interrupted guest recovery, session rotation isolation & Pay Again immutability",
+        "primitive": "DraftConflictBanner",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-031-T03"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M16-05",
+        "milestoneGroup": "M16",
+        "requirementKey": "US-117-T01",
+        "callerFile": "src/features/travel-tax/travelTaxLogic.ts",
+        "routeOrState": "/travel-tax (passenger rules & validation)",
+        "behavior": "Direct executed Travel Tax passenger/route/receipt assertions",
+        "primitive": "TravelTaxView",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "US-117-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M17-01",
+        "milestoneGroup": "M17",
+        "requirementKey": "T01-T03-T04-T07",
+        "callerFile": "src/components/payments/UnifiedPaymentTable.tsx",
+        "routeOrState": "/history (My Payments, Received Payments, Unified Activity)",
+        "behavior": "4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination",
+        "primitive": "AppTable",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M02-history-14-viewports-table-scroll-and-pagination"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M17-02",
+        "milestoneGroup": "M17",
+        "requirementKey": "T05-T06-Ledger",
+        "callerFile": "src/features/history/components/TaxLedgerSection.tsx",
+        "routeOrState": "/ledger (12-col lifecycle, 6-col financial, 10-col simulation)",
+        "behavior": "Desktop fit without horizontal overflow across 901..1920 breakpoints",
+        "primitive": "AppLedgerTableShell",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "B08-ledger-profile-certificates"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M17-03",
+        "milestoneGroup": "M17",
+        "requirementKey": "T08-Beneficiaries",
+        "callerFile": "src/features/beneficiaries/components/BeneficiaryTable.tsx",
+        "routeOrState": "/beneficiaries (T08 record table)",
+        "behavior": "Beneficiary table computed cell geometry & mobile cards across breakpoints",
+        "primitive": "AppTable",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M05-dashboard-profile-beneficiaries-matrix"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M17-04",
+        "milestoneGroup": "M17",
+        "requirementKey": "T12-T14-Certs",
+        "callerFile": "src/components/certificates/CertificatePaper.tsx",
+        "routeOrState": "/certificates & ReceiptModal (document tables + PDF)",
+        "behavior": "Multipage EN/BN PDF, raster inspection, print afterprint focus & export retry",
+        "primitive": "CertificatePaper",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "pdf_check",
+          "id": "P05-rendered-pdf-raster-inspection"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M17-05",
+        "milestoneGroup": "M17",
+        "requirementKey": "F-047-T01",
+        "callerFile": "src/components/ReceiptModal.tsx",
+        "routeOrState": "/history & /certificates (60-row document subset)",
+        "behavior": "Reconciled receipt & Combined Payment Certificate isolation without duplication",
+        "primitive": "ReceiptModal",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-047-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-01",
+        "milestoneGroup": "M18",
+        "requirementKey": "NAV-01-Shell",
+        "callerFile": "src/components/shell/CitizenShellLayout.tsx",
+        "routeOrState": "/dashboard, /history, /profile (desktop rail >=901 & mobile <=900)",
+        "behavior": "Single active <main>, rail widths 180..250, mobile header/dock & zero overflow",
+        "primitive": "CitizenShellLayout",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "browser_scenario",
+          "id": "A02-A06-inner-shell-320-1280"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-02",
+        "milestoneGroup": "M18",
+        "requirementKey": "MD-LIFO-Sheet",
+        "callerFile": "src/design-system/modals/AppBottomSheet.tsx",
+        "routeOrState": "390/650/651/1280 stacked dialogs",
+        "behavior": "Nested modal LIFO Escape, Tab trap, focus restore & 650/651 bottom sheet safe area",
+        "primitive": "AppBottomSheet",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-03",
+        "milestoneGroup": "M18",
+        "requirementKey": "Home2-CMS-Pub",
+        "callerFile": "src/features/home/hooks/usePublishedBanners.ts",
+        "routeOrState": "/ (Home2 desktop & mobile 14 viewports + CMS publication sync)",
+        "behavior": "14 viewports 0 overflow, 650/651 Help boundary & zero idle/focus CMS polling",
+        "primitive": "HomeView",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M01-home2-14-viewports-and-650-651-help-boundary"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-04",
+        "milestoneGroup": "M18",
+        "requirementKey": "B01-B18-EN-BN",
+        "callerFile": "src/design-system/buttons/AppButton.tsx",
+        "routeOrState": "/, /dashboard, /history (EN/BN Light/Dark + 200% zoom)",
+        "behavior": "Unified action styles, EN/BN Light/Dark parity, 200% zoom reflow & reload recovery",
+        "primitive": "AppButton",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "viewport_check",
+          "id": "M04-en-bn-light-dark-200pct-zoom-and-reload-recovery"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      },
+      {
+        "consumerKey": "C0-M18-05",
+        "milestoneGroup": "M18",
+        "requirementKey": "F-082-T01",
+        "callerFile": "src/components/account/FirstLoginNoticeDialog.tsx",
+        "routeOrState": "/notifications & first-login sequential queue",
+        "behavior": "Sequential received-payment notice queue, read/unread isolation & account boundaries",
+        "primitive": "FirstLoginNoticeDialog",
+        "baselineStatus": "OPEN",
+        "proofRef": {
+          "kind": "direct_id",
+          "id": "F-082-T01"
+        },
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "proofVerified": false,
+        "proofReason": "Static manifest only; executed runtime proof not supplied."
+      }
     ]
   },
-  "consumerObligationAccounting": {
-    "c0TotalCount": 65,
-    "p0BaselinePassCount": 26,
-    "o0BaselineOpenCount": 39,
-    "requiredO0ClosureFloor": 8,
-    "closedFromO0Count": 39,
-    "closedFromO0Percentage": 100,
-    "lostFromP0Count": 0,
-    "fixedConsumerBugCount": 10,
-    "newlyVerifiedConsumerCount": 29,
-    "fixedConsumerBugIds": [
-      "C-M15-FI09",
-      "C-M17-T04",
-      "C-M17-T07",
-      "C-M17-T14",
-      "C-M17-T15",
-      "C-M17-T23",
-      "C-M18-NV01",
-      "C-M18-NV02",
-      "C-M18-NV03",
-      "C-M18-NV04"
-    ],
-    "newlyVerifiedConsumerIds": [
-      "C-M15-FI07",
-      "C-M15-FI08",
-      "C-M15-FI10",
-      "C-M15-FI11",
-      "C-M15-FI12",
-      "C-M15-FI13",
-      "C-M15-FI14",
-      "C-M15-FI15",
-      "C-M15-FI16",
-      "C-M16-PJ02",
-      "C-M16-PJ03",
-      "C-M16-PJ05",
-      "C-M16-PJ06",
-      "C-M16-PJ07",
-      "C-M16-PJ09",
-      "C-M16-PJ10",
-      "C-M16-PJ11",
-      "C-M16-PJ12",
-      "C-M17-T06",
-      "C-M17-T09",
-      "C-M17-T12",
-      "C-M17-T13",
-      "C-M17-T18",
-      "C-M17-T20",
-      "C-M17-T24",
-      "C-M18-NV05",
-      "C-M18-NV06",
-      "C-M18-NV07",
-      "C-M18-NV11"
+  "milestoneGroups": {
+    "requiredNewlyClosedFloor": 4,
+    "newlyClosedCount": 0,
+    "newlyClosedIds": [],
+    "groups": [
+      {
+        "id": "M11",
+        "title": "Lookups, TIN Resolution & Reference Search",
+        "baselineStatus": "PASS",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 4,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-001-T01",
+          "F-019-T01",
+          "F-020-T03",
+          "F-136-T01"
+        ],
+        "missingDirectIds": [
+          "F-001-T01",
+          "F-019-T01",
+          "F-020-T03",
+          "F-136-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M12",
+        "title": "Filters, Analytics & Always-Visible Breakdown",
+        "baselineStatus": "PASS",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 4,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-065-T01",
+          "F-074-T01",
+          "F-101-T01",
+          "US-054-T01"
+        ],
+        "missingDirectIds": [
+          "F-065-T01",
+          "F-074-T01",
+          "F-101-T01",
+          "US-054-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M13",
+        "title": "Beneficiaries, Lists & Taxpayer Selection",
+        "baselineStatus": "PASS",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 4,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-055-T01",
+          "F-059-T01",
+          "F-062-T01",
+          "F-022-T03"
+        ],
+        "missingDirectIds": [
+          "F-055-T01",
+          "F-059-T01",
+          "F-062-T01",
+          "F-022-T03"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M14",
+        "title": "Payment Configuration, Return Rules & Calculation",
+        "baselineStatus": "PASS",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 4,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "US-002-T01",
+          "F-031-T02",
+          "F-178-T01",
+          "US-168-T01"
+        ],
+        "missingDirectIds": [
+          "US-002-T01",
+          "F-031-T02",
+          "F-178-T01",
+          "US-168-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M15",
+        "title": "Unified MUI Forms, Unicode Policy & Input Validation (FI01-FI16)",
+        "baselineStatus": "OPEN",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 5,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-178-T02",
+          "F-059-T01",
+          "US-043-T01",
+          "US-116-T01"
+        ],
+        "missingDirectIds": [
+          "F-178-T02",
+          "F-059-T01",
+          "US-043-T01",
+          "US-116-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M16",
+        "title": "Payment Modal Journeys, Draft Recovery & Travel/Gift Branches",
+        "baselineStatus": "OPEN",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 5,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "US-001-T01",
+          "F-031-T03",
+          "US-117-T01",
+          "US-117-T02",
+          "US-117-T03"
+        ],
+        "missingDirectIds": [
+          "US-001-T01",
+          "F-031-T03",
+          "US-117-T01",
+          "US-117-T02",
+          "US-117-T03"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M17",
+        "title": "Tables T01-T25 Geometry, Pagination & Certificates/PDF Documents",
+        "baselineStatus": "OPEN",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 5,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-047-T01",
+          "F-048-T01",
+          "F-050-T01",
+          "F-125-T01",
+          "US-109-T01"
+        ],
+        "missingDirectIds": [
+          "F-047-T01",
+          "F-048-T01",
+          "F-050-T01",
+          "F-125-T01",
+          "US-109-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M18",
+        "title": "Shell, Overlays, Buttons/Tabs, CMS Publication Sync & Citizen Copy",
+        "baselineStatus": "OPEN",
+        "currentStatus": "UNVERIFIED_STATIC_ONLY",
+        "newlyClosed": false,
+        "consumerTotal": 5,
+        "consumerPassed": 0,
+        "requiredDirectIds": [
+          "F-082-T01",
+          "F-139-T01",
+          "F-140-T01",
+          "F-142-T01",
+          "US-044-T01"
+        ],
+        "missingDirectIds": [
+          "F-082-T01",
+          "F-139-T01",
+          "F-140-T01",
+          "F-142-T01",
+          "US-044-T01"
+        ],
+        "externalBlocker": null
+      },
+      {
+        "id": "M19",
+        "title": "Reusable Component Catalogue (UC01-UC125) & DS01-25 Crosswalk",
+        "baselineStatus": "OPEN",
+        "currentStatus": "OPEN",
+        "newlyClosed": false,
+        "consumerTotal": 0,
+        "consumerPassed": 0,
+        "requiredDirectIds": [],
+        "missingDirectIds": [],
+        "externalBlocker": "Canonical UC01-UC125 master catalogue ID-level definitions not yet recovered from external master archive."
+      },
+      {
+        "id": "M20",
+        "title": "Final 813-Clause Closure, Independent Review & Hosted Pages Release",
+        "baselineStatus": "OPEN",
+        "currentStatus": "OPEN",
+        "newlyClosed": false,
+        "consumerTotal": 0,
+        "consumerPassed": 0,
+        "requiredDirectIds": [],
+        "missingDirectIds": [],
+        "externalBlocker": "Independent review remains 0/813 UNVERIFIED and protected Main merge / external Git backup / hosted Pages verification require external maintainer execution."
+      }
     ]
   },
-  "requiredCheckpoints": {
-    "requiredTimezones": [
-      "UTC",
-      "Asia/Dhaka",
-      "America/Los_Angeles",
-      "America/New_York"
-    ],
-    "requiredBrowserScenariosCount": 15,
-    "requiredPdfPrintChecksCount": 6,
-    "requiredViewportMatrixChecksCount": 7,
-    "requiredViewportsCount": 14,
-    "independentReviewLabel": "0/813 UNVERIFIED"
-  }
+  "checksumVerification": null,
+  "sourceDiffSummary": null,
+  "independentReviewStatus": "0/813 UNVERIFIED",
+  "staticFailures": [],
+  "executedFailures": []
 }

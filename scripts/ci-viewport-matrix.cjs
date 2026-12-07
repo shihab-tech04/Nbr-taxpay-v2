@@ -172,12 +172,13 @@ async function inspectTableGeometry(
             }
           }
         }
-        const firstRow = bodyRows[0];
-        if (firstRow) {
-          const cells = Array.from(firstRow.querySelectorAll('th, td'));
+        const rowsToInspect = bodyRows.slice(0, 15);
+        for (let rowIdx = 0; rowIdx < rowsToInspect.length; rowIdx += 1) {
+          const row = rowsToInspect[rowIdx];
+          const cells = Array.from(row.querySelectorAll('th, td'));
           const colSpanSum = cells.reduce((sum, cell) => sum + (Number(cell.getAttribute('colspan')) || 1), 0);
           if (headers.length > 0 && colSpanSum !== headers.length) {
-            issues.push(`${label}: column count mismatch (headers=${headers.length}, rowSpan=${colSpanSum})`);
+            issues.push(`${label}: row[${rowIdx}] column count mismatch (headers=${headers.length}, rowSpan=${colSpanSum})`);
           }
           let nonEmptyCount = 0;
           for (let i = 0; i < cells.length; i += 1) {
@@ -188,23 +189,23 @@ async function inspectTableGeometry(
               nonEmptyCount += 1;
             }
             if (cs.display === 'none' || cs.visibility === 'hidden' || r.width <= 0) {
-              issues.push(`${label}: hidden cell[${i}]`);
+              issues.push(`${label}: row[${rowIdx}] hidden cell[${i}]`);
             } else {
               if (checkDesktop && (r.left < sr.left - 2 || r.right > sr.right + 2)) {
-                issues.push(`${label}: clipped cell[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
+                issues.push(`${label}: row[${rowIdx}] clipped cell[${i}] (${Math.round(r.left)}..${Math.round(r.right)} vs ${Math.round(sr.left)}..${Math.round(sr.right)})`);
               }
               if (checkGeom && (cs.paddingTop !== '4px' || cs.paddingBottom !== '4px' || cs.paddingLeft !== '4px' || cs.paddingRight !== '4px')) {
-                issues.push(`${label}: cell[${i}] expected 4px padding, got ${cs.paddingTop}/${cs.paddingRight}/${cs.paddingBottom}/${cs.paddingLeft}`);
+                issues.push(`${label}: row[${rowIdx}] cell[${i}] expected 4px padding, got ${cs.paddingTop}/${cs.paddingRight}/${cs.paddingBottom}/${cs.paddingLeft}`);
               }
               if (checkGeom && cs.borderTopLeftRadius !== '4px') {
-                issues.push(`${label}: cell[${i}] expected 4px borderRadius, got ${cs.borderTopLeftRadius}`);
+                issues.push(`${label}: row[${rowIdx}] cell[${i}] expected 4px borderRadius, got ${cs.borderTopLeftRadius}`);
               }
               if (checkTypo && cell.tagName === 'TD' && (cs.fontSize !== '16px' || cs.fontWeight !== '400')) {
-                issues.push(`${label}: body td[${i}] expected 16px/400, got ${cs.fontSize}/${cs.fontWeight}`);
+                issues.push(`${label}: row[${rowIdx}] body td[${i}] expected 16px/400, got ${cs.fontSize}/${cs.fontWeight}`);
               }
             }
           }
-          if (nonEmptyCount === 0) {
+          if (rowIdx === 0 && nonEmptyCount === 0) {
             issues.push(`${label}: first row missing data`);
           }
         }
@@ -321,15 +322,24 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.deepEqual(histGeom.issues, [], `/history desktop table geometry issues at ${width}px: ${histGeom.issues.join('; ')}`);
       }
 
-      // Check Received Payments register tab (T04) & Unified Activity section (T07) on /history at 1280px
+      // Mandatorily verify Received Payments register tab (T04) & Unified Activity tab (T07) on /history at 1280px (no silent skip)
       await page.setViewportSize({ width: 1280, height: 900 });
-      const receivedTabBtn = page.getByTestId('tab-received');
-      if (await receivedTabBtn.isVisible().catch(() => false)) {
-        await receivedTabBtn.click();
-        const recvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
-        assert.deepEqual(recvGeom.issues, [], `/history Received tab geometry issues at 1280px: ${recvGeom.issues.join('; ')}`);
-        await page.getByTestId('tab-my-payments').click();
-      }
+      const receivedTabBtn = page.getByTestId('history-tab-received');
+      await receivedTabBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await receivedTabBtn.click();
+      await page.waitForTimeout(120);
+      const recvGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.deepEqual(recvGeom.issues, [], `/history Received tab geometry issues at 1280px: ${recvGeom.issues.join('; ')}`);
+
+      const activityTabBtn = page.getByTestId('history-tab-activity');
+      await activityTabBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await activityTabBtn.click();
+      await page.getByTestId('unified-activity-table').waitFor({ state: 'visible', timeout: 5000 });
+      const actGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+      assert.ok(actGeom.tableCount >= 1, '/history Unified Activity tab (T07) must render unified-activity-table at 1280px');
+      assert.deepEqual(actGeom.issues, [], `/history Unified Activity tab geometry issues at 1280px: ${actGeom.issues.join('; ')}`);
+
+      await page.getByTestId('history-tab-mine').click();
 
       // Verify event-ledger (12-col Payment Lifecycle), financial (6-col Simulation), and event-ledger (10-col Simulation Lifecycle) desktop column geometry with zero horizontal scrolling
       await page.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
@@ -593,6 +603,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(health.clippedControls, 0, `/beneficiaries clippedControls at ${width}px`);
         if (width >= 1024) {
           const benGeom = await inspectTableGeometry(page, 'main', { checkDesktopNoOverflow: true });
+          assert.ok(benGeom.tableCount >= 1, `/beneficiaries must render beneficiary table (T08) at ${width}px`);
           assert.deepEqual(benGeom.issues, [], `/beneficiaries table geometry issues at ${width}px: ${benGeom.issues.join('; ')}`);
         }
       }

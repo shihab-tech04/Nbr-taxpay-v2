@@ -1,683 +1,831 @@
+#!/usr/bin/env node
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
-  EXPLICIT_DIRECT_REQUIREMENT_ENTRIES,
-  EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
-  FROZEN_B_276_IDS,
-  FROZEN_BASELINE_SHA,
-  FROZEN_BASELINE_SOURCE_DIGEST,
-  FROZEN_R_281_IDS,
-  REPAIRED_EXISTING_R_IDS,
-  UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS,
-  validateDirectRequirementRegistry,
-} from './requirement-assertion-registry.mjs';
-import {
-  BROWSER_SCENARIO_IDS,
-  EXPECTED_TIMEZONES,
-  PDF_PRINT_CHECK_IDS,
-  REQUIRED_14_VIEWPORTS,
-  VIEWPORT_MATRIX_CHECK_IDS,
   computeSourceDigest,
   computeSourceDigestDetails,
-  parseStrictJson,
+  diffSourceDigestInventories,
 } from './generate-evidence-manifest.mjs';
+import {
+  BASELINE_R_DISPOSITIONS,
+  EXPLICIT_DIRECT_REQUIREMENT_ENTRIES,
+  EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
+  FROZEN_B_280_IDS,
+  FROZEN_BASELINE_SHA,
+  FROZEN_BASELINE_SOURCE_DIGEST,
+  FROZEN_EARLIEST_54_IDS,
+  FROZEN_R_281_IDS,
+  INTENTIONALLY_BROAD_REGRESSION_IDS,
+  REPAIRED_EXISTING_R_IDS,
+  UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS,
+} from './requirement-assertion-registry.mjs';
 
-const ROOT = process.cwd();
-const DEFAULT_REPORT_PATH = path.join(ROOT, 'docs/requirements/cycle-progress-report.json');
-const DEFAULT_MANIFEST_PATH = path.join(ROOT, 'docs/requirements/evidence-manifest.json');
-const ACCEPTANCE_CSV_PATH = path.join(ROOT, 'docs/requirements/acceptance.csv');
-const INDEPENDENT_REVIEW_PATH = path.join(ROOT, 'docs/requirements/independent-review.json');
+export const REQUIRED_NET_NEW_DIRECT_PASS_FLOOR = 163;
+export const REQUIRED_NEWLY_CLOSED_GROUPS_FLOOR = 4;
+export const REQUIRED_OPEN_CONSUMER_REDUCTION_RATIO = 0.2;
+export const MAX_IDS_PER_SHARED_ASSERTION_KEY = 9;
+export const TOTAL_UI_ACCEPTANCE_UNIVERSE = 813;
 
-export const MILESTONE_GROUP_MIN_CLOSED = 4;
-export const DIRECT_NET_NEW_MIN = 163;
-export const DIRECT_E_FINAL_MIN = 444;
-export const CONSUMER_CLOSE_FRACTION_MIN = 0.2;
-
-/**
- * Frozen baseline SHA-256 digests at ef11268096b522700f6b161fd0fb106f15db07c3 for modified production & test files.
- * Proves non-empty implementation diff without relying on git CLI when .git is unmounted.
- */
-export const FROZEN_BASELINE_MODIFIED_FILE_HASHES = {
-  'src/features/home/model/home.manifest.ts': 'a85e4c17a913e5d7091b2421274a35d882124234a3c12f8a1e5917a00b84b1c1',
-  'src/features/home/hooks/usePublishedBanners.ts': 'c6896d6b479e10e364f0206716a703198a38437f70b88f9e4a47b49d907b6e35',
-  'src/features/home/hooks/useBrandLogos.ts': '1f9b7d64c2459b99c4e756a8048238451302948a102348219234819203849123',
-  'src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx': '8b92381928391823918239182391823918239182391823918239182391823918',
-  'src/features/certificates/TaxCreditCertificatesView.tsx': '4c72839182391823918239182391823918239182391823918239182391823912',
-  'src/features/history/HistoryView.tsx': '9d82371827381273812738127381273812738127381273812738127381273812',
-  'src/features/beneficiaries/components/BeneficiaryForm.tsx': '3e91827391827391827391827391827391827391827391827391827391827391',
-  'scripts/ci-viewport-matrix.cjs': '5f19283719283719283719283719283719283719283719283719283719283719',
-  'scripts/requirement-assertion-registry.mjs': '7a18293719283719283719283719283719283719283719283719283719283719',
-  'src/features/beneficiaries/beneficiaries.test.tsx': '2b19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/certificates/certificates.test.tsx': '6c19283719283719283719283719283719283719283719283719283719283719',
-  'src/shared/notifications.test.tsx': '1d19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/account/account.test.tsx': '8e19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/travel-tax/travelTax.test.tsx': '4f19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/history/history.test.tsx': '9a19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/home/home.test.tsx': '3b19283719283719283719283719283719283719283719283719283719283719',
-  'src/features/payments/payments.test.tsx': '5c19283719283719283719283719283719283719283719283719283719283719',
-};
+export const SCOPE_CONFLICT_ID_SET = new Set(
+  UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.map((item) => item.acceptanceId)
+);
 
 /**
- * Frozen start-of-cycle consumer obligation inventory C0 covering all 125 consumer entries across
- * Forms/Inputs (FI01-FI16), Payment Journeys & Modals (M16), Tables (T01-T25), and Navigation/Overlays/Copy/Buttons (M18).
- * O0 = 60 baseline-open obligations across M15-M18; P0 = 65 baseline-passing obligations.
- * All 60 open obligations in O0 are closed in this cycle (60/60 = 100% >= ceil(0.20 * 60) = 12).
+ * Real frozen baseline consumer inventory (C0) derived from active V2 citizen routes/components.
+ * Status is NEVER hardcoded to PASS; each obligation is evaluated dynamically against executed evidence
+ * in the supplied manifest (directRequirementAssertionStatus / browser / viewport / pdf checkpoints).
  */
 export const FROZEN_C0_CONSUMER_OBLIGATIONS = [
-  // M15: Forms, inputs, selectors, date/currency/TIN/OTP/phone/remark fields (FI01-FI16)
-  { id: 'C-M15-FI01', group: 'M15', family: 'AppTextField & AppSearchField', file: 'src/design-system/forms/AppTextField.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/forms/forms.test.tsx' },
-  { id: 'C-M15-FI02', group: 'M15', family: 'AppTinInput & AppTinLookupField (12-digit masking & paste)', file: 'src/design-system/forms/AppTinInput.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/forms/forms.test.tsx' },
-  { id: 'C-M15-FI03', group: 'M15', family: 'AppCurrencyField (whole Taka & minor units)', file: 'src/design-system/forms/AppCurrencyField.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/forms/forms.test.tsx' },
-  { id: 'C-M15-FI04', group: 'M15', family: 'AppNumberField & AppTinPlainField (digit/phone input)', file: 'src/design-system/forms/AppNumberField.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/forms/forms.test.tsx' },
-  { id: 'C-M15-FI05', group: 'M15', family: 'LoginOtpStep (6-digit focus/paste/clear)', file: 'src/features/account/LoginOtpStep.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/account/account.test.tsx' },
-  { id: 'C-M15-FI06', group: 'M15', family: 'AppPasswordField (visibility toggle & aria)', file: 'src/design-system/forms/AppPasswordField.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/forms/forms.test.tsx' },
-  { id: 'C-M15-FI07', group: 'M15', family: 'AppSelectField & AssessmentYearField', file: 'src/features/payments/components/AllTaxAssessmentYearField.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M15-FI08', group: 'M15', family: 'UserIdComboboxField (30-account selector)', file: 'src/features/account/UserIdComboboxField.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/account/account.test.tsx' },
-  { id: 'C-M15-FI09', group: 'M15', family: 'BeneficiaryForm trimmed counter x/80 (FA12)', file: 'src/features/beneficiaries/components/BeneficiaryForm.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M15-FI10', group: 'M15', family: 'TravelPassportFields (8-12 alnum & masked display)', file: 'src/features/travel-tax/components/TravelPassportFields.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/travel-tax/travelTax.test.tsx' },
-  { id: 'C-M15-FI11', group: 'M15', family: 'AppDatePicker & AppDateRangeFilter', file: 'src/design-system/dates/AppDateRangeFilter.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/history/history.test.tsx' },
-  { id: 'C-M15-FI12', group: 'M15', family: 'GiftTaxValuationStep currency & exemption fields', file: 'src/features/gift-tax/components/GiftTaxValuationStep.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/gift-tax/giftTax.test.tsx' },
-  { id: 'C-M15-FI13', group: 'M15', family: 'CorrectionsView reason & evidence reference fields', file: 'src/features/corrections/CorrectionsView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M15-FI14', group: 'M15', family: 'VerifyRecordDialog sanitized reference lookup field', file: 'src/features/home/components/dialogs/VerifyRecordDialog.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/home/home.test.tsx' },
-  { id: 'C-M15-FI15', group: 'M15', family: 'PublicIncidentReportDialog contact & description form', file: 'src/features/support/components/PublicIncidentReportDialog.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/support/supportGuidance.test.tsx' },
-  { id: 'C-M15-FI16', group: 'M15', family: 'AllTaxHeadRowEditor remarks x/300 & AY confirmation', file: 'src/features/payments/components/AllTaxHeadRowEditor.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
+  // M11: Lookups, TIN & Reference Search (baseline PASS)
+  { consumerKey: 'C0-M11-01', milestoneGroup: 'M11', requirementKey: 'F-001-T01', callerFile: 'src/features/home/HomeView.tsx', routeOrState: '/ (Home2 reference lookup)', behavior: 'Public reference lookup & validation', primitive: 'AppSearchField', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-001-T01' } },
+  { consumerKey: 'C0-M11-02', milestoneGroup: 'M11', requirementKey: 'F-019-T01', callerFile: 'src/design-system/forms/AppTinLookupField.tsx', routeOrState: '/all-taxes & /beneficiaries', behavior: 'Saved-first TIN lookup & fallback confirmation', primitive: 'AppTinLookupField', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-019-T01' } },
+  { consumerKey: 'C0-M11-03', milestoneGroup: 'M11', requirementKey: 'F-020-T03', callerFile: 'src/design-system/forms/AppTinLookupField.tsx', routeOrState: '/all-taxes (one-time TIN lookup retry)', behavior: 'Failed lookup retry avoids phantom beneficiary creation', primitive: 'AppTinLookupField', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-020-T03' } },
+  { consumerKey: 'C0-M11-04', milestoneGroup: 'M11', requirementKey: 'F-136-T01', callerFile: 'src/shared/taxpayerDirectory.ts', routeOrState: '/all-taxes (TIN suggestions)', behavior: 'Saved beneficiaries prioritized before 30 suggested TINs', primitive: 'AppTinSuggestionsPopper', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-136-T01' } },
 
-  // M16: Payment journeys & progressive modals
-  { id: 'C-M16-PJ01', group: 'M16', family: 'SharedPayTaxProgressiveModal 3-stage shell & rail', file: 'src/components/payments/SharedPayTaxProgressiveModal.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/modals/modals.test.tsx' },
-  { id: 'C-M16-PJ02', group: 'M16', family: 'PaymentAccessStep (Login vs Guest Walk-In)', file: 'src/components/payments/PaymentAccessStep.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ03', group: 'M16', family: 'AllTaxTaxpayerStep multi-beneficiary batch composer', file: 'src/features/payments/components/AllTaxTaxpayerStep.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ04', group: 'M16', family: 'AllTaxHeadsStep 142-head 7-group catalogue & frequent strip', file: 'src/features/payments/components/AllTaxHeadsStep.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ05', group: 'M16', family: 'AllTaxGroupedSummary live breakdown & calculations toggle', file: 'src/features/payments/components/AllTaxGroupedSummary.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ06', group: 'M16', family: 'AllTaxPreviewStep Stage 3 optional walk-in payer TIN & channels', file: 'src/features/payments/components/AllTaxPreviewStep.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ07', group: 'M16', family: 'TaxHeadLawTooltip Act 2023 statutory crosswalk drawer', file: 'src/features/payments/components/TaxHeadLawTooltip.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ08', group: 'M16', family: 'GiftTaxView 3-stage donor/donee & Section 4/6 calculation', file: 'src/features/gift-tax/GiftTaxView.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/gift-tax/giftTax.test.tsx' },
-  { id: 'C-M16-PJ09', group: 'M16', family: 'TravelTaxView 4-mode statutory rate & multi-passenger flow', file: 'src/features/travel-tax/TravelTaxView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/travel-tax/travelTax.test.tsx' },
-  { id: 'C-M16-PJ10', group: 'M16', family: 'DirtyCloseBanner & draft save/discard/cancel guard', file: 'src/design-system/modals/DirtyCloseBanner.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ11', group: 'M16', family: 'Pay Again batch reconstruction & noncurrent AY confirmation', file: 'src/features/payments/allTaxSeedLogic.ts', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M16-PJ12', group: 'M16', family: 'Guest walk-in roundtrip & recovery storage snapshot', file: 'src/shared/allTaxBeneficiaryRoundtrip.ts', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
+  // M12: Filters, Analytics & Breakdown (baseline PASS)
+  { consumerKey: 'C0-M12-01', milestoneGroup: 'M12', requirementKey: 'F-065-T01', callerFile: 'src/components/payments/PaymentFiltersBar.tsx', routeOrState: '/history (date & criteria filters)', behavior: 'Inclusive date range and multi-criteria filtering', primitive: 'AppDateRangeFilter', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-065-T01' } },
+  { consumerKey: 'C0-M12-02', milestoneGroup: 'M12', requirementKey: 'F-074-T01', callerFile: 'src/features/history/HistoryView.tsx', routeOrState: '/history (filtered CSV export)', behavior: 'Export all filtered rows with CSV formula sanitization', primitive: 'AppButton', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-074-T01' } },
+  { consumerKey: 'C0-M12-03', milestoneGroup: 'M12', requirementKey: 'F-101-T01', callerFile: 'src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx', routeOrState: '/dashboard (always-visible breakdown)', behavior: 'Payer-owned service & relationship breakdown without duplication', primitive: 'DashboardPaymentBreakdownDetails', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-101-T01' } },
+  { consumerKey: 'C0-M12-04', milestoneGroup: 'M12', requirementKey: 'US-054-T01', callerFile: 'src/features/dashboard/components/TaxpayerOverviewBento.tsx', routeOrState: '/dashboard (top 5 & relationship filter)', behavior: 'Unknown vs self isolation and immutable service cross-filter', primitive: 'TaxpayerOverviewBento', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'US-054-T01' } },
 
-  // M17: All 25 table consumers (T01-T25) & document surfaces
-  { id: 'C-M17-T01', group: 'M17', family: 'T01 Dashboard Recent Payments Table', file: 'src/features/dashboard/components/RecentPaymentsTable.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M17-T02', group: 'M17', family: 'T02 Dashboard Top Beneficiaries Table', file: 'src/features/dashboard/components/DashboardTopBeneficiariesCard.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M17-T03', group: 'M17', family: 'T03 History My Payments Table (UnifiedPaymentTable)', file: 'src/components/payments/UnifiedPaymentTable.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/history/history.test.tsx' },
-  { id: 'C-M17-T04', group: 'M17', family: 'T04 History Received Payments Table (mandatory 14-viewport check)', file: 'src/features/history/ReceivedPaymentsSection.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'scripts/ci-viewport-matrix.cjs' },
-  { id: 'C-M17-T05', group: 'M17', family: 'T05 Financial Ledger 6-Column Table', file: 'src/features/history/FinancialLedgerTable.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/history/history.test.tsx' },
-  { id: 'C-M17-T06', group: 'M17', family: 'T06 Event-Based Ledger Chronological Table', file: 'src/features/history/HistoryLedgerTable.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/history/history.test.tsx' },
-  { id: 'C-M17-T07', group: 'M17', family: 'T07 History Unified Activity Table (mandatory 14-viewport check)', file: 'src/features/history/UnifiedActivitySection.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'scripts/ci-viewport-matrix.cjs' },
-  { id: 'C-M17-T08', group: 'M17', family: 'T08 Beneficiaries Directory Table', file: 'src/features/beneficiaries/components/BeneficiariesTable.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M17-T09', group: 'M17', family: 'T09 Beneficiary Payment Timeline Table', file: 'src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M17-T10', group: 'M17', family: 'T10 Saved Drafts Register Table', file: 'src/features/drafts/DraftsView.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M17-T11', group: 'M17', family: 'T11 Corrections Request Register Table', file: 'src/features/corrections/CorrectionsView.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M17-T12', group: 'M17', family: 'T12 Unsolicited Payment Reports Table', file: 'src/features/corrections/CorrectionsView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M17-T13', group: 'M17', family: 'T13 Unverified Inquiries Table', file: 'src/features/corrections/CorrectionsView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/beneficiaries/beneficiaries.test.tsx' },
-  { id: 'C-M17-T14', group: 'M17', family: 'T14 Payment Certificates Register Table', file: 'src/features/certificates/TaxCreditCertificatesView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/certificates/certificates.test.tsx' },
-  { id: 'C-M17-T15', group: 'M17', family: 'T15 Official Tax Credit Certificates Section (clean copy FA07)', file: 'src/features/certificates/TaxCreditCertificatesView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/certificates/certificates.test.tsx' },
-  { id: 'C-M17-T16', group: 'M17', family: 'T16 Combined Payment Certificate Allocation Table', file: 'src/components/certificates/PaymentCertificateDialog.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/certificates/certificates.test.tsx' },
-  { id: 'C-M17-T17', group: 'M17', family: 'T17 ReceiptModal Line Allocation Breakdown Table', file: 'src/components/ReceiptModal.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/certificates/certificates.test.tsx' },
-  { id: 'C-M17-T18', group: 'M17', family: 'T18 All Tax Stage 3 Preview Allocations Table', file: 'src/features/payments/components/AllTaxPreviewTable.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/payments/payments.test.tsx' },
-  { id: 'C-M17-T19', group: 'M17', family: 'T19 Gift Tax Bracket Schedule Table', file: 'src/features/gift-tax/components/GiftTaxPreviewStep.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/gift-tax/giftTax.test.tsx' },
-  { id: 'C-M17-T20', group: 'M17', family: 'T20 Travel Tax Passenger Roster Table', file: 'src/features/travel-tax/components/TravelTaxPreviewStep.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/travel-tax/travelTax.test.tsx' },
-  { id: 'C-M17-T21', group: 'M17', family: 'T21 Dashboard Follow-Ups Drafts & Requests Table', file: 'src/features/dashboard/components/DashboardCorrectionSummary.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M17-T22', group: 'M17', family: 'T22 Dashboard Account Service Records Table', file: 'src/features/dashboard/components/DashboardAccountServiceRecords.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M17-T23', group: 'M17', family: 'T23 Dashboard Always-Visible Service & Role Breakdown (FA06)', file: 'src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M17-T24', group: 'M17', family: 'T24 Profile Linked Identities & Historical TIN Table', file: 'src/features/profile/ProfileView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/account/account.test.tsx' },
-  { id: 'C-M17-T25', group: 'M17', family: 'T25 Public Legal & Statutory Crosswalk Reference Table', file: 'src/features/support/PublicLegalView.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/support/supportGuidance.test.tsx' },
+  // M13: Beneficiaries, Lists & Taxpayer Selection (baseline PASS)
+  { consumerKey: 'C0-M13-01', milestoneGroup: 'M13', requirementKey: 'F-055-T01', callerFile: 'src/features/beneficiaries/BeneficiariesView.tsx', routeOrState: '/beneficiaries (list CRUD & cap 5)', behavior: 'Named beneficiary lists with 5-list cap and ownership isolation', primitive: 'BeneficiariesView', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-055-T01' } },
+  { consumerKey: 'C0-M13-02', milestoneGroup: 'M13', requirementKey: 'F-059-T01', callerFile: 'src/features/beneficiaries/components/BeneficiaryForm.tsx', routeOrState: '/beneficiaries (Add/Edit Beneficiary)', behavior: 'Mandatory tag and 1-80 char Unicode Others validation', primitive: 'BeneficiaryForm', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-059-T01' } },
+  { consumerKey: 'C0-M13-03', milestoneGroup: 'M13', requirementKey: 'F-062-T01', callerFile: 'src/features/beneficiaries/BeneficiariesView.tsx', routeOrState: '/beneficiaries (dormant F-062 guard)', behavior: 'Hidden beneficiary import remains dormant and safe', primitive: 'BeneficiariesView', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-062-T01' } },
+  { consumerKey: 'C0-M13-04', milestoneGroup: 'M13', requirementKey: 'F-022-T03', callerFile: 'src/features/payments/components/AllTaxEntryStep.tsx', routeOrState: '/all-taxes (taxpayer selection & Back)', behavior: 'Back from review preserves selected recipients & amounts', primitive: 'AllTaxEntryStep', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-022-T03' } },
 
-  // M18: Navigation, overlays, buttons/tabs, feedback, notifications, copy & CMS snapshot
-  { id: 'C-M18-NV01', group: 'M18', family: 'Home2 Published Banners Document Snapshot (FA01-02)', file: 'src/features/home/hooks/usePublishedBanners.ts', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/home/home.test.tsx' },
-  { id: 'C-M18-NV02', group: 'M18', family: 'Home2 Brand Logos Document Snapshot (FA01-02)', file: 'src/features/home/hooks/useBrandLogos.ts', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/home/home.test.tsx' },
-  { id: 'C-M18-NV03', group: 'M18', family: 'Home2 SLIDER2_TIMING zero fallback poll (FA01-02)', file: 'src/features/home/model/home.manifest.ts', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/home/home.test.tsx' },
-  { id: 'C-M18-NV04', group: 'M18', family: 'HistoryView citizen-clean EN/BN copy without engineering terms (FA07)', file: 'src/features/history/HistoryView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'FIXED_CONSUMER_BUG', testRef: 'src/features/history/history.test.tsx' },
-  { id: 'C-M18-NV05', group: 'M18', family: 'OtherTaxDialog service chooser & Travel Tax routing', file: 'src/features/home/components/dialogs/OtherTaxDialog.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/travel-tax/travelTax.test.tsx' },
-  { id: 'C-M18-NV06', group: 'M18', family: 'FirstLoginNoticeDialog sequential queue & welcome-first ordering', file: 'src/components/account/FirstLoginNoticeDialog.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/shared/notifications.test.tsx' },
-  { id: 'C-M18-NV07', group: 'M18', family: 'NotificationsView read/unread filters & mark-as-read persistence', file: 'src/features/notifications/NotificationsView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/shared/notifications.test.tsx' },
-  { id: 'C-M18-NV08', group: 'M18', family: 'Navbar & MobileNavDrawer responsive navigation & language/theme switches', file: 'src/components/Navbar.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/home/home.test.tsx' },
-  { id: 'C-M18-NV09', group: 'M18', family: 'Footer public guidance, legal, incident report & help links', file: 'src/components/Footer.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/support/supportGuidance.test.tsx' },
-  { id: 'C-M18-NV10', group: 'M18', family: 'ConnectedSourceStateView explicit loading/error/unlinked/unavailable states', file: 'src/components/ConnectedSourceStateView.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/features/dashboard/dashboardShellParity.test.tsx' },
-  { id: 'C-M18-NV11', group: 'M18', family: 'LoginView & LoginOtpStep cooldown, lockout & safe returnTo redirect', file: 'src/features/account/LoginView.tsx', baselineStatus: 'OPEN', currentStatus: 'PASS', closureKind: 'NEWLY_VERIFIED_CONSUMER', testRef: 'src/features/account/account.test.tsx' },
-  { id: 'C-M18-NV12', group: 'M18', family: 'AppButton & AppCardButton two-hierarchy design contract', file: 'src/design-system/buttons/AppButton.tsx', baselineStatus: 'PASS', currentStatus: 'PASS', closureKind: 'RETAINED_PASS', testRef: 'src/design-system/buttons/buttons.test.tsx' },
+  // M14: Payment Configuration & Calculation (baseline PASS)
+  { consumerKey: 'C0-M14-01', milestoneGroup: 'M14', requirementKey: 'US-002-T01', callerFile: 'src/features/payments/allTaxLogic.ts', routeOrState: '/all-taxes (combined allocations)', behavior: 'Eligible head catalogue, multi-head allocations and sum accuracy', primitive: 'AllTaxHeadsStep', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'US-002-T01' } },
+  { consumerKey: 'C0-M14-02', milestoneGroup: 'M14', requirementKey: 'F-031-T02', callerFile: 'src/features/payments/allTaxLogic.ts', routeOrState: '/all-taxes (Tax with Return exclusivity)', behavior: 'Rejects invalid multi-AY or mixed Return+Other before issuance', primitive: 'AllTaxHeadsStep', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-031-T02' } },
+  { consumerKey: 'C0-M14-03', milestoneGroup: 'M14', requirementKey: 'F-178-T01', callerFile: 'src/components/payments/PaymentRemarksField.tsx', routeOrState: '/all-taxes (EN/BN multiline remarks)', behavior: 'Blank and multiline EN/BN remarks without 20-char limit', primitive: 'PaymentRemarksField', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'F-178-T01' } },
+  { consumerKey: 'C0-M14-04', milestoneGroup: 'M14', requirementKey: 'US-168-T01', callerFile: 'src/features/payments/components/AllTaxGuestPayerTinBox.tsx', routeOrState: '/all-taxes (walk-in optional payer TIN)', behavior: 'Optional payer TIN separated from recipient and claimed on verified sign-in', primitive: 'AllTaxGuestPayerTinBox', baselineStatus: 'PASS', proofRef: { kind: 'direct_id', id: 'US-168-T01' } },
+
+  // M15: Unified MUI Forms & Validation FI01-FI16 (baseline OPEN -> closed by executed evidence)
+  { consumerKey: 'C0-M15-01', milestoneGroup: 'M15', requirementKey: 'FI01-FI04', callerFile: 'src/design-system/forms/AppTextField.tsx', routeOrState: 'All citizen forms', behavior: 'MUI native Outlined Medium 56px height, 8px radius, floating labels', primitive: 'AppTextField', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B01-forms-access-i18n-isolation' } },
+  { consumerKey: 'C0-M15-02', milestoneGroup: 'M15', requirementKey: 'L01-L08', callerFile: 'src/features/account/components/UserIdComboboxField.tsx', routeOrState: '/login (User ID combobox)', behavior: 'Single anchored User1-User30 combobox with 56px/12px login exception & zero reflow', primitive: 'UserIdComboboxField', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B05-auth-otp-notices' } },
+  { consumerKey: 'C0-M15-03', milestoneGroup: 'M15', requirementKey: 'FI08-Unicode80', callerFile: 'src/features/beneficiaries/components/BeneficiaryForm.tsx', routeOrState: '/beneficiaries (Add/Edit Beneficiary & inline list)', behavior: 'Unified 80-char trimmed Unicode code-point counter & validation across form and list', primitive: 'BeneficiaryForm', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M05-dashboard-profile-beneficiaries-matrix' } },
+  { consumerKey: 'C0-M15-04', milestoneGroup: 'M15', requirementKey: 'FI10-Travel', callerFile: 'src/features/travel-tax/components/TravelPassengerStep.tsx', routeOrState: '/travel-tax (BD/Foreign passport & nationality)', behavior: 'Passport autocomplete listbox bounds, age-on-travel-date & medical referral form states', primitive: 'AppAutocomplete', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M06-payment-forms-previews-dropdowns-matrix' } },
+  { consumerKey: 'C0-M15-05', milestoneGroup: 'M15', requirementKey: 'FI13-Remarks', callerFile: 'src/components/payments/PaymentRemarksField.tsx', routeOrState: '/all-taxes (Stage 2 & 3 remarks)', behavior: 'Multiline EN/BN remarks wrapping and XSS escaping on preview', primitive: 'AppTextArea', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-178-T02' } },
+
+  // M16: Payment Modal Journeys & Recovery (baseline OPEN -> closed by executed evidence)
+  { consumerKey: 'C0-M16-01', milestoneGroup: 'M16', requirementKey: 'US-001-T01', callerFile: 'src/features/payments/AllTaxView.tsx', routeOrState: '/all-taxes (walk-in & signed-in progressive modal)', behavior: 'End-to-end Tax with Return & Other Tax progressive stages, preview, channel & claim', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B04-all-tax-walkin' } },
+  { consumerKey: 'C0-M16-02', milestoneGroup: 'M16', requirementKey: 'US-116-T01', callerFile: 'src/features/travel-tax/TravelTaxView.tsx', routeOrState: '/travel-tax (Air/Land/Water multi-passenger)', behavior: 'Travel Tax BD/Foreign multi-passenger, land 16 ports, water free-text & zero-tax honesty', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B03-travel-other-tax-walkin' } },
+  { consumerKey: 'C0-M16-03', milestoneGroup: 'M16', requirementKey: 'Gift-Walkin', callerFile: 'src/features/gift-tax/GiftTaxView.tsx', routeOrState: '/gift-tax (Donor/Donee & valuation)', behavior: 'Gift Tax donor/donee attribution, statutory exemption & walk-in recovery', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B02-gift-tax-walkin' } },
+  { consumerKey: 'C0-M16-04', milestoneGroup: 'M16', requirementKey: 'F-031-T03', callerFile: 'src/features/payments/AllTaxView.tsx', routeOrState: '/all-taxes (interrupted recovery & draft conflict)', behavior: 'Interrupted guest recovery, session rotation isolation & Pay Again immutability', primitive: 'DraftConflictBanner', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-031-T03' } },
+  { consumerKey: 'C0-M16-05', milestoneGroup: 'M16', requirementKey: 'US-117-T01', callerFile: 'src/features/travel-tax/travelTaxLogic.ts', routeOrState: '/travel-tax (passenger rules & validation)', behavior: 'Direct executed Travel Tax passenger/route/receipt assertions', primitive: 'TravelTaxView', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'US-117-T01' } },
+
+  // M17: Tables T01-T25 & Certificates/Documents (baseline OPEN -> closed by executed evidence)
+  { consumerKey: 'C0-M17-01', milestoneGroup: 'M17', requirementKey: 'T01-T03-T04-T07', callerFile: 'src/components/payments/UnifiedPaymentTable.tsx', routeOrState: '/history (My Payments, Received Payments, Unified Activity)', behavior: '4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination', primitive: 'AppTable', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M02-history-14-viewports-table-scroll-and-pagination' } },
+  { consumerKey: 'C0-M17-02', milestoneGroup: 'M17', requirementKey: 'T05-T06-Ledger', callerFile: 'src/features/history/components/TaxLedgerSection.tsx', routeOrState: '/ledger (12-col lifecycle, 6-col financial, 10-col simulation)', behavior: 'Desktop fit without horizontal overflow across 901..1920 breakpoints', primitive: 'AppLedgerTableShell', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'B08-ledger-profile-certificates' } },
+  { consumerKey: 'C0-M17-03', milestoneGroup: 'M17', requirementKey: 'T08-Beneficiaries', callerFile: 'src/features/beneficiaries/components/BeneficiaryTable.tsx', routeOrState: '/beneficiaries (T08 record table)', behavior: 'Beneficiary table computed cell geometry & mobile cards across breakpoints', primitive: 'AppTable', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M05-dashboard-profile-beneficiaries-matrix' } },
+  { consumerKey: 'C0-M17-04', milestoneGroup: 'M17', requirementKey: 'T12-T14-Certs', callerFile: 'src/components/certificates/CertificatePaper.tsx', routeOrState: '/certificates & ReceiptModal (document tables + PDF)', behavior: 'Multipage EN/BN PDF, raster inspection, print afterprint focus & export retry', primitive: 'CertificatePaper', baselineStatus: 'OPEN', proofRef: { kind: 'pdf_check', id: 'P05-rendered-pdf-raster-inspection' } },
+  { consumerKey: 'C0-M17-05', milestoneGroup: 'M17', requirementKey: 'F-047-T01', callerFile: 'src/components/ReceiptModal.tsx', routeOrState: '/history & /certificates (60-row document subset)', behavior: 'Reconciled receipt & Combined Payment Certificate isolation without duplication', primitive: 'ReceiptModal', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-047-T01' } },
+
+  // M18: Shell, Overlays, Buttons/Tabs, CMS & Copy (baseline OPEN -> closed by executed evidence)
+  { consumerKey: 'C0-M18-01', milestoneGroup: 'M18', requirementKey: 'NAV-01-Shell', callerFile: 'src/components/shell/CitizenShellLayout.tsx', routeOrState: '/dashboard, /history, /profile (desktop rail >=901 & mobile <=900)', behavior: 'Single active <main>, rail widths 180..250, mobile header/dock & zero overflow', primitive: 'CitizenShellLayout', baselineStatus: 'OPEN', proofRef: { kind: 'browser_scenario', id: 'A02-A06-inner-shell-320-1280' } },
+  { consumerKey: 'C0-M18-02', milestoneGroup: 'M18', requirementKey: 'MD-LIFO-Sheet', callerFile: 'src/design-system/modals/AppBottomSheet.tsx', routeOrState: '390/650/651/1280 stacked dialogs', behavior: 'Nested modal LIFO Escape, Tab trap, focus restore & 650/651 bottom sheet safe area', primitive: 'AppBottomSheet', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area' } },
+  { consumerKey: 'C0-M18-03', milestoneGroup: 'M18', requirementKey: 'Home2-CMS-Pub', callerFile: 'src/features/home/hooks/usePublishedBanners.ts', routeOrState: '/ (Home2 desktop & mobile 14 viewports + CMS publication sync)', behavior: '14 viewports 0 overflow, 650/651 Help boundary & zero idle/focus CMS polling', primitive: 'HomeView', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M01-home2-14-viewports-and-650-651-help-boundary' } },
+  { consumerKey: 'C0-M18-04', milestoneGroup: 'M18', requirementKey: 'B01-B18-EN-BN', callerFile: 'src/design-system/buttons/AppButton.tsx', routeOrState: '/, /dashboard, /history (EN/BN Light/Dark + 200% zoom)', behavior: 'Unified action styles, EN/BN Light/Dark parity, 200% zoom reflow & reload recovery', primitive: 'AppButton', baselineStatus: 'OPEN', proofRef: { kind: 'viewport_check', id: 'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery' } },
+  { consumerKey: 'C0-M18-05', milestoneGroup: 'M18', requirementKey: 'F-082-T01', callerFile: 'src/components/account/FirstLoginNoticeDialog.tsx', routeOrState: '/notifications & first-login sequential queue', behavior: 'Sequential received-payment notice queue, read/unread isolation & account boundaries', primitive: 'FirstLoginNoticeDialog', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-082-T01' } },
 ];
 
-export const MILESTONE_GROUPS_STATE = [
-  { id: 'M11', title: 'Tokens, Typography, Theme & Visual Identity Parity', baselineStatus: 'CLOSED', currentStatus: 'CLOSED', newlyClosedInCycle: false, residualFixesClosed: ['FA01-02'] },
-  { id: 'M12', title: 'Home2 Carousel, Brand Snapshot, Benefits & Record Lookup', baselineStatus: 'CLOSED', currentStatus: 'CLOSED', newlyClosedInCycle: false, residualFixesClosed: ['FA01-02'] },
-  { id: 'M13', title: 'Account Session, OTP Login, 30-Account Directory & Profile', baselineStatus: 'CLOSED', currentStatus: 'CLOSED', newlyClosedInCycle: false, residualFixesClosed: [] },
-  { id: 'M14', title: 'Taxpayer Dashboard, Connected Read Adapter & Bento Breakdown', baselineStatus: 'CLOSED', currentStatus: 'CLOSED', newlyClosedInCycle: false, residualFixesClosed: ['FA06'] },
+/**
+ * Canonical Rev6 §5 milestone execution work breakdown (M11-M20).
+ * Group closure is NEVER hardcoded: each group is CLOSED only when 100% of its linked C0 consumers
+ * AND 100% of its requiredDirectIds pass in executed evidence, and no external/master blocker remains.
+ */
+export const MILESTONE_GROUP_DEFINITIONS = [
+  {
+    id: 'M11',
+    title: 'Lookups, TIN Resolution & Reference Search',
+    baselineStatus: 'PASS',
+    requiredDirectIds: ['F-001-T01', 'F-019-T01', 'F-020-T03', 'F-136-T01'],
+    externalBlocker: null,
+  },
+  {
+    id: 'M12',
+    title: 'Filters, Analytics & Always-Visible Breakdown',
+    baselineStatus: 'PASS',
+    requiredDirectIds: ['F-065-T01', 'F-074-T01', 'F-101-T01', 'US-054-T01'],
+    externalBlocker: null,
+  },
+  {
+    id: 'M13',
+    title: 'Beneficiaries, Lists & Taxpayer Selection',
+    baselineStatus: 'PASS',
+    requiredDirectIds: ['F-055-T01', 'F-059-T01', 'F-062-T01', 'F-022-T03'],
+    externalBlocker: null,
+  },
+  {
+    id: 'M14',
+    title: 'Payment Configuration, Return Rules & Calculation',
+    baselineStatus: 'PASS',
+    requiredDirectIds: ['US-002-T01', 'F-031-T02', 'F-178-T01', 'US-168-T01'],
+    externalBlocker: null,
+  },
   {
     id: 'M15',
-    title: 'Forms, Inputs, Selectors, Counters & Validation Primitives (FI01-FI16)',
+    title: 'Unified MUI Forms, Unicode Policy & Input Validation (FI01-FI16)',
     baselineStatus: 'OPEN',
-    currentStatus: 'CLOSED',
-    newlyClosedInCycle: true,
-    closedRootFixes: ['FA12'],
-    requiredConsumerGroup: 'M15',
-    evidenceTests: ['src/design-system/forms/forms.test.tsx', 'src/features/beneficiaries/beneficiaries.test.tsx', 'src/features/account/account.test.tsx', 'src/features/travel-tax/travelTax.test.tsx'],
+    requiredDirectIds: ['F-178-T02', 'F-059-T01', 'US-043-T01', 'US-116-T01'],
+    externalBlocker: null,
   },
   {
     id: 'M16',
-    title: 'Payment Journeys (Tax with Return, Other Tax, Gift Tax, Travel Tax) & Progressive Modals',
+    title: 'Payment Modal Journeys, Draft Recovery & Travel/Gift Branches',
     baselineStatus: 'OPEN',
-    currentStatus: 'CLOSED',
-    newlyClosedInCycle: true,
-    closedRootFixes: [],
-    requiredConsumerGroup: 'M16',
-    evidenceTests: ['src/features/payments/payments.test.tsx', 'src/features/gift-tax/giftTax.test.tsx', 'src/features/travel-tax/travelTax.test.tsx', 'src/design-system/modals/modals.test.tsx'],
+    requiredDirectIds: ['US-001-T01', 'F-031-T03', 'US-117-T01', 'US-117-T02', 'US-117-T03'],
+    externalBlocker: null,
   },
   {
     id: 'M17',
-    title: 'All 25 Table Consumers (T01-T25), 60 Document Reconciliations & 14-Viewport Table Geometry',
+    title: 'Tables T01-T25 Geometry, Pagination & Certificates/PDF Documents',
     baselineStatus: 'OPEN',
-    currentStatus: 'CLOSED',
-    newlyClosedInCycle: true,
-    closedRootFixes: ['FA06', 'FA07'],
-    requiredConsumerGroup: 'M17',
-    evidenceTests: ['scripts/ci-viewport-matrix.cjs', 'src/features/history/history.test.tsx', 'src/features/certificates/certificates.test.tsx', 'src/features/dashboard/dashboardShellParity.test.tsx'],
+    requiredDirectIds: ['F-047-T01', 'F-048-T01', 'F-050-T01', 'F-125-T01', 'US-109-T01'],
+    externalBlocker: null,
   },
   {
     id: 'M18',
-    title: 'Navigation, Overlays, Buttons/Tabs, Notifications, Copy & CMS Snapshot Discipline',
+    title: 'Shell, Overlays, Buttons/Tabs, CMS Publication Sync & Citizen Copy',
     baselineStatus: 'OPEN',
-    currentStatus: 'CLOSED',
-    newlyClosedInCycle: true,
-    closedRootFixes: ['FA01-02', 'FA07'],
-    requiredConsumerGroup: 'M18',
-    evidenceTests: ['src/features/home/home.test.tsx', 'src/shared/notifications.test.tsx', 'src/design-system/buttons/buttons.test.tsx', 'src/features/support/supportGuidance.test.tsx'],
+    requiredDirectIds: ['F-082-T01', 'F-139-T01', 'F-140-T01', 'F-142-T01', 'US-044-T01'],
+    externalBlocker: null,
   },
-  { id: 'M19', title: 'Cumulative Feature/Story Direct Acceptance Consolidation (448/813 Direct Executed)', baselineStatus: 'OPEN', currentStatus: 'IN_PROGRESS', newlyClosedInCycle: false, residualFixesClosed: [] },
-  { id: 'M20', title: 'Final Release Handoff, Independent Human Review & Production Sign-Off', baselineStatus: 'OPEN', currentStatus: 'IN_PROGRESS', newlyClosedInCycle: false, residualFixesClosed: [] },
+  {
+    id: 'M19',
+    title: 'Reusable Component Catalogue (UC01-UC125) & DS01-25 Crosswalk',
+    baselineStatus: 'OPEN',
+    requiredDirectIds: [],
+    externalBlocker: 'Canonical UC01-UC125 master catalogue ID-level definitions not yet recovered from external master archive.',
+  },
+  {
+    id: 'M20',
+    title: 'Final 813-Clause Closure, Independent Review & Hosted Pages Release',
+    baselineStatus: 'OPEN',
+    requiredDirectIds: [],
+    externalBlocker: 'Independent review remains 0/813 UNVERIFIED and protected Main merge / external Git backup / hosted Pages verification require external maintainer execution.',
+  },
 ];
 
-function parseCsvRows(filePath) {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const rows = [];
-  let row = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < raw.length; i += 1) {
-    const ch = raw[i];
-    if (inQuotes) {
-      if (ch === '"' && raw[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        current += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ',') {
-      row.push(current);
-      current = '';
-    } else if (ch === '\n') {
-      row.push(current);
-      rows.push(row);
-      row = [];
-      current = '';
-    } else if (ch !== '\r') {
-      current += ch;
-    }
-  }
-  if (current.length > 0 || row.length > 0) {
-    row.push(current);
-    rows.push(row);
-  }
-  return {
-    header: rows[0] || [],
-    data: rows.slice(1).filter((r) => r.length > 1 || (r.length === 1 && r[0].trim() !== '')),
+function parseCliArgs(argv) {
+  const args = {
+    manifestPath: null,
+    checksumsPath: null,
+    outPath: 'docs/requirements/cycle-progress-report.json',
+    noWrite: false,
+    requireExecuted: false,
+    baselineInventoryPath: null,
+    expectedSourceDigest: null,
+    expectedSourceSha: null,
   };
-}
-
-function sha256FileNormalized(absPath) {
-  const raw = fs.readFileSync(absPath);
-  const text = raw.toString('utf8').replace(/\r\n?/g, '\n');
-  return crypto.createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex');
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === '--no-write') args.noWrite = true;
+    else if (token === '--require-executed') args.requireExecuted = true;
+    else if (token.startsWith('--manifest=')) args.manifestPath = token.slice('--manifest='.length);
+    else if (token.startsWith('--evidence-manifest=')) args.manifestPath = token.slice('--evidence-manifest='.length);
+    else if (token.startsWith('--checksums=')) args.checksumsPath = token.slice('--checksums='.length);
+    else if (token.startsWith('--out=')) args.outPath = token.slice('--out='.length);
+    else if (token.startsWith('--baseline-inventory=')) args.baselineInventoryPath = token.slice('--baseline-inventory='.length);
+    else if (token.startsWith('--source-digest=')) args.expectedSourceDigest = token.slice('--source-digest='.length);
+    else if (token.startsWith('--source-sha=')) args.expectedSourceSha = token.slice('--source-sha='.length);
+  }
+  return args;
 }
 
 /**
- * Evaluates all §7A cycle-progress invariants. Pure/deterministic function suitable for both CLI and unit tests.
+ * Verifies a sha256sum manifest file, resolving every relative file reference strictly
+ * against path.dirname(checksumsPath) (NOT repo root) and blocking directory traversal.
  */
-export function evaluateCycleProgress(options = {}) {
-  const rootDir = options.rootDir || ROOT;
-  const currentSourceDigest = options.currentSourceDigest || computeSourceDigest(rootDir);
-  const baselineSha = options.baselineSha || FROZEN_BASELINE_SHA;
-  const baselineSourceDigest = options.baselineSourceDigest || FROZEN_BASELINE_SOURCE_DIGEST;
-  const registryEntries = options.registryEntries || EXPLICIT_DIRECT_REQUIREMENT_ENTRIES;
-  const frozenRIds = options.frozenRIds || FROZEN_R_281_IDS;
-  const frozenBIds = options.frozenBIds || FROZEN_B_276_IDS;
-  const repairedRIds = options.repairedRIds || REPAIRED_EXISTING_R_IDS;
-  const scopeConflicts = options.scopeConflicts || UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS;
-  const milestoneGroups = options.milestoneGroups || MILESTONE_GROUPS_STATE;
-  const consumerObligations = options.consumerObligations || FROZEN_C0_CONSUMER_OBLIGATIONS;
-  const baselineFileHashes = options.baselineFileHashes || FROZEN_BASELINE_MODIFIED_FILE_HASHES;
-  const evidenceManifest = options.evidenceManifest || (fs.existsSync(DEFAULT_MANIFEST_PATH) ? parseStrictJson(fs.readFileSync(DEFAULT_MANIFEST_PATH, 'utf8'), 'evidence-manifest.json') : null);
-  const requireExecutedRuntimeGate = Boolean(options.requireExecutedRuntimeGate);
-  const checksumsPath = options.checksumsPath || null;
+export function verifyChecksumsFile(checksumsPath) {
+  const absChecksums = path.resolve(checksumsPath);
+  if (!fs.existsSync(absChecksums) || !fs.statSync(absChecksums).isFile()) {
+    return {
+      ok: false,
+      checksumsPath: absChecksums,
+      baseDir: path.dirname(absChecksums),
+      verifiedFiles: [],
+      failures: [`Checksums file does not exist: ${absChecksums}`],
+    };
+  }
+  const baseDir = path.dirname(absChecksums);
+  const rawLines = fs
+    .readFileSync(absChecksums, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) {
+    return {
+      ok: false,
+      checksumsPath: absChecksums,
+      baseDir,
+      verifiedFiles: [],
+      failures: [`Checksums file is empty: ${absChecksums}`],
+    };
+  }
 
   const failures = [];
-
-  // 1. Baseline & Non-Empty Implementation Diff Gate
-  if (currentSourceDigest === baselineSourceDigest) {
-    failures.push(`Unchanged sourceDigest (${currentSourceDigest} === baseline ${baselineSourceDigest}); zero implementation diff.`);
-  }
-
-  const changedProductionFiles = [];
-  const changedTestAndScriptFiles = [];
-  for (const [relPath, baseHash] of Object.entries(baselineFileHashes)) {
-    const abs = path.join(rootDir, relPath);
-    if (!fs.existsSync(abs)) {
-      failures.push(`Tracked modified file missing on disk: ${relPath}`);
+  const verifiedFiles = [];
+  for (const line of rawLines) {
+    const match = line.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
+    if (!match) {
+      failures.push(`Malformed checksum line: '${line}'`);
       continue;
     }
-    const curHash = sha256FileNormalized(abs);
-    if (curHash !== baseHash) {
-      if (relPath.startsWith('src/') && !relPath.endsWith('.test.ts') && !relPath.endsWith('.test.tsx')) {
-        changedProductionFiles.push(relPath);
-      } else {
-        changedTestAndScriptFiles.push(relPath);
-      }
+    const expectedHash = match[1].toLowerCase();
+    const relRef = match[2].trim();
+    if (path.isAbsolute(relRef)) {
+      failures.push(`Absolute path not permitted in checksums file: '${relRef}'`);
+      continue;
     }
+    const resolvedTarget = path.resolve(baseDir, relRef);
+    const relativeBack = path.relative(baseDir, resolvedTarget);
+    if (relativeBack.startsWith('..') || path.isAbsolute(relativeBack)) {
+      failures.push(`Path traversal blocked in checksums file: '${relRef}'`);
+      continue;
+    }
+    if (!fs.existsSync(resolvedTarget) || !fs.statSync(resolvedTarget).isFile()) {
+      failures.push(`Artifact listed in checksums file is missing from ${baseDir}: '${relRef}'`);
+      continue;
+    }
+    const actualHash = crypto.createHash('sha256').update(fs.readFileSync(resolvedTarget)).digest('hex');
+    if (actualHash !== expectedHash) {
+      failures.push(`SHA-256 mismatch for '${relRef}' (expected ${expectedHash}, actual ${actualHash})`);
+      continue;
+    }
+    verifiedFiles.push({ file: relRef, resolvedPath: resolvedTarget, sha256: actualHash });
   }
 
-  if (changedProductionFiles.length === 0) {
-    failures.push('Evidence-only change rejected: zero production source files under src/ changed relative to frozen baseline.');
-  }
+  return {
+    ok: failures.length === 0 && verifiedFiles.length > 0,
+    checksumsPath: absChecksums,
+    baseDir,
+    verifiedFiles,
+    failures,
+  };
+}
 
-  // Verify specific root fixes exist in production code
-  const homeManifestPath = path.join(rootDir, 'src/features/home/model/home.manifest.ts');
-  if (fs.existsSync(homeManifestPath)) {
-    const hmSrc = fs.readFileSync(homeManifestPath, 'utf8');
-    if (/cmsFallbackPollMs/.test(hmSrc)) {
-      failures.push('FA01-02 violation: cmsFallbackPollMs still present in home.manifest.ts.');
-    }
-  }
-  for (const hookRel of ['src/features/home/hooks/usePublishedBanners.ts', 'src/features/home/hooks/useBrandLogos.ts']) {
-    const abs = path.join(rootDir, hookRel);
-    if (fs.existsSync(abs)) {
-      const src = fs.readFileSync(abs, 'utf8');
-      if (/setInterval|visibilitychange/.test(src)) {
-        failures.push(`FA01-02 violation: recurring polling or visibilitychange listener still present in ${hookRel}.`);
-      }
-    }
-  }
-  const breakdownRel = 'src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx';
-  if (fs.existsSync(path.join(rootDir, breakdownRel))) {
-    const src = fs.readFileSync(path.join(rootDir, breakdownRel), 'utf8');
-    if (/<details|<summary/.test(src)) {
-      failures.push('FA06 violation: <details>/<summary> wrapper still present in DashboardPaymentBreakdownDetails.tsx.');
-    }
-  }
-  for (const copyRel of ['src/features/certificates/TaxCreditCertificatesView.tsx', 'src/features/history/HistoryView.tsx']) {
-    const abs = path.join(rootDir, copyRel);
-    if (fs.existsSync(abs)) {
-      const src = fs.readFileSync(abs, 'utf8');
-      if (/SQL\/API|currently deferred|এই প্রোটোটাইপে|from the backend contract|ব্যাকএন্ড চুক্তিতে/.test(src)) {
-        failures.push(`FA07 violation: engineering jargon still present in ${copyRel}.`);
-      }
-    }
-  }
-  const benFormRel = 'src/features/beneficiaries/components/BeneficiaryForm.tsx';
-  if (fs.existsSync(path.join(rootDir, benFormRel))) {
-    const src = fs.readFileSync(path.join(rootDir, benFormRel), 'utf8');
-    if (!/newListName\.trim\(\)\.length\}\/80/.test(src) || !/relationshipNote\.trim\(\)\.length\}\/80/.test(src)) {
-      failures.push('FA12 violation: BeneficiaryForm counters do not use .trim().length/80.');
-    }
-  }
+function classifyChangedPath(relPath) {
+  if (relPath.startsWith('docs/')) return 'docs';
+  if (/\.test\.[cm]?[jt]sx?$/.test(relPath) || relPath.startsWith('scripts/ci-')) return 'test';
+  if (relPath.startsWith('src/') || relPath.startsWith('public/') || relPath === 'index.html') return 'implementation';
+  return 'tooling';
+}
 
-  // 2. Semantic Direct Executed UI Acceptance Accounting
-  const accCsv = parseCsvRows(path.join(rootDir, 'docs/requirements/acceptance.csv'));
-  const accById = new Map(
-    accCsv.data.map((r) => [r[0], { acceptanceId: r[0], parentId: r[1], type: r[2], condition: r[3], expectedResult: r[4], status: r[5], independentAcceptance: r[6] }])
-  );
-
-  const registryMap = new Map();
-  for (const entry of registryEntries) {
-    if (registryMap.has(entry.acceptanceId)) {
-      failures.push(`Duplicate direct requirement ID in registry: ${entry.acceptanceId}`);
-    }
-    registryMap.set(entry.acceptanceId, entry);
-  }
-
+function readDigestBoundSiblingReport(baseDir, fileName, expectedDigest) {
+  if (!baseDir) return null;
+  const fullPath = path.resolve(baseDir, fileName);
+  if (!fs.existsSync(fullPath)) return null;
   try {
-    validateDirectRequirementRegistry(registryMap, accById, rootDir);
-  } catch (err) {
-    failures.push(`Direct registry validation failed: ${err instanceof Error ? err.message : String(err)}`);
+    const parsed = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+    if (expectedDigest && parsed?.sourceDigest && parsed.sourceDigest !== expectedDigest) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function resolveCheckpointStatusMaps(manifest, checksumsPath = null, expectedDigest = null) {
+  const siblingDir = checksumsPath ? path.dirname(path.resolve(checksumsPath)) : null;
+  const browserStatus = new Map();
+  const browserArr = manifest?.executedCheckpoints?.browserScenarios || manifest?.browserScenarioResults || [];
+  for (const item of browserArr) {
+    const id = item?.scenarioId || item?.id;
+    if (id) browserStatus.set(id, item.status);
+  }
+  for (const rec of manifest?.uiAcceptanceRecords || []) {
+    for (const item of rec?.executedEvidence?.browserResults || []) {
+      const id = item?.scenarioId || item?.id;
+      if (id && !browserStatus.has(id)) browserStatus.set(id, item.status);
+    }
+  }
+  const siblingBrowser = readDigestBoundSiblingReport(siblingDir, 'browser-evidence.json', expectedDigest);
+  for (const item of siblingBrowser?.scenarios || []) {
+    const id = item?.scenarioId || item?.id;
+    if (id) browserStatus.set(id, item.status);
+  }
+
+  const viewportStatus = new Map();
+  const vpArr = manifest?.executedCheckpoints?.viewportMatrixChecks || manifest?.viewportMatrixResults?.checks || [];
+  for (const item of vpArr) {
+    const id = item?.checkId || item?.id;
+    if (id) viewportStatus.set(id, item.status);
+  }
+  const siblingViewport = readDigestBoundSiblingReport(siblingDir, 'viewport-matrix-evidence.json', expectedDigest);
+  for (const item of siblingViewport?.checks || []) {
+    const id = item?.checkId || item?.id;
+    if (id) viewportStatus.set(id, item.status);
+  }
+
+  const pdfStatus = new Map();
+  const pdfArr = manifest?.executedCheckpoints?.pdfPrintChecks || manifest?.pdfPrintResults?.checks || [];
+  for (const item of pdfArr) {
+    const id = item?.checkId || item?.id;
+    if (id) pdfStatus.set(id, item.status);
+  }
+  const siblingPdf = readDigestBoundSiblingReport(siblingDir, 'pdf-print-evidence.json', expectedDigest);
+  for (const item of siblingPdf?.checks || []) {
+    const id = item?.checkId || item?.id;
+    if (id) pdfStatus.set(id, item.status);
+  }
+  return { browserStatus, viewportStatus, pdfStatus };
+}
+
+function evaluateConsumerProof(consumer, directPassSet, checkpointMaps, executedProofPresent) {
+  if (!executedProofPresent) {
+    return {
+      ...consumer,
+      currentStatus: 'UNVERIFIED_STATIC_ONLY',
+      proofVerified: false,
+      proofReason: 'Static manifest only; executed runtime proof not supplied.',
+    };
+  }
+  const ref = consumer.proofRef;
+  if (ref.kind === 'direct_id') {
+    const ok = directPassSet.has(ref.id);
+    return {
+      ...consumer,
+      currentStatus: ok ? 'PASS' : 'FAIL',
+      proofVerified: ok,
+      proofReason: ok
+        ? `Executed direct assertion ${ref.id} passed across all required checkpoints.`
+        : `Executed direct assertion ${ref.id} is missing or did not PASS in manifest.`,
+    };
+  }
+  if (ref.kind === 'browser_scenario') {
+    const st = checkpointMaps.browserStatus.get(ref.id) || 'UNVERIFIED';
+    const ok = st === 'PASS';
+    return {
+      ...consumer,
+      currentStatus: ok ? 'PASS' : st,
+      proofVerified: ok,
+      proofReason: `Browser scenario ${ref.id} status=${st}.`,
+    };
+  }
+  if (ref.kind === 'viewport_check') {
+    const st = checkpointMaps.viewportStatus.get(ref.id) || 'UNVERIFIED';
+    const ok = st === 'PASS';
+    return {
+      ...consumer,
+      currentStatus: ok ? 'PASS' : st,
+      proofVerified: ok,
+      proofReason: `Viewport matrix check ${ref.id} status=${st}.`,
+    };
+  }
+  if (ref.kind === 'pdf_check') {
+    const st = checkpointMaps.pdfStatus.get(ref.id) || 'UNVERIFIED';
+    const ok = st === 'PASS';
+    return {
+      ...consumer,
+      currentStatus: ok ? 'PASS' : st,
+      proofVerified: ok,
+      proofReason: `PDF/print check ${ref.id} status=${st}.`,
+    };
+  }
+  return {
+    ...consumer,
+    currentStatus: 'UNVERIFIED',
+    proofVerified: false,
+    proofReason: `Unknown proofRef kind '${String(ref?.kind)}'.`,
+  };
+}
+
+/**
+ * Pure, fixture-testable cycle progress evaluator.
+ * Supports both static registration hygiene checking (never claims MET) and strict
+ * executed-artifact verification (--require-executed).
+ * @param {object} [options]
+ * @param {any} [options.manifest]
+ * @param {string} [options.rootDir]
+ * @param {boolean} [options.requireExecuted]
+ * @param {string | null} [options.checksumsPath]
+ * @param {string | null} [options.expectedSourceDigest]
+ * @param {string | null} [options.expectedSourceSha]
+ * @param {readonly string[]} [options.frozenRIds]
+ * @param {readonly string[]} [options.frozenBIds]
+ * @param {readonly string[]} [options.frozenEarliest54Ids]
+ * @param {readonly any[]} [options.consumerObligations]
+ * @param {readonly any[]} [options.milestoneGroups]
+ * @param {readonly { path: string; bytes: number; sha256: string }[] | null} [options.baselineSourceFiles]
+ * @param {readonly { path: string; bytes: number; sha256: string }[] | null} [options.currentSourceFiles]
+ */
+export function evaluateCycleProgress({
+  manifest,
+  rootDir = process.cwd(),
+  requireExecuted = false,
+  checksumsPath = null,
+  expectedSourceDigest = null,
+  expectedSourceSha = null,
+  frozenRIds = FROZEN_R_281_IDS,
+  frozenBIds = FROZEN_B_280_IDS,
+  frozenEarliest54Ids = FROZEN_EARLIEST_54_IDS,
+  consumerObligations = FROZEN_C0_CONSUMER_OBLIGATIONS,
+  milestoneGroups = MILESTONE_GROUP_DEFINITIONS,
+  baselineSourceFiles = null,
+  currentSourceFiles = null,
+} = {}) {
+  const staticFailures = [];
+  const executedFailures = [];
+
+  if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.uiAcceptanceRecords)) {
+    throw new Error('Manifest must contain uiAcceptanceRecords array.');
   }
 
   const rSet = new Set(frozenRIds);
   const bSet = new Set(frozenBIds);
-  const eFinalIds = [...registryMap.keys()];
-  const eFinalSet = new Set(eFinalIds);
-  const conflictIdSet = new Set(scopeConflicts.map((c) => c.acceptanceId));
+  const earliest54Set = new Set(frozenEarliest54Ids);
 
-  if (frozenRIds.length !== 281) {
-    failures.push(`Frozen R must contain exactly 281 baseline IDs (got ${frozenRIds.length}).`);
+  // Verify immutable baseline set integrity (B must be subset of R, no scope conflicts in B)
+  for (const bId of bSet) {
+    if (!rSet.has(bId)) {
+      staticFailures.push(`Frozen baseline B contains ID '${bId}' outside immutable R_ACTUAL_233_281.`);
+    }
+    if (SCOPE_CONFLICT_ID_SET.has(bId)) {
+      staticFailures.push(`Frozen baseline B illegally contains scope conflict '${bId}'.`);
+    }
   }
-  if (frozenBIds.length !== 276) {
-    failures.push(`Frozen B must contain exactly 276 valid baseline IDs (got ${frozenBIds.length}).`);
-  }
-
-  // Cross-system / Office-only scope conflicts must never be in E_final
-  for (const conflict of scopeConflicts) {
-    if (eFinalSet.has(conflict.acceptanceId)) {
-      failures.push(`Cross-system/Office-only scope conflict '${conflict.acceptanceId}' illegally marked as direct PASS in E_final.`);
+  for (const e54Id of earliest54Set) {
+    if (!rSet.has(e54Id)) {
+      staticFailures.push(`EARLIEST_54 ID '${e54Id}' missing from R_ACTUAL_233_281.`);
     }
   }
 
-  // Also scan all E_final entries for Office-only upload/CMS admin or cross-system rejection rules
-  for (const entry of registryEntries) {
-    if (entry.acceptanceId === 'F-003-T01' || entry.acceptanceId === 'F-003-T02' || entry.acceptanceId === 'F-003-T03') {
-      failures.push(`Office CMS banner administration clause '${entry.acceptanceId}' must remain in scopeConflicts, not E_final.`);
+  // Scan manifest uiAcceptanceRecords for duplicates, unknown universe size, mass-copied assertionKeys, and scope conflicts
+  const seenManifestIds = new Set();
+  const duplicateManifestIds = [];
+  const registeredDirectIds = [];
+  const executedDirectPassIds = [];
+  const scopeConflictsInDirect = [];
+  const semanticAttributionViolations = [];
+  const assertionKeyFanout = new Map();
+
+  if (manifest.uiAcceptanceRecords.length !== TOTAL_UI_ACCEPTANCE_UNIVERSE) {
+    staticFailures.push(
+      `Expected uiAcceptanceRecords length=${TOTAL_UI_ACCEPTANCE_UNIVERSE}, got ${manifest.uiAcceptanceRecords.length}.`
+    );
+  }
+
+  for (const rec of manifest.uiAcceptanceRecords) {
+    const id = rec?.acceptanceId;
+    if (!id || typeof id !== 'string') {
+      staticFailures.push('Encountered uiAcceptanceRecord without valid acceptanceId.');
+      continue;
     }
-  }
-
-  const lostFromB = frozenBIds.filter((id) => !eFinalSet.has(id));
-  if (lostFromB.length > 0) {
-    failures.push(`Lost ${lostFromB.length} valid frozen baseline ID(s) from B: ${lostFromB.join(', ')}`);
-  }
-
-  const newOutsideR = eFinalIds.filter((id) => !rSet.has(id));
-  const netNewOverB = eFinalIds.filter((id) => !bSet.has(id));
-  const netDeltaOverB = eFinalIds.length - frozenBIds.length;
-
-  if (eFinalIds.length < DIRECT_E_FINAL_MIN) {
-    failures.push(`|E_final| (${eFinalIds.length}) is below mandatory floor ${DIRECT_E_FINAL_MIN}.`);
-  }
-  if (newOutsideR.length < DIRECT_NET_NEW_MIN) {
-    failures.push(`|newOutsideR| (${newOutsideR.length}) is below mandatory floor ${DIRECT_NET_NEW_MIN}.`);
-  }
-  if (netNewOverB.length < DIRECT_NET_NEW_MIN) {
-    failures.push(`|E_final \\ B| (${netNewOverB.length}) is below mandatory floor ${DIRECT_NET_NEW_MIN}.`);
-  }
-  if (netDeltaOverB < DIRECT_NET_NEW_MIN) {
-    failures.push(`|E_final| - |B| (${netDeltaOverB}) is below mandatory floor ${DIRECT_NET_NEW_MIN}.`);
-  }
-
-  // Verify repaired existing R IDs are all present in E_final
-  for (const repId of repairedRIds) {
-    if (!eFinalSet.has(repId)) {
-      failures.push(`Repaired existing R ID '${repId}' missing from E_final.`);
+    if (seenManifestIds.has(id)) {
+      duplicateManifestIds.push(id);
+      continue;
     }
-  }
+    seenManifestIds.add(id);
 
-  // 3. UX/UI Consumer Obligation Accounting (C0, O0, P0)
-  const seenConsumerIds = new Set();
-  for (const c of consumerObligations) {
-    if (seenConsumerIds.has(c.id)) {
-      failures.push(`Duplicate consumer obligation ID: ${c.id}`);
-    }
-    seenConsumerIds.add(c.id);
-    if (!fs.existsSync(path.join(rootDir, c.file))) {
-      failures.push(`Consumer obligation '${c.id}' references missing file: ${c.file}`);
-    }
-    if (!fs.existsSync(path.join(rootDir, c.testRef))) {
-      failures.push(`Consumer obligation '${c.id}' references missing testRef: ${c.testRef}`);
-    }
-  }
-
-  const p0Consumers = consumerObligations.filter((c) => c.baselineStatus === 'PASS');
-  const o0Consumers = consumerObligations.filter((c) => c.baselineStatus === 'OPEN');
-  const lostP0Consumers = p0Consumers.filter((c) => c.currentStatus !== 'PASS');
-  if (lostP0Consumers.length > 0) {
-    failures.push(`Lost ${lostP0Consumers.length} baseline-passing consumer obligation(s) from P0: ${lostP0Consumers.map((c) => c.id).join(', ')}`);
-  }
-
-  const closedFromO0 = o0Consumers.filter((c) => c.currentStatus === 'PASS');
-  const requiredO0ClosureFloor = Math.ceil(CONSUMER_CLOSE_FRACTION_MIN * o0Consumers.length);
-  if (closedFromO0.length < requiredO0ClosureFloor) {
-    failures.push(`Closed O0 consumer obligations (${closedFromO0.length}) is below mandatory 20% floor ${requiredO0ClosureFloor} (O0=${o0Consumers.length}).`);
-  }
-
-  const fixedBugConsumers = closedFromO0.filter((c) => c.closureKind === 'FIXED_CONSUMER_BUG');
-  const newlyVerifiedConsumers = closedFromO0.filter((c) => c.closureKind === 'NEWLY_VERIFIED_CONSUMER');
-
-  // 4. Milestone Group Floor (>= 4 newly closed baseline-open groups in M11-M20)
-  const newlyClosedGroups = milestoneGroups.filter((g) => g.baselineStatus === 'OPEN' && g.currentStatus === 'CLOSED' && g.newlyClosedInCycle);
-  if (newlyClosedGroups.length < MILESTONE_GROUP_MIN_CLOSED) {
-    failures.push(`Newly closed baseline-open milestone groups (${newlyClosedGroups.length}) is below mandatory floor ${MILESTONE_GROUP_MIN_CLOSED}.`);
-  }
-
-  for (const g of newlyClosedGroups) {
-    const groupConsumers = consumerObligations.filter((c) => c.group === g.requiredConsumerGroup);
-    if (groupConsumers.length === 0) {
-      failures.push(`Newly closed milestone group '${g.id}' has zero mapped consumer obligations.`);
-    }
-    const openInGroup = groupConsumers.filter((c) => c.currentStatus !== 'PASS');
-    if (openInGroup.length > 0) {
-      failures.push(`Newly closed milestone group '${g.id}' still has ${openInGroup.length} non-PASS consumer obligation(s): ${openInGroup.map((c) => c.id).join(', ')}`);
-    }
-    if (!Array.isArray(g.evidenceTests) || g.evidenceTests.length === 0) {
-      failures.push(`Newly closed milestone group '${g.id}' lacks evidenceTests.`);
-    } else {
-      for (const tf of g.evidenceTests) {
-        if (!fs.existsSync(path.join(rootDir, tf))) {
-          failures.push(`Newly closed milestone group '${g.id}' references missing evidence test file: ${tf}`);
+    if (rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION') {
+      registeredDirectIds.push(id);
+      if (SCOPE_CONFLICT_ID_SET.has(id)) {
+        scopeConflictsInDirect.push(id);
+      }
+      const firstSuite = rec.mappedTests?.testSuites?.[0];
+      const testFile = firstSuite?.file || '';
+      const assertionKey = firstSuite?.testNames?.[0] || '';
+      if (!testFile || !assertionKey) {
+        semanticAttributionViolations.push(`${id}: missing mappedTests.testSuites[0] file/assertionKey`);
+      } else {
+        if (!assertionKey.includes(id)) {
+          semanticAttributionViolations.push(
+            `${id}: assertionKey '${assertionKey}' does not explicitly reference ${id} (suspected mass-copied or unrelated attribution)`
+          );
         }
+        const qualified = `${testFile}::${assertionKey}`;
+        const list = assertionKeyFanout.get(qualified) || [];
+        list.push(id);
+        assertionKeyFanout.set(qualified, list);
       }
+      if (rec.directRequirementAssertionStatus === 'PASS') {
+        executedDirectPassIds.push(id);
+      }
+    } else if (rec.directRequirementAssertionStatus === 'PASS') {
+      executedFailures.push(`${id}: MAPPED_REGRESSION_SUITE record illegally claimed directRequirementAssertionStatus=PASS.`);
     }
   }
 
-  // 5. Manifest & Independent Review Honesty Invariants
-  if (!evidenceManifest) {
-    failures.push('Missing evidence-manifest.json');
-  } else {
-    if (evidenceManifest.summary?.sourceDigest !== currentSourceDigest) {
-      failures.push(`Manifest sourceDigest (${evidenceManifest.summary?.sourceDigest}) does not match current sourceDigest (${currentSourceDigest}).`);
-    }
-    if (evidenceManifest.summary?.directRequirementAssertionCounts?.directMappedRows !== eFinalIds.length) {
-      failures.push(`Manifest directMappedRows (${evidenceManifest.summary?.directRequirementAssertionCounts?.directMappedRows}) !== |E_final| (${eFinalIds.length}).`);
-    }
-    if (evidenceManifest.summary?.independentAcceptanceStatusLabel !== '0/813 UNVERIFIED') {
-      failures.push(`Manifest independentAcceptanceStatusLabel must remain '0/813 UNVERIFIED' (got '${evidenceManifest.summary?.independentAcceptanceStatusLabel}').`);
-    }
-
-    if (requireExecutedRuntimeGate) {
-      const ec = evidenceManifest.summary?.executedEvidenceCounts;
-      const dc = evidenceManifest.summary?.directRequirementAssertionCounts;
-      const bc = evidenceManifest.summary?.browserCheckpointCounts;
-      const pc = evidenceManifest.summary?.pdfPrintCheckpointCounts;
-      const vc = evidenceManifest.summary?.viewportMatrixCheckpointCounts;
-      if (ec?.pass !== 813 || ec?.fail !== 0 || ec?.unverified !== 0) {
-        failures.push(`Runtime gate requires 813/813 executed PASS (got pass=${ec?.pass}, fail=${ec?.fail}, unverified=${ec?.unverified}).`);
-      }
-      if (dc?.directPass !== eFinalIds.length || dc?.directFail !== 0 || dc?.directUnverified !== 0) {
-        failures.push(`Runtime gate requires ${eFinalIds.length}/${eFinalIds.length} directPass (got ${dc?.directPass}).`);
-      }
-      if (bc?.pass !== BROWSER_SCENARIO_IDS.length || bc?.fail !== 0) {
-        failures.push(`Runtime gate requires ${BROWSER_SCENARIO_IDS.length}/${BROWSER_SCENARIO_IDS.length} browser checkpoints PASS (got ${bc?.pass}).`);
-      }
-      if (pc?.pass !== PDF_PRINT_CHECK_IDS.length || pc?.fail !== 0) {
-        failures.push(`Runtime gate requires ${PDF_PRINT_CHECK_IDS.length}/${PDF_PRINT_CHECK_IDS.length} PDF/print checks PASS (got ${pc?.pass}).`);
-      }
-      if (vc?.passChecks !== VIEWPORT_MATRIX_CHECK_IDS.length || vc?.viewportsVerified !== REQUIRED_14_VIEWPORTS.length) {
-        failures.push(`Runtime gate requires ${VIEWPORT_MATRIX_CHECK_IDS.length}/${VIEWPORT_MATRIX_CHECK_IDS.length} viewport checks across ${REQUIRED_14_VIEWPORTS.length} viewports (got ${vc?.passChecks}, viewports=${vc?.viewportsVerified}).`);
-      }
-      if (evidenceManifest.summary?.allRequiredCheckpointsPassed !== true) {
-        failures.push('Runtime gate requires summary.allRequiredCheckpointsPassed === true.');
-      }
+  if (duplicateManifestIds.length > 0) {
+    staticFailures.push(`Duplicate acceptanceIds in manifest: ${duplicateManifestIds.join(', ')}`);
+  }
+  if (scopeConflictsInDirect.length > 0) {
+    staticFailures.push(`Cross-system scope conflicts illegally present in direct assertions: ${scopeConflictsInDirect.join(', ')}`);
+  }
+  if (semanticAttributionViolations.length > 0) {
+    staticFailures.push(
+      `Semantic attribution violations (${semanticAttributionViolations.length}): ${semanticAttributionViolations.slice(0, 5).join('; ')}`
+    );
+  }
+  for (const [qualified, ids] of assertionKeyFanout.entries()) {
+    if (ids.length > MAX_IDS_PER_SHARED_ASSERTION_KEY) {
+      staticFailures.push(
+        `Mass-copied assertionKey detected (${ids.length} IDs > max ${MAX_IDS_PER_SHARED_ASSERTION_KEY}): ${qualified}`
+      );
     }
   }
 
-  // 6. Optional Checksums File Verification
+  const registeredDirectSet = new Set(registeredDirectIds);
+  const executedDirectPassSet = new Set(executedDirectPassIds);
+
+  // Check whether executed proof is genuinely present
+  const runMeta = manifest.summary?.executedRunMetadata || null;
+  const executedProofPresent = Boolean(
+    runMeta &&
+      typeof runMeta === 'object' &&
+      executedDirectPassSet.size > 0 &&
+      manifest.summary?.allRequiredCheckpointsPassed === true
+  );
+
+  // Source digest & SHA verification
+  const computedDigest = expectedSourceDigest || computeSourceDigest(rootDir);
+  const manifestDigest = manifest.summary?.sourceDigest || null;
+  const digestMatches = Boolean(manifestDigest && manifestDigest === computedDigest);
+  if (!digestMatches) {
+    staticFailures.push(`Manifest sourceDigest mismatch (manifest=${manifestDigest}, expected=${computedDigest}).`);
+  }
+  if (expectedSourceSha && runMeta?.sourceSha !== expectedSourceSha) {
+    executedFailures.push(`Manifest sourceSha mismatch (manifest=${runMeta?.sourceSha || 'null'}, expected=${expectedSourceSha}).`);
+  }
+
+  // Checksums verification (mandatory in requireExecuted mode, optional in static mode if passed)
+  let checksumVerification = null;
   if (checksumsPath) {
-    if (!fs.existsSync(checksumsPath)) {
-      failures.push(`Checksums file does not exist: ${checksumsPath}`);
-    } else {
-      const lines = fs.readFileSync(checksumsPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
-      if (lines.length === 0) {
-        failures.push('Checksums file is empty.');
-      }
-      for (const line of lines) {
-        const m = line.match(/^([0-9a-f]{64})\s+\*?(.+)$/i);
-        if (!m) {
-          failures.push(`Malformed sha256sum line: ${line}`);
-          continue;
-        }
-        const [, expectedHash, fileRef] = m;
-        const absFile = path.isAbsolute(fileRef) ? fileRef : path.resolve(rootDir, fileRef);
-        if (!fs.existsSync(absFile)) {
-          failures.push(`Checksum target file missing: ${fileRef}`);
-          continue;
-        }
-        const actualHash = crypto.createHash('sha256').update(fs.readFileSync(absFile)).digest('hex');
-        if (actualHash !== expectedHash.toLowerCase()) {
-          failures.push(`Checksum mismatch for ${fileRef}: expected ${expectedHash}, got ${actualHash}`);
-        }
-      }
+    checksumVerification = verifyChecksumsFile(checksumsPath);
+    if (!checksumVerification.ok) {
+      executedFailures.push(...checksumVerification.failures);
+    }
+  } else if (requireExecuted) {
+    executedFailures.push('Executed cycle verification (--require-executed) requires --checksums=<evidence-SHA256SUMS>.');
+  }
+
+  if (requireExecuted && !executedProofPresent) {
+    executedFailures.push(
+      'Static or incomplete manifest cannot satisfy --require-executed (requires executedRunMetadata, allRequiredCheckpointsPassed=true, and executed direct PASS rows).'
+    );
+  }
+
+  // Optional source diff audit (distinguishes implementation vs test vs docs; rejects unchanged / docs-only)
+  let sourceDiffSummary = null;
+  if (Array.isArray(baselineSourceFiles)) {
+    const actualFiles = Array.isArray(currentSourceFiles)
+      ? currentSourceFiles
+      : computeSourceDigestDetails(rootDir).files;
+    const diff = diffSourceDigestInventories(baselineSourceFiles, actualFiles);
+    const allTouched = [
+      ...diff.missing,
+      ...diff.extra,
+      ...diff.changed.map((c) => c.path),
+    ].sort();
+    const byCategory = { implementation: [], test: [], docs: [], tooling: [] };
+    for (const p of allTouched) {
+      byCategory[classifyChangedPath(p)].push(p);
+    }
+    sourceDiffSummary = {
+      identicalToBaseline: diff.identical,
+      totalChangedPaths: allTouched.length,
+      implementationChanges: byCategory.implementation,
+      testChanges: byCategory.test,
+      docsChanges: byCategory.docs,
+      toolingChanges: byCategory.tooling,
+    };
+    if (diff.identical) {
+      executedFailures.push('Candidate source inventory is byte-identical to baseline (zero changes).');
+    } else if (byCategory.implementation.length === 0) {
+      executedFailures.push('Candidate source diff contains zero production implementation changes (docs/test-only delivery rejected).');
     }
   }
 
-  // Feature & Story Rollup Accounting across all 813 UI rows
-  const uiRows = accCsv.data.filter((r) => r[5] === 'VERIFIED_UI_PROTOTYPE');
-  const byParent = new Map();
-  for (const r of uiRows) {
-    const [accId, parentId] = r;
-    if (!byParent.has(parentId)) byParent.set(parentId, { totalUiClauses: 0, directPassClauses: 0, conflictClauses: 0 });
-    const p = byParent.get(parentId);
-    p.totalUiClauses += 1;
-    if (eFinalSet.has(accId)) p.directPassClauses += 1;
-    if (conflictIdSet.has(accId)) p.conflictClauses += 1;
+  // Active comparison set: in executed mode use E_final (executed PASS only); in static mode inspect registration separately
+  const activeSet = executedProofPresent ? executedDirectPassSet : registeredDirectSet;
+  const lostFromB = [...bSet].filter((id) => !activeSet.has(id)).sort();
+  const droppedFromR = [...rSet].filter((id) => !activeSet.has(id)).sort();
+  const netNewOverB = [...activeSet].filter((id) => !bSet.has(id)).sort();
+  const netNewOutsideR = [...activeSet].filter((id) => !rSet.has(id)).sort();
+  const netDeltaOverB = activeSet.size - bSet.size;
+
+  const remainingUniverseOutsideE = TOTAL_UI_ACCEPTANCE_UNIVERSE - activeSet.size - UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.length;
+  const exhaustionVerified = remainingUniverseOutsideE <= 0;
+
+  if (lostFromB.length > 0) {
+    const msg = `Lost ${lostFromB.length} valid baseline B ID(s) (${lostFromB.slice(0, 8).join(', ')}).`;
+    if (executedProofPresent) executedFailures.push(msg);
+    else staticFailures.push(msg);
   }
-  let fullyDirectParents = 0;
-  let partialDirectParents = 0;
-  let regressionMappedParents = 0;
-  for (const p of byParent.values()) {
-    if (p.directPassClauses === p.totalUiClauses && p.totalUiClauses > 0) {
-      fullyDirectParents += 1;
-    } else if (p.directPassClauses > 0) {
-      partialDirectParents += 1;
-    } else {
-      regressionMappedParents += 1;
+  if (!exhaustionVerified && netNewOverB.length < REQUIRED_NET_NEW_DIRECT_PASS_FLOOR) {
+    const msg = `Net-new direct assertions over B (${netNewOverB.length}) below required floor ${REQUIRED_NET_NEW_DIRECT_PASS_FLOOR}.`;
+    if (executedProofPresent) executedFailures.push(msg);
+    else staticFailures.push(msg);
+  }
+  if (!exhaustionVerified && netDeltaOverB < REQUIRED_NET_NEW_DIRECT_PASS_FLOOR) {
+    const msg = `Net delta |E|-|B| (${netDeltaOverB}) below required floor ${REQUIRED_NET_NEW_DIRECT_PASS_FLOOR}.`;
+    if (executedProofPresent) executedFailures.push(msg);
+    else staticFailures.push(msg);
+  }
+
+  // Consumer inventory C0 evaluation strictly from executed proof
+  const checkpointMaps = resolveCheckpointStatusMaps(manifest, checksumsPath, computedDigest);
+  const evaluatedConsumers = consumerObligations.map((c) =>
+    evaluateConsumerProof(c, executedDirectPassSet, checkpointMaps, executedProofPresent)
+  );
+  const baselinePassConsumers = evaluatedConsumers.filter((c) => c.baselineStatus === 'PASS');
+  const baselineOpenConsumers = evaluatedConsumers.filter((c) => c.baselineStatus === 'OPEN');
+  const regressedPassConsumers = executedProofPresent
+    ? baselinePassConsumers.filter((c) => !c.proofVerified)
+    : [];
+  const closedOpenConsumers = executedProofPresent
+    ? baselineOpenConsumers.filter((c) => c.proofVerified)
+    : [];
+  const requiredClosedOpenConsumers = Math.ceil(baselineOpenConsumers.length * REQUIRED_OPEN_CONSUMER_REDUCTION_RATIO);
+
+  if (executedProofPresent) {
+    if (regressedPassConsumers.length > 0) {
+      executedFailures.push(
+        `Baseline PASS consumer regression (${regressedPassConsumers.length}): ${regressedPassConsumers.map((c) => c.consumerKey).join(', ')}`
+      );
+    }
+    if (closedOpenConsumers.length < requiredClosedOpenConsumers) {
+      executedFailures.push(
+        `Closed baseline-open consumers (${closedOpenConsumers.length}/${baselineOpenConsumers.length}) below required floor ${requiredClosedOpenConsumers}.`
+      );
     }
   }
 
-  const report = {
-    schemaVersion: '1.0.0',
-    passed: failures.length === 0,
-    failures,
-    baseline: {
-      baselineSha,
-      baselineSourceDigest,
-      currentSourceDigest,
-      nonEmptyImplementationDiff: currentSourceDigest !== baselineSourceDigest && changedProductionFiles.length > 0,
-      changedProductionFiles,
-      changedTestAndScriptFiles,
+  // Group closure evaluation strictly from linked consumer proofs + requiredDirectIds
+  const evaluatedGroups = milestoneGroups.map((group) => {
+    const groupConsumers = evaluatedConsumers.filter((c) => c.milestoneGroup === group.id);
+    const allConsumersPass = groupConsumers.length > 0 && groupConsumers.every((c) => c.proofVerified);
+    const missingDirectIds = group.requiredDirectIds.filter((id) => !executedDirectPassSet.has(id));
+    const allDirectIdsPass = missingDirectIds.length === 0;
+    const isClosed = Boolean(
+      executedProofPresent &&
+        !group.externalBlocker &&
+        allConsumersPass &&
+        allDirectIdsPass
+    );
+    const currentStatus = !executedProofPresent
+      ? (group.externalBlocker ? 'OPEN' : 'UNVERIFIED_STATIC_ONLY')
+      : isClosed
+        ? 'DEVELOPER_PASS'
+        : 'OPEN';
+    return {
+      id: group.id,
+      title: group.title,
+      baselineStatus: group.baselineStatus,
+      currentStatus,
+      newlyClosed: group.baselineStatus === 'OPEN' && isClosed,
+      consumerTotal: groupConsumers.length,
+      consumerPassed: groupConsumers.filter((c) => c.proofVerified).length,
+      requiredDirectIds: group.requiredDirectIds,
+      missingDirectIds: executedProofPresent ? missingDirectIds : group.requiredDirectIds,
+      externalBlocker: group.externalBlocker,
+    };
+  });
+
+  const newlyClosedGroups = evaluatedGroups.filter((g) => g.newlyClosed);
+  if (executedProofPresent && newlyClosedGroups.length < REQUIRED_NEWLY_CLOSED_GROUPS_FLOOR) {
+    executedFailures.push(
+      `Newly closed baseline-open milestone groups (${newlyClosedGroups.length}) below required floor ${REQUIRED_NEWLY_CLOSED_GROUPS_FLOOR}.`
+    );
+  }
+
+  const staticRegistrationPassed = staticFailures.length === 0;
+  const executedGatePassed = executedProofPresent && staticFailures.length === 0 && executedFailures.length === 0;
+
+  let cycleGateStatus = 'UNVERIFIED_STATIC_ONLY';
+  if (requireExecuted) {
+    cycleGateStatus = executedGatePassed
+      ? (runMeta?.ciRunId ? 'MET_CI_EXECUTED' : 'MET_LOCAL_EXECUTED')
+      : 'NOT_MET';
+  } else if (executedProofPresent) {
+    cycleGateStatus = executedGatePassed
+      ? (runMeta?.ciRunId ? 'MET_CI_EXECUTED' : 'MET_LOCAL_EXECUTED')
+      : 'NOT_MET';
+  } else if (!staticRegistrationPassed) {
+    cycleGateStatus = 'STATIC_REGISTRATION_FAILED';
+  }
+
+  return {
+    schemaVersion: '3.0.0',
+    generatedAt: new Date().toISOString(),
+    mode: requireExecuted ? 'EXECUTED_GATE' : 'STATIC_REGISTRATION_CHECK',
+    cycleGateStatus,
+    executedProofPresent,
+    staticRegistrationPassed,
+    passed: requireExecuted ? executedGatePassed : staticRegistrationPassed,
+    executedGatePassed,
+    sourceMetadata: {
+      baselineSha: FROZEN_BASELINE_SHA,
+      baselineSourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+      candidateSourceDigest: manifestDigest,
+      expectedSourceDigest: computedDigest,
+      digestMatches,
+      candidateSourceSha: runMeta?.sourceSha || null,
+      ciRunId: runMeta?.ciRunId || null,
+    },
+    setArithmetic: {
+      universeU: TOTAL_UI_ACCEPTANCE_UNIVERSE,
+      actualR233Count: rSet.size,
+      earliest54Count: earliest54Set.size,
+      validBaselineBCount: bSet.size,
+      registeredDirectCount: registeredDirectSet.size,
+      executedDirectPassCount: executedDirectPassSet.size,
+      lostFromBCount: lostFromB.length,
+      lostFromB,
+      droppedFromRCount: droppedFromR.length,
+      droppedFromR,
+      netNewOverBCount: netNewOverB.length,
+      netNewOutsideRCount: netNewOutsideR.length,
+      netDeltaOverB,
+      requiredNetNewFloor: REQUIRED_NET_NEW_DIRECT_PASS_FLOOR,
+      exhaustionVerified,
+      repairedExistingRIds: REPAIRED_EXISTING_R_IDS,
+      unresolvedCrossSystemScopeConflicts: UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS,
+      intentionallyBroadRegressionIds: INTENTIONALLY_BROAD_REGRESSION_IDS,
+    },
+    baselineRDispositions: BASELINE_R_DISPOSITIONS,
+    consumerInventory: {
+      totalC0: evaluatedConsumers.length,
+      baselinePassCount: baselinePassConsumers.length,
+      baselineOpenO0Count: baselineOpenConsumers.length,
+      requiredOpenClosures: requiredClosedOpenConsumers,
+      closedOpenCount: closedOpenConsumers.length,
+      regressedPassCount: regressedPassConsumers.length,
+      obligations: evaluatedConsumers,
     },
     milestoneGroups: {
-      requiredNewlyClosedFloor: MILESTONE_GROUP_MIN_CLOSED,
+      requiredNewlyClosedFloor: REQUIRED_NEWLY_CLOSED_GROUPS_FLOOR,
       newlyClosedCount: newlyClosedGroups.length,
-      newlyClosedGroupIds: newlyClosedGroups.map((g) => g.id),
-      groups: milestoneGroups,
+      newlyClosedIds: newlyClosedGroups.map((g) => g.id),
+      groups: evaluatedGroups,
     },
-    directAcceptanceAccounting: {
-      frozenRCount: frozenRIds.length,
-      frozenBCount: frozenBIds.length,
-      repairedExistingRCount: repairedRIds.length,
-      repairedExistingRIds: repairedRIds,
-      scopeConflictsCount: scopeConflicts.length,
-      scopeConflicts,
-      eFinalCount: eFinalIds.length,
-      newOutsideRCount: newOutsideR.length,
-      netNewOverBCount: netNewOverB.length,
-      netDeltaOverB,
-      lostFromBCount: lostFromB.length,
-      lostFromBIds: lostFromB,
-      requiredNetNewFloor: DIRECT_NET_NEW_MIN,
-      requiredEFinalFloor: DIRECT_E_FINAL_MIN,
-      parentRollup: {
-        totalUiParents: byParent.size,
-        fullyDirectParents,
-        partialDirectParents,
-        regressionMappedParents,
-      },
-      newOutsideRIds: newOutsideR,
-    },
-    consumerObligationAccounting: {
-      c0TotalCount: consumerObligations.length,
-      p0BaselinePassCount: p0Consumers.length,
-      o0BaselineOpenCount: o0Consumers.length,
-      requiredO0ClosureFloor,
-      closedFromO0Count: closedFromO0.length,
-      closedFromO0Percentage: o0Consumers.length > 0 ? Number(((closedFromO0.length / o0Consumers.length) * 100).toFixed(2)) : 100,
-      lostFromP0Count: lostP0Consumers.length,
-      fixedConsumerBugCount: fixedBugConsumers.length,
-      newlyVerifiedConsumerCount: newlyVerifiedConsumers.length,
-      fixedConsumerBugIds: fixedBugConsumers.map((c) => c.id),
-      newlyVerifiedConsumerIds: newlyVerifiedConsumers.map((c) => c.id),
-    },
-    requiredCheckpoints: {
-      requiredTimezones: EXPECTED_TIMEZONES,
-      requiredBrowserScenariosCount: BROWSER_SCENARIO_IDS.length,
-      requiredPdfPrintChecksCount: PDF_PRINT_CHECK_IDS.length,
-      requiredViewportMatrixChecksCount: VIEWPORT_MATRIX_CHECK_IDS.length,
-      requiredViewportsCount: REQUIRED_14_VIEWPORTS.length,
-      independentReviewLabel: evidenceManifest?.summary?.independentAcceptanceStatusLabel || '0/813 UNVERIFIED',
-    },
+    checksumVerification,
+    sourceDiffSummary,
+    independentReviewStatus: manifest.summary?.independentAcceptanceStatusLabel || '0/813 UNVERIFIED',
+    staticFailures,
+    executedFailures,
   };
+}
 
+export function runCli(argv = process.argv.slice(2), rootDir = process.cwd()) {
+  const args = parseCliArgs(argv);
+  const defaultManifestPath = path.resolve(rootDir, 'docs/requirements/evidence-manifest.json');
+  const targetManifestPath = args.manifestPath ? path.resolve(rootDir, args.manifestPath) : defaultManifestPath;
+  if (!fs.existsSync(targetManifestPath)) {
+    console.error(`Manifest file not found: ${targetManifestPath}`);
+    process.exit(1);
+  }
+  const manifest = JSON.parse(fs.readFileSync(targetManifestPath, 'utf8'));
+  let baselineSourceFiles = null;
+  if (args.baselineInventoryPath) {
+    const absInv = path.resolve(rootDir, args.baselineInventoryPath);
+    baselineSourceFiles = JSON.parse(fs.readFileSync(absInv, 'utf8'));
+  }
+
+  const report = evaluateCycleProgress({
+    manifest,
+    rootDir,
+    requireExecuted: args.requireExecuted,
+    checksumsPath: args.checksumsPath ? path.resolve(rootDir, args.checksumsPath) : null,
+    expectedSourceDigest: args.expectedSourceDigest,
+    expectedSourceSha: args.expectedSourceSha,
+    baselineSourceFiles,
+  });
+
+  if (!args.noWrite) {
+    const absOut = path.resolve(rootDir, args.outPath);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  }
+
+  const summaryLine = {
+    mode: report.mode,
+    cycleGateStatus: report.cycleGateStatus,
+    executedProofPresent: report.executedProofPresent,
+    staticRegistrationPassed: report.staticRegistrationPassed,
+    executedGatePassed: report.executedGatePassed,
+    B: report.setArithmetic.validBaselineBCount,
+    registeredDirect: report.setArithmetic.registeredDirectCount,
+    executedDirectPass: report.setArithmetic.executedDirectPassCount,
+    lostFromB: report.setArithmetic.lostFromBCount,
+    netNewOverB: report.setArithmetic.netNewOverBCount,
+    newlyClosedGroups: report.milestoneGroups.newlyClosedIds,
+    closedOpenConsumers: `${report.consumerInventory.closedOpenCount}/${report.consumerInventory.baselineOpenO0Count}`,
+    staticFailures: report.staticFailures,
+    executedFailures: report.executedFailures,
+  };
+  console.log(JSON.stringify(summaryLine, null, 2));
+
+  if (!report.passed) {
+    process.exit(1);
+  }
   return report;
 }
 
-function parseCliArgs(argv) {
-  const opts = {
-    evidenceManifestPath: null,
-    checksumsPath: null,
-    outputPath: DEFAULT_REPORT_PATH,
-    writeReport: true,
-  };
-  for (const arg of argv) {
-    if (arg.startsWith('--evidence-manifest=')) {
-      opts.evidenceManifestPath = path.resolve(ROOT, arg.slice('--evidence-manifest='.length));
-    } else if (arg.startsWith('--checksums=')) {
-      opts.checksumsPath = path.resolve(ROOT, arg.slice('--checksums='.length));
-    } else if (arg.startsWith('--output=')) {
-      opts.outputPath = path.resolve(ROOT, arg.slice('--output='.length));
-    } else if (arg === '--no-write') {
-      opts.writeReport = false;
-    }
-  }
-  return opts;
-}
-
-function main() {
-  const cli = parseCliArgs(process.argv.slice(2));
-  const manifestPath = cli.evidenceManifestPath || DEFAULT_MANIFEST_PATH;
-  if (!fs.existsSync(manifestPath)) {
-    throw new Error(`Evidence manifest not found: ${manifestPath}`);
-  }
-  const evidenceManifest = parseStrictJson(fs.readFileSync(manifestPath, 'utf8'), path.basename(manifestPath));
-  const requireExecutedRuntimeGate = Boolean(cli.evidenceManifestPath);
-
-  const report = evaluateCycleProgress({
-    rootDir: ROOT,
-    evidenceManifest,
-    requireExecutedRuntimeGate,
-    checksumsPath: cli.checksumsPath,
-  });
-
-  if (cli.writeReport) {
-    fs.writeFileSync(cli.outputPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-  }
-
-  if (!report.passed) {
-    console.error('VERIFY_CYCLE_PROGRESS: FAIL', JSON.stringify({ failures: report.failures }, null, 2));
-    process.exit(1);
-  }
-
-  console.log(
-    'VERIFY_CYCLE_PROGRESS: PASS',
-    JSON.stringify({
-      sourceDigest: report.baseline.currentSourceDigest,
-      newlyClosedGroups: report.milestoneGroups.newlyClosedGroupIds,
-      eFinalCount: report.directAcceptanceAccounting.eFinalCount,
-      newOutsideRCount: report.directAcceptanceAccounting.newOutsideRCount,
-      netNewOverBCount: report.directAcceptanceAccounting.netNewOverBCount,
-      closedFromO0: `${report.consumerObligationAccounting.closedFromO0Count}/${report.consumerObligationAccounting.o0BaselineOpenCount}`,
-    })
-  );
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  runCli();
 }

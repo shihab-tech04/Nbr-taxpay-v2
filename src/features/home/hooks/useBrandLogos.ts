@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { brandingReadsAllowed, noteBrandingResponse } from '../services/brandingCmsHealth';
 import type { BannerEnvConfig } from '../services/bannerService';
 import {
+  normalizeCmsPublicationEvent,
+  shouldAcceptCmsPublicationEvent,
+  subscribeCmsPublicationEvent,
+} from '../services/cmsPublicationEvents';
+import {
   buildFallbackBrandLogos,
   fetchPublishedBrandLogos,
   isLogoCmsConfigured,
@@ -11,11 +16,23 @@ import {
 let logoSnapshot: BrandLogoConfig | null = null;
 let initialLogoAttempted = false;
 let activeLogoRead: Promise<BrandLogoConfig> | null = null;
+let logoRequestSeq = 0;
+let appliedLogoSeq = 0;
+const logoConsumers = new Set<(next: BrandLogoConfig) => void>();
+
+function notifyLogoConsumers(next: BrandLogoConfig): void {
+  for (const listener of [...logoConsumers]) {
+    listener(next);
+  }
+}
 
 export function resetBrandLogosSnapshotForTest(): void {
   logoSnapshot = null;
   initialLogoAttempted = false;
   activeLogoRead = null;
+  logoRequestSeq = 0;
+  appliedLogoSeq = 0;
+  logoConsumers.clear();
 }
 
 export async function readPublishedBrandLogosSnapshot(options?: {
@@ -29,6 +46,7 @@ export async function readPublishedBrandLogosSnapshot(options?: {
   if (!isLogoCmsConfigured(options?.config)) {
     logoSnapshot = fallback;
     initialLogoAttempted = true;
+    notifyLogoConsumers(fallback);
     return fallback;
   }
 
@@ -48,22 +66,31 @@ export async function readPublishedBrandLogosSnapshot(options?: {
   }
 
   initialLogoAttempted = true;
+  const reqSeq = ++logoRequestSeq;
   const pending = fetchPublishedBrandLogos({
     config: options?.config,
     fetcher: options?.fetcher,
     signal: options?.signal,
   })
     .then((next) => {
-      logoSnapshot = next;
-      return next;
+      if (reqSeq >= appliedLogoSeq) {
+        appliedLogoSeq = reqSeq;
+        logoSnapshot = next;
+        notifyLogoConsumers(next);
+      }
+      return logoSnapshot ?? next;
     })
     .catch((err: unknown) => {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         noteBrandingResponse(undefined, true);
       }
       const resolved = logoSnapshot ?? fallback;
-      logoSnapshot = resolved;
-      return resolved;
+      if (reqSeq >= appliedLogoSeq) {
+        appliedLogoSeq = reqSeq;
+        logoSnapshot = resolved;
+        notifyLogoConsumers(resolved);
+      }
+      return logoSnapshot ?? resolved;
     })
     .finally(() => {
       if (activeLogoRead === pending) {
@@ -75,6 +102,17 @@ export async function readPublishedBrandLogosSnapshot(options?: {
   return pending;
 }
 
+export async function handleLogoPublicationEvent(
+  rawEvent: unknown,
+  options?: { config?: BannerEnvConfig; fetcher?: typeof fetch; signal?: AbortSignal }
+): Promise<BrandLogoConfig | null> {
+  const event = normalizeCmsPublicationEvent(rawEvent);
+  if (!event || event.resource !== 'logos' || !shouldAcceptCmsPublicationEvent(event)) {
+    return null;
+  }
+  return readPublishedBrandLogosSnapshot({ explicit: true, ...options });
+}
+
 export function useBrandLogos(): BrandLogoConfig {
   const [logos, setLogos] = useState<BrandLogoConfig>(
     () => logoSnapshot ?? buildFallbackBrandLogos()
@@ -82,16 +120,23 @@ export function useBrandLogos(): BrandLogoConfig {
 
   useEffect(() => {
     if (!isLogoCmsConfigured()) return;
+    let active = true;
+    const onSnapshot = (next: BrandLogoConfig) => {
+      if (active) setLogos(next);
+    };
+    logoConsumers.add(onSnapshot);
+    const unsubscribePub = subscribeCmsPublicationEvent('logos', () => {
+      void readPublishedBrandLogosSnapshot({ explicit: true });
+    });
     if (initialLogoAttempted && logoSnapshot) {
       setLogos(logoSnapshot);
-      return;
+    } else {
+      void readPublishedBrandLogosSnapshot({ explicit: false });
     }
-    let active = true;
-    void readPublishedBrandLogosSnapshot({ explicit: false }).then((next) => {
-      if (active) setLogos(next);
-    });
     return () => {
       active = false;
+      logoConsumers.delete(onSnapshot);
+      unsubscribePub();
     };
   }, []);
 

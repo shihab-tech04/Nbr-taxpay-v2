@@ -2091,6 +2091,172 @@ test('F-171-T03: Retrying reference lookup after service unavailability preserve
   assert.equal(retryAttempt?.reference, 'SOHO-2026-98124');
 });
 
+test('Rev6 §4.8: CMS publication-event sync performs 0 idle/foreground reads, refreshes only affected resource on confirmed publication, guards out-of-order/stale responses, and cleans up on unmount', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { resetBrandingHealthForTest } = await import('./services/brandingCmsHealth');
+  const {
+    handleBannerPublicationEvent,
+    readPublishedBannersSnapshot,
+    resetPublishedBannersSnapshotForTest,
+  } = await import('./hooks/usePublishedBanners');
+  const {
+    handleLogoPublicationEvent,
+    readPublishedBrandLogosSnapshot,
+    resetBrandLogosSnapshotForTest,
+  } = await import('./hooks/useBrandLogos');
+  const {
+    getCmsPublicationSubscriberCount,
+    publishCmsPublicationEvent,
+    resetCmsPublicationEventsForTest,
+    subscribeCmsPublicationEvent,
+  } = await import('./services/cmsPublicationEvents');
+
+  // Verify source files have zero polling/focus/visibility/online triggers
+  for (const rel of [
+    'src/features/home/hooks/usePublishedBanners.ts',
+    'src/features/home/hooks/useBrandLogos.ts',
+    'src/features/home/services/cmsPublicationEvents.ts',
+  ]) {
+    const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.doesNotMatch(src, /setInterval|cmsFallbackPollMs|visibilitychange|['"]focus['"]|['"]online['"]/, `${rel} must not poll or listen to focus/visibility/online`);
+  }
+
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  resetBrandLogosSnapshotForTest();
+  resetCmsPublicationEventsForTest();
+
+  const cmsConfig = { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo_key', baseUrl: '/' };
+  let bannerFetchCount = 0;
+  let logoFetchCount = 0;
+
+  const buildCmsBannerPayload = (id: string, headingEn: string) => [
+    {
+      id,
+      service_code: 'TAX_WITH_RETURN',
+      heading_en: headingEn,
+      heading_bn: `প্রকাশিত ব্যানার ${id}`,
+      mobile_heading_en: headingEn,
+      mobile_heading_bn: `প্রকাশিত ব্যানার ${id}`,
+      description_en: 'Live publication description',
+      description_bn: 'লাইভ প্রকাশনা বিবরণ',
+      mobile_description_en: 'Live publication',
+      mobile_description_bn: 'লাইভ প্রকাশনা',
+      action_en: 'Pay tax',
+      action_bn: 'কর পরিশোধ করুন',
+      desktop_image_path: 'banner-intro.jpg',
+      mobile_image_path: 'banner-intro.jpg',
+      background_color: '#1E4484',
+      heading_color: '#FFFFFF',
+      body_color: '#E2E8F0',
+      outline_color: '#FFFFFF',
+      sort_order: 1,
+      published: true,
+    },
+  ];
+
+  const mockFetcher: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes('site_logo') || url.includes('logo')) {
+      logoFetchCount += 1;
+      return new Response(
+        JSON.stringify([
+          {
+            image_path: 'branding/published/sohojkor-logo-v18.jpg',
+            version: logoFetchCount,
+          },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    bannerFetchCount += 1;
+    return new Response(
+      JSON.stringify(buildCmsBannerPayload(`banner-${bannerFetchCount}`, `Published Banner v${bannerFetchCount}`)),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  };
+
+  // Initial load: exactly 1 banner read + 1 logo read
+  await readPublishedBannersSnapshot({ explicit: false, config: cmsConfig, fetcher: mockFetcher });
+  await readPublishedBrandLogosSnapshot({ explicit: false, config: cmsConfig, fetcher: mockFetcher });
+  assert.equal(bannerFetchCount, 1);
+  assert.equal(logoFetchCount, 1);
+
+  // Repeated non-explicit reads simulating 24h idle & 200 foreground/focus/visibility/online events => 0 extra reads
+  for (let i = 0; i < 200; i += 1) {
+    await readPublishedBannersSnapshot({ explicit: false, config: cmsConfig, fetcher: mockFetcher });
+    await readPublishedBrandLogosSnapshot({ explicit: false, config: cmsConfig, fetcher: mockFetcher });
+  }
+  assert.equal(bannerFetchCount, 1, 'Idle / foreground transitions must trigger 0 extra banner reads');
+  assert.equal(logoFetchCount, 1, 'Idle / foreground transitions must trigger 0 extra logo reads');
+
+  // Confirmed banner publication => exactly 1 banner read, 0 logo reads
+  const bannerPubSnap = await handleBannerPublicationEvent(
+    { resource: 'banners', version: 2, eventId: 'evt-banner-2' },
+    { config: cmsConfig, fetcher: mockFetcher }
+  );
+  assert.ok(bannerPubSnap);
+  assert.equal(bannerFetchCount, 2);
+  assert.equal(logoFetchCount, 1);
+
+  // Duplicate eventId, duplicate version, older out-of-order version, and unrelated resource => 0 extra reads
+  assert.equal(await handleBannerPublicationEvent({ resource: 'banners', version: 3, eventId: 'evt-banner-2' }, { config: cmsConfig, fetcher: mockFetcher }), null);
+  assert.equal(await handleBannerPublicationEvent({ resource: 'banners', version: 2, eventId: 'evt-banner-2-dup' }, { config: cmsConfig, fetcher: mockFetcher }), null);
+  assert.equal(await handleBannerPublicationEvent({ resource: 'banners', version: 1, eventId: 'evt-banner-old' }, { config: cmsConfig, fetcher: mockFetcher }), null);
+  assert.equal(await handleBannerPublicationEvent({ resource: 'logos', version: 2, eventId: 'evt-wrong-res' }, { config: cmsConfig, fetcher: mockFetcher }), null);
+  assert.equal(bannerFetchCount, 2);
+  assert.equal(logoFetchCount, 1);
+
+  // Confirmed logo publication => exactly 1 logo read, 0 banner reads
+  const logoPubSnap = await handleLogoPublicationEvent(
+    { resource: 'logos', version: 2, eventId: 'evt-logo-2' },
+    { config: cmsConfig, fetcher: mockFetcher }
+  );
+  assert.ok(logoPubSnap);
+  assert.equal(bannerFetchCount, 2);
+  assert.equal(logoFetchCount, 2);
+
+  // Stale slow response cannot overwrite a newer publication-triggered response
+  let resolveSlow!: (r: Response) => void;
+  const slowPromise = new Promise<Response>((res) => { resolveSlow = res; });
+  let slowSeq = 0;
+  const orderedFetcher: typeof fetch = async () => {
+    slowSeq += 1;
+    if (slowSeq === 1) return slowPromise;
+    return new Response(
+      JSON.stringify(buildCmsBannerPayload('banner-newest', 'Newest Banner')),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  };
+  const reqOlder = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
+  const reqNewer = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
+  const newerResult = await reqNewer;
+  assert.equal(newerResult.slides[0]?.id, 'banner-newest');
+  resolveSlow(
+    new Response(
+      JSON.stringify(buildCmsBannerPayload('banner-stale', 'Stale Banner')),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    )
+  );
+  const olderResolved = await reqOlder;
+  assert.equal(olderResolved.slides[0]?.id, 'banner-newest', 'Stale older response must never overwrite newer published banner snapshot');
+
+  // Pub/sub dispatch + unmount cleanup leaves zero dangling subscribers
+  const received: Array<string | number> = [];
+  const unsub = subscribeCmsPublicationEvent('banners', (evt) => received.push(evt.version));
+  assert.equal(getCmsPublicationSubscriberCount('banners'), 1);
+  assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 10, eventId: 'evt-bus-10' }, { broadcast: false }), true);
+  assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 9, eventId: 'evt-bus-9' }, { broadcast: false }), false);
+  assert.deepEqual(received, [10]);
+  unsub();
+  assert.equal(getCmsPublicationSubscriberCount(), 0);
+  resetCmsPublicationEventsForTest();
+  resetPublishedBannersSnapshotForTest();
+  resetBrandLogosSnapshotForTest();
+});
+
+
 
 
 

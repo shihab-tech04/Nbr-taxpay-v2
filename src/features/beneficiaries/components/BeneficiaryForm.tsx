@@ -9,7 +9,13 @@ import {
 import { MAX_BENEFICIARY_LISTS } from '../../../shared/domainMutations';
 import { buildSuggestedTinList, lookupTaxpayerDirectoryRecord } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
-import { APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, type BeneficiaryFormErrors } from '../beneficiaryLogic';
+import {
+  APPROVED_RELATIONSHIPS,
+  MAX_BENEFICIARY_LABEL_CHARS,
+  RELATIONSHIP_I18N,
+  countTrimmedUnicodeChars,
+  type BeneficiaryFormErrors,
+} from '../beneficiaryLogic';
 
 interface BeneficiaryFormProps {
   formId?: string;
@@ -54,7 +60,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
     if (!onCreateList) return;
     const clean = newListName.trim();
     if (!clean) { setNewListError(isBn ? 'তালিকার নাম লিখুন।' : 'List name is required.'); return; }
-    if ([...clean].length > 80) { setNewListError(isBn ? 'তালিকার নাম সর্বোচ্চ ৮০ অক্ষরের হতে পারে।' : 'List name cannot exceed 80 characters.'); return; }
+    if (countTrimmedUnicodeChars(clean) > MAX_BENEFICIARY_LABEL_CHARS) { setNewListError(isBn ? 'তালিকার নাম সর্বোচ্চ ৮০ অক্ষরের হতে পারে।' : 'List name cannot exceed 80 characters.'); return; }
     if (listCapReached) { setNewListError(isBn ? `সর্বোচ্চ ${MAX_BENEFICIARY_LISTS}টি তালিকা তৈরি করা যাবে।` : `Maximum of ${MAX_BENEFICIARY_LISTS} lists allowed.`); return; }
     if (lists.some((l) => l.name.toLowerCase() === clean.toLowerCase())) { setNewListError(isBn ? 'এই নামে একটি তালিকা ইতিমধ্যে আছে।' : 'A list with this name already exists.'); return; }
     const created = onCreateList(clean);
@@ -99,8 +105,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
               value={newListName}
               onChange={(e) => { setNewListName(e.target.value); if (newListError) setNewListError(''); }}
               error={Boolean(newListError)}
-              helperText={newListError || `${newListName.trim().length}/80`}
-              slotProps={{ htmlInput: { maxLength: 80 } }}
+              helperText={newListError || `${countTrimmedUnicodeChars(newListName)}/${MAX_BENEFICIARY_LABEL_CHARS}`}
             />
             <div className="flex justify-end gap-2">
               <AppButton type="button" actionType="secondary" geometry="action" size="small" onClick={() => { setCreatingList(false); setNewListName(''); setNewListError(''); }}>{t('cancel')}</AppButton>
@@ -127,7 +132,7 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
             onChange={(e) => onChangeRelationshipNote(e.target.value)}
             placeholder={isBn ? 'যেমন: ব্যবসায়িক অংশীদার' : 'e.g. Business Partner'}
             error={Boolean(errors.relationshipNote)}
-            helperText={errors.relationshipNote || `${relationshipNote.trim().length}/80 · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`}
+            helperText={errors.relationshipNote || `${countTrimmedUnicodeChars(relationshipNote)}/${MAX_BENEFICIARY_LABEL_CHARS} · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`}
             required
           />
         )}
