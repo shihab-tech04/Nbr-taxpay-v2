@@ -34,6 +34,44 @@ function renderWithProviders(node: React.ReactElement): string {
   );
 }
 
+function installBeneficiaryStorageMock(): () => void {
+  const makeStore = () => {
+    const map = new Map<string, string>();
+    return {
+      getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+      setItem: (k: string, v: string) => { map.set(k, String(v)); },
+      removeItem: (k: string) => { map.delete(k); },
+      clear: () => { map.clear(); },
+      get length() { return map.size; },
+      key: (i: number) => Array.from(map.keys())[i] ?? null,
+    };
+  };
+  const g = globalThis as unknown as { window?: unknown; localStorage?: unknown; sessionStorage?: unknown };
+  const prevWin = g.window;
+  const prevLs = g.localStorage;
+  const prevSs = g.sessionStorage;
+  const localStorage = makeStore();
+  const sessionStorage = makeStore();
+  const winObj = {
+    localStorage,
+    sessionStorage,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => true,
+  };
+  g.window = winObj;
+  g.localStorage = localStorage;
+  g.sessionStorage = sessionStorage;
+  return () => {
+    if (prevWin === undefined) delete g.window;
+    else g.window = prevWin;
+    if (prevLs === undefined) delete g.localStorage;
+    else g.localStorage = prevLs;
+    if (prevSs === undefined) delete g.sessionStorage;
+    else g.sessionStorage = prevSs;
+  };
+}
+
 test('beneficiaryLogic allows optional name, requires 12-digit TIN + relationship, Others 1-80 chars, and BN errors', () => {
   assert.equal(APPROVED_RELATIONSHIPS.length, 9);
 
@@ -2168,41 +2206,80 @@ test('F-020-T02: Short, overlong, non-numeric, or unregistered TINs return struc
 test('F-020-T03: Failed lookup retry avoids phantom beneficiary creation while accepting later fallback resolution', async () => {
   const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
   const { AppTinLookupField } = await import('../../design-system/forms');
-  const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
-  const invalidAttempt = resolveTinDirectoryLookup({ rawTin: '667788', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  assert.equal(invalidAttempt.status, 'invalid');
-  const firstAttemptEn = resolveTinDirectoryLookup({ rawTin: '667788990022', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  const firstAttemptBn = resolveTinDirectoryLookup({ rawTin: '667788990022', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'bn' });
-  assert.equal(firstAttemptEn.status, 'not_found');
-  assert.equal(firstAttemptBn.status, 'not_found');
-  if (firstAttemptEn.status === 'not_found') {
-    const errorHtml = renderWithProviders(
-      <AppTinLookupField label="12-Digit TIN" value="667788990022" canSearch error helperText={firstAttemptEn.errorMessage} onChange={() => {}} onSearch={() => {}} />
-    );
-    assert.match(errorHtml, /667788990022/);
-    assert.match(errorHtml, /aria-invalid="true"/);
-  }
-  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const restoreWindow = installBeneficiaryStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const initialScoped = readScopedDomainData(scope, { isPreview: false });
+    const initialCount = initialScoped.beneficiaries.length;
+    const typedTin = '667788990022';
 
-  const recovered = resolveTinDirectoryLookup({
-    rawTin: '667788990022',
-    isAuthenticated: true,
-    beneficiaries: INITIAL_BENEFICIARIES,
-    lang: 'en',
-    fallbackLookup: (tin) => ({ tin, name: 'Recovered One-Time Taxpayer', classification: 'Individual' }),
-  });
-  assert.equal(recovered.status, 'found');
-  if (recovered.status === 'found') {
-    assert.equal(recovered.record.tin, '667788990022');
-    assert.equal(recovered.record.name, 'Recovered One-Time Taxpayer');
-    assert.equal(recovered.record.classification, 'Individual');
+    // 1. Short/malformed attempt rejected cleanly
+    assert.equal(
+      resolveTinDirectoryLookup({ rawTin: '667788', isAuthenticated: true, beneficiaries: initialScoped.beneficiaries, lang: 'en' }).status,
+      'invalid'
+    );
+
+    // 2. Simulated timeout/unavailable error preserves typed TIN, surfaces EN/BN retry guidance, and creates zero phantom beneficiaries
+    let attempts = 0;
+    const timeoutEn = resolveTinDirectoryLookup({
+      rawTin: typedTin,
+      isAuthenticated: true,
+      beneficiaries: initialScoped.beneficiaries,
+      lang: 'en',
+      fallbackLookup: () => {
+        attempts += 1;
+        throw new Error('ETIMEDOUT');
+      },
+    });
+    const timeoutBn = resolveTinDirectoryLookup({
+      rawTin: typedTin,
+      isAuthenticated: true,
+      beneficiaries: initialScoped.beneficiaries,
+      lang: 'bn',
+      fallbackLookup: () => {
+        attempts += 1;
+        throw new Error('ETIMEDOUT');
+      },
+    });
+    assert.equal(attempts, 2);
+    assert.equal(timeoutEn.status, 'unavailable');
+    assert.equal(timeoutBn.status, 'unavailable');
+    if (timeoutEn.status === 'unavailable' && timeoutBn.status === 'unavailable') {
+      assert.match(timeoutEn.errorMessage, /timed out|unavailable|retry/i);
+      assert.match(timeoutBn.errorMessage, /সময় শেষ|আবার চেষ্টা/);
+      const errorHtml = renderWithProviders(
+        <AppTinLookupField label="12-Digit TIN" value={typedTin} canSearch error helperText={timeoutEn.errorMessage} onChange={() => {}} onSearch={() => {}} />
+      );
+      assert.match(errorHtml, new RegExp(typedTin));
+      assert.match(errorHtml, /aria-invalid="true"/);
+      assert.match(errorHtml, /retry/i);
+    }
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).beneficiaries.length, initialCount);
+
+    // 3. Explicit retry resolves taxpayer cleanly without saving any phantom beneficiary
+    const recovered = resolveTinDirectoryLookup({
+      rawTin: typedTin,
+      isAuthenticated: true,
+      beneficiaries: initialScoped.beneficiaries,
+      lang: 'en',
+      fallbackLookup: (tin) => {
+        attempts += 1;
+        return { tin, name: 'Recovered One-Time Taxpayer', classification: 'Individual' };
+      },
+    });
+    assert.equal(attempts, 3);
+    assert.equal(recovered.status, 'found');
+    if (recovered.status === 'found') {
+      assert.equal(recovered.record.tin, typedTin);
+      assert.equal(recovered.record.name, 'Recovered One-Time Taxpayer');
+      assert.equal(recovered.record.classification, 'Individual');
+    }
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).beneficiaries.length, initialCount);
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).beneficiaries.some((b) => b.tin === typedTin), false);
+  } finally {
+    restoreWindow();
   }
-  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
-  const fieldHtml = renderWithProviders(
-    <AppTinLookupField label="12-Digit TIN" value="667788990022" canSearch onChange={() => {}} onSearch={() => {}} helperText="Recovered One-Time Taxpayer" />
-  );
-  assert.match(fieldHtml, /667788990022/);
-  assert.match(fieldHtml, /Recovered One-Time Taxpayer/);
 });
 
 test('F-021-T01: Selecting resolved taxpayer confirms exact name and 12-digit TIN pair', async () => {
@@ -2265,55 +2342,118 @@ test('F-022-T02: Paying on behalf of recipient never overwrites payer identity o
 test('F-022-T03: Stepping back from payer review keeps previously selected recipients unchanged', async () => {
   const { deriveAutomaticPaymentScope, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
   const { reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
-  const { groupItemsByTaxpayer } = await import('../payments/allTaxRowLogic');
+  const { createHeadRow, extractValidItemsFromRows, groupItemsByTaxpayer } = await import('../payments/allTaxRowLogic');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
+  const { resolveInitialAllTaxState } = await import('../payments/allTaxFlowUtils');
+  const { writeAllTaxRoundtripSnapshot, clearAllTaxRoundtripSnapshot } = await import('../../shared/allTaxBeneficiaryRoundtrip');
   const { AllTaxPreviewStep } = await import('../payments/components/AllTaxPreviewStep');
-  const selectedTaxpayers = [
-    { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' as const },
-    { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
-  ];
-  const initialItems = [
-    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam' },
-    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7500, taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' },
-  ];
-  assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers }), 'facilitation');
-  const beforeBack = resolveAllTaxPayerAndRecipients({
-    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', selectedTaxpayers, items: initialItems,
-  });
-  // Simulate stepping back from preview review to edit payer/heads and returning to preview
-  let steppedBack = false;
-  const previewHtml = renderWithProviders(
-    <AllTaxPreviewStep
-      isAuthenticated
-      userTin="882349102384"
-      userName="Md. Rafiqul Islam"
-      payerName="Md. Rafiqul Islam"
-      payerPhone="01712345678"
-      payerEmail=""
-      payerContactErrors={{}}
-      groupedBreakdown={groupItemsByTaxpayer(initialItems, selectedTaxpayers)}
-      totalAmount={10500}
-      onChangePayerName={() => {}}
-      onChangePayerPhone={() => {}}
-      onChangePayerEmail={() => {}}
-      onEditTaxpayers={() => {}}
-      onEditTaxpayerHeads={() => {}}
-      onBack={() => { steppedBack = true; }}
-      onProceedToChannel={() => {}}
-    />
-  );
-  assert.match(previewHtml, /882349102384/);
-  assert.match(previewHtml, /992384102938/);
-  assert.match(previewHtml, /10,500/);
-  assert.equal(steppedBack, false);
-  const afterBackReconciled = reconcileItemsWithTaxpayers(initialItems, selectedTaxpayers);
-  const afterBack = resolveAllTaxPayerAndRecipients({
-    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', selectedTaxpayers, items: afterBackReconciled.validItems,
-  });
-  assert.equal(afterBackReconciled.validItems.length, 2);
-  assert.equal(afterBackReconciled.removedCount, 0);
-  assert.deepEqual(afterBack, beforeBack);
-  assert.equal(afterBack.payerTin, '882349102384');
-  assert.equal(afterBack.beneficiaryTin, '992384102938');
+  const restoreWindow = installBeneficiaryStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const advHead = findEligibleAllTaxHead('121')!;
+    const selectedTaxpayers = [
+      { tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' as const },
+      { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
+    ];
+    const rows = [
+      createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', head: advHead, amountInput: '3000', assessmentYear: CURRENT_ASSESSMENT_YEAR }),
+      createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', head: advHead, amountInput: '7500', assessmentYear: CURRENT_ASSESSMENT_YEAR }),
+    ];
+    const initialItems = extractValidItemsFromRows(rows);
+    assert.equal(deriveAutomaticPaymentScope({ isAuthenticated: true, userTin: '882349102384', selectedTaxpayers }), 'facilitation');
+    const beforeBack = resolveAllTaxPayerAndRecipients({
+      isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', selectedTaxpayers, items: initialItems,
+    });
+
+    // Execute real preview -> step-back -> roundtrip resume transition
+    const visitedSteps: string[] = ['preview'];
+    const handleStepBack = () => {
+      visitedSteps.push('heads');
+      writeAllTaxRoundtripSnapshot({
+        ownerScope: scope,
+        step: 'heads',
+        selectedTaxpayers,
+        selectedTaxpayerTin: '992384102938',
+        searchQuery: '',
+        headRows: rows,
+        expandedGroups: ['advance_tax'],
+        payerName: 'Md. Rafiqul Islam',
+        payerPhone: '01712345678',
+        payerEmail: 'rafiq@example.com',
+        nbrNoticeRef: '',
+        guestPayerTin: '',
+        confirmedGuestPayer: null,
+        remarks: 'Retained facilitation note',
+        channelMode: '',
+        paymentChannel: '',
+      });
+    };
+    const previewEl = (
+      <AllTaxPreviewStep
+        isAuthenticated
+        userTin="882349102384"
+        userName="Md. Rafiqul Islam"
+        payerName="Md. Rafiqul Islam"
+        payerPhone="01712345678"
+        payerEmail="rafiq@example.com"
+        payerContactErrors={{}}
+        groupedBreakdown={groupItemsByTaxpayer(initialItems, selectedTaxpayers)}
+        totalAmount={10500}
+        onChangePayerName={() => {}}
+        onChangePayerPhone={() => {}}
+        onChangePayerEmail={() => {}}
+        onEditTaxpayers={() => { visitedSteps.push('taxpayer'); }}
+        onEditTaxpayerHeads={() => { visitedSteps.push('heads'); }}
+        onBack={handleStepBack}
+        onProceedToChannel={() => { visitedSteps.push('channel'); }}
+      />
+    );
+    const previewHtml = renderWithProviders(previewEl);
+    assert.match(previewHtml, /882349102384/);
+    assert.match(previewHtml, /992384102938/);
+    assert.match(previewHtml, /10,500/);
+
+    // Trigger actual Back transition and resume state via resolveInitialAllTaxState
+    previewEl.props.onBack();
+    assert.deepEqual(visitedSteps, ['preview', 'heads']);
+    const resumed = resolveInitialAllTaxState({
+      routeState: { resumeFromBeneficiaries: true },
+      draftIdParam: null,
+      reuseRefParam: null,
+      beneficiaryIdParam: null,
+      drafts: [],
+      transactions: [],
+      beneficiaries: INITIAL_BENEFICIARIES,
+      activeScope: scope,
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: true,
+    });
+    assert.equal(resumed.fromRoundtripSnapshot, true);
+    assert.equal(resumed.initialStep, 'heads');
+    assert.deepEqual(resumed.initialTaxpayers.map((t) => t.tin), ['882349102384', '992384102938']);
+    assert.equal(resumed.initialPayerName, 'Md. Rafiqul Islam');
+    assert.equal(resumed.initialPayerPhone, '01712345678');
+    assert.equal(resumed.initialRemarks, 'Retained facilitation note');
+
+    const resumedItems = extractValidItemsFromRows(resumed.initialRows);
+    const afterBackReconciled = reconcileItemsWithTaxpayers(resumedItems, resumed.initialTaxpayers);
+    const afterBack = resolveAllTaxPayerAndRecipients({
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      selectedTaxpayers: resumed.initialTaxpayers,
+      items: afterBackReconciled.validItems,
+    });
+    assert.equal(afterBackReconciled.validItems.length, 2);
+    assert.equal(afterBackReconciled.removedCount, 0);
+    assert.deepEqual(afterBack, beforeBack);
+    clearAllTaxRoundtripSnapshot();
+  } finally {
+    restoreWindow();
+  }
 });
 
 test('F-023-T01: One-time lookup payee builds valid payment line item without requiring contact save', async () => {
@@ -2334,56 +2474,107 @@ test('F-023-T02: Rejects invalid one-time TIN before item build without demandin
 });
 
 test('F-023-T03: Re-entering one-time lookup TIN retains already configured line item amount', async () => {
-  const { validateAndBuildTaxItem, CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
   const { reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
+  const { createHeadRow, extractValidItemsFromRows } = await import('../payments/allTaxRowLogic');
+  const { resolveInitialAllTaxState } = await import('../payments/allTaxFlowUtils');
+  const { writeAllTaxRoundtripSnapshot, clearAllTaxRoundtripSnapshot } = await import('../../shared/allTaxBeneficiaryRoundtrip');
   const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
   const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
-  const { createExperimentalTransaction } = await import('../../shared/mockLedgerAdapter');
-  const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
-  const lookup = resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  assert.equal(lookup.status, 'found');
-  if (lookup.status !== 'found') return;
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const restoreWindow = installBeneficiaryStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const initialScoped = readScopedDomainData(scope, { isPreview: false });
+    const initialBenCount = initialScoped.beneficiaries.length;
+    const lookup = resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: true, beneficiaries: initialScoped.beneficiaries, lang: 'en' });
+    assert.equal(lookup.status, 'found');
+    if (lookup.status !== 'found') return;
 
-  const advHead = findEligibleAllTaxHead('121')!;
-  const res = validateAndBuildTaxItem({ selectedHeadId: advHead.id, amountInput: '8250', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: 'One-time corporate advance tax', taxpayerTin: lookup.record.tin, taxpayerName: lookup.record.name });
-  assert.equal(res.ok, true);
-  if (!res.ok) return;
+    const advHead = findEligibleAllTaxHead('121')!;
+    const initialRow = createHeadRow({
+      taxpayerTin: lookup.record.tin,
+      taxpayerName: lookup.record.name,
+      head: advHead,
+      amountInput: '8250',
+      assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      remarks: 'One-time corporate advance tax',
+    });
 
-  // Simulate transient failed/cancelled re-entry attempt followed by valid re-entry of same one-time TIN
-  const transientBad = resolveTinDirectoryLookup({ rawTin: '44556677', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  assert.equal(transientBad.status, 'invalid');
-  const reentered = resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  assert.equal(reentered.status, 'found');
-  if (reentered.status !== 'found') return;
+    // Step back from Heads to Taxpayer step via roundtrip snapshot
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: scope,
+      step: 'taxpayer',
+      selectedTaxpayers: [{ tin: lookup.record.tin, name: lookup.record.name, source: 'one_time' }],
+      selectedTaxpayerTin: lookup.record.tin,
+      searchQuery: '',
+      headRows: [initialRow],
+      expandedGroups: ['advance_tax'],
+      payerName: 'Md. Rafiqul Islam',
+      payerPhone: '01712345678',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      guestPayerTin: '',
+      confirmedGuestPayer: null,
+      remarks: 'One-time corporate advance tax',
+      channelMode: '',
+      paymentChannel: '',
+    });
 
-  const reconciled = reconcileItemsWithTaxpayers([res.item], [{ tin: reentered.record.tin, name: reentered.record.name }]);
-  assert.equal(reconciled.validItems.length, 1);
-  assert.equal(reconciled.removedCount, 0);
-  assert.equal(reconciled.validItems[0].amount, 8250);
-  assert.equal(reconciled.validItems[0].remarks, 'One-time corporate advance tax');
-  const payerAndRec = resolveAllTaxPayerAndRecipients({
-    isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam',
-    selectedTaxpayers: [{ tin: reentered.record.tin, name: reentered.record.name }],
-    items: reconciled.validItems,
-  });
-  const completedTx = createExperimentalTransaction({
-    taxpayerTin: payerAndRec.payerTin,
-    taxpayerName: payerAndRec.payerName,
-    beneficiaryTin: payerAndRec.beneficiaryTin,
-    beneficiaryName: payerAndRec.beneficiaryName,
-    ownerScope: 'acct_882349102384',
-    originMode: 'signed_in',
-    category: 'advance_tax',
-    items: reconciled.validItems,
-    totalAmount: 8250,
-    paymentChannelMode: 'NOW',
-    paymentChannel: 'bKash',
-    status: 'Completed',
-  });
-  assert.equal(completedTx.beneficiaryTin, '445566778899');
-  assert.equal(completedTx.totalAmount, 8250);
-  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
-  assert.equal(INITIAL_BENEFICIARIES.some((b) => b.tin === '445566778899'), false);
+    // Failed re-entry attempt does not lose the existing recipient or row
+    assert.equal(resolveTinDirectoryLookup({ rawTin: '44556677', isAuthenticated: true, beneficiaries: initialScoped.beneficiaries, lang: 'en' }).status, 'invalid');
+    const reentered = resolveTinDirectoryLookup({ rawTin: '445566778899', isAuthenticated: true, beneficiaries: initialScoped.beneficiaries, lang: 'en' });
+    assert.equal(reentered.status, 'found');
+    if (reentered.status !== 'found') return;
+
+    const resumed = resolveInitialAllTaxState({
+      routeState: { resumeFromBeneficiaries: true }, draftIdParam: null, reuseRefParam: null, beneficiaryIdParam: null,
+      drafts: [], transactions: [], beneficiaries: initialScoped.beneficiaries,
+      activeScope: scope, isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam', isBn: false, consumeRoundtrip: true,
+    });
+    const resumedItems = extractValidItemsFromRows(resumed.initialRows);
+    const reconciled = reconcileItemsWithTaxpayers(resumedItems, [{ tin: reentered.record.tin, name: reentered.record.name }]);
+    assert.equal(reconciled.validItems.length, 1);
+    assert.equal(reconciled.removedCount, 0);
+    assert.equal(reconciled.validItems[0].amount, 8250);
+    assert.equal(reconciled.validItems[0].remarks, 'One-time corporate advance tax');
+
+    const payerAndRec = resolveAllTaxPayerAndRecipients({
+      isAuthenticated: true, userTin: '882349102384', userName: 'Md. Rafiqul Islam',
+      selectedTaxpayers: [{ tin: reentered.record.tin, name: reentered.record.name }],
+      items: reconciled.validItems,
+    });
+    const persisted = persistIdempotentTransaction({
+      txData: {
+        idempotencyKey: 'idem-f023-t03',
+        taxpayerTin: payerAndRec.payerTin,
+        taxpayerName: payerAndRec.payerName,
+        beneficiaryTin: payerAndRec.beneficiaryTin,
+        beneficiaryName: payerAndRec.beneficiaryName,
+        ownerScope: scope,
+        originMode: 'signed_in',
+        category: 'advance_tax',
+        items: reconciled.validItems,
+        totalAmount: 8250,
+        paymentChannelMode: 'NOW',
+        paymentChannel: 'bKash',
+        status: 'Completed',
+      },
+      activeScope: scope,
+      isAuthenticated: true,
+      currentData: initialScoped,
+      inFlightMap: new Map(),
+    });
+    assert.equal(persisted.tx.beneficiaryTin, '445566778899');
+    assert.equal(persisted.tx.totalAmount, 8250);
+    const afterScoped = readScopedDomainData(scope, { isPreview: false });
+    assert.equal(afterScoped.beneficiaries.length, initialBenCount);
+    assert.equal(afterScoped.beneficiaries.some((b) => b.tin === '445566778899'), false);
+    clearAllTaxRoundtripSnapshot();
+  } finally {
+    restoreWindow();
+  }
 });
 
 test('F-039-T01: Batch reconciles combined saved beneficiary and one-time lookup recipient amounts accurately', async () => {
@@ -2407,59 +2598,101 @@ test('F-039-T02: Duplicate line on same beneficiary within combined batch is blo
 test('F-039-T03: Cancelling failed one-time lookup leaves already allocated saved-recipient lines intact', async () => {
   const { calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients } = await import('../payments/allTaxSeedLogic');
   const { CURRENT_ASSESSMENT_YEAR } = await import('../payments/allTaxLogic');
+  const { createHeadRow, extractValidItemsFromRows, groupItemsByTaxpayer } = await import('../payments/allTaxRowLogic');
+  const { buildPendingTaxpayerRemoval } = await import('../payments/allTaxRowValidation');
+  const { findEligibleAllTaxHead } = await import('../../shared/allTaxCatalogue');
   const { resolveTinDirectoryLookup } = await import('../../shared/taxpayerDirectory');
-  const { groupItemsByTaxpayer } = await import('../payments/allTaxRowLogic');
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
   const { AllTaxPreviewStep } = await import('../payments/components/AllTaxPreviewStep');
-  const snapshot = JSON.stringify(INITIAL_BENEFICIARIES);
-  const taxpayers = [
-    { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
-    { tin: '112938475601', name: 'GreenCorp Ltd.', source: 'one_time' as const },
-  ];
-  const combinedItems = [
-    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum' },
-    { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5500, taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.' },
-  ];
-  assert.equal(resolveTinDirectoryLookup({ rawTin: 'invalid-tin', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' }).status, 'invalid');
-  const failedThirdLookup = resolveTinDirectoryLookup({ rawTin: '000011112222', isAuthenticated: true, beneficiaries: INITIAL_BENEFICIARIES, lang: 'en' });
-  assert.equal(failedThirdLookup.status, 'not_found');
+  const { AllTaxTinLookupCard } = await import('../payments/components/AllTaxTinLookupCard');
+  const restoreWindow = installBeneficiaryStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const initialScoped = readScopedDomainData(scope, { isPreview: false });
+    const initialBenCount = initialScoped.beneficiaries.length;
+    const advHead = findEligibleAllTaxHead('121')!;
+    const taxpayers = [
+      { tin: '992384102938', name: 'Mrs. Fatema Begum', source: 'beneficiary' as const },
+      { tin: '112938475601', name: 'GreenCorp Ltd.', source: 'one_time' as const },
+    ];
+    const rows = [
+      createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', head: advHead, amountInput: '4000', assessmentYear: CURRENT_ASSESSMENT_YEAR }),
+      createHeadRow({ taxpayerTin: '112938475601', taxpayerName: 'GreenCorp Ltd.', head: advHead, amountInput: '5500', assessmentYear: CURRENT_ASSESSMENT_YEAR }),
+    ];
 
-  const kept = reconcileItemsWithTaxpayers(combinedItems, taxpayers);
-  assert.equal(kept.validItems.length, 2);
-  assert.equal(kept.removedCount, 0);
-  assert.equal(calculateItemsTotal(kept.validItems), 9500);
-  const resolved = resolveAllTaxPayerAndRecipients({
-    isAuthenticated: true,
-    userTin: '882349102384',
-    userName: 'Md. Rafiqul Islam',
-    selectedTaxpayers: taxpayers,
-    items: kept.validItems,
-  });
-  assert.equal(resolved.payerTin, '882349102384');
-  assert.equal(resolved.beneficiaryTin, '992384102938, 112938475601');
-  const previewHtml = renderWithProviders(
-    <AllTaxPreviewStep
-      isAuthenticated
-      userTin="882349102384"
-      userName="Md. Rafiqul Islam"
-      payerName="Md. Rafiqul Islam"
-      payerPhone="01712345678"
-      payerEmail=""
-      payerContactErrors={{}}
-      groupedBreakdown={groupItemsByTaxpayer(kept.validItems, taxpayers)}
-      totalAmount={9500}
-      onChangePayerName={() => {}}
-      onChangePayerPhone={() => {}}
-      onChangePayerEmail={() => {}}
-      onEditTaxpayers={() => {}}
-      onEditTaxpayerHeads={() => {}}
-      onBack={() => {}}
-      onProceedToChannel={() => {}}
-    />
-  );
-  assert.match(previewHtml, /992384102938/);
-  assert.match(previewHtml, /112938475601/);
-  assert.match(previewHtml, /9,500/);
-  assert.equal(JSON.stringify(INITIAL_BENEFICIARIES), snapshot);
+    // 1. Failing/timed-out third lookup and cancelled removal guard leave allocated rows intact
+    assert.equal(resolveTinDirectoryLookup({ rawTin: 'invalid-tin', isAuthenticated: true, beneficiaries: initialScoped.beneficiaries, lang: 'en' }).status, 'invalid');
+    assert.equal(
+      resolveTinDirectoryLookup({
+        rawTin: '000011112222',
+        isAuthenticated: true,
+        beneficiaries: initialScoped.beneficiaries,
+        lang: 'en',
+        fallbackLookup: () => { throw new Error('ETIMEDOUT'); },
+      }).status,
+      'unavailable'
+    );
+    const pendingGuard = buildPendingTaxpayerRemoval(['992384102938'], taxpayers, rows);
+    assert.ok(pendingGuard);
+    assert.equal(pendingGuard.rowCount, 1);
+    assert.equal(pendingGuard.subtotal, 4000);
+
+    // 2. Cancelling removal & retrying lookup preserves both saved + one-time allocations
+    const lookupCardHtml = renderWithProviders(
+      <AllTaxTinLookupCard
+        isAuthenticated
+        userTin="882349102384"
+        beneficiaries={initialScoped.beneficiaries}
+        selectedTaxpayers={taxpayers}
+        onAddTaxpayer={() => {}}
+        onErrorMsg={() => {}}
+      />
+    );
+    assert.match(lookupCardHtml, /alltax-tin-lookup-box/);
+
+    const combinedItems = extractValidItemsFromRows(rows);
+    const kept = reconcileItemsWithTaxpayers(combinedItems, taxpayers);
+    assert.equal(kept.validItems.length, 2);
+    assert.equal(kept.removedCount, 0);
+    assert.equal(calculateItemsTotal(kept.validItems), 9500);
+
+    const resolved = resolveAllTaxPayerAndRecipients({
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      selectedTaxpayers: taxpayers,
+      items: kept.validItems,
+    });
+    assert.equal(resolved.payerTin, '882349102384');
+    assert.equal(resolved.beneficiaryTin, '992384102938, 112938475601');
+
+    const previewHtml = renderWithProviders(
+      <AllTaxPreviewStep
+        isAuthenticated
+        userTin="882349102384"
+        userName="Md. Rafiqul Islam"
+        payerName="Md. Rafiqul Islam"
+        payerPhone="01712345678"
+        payerEmail=""
+        payerContactErrors={{}}
+        groupedBreakdown={groupItemsByTaxpayer(kept.validItems, taxpayers)}
+        totalAmount={9500}
+        onChangePayerName={() => {}}
+        onChangePayerPhone={() => {}}
+        onChangePayerEmail={() => {}}
+        onEditTaxpayers={() => {}}
+        onEditTaxpayerHeads={() => {}}
+        onBack={() => {}}
+        onProceedToChannel={() => {}}
+      />
+    );
+    assert.match(previewHtml, /992384102938/);
+    assert.match(previewHtml, /112938475601/);
+    assert.match(previewHtml, /9,500/);
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).beneficiaries.length, initialBenCount);
+  } finally {
+    restoreWindow();
+  }
 });
 
 test('F-136-T01: Suggested TIN list surfaces saved beneficiaries ahead of 30 sample suggestions', async () => {
@@ -2536,11 +2769,89 @@ test('Rev6 §4.12: BeneficiaryForm, validateBeneficiaryInput, and createListInDo
   assert.doesNotMatch(formHtml, /160\/80/);
   assert.doesNotMatch(formHtml, /maxlength="80"/i);
 
-  // Inline list domain mutation enforces the exact same 80 code-point ceiling
+  // Inline list create + rename domain mutations enforce the exact same 80 code-point ceiling
+  const { renameListInDomain } = await import('../../shared/domainMutations');
+  const { BeneficiaryListActionPanels } = await import('./components/BeneficiaryListActionPanels');
+  const { isGiftRelationshipValid, validateGiftPartiesStep } = await import('../gift-tax/giftTaxLogic');
+  const { GiftTaxPartiesStep } = await import('../gift-tax/components/GiftTaxPartiesStep');
   const seed = getSeedForScope('acct_882349102384');
   const trimmedSeed = { ...seed, beneficiaryLists: seed.beneficiaryLists.slice(0, 2) };
-  assert.ok(createListInDomain(trimmedSeed, eightyEmoji).created);
+  const created80 = createListInDomain(trimmedSeed, eightyEmoji);
+  assert.ok(created80.created);
   assert.equal(createListInDomain(trimmedSeed, eightyOneEmoji).created, null);
+  assert.equal(renameListInDomain(trimmedSeed, trimmedSeed.beneficiaryLists[0].id, eightyEmoji).renamed, true);
+  assert.equal(renameListInDomain(trimmedSeed, trimmedSeed.beneficiaryLists[0].id, eightyOneEmoji).renamed, false);
+  assert.equal(renameListInDomain(trimmedSeed, trimmedSeed.beneficiaryLists[0].id, trimmedSeed.beneficiaryLists[1].name).renamed, false);
+
+  const listPanelHtml = renderWithProviders(
+    <BeneficiaryListActionPanels
+      subMode="create"
+      activeList={null}
+      otherLists={[]}
+      membersInActive={0}
+      listNameInput={eightyEmoji}
+      transferToListId=""
+      errorMsg=""
+      onChangeListNameInput={() => {}}
+      onChangeTransferToListId={() => {}}
+      onSaveListName={() => {}}
+      onCancelSubMode={() => {}}
+      onConfirmDeleteList={() => {}}
+    />
+  );
+  assert.match(listPanelHtml, /80\/80/);
+  assert.doesNotMatch(listPanelHtml, /160\/80/);
+
+  // Gift Tax Others relationship shares the exact same 80 code-point policy without UTF-16 truncation
+  assert.equal(isGiftRelationshipValid('Others', eightyEmoji), true);
+  assert.equal(isGiftRelationshipValid('Others', eightyOneEmoji), false);
+  assert.equal(
+    validateGiftPartiesStep({
+      donor: { tin: '882349102384', name: 'Donor' },
+      donee: { tin: '992384102938', name: 'Donee' },
+      relationship: 'Others',
+      relationshipTag: eightyEmoji,
+    }).relationshipTag,
+    undefined
+  );
+  assert.ok(
+    validateGiftPartiesStep({
+      donor: { tin: '882349102384', name: 'Donor' },
+      donee: { tin: '992384102938', name: 'Donee' },
+      relationship: 'Others',
+      relationshipTag: eightyOneEmoji,
+    }).relationshipTag
+  );
+  const giftPartiesHtml = renderWithProviders(
+    <GiftTaxPartiesStep
+      donor={{ tin: '882349102384', name: 'Donor' }}
+      donee={null}
+      donorTinInput=""
+      doneeTinInput=""
+      donorLookupResult={null}
+      doneeLookupResult={null}
+      donorLookupError=""
+      doneeLookupError=""
+      relationship="Others"
+      relationshipTag={eightyEmoji}
+      undoParty={null}
+      errors={{}}
+      onChangeDonorTin={() => {}}
+      onChangeDoneeTin={() => {}}
+      onSearchDonor={() => {}}
+      onSearchDonee={() => {}}
+      onAddDonor={() => {}}
+      onAddDonee={() => {}}
+      onEditParty={() => {}}
+      onRemoveParty={() => {}}
+      onUndoRemove={() => {}}
+      onSelectRelationship={() => {}}
+      onChangeRelationshipTag={() => {}}
+      onNext={() => {}}
+    />
+  );
+  assert.match(giftPartiesHtml, /80\/80/);
+  assert.doesNotMatch(giftPartiesHtml, /maxlength="80"/i);
 });
 
 

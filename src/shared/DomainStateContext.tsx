@@ -9,7 +9,7 @@ import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walk
 import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
 import { reconcileScopedWithDisconnectedRepo } from './disconnectedSyncRecovery';
-import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
+import { appendVerifiedCorrectionSafely, bulkDeleteBeneficiariesInDomain, bulkMoveBeneficiariesInDomain, createListInDomain, deleteListFromDomain, renameListInDomain, saveDraftInDomain, type SaveDraftOptions, type SaveDraftResult } from './domainMutations';
 import { getReceivedPaymentsForTin } from './receivedPaymentsLogic';
 import { appendUnsolicitedReportSafely } from './unsolicitedReportsLogic';
 import { notifyDashboardRefresh } from './v1Backend/useV1DashboardRead';
@@ -57,9 +57,8 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [currentData, isAuthenticated, updateScoped]);
 
   const renameBeneficiaryList = useCallback((listId: string, name: string) => {
-    const clean = name.trim();
-    if (!isAuthenticated || !clean || !isRestrictedOperationAllowed('beneficiary_write')) return;
-    updateScoped((curr) => ({ ...curr, beneficiaryLists: curr.beneficiaryLists.map((l) => (l.id === listId ? { ...l, name: clean } : l)) }));
+    if (!isAuthenticated || !isRestrictedOperationAllowed('beneficiary_write')) return;
+    updateScoped((curr) => renameListInDomain(curr, listId, name).next);
   }, [isAuthenticated, updateScoped]);
 
   const deleteBeneficiaryList = useCallback((listId: string, transferToListId?: string): boolean => {

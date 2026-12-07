@@ -12,6 +12,7 @@ type PublicationListener = (event: CmsPublicationEvent) => void;
 
 export const CMS_PUBLICATION_CHANNEL_NAME = 'sohojkor-cms-publication';
 export const CMS_PUBLICATION_STORAGE_KEY = 'sohojkor_cms_publication_event';
+export const MAX_SEEN_CMS_EVENT_IDS = 200;
 
 interface ResourceWatermark {
   lastNumericVersion: number | null;
@@ -37,9 +38,7 @@ function isCmsPublicationResource(value: unknown): value is CmsPublicationResour
 }
 
 function parseNumericVersion(version: string | number): number | null {
-  if (typeof version === 'number') {
-    return Number.isFinite(version) ? version : null;
-  }
+  if (typeof version === 'number') return Number.isFinite(version) ? version : null;
   const trimmed = version.trim();
   if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
     const parsed = Number(trimmed);
@@ -57,36 +56,30 @@ export function normalizeCmsPublicationEvent(raw: unknown): CmsPublicationEvent 
   if (typeof rawVersion !== 'number' && typeof rawVersion !== 'string') return null;
   if (typeof rawVersion === 'number' && !Number.isFinite(rawVersion)) return null;
   if (typeof rawVersion === 'string' && rawVersion.trim().length === 0) return null;
-  const eventId = typeof record.eventId === 'string' && record.eventId.trim().length > 0 ? record.eventId.trim() : undefined;
-  const publishedAt = typeof record.publishedAt === 'string' && record.publishedAt.trim().length > 0 ? record.publishedAt.trim() : undefined;
-  const source = typeof record.source === 'string' && record.source.trim().length > 0 ? record.source.trim() : undefined;
+  const trimOpt = (v: unknown) => (typeof v === 'string' && v.trim().length > 0 ? v.trim() : undefined);
   return {
     resource: record.resource,
     version: typeof rawVersion === 'string' ? rawVersion.trim() : rawVersion,
-    eventId,
-    publishedAt,
-    source,
+    eventId: trimOpt(record.eventId),
+    publishedAt: trimOpt(record.publishedAt),
+    source: trimOpt(record.source),
   };
 }
 
 export function shouldAcceptCmsPublicationEvent(event: CmsPublicationEvent): boolean {
   const wm = watermarks[event.resource];
-  if (event.eventId && wm.seenEventIds.has(event.eventId)) {
-    return false;
-  }
+  if (event.eventId && wm.seenEventIds.has(event.eventId)) return false;
   const versionKey = String(event.version);
-  if (wm.lastVersionKey !== null && wm.lastVersionKey === versionKey) {
-    return false;
-  }
+  if (wm.lastVersionKey !== null && wm.lastVersionKey === versionKey) return false;
   const numeric = parseNumericVersion(event.version);
-  if (numeric !== null && wm.lastNumericVersion !== null && numeric <= wm.lastNumericVersion) {
-    return false;
-  }
-  if (numeric !== null) {
-    wm.lastNumericVersion = numeric;
-  }
+  if (numeric !== null && wm.lastNumericVersion !== null && numeric <= wm.lastNumericVersion) return false;
+  if (numeric !== null) wm.lastNumericVersion = numeric;
   wm.lastVersionKey = versionKey;
   if (event.eventId) {
+    if (wm.seenEventIds.size >= MAX_SEEN_CMS_EVENT_IDS) {
+      const oldest = wm.seenEventIds.values().next().value;
+      if (oldest !== undefined) wm.seenEventIds.delete(oldest);
+    }
     wm.seenEventIds.add(event.eventId);
   }
   return true;
@@ -94,12 +87,8 @@ export function shouldAcceptCmsPublicationEvent(event: CmsPublicationEvent): boo
 
 function dispatchValidatedEvent(raw: unknown): boolean {
   const event = normalizeCmsPublicationEvent(raw);
-  if (!event || !shouldAcceptCmsPublicationEvent(event)) {
-    return false;
-  }
-  for (const listener of [...listenersByResource[event.resource]]) {
-    listener(event);
-  }
+  if (!event || !shouldAcceptCmsPublicationEvent(event)) return false;
+  for (const listener of [...listenersByResource[event.resource]]) listener(event);
   return true;
 }
 
@@ -111,9 +100,7 @@ function ensureCrossTabTransport(): void {
   if (!activeChannel && typeof BroadcastChannel !== 'undefined') {
     try {
       activeChannel = new BroadcastChannel(CMS_PUBLICATION_CHANNEL_NAME);
-      activeChannel.onmessage = (msg: MessageEvent) => {
-        dispatchValidatedEvent(msg.data);
-      };
+      activeChannel.onmessage = (msg: MessageEvent) => { dispatchValidatedEvent(msg.data); };
     } catch {
       activeChannel = null;
     }
@@ -134,11 +121,7 @@ function ensureCrossTabTransport(): void {
 function teardownCrossTabTransportIfUnused(): void {
   if (totalSubscriberCount() > 0) return;
   if (activeChannel) {
-    try {
-      activeChannel.close();
-    } catch {
-      // Ignore channel close errors
-    }
+    try { activeChannel.close(); } catch { /* ignore */ }
     activeChannel = null;
   }
   if (storageHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
@@ -161,26 +144,17 @@ export function subscribeCmsPublicationEvent(
 
 export function publishCmsPublicationEvent(raw: unknown, options?: { broadcast?: boolean }): boolean {
   const event = normalizeCmsPublicationEvent(raw);
-  if (!event || !shouldAcceptCmsPublicationEvent(event)) {
-    return false;
-  }
-  for (const listener of [...listenersByResource[event.resource]]) {
-    listener(event);
-  }
+  if (!event || !shouldAcceptCmsPublicationEvent(event)) return false;
+  for (const listener of [...listenersByResource[event.resource]]) listener(event);
   if (options?.broadcast !== false) {
     if (activeChannel) {
-      try {
-        activeChannel.postMessage(event);
-      } catch {
-        // Ignore channel post errors
-      }
+      try { activeChannel.postMessage(event); } catch { /* ignore */ }
     }
-    if (typeof window !== 'undefined' && window.localStorage) {
-      try {
-        window.localStorage.setItem(CMS_PUBLICATION_STORAGE_KEY, JSON.stringify(event));
-      } catch {
-        // Ignore storage quota/sandbox errors
-      }
+    try {
+      const storage = typeof window !== 'undefined' ? window.localStorage : null;
+      storage?.setItem(CMS_PUBLICATION_STORAGE_KEY, JSON.stringify(event));
+    } catch {
+      // Ignore storage quota/sandbox/SecurityError failures
     }
   }
   return true;

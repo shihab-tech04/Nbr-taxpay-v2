@@ -183,6 +183,8 @@ test('Rev6 §7A: Static mode reports UNVERIFIED_STATIC_ONLY and never claims MET
     requireExecuted: false,
   });
   assert.equal(staticReport.cycleGateStatus, 'UNVERIFIED_STATIC_ONLY');
+  assert.equal(staticReport.historicalBVerificationStatus, 'UNVERIFIED_EXTERNAL_ARTIFACT');
+  assert.equal(staticReport.setArithmetic.historicalBVerificationStatus, 'UNVERIFIED_EXTERNAL_ARTIFACT');
   assert.equal(staticReport.executedProofPresent, false);
   assert.equal(staticReport.executedGatePassed, false);
   assert.equal(staticReport.staticRegistrationPassed, true);
@@ -215,6 +217,7 @@ test('Rev6 §7A: Positive synthetic executed fixture satisfies all 3 gates, dirn
     assert.equal(report.passed, true);
     assert.equal(report.executedGatePassed, true);
     assert.equal(report.cycleGateStatus, 'MET_CI_EXECUTED');
+    assert.equal(report.historicalBVerificationStatus, 'UNVERIFIED_EXTERNAL_ARTIFACT');
     assert.equal(report.setArithmetic.lostFromBCount, 0);
     assert.ok(report.setArithmetic.netNewOverBCount >= 163);
     assert.deepEqual(report.milestoneGroups.newlyClosedIds, ['M15', 'M16', 'M17', 'M18']);
@@ -225,6 +228,17 @@ test('Rev6 §7A: Positive synthetic executed fixture satisfies all 3 gates, dirn
     const m20 = report.milestoneGroups.groups.find((g) => g.id === 'M20');
     assert.equal(m19?.currentStatus, 'OPEN');
     assert.equal(m20?.currentStatus, 'OPEN');
+
+    // Explicit verified external #233 artifact flag updates status truthfully
+    const verifiedHistReport = evaluateCycleProgress({
+      manifest,
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      historicalBaselineArtifactVerified: true,
+    });
+    assert.equal(verifiedHistReport.historicalBVerificationStatus, 'VERIFIED_EXTERNAL_ARTIFACT');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

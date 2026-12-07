@@ -177,6 +177,7 @@ function parseCliArgs(argv) {
     noWrite: false,
     requireExecuted: false,
     baselineInventoryPath: null,
+    historicalBaselineArtifactPath: null,
     expectedSourceDigest: null,
     expectedSourceSha: null,
   };
@@ -189,6 +190,7 @@ function parseCliArgs(argv) {
     else if (token.startsWith('--checksums=')) args.checksumsPath = token.slice('--checksums='.length);
     else if (token.startsWith('--out=')) args.outPath = token.slice('--out='.length);
     else if (token.startsWith('--baseline-inventory=')) args.baselineInventoryPath = token.slice('--baseline-inventory='.length);
+    else if (token.startsWith('--historical-b-artifact=')) args.historicalBaselineArtifactPath = token.slice('--historical-b-artifact='.length);
     else if (token.startsWith('--source-digest=')) args.expectedSourceDigest = token.slice('--source-digest='.length);
     else if (token.startsWith('--source-sha=')) args.expectedSourceSha = token.slice('--source-sha='.length);
   }
@@ -412,6 +414,7 @@ function evaluateConsumerProof(consumer, directPassSet, checkpointMaps, executed
  * @param {readonly any[]} [options.milestoneGroups]
  * @param {readonly { path: string; bytes: number; sha256: string }[] | null} [options.baselineSourceFiles]
  * @param {readonly { path: string; bytes: number; sha256: string }[] | null} [options.currentSourceFiles]
+ * @param {boolean} [options.historicalBaselineArtifactVerified]
  */
 export function evaluateCycleProgress({
   manifest,
@@ -427,6 +430,7 @@ export function evaluateCycleProgress({
   milestoneGroups = MILESTONE_GROUP_DEFINITIONS,
   baselineSourceFiles = null,
   currentSourceFiles = null,
+  historicalBaselineArtifactVerified = false,
 } = {}) {
   const staticFailures = [];
   const executedFailures = [];
@@ -709,8 +713,15 @@ export function evaluateCycleProgress({
     cycleGateStatus = 'STATIC_REGISTRATION_FAILED';
   }
 
+  const historicalBVerificationStatus = historicalBaselineArtifactVerified
+    ? 'VERIFIED_EXTERNAL_ARTIFACT'
+    : 'UNVERIFIED_EXTERNAL_ARTIFACT';
+  const historicalBVerificationNote = historicalBaselineArtifactVerified
+    ? 'Original external historical baseline artifact (#233) supplied and verified.'
+    : 'FROZEN_B_280_IDS (280 non-conflict IDs derived from immutable R=281 minus F-003-T02) is enforced as the static continuity floor; original external Workflow #233 executed artifact is not bundled in-repo and remains UNVERIFIED_EXTERNAL_ARTIFACT.';
+
   return {
-    schemaVersion: '3.0.0',
+    schemaVersion: '3.1.0',
     generatedAt: new Date().toISOString(),
     mode: requireExecuted ? 'EXECUTED_GATE' : 'STATIC_REGISTRATION_CHECK',
     cycleGateStatus,
@@ -718,9 +729,12 @@ export function evaluateCycleProgress({
     staticRegistrationPassed,
     passed: requireExecuted ? executedGatePassed : staticRegistrationPassed,
     executedGatePassed,
+    historicalBVerificationStatus,
+    historicalBVerificationNote,
     sourceMetadata: {
       baselineSha: FROZEN_BASELINE_SHA,
       baselineSourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+      historicalBVerificationStatus,
       candidateSourceDigest: manifestDigest,
       expectedSourceDigest: computedDigest,
       digestMatches,
@@ -732,6 +746,7 @@ export function evaluateCycleProgress({
       actualR233Count: rSet.size,
       earliest54Count: earliest54Set.size,
       validBaselineBCount: bSet.size,
+      historicalBVerificationStatus,
       registeredDirectCount: registeredDirectSet.size,
       executedDirectPassCount: executedDirectPassSet.size,
       lostFromBCount: lostFromB.length,
@@ -786,6 +801,18 @@ export function runCli(argv = process.argv.slice(2), rootDir = process.cwd()) {
     baselineSourceFiles = JSON.parse(fs.readFileSync(absInv, 'utf8'));
   }
 
+  let historicalBaselineArtifactVerified = false;
+  if (args.historicalBaselineArtifactPath) {
+    const absHist = path.resolve(rootDir, args.historicalBaselineArtifactPath);
+    if (fs.existsSync(absHist) && fs.statSync(absHist).isFile()) {
+      const parsedHist = JSON.parse(fs.readFileSync(absHist, 'utf8'));
+      historicalBaselineArtifactVerified = Boolean(
+        parsedHist?.summary?.sourceDigest === FROZEN_BASELINE_SOURCE_DIGEST &&
+          parsedHist?.summary?.allRequiredCheckpointsPassed === true
+      );
+    }
+  }
+
   const report = evaluateCycleProgress({
     manifest,
     rootDir,
@@ -794,6 +821,7 @@ export function runCli(argv = process.argv.slice(2), rootDir = process.cwd()) {
     expectedSourceDigest: args.expectedSourceDigest,
     expectedSourceSha: args.expectedSourceSha,
     baselineSourceFiles,
+    historicalBaselineArtifactVerified,
   });
 
   if (!args.noWrite) {
@@ -805,6 +833,7 @@ export function runCli(argv = process.argv.slice(2), rootDir = process.cwd()) {
   const summaryLine = {
     mode: report.mode,
     cycleGateStatus: report.cycleGateStatus,
+    historicalBVerificationStatus: report.historicalBVerificationStatus,
     executedProofPresent: report.executedProofPresent,
     staticRegistrationPassed: report.staticRegistrationPassed,
     executedGatePassed: report.executedGatePassed,

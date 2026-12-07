@@ -75,6 +75,7 @@ export function lookupTaxpayerDirectoryRecord(
 export type TinDirectoryLookupResolution =
   | { status: 'invalid'; errorMessage: string }
   | { status: 'not_found'; errorMessage: string }
+  | { status: 'unavailable'; errorMessage: string }
   | { status: 'found'; record: GiftPartyRecord };
 
 export function resolveTinDirectoryLookup(options: {
@@ -85,6 +86,7 @@ export function resolveTinDirectoryLookup(options: {
   fallbackLookup?: (cleanTin: string) => GiftPartyRecord | null;
   invalidMessage?: string;
   notFoundMessage?: string;
+  unavailableMessage?: string;
 }): TinDirectoryLookupResolution {
   const cleanTin = options.rawTin.trim();
   const isBn = options.lang === 'bn';
@@ -97,10 +99,21 @@ export function resolveTinDirectoryLookup(options: {
     };
   }
   const scopedBeneficiaries = options.isAuthenticated ? options.beneficiaries : [];
-  const found =
-    lookupTaxpayerDirectoryRecord(cleanTin, scopedBeneficiaries) ??
-    options.fallbackLookup?.(cleanTin) ??
-    null;
+  let found = lookupTaxpayerDirectoryRecord(cleanTin, scopedBeneficiaries);
+  if (!found && options.fallbackLookup) {
+    try {
+      found = options.fallbackLookup(cleanTin);
+    } catch {
+      return {
+        status: 'unavailable',
+        errorMessage:
+          options.unavailableMessage ??
+          (isBn
+            ? 'টিআইএন যাচাইকরণে সময় শেষ হয়েছে বা সেবাটি সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে আবার চেষ্টা করুন।'
+            : 'TIN lookup timed out or is temporarily unavailable. Please retry.'),
+      };
+    }
+  }
   if (!found) {
     return {
       status: 'not_found',

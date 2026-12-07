@@ -6,6 +6,8 @@ import { AppSelectField, AppTextField } from '../../design-system/forms';
 import { AppDialog } from '../../design-system/modals';
 import {
   APPROVED_RELATIONSHIPS,
+  countTrimmedUnicodeChars,
+  MAX_BENEFICIARY_LABEL_CHARS,
   RELATIONSHIP_I18N,
   extractEligibleTxPayees,
   validateBeneficiaryInput,
@@ -145,7 +147,7 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
               onChange={(e) => { setRelationshipNote(e.target.value); if (errors.relationshipNote) setErrors((p) => ({ ...p, relationshipNote: undefined })); }}
               placeholder={isBn ? 'যেমন: ব্যবসায়িক অংশীদার' : 'e.g. Business Partner'}
               error={Boolean(errors.relationshipNote)}
-              helperText={errors.relationshipNote || (isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).')}
+              helperText={errors.relationshipNote || `${countTrimmedUnicodeChars(relationshipNote)}/${MAX_BENEFICIARY_LABEL_CHARS} · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`}
               required
             />
           )}

@@ -2217,40 +2217,121 @@ test('Rev6 §4.8: CMS publication-event sync performs 0 idle/foreground reads, r
   assert.equal(bannerFetchCount, 2);
   assert.equal(logoFetchCount, 2);
 
-  // Stale slow response cannot overwrite a newer publication-triggered response
+  // Single-flight coalescing: concurrent explicit refreshes during an in-flight read never overlap
+  // (maxConcurrent === 1), coalesce into 1 trailing refresh, and fan out the newest snapshot to all consumers
+  const receivedBannerIdsA: string[] = [];
+  const receivedBannerIdsB: string[] = [];
+  const unsubConsumerA = (await import('./hooks/usePublishedBanners')).registerBannerConsumerForTest((snap) => {
+    if (snap.slides[0]?.id) receivedBannerIdsA.push(snap.slides[0].id);
+  });
+  const unsubConsumerB = (await import('./hooks/usePublishedBanners')).registerBannerConsumerForTest((snap) => {
+    if (snap.slides[0]?.id) receivedBannerIdsB.push(snap.slides[0].id);
+  });
+  assert.equal(getCmsPublicationSubscriberCount('banners'), 1, 'Multiple mounted banner consumers must share 1 subscription');
+
   let resolveSlow!: (r: Response) => void;
   const slowPromise = new Promise<Response>((res) => { resolveSlow = res; });
   let slowSeq = 0;
+  let inFlightNow = 0;
+  let maxConcurrent = 0;
   const orderedFetcher: typeof fetch = async () => {
+    inFlightNow += 1;
+    maxConcurrent = Math.max(maxConcurrent, inFlightNow);
     slowSeq += 1;
-    if (slowSeq === 1) return slowPromise;
-    return new Response(
-      JSON.stringify(buildCmsBannerPayload('banner-newest', 'Newest Banner')),
-      { status: 200, headers: { 'content-type': 'application/json' } }
-    );
+    try {
+      if (slowSeq === 1) return await slowPromise;
+      return new Response(
+        JSON.stringify(buildCmsBannerPayload('banner-newest', 'Newest Banner')),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    } finally {
+      inFlightNow -= 1;
+    }
   };
   const reqOlder = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
-  const reqNewer = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
-  const newerResult = await reqNewer;
-  assert.equal(newerResult.slides[0]?.id, 'banner-newest');
+  // Burst of 3 explicit refreshes while first fetch is still in flight -> must NOT launch a 2nd concurrent fetch
+  const reqNewerA = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
+  const reqNewerB = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
+  const reqNewerC = readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: orderedFetcher });
+  assert.equal(slowSeq, 1, 'Concurrent explicit refreshes must coalesce instead of overlapping fetches');
+  assert.equal(maxConcurrent, 1);
+
   resolveSlow(
     new Response(
-      JSON.stringify(buildCmsBannerPayload('banner-stale', 'Stale Banner')),
+      JSON.stringify(buildCmsBannerPayload('banner-first', 'First Banner')),
       { status: 200, headers: { 'content-type': 'application/json' } }
     )
   );
   const olderResolved = await reqOlder;
-  assert.equal(olderResolved.slides[0]?.id, 'banner-newest', 'Stale older response must never overwrite newer published banner snapshot');
+  const [newerA, newerB, newerC] = await Promise.all([reqNewerA, reqNewerB, reqNewerC]);
+  assert.equal(olderResolved.slides[0]?.id, 'banner-first');
+  assert.equal(newerA.slides[0]?.id, 'banner-newest');
+  assert.equal(newerB.slides[0]?.id, 'banner-newest');
+  assert.equal(newerC.slides[0]?.id, 'banner-newest');
+  assert.equal(slowSeq, 2, 'Burst of explicit refreshes during active read must coalesce into exactly 1 trailing fetch');
+  assert.equal(maxConcurrent, 1, 'Banner CMS reads must strictly enforce maxConcurrent === 1');
+  assert.equal(receivedBannerIdsA[receivedBannerIdsA.length - 1], 'banner-newest');
+  assert.equal(receivedBannerIdsB[receivedBannerIdsB.length - 1], 'banner-newest');
 
-  // Pub/sub dispatch + unmount cleanup leaves zero dangling subscribers
-  const received: Array<string | number> = [];
-  const unsub = subscribeCmsPublicationEvent('banners', (evt) => received.push(evt.version));
+  // Unmounting all banner consumers tears down shared subscription cleanly
+  unsubConsumerA();
   assert.equal(getCmsPublicationSubscriberCount('banners'), 1);
-  assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 10, eventId: 'evt-bus-10' }, { broadcast: false }), true);
-  assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 9, eventId: 'evt-bus-9' }, { broadcast: false }), false);
-  assert.deepEqual(received, [10]);
-  unsub();
-  assert.equal(getCmsPublicationSubscriberCount(), 0);
+  unsubConsumerB();
+  assert.equal(getCmsPublicationSubscriberCount('banners'), 0);
+
+  // Multiple logo consumers also share 1 resource-scoped subscription and detach to 0
+  const { registerLogoConsumerForTest } = await import('./hooks/useBrandLogos');
+  const unsubLogoA = registerLogoConsumerForTest(() => {});
+  const unsubLogoB = registerLogoConsumerForTest(() => {});
+  assert.equal(getCmsPublicationSubscriberCount('logos'), 1);
+  unsubLogoA();
+  unsubLogoB();
+  assert.equal(getCmsPublicationSubscriberCount('logos'), 0);
+
+  // Bounded seenEventIds FIFO cap & guarded localStorage getter (SecurityError safe)
+  const { MAX_SEEN_CMS_EVENT_IDS, shouldAcceptCmsPublicationEvent } = await import('./services/cmsPublicationEvents');
+  assert.equal(MAX_SEEN_CMS_EVENT_IDS, 200);
+  resetCmsPublicationEventsForTest();
+  for (let i = 1; i <= MAX_SEEN_CMS_EVENT_IDS + 25; i += 1) {
+    assert.equal(
+      shouldAcceptCmsPublicationEvent({ resource: 'banners', version: i, eventId: `bounded-evt-${i}` }),
+      true
+    );
+  }
+  // Most recent eventId is still deduped, while oldest evicted eventId wouldn't crash or leak unbounded memory
+  assert.equal(
+    shouldAcceptCmsPublicationEvent({ resource: 'banners', version: MAX_SEEN_CMS_EVENT_IDS + 26, eventId: `bounded-evt-${MAX_SEEN_CMS_EVENT_IDS + 25}` }),
+    false
+  );
+
+  // Pub/sub dispatch + unmount cleanup + SecurityError-safe storage broadcast
+  resetCmsPublicationEventsForTest();
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const throwingWindow: Record<string, unknown> = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  Object.defineProperty(throwingWindow, 'localStorage', {
+    get() {
+      throw new Error('SecurityError: storage denied');
+    },
+    configurable: true,
+  });
+  (globalThis as Record<string, unknown>).window = throwingWindow;
+  try {
+    const received: Array<string | number> = [];
+    const unsub = subscribeCmsPublicationEvent('banners', (evt) => received.push(evt.version));
+    assert.equal(getCmsPublicationSubscriberCount('banners'), 1);
+    assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 10, eventId: 'evt-bus-10' }), true);
+    assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 9, eventId: 'evt-bus-9' }), false);
+    assert.deepEqual(received, [10]);
+    unsub();
+    assert.equal(getCmsPublicationSubscriberCount(), 0);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+    else (globalThis as Record<string, unknown>).window = prevWindow;
+  }
+
   resetCmsPublicationEventsForTest();
   resetPublishedBannersSnapshotForTest();
   resetBrandLogosSnapshotForTest();

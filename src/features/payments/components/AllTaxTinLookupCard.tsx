@@ -6,7 +6,7 @@ import {
 } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
 import {
-  APPROVED_RELATIONSHIPS, RELATIONSHIP_I18N, validateBeneficiaryInput, type BeneficiaryFormErrors,
+  APPROVED_RELATIONSHIPS, countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS, RELATIONSHIP_I18N, validateBeneficiaryInput, type BeneficiaryFormErrors,
 } from '../../../shared/beneficiaryUtils';
 import { buildSuggestedTinList, resolveTinDirectoryLookup } from '../../../shared/taxpayerDirectory';
 import type { Beneficiary, GiftPartyRecord } from '../../../types/tax';
@@ -114,7 +114,7 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
             />
           )}
           {saveAsBeneficiary && relationship === 'Others' && (
-            <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} required error={Boolean(saveErrors.relationshipNote)} helperText={saveErrors.relationshipNote || `${[...relationshipNote].length}/80 · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`} onChange={(e) => { setRelationshipNote(e.target.value); setSaveErrors((p) => ({ ...p, relationshipNote: undefined })); onErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} slotProps={{ htmlInput: { maxLength: 80 } }} />
+            <AppTextField label={isBn ? 'সম্পর্ক উল্লেখ করুন' : 'Custom Tag Note'} value={relationshipNote} required error={Boolean(saveErrors.relationshipNote)} helperText={saveErrors.relationshipNote || `${countTrimmedUnicodeChars(relationshipNote)}/${MAX_BENEFICIARY_LABEL_CHARS} · ${isBn ? '১–৮০ অক্ষরের মধ্যে লিখুন।' : 'Required (1–80 characters).'}`} onChange={(e) => { setRelationshipNote(e.target.value); setSaveErrors((p) => ({ ...p, relationshipNote: undefined })); onErrorMsg(''); }} placeholder={isBn ? 'যেমন: অংশীদার' : 'e.g. Partner'} />
           )}
         </div>
       )}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
+import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../../shared/beneficiaryUtils';
 import { maskSelectedPartyName, maskTinForDisplay } from '../../../shared/tinDisplay';
 import { GIFT_SUGGESTED_TINS, canUndoGiftPartyRemoval, getGroupedGiftRelationshipOptions, isGiftRelationshipValid } from '../giftTaxLogic';
 import { evaluateGiftExemptionState, type GiftDeclaredRole } from '../giftTaxRelationshipEligibility';
@@ -158,7 +159,7 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
             <div className={`p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border grid grid-cols-1 ${p.relationship === 'Others' ? 'sm:grid-cols-2' : ''} gap-3`} data-testid="gift-donee-classification">
               <AppAutocomplete label={t('relationship')} ariaLabel={isBn ? 'গ্রহীতার ট্যাগ / সম্পর্ক' : 'Tag / Relationship'} value={p.relationship || null} required error={Boolean(p.errors.relationship)} helperText={p.errors.relationship || t('relationshipHelper')} onChange={(val) => p.onSelectRelationship((val ?? '') as GiftRelationship)} options={relationshipOptions} />
               {p.relationship === 'Others' && (
-                <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'সম্পর্ক লিখুন (১–৮০ অক্ষর)' : 'Specify relationship (1–80 chars)'} value={p.relationshipTag} required slotProps={{ htmlInput: { maxLength: 80 } }} error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || (isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)')} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} />
+                <AppTextField data-testid="gift-others-relationship-input" label={isBn ? 'সম্পর্ক লিখুন (১–৮০ অক্ষর)' : 'Specify relationship (1–80 chars)'} value={p.relationshipTag} required error={Boolean(p.errors.relationshipTag)} helperText={p.errors.relationshipTag || `${countTrimmedUnicodeChars(p.relationshipTag)}/${MAX_BENEFICIARY_LABEL_CHARS} · ${isBn ? 'অন্যান্য সম্পর্কের বিবরণ দিন (১–৮০ অক্ষর)' : 'Required for Others (1–80 characters)'}`} onChange={(e) => p.onChangeRelationshipTag(e.target.value)} />
               )}
             </div>
             <AppTinLookupField id="gift-donee-tin-lookup" label={t('giftDoneeTin')} searchLabel={isBn ? 'গ্রহীতার টিআইএন খুঁজুন' : 'Search Donee TIN'} value={p.doneeTinInput} onChange={p.onChangeDoneeTin} onSearch={p.onSearchDonee} canSearch={p.doneeTinInput.length === 12} suggestedTins={[...(p.suggestedTins ?? GIFT_SUGGESTED_TINS)]} submitOnEnter error={Boolean(p.doneeLookupError || p.errors.donee)} helperText={p.doneeLookupError || p.errors.donee || t('tinHelperText')} inputTestId="gift-donee-tin-input" />

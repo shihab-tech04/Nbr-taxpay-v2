@@ -6,6 +6,7 @@ import {
   validateTin,
   type AppAutocompleteOption,
 } from '../../design-system/forms';
+import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../shared/beneficiaryUtils';
 import { DIRECTORY_SUGGESTED_TINS, lookupTaxpayerDirectoryRecord } from '../../shared/taxpayerDirectory';
 import type { Beneficiary, Language } from '../../types/tax';
 import type {
@@ -56,8 +57,8 @@ export function lookupGiftTaxpayer(rawTin: string, beneficiaries: readonly Benef
 export function isGiftRelationshipValid(relationship: GiftRelationship | '', relationshipTag: string): boolean {
   if (!relationship || !APPROVED_GIFT_RELATIONSHIPS.includes(relationship)) return false;
   if (relationship === 'Others') {
-    const len = relationshipTag.trim().length;
-    return len >= 1 && len <= 80;
+    const len = countTrimmedUnicodeChars(relationshipTag);
+    return len >= 1 && len <= MAX_BENEFICIARY_LABEL_CHARS;
   }
   return true;
 }
@@ -152,8 +153,8 @@ export function validateGiftPartiesStep(
   if (!input.relationship || !APPROVED_GIFT_RELATIONSHIPS.includes(input.relationship)) {
     errors.relationship = isBn ? 'গ্রহীতার সম্পর্ক নির্বাচন করুন।' : 'Select a valid Donee relationship.';
   } else if (input.relationship === 'Others') {
-    const tagLen = input.relationshipTag.trim().length;
-    if (tagLen < 1 || tagLen > 80) {
+    const tagLen = countTrimmedUnicodeChars(input.relationshipTag);
+    if (tagLen < 1 || tagLen > MAX_BENEFICIARY_LABEL_CHARS) {
       errors.relationshipTag = isBn ? 'অন্যান্য সম্পর্কের বিবরণ ১ থেকে ৮০ অক্ষরের মধ্যে হতে হবে।' : 'Custom relationship description is required for Others (1–80 characters).';
     }
   }

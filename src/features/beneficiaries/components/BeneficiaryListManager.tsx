@@ -4,6 +4,7 @@ import { Filter, FolderPlus, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
+import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../../shared/beneficiaryUtils';
 import { MAX_BENEFICIARY_LISTS } from '../../../shared/domainMutations';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import { BeneficiaryListActionPanels } from './BeneficiaryListActionPanels';
@@ -50,6 +51,10 @@ export const BeneficiaryListManager: React.FC<BeneficiaryListManagerProps> = ({
     e.preventDefault();
     const clean = listNameInput.trim();
     if (!clean) { setErrorMsg(isBn ? 'তালিকার নাম লিখুন।' : 'List name is required.'); return; }
+    if (countTrimmedUnicodeChars(clean) > MAX_BENEFICIARY_LABEL_CHARS) {
+      setErrorMsg(isBn ? `তালিকার নাম সর্বোচ্চ ${MAX_BENEFICIARY_LABEL_CHARS} অক্ষরের মধ্যে হতে হবে।` : `List name must be ${MAX_BENEFICIARY_LABEL_CHARS} characters or fewer.`);
+      return;
+    }
     if (subMode === 'create' && listLimitReached) {
       setErrorMsg(isBn ? `সর্বোচ্চ ${MAX_BENEFICIARY_LISTS}টি বেনিফিশিয়ারি তালিকা তৈরি করা যাবে।` : `Maximum of ${MAX_BENEFICIARY_LISTS} beneficiary lists allowed.`);
       return;

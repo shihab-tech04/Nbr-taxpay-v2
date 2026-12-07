@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAutocomplete, AppTextField } from '../../../design-system/forms';
+import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../../shared/beneficiaryUtils';
 import type { BeneficiaryList } from '../../../types/tax';
 
 interface BeneficiaryListActionPanelsProps {
@@ -37,6 +38,7 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
   const isBn = i18n.language === 'bn';
 
   if (subMode === 'create' || subMode === 'rename') {
+    const charCount = countTrimmedUnicodeChars(listNameInput);
     return (
       <form
         onSubmit={onSaveListName}
@@ -47,7 +49,7 @@ export const BeneficiaryListActionPanels: React.FC<BeneficiaryListActionPanelsPr
           value={listNameInput}
           onChange={(e) => onChangeListNameInput(e.target.value)}
           error={Boolean(errorMsg)}
-          helperText={errorMsg}
+          helperText={errorMsg || `${charCount}/${MAX_BENEFICIARY_LABEL_CHARS} · ${isBn ? 'সর্বোচ্চ ৮০ অক্ষর।' : 'Up to 80 characters.'}`}
           required
         />
         <div className="flex justify-end gap-2">

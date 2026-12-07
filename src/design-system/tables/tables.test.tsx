@@ -564,7 +564,52 @@ test('F-125-T03: Retry/reload after network delay; correct state and pagination/
   assert.match(restoredHtml, /Item 21/);
 });
 
+test('P3 M17: All explicit T01-T25 table consumers enforce unified 4px/2px/400 foundation and 60 document reconciliation rows are complete', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const consumers = [
+    'src/components/payments/UnifiedPaymentTable.tsx',
+    'src/features/history/HistoryLedgerTable.tsx',
+    'src/features/history/FinancialLedgerTable.tsx',
+    'src/features/history/UnifiedActivitySection.tsx',
+    'src/features/drafts/DraftsView.tsx',
+    'src/features/beneficiaries/components/BeneficiariesTable.tsx',
+    'src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx',
+    'src/features/corrections/CorrectionsView.tsx',
+    'src/features/certificates/TaxCreditCertificatesView.tsx',
+    'src/components/ReceiptModal.tsx',
+    'src/features/dashboard/components/DashboardAccountServiceRecords.tsx',
+    'src/features/payments/components/AllTaxPreviewTable.tsx',
+    'src/features/payments/components/AllTaxPreviewStep.tsx',
+    'src/features/gift-tax/components/GiftTaxPreviewTable.tsx',
+    'src/features/gift-tax/components/GiftTaxPreviewStep.tsx',
+    'src/features/travel-tax/components/TravelPassengerBreakdownTable.tsx',
+    'src/features/travel-tax/components/TravelTaxPreviewStep.tsx',
+    'src/features/support/PublicLegalView.tsx',
+    'src/components/certificates/CertificateAllocations.tsx',
+    'src/features/gift-tax/components/GiftTaxSampleDocument.tsx',
+  ];
 
+  for (const rel of consumers) {
+    const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+    const usesFoundation =
+      src.includes('AppTable') ||
+      src.includes('AppLedgerTableShell') ||
+      src.includes('AppUnifiedPreviewTable') ||
+      src.includes('border-separate border-spacing-[2px]');
+    assert.equal(usesFoundation, true, `${rel} must use unified table foundation`);
+    const localPaddingOverrides =
+      src.match(/<(?:th|td)[^>]*className="[^"]*(?:!py-2|p-2|p-3|px-3|py-2|p-1\.5)[^"]*"/g) || [];
+    assert.deepEqual(localPaddingOverrides, [], `${rel} must not override unified 4px cell padding`);
+  }
 
-
-
+  const reconciliation = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')
+  ) as { totalReconciled: number; records: Record<string, { documentKind?: string; reconciled?: boolean }> };
+  const recordKeys = Object.keys(reconciliation.records);
+  assert.equal(reconciliation.totalReconciled, 60);
+  assert.equal(recordKeys.length, 60);
+  for (const key of recordKeys) {
+    assert.ok(reconciliation.records[key], `Missing reconciliation entry for ${key}`);
+  }
+});

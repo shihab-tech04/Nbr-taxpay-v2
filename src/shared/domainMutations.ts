@@ -34,6 +34,30 @@ export function createListInDomain(
   };
 }
 
+export function renameListInDomain(
+  curr: ScopedDomainData,
+  listId: string,
+  rawName: string
+): { next: ScopedDomainData; renamed: boolean } {
+  const clean = rawName.trim();
+  if (!clean || countTrimmedUnicodeChars(clean) > MAX_BENEFICIARY_LABEL_CHARS) {
+    return { next: curr, renamed: false };
+  }
+  if (!curr.beneficiaryLists.some((l) => l.id === listId)) {
+    return { next: curr, renamed: false };
+  }
+  if (curr.beneficiaryLists.some((l) => l.id !== listId && l.name.trim().toLowerCase() === clean.toLowerCase())) {
+    return { next: curr, renamed: false };
+  }
+  return {
+    renamed: true,
+    next: {
+      ...curr,
+      beneficiaryLists: curr.beneficiaryLists.map((l) => (l.id === listId ? { ...l, name: clean } : l)),
+    },
+  };
+}
+
 export function deleteListFromDomain(
   curr: ScopedDomainData,
   listId: string,

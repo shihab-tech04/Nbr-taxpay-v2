@@ -521,3 +521,21 @@ test('FI01-FI16: Outlined fields keep empty unfocused labels inside (even with s
     }
   }
 });
+
+test('P1 UserIdComboboxField renders native MUI outlined auth combobox with accessible listbox wiring', async () => {
+  const { UserIdComboboxField } = await import('../../features/account/UserIdComboboxField');
+  const html = renderWithProviders(
+    <UserIdComboboxField
+      identifier=""
+      fieldError=""
+      onChangeIdentifier={() => {}}
+      onFillDemo={() => {}}
+    />
+  );
+  assert.match(html, /role="combobox"/);
+  assert.match(html, /aria-autocomplete="list"/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /taxpay-field-auth/);
+  assert.match(html, /taxpay-field-adorned-start/);
+  assert.doesNotMatch(html, /MuiInputBase-sizeSmall/);
+});
