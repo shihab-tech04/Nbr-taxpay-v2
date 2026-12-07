@@ -30,6 +30,11 @@ const watermarks: Record<CmsPublicationResource, ResourceWatermark> = {
   logos: { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() },
 };
 
+const pendingWhileUnmounted: Record<CmsPublicationResource, boolean> = {
+  banners: false,
+  logos: false,
+};
+
 let activeChannel: BroadcastChannel | null = null;
 let storageHandler: ((event: StorageEvent) => void) | null = null;
 
@@ -88,7 +93,9 @@ export function shouldAcceptCmsPublicationEvent(event: CmsPublicationEvent): boo
 function dispatchValidatedEvent(raw: unknown): boolean {
   const event = normalizeCmsPublicationEvent(raw);
   if (!event || !shouldAcceptCmsPublicationEvent(event)) return false;
-  for (const listener of [...listenersByResource[event.resource]]) listener(event);
+  const listeners = listenersByResource[event.resource];
+  if (listeners.size === 0) pendingWhileUnmounted[event.resource] = true;
+  for (const listener of [...listeners]) listener(event);
   return true;
 }
 
@@ -145,7 +152,9 @@ export function subscribeCmsPublicationEvent(
 export function publishCmsPublicationEvent(raw: unknown, options?: { broadcast?: boolean }): boolean {
   const event = normalizeCmsPublicationEvent(raw);
   if (!event || !shouldAcceptCmsPublicationEvent(event)) return false;
-  for (const listener of [...listenersByResource[event.resource]]) listener(event);
+  const listeners = listenersByResource[event.resource];
+  if (listeners.size === 0) pendingWhileUnmounted[event.resource] = true;
+  for (const listener of [...listeners]) listener(event);
   if (options?.broadcast !== false) {
     if (activeChannel) {
       try { activeChannel.postMessage(event); } catch { /* ignore */ }
@@ -160,6 +169,21 @@ export function publishCmsPublicationEvent(raw: unknown, options?: { broadcast?:
   return true;
 }
 
+export function consumeMissedCmsPublication(resource: CmsPublicationResource): boolean {
+  let missed = pendingWhileUnmounted[resource];
+  pendingWhileUnmounted[resource] = false;
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage?.getItem(CMS_PUBLICATION_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = normalizeCmsPublicationEvent(JSON.parse(raw));
+      if (parsed && parsed.resource === resource && shouldAcceptCmsPublicationEvent(parsed)) missed = true;
+    }
+  } catch {
+    // Ignore storage SecurityError or malformed JSON
+  }
+  return missed;
+}
+
 export function getCmsPublicationSubscriberCount(resource?: CmsPublicationResource): number {
   return resource ? listenersByResource[resource].size : totalSubscriberCount();
 }
@@ -169,5 +193,7 @@ export function resetCmsPublicationEventsForTest(): void {
   listenersByResource.logos.clear();
   watermarks.banners = { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() };
   watermarks.logos = { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() };
+  pendingWhileUnmounted.banners = false;
+  pendingWhileUnmounted.logos = false;
   teardownCrossTabTransportIfUnused();
 }

@@ -42,6 +42,10 @@ export function getFormComponents(
             transform: 'translate(34px, 9px) scale(1)',
             maxWidth: 'calc(100% - 48px)',
           },
+          '&.taxpay-field-adorned-start:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink), &.taxpay-field-currency-adorned:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(14px, -9px) scale(0.75)',
+            maxWidth: 'calc(133% - 32px)',
+          },
           '& .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root input::placeholder, & .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root textarea::placeholder': {
             opacity: 0,
           },
@@ -58,6 +62,12 @@ export function getFormComponents(
           transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
           '&.MuiInputBase-multiline': {
             minHeight: 'auto',
+          },
+          '& .MuiOutlinedInput-input:-webkit-autofill': {
+            WebkitBoxShadow: `0 0 0 100px ${colors.surface.input} inset`,
+            WebkitTextFillColor: colors.text.primary,
+            caretColor: colors.text.primary,
+            borderRadius: 'inherit',
           },
           '& .MuiOutlinedInput-input::placeholder': {
             color: colors.text.secondary,

@@ -2337,6 +2337,139 @@ test('Rev6 §4.8: CMS publication-event sync performs 0 idle/foreground reads, r
   resetBrandLogosSnapshotForTest();
 });
 
+test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 recovery flag on remount and respect error cooldown', async () => {
+  const {
+    CMS_PUBLICATION_STORAGE_KEY,
+    consumeMissedCmsPublication,
+    getCmsPublicationSubscriberCount,
+    publishCmsPublicationEvent,
+    resetCmsPublicationEventsForTest,
+  } = await import('./services/cmsPublicationEvents');
+  const {
+    readPublishedBannersSnapshot,
+    registerBannerConsumerForTest,
+    resetPublishedBannersSnapshotForTest,
+  } = await import('./hooks/usePublishedBanners');
+  const {
+    readPublishedBrandLogosSnapshot,
+    registerLogoConsumerForTest,
+    resetBrandLogosSnapshotForTest,
+  } = await import('./hooks/useBrandLogos');
+  const { resetBrandingHealthForTest } = await import('./services/brandingCmsHealth');
+
+  resetBrandingCmsHealthForTest();
+  resetCmsPublicationEventsForTest();
+  resetPublishedBannersSnapshotForTest();
+  resetBrandLogosSnapshotForTest();
+
+  // 1. In-memory publish while zero subscribers are mounted -> pending flag is consumed once on remount
+  assert.equal(getCmsPublicationSubscriberCount(), 0);
+  assert.equal(publishCmsPublicationEvent({ resource: 'banners', version: 20, eventId: 'evt-unmounted-20' }, { broadcast: false }), true);
+  assert.equal(consumeMissedCmsPublication('banners'), true, 'First remount must detect missed banner event');
+  assert.equal(consumeMissedCmsPublication('banners'), false, 'Missed flag must clear after single consumption');
+  assert.equal(consumeMissedCmsPublication('logos'), false, 'Unrelated resource must not be marked missed');
+
+  // 2. Cross-tab localStorage write while unmounted -> detected once on remount, then watermarked
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const store = new Map<string, string>();
+  store.set(
+    CMS_PUBLICATION_STORAGE_KEY,
+    JSON.stringify({ resource: 'logos', version: 31, eventId: 'evt-ls-logo-31' })
+  );
+  (globalThis as Record<string, unknown>).window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    },
+  };
+  try {
+    assert.equal(consumeMissedCmsPublication('logos'), true, 'Remount must detect newer localStorage logo publication');
+    assert.equal(consumeMissedCmsPublication('logos'), false, 'Same localStorage logo publication must not retrigger');
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+    else (globalThis as Record<string, unknown>).window = prevWindow;
+  }
+
+  // 3. Error cooldown blocks storming on transient failure, then recovers once cooldown clears
+  const cmsConfig = { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo_key', baseUrl: '/' };
+  let attempts = 0;
+  const failingThenOkFetcher: typeof fetch = async () => {
+    attempts += 1;
+    if (attempts === 1) throw new Error('Simulated 503 CMS outage');
+    return new Response(
+      JSON.stringify([
+        {
+          id: 'banner-recovered',
+          service_code: 'TAX_WITH_RETURN',
+          heading_en: 'Recovered Banner',
+          heading_bn: 'পুনরুদ্ধার ব্যানার',
+          mobile_heading_en: 'Recovered Banner',
+          mobile_heading_bn: 'পুনরুদ্ধার ব্যানার',
+          description_en: 'Recovered after cooldown',
+          description_bn: 'বিরতির পর পুনরুদ্ধার',
+          mobile_description_en: 'Recovered',
+          mobile_description_bn: 'পুনরুদ্ধার',
+          action_en: 'Pay tax',
+          action_bn: 'কর পরিশোধ করুন',
+          desktop_image_path: 'banner-intro.jpg',
+          mobile_image_path: 'banner-intro.jpg',
+          background_color: '#1E4484',
+          heading_color: '#FFFFFF',
+          body_color: '#E2E8F0',
+          outline_color: '#FFFFFF',
+          sort_order: 1,
+          published: true,
+        },
+      ]),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  };
+  const failedSnap = await readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: failingThenOkFetcher });
+  assert.equal(failedSnap.cmsState, 'unavailable');
+  assert.equal(attempts, 1);
+
+  // Immediately retrying during cooldown must NOT hit the network
+  const duringCooldown = await readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: failingThenOkFetcher });
+  assert.equal(duringCooldown.cmsState, 'unavailable');
+  assert.equal(attempts, 1, 'Error cooldown must prevent retry storm');
+
+  // After cooldown expires (reset in test), explicit retry succeeds cleanly
+  resetBrandingCmsHealthForTest();
+  const recoveredSnap = await readPublishedBannersSnapshot({ explicit: true, config: cmsConfig, fetcher: failingThenOkFetcher });
+  assert.equal(recoveredSnap.cmsState, 'ready');
+  assert.equal(recoveredSnap.slides[0]?.id, 'banner-recovered');
+  assert.equal(attempts, 2);
+
+  // 4. Multi-mount/unmount teardown returns both subscriber counts cleanly to 0
+  const u1 = registerBannerConsumerForTest(() => {});
+  const u2 = registerBannerConsumerForTest(() => {});
+  const l1 = registerLogoConsumerForTest(() => {});
+  const l2 = registerLogoConsumerForTest(() => {});
+  assert.equal(getCmsPublicationSubscriberCount('banners'), 1);
+  assert.equal(getCmsPublicationSubscriberCount('logos'), 1);
+  u1();
+  u2();
+  l1();
+  l2();
+  assert.equal(getCmsPublicationSubscriberCount(), 0);
+
+  // Also ensure logos snapshot read remains cleanly isolated
+  let logoReads = 0;
+  const logoFetcher: typeof fetch = async () => {
+    logoReads += 1;
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  await readPublishedBrandLogosSnapshot({ explicit: true, config: cmsConfig, fetcher: logoFetcher });
+  assert.equal(logoReads, 1);
+
+  resetBrandingCmsHealthForTest();
+  resetCmsPublicationEventsForTest();
+  resetPublishedBannersSnapshotForTest();
+  resetBrandLogosSnapshotForTest();
+});
+
 
 
 

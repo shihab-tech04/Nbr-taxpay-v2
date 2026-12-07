@@ -54,7 +54,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
     : null;
 
   return (
-    <div data-testid="alltax-guest-payer-tin-box" className="pt-2 border-t border-citizen-border space-y-2.5 [&_.MuiFormHelperText-root]:text-sm">
+    <div data-testid="alltax-guest-payer-tin-box" className="pt-2 border-t border-citizen-border space-y-2.5">
       <AppTinLookupField
         id="alltax-guest-payer-tin"
         label={isBn ? 'পরিশোধকারীর নিজের টিআইএন (ঐচ্ছিক)' : 'Payer TIN (optional)'}

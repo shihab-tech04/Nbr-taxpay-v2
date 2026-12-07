@@ -21,6 +21,7 @@ interface BeneficiaryTimelineDialogProps {
   lists?: readonly BeneficiaryList[];
   transactions: readonly PaymentTransaction[];
   ownerScope: string;
+  disablePortal?: boolean;
   onClose: () => void;
   onViewReceipt: (tx: PaymentTransaction, entry: BeneficiaryTimelineEntry) => void;
 }
@@ -33,6 +34,7 @@ export const BeneficiaryTimelineDialog: React.FC<BeneficiaryTimelineDialogProps>
     <AppDialog
       open
       onClose={props.onClose}
+      disablePortal={props.disablePortal}
       title={`${props.beneficiary.name.trim() || props.beneficiary.tin} · ${tagLabel}`}
       maxWidth="lg"
       headerVariant="v1"

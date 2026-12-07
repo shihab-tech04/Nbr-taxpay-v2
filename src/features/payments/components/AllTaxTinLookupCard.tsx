@@ -4,6 +4,7 @@ import {
   AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard,
   sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
+import { AppButton } from '../../../design-system/buttons';
 import { AppCheckbox } from '../../../design-system/selection';
 import {
   APPROVED_RELATIONSHIPS, countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS, RELATIONSHIP_I18N, validateBeneficiaryInput, type BeneficiaryFormErrors,
@@ -31,13 +32,14 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
   const [manualTin, setManualTin] = useState('');
   const [lookupResult, setLookupResult] = useState<GiftPartyRecord | null>(null);
   const [lookupError, setLookupError] = useState('');
+  const [lookupUnavailable, setLookupUnavailable] = useState(false);
   const [saveAsBeneficiary, setSaveAsBeneficiary] = useState(false);
   const [relationship, setRelationship] = useState<Beneficiary['relationship'] | ''>('');
   const [relationshipNote, setRelationshipNote] = useState('');
   const [saveErrors, setSaveErrors] = useState<BeneficiaryFormErrors>({});
 
   const clearLookup = () => {
-    setManualTin(''); setLookupResult(null); setLookupError(''); setSaveAsBeneficiary(false);
+    setManualTin(''); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); setSaveAsBeneficiary(false);
     setRelationship(''); setRelationshipNote(''); setSaveErrors({}); onErrorMsg('');
   };
 
@@ -57,9 +59,11 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
     if (res.status !== 'found') {
       setLookupResult(null);
       setLookupError(res.errorMessage);
+      setLookupUnavailable(res.status === 'unavailable');
       return;
     }
     setLookupError('');
+    setLookupUnavailable(false);
     setLookupResult(res.record);
   };
 
@@ -83,17 +87,25 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
   const resultDisplay = lookupResult ? sanitizeTinResultForDisplay({ tin: lookupResult.tin, name: lookupResult.name, classification: lookupResult.classification, allowRevealTin: false }) : null;
 
   return (
-    <div data-testid="alltax-tin-lookup-box" className="pt-4 border-t border-citizen-border space-y-3 [&_.MuiFormHelperText-root]:text-sm">
+    <div data-testid="alltax-tin-lookup-box" className="pt-4 border-t border-citizen-border space-y-3">
       <p className="text-base font-normal text-citizen-text m-0">
         {isBn ? '১২-অঙ্কের টিআইএন অনুসন্ধান করে করদাতা যোগ করুন' : 'Search & Add 12-Digit Taxpayer TIN'}
       </p>
       <AppTinLookupField
         id="alltax-tin-lookup" segmented label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'}
-        value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setSaveErrors({}); }}
+        value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); setSaveErrors({}); }}
         onSearch={handleSearchTin} canSearch={manualTin.length === 12}
         suggestedTins={buildSuggestedTinList(isAuthenticated ? beneficiaries : [])}
         submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input"
       />
+      {lookupUnavailable && lookupError && (
+        <div role="alert" data-testid="alltax-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-citizen-text">
+          <span>{lookupError}</span>
+          <AppButton type="button" variant="secondary" size="sm" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin}>
+            {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
+          </AppButton>
+        </div>
+      )}
       {resultDisplay && (
         <AppTinResultCard
           testId="alltax-tin-result-card" addButtonTestId="alltax-add-taxpayer-btn"

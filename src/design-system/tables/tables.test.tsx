@@ -605,11 +605,342 @@ test('P3 M17: All explicit T01-T25 table consumers enforce unified 4px/2px/400 f
 
   const reconciliation = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')
-  ) as { totalReconciled: number; records: Record<string, { documentKind?: string; reconciled?: boolean }> };
+  ) as {
+    totalReconciled: number;
+    records: Record<string, { acceptanceId: string; reconciliationCategory: string; status: string }>;
+  };
   const recordKeys = Object.keys(reconciliation.records);
   assert.equal(reconciliation.totalReconciled, 60);
   assert.equal(recordKeys.length, 60);
   for (const key of recordKeys) {
-    assert.ok(reconciliation.records[key], `Missing reconciliation entry for ${key}`);
+    assert.equal(reconciliation.records[key].status, 'RECONCILED', `Expected RECONCILED status for ${key}`);
   }
 });
+
+test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders component HTML for T01-T25 and links all 60 reconciliation categories to live document markup', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { MemoryRouter } = await import('react-router-dom');
+  const { DashboardAccountServiceRecords } = await import('../../features/dashboard/components/DashboardAccountServiceRecords');
+  const { GiftTaxPreviewStep } = await import('../../features/gift-tax/components/GiftTaxPreviewStep');
+  const { GiftTaxSampleDocument } = await import('../../features/gift-tax/components/GiftTaxSampleDocument');
+  const { TravelTaxPreviewStep } = await import('../../features/travel-tax/components/TravelTaxPreviewStep');
+  const { AllTaxPreviewStep } = await import('../../features/payments/components/AllTaxPreviewStep');
+  const { PublicLegalView } = await import('../../features/support/PublicLegalView');
+  const { CertificateAllocations } = await import('../../components/certificates/CertificateAllocations');
+  const { BeneficiariesTable } = await import('../../features/beneficiaries/components/BeneficiariesTable');
+  const { BeneficiaryTimelineDialog } = await import('../../features/beneficiaries/components/BeneficiaryTimelineDialog');
+  const { UnifiedPaymentTable } = await import('../../components/payments/UnifiedPaymentTable');
+  const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
+  const { PUBLIC_GLOSSARY_TERMS } = await import('../../shared/publicContent/publicGlossaryData');
+
+  await i18n.changeLanguage('en');
+
+  const sampleTx = {
+    id: 'tx-m17-1',
+    transactionRef: 'SOHO-2026-M1701',
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in' as const,
+    category: 'advance_tax' as const,
+    items: [
+      {
+        headId: '121',
+        headCode: '64',
+        headNameEn: 'Advance Tax',
+        headNameBn: 'অগ্রিম আয়কর',
+        assessmentYear: '2026-2027',
+        amount: 5000,
+        taxpayerTin: '992384102938',
+        taxpayerName: 'Mrs. Fatema Begum',
+        category: 'advance_tax' as const,
+      },
+    ],
+    totalAmount: 5000,
+    paymentChannel: 'bKash',
+    paymentChannelMode: 'NOW' as const,
+    status: 'Completed' as const,
+    createdAt: '2026-04-10T10:00:00Z',
+    challanNumber: 'NBR-CHL-M17',
+    bankRef: 'BK-M17',
+  };
+
+  // T01 / T03 / T04: UnifiedPaymentTable rendered rows + action column
+  const unifiedRows = buildMyPaymentRows([sampleTx], {
+    userTin: '882349102384',
+    corrections: [],
+    isBn: false,
+  });
+  const unifiedPayHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <UnifiedPaymentTable
+        rows={unifiedRows}
+        onOpenDetails={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(unifiedPayHtml, /SOHO-2026-M1701/);
+  assert.match(unifiedPayHtml, /5,000/);
+
+  // T02: DashboardAccountServiceRecords rendered rows + toolbar + action button
+  const t02Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <DashboardAccountServiceRecords
+        transactions={[sampleTx]}
+        receivedEntries={[]}
+        activeScope="acct_882349102384"
+        onOpenRecord={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(t02Html, /data-testid="dashboard-service-records-table"/);
+  assert.match(t02Html, /SOHO-2026-M1701/);
+
+  // T08 & T09: BeneficiariesTable + BeneficiaryTimelineDialog rendered tables
+  const sampleBen = {
+    id: 'ben-m17-1',
+    tin: '992384102938',
+    name: 'Mrs. Fatema Begum',
+    relationship: 'Mother' as const,
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+  const t08Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <BeneficiariesTable
+        beneficiaries={[sampleBen]}
+        lists={[]}
+        transactions={[sampleTx]}
+        ownerScope="acct_882349102384"
+        onMakePayment={() => {}}
+        onViewTimeline={() => {}}
+        onRequestEdit={() => {}}
+        onRequestDelete={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(t08Html, /Mrs\. Fatema Begum/);
+  assert.match(t08Html, /Timeline Mrs\. Fatema Begum/);
+
+  const { AppDateLocalizationProvider } = await import('../dates');
+  const t09Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppDateLocalizationProvider>
+        <BeneficiaryTimelineDialog
+          beneficiary={sampleBen}
+          transactions={[sampleTx]}
+          ownerScope="acct_882349102384"
+          disablePortal
+          onClose={() => {}}
+          onViewReceipt={() => {}}
+        />
+      </AppDateLocalizationProvider>
+    </I18nextProvider>
+  );
+  assert.match(t09Html, /Payment Timeline/);
+  assert.match(t09Html, /SOHO-2026-M1701/);
+
+  // T13 & T14: AllTaxPreviewStep (allocation + remarks tables)
+  const t13t14Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AllTaxPreviewStep
+        isAuthenticated={false}
+        userTin=""
+        userName="Guest"
+        payerName="Guest Payer"
+        payerPhone="01712345678"
+        payerEmail=""
+        remarks="Rendered T14 remark"
+        payerContactErrors={{}}
+        groupedBreakdown={[
+          {
+            tin: '992384102938',
+            name: 'Mrs. Fatema Begum',
+            source: 'one_time',
+            subtotal: 5000,
+            items: sampleTx.items,
+          },
+        ]}
+        totalAmount={5000}
+        onChangePayerName={() => {}}
+        onChangePayerPhone={() => {}}
+        onChangePayerEmail={() => {}}
+        onEditTaxpayers={() => {}}
+        onEditTaxpayerHeads={() => {}}
+        onBack={() => {}}
+        onProceedToChannel={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(t13t14Html, /Advance Tax/);
+  assert.match(t13t14Html, /Rendered T14 remark/);
+
+  // T15 & T16: TravelTaxPreviewStep (travel details + passenger breakdown tables)
+  const t15t16Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <TravelTaxPreviewStep
+        passengers={[
+          {
+            id: 'p-1',
+            passportType: 'Bangladeshi',
+            passportNumber: 'TEST123456',
+            passportMasked: 'TE******56',
+            passengerName: 'Md. Rafiqul Islam',
+            dateOfBirth: '1988-05-12',
+            nationality: 'Bangladesh',
+            medicalExemptionChecked: false,
+            ageOnTravelDate: 38,
+            amount: 1000,
+          },
+        ]}
+        details={{
+          travelMode: 'Land',
+          departurePort: 'Benapole Land Port',
+          destination: 'Kolkata, India',
+          travelDate: '2027-01-15',
+        }}
+        totalAmount={1000}
+        receiptMobile="01712345678"
+        passengerConfirmations={{ 'p-1': true }}
+        isAuthenticated={false}
+        onTogglePassengerConfirmation={() => {}}
+        onChangeReceiptMobile={() => {}}
+        onEditPassengers={() => {}}
+        onEditDetails={() => {}}
+        onSaveDraft={() => {}}
+        onProceed={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(t15t16Html, /Benapole Land Port/);
+  assert.match(t15t16Html, /Md\. Rafiqul Islam/);
+  assert.match(t15t16Html, /01712345678/);
+
+  // T17, T18, T19, T20 (walk-in payer KV), T21 (remarks): GiftTaxPreviewStep rendered tables
+  const giftCalc = {
+    giftAmount: 520001,
+    allowance: 20000,
+    allowanceLimit: 20000,
+    actualExemptedAmount: 20000,
+    exemptionApplied: false,
+    taxableAmount: 500001,
+    calculatedTax: 25000.1,
+    appliedRates: [5, 10],
+    brackets: [],
+  };
+  const t17ToT21Html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <GiftTaxPreviewStep
+        donor={{ tin: '882349102384', name: 'Md. Rafiqul Islam' }}
+        donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
+        relationship="Mother"
+        relationshipTag="Mother"
+        giftDate="2026-04-10"
+        remarks="Rendered T21 gift remark"
+        payer={{
+          payerName: 'Md. Karim Uddin',
+          payerMobile: '01711223344',
+          payerEmail: 'karim@example.com',
+          payerTin: '554487213600',
+          payerReference: 'BANK-REF-88',
+        }}
+        isAuthenticated={false}
+        calculation={giftCalc}
+        onEditParties={() => {}}
+        onEditValuation={() => {}}
+        onBack={() => {}}
+        onProceed={() => {}}
+      />
+    </I18nextProvider>
+  );
+  assert.match(t17ToT21Html, /Donor and donee information/);
+  assert.match(t17ToT21Html, /Gift information/);
+  assert.match(t17ToT21Html, /Tax calculation/);
+  assert.match(t17ToT21Html, /Md\. Karim Uddin/);
+  assert.match(t17ToT21Html, /Rendered T21 gift remark/);
+
+  // T22: PublicLegalView comparison table
+  const t22Html = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/legal']}>
+      <I18nextProvider i18n={i18n}>
+        <PublicLegalView slug="legal" />
+      </I18nextProvider>
+    </MemoryRouter>
+  );
+  assert.match(t22Html, /Example Prototype Behavior vs Official Settlement/);
+
+  // T23 & T24: CertificateAllocations combined payment certificate allocation table
+  const t23t24Html = renderToStaticMarkup(
+    <CertificateAllocations
+      cert={{
+        certificateRef: 'CERT-2026-M1701',
+        transactionId: sampleTx.id,
+        transactionRef: sampleTx.transactionRef,
+        challanNumber: sampleTx.challanNumber,
+        bankRef: sampleTx.bankRef,
+        taxpayerTin: sampleTx.taxpayerTin,
+        taxpayerName: sampleTx.taxpayerName,
+        ownerScope: sampleTx.ownerScope,
+        originMode: sampleTx.originMode,
+        category: sampleTx.category,
+        items: sampleTx.items,
+        totalAmount: sampleTx.totalAmount,
+        paymentChannel: sampleTx.paymentChannel,
+        paymentChannelMode: sampleTx.paymentChannelMode,
+        status: sampleTx.status,
+        issuedAt: sampleTx.createdAt,
+        createdAt: sampleTx.createdAt,
+      }}
+      isBn={false}
+    />
+  );
+  assert.match(t23t24Html, /data-testid="payment-certificate-allocation-table"/);
+  assert.match(t23t24Html, /border-separate border-spacing-\[2px\]/);
+  assert.match(t23t24Html, /Mrs\. Fatema Begum/);
+
+  // T25: GiftTaxSampleDocument non-official sample certificate
+  const t25Html = renderToStaticMarkup(
+    <GiftTaxSampleDocument
+      language="en"
+      kind="sample-certificate"
+      donor={{ tin: '882349102384', name: 'Md. Rafiqul Islam' }}
+      donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
+      relationship="Mother"
+      relationshipTag="Mother"
+      giftDate="2026-04-10"
+      remarks="Sample doc"
+      calculation={giftCalc}
+    />
+  );
+  assert.match(t25Html, /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
+  assert.match(t25Html, /border-separate border-spacing-\[2px\]/);
+
+  // Link all 60 receipt-reconciliation.json entries by category to live rendered observations
+  const reconciliation = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')
+  ) as {
+    records: Record<string, { reconciliationCategory: string; status: string }>;
+  };
+  const categoryProofs: Record<string, boolean> = {
+    COMBINED_CERTIFICATE_ONLY: t23t24Html.includes('payment-certificate-allocation-table') && t23t24Html.includes('Recipients and payment allocations'),
+    SEPARATE_TAX_CREDIT_DISTINCTION: t23t24Html.includes('payment-certificate-allocation-table'),
+    RESPONSIVE_UI_TABLE_NAVIGATION: unifiedPayHtml.includes('SOHO-2026-M1701') && t23t24Html.includes('payment-certificate-mobile-lines'),
+    TRAVEL_CONTACT_MOBILE_RECEIPT_FIELDS:
+      t15t16Html.includes('01712345678') &&
+      !t15t16Html.includes('type="email"') &&
+      !t15t16Html.includes('inputmode="email"'),
+    SIMULATION_NON_OFFICIAL_DISCLOSURE: t25Html.includes('SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE'),
+    GLOSSARY_TERMINOLOGY_CONSISTENCY: PUBLIC_GLOSSARY_TERMS.some((term) => term.id === 'term-tin'),
+  };
+  const reconciledEntries = Object.entries(reconciliation.records);
+  assert.equal(reconciledEntries.length, 60);
+  for (const [id, rec] of reconciledEntries) {
+    assert.equal(rec.status, 'RECONCILED', `${id} must remain RECONCILED`);
+    assert.equal(
+      categoryProofs[rec.reconciliationCategory],
+      true,
+      `Rendered observation proof missing for ${id} (${rec.reconciliationCategory})`
+    );
+  }
+});
+

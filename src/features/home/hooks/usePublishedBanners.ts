@@ -5,6 +5,7 @@ import type { BannerCmsConnectionState, BannerLoadStatus, BannerSlide } from '..
 import { fetchPublishedBanners, isBannerCmsConfigured, type BannerEnvConfig } from '../services/bannerService';
 import { brandingReadsAllowed, noteBrandingResponse } from '../services/brandingCmsHealth';
 import {
+  consumeMissedCmsPublication,
   normalizeCmsPublicationEvent,
   shouldAcceptCmsPublicationEvent,
   subscribeCmsPublicationEvent,
@@ -179,7 +180,8 @@ export function usePublishedBanners() {
     const onSnapshot = (next: PublishedBannerSnapshot) => { if (mounted) setSnapshot(next); };
     bannerConsumers.add(onSnapshot);
     attachSharedBannerSubscription();
-    if (initialBannerAttempted && bannerSnapshot) setSnapshot(bannerSnapshot);
+    if (consumeMissedCmsPublication('banners')) void readPublishedBannersSnapshot({ explicit: true });
+    else if (initialBannerAttempted && bannerSnapshot) setSnapshot(bannerSnapshot);
     else void readPublishedBannersSnapshot({ explicit: false });
     return () => {
       mounted = false;

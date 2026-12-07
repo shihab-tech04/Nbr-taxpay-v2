@@ -2,6 +2,7 @@ import type { GiftPartyRecord } from '../types/giftTax';
 import type { Beneficiary } from '../types/tax';
 import { isValidSimulationTin } from '../design-system/forms/tinInputUtils';
 import { lookupTinIdentity } from './accountSession';
+import { PUBLIC_PREVIEW } from './previewMode';
 
 const SAMPLE_TAXPAYER_RECORDS: readonly GiftPartyRecord[] = [
   { tin: '992384102938', name: 'Mrs. Fatema Begum', classification: 'Individual' },
@@ -78,6 +79,21 @@ export type TinDirectoryLookupResolution =
   | { status: 'unavailable'; errorMessage: string }
   | { status: 'found'; record: GiftPartyRecord };
 
+export const SIM_TIN_LOOKUP_FAIL_ONCE_KEY = '__sohojkor_sim_tin_lookup_fail_once';
+
+function consumeControlledLookupFailure(): boolean {
+  if (PUBLIC_PREVIEW || typeof window === 'undefined') return false;
+  try {
+    if (window.sessionStorage?.getItem(SIM_TIN_LOOKUP_FAIL_ONCE_KEY) === '1') {
+      window.sessionStorage.removeItem(SIM_TIN_LOOKUP_FAIL_ONCE_KEY);
+      return true;
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+  return false;
+}
+
 export function resolveTinDirectoryLookup(options: {
   rawTin: string;
   isAuthenticated: boolean;
@@ -98,20 +114,21 @@ export function resolveTinDirectoryLookup(options: {
         (isBn ? 'অনুগ্রহ করে ১২ ডিজিটের সঠিক টিআইএন লিখুন।' : 'Please enter a valid 12-digit numeric TIN.'),
     };
   }
+  const unavailableFallback =
+    options.unavailableMessage ??
+    (isBn
+      ? 'টিআইএন যাচাইকরণে সময় শেষ হয়েছে বা সেবাটি সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে আবার চেষ্টা করুন।'
+      : 'TIN lookup timed out or is temporarily unavailable. Please retry.');
+  if (consumeControlledLookupFailure()) {
+    return { status: 'unavailable', errorMessage: unavailableFallback };
+  }
   const scopedBeneficiaries = options.isAuthenticated ? options.beneficiaries : [];
   let found = lookupTaxpayerDirectoryRecord(cleanTin, scopedBeneficiaries);
   if (!found && options.fallbackLookup) {
     try {
       found = options.fallbackLookup(cleanTin);
     } catch {
-      return {
-        status: 'unavailable',
-        errorMessage:
-          options.unavailableMessage ??
-          (isBn
-            ? 'টিআইএন যাচাইকরণে সময় শেষ হয়েছে বা সেবাটি সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে আবার চেষ্টা করুন।'
-            : 'TIN lookup timed out or is temporarily unavailable. Please retry.'),
-      };
+      return { status: 'unavailable', errorMessage: unavailableFallback };
     }
   }
   if (!found) {

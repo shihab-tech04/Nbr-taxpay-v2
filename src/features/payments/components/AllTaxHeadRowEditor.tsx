@@ -107,10 +107,6 @@ export const AllTaxHeadRowEditor: React.FC<AllTaxHeadRowEditorProps> = ({
               error={Boolean(errs.amountError)}
               helperText={errs.amountError || (isBn ? 'ন্যূনতম ১০০ টাকা (দশমিক অনুমোদিত)।' : 'Minimum ৳100 (supports decimals).')}
               onChange={(e) => onUpdateRowAmount(row.rowId, e.target.value)}
-              sx={{
-                '& .MuiFormHelperText-root': { fontSize: '0.875rem' },
-                '& .MuiInputLabel-root': { fontSize: '0.875rem' },
-              }}
               slotProps={{ htmlInput: { 'data-testid': amtTestId } }}
             />
           </div>

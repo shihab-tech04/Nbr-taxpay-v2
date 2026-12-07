@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { brandingReadsAllowed, noteBrandingResponse } from '../services/brandingCmsHealth';
 import type { BannerEnvConfig } from '../services/bannerService';
 import {
+  consumeMissedCmsPublication,
   normalizeCmsPublicationEvent,
   shouldAcceptCmsPublicationEvent,
   subscribeCmsPublicationEvent,
@@ -157,7 +158,8 @@ export function useBrandLogos(): BrandLogoConfig {
     const onSnapshot = (next: BrandLogoConfig) => { if (active) setLogos(next); };
     logoConsumers.add(onSnapshot);
     attachSharedLogoSubscription();
-    if (initialLogoAttempted && logoSnapshot) setLogos(logoSnapshot);
+    if (consumeMissedCmsPublication('logos')) void readPublishedBrandLogosSnapshot({ explicit: true });
+    else if (initialLogoAttempted && logoSnapshot) setLogos(logoSnapshot);
     else void readPublishedBrandLogosSnapshot({ explicit: false });
     return () => {
       active = false;

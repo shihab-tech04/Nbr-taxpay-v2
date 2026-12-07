@@ -539,3 +539,54 @@ test('P1 UserIdComboboxField renders native MUI outlined auth combobox with acce
   assert.match(html, /taxpay-field-adorned-start/);
   assert.doesNotMatch(html, /MuiInputBase-sizeSmall/);
 });
+
+test('P1 formComponents enforces light/dark autofill contrast and floating labels on adorned inputs', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const theme = getTheme(mode);
+    const textFieldRoot = theme.components?.MuiTextField?.styleOverrides?.root as Record<string, unknown>;
+    const outlinedRoot = theme.components?.MuiOutlinedInput?.styleOverrides?.root as Record<string, unknown>;
+    assert.ok(textFieldRoot, `${mode} theme must define MuiTextField root overrides`);
+    assert.ok(outlinedRoot, `${mode} theme must define MuiOutlinedInput root overrides`);
+    assert.ok(outlinedRoot['& .MuiOutlinedInput-input:-webkit-autofill'], `${mode} theme must define webkit-autofill contrast rule`);
+    const autofillFloatRule = Object.keys(textFieldRoot).find((k) => k.includes(':has(input:-webkit-autofill)'));
+    assert.ok(autofillFloatRule, `${mode} theme must float adorned start labels on autofill`);
+  }
+});
+
+test('P1/P2 resolveTinDirectoryLookup handles transient failure once and succeeds on retry', async () => {
+  const { resolveTinDirectoryLookup, SIM_TIN_LOOKUP_FAIL_ONCE_KEY } = await import('../../shared/taxpayerDirectory');
+  const store = new Map<string, string>([[SIM_TIN_LOOKUP_FAIL_ONCE_KEY, '1']]);
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      removeItem: (k: string) => { store.delete(k); },
+    },
+  };
+  try {
+    const first = resolveTinDirectoryLookup({
+      rawTin: '992384102938',
+      isAuthenticated: true,
+      beneficiaries: [],
+      lang: 'en',
+    });
+    assert.equal(first.status, 'unavailable');
+    const retry = resolveTinDirectoryLookup({
+      rawTin: '992384102938',
+      isAuthenticated: true,
+      beneficiaries: [],
+      lang: 'en',
+    });
+    assert.equal(retry.status, 'found');
+    if (retry.status === 'found') {
+      assert.equal(retry.record.tin, '992384102938');
+    }
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  }
+});
+
