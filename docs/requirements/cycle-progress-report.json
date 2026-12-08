@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.2.0",
-  "generatedAt": "2026-12-07T15:42:41.905Z",
+  "generatedAt": "2026-12-08T10:28:40.633Z",
   "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_STATIC_ONLY",
   "executedProofPresent": false,
@@ -17,8 +17,8 @@
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "f2c1e32f329cbbb9ee80882533d3d8b47bdbe4a7f137a2e685446086642da3ab",
-    "expectedSourceDigest": "f2c1e32f329cbbb9ee80882533d3d8b47bdbe4a7f137a2e685446086642da3ab",
+    "candidateSourceDigest": "1581d65b63702bccd004ce18c200d1ece767f7368b4ff848b7b88414cd7afa2f",
+    "expectedSourceDigest": "1581d65b63702bccd004ce18c200d1ece767f7368b4ff848b7b88414cd7afa2f",
     "digestMatches": true,
     "candidateSourceSha": null,
     "ciRunId": null
@@ -2705,8 +2705,20 @@
             "F-031-T02",
             "F-031-T03",
             "F-039-T03",
+            "F-178-T01-guest",
             "F-178-T01"
-          ]
+          ],
+          "expectedScenarioByProofKey": {
+            "M16-all-tax-modal": "B04-all-tax-walkin",
+            "F-020-T03": "B04-all-tax-walkin",
+            "F-022-T03": "B04-all-tax-walkin",
+            "F-031-T02": "B04-all-tax-walkin",
+            "F-178-T01-guest": "B04-all-tax-walkin",
+            "F-023-T03": "B06-history-receipts",
+            "F-031-T03": "B06-history-receipts",
+            "F-039-T03": "B06-history-receipts",
+            "F-178-T01": "B06-history-receipts"
+          }
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
         "proofVerified": false,
@@ -2790,10 +2802,10 @@
       {
         "consumerKey": "C0-M17-01",
         "milestoneGroup": "M17",
-        "requirementKey": "T01-T03-T04-T07-T10-T11-T12",
+        "requirementKey": "T01-T02-T03-T04-T07-T10-T11-T12",
         "callerFile": "src/components/payments/UnifiedPaymentTable.tsx",
         "routeOrState": "/dashboard, /history, /drafts, /corrections, /certificates (record tables)",
-        "behavior": "4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination across T01, T03, T04, T07, T10, T11, T12",
+        "behavior": "4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination across T01, T02 (reconciled SSR), T03, T04, T07, T10, T11, T12",
         "primitive": "AppTable",
         "baselineStatus": "OPEN",
         "proofRef": {
@@ -2802,12 +2814,16 @@
           "checkpointId": "M02-history-14-viewports-table-scroll-and-pagination",
           "requiredTableKeys": [
             "T01",
+            "T02",
             "T03",
             "T04",
             "T07",
             "T10",
             "T11",
             "T12"
+          ],
+          "reconciledTableKeys": [
+            "T02"
           ]
         },
         "currentStatus": "UNVERIFIED_STATIC_ONLY",
@@ -2863,8 +2879,8 @@
         "milestoneGroup": "M17",
         "requirementKey": "T13-T25-Previews-Docs",
         "callerFile": "src/components/certificates/CertificatePaper.tsx",
-        "routeOrState": "/all-taxes, /travel-tax, /gift-tax, /legal, /certificates & ReceiptModal (T13-T19, T21-T25 + PDF)",
-        "behavior": "Preview & document tables T13-T19, T21-T25 geometry, multipage EN/BN PDF, raster inspection, print afterprint focus & export retry",
+        "routeOrState": "/all-taxes, /travel-tax, /gift-tax, /legal, /certificates & ReceiptModal (T13-T25 + PDF)",
+        "behavior": "Preview & document tables T13-T25 geometry, multipage EN/BN PDF, raster inspection, print afterprint focus & export retry",
         "primitive": "CertificatePaper",
         "baselineStatus": "OPEN",
         "proofRef": {
@@ -2879,6 +2895,7 @@
             "T17",
             "T18",
             "T19",
+            "T20",
             "T21",
             "T22",
             "T23",
