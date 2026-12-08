@@ -628,6 +628,7 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   const { AllTaxPreviewStep } = await import('../../features/payments/components/AllTaxPreviewStep');
   const { PublicLegalView } = await import('../../features/support/PublicLegalView');
   const { CertificateAllocations } = await import('../../components/certificates/CertificateAllocations');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
   const { BeneficiariesTable } = await import('../../features/beneficiaries/components/BeneficiariesTable');
   const { BeneficiaryTimelineDialog } = await import('../../features/beneficiaries/components/BeneficiaryTimelineDialog');
   const { UnifiedPaymentTable } = await import('../../components/payments/UnifiedPaymentTable');
@@ -869,34 +870,39 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   );
   assert.match(t22Html, /Example Prototype Behavior vs Official Settlement/);
 
-  // T23 & T24: CertificateAllocations combined payment certificate allocation table
+  // T23 & T24: CertificatePaper & CertificateAllocations combined payment certificate
+  const sampleCertRecord = {
+    certificateId: 'CERT-2026-M1701',
+    transactionRef: sampleTx.transactionRef,
+    challanNumber: sampleTx.challanNumber,
+    bankRef: sampleTx.bankRef,
+    createdAt: sampleTx.createdAt,
+    paymentChannelMode: sampleTx.paymentChannelMode,
+    paymentChannel: sampleTx.paymentChannel,
+    category: sampleTx.category,
+    ownerScope: sampleTx.ownerScope,
+    taxpayerTin: sampleTx.taxpayerTin,
+    taxpayerName: sampleTx.taxpayerName,
+    items: sampleTx.items,
+    assessmentYears: '2026-2027',
+    totalAmount: sampleTx.totalAmount,
+    lifecycleMode: 'signed_in' as const,
+    lifecycleNoteEn: 'Signed-in combined payment certificate',
+    lifecycleNoteBn: 'লগইনকৃত সম্মিলিত পেমেন্ট সনদ',
+  };
   const t23t24Html = renderToStaticMarkup(
-    <CertificateAllocations
-      cert={{
-        certificateId: 'CERT-2026-M1701',
-        transactionRef: sampleTx.transactionRef,
-        challanNumber: sampleTx.challanNumber,
-        bankRef: sampleTx.bankRef,
-        createdAt: sampleTx.createdAt,
-        paymentChannelMode: sampleTx.paymentChannelMode,
-        paymentChannel: sampleTx.paymentChannel,
-        category: sampleTx.category,
-        ownerScope: sampleTx.ownerScope,
-        taxpayerTin: sampleTx.taxpayerTin,
-        taxpayerName: sampleTx.taxpayerName,
-        items: sampleTx.items,
-        assessmentYears: '2026-2027',
-        totalAmount: sampleTx.totalAmount,
-        lifecycleMode: 'signed_in',
-        lifecycleNoteEn: 'Signed-in combined payment certificate',
-        lifecycleNoteBn: 'লগইনকৃত সম্মিলিত পেমেন্ট সনদ',
-      }}
-      isBn={false}
-    />
+    <CertificateAllocations cert={sampleCertRecord} isBn={false} />
+  );
+  const fullCertPaperHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <CertificatePaper cert={sampleCertRecord} />
+    </I18nextProvider>
   );
   assert.match(t23t24Html, /data-testid="payment-certificate-allocation-table"/);
   assert.match(t23t24Html, /border-separate border-spacing-\[2px\]/);
   assert.match(t23t24Html, /Mrs\. Fatema Begum/);
+  assert.match(fullCertPaperHtml, /CERT-2026-M1701/);
+  assert.match(fullCertPaperHtml, /SOHO-2026-M1701/);
 
   // T25: GiftTaxSampleDocument non-official sample certificate
   const t25Html = renderToStaticMarkup(
@@ -915,31 +921,89 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   assert.match(t25Html, /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
   assert.match(t25Html, /border-separate border-spacing-\[2px\]/);
 
-  // Link all 60 receipt-reconciliation.json entries by category to live rendered observations
+  // Per-record clause-aware verification of all 60 receipt-reconciliation.json entries against rendered observations
   const reconciliation = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')
   ) as {
-    records: Record<string, { reconciliationCategory: string; status: string }>;
+    totalReconciled: number;
+    records: Record<
+      string,
+      {
+        acceptanceId: string;
+        parentId: string;
+        reconciliationCategory: string;
+        originalExpectedResult: string;
+        currentExpectedResult: string;
+        decisionReference: string;
+        rationale: string;
+        status: string;
+      }
+    >;
   };
-  const categoryProofs: Record<string, boolean> = {
-    COMBINED_CERTIFICATE_ONLY: t23t24Html.includes('payment-certificate-allocation-table') && t23t24Html.includes('Recipients and payment allocations'),
-    SEPARATE_TAX_CREDIT_DISTINCTION: t23t24Html.includes('payment-certificate-allocation-table'),
-    RESPONSIVE_UI_TABLE_NAVIGATION: unifiedPayHtml.includes('SOHO-2026-M1701') && t23t24Html.includes('payment-certificate-mobile-lines'),
-    TRAVEL_CONTACT_MOBILE_RECEIPT_FIELDS:
-      t15t16Html.includes('01712345678') &&
-      !t15t16Html.includes('type="email"') &&
-      !t15t16Html.includes('inputmode="email"'),
-    SIMULATION_NON_OFFICIAL_DISCLOSURE: t25Html.includes('SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE'),
-    GLOSSARY_TERMINOLOGY_CONSISTENCY: PUBLIC_GLOSSARY_TERMS.some((term) => term.id === 'term-tin'),
-  };
+  const travelClauseIds = new Set([
+    'US-118-T01', 'US-119-T01', 'US-120-T01', 'US-149-T01', 'US-155-T01',
+    'US-157-T01', 'US-158-T01', 'US-165-T01', 'F-043-T01', 'F-158-T01',
+    'F-160-T01', 'F-162-T01', 'F-163-T01', 'F-165-T01',
+  ]);
+  const beneficiaryClauseIds = new Set([
+    'US-003-T01', 'US-006-T01', 'US-012-T01', 'US-016-T01', 'US-055-T01',
+    'US-083-T01', 'F-066-T01', 'F-067-T01', 'F-068-T01', 'F-070-T01',
+  ]);
   const reconciledEntries = Object.entries(reconciliation.records);
+  assert.equal(reconciliation.totalReconciled, 60);
   assert.equal(reconciledEntries.length, 60);
   for (const [id, rec] of reconciledEntries) {
+    assert.equal(rec.acceptanceId, id, `${id} acceptanceId mismatch`);
+    assert.equal(rec.parentId, id.split('-T')[0], `${id} parentId mismatch`);
     assert.equal(rec.status, 'RECONCILED', `${id} must remain RECONCILED`);
+    assert.ok(rec.originalExpectedResult.trim().length > 10, `${id} missing originalExpectedResult`);
+    assert.ok(rec.currentExpectedResult.trim().length > 10, `${id} missing currentExpectedResult`);
+    assert.match(rec.decisionReference, /scope-decisions\.md/, `${id} missing scope-decisions.md reference`);
+    assert.ok(rec.rationale.trim().length > 10, `${id} missing rationale`);
+
+    let clauseObservationVerified: boolean;
+    if (rec.reconciliationCategory === 'TRAVEL_CONTACT_MOBILE_RECEIPT_FIELDS' || travelClauseIds.has(id)) {
+      clauseObservationVerified =
+        t15t16Html.includes('Benapole Land Port') &&
+        t15t16Html.includes('01712345678') &&
+        !t15t16Html.includes('type="email"') &&
+        !t15t16Html.includes('inputmode="email"') &&
+        fullCertPaperHtml.includes('CERT-2026-M1701');
+    } else if (beneficiaryClauseIds.has(id)) {
+      clauseObservationVerified =
+        t08Html.includes('Mrs. Fatema Begum') &&
+        t09Html.includes('Payment Timeline') &&
+        t09Html.includes('SOHO-2026-M1701') &&
+        t23t24Html.includes('Mrs. Fatema Begum');
+    } else if (rec.reconciliationCategory === 'SEPARATE_TAX_CREDIT_DISTINCTION') {
+      clauseObservationVerified =
+        fullCertPaperHtml.includes('CERT-2026-M1701') &&
+        t23t24Html.includes('payment-certificate-allocation-table') &&
+        /Tax Credit Certificates|Combined Payment Certificate/i.test(rec.currentExpectedResult);
+    } else if (rec.reconciliationCategory === 'SIMULATION_NON_OFFICIAL_DISCLOSURE') {
+      clauseObservationVerified =
+        t25Html.includes('SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE') &&
+        t22Html.includes('Example Prototype Behavior vs Official Settlement');
+    } else if (rec.reconciliationCategory === 'GLOSSARY_TERMINOLOGY_CONSISTENCY') {
+      clauseObservationVerified =
+        PUBLIC_GLOSSARY_TERMS.some((term) => term.id === 'term-tin') &&
+        PUBLIC_GLOSSARY_TERMS.length >= 6;
+    } else if (rec.reconciliationCategory === 'RESPONSIVE_UI_TABLE_NAVIGATION') {
+      clauseObservationVerified =
+        unifiedPayHtml.includes('SOHO-2026-M1701') &&
+        t23t24Html.includes('payment-certificate-mobile-lines');
+    } else {
+      clauseObservationVerified =
+        fullCertPaperHtml.includes('CERT-2026-M1701') &&
+        fullCertPaperHtml.includes('SOHO-2026-M1701') &&
+        t13t14Html.includes('Advance Tax') &&
+        unifiedPayHtml.includes('SOHO-2026-M1701') &&
+        /Combined Payment Certificate/i.test(rec.currentExpectedResult);
+    }
     assert.equal(
-      categoryProofs[rec.reconciliationCategory],
+      clauseObservationVerified,
       true,
-      `Rendered observation proof missing for ${id} (${rec.reconciliationCategory})`
+      `Clause-specific rendered observation proof failed for ${id} (${rec.reconciliationCategory})`
     );
   }
 });

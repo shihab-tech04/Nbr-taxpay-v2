@@ -20,21 +20,12 @@ interface ResourceWatermark {
   seenEventIds: Set<string>;
 }
 
-const listenersByResource: Record<CmsPublicationResource, Set<PublicationListener>> = {
-  banners: new Set(),
-  logos: new Set(),
-};
-
+const listenersByResource: Record<CmsPublicationResource, Set<PublicationListener>> = { banners: new Set(), logos: new Set() };
 const watermarks: Record<CmsPublicationResource, ResourceWatermark> = {
   banners: { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() },
   logos: { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() },
 };
-
-const pendingWhileUnmounted: Record<CmsPublicationResource, boolean> = {
-  banners: false,
-  logos: false,
-};
-
+const pendingWhileUnmounted: Record<CmsPublicationResource, boolean> = { banners: false, logos: false };
 let activeChannel: BroadcastChannel | null = null;
 let storageHandler: ((event: StorageEvent) => void) | null = null;
 
@@ -103,23 +94,25 @@ function totalSubscriberCount(): number {
   return listenersByResource.banners.size + listenersByResource.logos.size;
 }
 
+export function getCmsResourceStorageKey(resource: CmsPublicationResource): string {
+  return `${CMS_PUBLICATION_STORAGE_KEY}_${resource}`;
+}
+
+function isRelevantStorageKey(key: string | null): boolean {
+  return key === CMS_PUBLICATION_STORAGE_KEY || key === getCmsResourceStorageKey('banners') || key === getCmsResourceStorageKey('logos');
+}
+
 function ensureCrossTabTransport(): void {
   if (!activeChannel && typeof BroadcastChannel !== 'undefined') {
     try {
       activeChannel = new BroadcastChannel(CMS_PUBLICATION_CHANNEL_NAME);
       activeChannel.onmessage = (msg: MessageEvent) => { dispatchValidatedEvent(msg.data); };
-    } catch {
-      activeChannel = null;
-    }
+    } catch { activeChannel = null; }
   }
   if (!storageHandler && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     storageHandler = (event: StorageEvent) => {
-      if (event.key !== CMS_PUBLICATION_STORAGE_KEY || !event.newValue) return;
-      try {
-        dispatchValidatedEvent(JSON.parse(event.newValue));
-      } catch {
-        // Ignore malformed storage payload
-      }
+      if (!isRelevantStorageKey(event.key) || !event.newValue) return;
+      try { dispatchValidatedEvent(JSON.parse(event.newValue)); } catch { /* ignore malformed */ }
     };
     window.addEventListener('storage', storageHandler);
   }
@@ -161,10 +154,10 @@ export function publishCmsPublicationEvent(raw: unknown, options?: { broadcast?:
     }
     try {
       const storage = typeof window !== 'undefined' ? window.localStorage : null;
-      storage?.setItem(CMS_PUBLICATION_STORAGE_KEY, JSON.stringify(event));
-    } catch {
-      // Ignore storage quota/sandbox/SecurityError failures
-    }
+      const serialized = JSON.stringify(event);
+      storage?.setItem(getCmsResourceStorageKey(event.resource), serialized);
+      storage?.setItem(CMS_PUBLICATION_STORAGE_KEY, serialized);
+    } catch { /* ignore quota/SecurityError */ }
   }
   return true;
 }
@@ -173,14 +166,13 @@ export function consumeMissedCmsPublication(resource: CmsPublicationResource): b
   let missed = pendingWhileUnmounted[resource];
   pendingWhileUnmounted[resource] = false;
   try {
-    const raw = typeof window !== 'undefined' ? window.localStorage?.getItem(CMS_PUBLICATION_STORAGE_KEY) : null;
+    const storage = typeof window !== 'undefined' ? window.localStorage : null;
+    const raw = storage?.getItem(getCmsResourceStorageKey(resource)) ?? storage?.getItem(CMS_PUBLICATION_STORAGE_KEY) ?? null;
     if (raw) {
       const parsed = normalizeCmsPublicationEvent(JSON.parse(raw));
       if (parsed && parsed.resource === resource && shouldAcceptCmsPublicationEvent(parsed)) missed = true;
     }
-  } catch {
-    // Ignore storage SecurityError or malformed JSON
-  }
+  } catch { /* ignore SecurityError or malformed JSON */ }
   return missed;
 }
 

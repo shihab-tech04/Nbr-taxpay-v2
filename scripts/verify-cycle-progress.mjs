@@ -70,17 +70,42 @@ export const FROZEN_C0_CONSUMER_OBLIGATIONS = [
   { consumerKey: 'C0-M15-05', milestoneGroup: 'M15', requirementKey: 'FI13-Remarks', callerFile: 'src/components/payments/PaymentRemarksField.tsx', routeOrState: '/all-taxes (Stage 2 & 3 remarks)', behavior: 'Multiline EN/BN remarks wrapping and XSS escaping on preview', primitive: 'AppTextArea', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-178-T02' } },
 
   // M16: Payment Modal Journeys & Recovery (baseline OPEN -> closed by executed per-consumer browser proofs)
-  { consumerKey: 'C0-M16-01', milestoneGroup: 'M16', requirementKey: 'US-001-T01', callerFile: 'src/features/payments/AllTaxView.tsx', routeOrState: '/all-taxes (walk-in & signed-in progressive modal)', behavior: 'End-to-end Tax with Return & Other Tax progressive stages, lookup retry, Back/Forward, preview, channel & claim', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_consumer_proof', scenarioId: 'B04-all-tax-walkin', requiredProofKeys: ['M16-all-tax-modal', 'F-020-T03', 'F-022-T03', 'F-023-T03', 'F-031-T02', 'F-031-T03', 'F-039-T03', 'F-178-T01'] } },
+  {
+    consumerKey: 'C0-M16-01',
+    milestoneGroup: 'M16',
+    requirementKey: 'US-001-T01',
+    callerFile: 'src/features/payments/AllTaxView.tsx',
+    routeOrState: '/all-taxes (walk-in & signed-in progressive modal)',
+    behavior: 'End-to-end Tax with Return & Other Tax progressive stages, lookup retry, Back/Forward, preview, channel & claim',
+    primitive: 'SharedPayTaxProgressiveModal',
+    baselineStatus: 'OPEN',
+    proofRef: {
+      kind: 'browser_consumer_proof',
+      scenarioId: 'B04-all-tax-walkin',
+      requiredProofKeys: ['M16-all-tax-modal', 'F-020-T03', 'F-022-T03', 'F-023-T03', 'F-031-T02', 'F-031-T03', 'F-039-T03', 'F-178-T01-guest', 'F-178-T01'],
+      expectedScenarioByProofKey: {
+        'M16-all-tax-modal': 'B04-all-tax-walkin',
+        'F-020-T03': 'B04-all-tax-walkin',
+        'F-022-T03': 'B04-all-tax-walkin',
+        'F-031-T02': 'B04-all-tax-walkin',
+        'F-178-T01-guest': 'B04-all-tax-walkin',
+        'F-023-T03': 'B06-history-receipts',
+        'F-031-T03': 'B06-history-receipts',
+        'F-039-T03': 'B06-history-receipts',
+        'F-178-T01': 'B06-history-receipts',
+      },
+    },
+  },
   { consumerKey: 'C0-M16-02', milestoneGroup: 'M16', requirementKey: 'US-116-T01', callerFile: 'src/features/travel-tax/TravelTaxView.tsx', routeOrState: '/travel-tax (Air/Land/Water multi-passenger)', behavior: 'Travel Tax BD/Foreign multi-passenger, land 16 ports, water free-text & zero-tax honesty', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_consumer_proof', scenarioId: 'B03-travel-other-tax-walkin', requiredProofKeys: ['M16-travel-tax-modal'] } },
   { consumerKey: 'C0-M16-03', milestoneGroup: 'M16', requirementKey: 'Gift-Walkin', callerFile: 'src/features/gift-tax/GiftTaxView.tsx', routeOrState: '/gift-tax (Donor/Donee & valuation)', behavior: 'Gift Tax donor/donee attribution, statutory exemption, walk-in T20 payer table & recovery', primitive: 'SharedPayTaxProgressiveModal', baselineStatus: 'OPEN', proofRef: { kind: 'browser_consumer_proof', scenarioId: 'B02-gift-tax-walkin', requiredProofKeys: ['M16-gift-tax-modal', 'T20'] } },
   { consumerKey: 'C0-M16-04', milestoneGroup: 'M16', requirementKey: 'F-031-T03', callerFile: 'src/features/payments/AllTaxView.tsx', routeOrState: '/all-taxes (interrupted recovery & draft conflict)', behavior: 'Interrupted guest recovery, session rotation isolation & Pay Again immutability', primitive: 'DraftConflictBanner', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-031-T03' } },
   { consumerKey: 'C0-M16-05', milestoneGroup: 'M16', requirementKey: 'US-117-T01', callerFile: 'src/features/travel-tax/travelTaxLogic.ts', routeOrState: '/travel-tax (passenger rules & validation)', behavior: 'Direct executed Travel Tax passenger/route/receipt assertions', primitive: 'TravelTaxView', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'US-117-T01' } },
 
-  // M17: Tables T01-T25 & Certificates/Documents (baseline OPEN -> closed by per-table computed CSS proofs)
-  { consumerKey: 'C0-M17-01', milestoneGroup: 'M17', requirementKey: 'T01-T03-T04-T07-T10-T11-T12', callerFile: 'src/components/payments/UnifiedPaymentTable.tsx', routeOrState: '/dashboard, /history, /drafts, /corrections, /certificates (record tables)', behavior: '4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination across T01, T03, T04, T07, T10, T11, T12', primitive: 'AppTable', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'viewport', checkpointId: 'M02-history-14-viewports-table-scroll-and-pagination', requiredTableKeys: ['T01', 'T03', 'T04', 'T07', 'T10', 'T11', 'T12'] } },
+  // M17: Tables T01-T25 & Certificates/Documents (baseline OPEN -> closed by per-table computed CSS proofs across 24 live browser tables + 1 reconciled SSR/component table T02)
+  { consumerKey: 'C0-M17-01', milestoneGroup: 'M17', requirementKey: 'T01-T02-T03-T04-T07-T10-T11-T12', callerFile: 'src/components/payments/UnifiedPaymentTable.tsx', routeOrState: '/dashboard, /history, /drafts, /corrections, /certificates (record tables)', behavior: '4px cell padding/radius, 2px gaps, 14/400 header, 16/400 body, zero desktop overflow & pagination across T01, T02 (reconciled SSR), T03, T04, T07, T10, T11, T12', primitive: 'AppTable', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'viewport', checkpointId: 'M02-history-14-viewports-table-scroll-and-pagination', requiredTableKeys: ['T01', 'T02', 'T03', 'T04', 'T07', 'T10', 'T11', 'T12'], reconciledTableKeys: ['T02'] } },
   { consumerKey: 'C0-M17-02', milestoneGroup: 'M17', requirementKey: 'T05-T06-Ledger', callerFile: 'src/features/history/components/TaxLedgerSection.tsx', routeOrState: '/ledger (12-col lifecycle T06 & 6-col financial T05)', behavior: 'Desktop fit without horizontal overflow across 901..1920 breakpoints for T05 & T06', primitive: 'AppLedgerTableShell', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'browser', checkpointId: 'B08-ledger-profile-certificates', requiredTableKeys: ['T05', 'T06'] } },
   { consumerKey: 'C0-M17-03', milestoneGroup: 'M17', requirementKey: 'T08-T09-Beneficiaries', callerFile: 'src/features/beneficiaries/components/BeneficiariesTable.tsx', routeOrState: '/beneficiaries (T08 directory & T09 timeline dialog)', behavior: 'Beneficiary directory T08 & timeline dialog T09 computed cell geometry across breakpoints', primitive: 'AppTable', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'viewport', checkpointId: 'M05-dashboard-profile-beneficiaries-matrix', requiredTableKeys: ['T08', 'T09'] } },
-  { consumerKey: 'C0-M17-04', milestoneGroup: 'M17', requirementKey: 'T13-T25-Previews-Docs', callerFile: 'src/components/certificates/CertificatePaper.tsx', routeOrState: '/all-taxes, /travel-tax, /gift-tax, /legal, /certificates & ReceiptModal (T13-T19, T21-T25 + PDF)', behavior: 'Preview & document tables T13-T19, T21-T25 geometry, multipage EN/BN PDF, raster inspection, print afterprint focus & export retry', primitive: 'CertificatePaper', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'pdf', checkpointId: 'P05-rendered-pdf-raster-inspection', requiredTableKeys: ['T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T21', 'T22', 'T23', 'T24', 'T25'] } },
+  { consumerKey: 'C0-M17-04', milestoneGroup: 'M17', requirementKey: 'T13-T25-Previews-Docs', callerFile: 'src/components/certificates/CertificatePaper.tsx', routeOrState: '/all-taxes, /travel-tax, /gift-tax, /legal, /certificates & ReceiptModal (T13-T25 + PDF)', behavior: 'Preview & document tables T13-T25 geometry, multipage EN/BN PDF, raster inspection, print afterprint focus & export retry', primitive: 'CertificatePaper', baselineStatus: 'OPEN', proofRef: { kind: 'table_consumer_proof', checkpointKind: 'pdf', checkpointId: 'P05-rendered-pdf-raster-inspection', requiredTableKeys: ['T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25'] } },
   { consumerKey: 'C0-M17-05', milestoneGroup: 'M17', requirementKey: 'F-047-T01', callerFile: 'src/components/ReceiptModal.tsx', routeOrState: '/history & /certificates (60-row document subset)', behavior: 'Reconciled receipt & Combined Payment Certificate isolation without duplication', primitive: 'ReceiptModal', baselineStatus: 'OPEN', proofRef: { kind: 'direct_id', id: 'F-047-T01' } },
 
   // M18: Shell, Overlays, Buttons/Tabs, CMS & Copy (local consumers verified; cross-session CMS publisher externally blocked)
@@ -210,6 +235,8 @@ function parseCliArgs(argv) {
 export function validateHistoricalBaselineArtifact(parsedHist, requiredBIds = FROZEN_B_280_IDS) {
   if (!parsedHist || typeof parsedHist !== 'object') return false;
   if (parsedHist?.summary?.sourceDigest !== FROZEN_BASELINE_SOURCE_DIGEST) return false;
+  const histSha = parsedHist?.summary?.executedRunMetadata?.sourceSha || parsedHist?.sourceSha || null;
+  if (histSha !== FROZEN_BASELINE_SHA) return false;
   if (parsedHist?.summary?.allRequiredCheckpointsPassed !== true) return false;
   if (!Array.isArray(parsedHist.uiAcceptanceRecords) || parsedHist.uiAcceptanceRecords.length !== TOTAL_UI_ACCEPTANCE_UNIVERSE) {
     return false;
@@ -335,7 +362,10 @@ function resolveCheckpointStatusMaps(
     if (id) browserStatus.set(id, item.status);
   }
   for (const [k, v] of Object.entries(manifest?.executedCheckpoints?.browserConsumerProofs || {})) {
-    browserConsumerProofs.set(k, typeof v === 'string' ? v : v?.status || 'UNVERIFIED');
+    browserConsumerProofs.set(k, {
+      status: typeof v === 'string' ? v : v?.status || 'UNVERIFIED',
+      scenarioId: typeof v === 'object' && v !== null ? v.scenarioId || null : null,
+    });
   }
   for (const rec of manifest?.uiAcceptanceRecords || []) {
     for (const item of rec?.executedEvidence?.browserResults || []) {
@@ -351,7 +381,10 @@ function resolveCheckpointStatusMaps(
     if (id) browserStatus.set(id, item.status);
   }
   for (const [k, v] of Object.entries(siblingBrowser?.consumerProofs || {})) {
-    browserConsumerProofs.set(k, typeof v === 'string' ? v : v?.status || 'UNVERIFIED');
+    browserConsumerProofs.set(k, {
+      status: typeof v === 'string' ? v : v?.status || 'UNVERIFIED',
+      scenarioId: typeof v === 'object' && v !== null ? v.scenarioId || null : null,
+    });
   }
 
   const viewportStatus = new Map();
@@ -441,9 +474,15 @@ function evaluateConsumerProof(
   }
   if (ref.kind === 'browser_consumer_proof') {
     const scenarioStatus = checkpointMaps.browserStatus.get(ref.scenarioId) || 'UNVERIFIED';
-    const missingOrFailed = (ref.requiredProofKeys || []).filter(
-      (key) => checkpointMaps.browserConsumerProofs.get(key) !== 'PASS'
-    );
+    const missingOrFailed = (ref.requiredProofKeys || []).filter((key) => {
+      const expectedScenario = ref.expectedScenarioByProofKey?.[key] || ref.scenarioId;
+      const expectedScenarioStatus = checkpointMaps.browserStatus.get(expectedScenario) || 'UNVERIFIED';
+      const proofObj = checkpointMaps.browserConsumerProofs.get(key);
+      if (!proofObj || proofObj.status !== 'PASS') return true;
+      if (expectedScenarioStatus !== 'PASS') return true;
+      if (proofObj.scenarioId !== expectedScenario) return true;
+      return false;
+    });
     const ok = scenarioStatus === 'PASS' && missingOrFailed.length === 0;
     const status = ok
       ? 'PASS'
@@ -455,8 +494,8 @@ function evaluateConsumerProof(
       currentStatus: status,
       proofVerified: ok,
       proofReason: ok
-        ? `Browser scenario ${ref.scenarioId} and per-consumer proofs [${ref.requiredProofKeys.join(', ')}] passed.`
-        : `Browser scenario ${ref.scenarioId} status=${scenarioStatus}; missing/failed per-consumer proofs: [${missingOrFailed.join(', ')}].`,
+        ? `Browser scenario ${ref.scenarioId} and per-consumer proofs [${ref.requiredProofKeys.join(', ')}] passed with exact scenario attribution.`
+        : `Browser scenario ${ref.scenarioId} status=${scenarioStatus}; missing/failed/misattributed per-consumer proofs: [${missingOrFailed.join(', ')}].`,
     };
   }
   if (ref.kind === 'table_consumer_proof') {
@@ -467,9 +506,13 @@ function evaluateConsumerProof(
           ? checkpointMaps.pdfStatus
           : checkpointMaps.viewportStatus;
     const cpStatus = mapForKind.get(ref.checkpointId) || 'UNVERIFIED';
-    const missingTables = (ref.requiredTableKeys || []).filter(
-      (key) => checkpointMaps.tableConsumerStatus.get(key) !== 'PASS'
-    );
+    const reconciledSet = new Set(ref.reconciledTableKeys || []);
+    const missingTables = (ref.requiredTableKeys || []).filter((key) => {
+      const st = checkpointMaps.tableConsumerStatus.get(key) || 'UNVERIFIED';
+      if (st === 'PASS') return false;
+      if (reconciledSet.has(key) && st === 'SSR_RECONCILED') return false;
+      return true;
+    });
     const ok = cpStatus === 'PASS' && missingTables.length === 0;
     const status = ok
       ? 'PASS'

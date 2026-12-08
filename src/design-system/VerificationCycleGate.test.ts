@@ -8,6 +8,7 @@ import {
   EXPLICIT_DIRECT_REQUIREMENT_ENTRIES,
   EXPLICIT_DIRECT_REQUIREMENT_REGISTRY,
   FROZEN_B_280_IDS,
+  FROZEN_BASELINE_SHA,
   FROZEN_BASELINE_SOURCE_DIGEST,
   FROZEN_EARLIEST_54_IDS,
   FROZEN_R_281_IDS,
@@ -24,23 +25,24 @@ import {
 const SYNTHETIC_DIGEST = 'a'.repeat(64);
 const SYNTHETIC_SHA = '1'.repeat(40);
 
-const ALL_BROWSER_CONSUMER_PROOF_KEYS = [
-  'M16-all-tax-modal',
-  'M16-travel-tax-modal',
-  'M16-gift-tax-modal',
-  'F-020-T03',
-  'F-022-T03',
-  'F-023-T03',
-  'F-031-T02',
-  'F-031-T03',
-  'F-039-T03',
-  'F-178-T01',
-  'T20',
-];
+const BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY: Record<string, string> = {
+  'M16-all-tax-modal': 'B04-all-tax-walkin',
+  'M16-travel-tax-modal': 'B03-travel-other-tax-walkin',
+  'M16-gift-tax-modal': 'B02-gift-tax-walkin',
+  'F-020-T03': 'B04-all-tax-walkin',
+  'F-022-T03': 'B04-all-tax-walkin',
+  'F-023-T03': 'B06-history-receipts',
+  'F-031-T02': 'B04-all-tax-walkin',
+  'F-031-T03': 'B06-history-receipts',
+  'F-039-T03': 'B06-history-receipts',
+  'F-178-T01-guest': 'B04-all-tax-walkin',
+  'F-178-T01': 'B06-history-receipts',
+  'T20': 'B02-gift-tax-walkin',
+};
 
 const ALL_TABLE_CONSUMER_PROOF_KEYS = [
-  'T01', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10', 'T11', 'T12',
-  'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T21', 'T22', 'T23', 'T24', 'T25',
+  'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10', 'T11', 'T12',
+  'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25',
 ];
 
 function buildSyntheticExecutedManifest(overrides?: {
@@ -51,7 +53,10 @@ function buildSyntheticExecutedManifest(overrides?: {
   viewportFailIds?: string[];
   pdfFailIds?: string[];
   omitPerConsumerProofs?: boolean;
+  browserProofOverride?: Record<string, { status: string; scenarioId?: string } | null>;
+  omitTableKeys?: string[];
   sourceDigest?: string;
+  sourceSha?: string;
   allRequiredCheckpointsPassed?: boolean;
   includeRunMeta?: boolean;
   extraDuplicateId?: string;
@@ -133,6 +138,26 @@ function buildSyntheticExecutedManifest(overrides?: {
     'P03-export-error-retry', 'P01-bn-multipage-glyphs-pdf', 'P05-rendered-pdf-raster-inspection',
   ];
 
+  const defaultBrowserProofs: Record<string, { status: string; scenarioId?: string }> = Object.fromEntries(
+    Object.entries(BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY).map(([k, scenarioId]) => [
+      k,
+      { status: 'PASS', scenarioId },
+    ])
+  );
+  if (overrides?.browserProofOverride) {
+    for (const [k, val] of Object.entries(overrides.browserProofOverride)) {
+      if (val === null) delete defaultBrowserProofs[k];
+      else defaultBrowserProofs[k] = val;
+    }
+  }
+  const omitTables = new Set(overrides?.omitTableKeys ?? []);
+  const defaultTableProofs = Object.fromEntries(
+    ALL_TABLE_CONSUMER_PROOF_KEYS.filter((k) => !omitTables.has(k)).map((k) => [
+      k,
+      { status: k === 'T02' ? 'SSR_RECONCILED' : 'PASS' },
+    ])
+  );
+
   return {
     schemaVersion: '2.2.0',
     summary: {
@@ -141,17 +166,13 @@ function buildSyntheticExecutedManifest(overrides?: {
       independentAcceptanceStatusLabel: '0/813 UNVERIFIED',
       executedRunMetadata: overrides?.includeRunMeta === false
         ? null
-        : { sourceSha: SYNTHETIC_SHA, ciRunId: 'local-synthetic-run' },
+        : { sourceSha: overrides?.sourceSha ?? SYNTHETIC_SHA, ciRunId: 'local-synthetic-run' },
     },
     executedCheckpoints: {
       browserScenarios: browserIds.map((id) => ({ scenarioId: id, status: browserFail.has(id) ? 'FAIL' : 'PASS' })),
-      browserConsumerProofs: overrides?.omitPerConsumerProofs
-        ? {}
-        : Object.fromEntries(ALL_BROWSER_CONSUMER_PROOF_KEYS.map((k) => [k, { status: 'PASS' }])),
+      browserConsumerProofs: overrides?.omitPerConsumerProofs ? {} : defaultBrowserProofs,
       viewportMatrixChecks: viewportIds.map((id) => ({ checkId: id, status: viewportFail.has(id) ? 'FAIL' : 'PASS' })),
-      tableConsumerResults: overrides?.omitPerConsumerProofs
-        ? {}
-        : Object.fromEntries(ALL_TABLE_CONSUMER_PROOF_KEYS.map((k) => [k, { status: 'PASS' }])),
+      tableConsumerResults: overrides?.omitPerConsumerProofs ? {} : defaultTableProofs,
       pdfPrintChecks: pdfIds.map((id) => ({ checkId: id, status: pdfFail.has(id) ? 'FAIL' : 'PASS' })),
     },
     uiAcceptanceRecords: records,
@@ -164,7 +185,7 @@ function createTempChecksumsDir(files: Record<string, string>) {
   for (const [name, content] of Object.entries(files)) {
     const abs = path.join(dir, name);
     fs.writeFileSync(abs, content, 'utf8');
-    const hash = crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+    const hash = crypto.createHash('sha256').update(content).digest('hex');
     lines.push(`${hash}  ${name}`);
   }
   const checksumsPath = path.join(dir, 'evidence-SHA256SUMS');
@@ -226,7 +247,7 @@ test('Rev6 §7A: Static mode reports UNVERIFIED_STATIC_ONLY and never claims MET
   assert.equal(rejectedExec.passed, false);
 });
 
-test('Rev9 §F: Positive synthetic executed fixture satisfies all gates when historical #233 artifact, baseline diff, per-consumer proofs, and external publisher are verified', () => {
+test('Rev9/Rev10 §F: Positive synthetic executed fixture satisfies all gates when historical #233 artifact, baseline diff, per-consumer proofs, and external publisher are verified', () => {
   const { dir, checksumsPath } = createTempChecksumsDir({
     'unit-test-evidence.tap': 'TAP version 13\nok 1 - pass\n1..1\n',
     'evidence-manifest-run.json': '{"ok":true}\n',
@@ -236,14 +257,68 @@ test('Rev9 §F: Positive synthetic executed fixture satisfies all gates when his
     const validHistoricalArtifact = buildSyntheticExecutedManifest({
       directIds: [...FROZEN_B_280_IDS],
       sourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+      sourceSha: FROZEN_BASELINE_SHA,
     });
     assert.equal(validateHistoricalBaselineArtifact(validHistoricalArtifact), true);
+
+    const invalidHistoricalWrongSha = buildSyntheticExecutedManifest({
+      directIds: [...FROZEN_B_280_IDS],
+      sourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+      sourceSha: '9'.repeat(40),
+    });
+    assert.equal(validateHistoricalBaselineArtifact(invalidHistoricalWrongSha), false, 'Wrong historical #233 sourceSha must be rejected');
 
     const invalidHistoricalMissingB = buildSyntheticExecutedManifest({
       directIds: FROZEN_B_280_IDS.slice(1),
       sourceDigest: FROZEN_BASELINE_SOURCE_DIGEST,
+      sourceSha: FROZEN_BASELINE_SHA,
     });
     assert.equal(validateHistoricalBaselineArtifact(invalidHistoricalMissingB), false);
+
+    // Rev10 negative checks: missing T02 or T20 fails M17; misattributed F-178-T01 scenarioId fails M16
+    const missingT20Report = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest({ omitTableKeys: ['T20'] }),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(missingT20Report.passed, false);
+    assert.equal(missingT20Report.milestoneGroups.newlyClosedIds.includes('M17'), false, 'Missing T20 must keep M17 open');
+
+    const missingT02Report = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest({ omitTableKeys: ['T02'] }),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(missingT02Report.passed, false);
+    assert.equal(missingT02Report.milestoneGroups.newlyClosedIds.includes('M17'), false, 'Missing T02 must keep M17 open');
+
+    const misattributedScenarioReport = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest({
+        browserProofOverride: { 'F-178-T01': { status: 'PASS', scenarioId: 'B04-all-tax-walkin' } },
+      }),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(misattributedScenarioReport.passed, false);
+    assert.equal(misattributedScenarioReport.milestoneGroups.newlyClosedIds.includes('M16'), false, 'Mismatched scenarioId on F-178-T01 must fail M16');
 
     const report = evaluateCycleProgress({
       manifest,

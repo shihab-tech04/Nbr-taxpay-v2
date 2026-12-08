@@ -96,12 +96,12 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
         value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); setSaveErrors({}); }}
         onSearch={handleSearchTin} canSearch={manualTin.length === 12}
         suggestedTins={buildSuggestedTinList(isAuthenticated ? beneficiaries : [])}
-        submitOnEnter error={Boolean(lookupError)} helperText={lookupError || t('tinHelperText')} inputTestId="alltax-tin-input"
+        submitOnEnter error={Boolean(lookupError && !lookupUnavailable)} helperText={(!lookupUnavailable && lookupError) || t('tinHelperText')} inputTestId="alltax-tin-input"
       />
       {lookupUnavailable && lookupError && (
-        <div role="alert" data-testid="alltax-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-citizen-text">
+        <div role="alert" data-testid="alltax-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-citizen-border bg-citizen-status-warning-bg px-3 py-2 text-sm text-citizen-text">
           <span>{lookupError}</span>
-          <AppButton type="button" actionType="secondary" size="small" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin}>
+          <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin} sx={{ minHeight: 44 }}>
             {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
           </AppButton>
         </div>

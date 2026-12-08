@@ -2369,13 +2369,9 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
   assert.equal(consumeMissedCmsPublication('banners'), false, 'Missed flag must clear after single consumption');
   assert.equal(consumeMissedCmsPublication('logos'), false, 'Unrelated resource must not be marked missed');
 
-  // 2. Cross-tab localStorage write while unmounted -> detected once on remount, then watermarked
+  // 2. Cross-tab localStorage writes while unmounted (banner event followed by logo event) -> both retained per resource, detected once on remount, then watermarked
   const prevWindow = (globalThis as Record<string, unknown>).window;
   const store = new Map<string, string>();
-  store.set(
-    CMS_PUBLICATION_STORAGE_KEY,
-    JSON.stringify({ resource: 'logos', version: 31, eventId: 'evt-ls-logo-31' })
-  );
   (globalThis as Record<string, unknown>).window = {
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -2385,8 +2381,16 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
     },
   };
   try {
-    assert.equal(consumeMissedCmsPublication('logos'), true, 'Remount must detect newer localStorage logo publication');
-    assert.equal(consumeMissedCmsPublication('logos'), false, 'Same localStorage logo publication must not retrigger');
+    // Tab A publishes banners v30, then logos v31 to localStorage while Tab B has zero mounted consumers
+    publishCmsPublicationEvent({ resource: 'banners', version: 30, eventId: 'evt-ls-banner-30' });
+    publishCmsPublicationEvent({ resource: 'logos', version: 31, eventId: 'evt-ls-logo-31' });
+    // Simulate Tab B fresh runtime watermarks reading from shared localStorage
+    resetCmsPublicationEventsForTest();
+    assert.equal(store.get(CMS_PUBLICATION_STORAGE_KEY)?.includes('"resource":"logos"'), true, 'Shared slot was overwritten by logos event');
+    assert.equal(consumeMissedCmsPublication('banners'), true, 'Banner remount must still recover its retained per-resource event after a subsequent logo write');
+    assert.equal(consumeMissedCmsPublication('banners'), false, 'Same banner event must not retrigger on second subscriber remount');
+    assert.equal(consumeMissedCmsPublication('logos'), true, 'Logo remount must detect its retained per-resource event');
+    assert.equal(consumeMissedCmsPublication('logos'), false, 'Same logo event must not retrigger on second subscriber remount');
   } finally {
     if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
     else (globalThis as Record<string, unknown>).window = prevWindow;

@@ -42,9 +42,12 @@ export function getFormComponents(
             transform: 'translate(34px, 9px) scale(1)',
             maxWidth: 'calc(100% - 48px)',
           },
-          '&.taxpay-field-adorned-start:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink), &.taxpay-field-currency-adorned:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': {
+          '&:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': {
             transform: 'translate(14px, -9px) scale(0.75)',
             maxWidth: 'calc(133% - 32px)',
+          },
+          '&:has(input:-webkit-autofill) .MuiOutlinedInput-notchedOutline legend': {
+            maxWidth: '100%',
           },
           '& .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root input::placeholder, & .MuiFormLabel-root:not(.MuiInputLabel-shrink) + .MuiInputBase-root textarea::placeholder': {
             opacity: 0,

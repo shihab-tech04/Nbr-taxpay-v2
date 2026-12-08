@@ -36,6 +36,7 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   ...props
 }) => {
   const [focused, setFocused] = useState(false);
+  const [autoFilled, setAutoFilled] = useState(false);
   const [hasUncontrolledValue, setHasUncontrolledValue] = useState(
     () => defaultValue !== undefined && defaultValue !== null && String(defaultValue).length > 0
   );
@@ -82,13 +83,14 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   );
 
   const controlAdornedShrink = Boolean(props.label && hasStartAdornment && !callerLockedShrink);
-  const resolvedShrink = focused || hasValue;
+  const controlShrink = Boolean(props.label && (hasStartAdornment || autoFilled) && !callerLockedShrink);
+  const resolvedShrink = focused || hasValue || autoFilled;
 
-  const mergedInputSlot = controlAdornedShrink
+  const mergedInputSlot = controlShrink
     ? mergeSlotEntry('input', { notched: resolvedShrink }, preMergedInputSlot)
     : preMergedInputSlot;
 
-  const mergedInputLabelSlot = controlAdornedShrink
+  const mergedInputLabelSlot = controlShrink
     ? mergeSlotEntry('inputLabel', { shrink: resolvedShrink }, slotProps?.inputLabel)
     : slotProps?.inputLabel;
 
@@ -128,6 +130,14 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
       className={composedClassName}
       value={value}
       defaultValue={defaultValue}
+      onAnimationStart={(event) => {
+        if (event.animationName === 'mui-auto-fill') {
+          setAutoFilled(true);
+        } else if (event.animationName === 'mui-auto-fill-cancel') {
+          setAutoFilled(false);
+        }
+        props.onAnimationStart?.(event);
+      }}
       onFocus={(event) => {
         setFocused(true);
         onFocus?.(event);
@@ -137,8 +147,12 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
         onBlur?.(event);
       }}
       onChange={(event) => {
+        const nextLen = event.target.value.length;
         if (value === undefined) {
-          setHasUncontrolledValue(event.target.value.length > 0);
+          setHasUncontrolledValue(nextLen > 0);
+        }
+        if (nextLen === 0) {
+          setAutoFilled(false);
         }
         onChange?.(event);
       }}

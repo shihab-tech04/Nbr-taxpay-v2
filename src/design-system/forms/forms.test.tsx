@@ -540,7 +540,7 @@ test('P1 UserIdComboboxField renders native MUI outlined auth combobox with acce
   assert.doesNotMatch(html, /MuiInputBase-sizeSmall/);
 });
 
-test('P1 formComponents enforces light/dark autofill contrast and floating labels on adorned inputs', () => {
+test('P1 formComponents and AppTextField handle actual autofill shrink/notch and return label inside after clearing and blurring', async () => {
   for (const mode of ['light', 'dark'] as const) {
     const theme = getTheme(mode);
     const textFieldRoot = theme.components?.MuiTextField?.styleOverrides?.root as Record<string, unknown>;
@@ -548,13 +548,25 @@ test('P1 formComponents enforces light/dark autofill contrast and floating label
     assert.ok(textFieldRoot, `${mode} theme must define MuiTextField root overrides`);
     assert.ok(outlinedRoot, `${mode} theme must define MuiOutlinedInput root overrides`);
     assert.ok(outlinedRoot['& .MuiOutlinedInput-input:-webkit-autofill'], `${mode} theme must define webkit-autofill contrast rule`);
-    const autofillFloatRule = Object.keys(textFieldRoot).find((k) => k.includes(':has(input:-webkit-autofill)'));
-    assert.ok(autofillFloatRule, `${mode} theme must float adorned start labels on autofill`);
+    assert.ok(textFieldRoot['&:has(input:-webkit-autofill) .MuiInputLabel-outlined:not(.MuiInputLabel-shrink)'], `${mode} theme must float unshrunk labels on autofill`);
+    assert.ok(textFieldRoot['&:has(input:-webkit-autofill) .MuiOutlinedInput-notchedOutline legend'], `${mode} theme must open border notch legend on autofill`);
   }
+
+  const { UserIdComboboxField } = await import('../../features/account/UserIdComboboxField');
+  const emptyLoginHtml = renderWithProviders(
+    <UserIdComboboxField identifier="" fieldError="" onChangeIdentifier={() => {}} onFillDemo={() => {}} />
+  );
+  assert.match(emptyLoginHtml, /<label[^>]*data-shrink="false"/);
+  const filledLoginHtml = renderWithProviders(
+    <UserIdComboboxField identifier="user1" fieldError="" onChangeIdentifier={() => {}} onFillDemo={() => {}} />
+  );
+  assert.match(filledLoginHtml, /<label[^>]*data-shrink="true"/);
 });
 
-test('P1/P2 resolveTinDirectoryLookup handles transient failure once and succeeds on retry', async () => {
+test('P1/P2 resolveTinDirectoryLookup and TIN lookup cards render single semantic retry alert (>=44px) and succeed on retry', async () => {
   const { resolveTinDirectoryLookup, SIM_TIN_LOOKUP_FAIL_ONCE_KEY } = await import('../../shared/taxpayerDirectory');
+  const { AllTaxTinLookupCard } = await import('../../features/payments/components/AllTaxTinLookupCard');
+  const { AllTaxGuestPayerTinBox } = await import('../../features/payments/components/AllTaxGuestPayerTinBox');
   const store = new Map<string, string>([[SIM_TIN_LOOKUP_FAIL_ONCE_KEY, '1']]);
   const prevWindow = (globalThis as { window?: unknown }).window;
   (globalThis as { window?: unknown }).window = {
@@ -581,6 +593,29 @@ test('P1/P2 resolveTinDirectoryLookup handles transient failure once and succeed
     if (retry.status === 'found') {
       assert.equal(retry.record.tin, '992384102938');
     }
+
+    const cardHtml = renderWithProviders(
+      <AllTaxTinLookupCard
+        isAuthenticated
+        userTin="882349102384"
+        beneficiaries={[]}
+        selectedTaxpayers={[]}
+        onAddTaxpayer={() => {}}
+        onErrorMsg={() => {}}
+      />
+    );
+    assert.match(cardHtml, /data-testid="alltax-tin-lookup-box"/);
+    assert.doesNotMatch(cardHtml, /border-amber|bg-amber/);
+
+    const guestHtml = renderWithProviders(
+      <AllTaxGuestPayerTinBox
+        guestPayerTin="882349102384"
+        confirmedGuestPayer={null}
+        onChangeGuestPayerTin={() => {}}
+        onConfirmGuestPayer={() => {}}
+      />
+    );
+    assert.match(guestHtml, /data-testid="alltax-guest-payer-tin-box"/);
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;

@@ -28,6 +28,7 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
   const isBn = i18n.language === 'bn';
   const [lookupResult, setLookupResult] = useState<GiftPartyRecord | null>(null);
   const [lookupError, setLookupError] = useState('');
+  const [lookupUnavailable, setLookupUnavailable] = useState(false);
 
   const handleSearch = () => {
     const res = resolveTinDirectoryLookup({
@@ -43,9 +44,11 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
     if (res.status !== 'found') {
       setLookupResult(null);
       setLookupError(res.errorMessage);
+      setLookupUnavailable(res.status === 'unavailable');
       return;
     }
     setLookupError('');
+    setLookupUnavailable(false);
     setLookupResult(res.record);
   };
 
@@ -61,15 +64,23 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
         searchLabel={isBn ? 'পরিশোধকারীর টিআইএন খুঁজুন' : 'Search payer TIN'}
         required={false}
         value={guestPayerTin}
-        onChange={(v) => { onChangeGuestPayerTin(v); setLookupResult(null); setLookupError(''); }}
+        onChange={(v) => { onChangeGuestPayerTin(v); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); }}
         onSearch={handleSearch}
         canSearch={guestPayerTin.trim().length === 12}
         suggestedTins={buildSuggestedTinList([])}
         submitOnEnter
-        error={Boolean(errorText || lookupError)}
-        helperText={errorText || lookupError || (isBn ? 'অন্যের কর পরিশোধ করলে পরিশোধকারীর নিজের ১২-অঙ্কের টিআইএন যুক্ত করতে পারেন (ঐচ্ছিক)।' : 'Optional 12-digit TIN of the person submitting this payment.')}
+        error={Boolean(errorText || (lookupError && !lookupUnavailable))}
+        helperText={errorText || (!lookupUnavailable && lookupError) || (isBn ? 'অন্যের কর পরিশোধ করলে পরিশোধকারীর নিজের ১২-অঙ্কের টিআইএন যুক্ত করতে পারেন (ঐচ্ছিক)।' : 'Optional 12-digit TIN of the person submitting this payment.')}
         inputTestId="alltax-guest-payer-tin-input"
       />
+      {lookupUnavailable && lookupError && (
+        <div role="alert" data-testid="alltax-guest-payer-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-citizen-border bg-citizen-status-warning-bg px-3 py-2 text-sm text-citizen-text">
+          <span>{lookupError}</span>
+          <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-guest-payer-tin-retry-btn" onClick={handleSearch} sx={{ minHeight: 44 }}>
+            {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
+          </AppButton>
+        </div>
+      )}
 
       {display && lookupResult && (
         <AppTinResultCard
