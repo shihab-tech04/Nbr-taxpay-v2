@@ -11671,6 +11671,854 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
       "B07-beneficiaries-drafts-corrections"
     ],
     "rationale": "Dedicated flat assertion in src/features/payments/payments.test.tsx directly exercises US-181-T03 (undefined): US-181-T03: Remarks survive roundtrip draft/edit/retry cleanly while keeping original completed challan immutable"
+  },
+  {
+    "acceptanceId": "US-167-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign into User1 existing profile, inspect one page and top summary plus all code-defined certificate fields and actions",
+    "expectedResult": "Keep a single profile view, without Overview or TIN & Certificate tabs or a detached Account card. Reuse the already supplied User1 TIN certificate/registration fields exactly and reflect them in Office. Keep the existing actions. The top summary keeps TIN type, Tax Circle, Registered since and Last login in the same row. Do not invent taxpayer information; do not confuse a deployed screen with verified between Sohojkor and Office readback.",
+    "route": "/profile (24-field Citizen Profile & masking)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Taxpayer Profile (24 Fields & Masking)",
+    "testFile": "src/features/profile/profile.test.tsx",
+    "assertionKey": "US-167-T01: Single User1 profile view renders top summary row and all 24 certificate fields without Overview or TIN tabs",
+    "domain": "Taxpayer Profile (24 Fields & Masking)",
+    "matchedBehavior": "profile-24-fields-masking",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/profile/profile.test.tsx verifies US-167-T01: US-167-T01: Single User1 profile view renders top summary row and all 24 certificate fields without Overview or TIN tabs"
+  },
+  {
+    "acceptanceId": "US-167-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload profile from authorized SQL after error, retaining masked eye/copy controls",
+    "expectedResult": "Reload profile from authorized SQL after error, retaining masked eye/copy controls",
+    "route": "/profile (24-field Citizen Profile & masking)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Taxpayer Profile (24 Fields & Masking)",
+    "testFile": "src/features/profile/profile.test.tsx",
+    "assertionKey": "US-167-T03: Reloading profile after recovery restores masked values and retains eye reveal and copy controls",
+    "domain": "Taxpayer Profile (24 Fields & Masking)",
+    "matchedBehavior": "profile-24-fields-masking",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/profile/profile.test.tsx verifies US-167-T03: US-167-T03: Reloading profile after recovery restores masked values and retains eye reveal and copy controls"
+  },
+  {
+    "acceptanceId": "F-015-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload profile from authorized SQL after error, retaining masked eye/copy controls.",
+    "expectedResult": "Reload profile from authorized SQL after error, retaining masked eye/copy controls",
+    "route": "/profile (24-field Citizen Profile & masking)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Taxpayer Profile (24 Fields & Masking)",
+    "testFile": "src/features/profile/profile.test.tsx",
+    "assertionKey": "F-015-T03: Profile reload after transient failure restores masked sensitive fields and preserves eye and copy buttons",
+    "domain": "Taxpayer Profile (24 Fields & Masking)",
+    "matchedBehavior": "profile-24-fields-masking",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/profile/profile.test.tsx verifies F-015-T03: F-015-T03: Profile reload after transient failure restores masked sensitive fields and preserves eye and copy buttons"
+  },
+  {
+    "acceptanceId": "F-071-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Failed/pending/other-user payment cannot be cloned as authorized completed original.",
+    "expectedResult": "Failed/pending/other-user payment cannot be cloned as authorized completed original.",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-071-T02: Failed, pending, or other-user payments cannot be cloned as authorized completed Pay Again originals",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-071-T02: F-071-T02: Failed, pending, or other-user payments cannot be cloned as authorized completed Pay Again originals"
+  },
+  {
+    "acceptanceId": "F-072-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From one completed payment row select Pay Again, clone entire prior batch into existing editable form, change/add/remove rows, supply required noncurrent AY and create a new transaction.",
+    "expectedResult": "Clone + add/remove/edit Pay Again payment lines",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-072-T01: Pay Again clones entire completed batch into editable lines supporting edit, add, remove, and noncurrent AY entry",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-072-T01: F-072-T01: Pay Again clones entire completed batch into editable lines supporting edit, add, remove, and noncurrent AY entry"
+  },
+  {
+    "acceptanceId": "F-072-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Require explicit noncurrent AY and reject stale owner/original reference; never overwrite past paid record.",
+    "expectedResult": "Require explicit noncurrent AY and reject stale owner/original reference; never overwrite past paid record",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-072-T02: Pay Again requires explicit noncurrent AY, rejects stale owner reference, and keeps original paid record immutable",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-072-T02: F-072-T02: Pay Again requires explicit noncurrent AY, rejects stale owner reference, and keeps original paid record immutable"
+  },
+  {
+    "acceptanceId": "F-072-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close and reopen editable repeat before submitting; preserve changed values and immutable original.",
+    "expectedResult": "Close and reopen editable repeat before submitting; preserve changed values and immutable original",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-072-T03: Closing and reopening editable Pay Again repeat draft preserves changed values and immutable original",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-072-T03: F-072-T03: Closing and reopening editable Pay Again repeat draft preserves changed values and immutable original"
+  },
+  {
+    "acceptanceId": "F-073-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Pay Again a complete batch covering current AY and one prior/upcoming AY; inspect prefill and required reentry per line.",
+    "expectedResult": "Only current approved AY defaults; every noncurrent AY must be explicitly chosen before submission.",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-073-T01: Pay Again batch with current AY and noncurrent AY defaults only current AY and flags noncurrent lines for explicit choice",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-073-T01: F-073-T01: Pay Again batch with current AY and noncurrent AY defaults only current AY and flags noncurrent lines for explicit choice"
+  },
+  {
+    "acceptanceId": "F-073-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Stale prior/upcoming AY cannot silently autofill or submit; valid current AY stays editable.",
+    "expectedResult": "Stale prior/upcoming AY cannot silently autofill or submit; valid current AY stays editable.",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-073-T02: Stale prior or upcoming AY never silently autofills while valid current AY stays editable",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-073-T02: F-073-T02: Stale prior or upcoming AY never silently autofills while valid current AY stays editable"
+  },
+  {
+    "acceptanceId": "F-073-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return to edit to supply each missing AY without resetting other cloned lines.",
+    "expectedResult": "Return to edit to supply each missing AY without resetting other cloned lines.",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-073-T03: Returning to edit missing AY supplies each required AY without resetting other cloned lines",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-073-T03: F-073-T03: Returning to edit missing AY supplies each required AY without resetting other cloned lines"
+  },
+  {
+    "acceptanceId": "F-138-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Click Pay Again on an individual completed payment row, inspect full editable original batch and submit a new one.",
+    "expectedResult": "Individual payment-row Pay Again action with full original batch reconstruction",
+    "route": "/history (UnifiedPaymentTable, filters & CSV export)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Payment History, Financial Ledger & Pay Again",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-138-T01: Individual completed payment row Pay Again reconstructs full original batch for new submission",
+    "domain": "Payment History, Financial Ledger & Pay Again",
+    "matchedBehavior": "history-pay-again-batch-clone",
+    "browserScenarios": [
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-138-T01: F-138-T01: Individual completed payment row Pay Again reconstructs full original batch for new submission"
+  },
+  {
+    "acceptanceId": "F-122-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Run existing core payment/search/receipt journeys on phone and desktop in EN/BN, preserving bottom nav/Pay/Help.",
+    "expectedResult": "Preserve responsive desktop/mobile and EN/BN screen, including mobile bottom navigation, floating Pay action and top-right Help icon",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-122-T01: Desktop left rail and mobile bottom nav with floating Pay and top-right Help render cleanly in EN and BN",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "responsive-shell-typography",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-122-T01: F-122-T01: Desktop left rail and mobile bottom nav with floating Pay and top-right Help render cleanly in EN and BN"
+  },
+  {
+    "acceptanceId": "F-122-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Ensure no missing mobile footer, removed control, clipped input or unexpected desktop redesign.",
+    "expectedResult": "Ensure no missing mobile footer, removed control, clipped input or unexpected desktop redesign",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-122-T02: Responsive desktop and mobile shell preserve mobile footer dock, header controls, and V1 rail without clipped controls",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "responsive-shell-typography",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-122-T02: F-122-T02: Responsive desktop and mobile shell preserve mobile footer dock, header controls, and V1 rail without clipped controls"
+  },
+  {
+    "acceptanceId": "F-122-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Rotate/resize during form and recover input/focus and safe areas.",
+    "expectedResult": "Rotate/resize during form and recover input/focus and safe areas",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-122-T03: Switching between mobile and desktop viewport shells preserves active route, skip link, and main landmark focus target",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "keyboard-a11y",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-122-T03: F-122-T03: Switching between mobile and desktop viewport shells preserves active route, skip link, and main landmark focus target"
+  },
+  {
+    "acceptanceId": "F-123-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Navigate representative forms/modal/errors entirely by keyboard and assistive roles in EN and BN.",
+    "expectedResult": "Keep existing keyboard, focus and modal behavior usable on desktop and mobile.",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-123-T01: Representative dialogs, navigation landmarks, and tabs expose keyboard-accessible ARIA roles in EN and BN",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "keyboard-a11y",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-123-T01: F-123-T01: Representative dialogs, navigation landmarks, and tabs expose keyboard-accessible ARIA roles in EN and BN"
+  },
+  {
+    "acceptanceId": "F-123-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Focus must not trap outside approved modal, hide error or skip required control.",
+    "expectedResult": "Focus must not trap outside approved modal, hide error or skip required control",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-123-T02: Modal dialogs declare aria-modal and labelled title while keeping error states and required actions accessible",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "keyboard-a11y",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-123-T02: F-123-T02: Modal dialogs declare aria-modal and labelled title while keeping error states and required actions accessible"
+  },
+  {
+    "acceptanceId": "F-123-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open/close modal with Escape/back and verify return focus and retained form data.",
+    "expectedResult": "Open/close modal with Escape/back and verify return focus and retained form data",
+    "route": "/, /dashboard, /history (320..1920px responsive shell & dialogs)",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Responsive Shell, Keyboard Accessibility & Typography",
+    "testFile": "src/features/dashboard/dashboardShellParity.test.tsx",
+    "assertionKey": "F-123-T03: Closing modal overlay keeps underlying workspace landmark and form inputs intact for focus return",
+    "domain": "Responsive Shell, Keyboard Accessibility & Typography",
+    "matchedBehavior": "keyboard-a11y",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/dashboard/dashboardShellParity.test.tsx verifies F-123-T03: F-123-T03: Closing modal overlay keeps underlying workspace landmark and form inputs intact for focus return"
+  },
+  {
+    "acceptanceId": "F-082-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Delay/replay notification delivery and show B notice once, preserving acknowledgement state.",
+    "expectedResult": "Delay/replay notification delivery and show B notice once, preserving acknowledgement state.",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-082-T03: Delayed or replayed notification delivery deduplicates notice B and preserves acknowledgement state",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-082-T03: F-082-T03: Delayed or replayed notification delivery deduplicates notice B and preserves acknowledgement state"
+  },
+  {
+    "acceptanceId": "F-083-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject incorrect OTP; never let demonstration OTP authenticate a production account or reveal another account's notices.",
+    "expectedResult": "Reject incorrect OTP; never let demonstration OTP authenticate a production account or reveal another account's notices",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-083-T02: Incorrect OTP is rejected and never authenticates or reveals another account notices",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-083-T02: F-083-T02: Incorrect OTP is rejected and never authenticates or reveals another account notices"
+  },
+  {
+    "acceptanceId": "F-084-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open received-payment popup, acknowledge once, refresh/relogin and inspect item in Notifications history.",
+    "expectedResult": "Keep one popup visible at a time; acknowledge/next advances to the following unseen notice and persists read state. Reopening the account does not replay acknowledged notices.",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "recipient taxpayer",
+    "fixture": "User1 recipient (882349102384) · SOHO-2026-66201 from masked 445*********",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-084-T01: Received-payment popup advances sequentially on acknowledge and does not replay once read state is persisted",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-084-T01: F-084-T01: Received-payment popup advances sequentially on acknowledge and does not replay once read state is persisted"
+  },
+  {
+    "acceptanceId": "F-084-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Previously acknowledged popup must not replay or disappear from historical list.",
+    "expectedResult": "Previously acknowledged popup must not replay or disappear from historical list",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-084-T02: Previously acknowledged popup does not replay while remaining present in historical notifications list",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-084-T02: F-084-T02: Previously acknowledged popup does not replay while remaining present in historical notifications list"
+  },
+  {
+    "acceptanceId": "F-084-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Simulate interrupted acknowledgement and reconcile single saved read state.",
+    "expectedResult": "Simulate interrupted acknowledgement and reconcile single saved read state",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-084-T03: Interrupted acknowledgement reconciles idempotently to a single persisted read state",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-084-T03: F-084-T03: Interrupted acknowledgement reconciles idempotently to a single persisted read state"
+  },
+  {
+    "acceptanceId": "F-085-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After permission revoked/unrelated account, deep link must show inaccessible state and not leak detail.",
+    "expectedResult": "After permission revoked/unrelated account, deep link must show inaccessible state and not leak detail",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-085-T02: Cross-account or revoked notification deep link fails closed without leaking another taxpayer details",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-085-T02: F-085-T02: Cross-account or revoked notification deep link fails closed without leaking another taxpayer details"
+  },
+  {
+    "acceptanceId": "F-085-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from deep-linked view, keep read state and list position.",
+    "expectedResult": "Return from deep-linked view, keep read state and list position",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-085-T03: Returning from deep-linked notification view preserves read state and notification list ordering",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-085-T03: F-085-T03: Returning from deep-linked notification view preserves read state and notification list ordering"
+  },
+  {
+    "acceptanceId": "F-086-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try an event belonging to a different account; exclude it and avoid duplicate event entries.",
+    "expectedResult": "Try an event belonging to a different account; exclude it and avoid duplicate event entries",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-086-T02: Unified notification reconciliation excludes cross-account events and deduplicates repeated entries",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-086-T02: F-086-T02: Unified notification reconciliation excludes cross-account events and deduplicates repeated entries"
+  },
+  {
+    "acceptanceId": "F-087-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh after late synchronized correction/report decision and recover unchanged history and new event once.",
+    "expectedResult": "Refresh after late synchronized correction/report decision and recover unchanged history and new event once.",
+    "route": "/notifications & FirstLoginNoticeDialog",
+    "role": "authenticated taxpayer",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "In-App Notifications & Unified Activity",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-087-T03: Refreshing after late synchronized correction or report decision retains prior history and records new event once",
+    "domain": "In-App Notifications & Unified Activity",
+    "matchedBehavior": "notification-reconcile-isolation",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-087-T03: F-087-T03: Refreshing after late synchronized correction or report decision retains prior history and records new event once"
+  },
+  {
+    "acceptanceId": "US-057-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As guest open Report a problem, select issue type, enter details, review and submit through an existing approved intake; receive tracking reference",
+    "expectedResult": "Save the report with a reference so the existing Office team can view it.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "guest | walk-in payer",
+    "fixture": "Guest Walk-In (unauthenticated) + User1 (882349102384) / User2 (112233445566)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-057-T01: Guest Report a problem intake validates issue details and returns a tracking reference",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "legal-disclosure-incident",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-057-T01: US-057-T01: Guest Report a problem intake validates issue details and returns a tracking reference"
+  },
+  {
+    "acceptanceId": "US-057-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject empty/too-short description and duplicate submission; do not substitute unsolicited-payment correction flow",
+    "expectedResult": "Reject empty/too-short description and duplicate submission; do not substitute unsolicited-payment correction flow",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "recipient taxpayer",
+    "fixture": "User1 recipient (882349102384) · SOHO-2026-66201 from masked 445*********",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-057-T02: Report a problem rejects empty or short description and keeps public intake distinct from unsolicited-payment flow",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-057-T02: US-057-T02: Report a problem rejects empty or short description and keeps public intake distinct from unsolicited-payment flow"
+  },
+  {
+    "acceptanceId": "US-057-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After post timeout retry safely, retrieve same case rather than create duplicate",
+    "expectedResult": "After post timeout retry safely, retrieve same case rather than create duplicate",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-057-T03: Retrying public incident report after timeout recovers idempotently with one single tracking reference",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-057-T03: US-057-T03: Retrying public incident report after timeout recovers idempotently with one single tracking reference"
+  },
+  {
+    "acceptanceId": "US-140-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Update existing service guide through approved content owner and show its last-updated date to public",
+    "expectedResult": "Existing content editors can update the guide text and its last-updated date.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-140-T01: Published public user guide displays approved content and source-backed last-updated date",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-140-T01: US-140-T01: Published public user guide displays approved content and source-backed last-updated date"
+  },
+  {
+    "acceptanceId": "US-140-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not mark edited content published before authorized CMS action",
+    "expectedResult": "Do not mark edited content published before authorized CMS action",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-140-T02: Public content integrity enforces published approved version metadata without draft publication markers",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-140-T02: US-140-T02: Public content integrity enforces published approved version metadata without draft publication markers"
+  },
+  {
+    "acceptanceId": "US-140-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Recover CMS edit conflict and retain last published guide date/version",
+    "expectedResult": "Recover CMS edit conflict and retain last published guide date/version",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "US-140-T03: Recovering from guide edit conflict retains last published guide version and last-updated date",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies US-140-T03: US-140-T03: Recovering from guide edit conflict retains last published guide version and last-updated date"
+  },
+  {
+    "acceptanceId": "F-002-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As guest open public catalogue and guidance, browse payment services and approved help links without sign-in.",
+    "expectedResult": "Public discovery available; general public support reporting US-057 is separately UNVERIFIED until existing intake contract verified.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "guest | walk-in payer",
+    "fixture": "Guest Walk-In (unauthenticated) + User1 (882349102384) / User2 (112233445566)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-002-T01: Guest opens public guides and catalogue without sign-in to browse payment services and approved NBR help links",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "legal-disclosure-incident",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-002-T01: F-002-T01: Guest opens public guides and catalogue without sign-in to browse payment services and approved NBR help links"
+  },
+  {
+    "acceptanceId": "F-002-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not substitute F-094 unwanted-payment case for general help report or add new service.",
+    "expectedResult": "Do not substitute F-094 unwanted-payment case for general help report or add new service.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-002-T02: Public help discovery keeps general support separate from F-094 unsolicited-payment correction route",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "legal-disclosure-incident",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-002-T02: F-002-T02: Public help discovery keeps general support separate from F-094 unsolicited-payment correction route"
+  },
+  {
+    "acceptanceId": "F-002-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry failed guidance route; maintain guest navigation.",
+    "expectedResult": "Retry failed guidance route; maintain guest navigation.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "guest | walk-in payer",
+    "fixture": "Guest Walk-In (unauthenticated) + User1 (882349102384) / User2 (112233445566)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-002-T03: Invalid guidance route parameter recovers safely to default All Tax Payments guide for guest navigation",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-002-T03: F-002-T03: Invalid guidance route parameter recovers safely to default All Tax Payments guide for guest navigation"
+  },
+  {
+    "acceptanceId": "F-139-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Missing translation, dead link or outdated step fails without altering code path.",
+    "expectedResult": "Missing translation, dead link or outdated step fails without altering code path.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-139-T02: Public content integrity validator verifies EN/BN completeness and valid internal routes across all guides",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-139-T02: F-139-T02: Public content integrity validator verifies EN/BN completeness and valid internal routes across all guides"
+  },
+  {
+    "acceptanceId": "F-140-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No fabricated tax guidance or contradictory payment terminology.",
+    "expectedResult": "No fabricated tax guidance or contradictory payment terminology.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-140-T02: Public FAQ and glossary avoid fabricated tax guarantees and keep payment terminology consistent in EN and BN",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-140-T02: F-140-T02: Public FAQ and glossary avoid fabricated tax guarantees and keep payment terminology consistent in EN and BN"
+  },
+  {
+    "acceptanceId": "F-141-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not include broken/unsupported official-looking links or private contact values.",
+    "expectedResult": "Do not include broken/unsupported official-looking links or private contact values",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-141-T02: Official resources expose only verified NBR helpline and portal URL without private taxpayer contact values",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "legal-disclosure-incident",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-141-T02: F-141-T02: Official resources expose only verified NBR helpline and portal URL without private taxpayer contact values"
+  },
+  {
+    "acceptanceId": "F-141-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from external link and continue public Help without forced sign-in.",
+    "expectedResult": "Return from external link and continue public Help without forced sign-in",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-141-T03: Returning from external NBR resource link keeps public Help and Resources open without forced sign-in",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-141-T03: F-141-T03: Returning from external NBR resource link keeps public Help and Resources open without forced sign-in"
+  },
+  {
+    "acceptanceId": "F-142-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not promise unsupported government issuance or expose personal data in public text.",
+    "expectedResult": "Do not promise unsupported government issuance or expose personal data in public text",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-142-T02: Public legal disclosures state prototype non-settlement scope and expose zero personal taxpayer data",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-142-T02: F-142-T02: Public legal disclosures state prototype non-settlement scope and expose zero personal taxpayer data"
+  },
+  {
+    "acceptanceId": "F-143-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open guide content from public site and check displayed last-updated date against current approved guide revision.",
+    "expectedResult": "Source-backed update date displayed for maintained guide without fake/current-date substitution.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-143-T01: Public user guide renders fixed source-backed CONTENT_LAST_UPDATED date rather than runtime clock substitution",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-143-T01: F-143-T01: Public user guide renders fixed source-backed CONTENT_LAST_UPDATED date rather than runtime clock substitution"
+  },
+  {
+    "acceptanceId": "F-143-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not show timestamp unrelated to version or expose draft CMS changes.",
+    "expectedResult": "Do not show timestamp unrelated to version or expose draft CMS changes.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-143-T02: Public guide and legal metadata exclude unrelated timestamps and draft CMS markers",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-143-T02: F-143-T02: Public guide and legal metadata exclude unrelated timestamps and draft CMS markers"
+  },
+  {
+    "acceptanceId": "F-143-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh after real permitted guide update and retain correct version/date.",
+    "expectedResult": "Refresh after real permitted guide update and retain correct version/date.",
+    "route": "/guides, /faq, /legal & HelpChatDialog (#public-help-panel)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "User1 (882349102384) / User2 (112233445566) · Disconnected demo directory (30 synthetic accounts)",
+    "locale": "EN & BN",
+    "state": "Public Guidance, FAQ, Legal & Support",
+    "testFile": "src/features/support/supportGuidance.test.tsx",
+    "assertionKey": "F-143-T03: Reloading public guides retains consistent published version and update date across EN and BN",
+    "domain": "Public Guidance, FAQ, Legal & Support",
+    "matchedBehavior": "bilingual-guides-help",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-143-T03: F-143-T03: Reloading public guides retains consistent published version and update date across EN and BN"
   }
 ];
 

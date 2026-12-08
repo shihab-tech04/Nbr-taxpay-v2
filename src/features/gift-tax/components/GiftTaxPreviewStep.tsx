@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { ArrowLeft, ArrowRight, CheckCircle, Pencil } from 'lucide-react';
 import {
   PaymentReviewDetails,
@@ -8,6 +7,7 @@ import {
 } from '../../../components/payments/PaymentPreviewSections';
 import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { AppUnifiedPreviewTable } from '../../../design-system/tables';
 import { formatGiftTaka } from '../giftTaxLogic';
@@ -59,7 +59,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
   return (
     <div className="space-y-5" data-testid={isZeroTax ? 'gift-stage-3' : 'gift-stage-4'}>
-      {p.submitError ? <Alert severity="error" data-testid="payment-submit-error">{p.submitError}</Alert> : null}
+      {p.submitError ? <AppAlert severity="error" data-testid="payment-submit-error">{p.submitError}</AppAlert> : null}
 
       <PaymentReviewDetails
         language={lang}
@@ -154,7 +154,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
       </div>
 
       {isZeroTax && (
-        <Alert severity="info" data-testid="gift-zero-tax-notice">
+        <AppAlert severity="info" data-testid="gift-zero-tax-notice">
           {p.calculation.exemptionApplied
             ? isBn
               ? `নিশ্চিতকৃত নিকট-পরিবার অব্যাহতি প্রয়োগ হওয়ায় প্রকৃত অব্যাহতিপ্রাপ্ত পরিমাণ ৳ ${formatGiftTaka(p.calculation.actualExemptedAmount)} এবং প্রাক্কলিত কর ৳ ০। শূন্য-কর পর্যালোচনায় কোনো পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।`
@@ -162,7 +162,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
             : isBn
               ? 'ঘোষিত দানের মূল্য ২০,০০০ টাকার অব্যাহতি সীমার মধ্যে রয়েছে (প্রাক্কলিত কর ৳ ০)। শূন্য-কর পর্যালোচনায় কোনো সম্মতি, পেমেন্ট মাধ্যম বা আর্থিক রেকর্ড তৈরি হবে না।'
               : 'Declared gift value falls within the ৳20,000 exempt allowance (৳0 estimated tax). Reviewing the zero-tax summary requires no acknowledgement or payment channel and creates no financial record.'}
-        </Alert>
+        </AppAlert>
       )}
 
       {!p.hideInlineFooter && (

@@ -56,7 +56,7 @@ export function MobileQuickLinks({
               className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#f4f6fa] ${divider}`}
             >
               <l.icon className="size-[18px] text-[#5d697e]" aria-hidden="true" />
-              <span className="flex-1 text-[13.5px] font-semibold text-[#0f1d34]">{l.label}</span>
+              <span className="flex-1 text-[13.5px] font-normal text-[#0f1d34]">{l.label}</span>
               <ArrowUpRight className="size-4 text-[#5d697e]/70" aria-hidden="true" />
             </a>
           );
@@ -68,7 +68,7 @@ export function MobileQuickLinks({
             className={`w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#f4f6fa] ${divider}`}
           >
             <l.icon className="size-[18px] text-[#5d697e]" aria-hidden="true" />
-            <span className="flex-1 text-[13.5px] font-semibold text-[#0f1d34]">{l.label}</span>
+            <span className="flex-1 text-[13.5px] font-normal text-[#0f1d34]">{l.label}</span>
             <ChevronRight className="size-4 text-[#5d697e]/70" aria-hidden="true" />
           </AppCardButton>
         );
@@ -129,7 +129,7 @@ export function HomeFooter({
                 href={NBR_PUBLICATIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#3e4b62] transition hover:bg-[#f4f6fa] hover:text-[#0f1d34]"
+                className="flex items-center gap-1 rounded-md px-3 py-1.5 text-[13px] font-normal text-[#3e4b62] transition hover:bg-[#f4f6fa] hover:text-[#0f1d34]"
               >
                 {l.label}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -146,9 +146,9 @@ export function HomeFooter({
                   minHeight: 32,
                   px: 1.5,
                   py: 0.75,
-                  borderRadius: '6px',
+                  borderRadius: '8px',
                   fontSize: '13px',
-                  fontWeight: 500,
+                  fontWeight: 400,
                 }}
               >
                 {l.label}
@@ -166,9 +166,9 @@ export function HomeFooter({
               minHeight: 32,
               px: 1.5,
               py: 0.75,
-              borderRadius: '6px',
+              borderRadius: '8px',
               fontSize: '13px',
-              fontWeight: 500,
+              fontWeight: 400,
             }}
           >
             {c.nav.report}

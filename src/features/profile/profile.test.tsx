@@ -415,6 +415,97 @@ test('F-166-T03: Reloading or switching owner scope restores masked default stat
   assert.notEqual(user2.profile.issuingOfficer, SAMPLE_TAXPAYER_PROFILE_24.issuingOfficer);
 });
 
+test('US-167-T01: Single User1 profile view renders top summary row and all 24 certificate fields without Overview or TIN tabs', async () => {
+  const { ThemeProvider } = await import('@mui/material/styles');
+  const { getTheme } = await import('../../design-system/theme');
+  const { ProfileSummaryCard } = await import('./components/ProfileSummaryCard');
+  const { ProfileGroupCard } = await import('./components/ProfileGroupCard');
+  const { PROFILE_DISPLAY_SUMMARY_FIELDS } = await import('./profileTypes');
+
+  await i18n.changeLanguage('en');
+  const summaryKeys = PROFILE_DISPLAY_SUMMARY_FIELDS.map((f) => f.key);
+  assert.ok(summaryKeys.includes('tinType'));
+  assert.ok(summaryKeys.includes('taxesCircle'));
+  assert.ok(summaryKeys.includes('registeredOn'));
+  assert.ok(summaryKeys.includes('lastLoginAt'));
+
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <ProfileSummaryCard
+          profile={SAMPLE_TAXPAYER_PROFILE_24}
+          summaryFields={PROFILE_DISPLAY_SUMMARY_FIELDS}
+          isSampleIdentity
+          onPrintCertificate={() => {}}
+          onDownloadProfile={() => {}}
+        />
+        <ProfileGroupCard groupKey="personal" titleEn="Personal information" titleBn="ব্যক্তিগত তথ্য" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'personal')} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} />
+        <ProfileGroupCard groupKey="contact" titleEn="Contact and addresses" titleBn="যোগাযোগ ও ঠিকানা" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'contact')} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} />
+        <ProfileGroupCard groupKey="certificate" titleEn="Certificate details" titleBn="সনদের তথ্য" icon={null} fields={PROFILE_24_FIELD_MANIFEST.filter((f) => f.group === 'certificate')} profile={SAMPLE_TAXPAYER_PROFILE_24} canReveal={false} twoColumnDesktop />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.doesNotMatch(html, /role="tablist"/);
+  assert.doesNotMatch(html, /TIN &amp; Certificate/);
+  assert.match(html, /data-testid="profile-field-tinType"/);
+  assert.match(html, /data-testid="profile-field-taxesCircle"/);
+  assert.match(html, /data-testid="profile-field-registeredOn"/);
+  assert.match(html, /data-testid="profile-field-lastLoginAt"/);
+  assert.match(html, /data-testid="profile-field-previousTin"/);
+  assert.match(html, /data-testid="profile-download-btn"/);
+});
+
+test('US-167-T03: Reloading profile after recovery restores masked values and retains eye reveal and copy controls', async () => {
+  await i18n.changeLanguage('en');
+  const tinMeta = PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'tin')!;
+  const reloaded = resolveTaxpayerProfile(
+    {
+      tin: '882349102384',
+      name: 'Md. Rafiqul Islam',
+      circle: 'Circle-042',
+      zone: 'Taxes Zone-01, Dhaka',
+      email: 'rafiqul.islam@example.com',
+      phone: '+8801712345678',
+      registeredDate: '2018-04-12',
+      taxpayerType: 'Individual',
+    },
+    true,
+    false
+  );
+  assert.ok(reloaded);
+  assert.equal(formatProfileValue('tin', reloaded.profile.tin, false), '882*********');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <MaskedProfileValue meta={tinMeta} value={reloaded.profile.tin} identityKey={reloaded.profile.tin} canReveal profileContext />
+    </I18nextProvider>
+  );
+  assert.match(html, /882\*{9}/);
+  assert.match(html, /aria-label="Reveal TIN"/);
+  assert.match(html, /aria-label="Copy TIN"/);
+});
+
+test('F-015-T03: Profile reload after transient failure restores masked sensitive fields and preserves eye and copy buttons', async () => {
+  await i18n.changeLanguage('en');
+  const phoneMeta = PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'mobileNumber')!;
+  const tinMeta = PROFILE_24_FIELD_MANIFEST.find((f) => f.key === 'tin')!;
+  assert.equal(formatProfileValue('mobileNumber', SAMPLE_TAXPAYER_PROFILE_24.mobileNumber, false), '+880**********');
+  assert.equal(formatProfileValue('emailAddress', SAMPLE_TAXPAYER_PROFILE_24.emailAddress, false), 'ra***********@****.***');
+
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <div>
+        <MaskedProfileValue meta={tinMeta} value={SAMPLE_TAXPAYER_PROFILE_24.tin} identityKey={SAMPLE_TAXPAYER_PROFILE_24.tin} canReveal profileContext />
+        <MaskedProfileValue meta={phoneMeta} value={SAMPLE_TAXPAYER_PROFILE_24.mobileNumber} identityKey={SAMPLE_TAXPAYER_PROFILE_24.tin} canReveal />
+      </div>
+    </I18nextProvider>
+  );
+  assert.match(html, /aria-label="Reveal TIN"/);
+  assert.match(html, /aria-label="Copy TIN"/);
+  assert.match(html, /aria-label="Reveal Mobile number"/);
+  assert.doesNotMatch(html, /882349102384/);
+  assert.doesNotMatch(html, /\+8801712345678/);
+});
+
 
 
 

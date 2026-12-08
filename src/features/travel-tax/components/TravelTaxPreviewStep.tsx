@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { ArrowRight, CheckCircle, Edit3 } from 'lucide-react';
 import {
   PaymentReviewDetails,
@@ -8,6 +7,7 @@ import {
 } from '../../../components/payments/PaymentPreviewSections';
 import { SignedInFacilitatorDetailsCard } from '../../../components/payments/SignedInFacilitatorDetailsCard';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppTextField } from '../../../design-system/forms';
 import { AppUnifiedPreviewTable } from '../../../design-system/tables';
 import {
@@ -59,7 +59,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         </span>
       </div>
 
-      {submitError ? <Alert severity="error" data-testid="travel-presubmit-error">{submitError}</Alert> : null}
+      {submitError ? <AppAlert severity="error" data-testid="travel-presubmit-error">{submitError}</AppAlert> : null}
 
       <PaymentReviewDetails
         language={lang}
@@ -125,11 +125,11 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
       </PaymentReviewDetails>
 
       {totalAmount === 0 && (
-        <Alert severity="info" data-testid="travel-zero-tax-preview-notice">
+        <AppAlert severity="info" data-testid="travel-zero-tax-preview-notice">
           {isBn
             ? 'শূন্য-কর মূল্যায়ন: কোনো অনলাইন পেমেন্ট, আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হবে না।'
             : 'Zero-tax outcome: no online payment, financial settlement, official challan, or tax credit will be issued.'}
-        </Alert>
+        </AppAlert>
       )}
 
       {isAuthenticated && accountUser ? (

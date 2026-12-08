@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
+import { HOME_COLORS } from '../model/home.colors';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { HomeHelpMenu } from './HomeHelpMenu';
 
@@ -35,15 +36,14 @@ function MobileNavItem({
         px: 0.75,
         py: 0.5,
         fontSize: '10.5px',
-        fontWeight: 600,
-        color: active ? '#1c3d70' : '#5d697e',
+        fontWeight: 400,
+        color: active ? HOME_COLORS.accentText : HOME_COLORS.textMuted,
         textAlign: 'center',
       }}
     >
       <span
-        className={`grid h-7 w-11 place-items-center rounded-full ${
-          active ? 'bg-[#e6edf8]' : ''
-        }`}
+        className="grid h-7 w-11 place-items-center rounded-full"
+        style={active ? { backgroundColor: HOME_COLORS.softAccentBg } : undefined}
       >
         <Icon className="size-[19px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
       </span>

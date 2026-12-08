@@ -5,11 +5,12 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, HashRouter, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ThemeProvider, CssBaseline, Alert } from '@mui/material';
+import { ThemeProvider, CssBaseline } from '@mui/material';
 import { PUBLIC_PREVIEW } from './shared/previewMode';
 import { AppProvider, useApp } from './shared/AppContext';
 import { getTheme } from './design-system/theme';
 import { AppDateLocalizationProvider } from './design-system/dates';
+import { AppAlert } from './design-system/feedback';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { CitizenShellLayout } from './components/shell/CitizenShellLayout';
@@ -91,9 +92,9 @@ const AppRoutes: React.FC = () => {
   );
 
   const previewBanner = PUBLIC_PREVIEW && (
-    <Alert severity="warning" role="status">
+    <AppAlert severity="warning" role="status">
       Experimental read-only UI preview — not an official tax service. Sample data only. Sign-in, real personal data entry, payments and submissions are unavailable. পরীক্ষামূলক প্রদর্শনী — সরকারি কর সেবা নয়। প্রকৃত তথ্য বা অর্থ প্রদান করবেন না।
-    </Alert>
+    </AppAlert>
   );
 
   const originLocation = resolveContextualReturnPath(location.state, lastNonModalLocationRef.current || '/');

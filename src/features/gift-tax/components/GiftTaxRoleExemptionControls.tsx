@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { CheckCircle2, HelpCircle, Info, ShieldCheck, XCircle } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox, AppRadioGroup, AppSwitch } from '../../../design-system/selection';
 import { getRelationshipLabel } from '../giftTaxLogic';
@@ -134,19 +134,19 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
         </div>
 
         {claimExemption && !exemptionState.eligible && (
-          <Alert severity="warning" data-testid="gift-exemption-ineligible-alert">
+          <AppAlert severity="warning" data-testid="gift-exemption-ineligible-alert">
             {isBn
               ? 'নির্বাচিত সম্পর্ক এই অব্যাহতি প্রতিষ্ঠা করে না। সাধারণ আনুমানিক হিসাব প্রযোজ্য থাকবে।'
               : 'The selected relationship does not establish this exemption. The standard estimate remains applicable.'}
-          </Alert>
+          </AppAlert>
         )}
 
         {claimExemption && exemptionState.eligible && (
           <div className="p-3.5 rounded-lg border border-citizen-gift-border bg-citizen-surface space-y-3" data-testid="gift-exemption-confirm-box">
             {exemptionState.staleConfirmation && (
-              <Alert severity="warning" data-testid="gift-exemption-stale-alert">
+              <AppAlert severity="warning" data-testid="gift-exemption-stale-alert">
                 {isBn ? 'দাতা, গ্রহীতা, সম্পর্ক বা ঘোষিত ভূমিকা পরিবর্তন হওয়ায় পূর্বের অব্যাহতি নিশ্চিতকরণ বাতিল হয়েছে। অনুগ্রহ করে পুনরায় নিশ্চিত করুন।' : 'Previous exemption confirmation was invalidated because Donor, Donee, Relationship, or Declared Role changed. Re-confirm to apply exemption.'}
-              </Alert>
+              </AppAlert>
             )}
 
             <div className="text-sm grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-citizen-surface-subtle">
@@ -188,7 +188,7 @@ export const GiftTaxRoleExemptionControls: React.FC<GiftTaxRoleExemptionControls
           </div>
         )}
 
-        {exemptionError && <Alert severity="error" data-testid="gift-exemption-error">{exemptionError}</Alert>}
+        {exemptionError && <AppAlert severity="error" data-testid="gift-exemption-error">{exemptionError}</AppAlert>}
       </div>
       )}
     </div>

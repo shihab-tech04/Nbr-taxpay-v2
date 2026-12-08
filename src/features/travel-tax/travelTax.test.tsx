@@ -115,7 +115,7 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
   assert.match(accessHtml, /Walk-in payment/);
 
   const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
-  assert.match(guestHtml, /Guest \/ Walk-In Entry/);
+  assert.match(guestHtml, /Guest \/ walk-in entry/);
   assert.match(guestHtml, /progressive-modal-summary-rail/);
   assert.match(guestHtml, /No confirmed passengers added yet/);
   assert.doesNotMatch(guestHtml, /mobile-summary-disclosure|progressive-modal-mobile-footer/);
@@ -727,12 +727,12 @@ test('Execution 07 (#1165): Signed-in Travel Tax preview renders read-only facil
     <TravelTaxModalFooter step="stages" stage={1} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
   assert.match(footerStage1Html, /Save Draft|Save as Draft/);
-  assert.match(footerStage1Html, /Proceed to Travel Details/);
+  assert.match(footerStage1Html, /Proceed to travel details/);
 
   const footerStage3ZeroHtml = renderTravelWith(
     <TravelTaxModalFooter step="stages" stage={3} isAuthenticated={false} canProceedStage1 totalAmount={0} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
   );
-  assert.match(footerStage3ZeroHtml, /Complete Zero-Tax Assessment/);
+  assert.match(footerStage3ZeroHtml, /Complete zero-tax assessment/);
   assert.doesNotMatch(footerStage3ZeroHtml, /Save Draft|Save as Draft/);
 
   const footerChannelHtml = renderTravelWith(

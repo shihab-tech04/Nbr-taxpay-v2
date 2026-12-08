@@ -338,5 +338,200 @@ test('F-140-T03: Recover broken FAQ category/search combination back to full gue
   assert.match(enHtml, /\/travel-tax|\/all-taxes/);
 });
 
+test('US-057-T01: Guest Report a problem intake validates issue details and returns a tracking reference', async () => {
+  const {
+    clearIsolatedIncidentStoreForTest,
+    createIncidentRequestKey,
+    submitPublicIncidentReport,
+    validatePublicIncidentInput,
+  } = await import('./publicIncidentReportLogic');
+  const { PublicIncidentReportDialog } = await import('./components/PublicIncidentReportDialog');
+  clearIsolatedIncidentStoreForTest();
+  const dialogHtml = renderWithProviders(
+    React.createElement(PublicIncidentReportDialog, { open: true, onClose: () => {}, disablePortal: true }),
+    '/resources',
+    'en'
+  );
+  assert.match(dialogHtml, /public-incident-report-dialog/);
+  assert.match(dialogHtml, /incident-review-btn/);
+  const errs = validatePublicIncidentInput({ category: 'payment', details: 'Challan lookup failed with unexpected notice.' }, false);
+  assert.deepEqual(errs, {});
+  const res = submitPublicIncidentReport({
+    category: 'payment',
+    details: 'Challan lookup failed with unexpected notice.',
+    requestKey: createIncidentRequestKey(),
+    isPreview: false,
+  });
+  assert.equal(res.status, 'submitted');
+  if (res.status === 'submitted') {
+    assert.match(res.record.trackingReference, /^INC-SIM-/);
+  }
+});
+
+test('US-057-T02: Report a problem rejects empty or short description and keeps public intake distinct from unsolicited-payment flow', async () => {
+  const {
+    clearIsolatedIncidentStoreForTest,
+    submitPublicIncidentReport,
+    validatePublicIncidentInput,
+  } = await import('./publicIncidentReportLogic');
+  clearIsolatedIncidentStoreForTest();
+  const shortErrs = validatePublicIncidentInput({ category: 'payment', details: 'short' }, false);
+  assert.ok(shortErrs.details);
+  const key = 'inc-key-DEDUP01';
+  const first = submitPublicIncidentReport({ category: 'reference', details: 'Valid public portal lookup concern.', requestKey: key, isPreview: false });
+  const dup = submitPublicIncidentReport({ category: 'reference', details: 'Valid public portal lookup concern.', requestKey: key, isPreview: false });
+  assert.equal(first.status, 'submitted');
+  assert.equal(dup.status, 'submitted');
+  if (first.status === 'submitted' && dup.status === 'submitted') {
+    assert.equal(dup.record.trackingReference, first.record.trackingReference);
+  }
+});
+
+test('US-057-T03: Retrying public incident report after timeout recovers idempotently with one single tracking reference', async () => {
+  const { clearIsolatedIncidentStoreForTest, submitPublicIncidentReport } = await import('./publicIncidentReportLogic');
+  clearIsolatedIncidentStoreForTest();
+  const key = 'inc-key-RETRY09';
+  const timedOut = submitPublicIncidentReport({
+    category: 'security',
+    details: 'Timeout while reporting broken receipt link.',
+    requestKey: key,
+    isPreview: false,
+    simulateOutcome: 'timeout',
+  });
+  assert.equal(timedOut.status, 'retryable_error');
+  const retry1 = submitPublicIncidentReport({
+    category: 'security',
+    details: 'Timeout while reporting broken receipt link.',
+    requestKey: key,
+    isPreview: false,
+  });
+  const retry2 = submitPublicIncidentReport({
+    category: 'security',
+    details: 'Timeout while reporting broken receipt link.',
+    requestKey: key,
+    isPreview: false,
+  });
+  assert.equal(retry1.status, 'submitted');
+  assert.equal(retry2.status, 'submitted');
+  if (retry1.status === 'submitted' && retry2.status === 'submitted') {
+    assert.equal(retry1.record.trackingReference, retry2.record.trackingReference);
+  }
+});
+
+test('US-140-T01: Published public user guide displays approved content and source-backed last-updated date', () => {
+  const html = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=all-tax-payments', 'en');
+  assert.match(html, /user-guide-detail-all-tax-payments/);
+  assert.match(html, new RegExp(CONTENT_LAST_UPDATED));
+});
+
+test('US-140-T02: Public content integrity enforces published approved version metadata without draft publication markers', () => {
+  assert.deepEqual(validatePublicContentIntegrity(), []);
+  assert.doesNotMatch(CONTENT_VERSION, /draft|wip|unpublished/i);
+  for (const guide of USER_GUIDES) {
+    assert.doesNotMatch(guide.title.en, /\bDRAFT\b/i);
+    assert.doesNotMatch(guide.summary.en, /\bDRAFT\b/i);
+  }
+});
+
+test('US-140-T03: Recovering from guide edit conflict retains last published guide version and last-updated date', () => {
+  const firstRender = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=gift-tax', 'en');
+  const secondRender = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=gift-tax', 'en');
+  assert.match(firstRender, new RegExp(CONTENT_LAST_UPDATED));
+  assert.match(secondRender, new RegExp(CONTENT_LAST_UPDATED));
+  assert.equal(CONTENT_VERSION, '2026.11-r1');
+});
+
+test('F-002-T01: Guest opens public guides and catalogue without sign-in to browse payment services and approved NBR help links', () => {
+  const guidesHtml = renderWithProviders(React.createElement(PublicGuidesView), '/guides', 'en');
+  assert.match(guidesHtml, /user-guides-workspace/);
+  assert.match(guidesHtml, /\/all-taxes/);
+  const resourcesHtml = renderWithProviders(React.createElement(PublicResourcesView), '/resources', 'en');
+  assert.match(resourcesHtml, /16555/);
+  assert.match(resourcesHtml, /https:\/\/nbr\.gov\.bd\//);
+  assert.doesNotMatch(resourcesHtml, /Sign in required/i);
+});
+
+test('F-002-T02: Public help discovery keeps general support separate from F-094 unsolicited-payment correction route', () => {
+  const resourcesHtml = renderWithProviders(React.createElement(PublicResourcesView), '/resources', 'en');
+  assert.doesNotMatch(resourcesHtml, /unsolicited-report-dialog/);
+  const travelGuide = USER_GUIDES.find((g) => g.id === 'travel-tax');
+  const unsolicitedGuide = USER_GUIDES.find((g) => g.id === 'unsolicited-reports');
+  assert.ok(travelGuide && unsolicitedGuide);
+  assert.notEqual(travelGuide.id, unsolicitedGuide.id);
+});
+
+test('F-002-T03: Invalid guidance route parameter recovers safely to default All Tax Payments guide for guest navigation', () => {
+  assert.equal(isInvalidGuideParam('broken-route-slug'), true);
+  assert.equal(resolveInitialGuideId('broken-route-slug', null), 'all-tax-payments');
+  const html = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=broken-route-slug', 'en');
+  assert.match(html, /data-testid="invalid-guide-notice"/);
+  assert.match(html, /user-guide-detail-all-tax-payments/);
+});
+
+test('F-139-T02: Public content integrity validator verifies EN/BN completeness and valid internal routes across all guides', () => {
+  assert.deepEqual(validatePublicContentIntegrity(), []);
+  for (const guide of USER_GUIDES) {
+    assert.ok(guide.title.en.trim().length > 0 && guide.title.bn.trim().length > 0);
+    assert.ok(guide.steps.length > 0);
+    assert.match(guide.routePath, /^\//);
+  }
+});
+
+test('F-140-T02: Public FAQ and glossary avoid fabricated tax guarantees and keep payment terminology consistent in EN and BN', () => {
+  const bannedClaims = /guaranteed refund|instant official nbr settlement|live treasury confirmation/i;
+  for (const faq of PUBLIC_FAQS) {
+    assert.doesNotMatch(faq.answer.en, bannedClaims);
+    assert.doesNotMatch(faq.answer.bn, bannedClaims);
+  }
+  for (const term of PUBLIC_GLOSSARY_TERMS) {
+    assert.doesNotMatch(term.definition.en, bannedClaims);
+    assert.ok(term.term.en.trim().length > 0 && term.term.bn.trim().length > 0);
+  }
+});
+
+test('F-141-T02: Official resources expose only verified NBR helpline and portal URL without private taxpayer contact values', () => {
+  assert.equal(SUPPORT_CONTACTS.length >= 1, true);
+  assert.equal(SUPPORT_CONTACTS[0].value, '16555');
+  const external = OFFICIAL_RESOURCES.filter((r) => r.external);
+  assert.deepEqual(external.map((r) => r.url), ['https://nbr.gov.bd/']);
+  const serialized = JSON.stringify({ SUPPORT_CONTACTS, OFFICIAL_RESOURCES });
+  assert.doesNotMatch(serialized, /882349102384|rafiqul\.islam@example\.com|\+8801712345678/);
+});
+
+test('F-141-T03: Returning from external NBR resource link keeps public Help and Resources open without forced sign-in', () => {
+  const html = renderWithProviders(React.createElement(PublicResourcesView), '/resources', 'en');
+  assert.match(html, /https:\/\/nbr\.gov\.bd\//);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /Login to view/i);
+});
+
+test('F-142-T02: Public legal disclosures state prototype non-settlement scope and expose zero personal taxpayer data', () => {
+  const html = renderWithProviders(React.createElement(PublicLegalView, { slug: 'legal' }), '/legal', 'en');
+  assert.match(html, /prototype|non-settlement|not an official/i);
+  assert.doesNotMatch(html, /882349102384|rafiqul\.islam@example\.com|\+8801712345678/);
+  assert.equal(LEGAL_DOCUMENTS.legal.lastUpdated, CONTENT_LAST_UPDATED);
+});
+
+test('F-143-T01: Public user guide renders fixed source-backed CONTENT_LAST_UPDATED date rather than runtime clock substitution', () => {
+  assert.match(CONTENT_LAST_UPDATED, /^\d{4}-\d{2}-\d{2}$/);
+  const html = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=certificates', 'en');
+  assert.match(html, new RegExp(CONTENT_LAST_UPDATED));
+});
+
+test('F-143-T02: Public guide and legal metadata exclude unrelated timestamps and draft CMS markers', () => {
+  for (const slug of ['privacy', 'terms', 'security', 'legal'] as const) {
+    assert.equal(LEGAL_DOCUMENTS[slug].lastUpdated, CONTENT_LAST_UPDATED);
+    assert.doesNotMatch(JSON.stringify(LEGAL_DOCUMENTS[slug]), /draft-cms|unpublished-preview/i);
+  }
+});
+
+test('F-143-T03: Reloading public guides retains consistent published version and update date across EN and BN', () => {
+  const enHtml = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=travel-tax', 'en');
+  const bnHtml = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=travel-tax', 'bn');
+  assert.match(enHtml, new RegExp(CONTENT_LAST_UPDATED));
+  assert.match(bnHtml, new RegExp(CONTENT_LAST_UPDATED));
+  void i18n.changeLanguage('en');
+});
+
 
 

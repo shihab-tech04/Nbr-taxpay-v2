@@ -105,18 +105,18 @@ export function HomeServiceGrid({
           }
           className="home2-press group shrink-0"
           sx={{
-            minHeight: 40,
+            minHeight: 44,
             px: 2,
             py: 1,
             fontSize: '14px',
-            fontWeight: 600,
-            color: '#244d8f',
-            borderColor: '#dfe5ee',
+            fontWeight: 400,
+            color: HOME_COLORS.accentText,
+            borderColor: HOME_COLORS.border,
             bgcolor: '#ffffff',
             '&:hover': {
-              bgcolor: '#f7f9fd',
-              color: '#162d53',
-              borderColor: '#dfe5ee',
+              bgcolor: HOME_COLORS.surfaceLight,
+              color: HOME_COLORS.textPrimary,
+              borderColor: HOME_COLORS.border,
             },
           }}
         >

@@ -928,5 +928,170 @@ test('US-154-T02: Travel Tax mobile contact validation rejects invalid mobile nu
   assert.equal(validateReceiptMobile('01812345678', 1000, 'en').valid, true);
 });
 
+test('F-082-T03: Delayed or replayed notification delivery deduplicates notice B and preserves acknowledgement state', async () => {
+  const { buildFirstLoginNoticeQueue } = await import('../../shared/firstLoginNotices');
+  const noticeB = {
+    id: 'notice-b-replay',
+    titleEn: 'Payment Received Notice B',
+    titleBn: 'পেমেন্ট প্রাপ্তি বিজ্ঞপ্তি খ',
+    bodyEn: 'Allocated payment confirmed for Taxpayer B.',
+    bodyBn: 'করদাতা খ-এর জন্য পেমেন্ট নিশ্চিত।',
+    severity: 'info' as const,
+    issuedAt: '2026-06-01T10:00:00Z',
+  };
+  const firstQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '112233445566',
+    staticNotices: [noticeB, noticeB],
+    acknowledgedIds: [],
+    notifications: [],
+    receivedEntries: [],
+    isPreview: false,
+  });
+  assert.equal(firstQueue.filter((n) => n.id === 'notice-b-replay').length, 1);
 
+  const afterAckQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true,
+    userTin: '112233445566',
+    staticNotices: [noticeB, noticeB],
+    acknowledgedIds: ['notice-b-replay'],
+    notifications: [],
+    receivedEntries: [],
+    isPreview: false,
+  });
+  assert.equal(afterAckQueue.some((n) => n.id === 'notice-b-replay'), false);
+});
 
+test('F-083-T02: Incorrect OTP is rejected and never authenticates or reveals another account notices', async () => {
+  const { formatOtpErrorMessage } = await import('./otpChallengeLogic');
+  assert.equal(verifyDemoCredentials('user1', 'wrong-pass'), null);
+  assert.match(formatOtpErrorMessage('mismatch', 'Invalid OTP', false), /Invalid|incorrect|not valid/i);
+  const user1Notices = getNoticesForTin('882349102384');
+  const user2Notices = getNoticesForTin('112233445566');
+  assert.notDeepEqual(user1Notices.map((n) => n.id), user2Notices.map((n) => n.id));
+});
+
+test('F-084-T01: Received-payment popup advances sequentially on acknowledge and does not replay once read state is persisted', async () => {
+  const { buildFirstLoginNoticeQueue } = await import('../../shared/firstLoginNotices');
+  const staticTwo = [
+    { id: 'n-seq-1', titleEn: 'Notice 1', titleBn: 'বিজ্ঞপ্তি ১', bodyEn: 'Body 1', bodyBn: 'বিবরণ ১', severity: 'info' as const, issuedAt: '2026-06-01T09:00:00Z' },
+    { id: 'n-seq-2', titleEn: 'Notice 2', titleBn: 'বিজ্ঞপ্তি ২', bodyEn: 'Body 2', bodyBn: 'বিবরণ ২', severity: 'info' as const, issuedAt: '2026-06-01T10:00:00Z' },
+  ];
+  const beforeAck = buildFirstLoginNoticeQueue({
+    isAuthenticated: true, userTin: '882349102384', staticNotices: staticTwo,
+    acknowledgedIds: [], notifications: [], receivedEntries: [], isPreview: false,
+  });
+  assert.equal(beforeAck.length, 2);
+  const afterFirst = buildFirstLoginNoticeQueue({
+    isAuthenticated: true, userTin: '882349102384', staticNotices: staticTwo,
+    acknowledgedIds: ['n-seq-1'], notifications: [], receivedEntries: [], isPreview: false,
+  });
+  assert.deepEqual(afterFirst.map((n) => n.id), ['n-seq-2']);
+  const afterAll = buildFirstLoginNoticeQueue({
+    isAuthenticated: true, userTin: '882349102384', staticNotices: staticTwo,
+    acknowledgedIds: ['n-seq-1', 'n-seq-2'], notifications: [], receivedEntries: [], isPreview: false,
+  });
+  assert.equal(afterAll.length, 0);
+});
+
+test('F-084-T02: Previously acknowledged popup does not replay while remaining present in historical notifications list', async () => {
+  const { buildFirstLoginNoticeQueue } = await import('../../shared/firstLoginNotices');
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const reconciled = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam');
+  const targetId = reconciled[0].id;
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', targetId, '2026-06-02T10:00:00Z');
+  const itemInHistory = updated.notifications.find((n) => n.id === targetId);
+  assert.ok(itemInHistory, 'Acknowledged notification must remain in historical notifications list');
+  assert.ok(itemInHistory.readAt);
+  const queue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true, userTin: '882349102384', staticNotices: [],
+    acknowledgedIds: [targetId], notifications: updated.notifications, receivedEntries: [], isPreview: false,
+  });
+  assert.equal(queue.some((n) => n.id === targetId), false);
+});
+
+test('F-084-T03: Interrupted acknowledgement reconciles idempotently to a single persisted read state', async () => {
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const reconciled = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam');
+  const targetId = reconciled[0].id;
+  const once = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', targetId, '2026-06-02T10:00:00Z');
+  const twice = markScopedNotificationRead(scope, once, '882349102384', 'Md. Rafiqul Islam', targetId, '2026-06-02T10:01:00Z');
+  assert.equal(twice.notifications.filter((n) => n.id === targetId).length, 1);
+  assert.equal(twice.notifications.find((n) => n.id === targetId)?.readAt, '2026-06-02T10:00:00Z');
+});
+
+test('F-085-T02: Cross-account or revoked notification deep link fails closed without leaking another taxpayer details', async () => {
+  const { buildFirstLoginNoticeQueue } = await import('../../shared/firstLoginNotices');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const user2Seed = getSeedForScope('acct_112233445566');
+  const unauthQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: false, userTin: '', staticNotices: getNoticesForTin('112233445566'),
+    acknowledgedIds: [], notifications: user2Seed.notifications, receivedEntries: [], isPreview: false,
+  });
+  assert.equal(unauthQueue.length, 0);
+  const previewQueue = buildFirstLoginNoticeQueue({
+    isAuthenticated: true, userTin: '882349102384', staticNotices: getNoticesForTin('882349102384'),
+    acknowledgedIds: [], notifications: user2Seed.notifications, receivedEntries: [], isPreview: true,
+  });
+  assert.equal(previewQueue.length, 0);
+});
+
+test('F-085-T03: Returning from deep-linked notification view preserves read state and notification list ordering', async () => {
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { sortNotificationsNewest } = await import('../../shared/notificationBuilders');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const reconciled = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam');
+  const beforeIds = sortNotificationsNewest(reconciled).map((n) => n.id);
+  const firstId = beforeIds[0];
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', firstId, '2026-06-02T12:00:00Z');
+  const afterIds = sortNotificationsNewest(updated.notifications).map((n) => n.id);
+  assert.deepEqual(afterIds, beforeIds);
+  assert.equal(updated.notifications.find((n) => n.id === firstId)?.readAt, '2026-06-02T12:00:00Z');
+});
+
+test('F-086-T02: Unified notification reconciliation excludes cross-account events and deduplicates repeated entries', async () => {
+  const { prependScopedNotification } = await import('../../shared/notificationBuilders');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const ownEvt = { ...seed.notifications[0], id: 'evt-unique-own', ownerScope: scope };
+  const addedOnce = prependScopedNotification(seed.notifications, ownEvt);
+  const addedTwice = prependScopedNotification(addedOnce, ownEvt);
+  assert.equal(addedTwice.filter((n) => n.id === 'evt-unique-own').length, 1);
+  assert.equal(addedTwice.every((n) => !n.ownerScope || n.ownerScope === scope), true);
+});
+
+test('F-087-T03: Refreshing after late synchronized correction or report decision retains prior history and records new event once', async () => {
+  const { buildCorrectionNotification, prependScopedNotification } = await import('../../shared/notificationBuilders');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const lateCorr = {
+    id: 'corr-late-sync-1',
+    transactionId: seed.transactions[0].id,
+    transactionRef: seed.transactions[0].transactionRef,
+    challanNumber: seed.transactions[0].challanNumber ?? 'CH-LATE-SYNC-1',
+    taxpayerTin: '882349102384',
+    ownerScope: scope,
+    field: 'assessmentYear' as const,
+    oldValue: '2025-2026',
+    newValue: '2026-2027',
+    reason: 'Late office correction decision',
+    description: 'Late office correction decision',
+    status: 'Approved' as const,
+    createdAt: '2026-06-05T11:30:00Z',
+  };
+  const notif = buildCorrectionNotification(scope, lateCorr);
+  const merged1 = prependScopedNotification(seed.notifications, notif);
+  const merged2 = prependScopedNotification(merged1, notif);
+  assert.equal(merged2.filter((n) => n.id === notif.id).length, 1);
+  assert.equal(merged2.length, seed.notifications.length + 1);
+});

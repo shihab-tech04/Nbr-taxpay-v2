@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { HOME_COLORS } from '../model/home.colors';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { LineArt } from './LineArt';
 
@@ -60,9 +61,9 @@ export function HelpCard({
             px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: '#ffffff',
-            color: '#0f1d34',
+            color: HOME_COLORS.textPrimary,
             fontSize: '13px',
-            fontWeight: 600,
+            fontWeight: 400,
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
@@ -88,9 +89,9 @@ export function HelpCard({
             px: isMobile ? 1 : { xs: 1, xl: 1.5 },
             borderRadius: '8px',
             bgcolor: 'rgba(255,255,255,0.5)',
-            color: '#0f1d34',
+            color: HOME_COLORS.textPrimary,
             fontSize: '13px',
-            fontWeight: 600,
+            fontWeight: 400,
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',

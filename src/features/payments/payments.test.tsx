@@ -846,12 +846,15 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(stage1Html, /Check Passport/);
   assert.match(stage1Html, /Stage 1: Passenger information/);
   assert.match(stage1Html, /travel-taxpayer-context/);
-  assert.match(stage1Html, /Guest \/ Walk-In Entry/);
+  assert.match(stage1Html, /Guest \/ walk-in entry/);
+  assert.match(stage1Html, /Travel tax payment/);
+  assert.doesNotMatch(stage1Html, /Canonical Travel Tax Flow|ক্যানোনিকাল/);
+  assert.match(stage1Html, /data-testid="travel-passport-tabs"/);
 
   const stage1SignedInHtml = renderPaymentsWithProviders(
     <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated taxpayerName="Md. Rafiqul Islam" taxpayerTin="882349102384" onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
-  assert.match(stage1SignedInHtml, /Logged-in Taxpayer: Md\. Rafiqul Islam/);
+  assert.match(stage1SignedInHtml, /Logged-in taxpayer: Md\. Rafiqul Islam/);
   assert.match(stage1SignedInHtml, /TIN: 882\*{9}/);
 
   const stage2Html = renderPaymentsWithProviders(

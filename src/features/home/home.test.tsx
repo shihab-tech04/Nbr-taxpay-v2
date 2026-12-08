@@ -2474,6 +2474,75 @@ test('P4 M18: CMS publication events missed while unmounted trigger exactly 1 re
   resetBrandLogosSnapshotForTest();
 });
 
+test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service grid, and HelpCard eliminate bold control overrides and keep 44px touch targets', async () => {
+  const { HelpChatDialog } = await import('./components/dialogs/HelpChatDialog');
+  const { HomeFooter } = await import('./components/HomeFooter');
+  const { HomeHelpMenu } = await import('./components/HomeHelpMenu');
+  const { HomeMobileNavigation } = await import('./components/HomeMobileNavigation');
+  const { HomeServiceGrid } = await import('./components/HomeServiceGrid');
+  const { HelpCard } = await import('./components/HelpCard');
+
+  const helpDialogHtml = renderHomeWithTheme(
+    React.createElement(HelpChatDialog, {
+      open: true,
+      onClose: () => {},
+      c: homeCopy.en,
+      language: 'en',
+      onNavigate: () => {},
+    })
+  );
+  assert.match(helpDialogHtml, /class="[^"]*public-help-more/);
+  assert.match(helpDialogHtml, /class="public-help-form"/);
+  assert.match(helpDialogHtml, /min-height:\s*44px/i);
+  assert.match(helpDialogHtml, /font-weight:\s*400/i);
+
+  const footerHtml = renderHomeWithTheme(
+    React.createElement(HomeFooter, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      onAction: () => {},
+    })
+  );
+  assert.doesNotMatch(footerHtml, /font-semibold/);
+  assert.match(footerHtml, /https:\/\/nbr\.gov\.bd\//);
+
+  const mobileNavHtml = renderHomeWithTheme(
+    React.createElement(HomeMobileNavigation, {
+      c: homeCopy.en,
+      onAction: () => {},
+    })
+  );
+  assert.match(mobileNavHtml, /home2-help-trigger/);
+
+  const helpMenuHtml = renderHomeWithTheme(
+    React.createElement(HomeHelpMenu, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      onAction: () => {},
+    })
+  );
+  assert.match(helpMenuHtml, /home2-help-trigger/);
+
+  const gridHtml = renderHomeWithTheme(
+    React.createElement(HomeServiceGrid, {
+      c: homeCopy.en,
+      variant: 'desktop',
+      signedIn: true,
+      onAction: () => {},
+    })
+  );
+  assert.match(gridHtml, /home2-dashboard-action/);
+
+  const cardHtml = renderHomeWithTheme(
+    React.createElement(HelpCard, {
+      c: homeCopy.en,
+      onAction: () => {},
+    })
+  );
+  assert.match(cardHtml, /data-testid="home2-help-card"/);
+  assert.match(cardHtml, /font-weight:\s*400/i);
+});
+
 
 
 

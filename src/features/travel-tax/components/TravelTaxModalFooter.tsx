@@ -55,7 +55,7 @@ export const TravelTaxModalFooter: React.FC<TravelTaxModalFooterProps> = ({
           data-testid="confirm-channel-payment-btn"
           sx={{ flex: '1 1 0' }}
         >
-          {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry Payment') : t('confirmPayment')}
+          {isSubmitting ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...') : submitError ? (isBn ? 'আবার চেষ্টা করুন' : 'Retry payment') : t('confirmPayment')}
         </AppButton>
       </>
     );
@@ -79,7 +79,7 @@ export const TravelTaxModalFooter: React.FC<TravelTaxModalFooterProps> = ({
           onClick={onProceedStage1}
           sx={isAuthenticated ? { flex: '1 1 0' } : undefined}
         >
-          {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to Travel Details'}
+          {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to travel details'}
         </AppButton>
       )}
       {stage === 2 && (
@@ -107,8 +107,8 @@ export const TravelTaxModalFooter: React.FC<TravelTaxModalFooterProps> = ({
           sx={isAuthenticated ? { flex: '1 1 0' } : undefined}
         >
           {totalAmount > 0
-            ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel')
-            : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete Zero-Tax Assessment')}
+            ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to payment channel')
+            : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete zero-tax assessment')}
         </AppButton>
       )}
     </>

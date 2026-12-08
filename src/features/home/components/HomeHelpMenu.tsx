@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { CircleHelp, MessageCircle } from 'lucide-react';
 import { AppButton, AppCardButton } from '../../../design-system/buttons';
+import { HOME_COLORS } from '../model/home.colors';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 
 export function HomeHelpMenu({
@@ -65,12 +66,12 @@ export function HomeHelpMenu({
               py: 1,
               textAlign: 'left',
               fontSize: '13px',
-              fontWeight: 600,
-              color: '#162d53',
-              '&:hover': { bgcolor: '#eef2f8' },
+              fontWeight: 400,
+              color: HOME_COLORS.accentText,
+              '&:hover': { bgcolor: HOME_COLORS.softAccentBg },
             }}
           >
-            <CircleHelp className="size-4 shrink-0 text-[#2c5ead]" aria-hidden="true" />
+            <CircleHelp className="size-4 shrink-0 text-citizen-primary" aria-hidden="true" />
             <span>{c.help.guide}</span>
           </AppCardButton>
           <AppCardButton
@@ -88,12 +89,12 @@ export function HomeHelpMenu({
               py: 1,
               textAlign: 'left',
               fontSize: '13px',
-              fontWeight: 600,
-              color: '#162d53',
-              '&:hover': { bgcolor: '#eef2f8' },
+              fontWeight: 400,
+              color: HOME_COLORS.accentText,
+              '&:hover': { bgcolor: HOME_COLORS.softAccentBg },
             }}
           >
-            <MessageCircle className="size-4 shrink-0 text-[#2c5ead]" aria-hidden="true" />
+            <MessageCircle className="size-4 shrink-0 text-citizen-primary" aria-hidden="true" />
             <span>{c.help.chat}</span>
           </AppCardButton>
         </div>
@@ -132,12 +133,15 @@ export function HomeHelpMenu({
             px: 0.75,
             py: 0.5,
             fontSize: '10.5px',
-            fontWeight: 600,
-            color: open ? '#1c3d70' : '#5d697e',
+            fontWeight: 400,
+            color: open ? HOME_COLORS.accentText : HOME_COLORS.textMuted,
             textAlign: 'center',
           }}
         >
-          <span className={`grid h-7 w-11 place-items-center rounded-full ${open ? 'bg-[#e6edf8]' : ''}`}>
+          <span
+            className="grid h-7 w-11 place-items-center rounded-full"
+            style={open ? { backgroundColor: HOME_COLORS.softAccentBg } : undefined}
+          >
             <MessageCircle className="size-[19px]" strokeWidth={open ? 2.2 : 1.8} aria-hidden="true" />
           </span>
           {c.nav.help}

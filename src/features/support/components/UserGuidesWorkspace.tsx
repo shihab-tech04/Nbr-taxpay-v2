@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert } from '@mui/material';
 import { BookOpen, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppStateView } from '../../../design-system/feedback';
+import { AppAlert, AppStateView } from '../../../design-system/feedback';
 import { AppSearchField, AppSelectField } from '../../../design-system/forms';
 import {
   GUIDE_CATEGORY_LABELS,
@@ -67,7 +66,7 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
   return (
     <section data-testid="user-guides-workspace" className="space-y-5">
       {hasInvalidGuideParam && (
-        <Alert
+        <AppAlert
           severity="warning"
           data-testid="invalid-guide-notice"
           action={
@@ -79,7 +78,7 @@ export const UserGuidesWorkspace: React.FC<UserGuidesWorkspaceProps> = ({
           {isBn
             ? `অনুরোধকৃত নির্দেশিকা "${guideParam}" পাওয়া যায়নি; নিচে সাধারণ কর পরিশোধ নির্দেশিকা দেখানো হয়েছে।`
             : `Requested guide "${guideParam}" was not found. Showing the default All Tax Payments guide below.`}
-        </Alert>
+        </AppAlert>
       )}
       <div className="bg-citizen-surface rounded-2xl border border-citizen-border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
         <AppSearchField

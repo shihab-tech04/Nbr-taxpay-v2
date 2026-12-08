@@ -2,9 +2,45 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { AppAlert } from './AppAlert';
 import { AppSkeleton } from './AppSkeleton';
 import { AppStateView } from './AppStateView';
 import { AppToast } from './AppToast';
+import { AppSegmentedTabs } from '../navigation';
+
+test('AppAlert renders canonical alert surface with severity, role, and testid', () => {
+  const html = renderToStaticMarkup(
+    <AppAlert severity="warning" data-testid="canonical-alert-sample">
+      Please review passenger passport details.
+    </AppAlert>
+  );
+  assert.match(html, /data-testid="canonical-alert-sample"/);
+  assert.match(html, /role="alert"/);
+  assert.match(html, /MuiAlert-colorWarning/);
+  assert.match(html, /Please review passenger passport details\./);
+});
+
+test('AppSegmentedTabs renders accessible tablist with aria-controls and selected state', () => {
+  const html = renderToStaticMarkup(
+    <AppSegmentedTabs<'BD' | 'Foreign'>
+      value="Foreign"
+      onChange={() => {}}
+      ariaLabel="Passport nationality type"
+      testId="segmented-tabs-sample"
+      options={[
+        { value: 'BD', id: 'tab-bd', ariaControls: 'panel-passport', label: 'Bangladeshi' },
+        { value: 'Foreign', id: 'tab-foreign', ariaControls: 'panel-passport', label: 'Foreign' },
+      ]}
+    />
+  );
+  assert.match(html, /data-testid="segmented-tabs-sample"/);
+  assert.match(html, /role="tablist"/);
+  assert.match(html, /aria-label="Passport nationality type"/);
+  assert.match(html, /id="tab-bd"/);
+  assert.match(html, /aria-controls="panel-passport"/);
+  assert.match(html, /id="tab-foreign"/);
+  assert.match(html, /aria-selected="true"/);
+});
 
 test('AppSkeleton renders requested variant and count', () => {
   const html = renderToStaticMarkup(<AppSkeleton variant="table-row" count={4} />);

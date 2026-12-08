@@ -1,10 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import { ArrowRight, CheckCircle2, Plus } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
+import { AppSegmentedTabs } from '../../../design-system/navigation';
 import { maskTinForDisplay } from '../../../shared/tinDisplay';
 import { TravelMedicalGuidanceSection } from './TravelMedicalGuidanceSection';
 import { TravelPassportFields } from './TravelPassportFields';
@@ -55,48 +54,41 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
           </p>
         </div>
         <AppButton actionType="secondary" size="medium" previewRestricted startIcon={<Plus size={14} />} disabled={entryOpen} onClick={onOpenAddAnother} sx={{ minHeight: 44 }}>
-          {isBn ? 'আরেকজন যাত্রী যোগ করুন' : 'Add Another Passenger'}
+          {isBn ? 'আরেকজন যাত্রী যোগ করুন' : 'Add another passenger'}
         </AppButton>
       </div>
 
       <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm flex flex-wrap items-center justify-between gap-2">
         <span className="font-normal text-citizen-text">
           {isAuthenticated
-            ? (isBn ? `লগইনকৃত করদাতা: ${taxpayerName || 'Taxpayer'}` : `Logged-in Taxpayer: ${taxpayerName || 'Taxpayer'}`)
-            : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / Walk-In Entry (login optional)')}
+            ? (isBn ? `লগইনকৃত করদাতা: ${taxpayerName || 'Taxpayer'}` : `Logged-in taxpayer: ${taxpayerName || 'Taxpayer'}`)
+            : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / walk-in entry (login optional)')}
         </span>
         <span className="font-mono text-citizen-primary">
-          {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ক্যানোনিকাল ভ্রমণ কর ফর্ম' : 'Canonical Travel Tax Flow')}
+          {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ভ্রমণ কর পেমেন্ট' : 'Travel tax payment')}
         </span>
       </div>
 
-      {routeSeedError && <Alert severity="error" data-testid="travel-route-state-error">{routeSeedError}</Alert>}
+      {routeSeedError && <AppAlert severity="error" data-testid="travel-route-state-error">{routeSeedError}</AppAlert>}
       {needsRevalCount > 0 && (
-        <Alert severity="warning" data-testid="travel-revalidation-notice">
+        <AppAlert severity="warning" data-testid="travel-revalidation-notice">
           {isBn ? 'খসড়া বা পূর্বের চালান থেকে লোড করা যাত্রীদের মাস্ক করা পাসপোর্ট নম্বর পুনরায় লিখে নিশ্চিত করুন।' : 'Passengers loaded from a saved draft or previous challan require full passport re-entry and confirmation.'}
-        </Alert>
+        </AppAlert>
       )}
-      {errors.passport && !entryOpen && <Alert severity="error">{errors.passport}</Alert>}
+      {errors.passport && !entryOpen && <AppAlert severity="error">{errors.passport}</AppAlert>}
 
       {entryOpen && (
         <div ref={entryCardRef} className="p-4 sm:p-5 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-4">
-          <Tabs
+          <AppSegmentedTabs<'BD' | 'Foreign'>
             value={draft.passportType}
-            onChange={(_, val: 'BD' | 'Foreign') => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}
-            aria-label={isBn ? 'পাসপোর্টের ধরন' : 'Passport Nationality Type'}
-            variant="fullWidth"
-            sx={{
-              minHeight: 44, p: '6px', borderRadius: '12px', border: '1px solid var(--citizen-border)', bgcolor: 'var(--citizen-surface-subtle)',
-              '& .MuiTabs-indicator': { display: 'none' },
-              '& .MuiTab-root': {
-                minHeight: 44, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, textTransform: 'none', color: 'var(--citizen-muted)',
-                '&.Mui-selected': { bgcolor: 'var(--citizen-surface)', color: 'var(--citizen-primary)', boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)' },
-              },
-            }}
-          >
-            <Tab id="travel-passport-tab-bd" aria-controls="travel-passport-tabpanel" value="BD" label={isBn ? 'বাংলাদেশি পাসপোর্ট' : 'Bangladeshi'} />
-            <Tab id="travel-passport-tab-foreign" aria-controls="travel-passport-tabpanel" value="Foreign" label={isBn ? 'বিদেশি পাসপোর্ট' : 'Foreign'} />
-          </Tabs>
+            onChange={(val) => onChangeDraft({ ...draft, passportType: val, passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false })}
+            ariaLabel={isBn ? 'পাসপোর্টের ধরন' : 'Passport nationality type'}
+            testId="travel-passport-tabs"
+            options={[
+              { value: 'BD', id: 'travel-passport-tab-bd', ariaControls: 'travel-passport-tabpanel', label: isBn ? 'বাংলাদেশি পাসপোর্ট' : 'Bangladeshi' },
+              { value: 'Foreign', id: 'travel-passport-tab-foreign', ariaControls: 'travel-passport-tabpanel', label: isBn ? 'বিদেশি পাসপোর্ট' : 'Foreign' },
+            ]}
+          />
 
           <div role="tabpanel" id="travel-passport-tabpanel" aria-labelledby={draft.passportType === 'BD' ? 'travel-passport-tab-bd' : 'travel-passport-tab-foreign'}>
             <TravelPassportFields draft={draft} errors={errors} onChangeDraft={onChangeDraft} onCheckBdPassport={onCheckBdPassport} />
@@ -114,7 +106,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
               </AppButton>
             )}
             <AppButton type="button" actionType="primary" size="medium" previewRestricted disabled={draft.medicalAssessment} startIcon={<CheckCircle2 size={15} />} onClick={onConfirmPassenger} sx={{ minHeight: 44 }}>
-              {editingId ? (isBn ? 'যাত্রী হালনাগাদ ও নিশ্চিত' : 'Update & Confirm Passenger') : (isBn ? 'যাত্রী নিশ্চিত করুন' : 'Confirm Passenger')}
+              {editingId ? (isBn ? 'যাত্রী হালনাগাদ ও নিশ্চিত' : 'Update & confirm passenger') : (isBn ? 'যাত্রী নিশ্চিত করুন' : 'Confirm passenger')}
             </AppButton>
           </div>
         </div>
@@ -124,7 +116,7 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
           <AppButton type="button" actionType="primary" previewRestricted disabled={confirmedPassengers.length === 0 || draft.medicalAssessment || entryOpen} endIcon={<ArrowRight size={16} />} onClick={onProceed}>
-            {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to Travel Details'}
+            {isBn ? 'ভ্রমণের তথ্যে যান' : 'Proceed to travel details'}
           </AppButton>
         </div>
       )}

@@ -2297,4 +2297,221 @@ test('F-138-T03: Returning from Pay Again editor to history leaves the original 
   assert.equal(JSON.stringify(tx), before);
 });
 
+test('F-071-T02: Failed, pending, or other-user payments cannot be cloned as authorized completed Pay Again originals', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const failedSeed = validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], status: 'Failed', ownerScope: 'acct_882349102384' },
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(failedSeed.items.length, 0);
+  assert.equal(failedSeed.warning, 'non_completed');
 
+  const pendingSeed = validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], status: 'Pending', ownerScope: 'acct_882349102384' },
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(pendingSeed.items.length, 0);
+  assert.equal(pendingSeed.warning, 'non_completed');
+
+  const otherOwnerSeed = validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], status: 'Completed', ownerScope: 'acct_112233445566' },
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(otherOwnerSeed.items.length, 0);
+  assert.equal(otherOwnerSeed.warning, 'owner_mismatch');
+});
+
+test('F-072-T01: Pay Again clones entire completed batch into editable lines supporting edit, add, remove, and noncurrent AY entry', async () => {
+  const { validateResumedOrReusedSeed, calculateItemsTotal } = await import('../payments/allTaxSeedLogic');
+  const combinedItems = getSeedForScope('acct_445566778899').transactions[0].items;
+  const headA = combinedItems[0];
+  const headB = combinedItems[1];
+  const original = {
+    ...INITIAL_TRANSACTIONS[0],
+    status: 'Completed' as const,
+    ownerScope: 'acct_882349102384',
+    items: [
+      { ...headA, taxpayerTin: '882349102384', assessmentYear: '2026-2027', amount: 5000 },
+      { ...headB, taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 3000 },
+    ],
+  };
+  const cloned = validateResumedOrReusedSeed({
+    reuseTx: original,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(cloned.items.length, 2);
+  assert.equal(cloned.items[0].requiresAyConfirmation, undefined);
+  assert.equal(cloned.items[1].requiresAyConfirmation, true);
+  const edited = [
+    { ...cloned.items[0], amount: 6500 },
+    { ...cloned.items[1], assessmentYear: '2025-2026', amount: 3500 },
+    { ...cloned.items[0], assessmentYear: '2024-2025', amount: 2000 },
+  ];
+  assert.equal(calculateItemsTotal(edited), 12000);
+  assert.equal(original.items[0].amount, 5000);
+});
+
+test('F-072-T02: Pay Again requires explicit noncurrent AY, rejects stale owner reference, and keeps original paid record immutable', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const staleOwner = validateResumedOrReusedSeed({
+    reuseTx: { ...INITIAL_TRANSACTIONS[0], status: 'Completed', ownerScope: 'acct_999999999999' },
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(staleOwner.items.length, 0);
+  assert.equal(staleOwner.warning, 'owner_mismatch');
+
+  const priorTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    status: 'Completed' as const,
+    ownerScope: 'acct_882349102384',
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 4200 }],
+  };
+  const snapshot = JSON.stringify(priorTx);
+  const res = validateResumedOrReusedSeed({
+    reuseTx: priorTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(res.items.length, 1);
+  assert.equal(res.items[0].requiresAyConfirmation, true);
+  assert.equal(JSON.stringify(priorTx), snapshot);
+});
+
+test('F-072-T03: Closing and reopening editable Pay Again repeat draft preserves changed values and immutable original', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const original = { ...INITIAL_TRANSACTIONS[0], status: 'Completed' as const, ownerScope: 'acct_882349102384' };
+  const cloned = validateResumedOrReusedSeed({
+    reuseTx: original,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  const savedDraft = {
+    id: 'draft-repeat-1',
+    title: 'Pay Again Draft',
+    category: cloned.items[0].category ?? 'tax_with_return',
+    updatedAt: '2026-06-01T10:00:00Z',
+    items: [{ ...cloned.items[0], amount: 7777, assessmentYear: '2026-2027' }],
+  };
+  const reopened = validateResumedOrReusedSeed({
+    draft: savedDraft,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(reopened.items.length, 1);
+  assert.equal(reopened.items[0].amount, 7777);
+  assert.notEqual(original.items[0].amount, 7777);
+});
+
+test('F-073-T01: Pay Again batch with current AY and noncurrent AY defaults only current AY and flags noncurrent lines for explicit choice', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const combinedItems = getSeedForScope('acct_445566778899').transactions[0].items;
+  const headA = combinedItems[0];
+  const headB = combinedItems[1];
+  const mixedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    status: 'Completed' as const,
+    ownerScope: 'acct_882349102384',
+    items: [
+      { ...headA, taxpayerTin: '882349102384', assessmentYear: '2026-2027', amount: 5000 },
+      { ...headB, taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 2500 },
+    ],
+  };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: mixedTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(res.items.length, 2);
+  assert.equal(res.items[0].assessmentYear, '2026-2027');
+  assert.equal(res.items[0].requiresAyConfirmation, undefined);
+  assert.equal(res.items[1].requiresAyConfirmation, true);
+});
+
+test('F-073-T02: Stale prior or upcoming AY never silently autofills while valid current AY stays editable', async () => {
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const combinedItems = getSeedForScope('acct_445566778899').transactions[0].items;
+  const headA = combinedItems[0];
+  const headB = combinedItems[1];
+  const staleTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    status: 'Completed' as const,
+    ownerScope: 'acct_882349102384',
+    items: [
+      { ...headA, taxpayerTin: '882349102384', assessmentYear: '2024-2025', amount: 9000 },
+      { ...headB, taxpayerTin: '882349102384', assessmentYear: '2026-2027', amount: 4000 },
+    ],
+  };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: staleTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(res.items.length, 2);
+  assert.equal(res.items[0].requiresAyConfirmation, true);
+  assert.equal(res.items[1].assessmentYear, '2026-2027');
+  assert.equal(res.items[1].requiresAyConfirmation, undefined);
+  res.items[1].assessmentYear = '2025-2026';
+  assert.equal(res.items[1].assessmentYear, '2025-2026');
+});
+
+test('F-073-T03: Returning to edit missing AY supplies each required AY without resetting other cloned lines', async () => {
+  const { validateResumedOrReusedSeed, stripDraftItemFlags } = await import('../payments/allTaxSeedLogic');
+  const combinedItems = getSeedForScope('acct_445566778899').transactions[0].items;
+  const headA = combinedItems[0];
+  const headB = combinedItems[1];
+  const mixedTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    status: 'Completed' as const,
+    ownerScope: 'acct_882349102384',
+    items: [
+      { ...headA, taxpayerTin: '882349102384', assessmentYear: '2026-2027', amount: 5500 },
+      { ...headB, taxpayerTin: '882349102384', assessmentYear: '2025-2026', amount: 3100 },
+    ],
+  };
+  const res = validateResumedOrReusedSeed({
+    reuseTx: mixedTx,
+    activeScope: 'acct_882349102384',
+    isAuthenticated: true,
+    userTin: '882349102384',
+  });
+  assert.equal(res.items.length, 2);
+  const updated = res.items.map((item, idx) =>
+    idx === 1 ? { ...item, assessmentYear: '2025-2026', requiresAyConfirmation: false } : item
+  );
+  const clean = stripDraftItemFlags(updated);
+  assert.equal(clean[0].amount, 5500);
+  assert.equal(clean[0].assessmentYear, '2026-2027');
+  assert.equal(clean[1].amount, 3100);
+  assert.equal(clean[1].assessmentYear, '2025-2026');
+});
+
+test('F-138-T01: Individual completed payment row Pay Again reconstructs full original batch for new submission', async () => {
+  const { validateResumedOrReusedSeed, calculateItemsTotal } = await import('../payments/allTaxSeedLogic');
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const combinedBatch = user3Seed.transactions[0];
+  assert.ok(combinedBatch.items.length >= 2);
+  const res = validateResumedOrReusedSeed({
+    reuseTx: combinedBatch,
+    activeScope: 'acct_445566778899',
+    isAuthenticated: true,
+    userTin: '445566778899',
+  });
+  assert.equal(res.warning, undefined);
+  assert.equal(res.items.length, combinedBatch.items.length);
+  assert.equal(calculateItemsTotal(res.items), combinedBatch.totalAmount);
+});

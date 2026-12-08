@@ -3,6 +3,7 @@ import { BookOpen, Send, X } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../../design-system/buttons';
 import { AppTextField } from '../../../../design-system/forms';
 import { matchHelpAnswerFromGuides, useHelpChatBehavior } from '../../hooks/useHelpChatBehavior';
+import { HOME_COLORS } from '../../model/home.colors';
 import type { HomeCopy, HomeLang } from '../../model/home.types';
 
 interface HelpMessage {
@@ -78,9 +79,9 @@ export function HelpChatDialog({
               width: mobile ? 44 : 36,
               height: mobile ? 44 : 36,
               borderRadius: mobile ? '10px' : '0.45rem',
-              border: mobile ? '1px solid #dfe5ee' : 'none',
+              border: mobile ? `1px solid ${HOME_COLORS.border}` : 'none',
               bgcolor: mobile ? '#ffffff' : 'transparent',
-              color: '#0f1d34',
+              color: HOME_COLORS.textPrimary,
             }}
           >
             <X size={18} aria-hidden="true" />
@@ -107,7 +108,7 @@ export function HelpChatDialog({
         <div className="public-help-topics">
           {guideEntries.length === 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <p role="status" className="text-sm text-[#5d697e]">
+              <p role="status" className="text-sm text-citizen-muted">
                 {guideLoadError
                   ? bn ? 'বিষয়গুলো লোড করা যায়নি। ব্যবহার নির্দেশিকা খুলুন।' : 'Topics unavailable. Open the user guide.'
                   : bn ? 'সহায়তার বিষয় লোড হচ্ছে…' : 'Loading help topics…'}
@@ -117,11 +118,11 @@ export function HelpChatDialog({
                   actionType="secondary"
                   palette="home"
                   surface="outlined"
-                  geometry="pill"
+                  geometry="compact"
                   size="small"
                   data-testid="public-help-retry"
                   onClick={retryGuides}
-                  sx={{ minHeight: 'auto', px: 1.25, py: 0.5, fontSize: '0.875rem', fontWeight: 600 }}
+                  sx={{ minHeight: 44, px: 1.5, py: 0.75, fontSize: '0.875rem', fontWeight: 400 }}
                 >
                   {bn ? 'আবার চেষ্টা করুন' : 'Retry'}
                 </AppButton>
@@ -137,7 +138,7 @@ export function HelpChatDialog({
               geometry="pill"
               size="small"
               onClick={() => { setSelectedTopic(g.id); setInput(''); }}
-              sx={{ minHeight: 'auto', px: '10px', py: '6px', fontSize: '0.875rem', fontWeight: 500, borderColor: '#dfe5ee', color: '#1c3d70', lineHeight: 1.35 }}
+              sx={{ minHeight: 36, px: '12px', py: '6px', fontSize: '0.875rem', fontWeight: 400, borderColor: HOME_COLORS.border, color: HOME_COLORS.accentText, lineHeight: 1.35 }}
             >
               {bn ? g.bn : g.en}
             </AppButton>
@@ -158,7 +159,7 @@ export function HelpChatDialog({
             sx={{
               flex: 1,
               '& .MuiOutlinedInput-root': { borderRadius: 0, backgroundColor: 'transparent', '& .MuiOutlinedInput-notchedOutline': { border: 'none' } },
-              '& .MuiOutlinedInput-input': { padding: '11px', fontSize: '14px', color: '#0f1d34' },
+              '& .MuiOutlinedInput-input': { padding: '11px', fontSize: '14px', color: HOME_COLORS.textPrimary },
             }}
           />
           <AppIconButton
@@ -168,7 +169,7 @@ export function HelpChatDialog({
             publicCapability="public_help_question"
             disabled={!input.trim() || (guideEntries.length === 0 && !guideLoadError)}
             aria-label={bn ? 'পাঠান' : 'Send'}
-            sx={{ width: 44, borderRadius: 0, color: '#2f55a4', '&.Mui-disabled': { opacity: 0.35, color: '#2f55a4' } }}
+            sx={{ width: 44, borderRadius: 0, color: HOME_COLORS.primaryHeroButton, '&.Mui-disabled': { opacity: 0.35, color: HOME_COLORS.primaryHeroButton } }}
           >
             <Send size={17} aria-hidden="true" />
           </AppIconButton>
@@ -185,7 +186,7 @@ export function HelpChatDialog({
             onClose();
             onNavigate(selectedTopic ? `/support?contract=user_guide&category=${encodeURIComponent(selectedTopic)}` : '/support?contract=user_guide');
           }}
-          sx={{ justifyContent: 'flex-start', minHeight: 'auto', mx: 2, mb: 0.5, px: 0, py: 0.25, fontSize: '14px', fontWeight: 700, color: '#1c3d70' }}
+          sx={{ justifyContent: 'flex-start', minHeight: 44, mx: 2, mb: 0.5, px: 1, py: 0.5, fontSize: '14px', fontWeight: 400, color: HOME_COLORS.accentText }}
         >
           {bn ? 'ব্যবহার নির্দেশিকা' : 'Open user guide'}
         </AppButton>

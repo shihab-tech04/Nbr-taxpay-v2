@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { FileCheck2 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppDialog } from '../../../design-system/modals';
 import { AppCheckbox } from '../../../design-system/selection';
 
@@ -32,7 +32,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
         }
       />
       {checked && (
-        <Alert severity="warning" data-testid="medical-assessment-block">
+        <AppAlert severity="warning" data-testid="medical-assessment-block">
           <div className="space-y-2">
             <div>
               {isBn
@@ -51,7 +51,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
               {isBn ? 'বন্দর রেফারেল নির্দেশিকা দেখুন' : 'View Port Referral Guidance'}
             </AppButton>
           </div>
-        </Alert>
+        </AppAlert>
       )}
 
       <AppDialog
@@ -78,11 +78,11 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
         }
       >
         <div data-testid="medical-referral-guidance" className="space-y-3 text-sm text-citizen-muted">
-          <Alert severity="info">
+          <AppAlert severity="info">
             {isBn
               ? 'অনলাইনে কোনো অব্যাহতি বা শূন্য-কর অনুমোদন দেওয়া হয় না। আপনার পূরণকৃত যাত্রীর সকল তথ্য অপরিবর্তিত রয়েছে।'
               : 'No online exemption or rate relief is automatically granted. All entered passenger details remain preserved when you return.'}
-          </Alert>
+          </AppAlert>
           <p className="font-normal text-citizen-text">
             {isBn ? 'বহির্গমন বন্দরে কর ডেস্কে সাথে আনবেন:' : 'Documents required at the departure port tax desk:'}
           </p>

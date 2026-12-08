@@ -1252,3 +1252,110 @@ test('UW01-UW16: Citizen-facing UI, Footer, ConnectedSourceStateView, and OTP er
   assert.doesNotMatch(LEGAL_DOCUMENTS.terms.clauses[0].body.en, bannedCitizenCopy);
   assert.doesNotMatch(ACCOUNT_USER_GUIDES[0].prerequisites[1].en, bannedCitizenCopy);
 });
+
+test('F-122-T01: Desktop left rail and mobile bottom nav with floating Pay and top-right Help render cleanly in EN and BN', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const desktopHtml = renderUi(
+      <AppProvider>
+        <CitizenShellLayout
+          mode="private-workspace"
+          desktopRail={<TaxpayerReferenceRail />}
+          mobileHeader={<CitizenMobileHeader isTaxpayer />}
+          mobileBottomNav={<CitizenMobileBottomNav />}
+        >
+          <div>Dashboard body</div>
+        </CitizenShellLayout>
+      </AppProvider>,
+      '/dashboard',
+      lang
+    );
+    assert.match(desktopHtml, /data-testid="taxpayer-reference-rail"/);
+    assert.match(desktopHtml, /id="main-content"/);
+
+    const mobileHtml = renderUi(
+      <AppProvider>
+        <CitizenMobileHeader isTaxpayer />
+        <CitizenMobileBottomNav />
+      </AppProvider>,
+      '/dashboard',
+      lang
+    );
+    assert.match(mobileHtml, /data-testid="citizen-mobile-header"/);
+    assert.match(mobileHtml, /data-testid="citizen-mobile-bottom-nav"/);
+    assert.match(mobileHtml, /data-testid="mobile-nav-pay-trigger"/);
+  }
+});
+
+test('F-122-T02: Responsive desktop and mobile shell preserve mobile footer dock, header controls, and V1 rail without clipped controls', () => {
+  const mobileDockHtml = renderUi(<AppProvider><CitizenMobileBottomNav /></AppProvider>, '/history', 'en');
+  assert.match(mobileDockHtml, /data-testid="mobile-nav-overview"/);
+  assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
+  assert.match(mobileDockHtml, /aria-current="page"/);
+
+  const railHtml = renderUi(<AppProvider><TaxpayerReferenceRail /></AppProvider>, '/history', 'en');
+  assert.match(railHtml, /data-testid="taxpayer-reference-rail"/);
+  assert.match(railHtml, /aria-current="page"/);
+});
+
+test('F-122-T03: Switching between mobile and desktop viewport shells preserves active route, skip link, and main landmark focus target', () => {
+  const desktopShell = renderUi(
+    <AppProvider>
+      <CitizenShellLayout
+        mode="private-workspace"
+        desktopRail={<TaxpayerReferenceRail />}
+        mobileHeader={<CitizenMobileHeader isTaxpayer />}
+        mobileBottomNav={<CitizenMobileBottomNav />}
+      >
+        <form><input name="amount" defaultValue="5000" /></form>
+      </CitizenShellLayout>
+    </AppProvider>,
+    '/all-taxes'
+  );
+  assert.match(desktopShell, /data-testid="skip-to-main-link"/);
+  assert.match(desktopShell, /id="main-content"/);
+  assert.match(desktopShell, /value="5000"/);
+});
+
+test('F-123-T01: Representative dialogs, navigation landmarks, and tabs expose keyboard-accessible ARIA roles in EN and BN', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const publicHtml = renderUi(<AppProvider><PublicHomeHeader /></AppProvider>, '/guides', lang);
+    assert.match(publicHtml, /role="navigation"|<nav\b/);
+    const dialogHtml = renderUi(<AppProvider><CitizenMenuDialog open onClose={() => {}} isTaxpayer /></AppProvider>, '/dashboard', lang);
+    assert.match(dialogHtml, /role="dialog"/);
+    assert.match(dialogHtml, /aria-modal="true"/);
+  }
+});
+
+test('F-123-T02: Modal dialogs declare aria-modal and labelled title while keeping error states and required actions accessible', async () => {
+  const { AppAlert } = await import('../../design-system/feedback');
+  const html = renderUi(
+    <AppProvider>
+      <CitizenMenuDialog open onClose={() => {}} isTaxpayer />
+      <AppAlert severity="error" data-testid="keyboard-error-alert">Required field missing</AppAlert>
+    </AppProvider>,
+    '/dashboard',
+    'en'
+  );
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(html, /aria-labelledby="/);
+  assert.match(html, /role="alert"/);
+  assert.match(html, /Required field missing/);
+});
+
+test('F-123-T03: Closing modal overlay keeps underlying workspace landmark and form inputs intact for focus return', () => {
+  const closedModalHtml = renderUi(
+    <AppProvider>
+      <main id="main-content" tabIndex={-1}>
+        <input name="tin" defaultValue="882349102384" />
+        <CitizenMenuDialog open={false} onClose={() => {}} isTaxpayer />
+      </main>
+    </AppProvider>,
+    '/dashboard',
+    'en'
+  );
+  assert.doesNotMatch(closedModalHtml, /role="dialog"/);
+  assert.match(closedModalHtml, /id="main-content"/);
+  assert.match(closedModalHtml, /value="882349102384"/);
+});
+

@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppDatePicker, getDhakaTodayYmd } from '../../../design-system/dates';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppAutocomplete, AppTextField } from '../../../design-system/forms';
 import { AppRadioCard, AppRadioGroup } from '../../../design-system/selection';
 import {
@@ -126,11 +126,11 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
         </div>
       </div>
 
-      <Alert severity="info" data-testid="travel-port-zone-notice">
+      <AppAlert severity="info" data-testid="travel-port-zone-notice">
         {isBn
           ? 'সরকারি এনবিআর বন্দর ও কর অঞ্চল তালিকা লাইভ ব্যাকএন্ডের সাথে সংযুক্ত; এখানে কোনো কর অঞ্চল অনুমান না করে শুধুমাত্র প্রযোজ্য নমুনা ভ্রমণ কর হার দেখানো হচ্ছে।'
           : 'Official NBR port tax-zone classification requires live tariff sync; illustrative statutory Travel Tax age bands are shown without guessing official tax zones.'}
-      </Alert>
+      </AppAlert>
 
       {!hideInlineFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

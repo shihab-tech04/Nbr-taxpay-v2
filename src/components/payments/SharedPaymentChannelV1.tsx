@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Alert from '@mui/material/Alert';
 import { CheckCircle, Info, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { AppCheckbox, AppRadioCard, AppRadioGroup } from '../../design-system/selection';
 import { amountInTakaWords } from './amountInWords';
 import {
@@ -72,8 +72,8 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
 
         <div className="p-4 sm:p-5 space-y-5">
           {reviewSummary}
-          {submitError && <Alert severity="error" data-testid="payment-submit-error">{submitError}</Alert>}
-          {channelError && <Alert severity="error" data-testid="channel-selection-error">{channelError}</Alert>}
+          {submitError && <AppAlert severity="error" data-testid="payment-submit-error">{submitError}</AppAlert>}
+          {channelError && <AppAlert severity="error" data-testid="channel-selection-error">{channelError}</AppAlert>}
 
           <AppRadioGroup
             label={isBn ? 'পেমেন্ট চ্যানেল' : 'Payment channel'}
@@ -170,7 +170,7 @@ export const SharedPaymentChannelV1: React.FC<SharedPaymentChannelStepProps> = (
               ? 'আমি উপরের করের বিবরণ, পেমেন্ট মাধ্যম এবং উদাহরণমূলক প্রিভিউ শর্তাবলি নিশ্চিত করছি।'
               : 'I confirm all reviewed details, chosen payment channel, and understand this is an illustrative prototype submission.')}</span>}
           />
-          {acknowledgementError && <Alert severity="error" data-testid="channel-acknowledgement-error">{acknowledgementError}</Alert>}
+          {acknowledgementError && <AppAlert severity="error" data-testid="channel-acknowledgement-error">{acknowledgementError}</AppAlert>}
         </div>
       )}
 
