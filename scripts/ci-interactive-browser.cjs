@@ -1473,6 +1473,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-saved-beneficiaries-card').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-manage-beneficiary-btn').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('selected-taxpayers-list').count(), 0);
+    consumerProofs['F-031-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified interrupted walk-in reload recovery, dirty guard Cancel vs Discard isolation, Pay Again immutability, and signed-in Start New session reset' };
     await page.getByTestId('alltax-own-taxpayer-checkbox').click();
     await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.evaluate(() => window.sessionStorage.setItem('__sohojkor_sim_tin_lookup_fail_once', '1'));
