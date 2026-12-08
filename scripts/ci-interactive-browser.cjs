@@ -475,8 +475,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('gift-preview-tax-total').innerText(), /25,000\.10/);
     assert.match(await page.locator('main').innerText(), /10 Apr 2026/);
     assert.match(await page.getByTestId('gift-preview-payer-summary').innerText(), /Md\. Karim Uddin/);
-    const giftPayerKvMetrics = await page.getByTestId('gift-preview-payer-summary').evaluate((container) => {
-      const table = container.querySelector('table');
+    const giftPayerKvMetrics = await page.getByTestId('gift-preview-payer-table').evaluate((container) => {
+      const table = container.tagName === 'TABLE' ? container : container.querySelector('table');
       if (!table) return { exists: false };
       const tCs = getComputedStyle(table);
       const th = table.querySelector('tbody th, thead th');
@@ -500,7 +500,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.ok(giftPayerKvMetrics.borderSpacing === '2px 2px' || giftPayerKvMetrics.borderSpacing === '2px', `T20 border-spacing mismatch: ${giftPayerKvMetrics.borderSpacing}`);
     assert.equal(giftPayerKvMetrics.thPadding, '4px/4px/4px/4px', `T20 th padding mismatch: ${giftPayerKvMetrics.thPadding}`);
     assert.equal(giftPayerKvMetrics.tdPadding, '4px/4px/4px/4px', `T20 td padding mismatch: ${giftPayerKvMetrics.tdPadding}`);
-    consumerProofs['T20'] = { status: 'PASS', scenarioId: 'B02-gift-tax-walkin', detail: 'Verified walk-in Gift Tax payer summary KV table T20 computed cell geometry and data' };
+    consumerProofs['T20'] = { status: 'PASS', scenarioId: 'B02-gift-tax-walkin', detail: 'Verified walk-in Gift Tax payer summary KV table T20 by exact testid gift-preview-payer-table computed cell geometry and data' };
     assert.equal(await page.getByTestId('gift-payer-name-input').count(), 0);
     assert.equal(await page.getByTestId('gift-close-preview-btn').count(), 0);
     await page.getByTestId('gift-proceed-channel-btn').click();
@@ -866,7 +866,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.getByTestId('all-tax-category-grid').count(), 0);
     assert.equal(await page.getByRole('radio', { name: /Own Liability|Facilitation/i }).count(), 0);
 
-    // F-020-T03: Controlled transient TIN lookup failure shows inline error + Retry without phantom selection, then retry succeeds cleanly
+    // F-020-T03: Controlled transient TIN lookup failure shows inline error + Retry without phantom selection or auto-saved beneficiary contact, then retry succeeds cleanly
+    const benBeforeF020 = await page.evaluate(() => window.localStorage.getItem('sohojkor_beneficiaries_v1'));
     await page.evaluate(() => window.sessionStorage.setItem('__sohojkor_sim_tin_lookup_fail_once', '1'));
     await page.getByTestId('alltax-tin-input').fill('882349102384');
     await page.getByRole('button', { name: /Search TIN/i }).click();
@@ -874,10 +875,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.locator('[role="alert"]').count(), 1, 'F-020-T03: unavailable TIN lookup must announce single role="alert"');
     assert.equal(await page.getByTestId('alltax-tin-input').inputValue(), '882349102384');
     assert.equal(await page.getByTestId('alltax-tin-result-card').count(), 0);
+    assert.equal(await page.getByTestId('selected-taxpayers-list').count(), 0, 'F-020-T03: failed TIN lookup must not create a phantom selected taxpayer');
+    assert.equal(await page.evaluate(() => window.localStorage.getItem('sohojkor_beneficiaries_v1')), benBeforeF020, 'F-020-T03: failed TIN lookup must not auto-save a beneficiary contact');
     await page.getByTestId('alltax-tin-retry-btn').click();
     await page.getByTestId('alltax-add-taxpayer-btn').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('alltax-tin-unavailable-alert').count(), 0);
-    consumerProofs['F-020-T03'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified transient TIN lookup failure with single role="alert", input preservation, zero phantom card, and Retry recovery' };
+    assert.equal(await page.evaluate(() => window.localStorage.getItem('sohojkor_beneficiaries_v1')), benBeforeF020, 'F-020-T03: one-time TIN retry must not auto-save a beneficiary contact');
+    consumerProofs['F-020-T03'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified transient TIN lookup failure with single role="alert", input preservation, zero phantom selection, zero auto-saved contact, and Retry recovery' };
     await page.getByTestId('alltax-add-taxpayer-btn').click();
     await page.getByTestId('alltax-tin-input').fill('992384102938');
     await page.getByRole('button', { name: /Search TIN/i }).click();
@@ -924,13 +928,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-toggle-calculations').click();
     await page.getByTestId('alltax-calculations-breakdown').waitFor({ state: 'visible' });
 
-    // Same-taxpayer mixing of Return (125) + non-Return Advance Tax (121) is blocked
+    // F-031-T02: Tax with Return (125) blocks a second AY on the same head AND blocks mixing a second non-Return head (121) on the same taxpayer before submission
+    assert.equal(await page.getByTestId('add-ay-125').count(), 0, 'F-031-T02: Tax with Return must block adding a second AY before submission');
     await page.getByTestId('tax-group-toggle-advance_tax').click();
     await page.getByTestId('head-checkbox-121').click();
     await page.getByRole('alert').first().waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-row-config-121').count(), 0);
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
-    consumerProofs['F-031-T02'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified same-taxpayer Return + non-Return mixing blocked while preserving active allocation 5000' };
+    consumerProofs['F-031-T02'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified Tax with Return blocks second AY (add-ay-125 absent) and rejects same-taxpayer second head before submission while preserving active allocation 5000' };
 
     // Switching to Taxpayer B tab allows Taxpayer A Return + Taxpayer B Advance in same transaction
     await page.getByTestId('taxpayer-tab-992384102938').click();
@@ -994,7 +999,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
     await page.getByTestId('alltax-payer-email-input').fill('guest@nbr.gov.bd');
     assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
-    // F-022-T03: Stage 3 -> Stage 2 Back -> Forward retains confirmed guest payer, phone, email, amounts & multiline remarks
+    // F-022-T03: Stage 3 -> Stage 2 Back -> Forward retains exact recipient, selection context, confirmed guest payer, phone, email, amounts & multiline remarks
+    const recipientsTagBeforeBack = await page.getByTestId('alltax-preview-recipients-tag').innerText();
+    const totalWordsBeforeBack = await page.getByTestId('alltax-preview-total-words').innerText();
+    assert.match(await page.getByTestId('all-tax-preview-step').innerText(), /882\*{9}/);
     await page.locator('#shared-pay-tax-modal .MuiDialogActions-root').getByRole('button', { name: /^Back$/i }).click();
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
@@ -1002,10 +1010,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-continue-preview-btn').click();
     await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-guest-payer-confirmed').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-recipients-tag').innerText(), recipientsTagBeforeBack);
+    assert.equal(await page.getByTestId('alltax-preview-total-words').innerText(), totalWordsBeforeBack);
+    assert.match(await page.getByTestId('all-tax-preview-step').innerText(), /882\*{9}/);
     assert.equal(await page.getByTestId('alltax-payer-phone-input').inputValue(), '01712345678');
     assert.equal(await page.getByTestId('alltax-payer-email-input').inputValue(), 'guest@nbr.gov.bd');
     assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), '  Line 1 note  \nবাংলা চালান মন্তব্য  ');
-    consumerProofs['F-022-T03'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified Stage 3 -> Stage 2 Back and forward retains allocations, remarks, confirmed guest payer, phone, and email' };
+    consumerProofs['F-022-T03'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified Stage 3 -> Stage 2 Back and forward retains exact recipient, selection context, allocations, remarks, confirmed guest payer, phone, and email' };
     await page.getByTestId('alltax-preview-continue-btn').click();
 
     await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
@@ -1039,6 +1050,39 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await walkinResult.getByRole('button', { name: /Continue without Login/i }).click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
     await walkinResult.waitFor({ state: 'hidden', timeout: 3000 });
+
+    // F-178-T01 (Guest Other Tax quadrant): multiline EN/BN >20 chars remarks through Stage 3 review, isolated submit, and reopened certificate
+    const guestOtherRemarks = 'Guest Other Tax Line 1\nঅন্যান্য কর চালান মন্তব্য লাইন ২';
+    await page.getByTestId('alltax-tin-input').fill('992384102938');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('head-amount-input-121').fill('2200');
+    await page.getByTestId('alltax-parent-remarks-input').fill(guestOtherRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), guestOtherRemarks);
+    await page.getByTestId('alltax-payer-phone-input').fill('01712345678');
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /Nagad/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    await walkinResult.waitFor({ state: 'visible' });
+    const guestOtherCertBtn = walkinResult.getByRole('button', { name: /View Payment Certificate/i });
+    await guestOtherCertBtn.click();
+    const guestOtherCertDialog = page.locator('#receipt-modal');
+    await guestOtherCertDialog.waitFor({ state: 'visible' });
+    assert.equal(await guestOtherCertDialog.getByTestId('receipt-payment-remarks').textContent(), guestOtherRemarks);
+    await page.keyboard.press('Escape');
+    await guestOtherCertDialog.waitFor({ state: 'detached', timeout: 3000 });
+    // F-031-T03 (Guest post-confirmation interrupt): Reload after completed walk-in returns cleanly to access gate without duplicating payment
+    const walkInBeforeReload = await readScopedLedgerStats(page, 'walkin');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').waitFor({ state: 'visible' });
+    assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInBeforeReload.txCount, 'F-031-T03: post-confirmation reload must not duplicate walk-in payment');
 
     // F-078 & F-076 (Guest): Reload recovers All Tax guest session without drafts; Dirty Close shows Discard + Cancel only (no Save Draft)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -1115,7 +1159,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.keyboard.press('Escape');
     await guestBlankCertDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, guestBlankCertBtn, 'walk-in blank remarks View Payment Certificate');
-    consumerProofs['F-178-T01-guest'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified walk-in guest multiline EN/BN remarks preservation and optional blank remarks omission on certificate' };
+    consumerProofs['F-178-T01-guest'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified walk-in guest Tax with Return (multiline EN/BN + blank omission) and Guest Other Tax (multiline EN/BN >20 chars) remarks preservation on certificate' };
     await walkinResult.getByRole('button', { name: /Login to claim payment/i }).click();
     await page.waitForURL('**/login?returnTo=*');
 
@@ -1171,7 +1215,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(loginFieldStyle.borderRadius, '12px', 'IF02/IF12: Login input must preserve 12px border radius');
     assert.equal(await page.getByTestId('login-masked-contacts').count(), 0);
 
-    // M15 Autofill float proof: dispatching native mui-auto-fill shrinks label & expands notched outline legend without click/value; cancel unshrinks
+    // M15 Synthetic autofill animation proof (AnimationEvent dispatch, not native browser credential manager): mui-auto-fill shrinks label & expands notched outline legend; mui-auto-fill-cancel unshrinks
     const autofillStates = await page.evaluate(async () => {
       const input = document.querySelector('#demo-account-autocomplete');
       const root = input?.closest('.MuiFormControl-root');
@@ -1429,6 +1473,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('selected-taxpayers-list').getByText(/445\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('alltax-rail-remove-445566778899').click();
     assert.equal(await page.getByTestId('alltax-rail-tp-445566778899').count(), 0);
+    // F-023-T03: Literally re-enter the one-time TIN recipient after removal, confirm it reappears cleanly, then remove before Pay Again submit
+    await page.getByTestId('alltax-tin-input').fill('445566778899');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-add-taxpayer-btn').click();
+    await page.getByTestId('selected-taxpayers-list').getByText(/445\*{9}/).waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-rail-remove-445566778899').click();
+    assert.equal(await page.getByTestId('alltax-rail-tp-445566778899').count(), 0);
     await page.getByTestId('alltax-continue-heads-btn').click();
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '25000');
@@ -1525,7 +1576,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.getByTestId('payment-amount-suggestion-info').count(), 0);
     await page.getByTestId('head-amount-input-121').fill('4000');
 
-    // Manage Beneficiary roundtrip preserves selected taxpayers & Stage 2 allocations
+    // F-039-T03: Manage Beneficiary roundtrip + new lookup transient fail/retry abandoned without adding preserves existing saved-recipient lines and totals
     await page.getByTestId('alltax-edit-taxpayers-btn').click();
     await page.getByTestId('alltax-manage-beneficiary-btn').click();
     await page.waitForURL('**/beneficiaries');
@@ -1533,9 +1584,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('selected-taxpayers-list').getByText(/556\*{9}/).waitFor({ state: 'visible' });
+    await page.evaluate(() => window.sessionStorage.setItem('__sohojkor_sim_tin_lookup_fail_once', '1'));
+    await page.getByTestId('alltax-tin-input').fill('123456789012');
+    await page.getByRole('button', { name: /Search TIN/i }).click();
+    await page.getByTestId('alltax-tin-unavailable-alert').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-tin-retry-btn').click();
+    await page.getByTestId('alltax-add-taxpayer-btn').waitFor({ state: 'visible' });
+    // Cancel/clear new lookup without adding third taxpayer; existing saved-recipient lines remain intact
+    await page.getByTestId('alltax-tin-input').fill('');
     await page.getByTestId('alltax-continue-heads-btn').click();
     assert.match(await page.getByTestId('alltax-stage2-grand-total').innerText(), /10,000/);
-    consumerProofs['F-039-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified signed-in TIN lookup retry and Manage Beneficiary roundtrip preserving both taxpayers and 10,000 allocation' };
+    consumerProofs['F-039-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified signed-in TIN lookup retry, Manage Beneficiary roundtrip, and abandoned/cancelled new lookup retry preserving both taxpayers and 10,000 allocation' };
     const signedInBatchRemarks = '  Signed-in note Line 1  \nবাংলা অনুমোদন মন্তব্য  ';
     await page.getByTestId('alltax-parent-remarks-input').fill(signedInBatchRemarks);
 
@@ -1566,7 +1625,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await batchRow.getByRole('button', { name: /^Details$/i }).click();
     await receiptDialog.waitFor({ state: 'visible' });
     assert.equal(await receiptDialog.getByTestId('receipt-payment-remarks').textContent(), signedInBatchRemarks);
-    consumerProofs['F-178-T01'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified blank signed-in Return remarks omission and signed-in Other Tax EN/BN multiline remarks preservation in reopened ReceiptModal' };
     await receiptDialog.getByTestId('receipt-save-payee-btn').click();
     const historySaveDialog = page.locator('#save-payee-from-history-dialog');
     await historySaveDialog.waitFor({ state: 'visible' });
@@ -1579,6 +1637,40 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await historySaveDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+
+    // F-178-T01 (Signed-in Tax with Return quadrant): multiline EN/BN >20 chars through review, submit, and reopened original document in /history
+    const signedInReturnRemarks = 'Signed-in Return Line 1\nরিটার্ন কর চালান মন্তব্য লাইন ২';
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('head-checkbox-125').click();
+    await page.getByTestId('head-amount-input-125').fill('7777');
+    await page.getByTestId('alltax-parent-remarks-input').fill(signedInReturnRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), signedInReturnRemarks);
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    const signedReturnReceipt = page.locator('#receipt-modal');
+    await signedReturnReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.equal(await signedReturnReceipt.getByTestId('receipt-payment-remarks').textContent(), signedInReturnRemarks);
+    await page.keyboard.press('Escape');
+    await signedReturnReceipt.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    const signedReturnRow = page.locator('tbody tr').filter({ hasText: '7,777' }).first();
+    await signedReturnRow.waitFor({ state: 'visible' });
+    await signedReturnRow.getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    assert.equal(await receiptDialog.getByTestId('receipt-payment-remarks').textContent(), signedInReturnRemarks);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    consumerProofs['F-178-T01'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified all 4 remarks quadrants: Guest Return (multiline + blank), Guest Other Tax (multiline), Signed-in Return (blank + multiline EN/BN >20 chars), and Signed-in Other Tax (multiline EN/BN >20 chars) in reopened original documents' };
     return 'Verified User1 History table, filters, date bounds, Receipt actions, and Save Payee';
     }, { requires: ['B05-auth-otp-notices'] });
 
@@ -2232,7 +2324,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByText(new RegExp(`Claimed ${claimedRef} into your account`)).waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId(`eligible-guest-tx-${claimedRef}`).count(), 0);
     await page.getByTestId('history-tab-mine').click();
-    assert.match(await page.locator('tbody tr').filter({ hasText: claimedRef }).innerText(), /Tax with return/);
+    const claimedRows = page.locator('tbody tr').filter({ hasText: claimedRef });
+    await claimedRows.first().waitFor({ state: 'visible' });
+    assert.equal(await claimedRows.count(), 1, 'F-031-T03: claimed guest payment must appear exactly once without duplication');
+    assert.match(await claimedRows.first().innerText(), /Tax with return/);
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    await claimedRows.first().waitFor({ state: 'visible' });
+    assert.equal(await claimedRows.count(), 1, 'F-031-T03: claimed guest payment remains unique after reload');
 
     // Invalid / non-existent guest claim reference must fail closed without adding duplicate or unowned transactions
     await page.goto(`${baseUrl}/history?claimRef=SOHO-FORGED-99999`, { waitUntil: 'networkidle' });
@@ -2612,6 +2710,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     assert.match(await page.getByTestId('profile-field-tin').innerText(), /882\*{9}/);
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    await page.getByRole('combobox', { name: /Rows per page/i }).click();
+    await page.getByRole('option', { name: /^25$/ }).click();
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
     return 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention';

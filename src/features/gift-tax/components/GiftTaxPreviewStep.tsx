@@ -122,7 +122,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
                   </AppButton>
                 )}
               </div>
-              <AppUnifiedPreviewTable variant="kv" ariaLabel={payerTitle}>
+              <AppUnifiedPreviewTable variant="kv" testId="gift-preview-payer-table" ariaLabel={payerTitle}>
                 <tbody>
                   <tr><th scope="row">{isBn ? 'প্রকৃত পেমেন্টকারীর নাম' : 'Actual Payer Name'}</th><td>{p.payer.payerName.trim() || '—'}</td></tr>
                   <tr><th scope="row">{isBn ? 'রসিদ মোবাইল নম্বর' : 'Receipt Mobile'}</th><td className="font-mono">{p.payer.payerMobile.trim() || '—'}</td></tr>
@@ -136,7 +136,7 @@ export const GiftTaxPreviewStep: React.FC<GiftTaxPreviewStepProps> = (p) => {
 
           {p.remarks.length > 0 && (
             <section className="rounded-xl border border-citizen-border bg-citizen-surface overflow-hidden" data-testid="gift-preview-remarks-section">
-              <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}>
+              <AppUnifiedPreviewTable variant="kv" testId="gift-preview-remarks-table" ariaLabel={isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}>
                 <tbody>
                   <tr>
                     <th scope="row">{isBn ? 'চালানের মন্তব্য' : 'Challan Remarks'}</th>

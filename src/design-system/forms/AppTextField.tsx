@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import TextField, { OutlinedTextFieldProps } from '@mui/material/TextField';
 import {
   isFieldLockedByPreviewPolicy,
@@ -30,6 +30,7 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   className,
   value,
   defaultValue,
+  onAnimationStart,
   onFocus,
   onBlur,
   onChange,
@@ -40,15 +41,26 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
   const [hasUncontrolledValue, setHasUncontrolledValue] = useState(
     () => defaultValue !== undefined && defaultValue !== null && String(defaultValue).length > 0
   );
+  const prevControlledLenRef = useRef<number>(
+    value !== undefined && value !== null ? String(value).length : 0
+  );
 
   const previewLocked = isFieldLockedByPreviewPolicy({ publicCapability, previewRestricted });
   const effectiveDisabled = Boolean(disabled || previewLocked);
   const effectiveReadOnly = Boolean(readOnly || previewLocked);
   const readOnlyClass = effectiveReadOnly && !effectiveDisabled ? 'Mui-readOnly' : undefined;
 
-  const hasValue = value !== undefined
-    ? value !== null && String(value).length > 0
-    : hasUncontrolledValue;
+  const controlledLen = value !== undefined && value !== null ? String(value).length : 0;
+  useEffect(() => {
+    if (value !== undefined) {
+      if (prevControlledLenRef.current > 0 && controlledLen === 0) {
+        setAutoFilled(false);
+      }
+      prevControlledLenRef.current = controlledLen;
+    }
+  }, [value, controlledLen]);
+
+  const hasValue = value !== undefined ? controlledLen > 0 : hasUncontrolledValue;
 
   const baseInputSlot: AppSlotProps['input'] = effectiveReadOnly
     ? { readOnly: true, className: readOnlyClass }
@@ -136,7 +148,7 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
         } else if (event.animationName === 'mui-auto-fill-cancel') {
           setAutoFilled(false);
         }
-        props.onAnimationStart?.(event);
+        onAnimationStart?.(event);
       }}
       onFocus={(event) => {
         setFocused(true);
@@ -144,6 +156,13 @@ export const AppTextField: React.FC<AppTextFieldProps> = ({
       }}
       onBlur={(event) => {
         setFocused(false);
+        const len = event.target.value.length;
+        if (value === undefined) {
+          setHasUncontrolledValue(len > 0);
+        }
+        if (len === 0) {
+          setAutoFilled(false);
+        }
         onBlur?.(event);
       }}
       onChange={(event) => {

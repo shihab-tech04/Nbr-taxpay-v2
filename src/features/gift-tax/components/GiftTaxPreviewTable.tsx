@@ -47,7 +47,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
 
   return (
     <div className="divide-y divide-citizen-border">
-      <AppUnifiedPreviewTable variant="columnar" ariaLabel={isBn ? 'দাতা ও গ্রহীতার তথ্য' : 'Donor and donee information'}>
+      <AppUnifiedPreviewTable variant="columnar" testId="gift-preview-parties-table" ariaLabel={isBn ? 'দাতা ও গ্রহীতার তথ্য' : 'Donor and donee information'}>
         <thead>
           <tr>
             <th scope="col">{isBn ? 'বিবরণ' : 'Field'}</th>
@@ -79,7 +79,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
         </tbody>
       </AppUnifiedPreviewTable>
 
-      <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'দানের তথ্য' : 'Gift information'}>
+      <AppUnifiedPreviewTable variant="kv" testId="gift-preview-info-table" ariaLabel={isBn ? 'দানের তথ্য' : 'Gift information'}>
         <tbody>
           <tr>
             <th scope="row">{isBn ? 'দানের তারিখ' : 'Date of gift'}</th>
@@ -116,7 +116,7 @@ export const GiftTaxPreviewTable: React.FC<GiftTaxPreviewTableProps> = ({
         </tbody>
       </AppUnifiedPreviewTable>
 
-      <AppUnifiedPreviewTable variant="kv" ariaLabel={isBn ? 'কর হিসাব' : 'Tax calculation'}>
+      <AppUnifiedPreviewTable variant="kv" testId="gift-preview-calculation-table" ariaLabel={isBn ? 'কর হিসাব' : 'Tax calculation'}>
         <tbody>
           <tr>
             <th scope="row">{isBn ? 'অব্যাহতি অবস্থা' : 'Exemption Status'}</th>

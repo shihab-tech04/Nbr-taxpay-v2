@@ -816,14 +816,26 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await page.getByTestId('gift-final-remarks-textarea').fill('Viewport matrix T21 remarks');
       await page.getByTestId('gift-stage3-next-btn').click();
       await page.getByTestId('gift-stage-4').waitFor({ state: 'visible', timeout: 5000 });
+      const giftStage4TableSpecs = [
+        { tid: 'T17', testId: 'gift-preview-parties-table', expectedPattern: /Donor.*Donee|Masked name/i, minRows: 4 },
+        { tid: 'T18', testId: 'gift-preview-info-table', expectedPattern: /Date of gift.*Gift amount/is, minRows: 6 },
+        { tid: 'T19', testId: 'gift-preview-calculation-table', expectedPattern: /Exemption Status.*Taxable Amount/is, minRows: 5 },
+        { tid: 'T21', testId: 'gift-preview-remarks-table', expectedPattern: /Viewport matrix T21 remarks/i, minRows: 1 },
+      ];
       for (const width of [1024, 1280]) {
         await page.setViewportSize({ width, height: 900 });
-        const giftStage4Geom = await inspectTableGeometry(page, '[data-testid="gift-stage-4"]', { checkDesktopNoOverflow: true });
-        assert.ok(giftStage4Geom.tableCount >= 4, `GiftTax Stage 4 must render 4 preview tables (T17, T18, T19, T21) at ${width}px, got ${giftStage4Geom.tableCount}`);
-        assert.deepEqual(giftStage4Geom.issues, [], `GiftTax Stage 4 table geometry issues at ${width}px: ${giftStage4Geom.issues.join('; ')}`);
+        for (const spec of giftStage4TableSpecs) {
+          const tableSelector = `[data-testid="${spec.testId}"]`;
+          const geom = await inspectTableGeometry(page, tableSelector, { checkDesktopNoOverflow: true });
+          assert.equal(geom.tableCount, 1, `GiftTax Stage 4 ${spec.tid} (${spec.testId}) must render exactly 1 table at ${width}px, got ${geom.tableCount}`);
+          assert.deepEqual(geom.issues, [], `GiftTax Stage 4 ${spec.tid} (${spec.testId}) geometry issues at ${width}px: ${geom.issues.join('; ')}`);
+          const rowCount = await page.locator(`${tableSelector} tbody tr`).count();
+          assert.ok(rowCount >= spec.minRows, `GiftTax Stage 4 ${spec.tid} expected >= ${spec.minRows} rows at ${width}px, got ${rowCount}`);
+          assert.match(await page.locator(tableSelector).innerText(), spec.expectedPattern, `GiftTax Stage 4 ${spec.tid} missing expected data at ${width}px`);
+        }
       }
-      for (const tid of ['T17', 'T18', 'T19', 'T21']) {
-        tableConsumerResults[tid] = { status: 'PASS', checkId: 'P05-rendered-pdf-raster-inspection', detail: `GiftTax Stage 4 preview table ${tid} verified across 1024px & 1280px` };
+      for (const spec of giftStage4TableSpecs) {
+        tableConsumerResults[spec.tid] = { status: 'PASS', checkId: 'M06-payment-forms-previews-dropdowns-matrix', detail: `GiftTax Stage 4 preview table ${spec.tid} (${spec.testId}) verified individually across 1024px & 1280px` };
       }
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByTestId('gift-edit-valuation-btn').click();

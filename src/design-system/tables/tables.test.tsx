@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../../i18n/i18n';
+import { getTheme } from '../theme';
 import { AppPageContainer, AppPageHeader } from '../layout';
 import { AppLedgerTableShell } from './AppLedgerTableShell';
 import { AppTable } from './AppTable';
@@ -854,6 +856,11 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
       />
     </I18nextProvider>
   );
+  assert.match(t17ToT21Html, /data-testid="gift-preview-parties-table"/);
+  assert.match(t17ToT21Html, /data-testid="gift-preview-info-table"/);
+  assert.match(t17ToT21Html, /data-testid="gift-preview-calculation-table"/);
+  assert.match(t17ToT21Html, /data-testid="gift-preview-payer-table"/);
+  assert.match(t17ToT21Html, /data-testid="gift-preview-remarks-table"/);
   assert.match(t17ToT21Html, /Donor and donee information/);
   assert.match(t17ToT21Html, /Gift information/);
   assert.match(t17ToT21Html, /Tax calculation/);
@@ -921,6 +928,86 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
   assert.match(t25Html, /SIMULATION ONLY — NOT AN OFFICIAL CERTIFICATE/);
   assert.match(t25Html, /border-separate border-spacing-\[2px\]/);
 
+  // Concrete ReceiptModal + fail-closed lookup behavioral fixtures for the 60-row receipt-reconciliation suite
+  const { ReceiptModal } = await import('../../components/ReceiptModal');
+  const { evaluateRecordLookup } = await import('../../features/home/hooks/useHomeNavigation');
+  const payerReceiptModalHtml = renderToStaticMarkup(
+    <ThemeProvider theme={getTheme('light')}>
+      <I18nextProvider i18n={i18n}>
+        <ReceiptModal
+          open
+          onClose={() => {}}
+          transaction={sampleTx}
+          isAuthenticated
+          disablePortal
+          onPayAgain={() => {}}
+        />
+      </I18nextProvider>
+    </ThemeProvider>
+  );
+  assert.match(payerReceiptModalHtml, /Print certificate/);
+  assert.match(payerReceiptModalHtml, /Download/);
+  assert.match(payerReceiptModalHtml, /SOHO-2026-M1701/);
+  assert.match(payerReceiptModalHtml, /data-testid="receipt-pay-again-btn"/);
+
+  const scopedRecipientTx = {
+    ...sampleTx,
+    beneficiaryTin: '992384102938',
+    beneficiaryName: 'Mrs. Fatema Begum',
+    items: [sampleTx.items[0]],
+    totalAmount: sampleTx.items[0].amount,
+  };
+  const scopedRecipientModalHtml = renderToStaticMarkup(
+    <ThemeProvider theme={getTheme('light')}>
+      <I18nextProvider i18n={i18n}>
+        <ReceiptModal
+          open
+          onClose={() => {}}
+          transaction={scopedRecipientTx}
+          isAuthenticated
+          recipientViewMode
+          activeRecipientTin="992384102938"
+          focusedRecipient={{ tin: '992384102938', name: 'Mrs. Fatema Begum', allocatedAmount: sampleTx.items[0].amount }}
+          disablePortal
+        />
+      </I18nextProvider>
+    </ThemeProvider>
+  );
+  assert.match(scopedRecipientModalHtml, /data-testid="receipt-recipient-scope-banner"/);
+  assert.match(scopedRecipientModalHtml, /882\*{9}/);
+  assert.doesNotMatch(scopedRecipientModalHtml, /882349102384/);
+
+  const unscopedRecipientModalHtml = renderToStaticMarkup(
+    <ThemeProvider theme={getTheme('light')}>
+      <I18nextProvider i18n={i18n}>
+        <ReceiptModal
+          open
+          onClose={() => {}}
+          transaction={sampleTx}
+          isAuthenticated
+          recipientViewMode
+          activeRecipientTin="556677889900"
+          disablePortal
+        />
+      </I18nextProvider>
+    </ThemeProvider>
+  );
+  assert.match(unscopedRecipientModalHtml, /data-testid="recipient-unscoped-record-alert"/);
+  assert.doesNotMatch(unscopedRecipientModalHtml, /Print certificate/);
+
+  const negativeLookupMiss = evaluateRecordLookup('UNKNOWN-REF-999', [sampleTx], {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: true,
+  });
+  const negativeLookupUnauth = evaluateRecordLookup(sampleTx.transactionRef, [sampleTx], {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(negativeLookupMiss?.kind, 'not_found');
+  assert.equal(negativeLookupUnauth?.kind, 'unauthorized');
+
   // Per-record clause-aware verification of all 60 receipt-reconciliation.json entries against rendered observations
   const reconciliation = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'docs/requirements/receipt-reconciliation.json'), 'utf8')
@@ -945,10 +1032,13 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
     'US-157-T01', 'US-158-T01', 'US-165-T01', 'F-043-T01', 'F-158-T01',
     'F-160-T01', 'F-162-T01', 'F-163-T01', 'F-165-T01',
   ]);
-  const beneficiaryClauseIds = new Set([
-    'US-003-T01', 'US-006-T01', 'US-012-T01', 'US-016-T01', 'US-055-T01',
-    'US-083-T01', 'F-066-T01', 'F-067-T01', 'F-068-T01', 'F-070-T01',
+  const recipientIsolationClauseIds = new Set([
+    'US-003-T01', 'US-012-T01', 'US-083-T01', 'F-066-T01', 'F-082-T01', 'F-118-T01',
   ]);
+  const beneficiaryClauseIds = new Set([
+    'US-006-T01', 'US-016-T01', 'US-055-T01', 'F-067-T01', 'F-068-T01', 'F-070-T01',
+  ]);
+  const lookupNegativeClauseIds = new Set(['US-050-T01', 'US-050-T02', 'F-051-T01', 'F-171-T01']);
   const reconciledEntries = Object.entries(reconciliation.records);
   assert.equal(reconciliation.totalReconciled, 60);
   assert.equal(reconciledEntries.length, 60);
@@ -969,16 +1059,30 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
         !t15t16Html.includes('type="email"') &&
         !t15t16Html.includes('inputmode="email"') &&
         fullCertPaperHtml.includes('CERT-2026-M1701');
+    } else if (recipientIsolationClauseIds.has(id)) {
+      clauseObservationVerified =
+        scopedRecipientModalHtml.includes('receipt-recipient-scope-banner') &&
+        scopedRecipientModalHtml.includes('882*********') &&
+        !scopedRecipientModalHtml.includes('882349102384') &&
+        unscopedRecipientModalHtml.includes('recipient-unscoped-record-alert') &&
+        !unscopedRecipientModalHtml.includes('Print certificate');
+    } else if (lookupNegativeClauseIds.has(id)) {
+      clauseObservationVerified =
+        negativeLookupMiss?.kind === 'not_found' &&
+        negativeLookupUnauth?.kind === 'unauthorized' &&
+        payerReceiptModalHtml.includes('SOHO-2026-M1701');
     } else if (beneficiaryClauseIds.has(id)) {
       clauseObservationVerified =
         t08Html.includes('Mrs. Fatema Begum') &&
         t09Html.includes('Payment Timeline') &&
         t09Html.includes('SOHO-2026-M1701') &&
-        t23t24Html.includes('Mrs. Fatema Begum');
+        t23t24Html.includes('Mrs. Fatema Begum') &&
+        scopedRecipientModalHtml.includes('receipt-beneficiary-allocation-banner');
     } else if (rec.reconciliationCategory === 'SEPARATE_TAX_CREDIT_DISTINCTION') {
       clauseObservationVerified =
         fullCertPaperHtml.includes('CERT-2026-M1701') &&
         t23t24Html.includes('payment-certificate-allocation-table') &&
+        payerReceiptModalHtml.includes('Print certificate') &&
         /Tax Credit Certificates|Combined Payment Certificate/i.test(rec.currentExpectedResult);
     } else if (rec.reconciliationCategory === 'SIMULATION_NON_OFFICIAL_DISCLOSURE') {
       clauseObservationVerified =
@@ -991,11 +1095,15 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
     } else if (rec.reconciliationCategory === 'RESPONSIVE_UI_TABLE_NAVIGATION') {
       clauseObservationVerified =
         unifiedPayHtml.includes('SOHO-2026-M1701') &&
-        t23t24Html.includes('payment-certificate-mobile-lines');
+        t23t24Html.includes('payment-certificate-mobile-lines') &&
+        payerReceiptModalHtml.includes('Print certificate');
     } else {
       clauseObservationVerified =
         fullCertPaperHtml.includes('CERT-2026-M1701') &&
         fullCertPaperHtml.includes('SOHO-2026-M1701') &&
+        payerReceiptModalHtml.includes('Print certificate') &&
+        payerReceiptModalHtml.includes('Download') &&
+        payerReceiptModalHtml.includes('receipt-pay-again-btn') &&
         t13t14Html.includes('Advance Tax') &&
         unifiedPayHtml.includes('SOHO-2026-M1701') &&
         /Combined Payment Certificate/i.test(rec.currentExpectedResult);

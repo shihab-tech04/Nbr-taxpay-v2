@@ -553,6 +553,44 @@ test('Rev6 §7A: Negative synthetic fixtures reject lost B, mass-copied homepage
     assert.equal(docsOnlyReport.passed, false);
     assert.ok(docsOnlyReport.executedFailures.some((f) => /zero production implementation changes/.test(f)));
 
+    // 10. Rev13-UI §F: Unresolved scope conflicts must NOT be subtracted from remainingUniverseOutsideE or create exhaustion
+    const reportCheckExhaustion = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest(),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(reportCheckExhaustion.setArithmetic.exhaustionVerified, false);
+    assert.equal(
+      reportCheckExhaustion.setArithmetic.remainingUniverseOutsideE,
+      813 - EXPLICIT_DIRECT_REQUIREMENT_ENTRIES.length,
+      'remainingUniverseOutsideE must not subtract UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS'
+    );
+
+    // Even if 813 - unresolvedConflicts direct IDs are supplied, unresolved conflicts must keep exhaustionVerified === false
+    const nearFullIds = [...EXPLICIT_DIRECT_REQUIREMENT_ENTRIES.map((e) => e.acceptanceId)];
+    for (let i = 1; nearFullIds.length < 813 - UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.length; i += 1) {
+      nearFullIds.push(`SYN-EXH-${String(i).padStart(3, '0')}`);
+    }
+    const nearFullReport = evaluateCycleProgress({
+      manifest: buildSyntheticExecutedManifest({ directIds: nearFullIds }),
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: true,
+      externalPublisherVerified: true,
+    });
+    assert.equal(nearFullReport.setArithmetic.remainingUniverseOutsideE, UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.length);
+    assert.equal(nearFullReport.setArithmetic.exhaustionVerified, false, 'Unresolved scope conflicts must never trigger exhaustionVerified');
+
     // Sanity check C0 and M11-M20 structure
     assert.ok(FROZEN_C0_CONSUMER_OBLIGATIONS.length >= 30);
     assert.equal(MILESTONE_GROUP_DEFINITIONS.length, 10);

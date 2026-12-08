@@ -806,8 +806,8 @@ export function evaluateCycleProgress({
   const netNewOutsideR = [...activeSet].filter((id) => !rSet.has(id)).sort();
   const netDeltaOverB = activeSet.size - bSet.size;
 
-  const remainingUniverseOutsideE = TOTAL_UI_ACCEPTANCE_UNIVERSE - activeSet.size - UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.length;
-  const exhaustionVerified = remainingUniverseOutsideE <= 0;
+  const remainingUniverseOutsideE = TOTAL_UI_ACCEPTANCE_UNIVERSE - activeSet.size;
+  const exhaustionVerified = remainingUniverseOutsideE <= 0 && UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.length === 0;
 
   if (lostFromB.length > 0) {
     const msg = `Lost ${lostFromB.length} valid baseline B ID(s) (${lostFromB.slice(0, 8).join(', ')}).`;
@@ -1004,6 +1004,7 @@ export function evaluateCycleProgress({
       netNewOutsideRCount: netNewOutsideR.length,
       netDeltaOverB,
       requiredNetNewFloor: REQUIRED_NET_NEW_DIRECT_PASS_FLOOR,
+      remainingUniverseOutsideE,
       exhaustionVerified,
       repairedExistingRIds: REPAIRED_EXISTING_R_IDS,
       unresolvedCrossSystemScopeConflicts: UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS,

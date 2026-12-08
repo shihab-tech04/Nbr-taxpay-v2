@@ -561,6 +561,41 @@ test('P1 formComponents and AppTextField handle actual autofill shrink/notch and
     <UserIdComboboxField identifier="user1" fieldError="" onChangeIdentifier={() => {}} onFillDemo={() => {}} />
   );
   assert.match(filledLoginHtml, /<label[^>]*data-shrink="true"/);
+
+  // Uncontrolled defaultValue starts shrunk; empty uncontrolled starts inside; caller onAnimationStart is preserved cleanly
+  const uncontrolledFilledHtml = renderWithProviders(
+    <AppTextField
+      label="Reference note"
+      defaultValue="SOHO-2026-98124"
+      onAnimationStart={() => {}}
+      slotProps={{ input: { startAdornment: <span>#</span> } }}
+    />
+  );
+  assert.match(uncontrolledFilledHtml, /taxpay-field-adorned-start/);
+  assert.match(uncontrolledFilledHtml, /<label[^>]*data-shrink="true"/);
+
+  const uncontrolledEmptyHtml = renderWithProviders(
+    <AppTextField
+      label="Reference note"
+      defaultValue=""
+      onAnimationStart={() => {}}
+      slotProps={{ input: { startAdornment: <span>#</span> } }}
+    />
+  );
+  assert.match(uncontrolledEmptyHtml, /taxpay-field-adorned-start/);
+  assert.match(uncontrolledEmptyHtml, /<label[^>]*data-shrink="false"/);
+
+  // Programmatically cleared controlled field renders unshrunk
+  const controlledClearedHtml = renderWithProviders(
+    <AppTextField
+      label="Payer note"
+      value=""
+      onChange={() => {}}
+      onAnimationStart={() => {}}
+      slotProps={{ input: { startAdornment: <span>@</span> } }}
+    />
+  );
+  assert.match(controlledClearedHtml, /<label[^>]*data-shrink="false"/);
 });
 
 test('P1/P2 resolveTinDirectoryLookup and TIN lookup cards render single semantic retry alert (>=44px) and succeed on retry', async () => {
