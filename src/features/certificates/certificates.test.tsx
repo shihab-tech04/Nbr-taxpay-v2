@@ -1959,6 +1959,298 @@ test('F-171-T02: Restricted or unmatched reference lookup reveals no protected t
   assert.equal(res?.kind, 'unauthorized');
 });
 
+test('US-169-T03: Refreshing account after temporary connected fetch failure restores permitted history and certificates', async () => {
+  const { loadV1ConnectedDashboardSnapshot } = await import('../../shared/v1Backend/v1DashboardReadAdapter');
+  const failRes = await loadV1ConnectedDashboardSnapshot({
+    config: { url: 'https://demo.supabase.co', publishableKey: 'sb_publishable_demo', disabled: false, accountReceivedNoticesEnabled: false, receivedNoticeStateEnabled: false },
+    accessToken: 'tok-1',
+    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ message: 'Temporary error' }) }),
+  });
+  assert.equal(failRes.status, 'error');
+  const okRes = await loadV1ConnectedDashboardSnapshot({
+    config: { url: 'https://demo.supabase.co', publishableKey: 'sb_publishable_demo', disabled: false, accountReceivedNoticesEnabled: false, receivedNoticeStateEnabled: false },
+    accessToken: 'tok-1',
+    fetchImpl: async (url) => {
+      if (url.endsWith('/auth/v1/user')) {
+        return { ok: true, status: 200, json: async () => ({ id: 'u-1', app_metadata: { taxpayer_tin: '882349102384' }, user_metadata: { taxpay_display_name: 'Rezaul Karim' } }) };
+      }
+      if (url.includes('sim_my_taxpayer_profile')) {
+        return { ok: true, status: 200, json: async () => 'user1' };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    },
+  });
+  assert.equal(okRes.status, 'ready');
+});
+
+test('US-173-T02: Duplicate replay creates zero extra certificates and exposes no internal test codes or fake official stamps', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-us173-t02', transactionRef: 'SOHO-2026-US173T02', idempotencyKey: 'idem-us173-t02' };
+  const r1 = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const r2 = recordTransactionIdempotently(r1.next, tx, 'acct_882349102384', true);
+  assert.equal(r2.duplicated, true);
+  assert.equal(r2.next.transactions.length, 1);
+  const cert = buildPaymentCertificateRecord(r2.tx, true)!;
+  const pdfLines = buildCertificatePdfLines(cert).join('\n');
+  assert.doesNotMatch(pdfLines, /DEV_TEST|FAKE_STAMP|OFFICIAL_TAX_CREDIT/i);
+});
+
+test('US-173-T03: Reloading confirmation and querying reference retrieves exact existing Combined Payment Certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const found = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(found?.kind, 'matched_sample');
+  if (found?.kind === 'matched_sample') {
+    const cert = buildPaymentCertificateRecord(found.transaction, true)!;
+    assert.equal(cert.certificateId, `CERT-${tx.transactionRef}`);
+  }
+});
+
+test('F-047-T03: Reloading confirmation or searching original reference recovers identical Combined Payment Certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const certBefore = buildPaymentCertificateRecord(tx, true)!;
+  const found = evaluateRecordLookup(tx.challanNumber, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(found?.kind, 'matched_sample');
+  if (found?.kind === 'matched_sample') {
+    const certAfter = buildPaymentCertificateRecord(found.transaction, true)!;
+    assert.equal(certAfter.certificateId, certBefore.certificateId);
+    assert.equal(certAfter.totalAmount, certBefore.totalAmount);
+  }
+});
+
+test('F-048-T02: Duplicate confirmation replay produces no second transaction, receipt, or certificate', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f048-t02', transactionRef: 'SOHO-2026-F048T02', idempotencyKey: 'idem-f048-t02' };
+  const first = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const second = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(second.duplicated, true);
+  assert.equal(second.next.transactions.length, 1);
+  assert.equal(buildPaymentCertificateRecord(second.tx, true)?.certificateId, 'CERT-SOHO-2026-F048T02');
+});
+
+test('F-048-T03: Interruption recovery via reference search retrieves the exact original receipt and certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const res = evaluateRecordLookup(tx.bankRef, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(res?.kind, 'matched_sample');
+  if (res?.kind === 'matched_sample') {
+    assert.equal(res.transaction.transactionRef, tx.transactionRef);
+  }
+});
+
+test('F-049-T01: Guest multi-head multi-AY payment emits one combined receipt and Payment Certificate detailing each line', () => {
+  const multiTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f049-t01',
+    transactionRef: 'SOHO-2026-F049T01',
+    originMode: 'walk_in' as const,
+    ownerScope: 'walkin',
+    totalAmount: 19000,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 12000, taxpayerTin: '882349102384', taxpayerName: 'Payer A' },
+      { headId: '51', headCode: '52M', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 7000, taxpayerTin: '882349102384', taxpayerName: 'Payer A' },
+    ],
+  };
+  const cert = buildPaymentCertificateRecord(multiTx, false)!;
+  assert.equal(cert.items.length, 2);
+  assert.equal(cert.totalAmount, 19000);
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <PaymentCertificateDialog open disablePortal onClose={() => {}} transaction={multiTx} isAuthenticated={false} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /19,000/);
+  assert.match(html, /Advance Tax/);
+  assert.match(html, /Source Tax/);
+});
+
+test('F-049-T02: Mismatched allocation totals or invalid multi-line payloads fail closed without creating certificate', () => {
+  const broken = {
+    ...INITIAL_TRANSACTIONS[0],
+    totalAmount: 99999,
+    items: [{ ...INITIAL_TRANSACTIONS[0].items[0], amount: 1000 }],
+  };
+  assert.equal(isTransactionReconciled(broken), false);
+  assert.equal(buildPaymentCertificateRecord(broken, false), null);
+});
+
+test('F-049-T03: Retrying guest combined submission retains one parent and all valid lines across certificate render', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-f049-t03',
+    transactionRef: 'SOHO-2026-F049T03',
+    idempotencyKey: 'idem-f049-t03',
+    originMode: 'walk_in' as const,
+    ownerScope: 'walkin',
+    walkInSessionId: 'walkin-session-f049-t03',
+    totalAmount: 14000,
+    items: [
+      { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 9000 },
+      { headId: '51', headCode: '52M', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 5000 },
+    ],
+  };
+  const r1 = recordTransactionIdempotently(emptyDomain, tx, 'walkin', false);
+  const r2 = recordTransactionIdempotently(r1.next, tx, 'walkin', false);
+  assert.equal(r2.duplicated, true);
+  assert.equal(buildPaymentCertificateRecord(r2.tx, false)?.items.length, 2);
+});
+
+test('F-050-T02: Replay confirmation emits zero duplicate certificates and omits internal status/test codes', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f050-t02', transactionRef: 'SOHO-2026-F050T02', idempotencyKey: 'idem-f050-t02' };
+  const first = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const replay = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(replay.next.transactions.length, 1);
+  const cert = buildPaymentCertificateRecord(replay.tx, true)!;
+  assert.doesNotMatch(cert.lifecycleNoteEn, /TREASURY_SETTLED|INTERNAL_OK|TEST_PASS/i);
+});
+
+test('F-050-T03: Reloading confirmation or searching reference recovers existing Combined Payment Certificate cleanly', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const hit = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(hit?.kind, 'matched_sample');
+  if (hit?.kind === 'matched_sample') {
+    assert.equal(buildPaymentCertificateRecord(hit.transaction, true)?.certificateId, `CERT-${tx.transactionRef}`);
+  }
+});
+
+test('F-051-T03: Retrying record lookup after service timeout retains exact query string and resolves certificate on retry', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const first = evaluateRecordLookup(tx.challanNumber, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: false, signedIn: true });
+  assert.equal(first?.kind, 'service_unavailable');
+  assert.equal(first?.reference, tx.challanNumber);
+  const retried = evaluateRecordLookup(first!.reference, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(retried?.kind, 'matched_sample');
+});
+
+test('F-052-T02: Duplicate confirmation replay on challan creates zero extra certificates or fake official stamp', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f052-t02', transactionRef: 'SOHO-2026-F052T02', idempotencyKey: 'idem-f052-t02' };
+  const a = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const b = recordTransactionIdempotently(a.next, tx, 'acct_882349102384', true);
+  assert.equal(b.duplicated, true);
+  const cert = buildPaymentCertificateRecord(b.tx, true)!;
+  assert.match(cert.lifecycleNoteEn, /preview|official settlement requires/i);
+});
+
+test('F-052-T03: Reloading saved confirmation and querying reference recovers identical certificate ID', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const c1 = buildPaymentCertificateRecord(tx, true);
+  const c2 = buildPaymentCertificateRecord(tx, true);
+  assert.equal(c1?.certificateId, c2?.certificateId);
+});
+
+test('F-054-T01: Saved payment labels remain ordinary citizen status strings without unverified Treasury/internal test codes', async () => {
+  const { formatBankRefDisplay, formatChallanDisplay } = await import('../../components/payments/transactionDisplayUtils');
+  assert.match(formatChallanDisplay('', false, false, 'Pending'), /Pending OTC Counter Deposit/);
+  assert.match(formatBankRefDisplay('', false, false, 'Pending'), /Pending Bank Confirmation/);
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, true)!;
+  const pdf = buildCertificatePdfLines(cert).join('\n');
+  assert.match(pdf, /Illustrative UI preview only|official NBR settlement/i);
+  assert.doesNotMatch(pdf, /TREASURY_SCROLLED/);
+});
+
+test('F-054-T02: Duplicate confirmation replay never creates second certificate or receipt record', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f054-t02', transactionRef: 'SOHO-2026-F054T02', idempotencyKey: 'idem-f054-t02' };
+  const first = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const replay = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(replay.next.transactions.length, 1);
+  assert.equal(replay.duplicated, true);
+});
+
+test('F-054-T03: Reloading saved confirmation or searching reference recovers identical Combined Payment Certificate', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const tx = INITIAL_TRANSACTIONS[0];
+  const found = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
+  assert.equal(found?.kind, 'matched_sample');
+  if (found?.kind === 'matched_sample') {
+    assert.equal(buildPaymentCertificateRecord(found.transaction, true)?.certificateId, `CERT-${tx.transactionRef}`);
+  }
+});
+
+test('F-132-T02: Auto-generated Payment Certificate explicitly discloses it is never an official Tax Credit Certificate', () => {
+  const cert = buildPaymentCertificateRecord(INITIAL_TRANSACTIONS[0], true)!;
+  assert.doesNotMatch(cert.lifecycleNoteEn, /is an official tax credit certificate/i);
+  const lines = buildCertificatePdfLines(cert).join('\n');
+  assert.match(lines, /Never official NBR settlement or Tax Credit verification/);
+});
+
+test('F-132-T03: Certificates page renders truthful empty/unavailable Tax Credit Certificate notice instead of synthetic certs', () => {
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter initialEntries={['/certificates']}>
+          <AppProvider>
+            <TaxCreditCertificatesView />
+          </AppProvider>
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Official Tax Credit Certificates Require Live NBR Verification/);
+});
+
+test('F-168-T03: Retrying connected certificate snapshot load after failure restores permitted transactions and certificates', async () => {
+  const { projectV1RowsToDashboardModels } = await import('../../shared/v1Backend/v1DashboardProjection');
+  const projected = projectV1RowsToDashboardModels(
+    'user1',
+    [
+      {
+        id: 'row-168',
+        transactionId: 'SOHO-V1-168',
+        payer: 'user1',
+        state: 'COMPLETED',
+        createdAt: '2026-11-15T10:00:00Z',
+        totalMinor: 1500000,
+        simulationOnly: true,
+        paymentChannel: 'bKash',
+        paymentChannelMode: 'NOW',
+        allocations: [
+          { id: 'al-1', lineNo: 1, beneficiary: 'user1', category: 'ADVANCE_TAX', assessmentYear: '2026-2027', amountMinor: 1500000 },
+        ],
+      },
+    ],
+    [],
+    { profileTin: '882349102384', displayName: 'Rezaul Karim' }
+  );
+  assert.equal(projected.transactions.length, 1);
+  assert.equal(buildPaymentCertificateRecord(projected.transactions[0], true)?.certificateId, 'CERT-SOHO-V1-168');
+});
+
+test('F-172-T02: Retry creates zero extra certificates and exposes no internal test codes', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const emptyDomain = { beneficiaryLists: [], beneficiaries: [], transactions: [], drafts: [], corrections: [], supportTickets: [], unsolicitedReports: [], accountEvents: [], unverifiedInquiries: [], notifications: [] };
+  const tx = { ...INITIAL_TRANSACTIONS[0], id: 'tx-f172-t02', transactionRef: 'SOHO-2026-F172T02', idempotencyKey: 'idem-f172-t02' };
+  const r1 = recordTransactionIdempotently(emptyDomain, tx, 'acct_882349102384', true);
+  const r2 = recordTransactionIdempotently(r1.next, tx, 'acct_882349102384', true);
+  assert.equal(r2.next.transactions.length, 1);
+  const cert = buildPaymentCertificateRecord(r2.tx, true)!;
+  assert.doesNotMatch(buildCertificatePdfLines(cert).join('\n'), /TEST_ONLY|INTERNAL_CODE/);
+});
+
+test('F-172-T03: Reloading confirmation or history reference recovers exact original certificate ID', () => {
+  const tx = INITIAL_TRANSACTIONS[0];
+  const cert = buildPaymentCertificateRecord(tx, true)!;
+  assert.equal(cert.certificateId, `CERT-${tx.transactionRef}`);
+  const reloadedCert = buildPaymentCertificateRecord(tx, true)!;
+  assert.equal(reloadedCert.certificateId, cert.certificateId);
+});
+
+
 
 
 

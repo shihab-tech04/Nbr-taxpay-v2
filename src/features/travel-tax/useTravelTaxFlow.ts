@@ -52,7 +52,7 @@ export function useTravelTaxFlow() {
     service: 'travel_tax', isAuthenticated, isStage1: step === 'stages' && stage === 1,
     hasValidSeed: initState.hasValidSeed, hasSeedError: initState.hasSeedError, hasRecovery: initState.hasRecovery, hasSeedLock: initState.hasSeedLock,
   });
-  const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers);
+  const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers); const confirmedRef = useRef(confirmedPassengers); confirmedRef.current = confirmedPassengers;
   const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftPassengerInput>(() => emptyDraftPassenger());
@@ -186,7 +186,7 @@ export function useTravelTaxFlow() {
     handleOpenAddAnother: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(true); },
     handleCancelEntry: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(false); },
     handleRemoveConfirmed: (id: string) => {
-      const next = confirmedPassengers.filter((p) => p.id !== id); setConfirmedPassengers(next); setPassengerConfirmations((prev) => { const copy = { ...prev }; delete copy[id]; return copy; });
+      const next = confirmedRef.current.filter((p) => p.id !== id); confirmedRef.current = next; setConfirmedPassengers((prev) => prev.filter((p) => p.id !== id)); setPassengerConfirmations((prev) => { const copy = { ...prev }; delete copy[id]; return copy; });
       if (editingId === id) { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(next.length === 0); } else if (next.length === 0) setEntryOpen(true);
     },
     handleProceedFromPassengers: () => {

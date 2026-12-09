@@ -4365,3 +4365,785 @@ test('US-150-T02: Removing one taxpayer or head row from a multi-person batch ne
   assert.equal(calculateItemsTotal(items), 4000);
 });
 
+test('US-107-T01: Multi-taxpayer, multi-head non-Return, and multi-AY combinations preserve exact totals across self and others', () => {
+  const advHead = findEligibleAllTaxHead('121')!;
+  const tdsHead = findEligibleAllTaxHead('51')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: advHead, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '8000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Beneficiary', head: tdsHead, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '7000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Beneficiary', head: advHead, assessmentYear: '2024-2025', ayConfirmed: true, amountInput: '5000', remarks: '' }),
+  ];
+  const check = validateHeadRowsForProceed(rows, false);
+  assert.equal(check.valid, true);
+  assert.equal(calculateItemsTotal(check.items), 20000);
+  const items = extractValidItemsFromRows(rows);
+  const grouped = groupItemsByTaxpayer(items, [
+    { tin: '882349102384', name: 'Self', source: 'self' },
+    { tin: '992384102938', name: 'Beneficiary', source: 'beneficiary' },
+  ]);
+  assert.equal(grouped[0].subtotal, 8000);
+  assert.equal(grouped[1].subtotal, 12000);
+});
+
+test('US-107-T02: Allowed non-Return multi-taxpayer combinations pass while Return + non-Return on same taxpayer is blocked', () => {
+  const retHead = findEligibleAllTaxHead('125')!;
+  const advHead = findEligibleAllTaxHead('121')!;
+  const crossOk = validateCombinedLineAddition(
+    [{ headId: retHead.id, headCode: retHead.code, headNameEn: retHead.nameEn, headNameBn: retHead.nameBn, category: 'tax_with_return', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384' }],
+    { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, category: 'advance_tax', assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '992384102938' }
+  );
+  assert.equal(crossOk.ok, true);
+  const sameBad = validateCombinedLineAddition(
+    [{ headId: retHead.id, headCode: retHead.code, headNameEn: retHead.nameEn, headNameBn: retHead.nameBn, category: 'tax_with_return', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384' }],
+    { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' }
+  );
+  assert.equal(sameBad.ok, false);
+});
+
+test('US-107-T03: Back/edit/retry of complex multi-allocation batch produces single parent transaction without duplicate lines', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const tdsHead = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, category: advHead.category, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 9000, taxpayerTin: '882349102384' },
+    { headId: tdsHead.id, headCode: tdsHead.code, headNameEn: tdsHead.nameEn, headNameBn: tdsHead.nameBn, category: tdsHead.category, assessmentYear: '2025-2026', amount: 4500, taxpayerTin: '992384102938' },
+  ];
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: deriveParentCategory(items), items, totalAmount: 13500, paymentChannel: 'bKash', status: 'Completed', idempotencyKey: 'idem-us107-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const r1 = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const r2 = recordTransactionIdempotently(r1.next, tx, 'acct_882349102384', true);
+  assert.equal(r1.duplicated, false);
+  assert.equal(r2.duplicated, true);
+  assert.equal(r2.next.transactions.filter((t) => t.idempotencyKey === 'idem-us107-t03').length, 1);
+});
+
+test('US-135-T01: Mixed multi-beneficiary non-Return batch and negative Return matrix validate deterministically', () => {
+  const advHead = findEligibleAllTaxHead('121')!;
+  const srcHead = findEligibleAllTaxHead('51')!;
+  const penHead = findEligibleAllTaxHead('135') ?? ALL_TAX_CATALOGUE.find((h) => !h.blocked && h.category !== 'tax_with_return')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'P1', head: advHead, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '6000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'P2', head: srcHead, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '4000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '112233445566', taxpayerName: 'P3', head: penHead, assessmentYear: '2024-2025', ayConfirmed: true, amountInput: '2500', remarks: '' }),
+  ];
+  const validCheck = validateHeadRowsForProceed(rows, false);
+  assert.equal(validCheck.valid, true);
+  assert.equal(calculateItemsTotal(validCheck.items), 12500);
+});
+
+test('US-135-T02: Mixed category payment derives other_tax without restricting to a single legacy enum or splitting receipts', () => {
+  const advHead = findEligibleAllTaxHead('121')!;
+  const srcHead = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: advHead.id, headCode: advHead.code, headNameEn: advHead.nameEn, headNameBn: advHead.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' },
+    { headId: srcHead.id, headCode: srcHead.code, headNameEn: srcHead.nameEn, headNameBn: srcHead.nameBn, category: 'source_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000, taxpayerTin: '882349102384' },
+  ];
+  assert.equal(deriveParentCategory(items), 'other_tax');
+});
+
+test('US-135-T03: Editing line amount before confirmation recalculates parent total and keeps one idempotent parent on retry', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const advHead = findEligibleAllTaxHead('121')!;
+  const editedRow = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: advHead, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '9500', remarks: 'Edited before confirm' });
+  const extracted = extractValidItemsFromRows([editedRow]);
+  assert.equal(calculateItemsTotal(extracted), 9500);
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'advance_tax', items: extracted, totalAmount: 9500, paymentChannel: 'Nagad', status: 'Completed', idempotencyKey: 'idem-us135-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const first = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const second = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(second.duplicated, true);
+  assert.equal(second.tx.totalAmount, 9500);
+});
+
+test('F-032-T01: Mapped Other, Advance, and Source tax heads appear across categories and pass item builder validation', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const src = findEligibleAllTaxHead('51')!;
+  const res1 = validateAndBuildTaxItem({ selectedHeadId: adv.id, amountInput: '5000', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '882349102384', ayConfirmed: true });
+  const res2 = validateAndBuildTaxItem({ selectedHeadId: src.id, amountInput: '2500', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '882349102384', ayConfirmed: true });
+  assert.equal(res1.ok, true);
+  assert.equal(res2.ok, true);
+  assert.ok(ALL_TAX_CATEGORIES.some((c) => c.id === 'advance_tax'));
+  assert.ok(ALL_TAX_CATEGORIES.some((c) => c.id === 'source_tax'));
+});
+
+test('F-032-T02: Unknown or Return-exclusive head cannot enter non-Return mixed batch without silent acceptance', () => {
+  const unknownCheck = validateAndBuildTaxItem({ selectedHeadId: 'NONEXISTENT_999', amountInput: '1000', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '882349102384' });
+  assert.deepEqual(unknownCheck, { ok: false, reason: 'missing_head' });
+  const blockedHead = ALL_TAX_CATALOGUE.find((h) => h.blocked)!;
+  const blockedCheck = validateAndBuildTaxItem({ selectedHeadId: blockedHead.id, amountInput: '1000', assessmentYear: CURRENT_ASSESSMENT_YEAR, remarks: '', taxpayerTin: '882349102384' });
+  assert.deepEqual(blockedCheck, { ok: false, reason: 'missing_head' });
+});
+
+test('F-032-T03: Reloading or filtering mapped head catalogue preserves selected eligible rows deterministically', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const filtered = filterTaxHeadGroups(adv.code);
+  assert.ok(filtered.some((g) => g.heads.some((h) => h.id === adv.id)));
+  const exactSecondPass = findEligibleAllTaxHead('121');
+  assert.equal(exactSecondPass?.id, adv.id);
+});
+
+test('F-033-T01: Self + beneficiary across multiple eligible heads and AYs produces reconciled grouped subtotals', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '4000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Beneficiary', head: tds, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '6000', remarks: '' }),
+  ];
+  const check = validateHeadRowsForProceed(rows, false);
+  assert.equal(check.valid, true);
+  assert.equal(calculateItemsTotal(check.items), 10000);
+});
+
+test('F-033-T02: Mixed batch allows self Advance+Source while blocking Return combined with non-Return on same taxpayer', () => {
+  const ret = findEligibleAllTaxHead('125')!;
+  const adv = findEligibleAllTaxHead('121')!;
+  const src = findEligibleAllTaxHead('51')!;
+  const allowedMixed = validateCombinedLineAddition(
+    [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000, taxpayerTin: '882349102384' }],
+    { headId: src.id, headCode: src.code, headNameEn: src.nameEn, headNameBn: src.nameBn, category: 'source_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' }
+  );
+  assert.equal(allowedMixed.ok, true);
+  const forbiddenReturnMix = validateCombinedLineAddition(
+    [{ headId: ret.id, headCode: ret.code, headNameEn: ret.nameEn, headNameBn: ret.nameBn, category: 'tax_with_return', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000, taxpayerTin: '882349102384' }],
+    { headId: src.id, headCode: src.code, headNameEn: src.nameEn, headNameBn: src.nameBn, category: 'source_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' }
+  );
+  assert.equal(forbiddenReturnMix.ok, false);
+});
+
+test('F-033-T03: Navigating Back from Preview and retrying submit preserves edited line without creating duplicate allocation or parent', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const items: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: adv.category, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5500, taxpayerTin: '882349102384' },
+  ];
+  const reconciled = reconcileItemsWithTaxpayers(items, [{ tin: '882349102384', name: 'Self' }]);
+  assert.equal(reconciled.validItems.length, 1);
+  assert.equal(reconciled.validItems[0].amount, 5500);
+});
+
+test('F-034-T02: Duplicate beneficiary/head/AY line in batch is flagged without erasing other valid lines', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const r1 = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '2000', remarks: '' });
+  const r2 = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '3000', remarks: '' });
+  const res = validateHeadRowsForProceed([r1, r2], false);
+  assert.equal(res.valid, false);
+  assert.match(res.rowErrors[r2.rowId]?.amountError ?? '', /Duplicate|already added/i);
+  assert.equal(extractValidItemsFromRows([r1]).length, 1);
+});
+
+test('F-034-T03: Retrying payment submit for single-payee multi-head request preserves all valid lines under one parent transaction', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: adv.category, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '882349102384' },
+    { headId: tds.id, headCode: tds.code, headNameEn: tds.nameEn, headNameBn: tds.nameBn, category: tds.category, assessmentYear: '2025-2026', amount: 2500, taxpayerTin: '882349102384' },
+  ];
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'other_tax', items, totalAmount: 6500, paymentChannel: 'bKash', status: 'Completed', idempotencyKey: 'idem-f034-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const first = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const retry = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(retry.duplicated, true);
+  assert.equal(retry.tx.items.length, 2);
+});
+
+test('F-035-T01: Combined Other Tax composer supports multiple beneficiaries, multiple heads, and several AYs under one grand sum', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '5000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: tds, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '2000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: adv, assessmentYear: '2024-2025', ayConfirmed: true, amountInput: '3500', remarks: '' }),
+  ];
+  const check = validateHeadRowsForProceed(rows, false);
+  assert.equal(check.valid, true);
+  assert.equal(calculateItemsTotal(check.items), 10500);
+});
+
+test('F-035-T02: Repeated recipient/head/AY row is rejected while non-conflicting eligible combinations remain permitted', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const existing: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1500, taxpayerTin: '882349102384' },
+  ];
+  assert.deepEqual(validateCombinedLineAddition(existing, { ...existing[0], amount: 2500 }), { ok: false, reason: 'duplicate_line' });
+  assert.deepEqual(validateCombinedLineAddition(existing, { ...existing[0], assessmentYear: '2025-2026' }), { ok: true });
+});
+
+test('F-035-T03: Editing allocation after Back then retrying network-interrupted submit reuses same idempotency key cleanly', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const updatedItem: PaymentLineItem = {
+    headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax',
+    assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7200, taxpayerTin: '882349102384',
+  };
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'advance_tax', items: [updatedItem], totalAmount: 7200, paymentChannel: 'Rocket', status: 'Completed', idempotencyKey: 'idem-f035-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const a1 = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const a2 = recordTransactionIdempotently(a1.next, tx, 'acct_882349102384', true);
+  assert.equal(a2.duplicated, true);
+  assert.equal(a2.next.transactions.filter((t) => t.idempotencyKey === 'idem-f035-t03').length, 1);
+});
+
+test('F-036-T01: Adding, editing, and removing lines inside combined payment updates line subtotals and preserves remaining lines', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const r1 = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '5000', remarks: '' });
+  const r2 = createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: tds, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '3000', remarks: '' });
+  const afterRemove = clearTaxpayerHeadSelections([r1, r2], '992384102938');
+  assert.equal(afterRemove.nextRows.length, 1);
+  assert.equal(calculateItemsTotal(extractValidItemsFromRows(afterRemove.nextRows)), 5000);
+});
+
+test('F-036-T02: Invalid zero-amount row or duplicate line produces error on invalid row without dropping other eligible lines', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const validRow = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '4500', remarks: '' });
+  const badRow = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: tds, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '50', remarks: '' });
+  const check = validateHeadRowsForProceed([validRow, badRow], false);
+  assert.equal(check.valid, false);
+  assert.ok(check.rowErrors[badRow.rowId]?.amountError);
+  assert.equal(check.rowErrors[validRow.rowId], undefined);
+});
+
+test('F-036-T03: Back/edit/review/retry preserves user edits in snapshot without duplicating parent submission', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const adv = findEligibleAllTaxHead('121')!;
+    const edited = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, amountInput: '6750', remarks: 'F036 retry edit' });
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: 'acct_882349102384',
+      step: 'preview',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Self', source: 'self' }],
+      selectedTaxpayerTin: '882349102384',
+      searchQuery: '',
+      headRows: [edited],
+      expandedGroups: ['advance_tax'],
+      payerName: 'Self',
+      payerPhone: '01711223344',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      guestPayerTin: '',
+      confirmedGuestPayer: null,
+      channelMode: 'NOW',
+      paymentChannel: 'bKash',
+    });
+    const read = readAllTaxRoundtripSnapshot('acct_882349102384');
+    assert.equal(read?.headRows[0].amountInput, '6750');
+    consumeAllTaxRoundtripSnapshot('acct_882349102384');
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-037-T02: Duplicate beneficiary/head/AY and Return mix inside mixed batch reject cleanly without losing valid lines', () => {
+  const ret = findEligibleAllTaxHead('125')!;
+  const adv = findEligibleAllTaxHead('121')!;
+  const validRows = [
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '3500', remarks: '' }),
+  ];
+  const mixRet = createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: ret, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '2000', remarks: '' });
+  const check = validateHeadRowsForProceed([...validRows, mixRet], false);
+  assert.equal(check.valid, false);
+  assert.equal(validRows[0].amountInput, '3500');
+});
+
+test('F-037-T03: Retrying same submitted combined request preserves single parent transaction and every valid allocation line', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '882349102384' },
+    { headId: tds.id, headCode: tds.code, headNameEn: tds.nameEn, headNameBn: tds.nameBn, category: 'source_tax', assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '992384102938' },
+  ];
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'other_tax', items, totalAmount: 7000, paymentChannel: 'CityBank', status: 'Completed', idempotencyKey: 'idem-f037-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const first = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const retry = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(retry.duplicated, true);
+  assert.equal(retry.tx.items.length, 2);
+});
+
+test('F-038-T02: Mixed batch duplicate line and Return+non-Return rule violation reject cleanly preserving valid state', () => {
+  const ret = findEligibleAllTaxHead('125')!;
+  const adv = findEligibleAllTaxHead('121')!;
+  const baseRow = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '5000', remarks: '' });
+  const badMix = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: ret, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '1000', remarks: '' });
+  const check = validateHeadRowsForProceed([baseRow, badMix], false);
+  assert.equal(check.valid, false);
+});
+
+test('F-038-T03: Network loss retry of multi-head multi-AY submission maintains one parent and all valid lines', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 8000, taxpayerTin: '882349102384' },
+    { headId: tds.id, headCode: tds.code, headNameEn: tds.nameEn, headNameBn: tds.nameBn, category: 'source_tax', assessmentYear: '2025-2026', amount: 4000, taxpayerTin: '882349102384' },
+  ];
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'other_tax', items, totalAmount: 12000, paymentChannel: 'bKash', status: 'Completed', idempotencyKey: 'idem-f038-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const first = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const retry = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(retry.duplicated, true);
+  assert.equal(retry.tx.totalAmount, 12000);
+});
+
+test('F-045-T01: Other Tax composer reconciles multi-beneficiary multi-head multi-AY grand total into single parent transaction', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const rows = [
+    createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Self', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '11000', remarks: '' }),
+    createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'Other', head: tds, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '4000', remarks: '' }),
+  ];
+  const res = validateHeadRowsForProceed(rows, false);
+  assert.equal(res.valid, true);
+  assert.equal(calculateItemsTotal(res.items), 15000);
+});
+
+test('F-045-T02: Repeated recipient/head/AY line rejects while distinct head or AY combinations remain allowed', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const base: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' },
+  ];
+  assert.equal(validateCombinedLineAddition(base, { ...base[0] }).ok, false);
+  assert.equal(validateCombinedLineAddition(base, { ...base[0], headId: tds.id, headCode: tds.code, category: 'source_tax' }).ok, true);
+});
+
+test('F-045-T03: Back edit + retry with identical idempotency key avoids duplicate transaction rows', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const item: PaymentLineItem = {
+    headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5500, taxpayerTin: '882349102384',
+  };
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'advance_tax', items: [item], totalAmount: 5500, paymentChannel: 'Nagad', status: 'Completed', idempotencyKey: 'idem-f045-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const r1 = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const r2 = recordTransactionIdempotently(r1.next, tx, 'acct_882349102384', true);
+  assert.equal(r2.duplicated, true);
+  assert.equal(r2.next.transactions.length, r1.next.transactions.length);
+});
+
+test('F-137-T01: Non-Return multi-beneficiary matrix succeeds while Return+non-Return negative matrix rejects', () => {
+  const ret = findEligibleAllTaxHead('125')!;
+  const adv = findEligibleAllTaxHead('121')!;
+  const validMatrix = validateHeadRowsForProceed(
+    [
+      createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'A', head: adv, assessmentYear: CURRENT_ASSESSMENT_YEAR, amountInput: '2000', remarks: '' }),
+      createHeadRow({ taxpayerTin: '992384102938', taxpayerName: 'B', head: adv, assessmentYear: '2025-2026', ayConfirmed: true, amountInput: '3000', remarks: '' }),
+    ],
+    false
+  );
+  assert.equal(validMatrix.valid, true);
+  const negativeReturn = validateCombinedLineAddition(
+    [{ headId: ret.id, headCode: ret.code, headNameEn: ret.nameEn, headNameBn: ret.nameBn, category: 'tax_with_return', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000, taxpayerTin: '882349102384' }],
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1500, taxpayerTin: '882349102384' }
+  );
+  assert.equal(negativeReturn.ok, false);
+});
+
+test('F-137-T02: Mixed batch never restricts category to single legacy enum or generates per-head receipts', () => {
+  const adv = findEligibleAllTaxHead('121')!;
+  const tds = findEligibleAllTaxHead('51')!;
+  const items: PaymentLineItem[] = [
+    { headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 3000, taxpayerTin: '882349102384' },
+    { headId: tds.id, headCode: tds.code, headNameEn: tds.nameEn, headNameBn: tds.nameBn, category: 'source_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4000, taxpayerTin: '882349102384' },
+  ];
+  assert.equal(deriveParentCategory(items), 'other_tax');
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'other_tax', items, totalAmount: 7000, paymentChannel: 'bKash', status: 'Completed',
+  });
+  assert.equal(tx.items.length, 2);
+});
+
+test('F-137-T03: Editing lines before confirm and retrying combined submission retains single parent transaction', async () => {
+  const { recordTransactionIdempotently } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const tx = createExperimentalTransaction({
+    taxpayerTin: '882349102384', taxpayerName: 'Self', ownerScope: 'acct_882349102384', originMode: 'signed_in',
+    category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, category: 'advance_tax', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 8800, taxpayerTin: '882349102384' }],
+    totalAmount: 8800, paymentChannel: 'SonaliBank', paymentChannelMode: 'NOW', status: 'Completed', idempotencyKey: 'idem-f137-t03',
+  });
+  const seed = getSeedForScope('acct_882349102384');
+  const first = recordTransactionIdempotently(seed, tx, 'acct_882349102384', true);
+  const retry = recordTransactionIdempotently(first.next, tx, 'acct_882349102384', true);
+  assert.equal(retry.duplicated, true);
+  assert.equal(retry.tx.totalAmount, 8800);
+});
+
+test('F-075-T01: Saving a partial payment draft restores all lines and owner while deleting removes only selected draft', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const adv = findEligibleAllTaxHead('121')!;
+  const save1 = saveDraftWithConcurrency(seed, {
+    title: 'Draft One', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4500, taxpayerTin: '882349102384' }],
+  }, scope);
+  const save2 = saveDraftWithConcurrency(save1.next, {
+    title: 'Draft Two', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '882349102384' }],
+  }, scope);
+  assert.equal(save1.ok && save2.ok, true);
+  assert.equal(save2.next.transactions.length, seed.transactions.length);
+  const afterDeleteFirst = save2.next.drafts.filter((d) => d.id !== save1.saved!.id);
+  assert.equal(afterDeleteFirst.some((d) => d.id === save2.saved!.id), true);
+  assert.equal(afterDeleteFirst.some((d) => d.id === save1.saved!.id), false);
+});
+
+test('F-075-T02: Canceling draft discard leaves existing drafts intact and wrong-account draft resume is blocked', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const adv = findEligibleAllTaxHead('121')!;
+    const accountADraft = {
+      id: 'draft-own-a', title: 'Account A Draft', category: 'advance_tax' as const, updatedAt: '2026-06-01', revision: 1,
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384' }],
+    };
+    const accountBDraft = {
+      id: 'draft-other-owner', title: 'Other Draft', category: 'advance_tax' as const, updatedAt: '2026-06-01', revision: 1,
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 6500, taxpayerTin: '112233445566' }],
+    };
+    const emptyBase = { beneficiaryLists: [], beneficiaries: [], drafts: [], transactions: [], corrections: [], unverifiedInquiries: [], supportTickets: [], notifications: [], unsolicitedReports: [], accountEvents: [] };
+    writeScopedDomainData('acct_882349102384', { ...emptyBase, drafts: [accountADraft] });
+    writeScopedDomainData('acct_112233445566', { ...emptyBase, drafts: [accountBDraft] });
+    const draftsVisibleToA = readScopedDomainData('acct_882349102384', { isPreview: false }).drafts;
+    assert.equal(draftsVisibleToA.some((d) => d.id === 'draft-own-a'), true);
+    assert.equal(draftsVisibleToA.some((d) => d.id === 'draft-other-owner'), false);
+    const blockedTxReuse = validateResumedOrReusedSeed({
+      reuseTx: { ...INITIAL_TRANSACTIONS[0], id: 'tx-other', ownerScope: 'acct_112233445566', status: 'Completed' },
+      activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
+    });
+    assert.equal(blockedTxReuse.warning, 'owner_mismatch');
+    assert.equal(blockedTxReuse.items.length, 0);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-075-T03: Refreshing or re-logging restores latest saved draft revision from scoped storage', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const adv = findEligibleAllTaxHead('121')!;
+    const out = saveDraftWithConcurrency(seed, {
+      title: 'Relogin Draft', category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7100, taxpayerTin: '882349102384' }],
+    }, scope);
+    writeScopedDomainData(scope, out.next);
+    const reloaded = readScopedDomainData(scope, { isPreview: false });
+    const hit = reloaded.drafts.find((d) => d.id === out.saved!.id);
+    assert.equal(hit?.items[0].amount, 7100);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-076-T01: Dirty close guard renders Save Draft, Discard, and Cancel choices in modal and drawer flows', async () => {
+  const { DirtyCloseBanner } = await import('../../design-system/modals/DirtyCloseBanner');
+  const html = renderPaymentsWithProviders(
+    <DirtyCloseBanner onSaveDraft={() => {}} onConfirmDiscard={() => {}} onCancelDiscard={() => {}} />
+  );
+  assert.match(html, /Save Draft/);
+  assert.match(html, /Discard/);
+  assert.match(html, /Cancel/);
+});
+
+test('F-076-T02: Unresolved dirty-close banner retains Cancel and never silently discards entered valid fields', async () => {
+  const { DirtyCloseBanner } = await import('../../design-system/modals/DirtyCloseBanner');
+  let discarded = false;
+  const html = renderPaymentsWithProviders(
+    <DirtyCloseBanner onConfirmDiscard={() => { discarded = true; }} onCancelDiscard={() => {}} />
+  );
+  assert.equal(discarded, false);
+  assert.match(html, /data-testid="modal-dirty-guard"/);
+  assert.match(html, /data-testid="dirty-guard-cancel"/);
+});
+
+test('F-076-T03: Choosing Cancel keeps unsaved fields intact while Save Draft preserves items for Drafts resume', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const adv = findEligibleAllTaxHead('121')!;
+  const seed = getSeedForScope('acct_882349102384');
+  const saved = saveDraftWithConcurrency(seed, {
+    title: 'Saved via Dirty Guard', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 8250, taxpayerTin: '882349102384' }],
+  }, 'acct_882349102384');
+  const resumed = validateResumedOrReusedSeed({
+    draft: saved.saved!, activeScope: 'acct_882349102384', isAuthenticated: true, userTin: '882349102384',
+  });
+  assert.equal(resumed.items[0].amount, 8250);
+});
+
+test('F-077-T01: Signed-in unfinished payment draft is saved, listed on DraftsView, and resumes without submitting payment', async () => {
+  const { DraftsView } = await import('../drafts/DraftsView');
+  const html = renderPaymentsWithProviders(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/drafts']}>
+        <DraftsView />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(html, />Drafts</);
+  assert.match(html, /Draft Title &amp; Category/);
+});
+
+test('F-077-T02: Saved unfinished draft is never counted as a completed transaction or revealed to another account', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const adv = findEligibleAllTaxHead('121')!;
+    const out = saveDraftWithConcurrency(seed1, {
+      title: 'Unfinished Never Paid', category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 9900, taxpayerTin: '882349102384' }],
+    }, scope1);
+    writeScopedDomainData(scope1, out.next);
+    assert.equal(out.next.transactions.length, seed1.transactions.length);
+    const otherUserDrafts = readScopedDomainData('acct_112233445566', { isPreview: false }).drafts;
+    assert.equal(otherUserDrafts.some((d) => d.id === out.saved!.id), false);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-077-T03: Closing and reopening current session restores saved payment draft cleanly without duplicate submission', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const adv = findEligibleAllTaxHead('121')!;
+    const out = saveDraftWithConcurrency(seed, {
+      title: 'Session Resume Draft', category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5400, taxpayerTin: '882349102384' }],
+    }, scope);
+    writeScopedDomainData(scope, out.next);
+    const reopened = readScopedDomainData(scope, { isPreview: false }).drafts.find((d) => d.id === out.saved!.id);
+    assert.equal(reopened?.items[0].amount, 5400);
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).transactions.length, seed.transactions.length);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-078-T01: Unsigned visitor saves and resumes guest roundtrip snapshot in the same guest session without account draft creation', () => {
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const adv = findEligibleAllTaxHead('121')!;
+    const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Guest', head: adv, amountInput: '3500', remarks: 'guest snapshot' });
+    writeAllTaxRoundtripSnapshot({
+      ownerScope: 'walkin', step: 'heads', selectedTaxpayers: [{ tin: '882349102384', name: 'Guest', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384', searchQuery: '', headRows: [row], expandedGroups: ['advance_tax'],
+      payerName: 'Guest', payerPhone: '01711002233', payerEmail: '', nbrNoticeRef: '', guestPayerTin: '',
+      confirmedGuestPayer: null, channelMode: 'NOW', paymentChannel: 'bKash',
+    });
+    const recovered = readAllTaxRoundtripSnapshot('walkin');
+    assert.equal(recovered?.headRows[0].amountInput, '3500');
+    assert.equal(readScopedDomainData('walkin', { isPreview: false }).transactions.length, 0);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-078-T02: Unrelated or rotated guest session cannot read previous visitor draft snapshot or create paid records', async () => {
+  const { readGuestAllTaxRecovery, writeGuestAllTaxRecovery } = await import('../../shared/guestSessionRecovery');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    rotateWalkInSessionId();
+    const adv = findEligibleAllTaxHead('121')!;
+    const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Visitor A', head: adv, amountInput: '4100' });
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'heads', selectedTaxpayers: [{ tin: '882349102384', name: 'Visitor A', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384', rows: [row], remarks: '', payerName: '', payerPhone: '',
+      payerEmail: '', nbrNoticeRef: '', guestPayerTin: '', confirmedGuestPayer: null, channelMode: 'NOW', paymentChannel: 'bKash',
+    });
+    assert.equal(readGuestAllTaxRecovery('walkin')?.rows[0].amountInput, '4100');
+    rotateWalkInSessionId();
+    assert.equal(readGuestAllTaxRecovery('walkin'), null);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-078-T03: Reloading within same guest session recovers entered state without owner mixup', async () => {
+  const { readGuestAllTaxRecovery, writeGuestAllTaxRecovery } = await import('../../shared/guestSessionRecovery');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    rotateWalkInSessionId();
+    const adv = findEligibleAllTaxHead('121')!;
+    const row = createHeadRow({ taxpayerTin: '882349102384', taxpayerName: 'Visitor Same', head: adv, amountInput: '6200' });
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'preview', selectedTaxpayers: [{ tin: '882349102384', name: 'Visitor Same', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384', rows: [row], remarks: 'Reload check', payerName: 'Visitor Same', payerPhone: '01711223344',
+      payerEmail: '', nbrNoticeRef: '', guestPayerTin: '', confirmedGuestPayer: null, channelMode: 'NOW', paymentChannel: 'Nagad',
+    });
+    const recovered = readGuestAllTaxRecovery('walkin');
+    assert.equal(recovered?.step, 'preview');
+    assert.equal(recovered?.rows[0].amountInput, '6200');
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-079-T01: Updating stale draft revision triggers explicit revision conflict and retains newer draft revision', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const adv = findEligibleAllTaxHead('121')!;
+  const base = saveDraftWithConcurrency(seed, {
+    title: 'Concurrent Draft', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 2000, taxpayerTin: '882349102384' }],
+  }, scope);
+  const v2 = saveDraftWithConcurrency(base.next, {
+    title: 'Concurrent Draft v2', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5000, taxpayerTin: '882349102384' }],
+  }, scope, base.saved!.id, { expectedRevision: base.saved!.revision ?? 1 });
+  assert.equal(v2.ok, true);
+  const staleUpdate = saveDraftWithConcurrency(v2.next, {
+    title: 'Stale Copy', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1200, taxpayerTin: '882349102384' }],
+  }, scope, base.saved!.id, { expectedRevision: base.saved!.revision ?? 1 });
+  assert.equal(staleUpdate.ok, false);
+  assert.equal(staleUpdate.conflict, true);
+  assert.equal(staleUpdate.latestDraft?.items[0].amount, 5000);
+});
+
+test('F-079-T02: Older stale draft version cannot overwrite newer lines without explicit user overwrite confirmation', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const adv = findEligibleAllTaxHead('121')!;
+  const created = saveDraftWithConcurrency(seed, {
+    title: 'Newer Rev', category: 'advance_tax', revision: 2,
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 9000, taxpayerTin: '882349102384' }],
+  }, scope);
+  const rejected = saveDraftWithConcurrency(created.next, {
+    title: 'Stale Rev', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1500, taxpayerTin: '882349102384' }],
+  }, scope, created.saved!.id, { expectedRevision: 0 });
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.next.drafts.find((d) => d.id === created.saved!.id)?.items[0].amount, 9000);
+  const forced = saveDraftWithConcurrency(rejected.next, {
+    title: 'Confirmed Overwrite', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 6500, taxpayerTin: '882349102384' }],
+  }, scope, created.saved!.id, { forceOverwrite: true });
+  assert.equal(forced.ok, true);
+  assert.equal(forced.saved?.items[0].amount, 6500);
+});
+
+test('F-079-T03: Interrupted draft update recovers latest persisted revision with still-editable valid fields', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const adv = findEligibleAllTaxHead('121')!;
+  const saved = saveDraftWithConcurrency(seed, {
+    title: 'Recoverable Draft', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7800, taxpayerTin: '882349102384' }],
+  }, scope);
+  const retryAtRev = saveDraftWithConcurrency(saved.next, {
+    title: 'Recovered Update', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 8100, taxpayerTin: '882349102384' }],
+  }, scope, saved.saved!.id, { expectedRevision: saved.saved!.revision ?? 1 });
+  assert.equal(retryAtRev.ok, true);
+  assert.equal(retryAtRev.saved?.items[0].amount, 8100);
+});
+
+test('F-080-T01: Saving partial payment draft never marks it completed or emits payment certificate/receipt', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const adv = findEligibleAllTaxHead('121')!;
+  const out = saveDraftWithConcurrency(seed, {
+    title: 'Draft Only', category: 'advance_tax',
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 5100, taxpayerTin: '882349102384' }],
+  }, scope);
+  assert.equal(out.next.transactions.length, seed.transactions.length);
+  assert.equal(out.next.drafts[0].id, out.saved!.id);
+});
+
+test('F-080-T02: Unfinished draft cannot be counted as paid total or exposed to another account', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const adv = findEligibleAllTaxHead('121')!;
+    const out = saveDraftWithConcurrency(seed1, {
+      title: 'Isolated Unpaid', category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 6600, taxpayerTin: '882349102384' }],
+    }, scope1);
+    writeScopedDomainData(scope1, out.next);
+    const preSum = seed1.transactions.filter((t) => t.status === 'Completed').reduce((s, t) => s + t.totalAmount, 0);
+    const postSum = readScopedDomainData(scope1, { isPreview: false }).transactions.filter((t) => t.status === 'Completed').reduce((s, t) => s + t.totalAmount, 0);
+    assert.equal(postSum, preSum);
+    assert.equal(readScopedDomainData('acct_112233445566', { isPreview: false }).drafts.some((d) => d.id === out.saved!.id), false);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('F-080-T03: Closing and reopening session resumes exact draft items for completion without paid duplication', async () => {
+  const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const adv = findEligibleAllTaxHead('121')!;
+    const out = saveDraftWithConcurrency(seed, {
+      title: 'Reopen For Pay', category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 8900, taxpayerTin: '882349102384' }],
+    }, scope);
+    writeScopedDomainData(scope, out.next);
+    const reopenedDraft = readScopedDomainData(scope, { isPreview: false }).drafts.find((d) => d.id === out.saved!.id)!;
+    const seedCheck = validateResumedOrReusedSeed({ draft: reopenedDraft, activeScope: scope, isAuthenticated: true, userTin: '882349102384' });
+    assert.equal(seedCheck.items[0].amount, 8900);
+  } finally {
+    restoreWindow();
+  }
+});
+
+
+

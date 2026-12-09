@@ -2515,3 +2515,464 @@ test('F-138-T01: Individual completed payment row Pay Again reconstructs full or
   assert.equal(res.items.length, combinedBatch.items.length);
   assert.equal(calculateItemsTotal(res.items), combinedBatch.totalAmount);
 });
+
+async function withDisconnectedSyncEnv<T>(run: (store: Map<string, string>) => Promise<T> | T): Promise<T> {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const prevDisabled = process.env.VITE_SUPABASE_DISABLED;
+  const prevPreview = process.env.VITE_PUBLIC_PREVIEW;
+  const local = new Map<string, string>();
+  const session = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => local.get(k) ?? null,
+      setItem: (k: string, v: string) => { local.set(k, v); },
+      removeItem: (k: string) => { local.delete(k); },
+    },
+    sessionStorage: {
+      getItem: (k: string) => session.get(k) ?? null,
+      setItem: (k: string, v: string) => { session.set(k, v); },
+      removeItem: (k: string) => { session.delete(k); },
+    },
+  };
+  process.env.VITE_SUPABASE_DISABLED = 'true';
+  process.env.VITE_PUBLIC_PREVIEW = 'false';
+  try {
+    return await run(local);
+  } finally {
+    if (prevDisabled === undefined) delete process.env.VITE_SUPABASE_DISABLED;
+    else process.env.VITE_SUPABASE_DISABLED = prevDisabled;
+    if (prevPreview === undefined) delete process.env.VITE_PUBLIC_PREVIEW;
+    else process.env.VITE_PUBLIC_PREVIEW = prevPreview;
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+}
+
+test('US-071-T01: Completed payment reference and total match between Taxpayer scoped record and disconnected Office demo store', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in',
+        idempotencyKey: 'us071-t01-key', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 14250, taxpayerTin: '882349102384' }],
+        totalAmount: 14250, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+    });
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const mirror = repo.payerHistory().find((m) => m.reference === tx.transactionRef);
+    assert.ok(mirror);
+    assert.equal(mirror.totalMinor, 1425000);
+  });
+});
+
+test('US-071-T02: Office demo repository rejects altered idempotency payload and duplicate reference during retry', async () => {
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const baseIntent = {
+      idempotencyKey: 'us071-t02-idem', reference: 'SOHO-US071-T02', service: 'INCOME_TAX' as const,
+      allocations: [{ id: 'line-1', recipient: null, headId: 121, economicCode: '64', assessmentYear: '2026-2027', amountMinor: 500000, zone: null, circle: null, range: null }],
+    };
+    repo.begin(baseIntent, 'bKash');
+    assert.throws(() => repo.begin({ ...baseIntent, allocations: [{ ...baseIntent.allocations[0], amountMinor: 600000 }] }, 'bKash'), /idempotency conflict/);
+    assert.throws(() => repo.begin({ ...baseIntent, idempotencyKey: 'us071-t02-other-key' }, 'bKash'), /reference already exists/);
+  });
+});
+
+test('US-071-T03: Replaying original payment event after outage converges without generating a new parent ID', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const inFlight = new Map();
+    const txData = {
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in' as const,
+      idempotencyKey: 'us071-t03-replay', category: 'advance_tax' as const,
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 6100, taxpayerTin: '882349102384' }],
+      totalAmount: 6100, paymentChannel: 'Nagad' as const, paymentChannelMode: 'NOW' as const, status: 'Completed' as const,
+    };
+    const first = persistIdempotentTransaction({ txData, activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: inFlight });
+    const replay = persistIdempotentTransaction({ txData, activeScope: scope, isAuthenticated: true, currentData: first.nextData ?? seed, inFlightMap: inFlight });
+    assert.equal(replay.tx.transactionRef, first.tx.transactionRef);
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    assert.equal(repo.payerHistory().filter((t) => t.reference === first.tx.transactionRef).length, 1);
+  });
+});
+
+test('US-073-T01: Payer and recipient identities are stored separately in both Taxpayer ledger and Office demo mirror', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566', beneficiaryName: 'Tasnim Chowdhury',
+        ownerScope: scope, originMode: 'signed_in', idempotencyKey: 'us073-t01-sep', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 8500, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury' }],
+        totalAmount: 8500, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+    });
+    const repoPayer = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const saved = repoPayer.payerHistory().find((t) => t.reference === tx.transactionRef)!;
+    assert.deepEqual(saved.payer, { kind: 'account', id: 'user1' });
+    assert.equal(saved.allocations[0].recipient, 'user2');
+    const repoRecip = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    assert.ok(repoRecip.receivedHistory().some((t) => t.reference === tx.transactionRef && t.totalMinor === 850000));
+  });
+});
+
+test('US-073-T02: Recipient view never substitutes payer TIN for recipient or discloses sibling allocations/private profile', async () => {
+  const user3Seed = getSeedForScope('acct_445566778899');
+  const entriesForUser2 = collectReceivedPaymentEntries([{ scope: 'acct_445566778899', transactions: user3Seed.transactions }], '112233445566');
+  assert.ok(entriesForUser2.length >= 1);
+  assert.equal(entriesForUser2.every((e) => e.recipientTin !== e.payerTin), true);
+  assert.equal(entriesForUser2.every((e) => !('payerPhone' in e) && !('payerEmail' in e)), true);
+});
+
+test('US-073-T03: Reloading row details from storage preserves payer and recipient attribution unchanged', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566', beneficiaryName: 'Tasnim Chowdhury',
+        ownerScope: scope, originMode: 'signed_in', idempotencyKey: 'us073-t03-reload', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 4200, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury' }],
+        totalAmount: 4200, paymentChannel: 'Nagad', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+    });
+    const reloaded = readScopedDomainData(scope, { isPreview: false }).transactions.find((t) => t.transactionRef === tx.transactionRef)!;
+    assert.equal(reloaded.taxpayerTin, '882349102384');
+    assert.equal(reloaded.items[0].taxpayerTin, '112233445566');
+  });
+});
+
+test('F-088-T01: Signed-in Notifications and Activity list displays only active account events without repeated entries', async () => {
+  const { reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { buildUnifiedActivityEntries } = await import('../../shared/unifiedActivityLogic');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const reconciled = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam');
+  const uniqueIds = new Set(reconciled.map((n) => n.id));
+  assert.equal(uniqueIds.size, reconciled.length);
+  const activity = buildUnifiedActivityEntries({
+    isAuthenticated: true,
+    activeScope: scope,
+    userTin: '882349102384',
+    userName: 'Md. Rafiqul Islam',
+    transactions: seed.transactions,
+    receivedEntries: [],
+    corrections: seed.corrections,
+    unsolicitedReports: seed.unsolicitedReports,
+    unverifiedInquiries: seed.unverifiedInquiries,
+    accountEvents: seed.accountEvents ?? [],
+    isBn: false,
+  });
+  assert.ok(activity.length >= 1);
+});
+
+test('F-088-T02: Notification reconciliation rejects duplicate notice IDs and prevents revealing another account activity', async () => {
+  const { prependScopedNotification } = await import('../../shared/notificationBuilders');
+  const scope1 = 'acct_882349102384';
+  const scope2Seed = getSeedForScope('acct_112233445566');
+  const seed1 = getSeedForScope(scope1);
+  const dupEvt = { ...seed1.notifications[0], id: 'f088-t02-dup', ownerScope: scope1 };
+  const after1 = prependScopedNotification(seed1.notifications, dupEvt);
+  const after2 = prependScopedNotification(after1, dupEvt);
+  assert.equal(after2.filter((n) => n.id === 'f088-t02-dup').length, 1);
+  assert.equal(after2.some((n) => n.ownerScope === 'acct_112233445566'), false);
+  assert.equal(scope2Seed.notifications.some((n) => n.ownerScope === scope1), false);
+});
+
+test('F-088-T03: Reconnecting and reopening activity retains notice acknowledgement and chronological order', async () => {
+  const { markScopedNotificationRead, reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
+  const { sortNotificationsNewest } = await import('../../shared/notificationBuilders');
+  const scope = 'acct_882349102384';
+  const seed = getSeedForScope(scope);
+  const list = reconcileScopedNotifications(scope, seed, '882349102384', 'Md. Rafiqul Islam');
+  const target = sortNotificationsNewest(list)[0];
+  const updated = markScopedNotificationRead(scope, seed, '882349102384', 'Md. Rafiqul Islam', target.id, '2026-06-10T09:00:00Z');
+  const reordered = sortNotificationsNewest(updated.notifications);
+  assert.equal(reordered.find((n) => n.id === target.id)?.readAt, '2026-06-10T09:00:00Z');
+});
+
+test('F-117-T01: Reconciling source transaction, certificate, and Office mirror preserves identical references and amounts', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in',
+        idempotencyKey: 'f117-t01-ref', category: 'other_tax',
+        items: [
+          { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 7000, taxpayerTin: '882349102384' },
+          { headId: '51', headCode: '52M', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '112233445566' },
+        ],
+        totalAmount: 10000, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+    });
+    const cert = buildPaymentCertificateRecord(tx, true)!;
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const mirror = repo.payerHistory().find((t) => t.reference === tx.transactionRef)!;
+    assert.equal(cert.transactionRef, mirror.reference);
+    assert.equal(cert.totalAmount * 100, mirror.totalMinor);
+    assert.equal(cert.items.length, mirror.allocations.length);
+  });
+});
+
+test('F-117-T02: Replayed event cannot create competing Office parent transaction or duplicate certificates', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const inFlight = new Map();
+    const txData = {
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in' as const,
+      idempotencyKey: 'f117-t02-nodup', category: 'advance_tax' as const,
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 9100, taxpayerTin: '882349102384' }],
+      totalAmount: 9100, paymentChannel: 'Rocket' as const, paymentChannelMode: 'NOW' as const, status: 'Completed' as const,
+    };
+    const r1 = persistIdempotentTransaction({ txData, activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: inFlight });
+    const r2 = persistIdempotentTransaction({ txData, activeScope: scope, isAuthenticated: true, currentData: r1.nextData ?? seed, inFlightMap: inFlight });
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    assert.equal(repo.payerHistory().filter((t) => t.idempotencyKey === 'f117-t02-nodup').length, 1);
+    assert.equal(r1.tx.challanNumber, r2.tx.challanNumber);
+  });
+});
+
+test('F-117-T03: Restoring connectivity and replaying reconcileScopedWithDisconnectedRepo preserves original IDs once', async () => {
+  const { reconcileScopedWithDisconnectedRepo } = await import('../../shared/disconnectedSyncRecovery');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  const { writeScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    writeScopedDomainData(scope, seed);
+    reconcileScopedWithDisconnectedRepo(scope, true);
+    reconcileScopedWithDisconnectedRepo(scope, true);
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    const refs = repo.payerHistory().map((t) => t.reference);
+    assert.equal(new Set(refs).size, refs.length);
+  });
+});
+
+test('F-118-T01: Signed-in payer sees full total while verified recipient sees only own allocation with original reference', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566, 992384102938',
+        ownerScope: scope1, originMode: 'signed_in', idempotencyKey: 'f118-t01-alloc', category: 'other_tax',
+        items: [
+          { headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 6000, taxpayerTin: '112233445566', taxpayerName: 'Tasnim Chowdhury' },
+          { headId: '51', headCode: '52M', headNameEn: 'Source Tax', headNameBn: 'উৎস কর', assessmentYear: '2026-2027', amount: 9000, taxpayerTin: '992384102938', taxpayerName: 'Kamal' },
+        ],
+        totalAmount: 15000, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: seed1, inFlightMap: new Map(),
+    });
+    const repo1 = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    assert.equal(repo1.payerHistory().find((t) => t.reference === tx.transactionRef)?.totalMinor, 1500000);
+    const repo2 = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const rec2 = repo2.receivedHistory().find((t) => t.reference === tx.transactionRef)!;
+    assert.equal(rec2.totalMinor, 600000);
+    assert.equal(rec2.allocations.length, 1);
+  });
+});
+
+test('F-118-T02: Recipient projection hides sibling recipients and never substitutes payer TIN for recipient', async () => {
+  const { projectRecipientDemoTx } = await import('../../shared/disconnectedDemoValidation');
+  const sample = {
+    id: 'demo-tx-1', idempotencyKey: 'k1', reference: 'REF-1', service: 'INCOME_TAX' as const,
+    payer: { kind: 'account' as const, id: 'user1' }, method: 'bKash', status: 'COMPLETED' as const,
+    simulationOnly: true as const, totalMinor: 1500000, createdAt: '2026-06-01T10:00:00Z',
+    updatedAt: '2026-06-01T10:00:00Z', completedAt: '2026-06-01T10:00:00Z',
+    allocations: [
+      { id: 'a1', recipient: 'user2', headId: 121, economicCode: '64', assessmentYear: '2026-2027', amountMinor: 600000, zone: null, circle: null, range: null },
+      { id: 'a2', recipient: 'user3', headId: 51, economicCode: '52M', assessmentYear: '2026-2027', amountMinor: 900000, zone: null, circle: null, range: null },
+    ],
+  };
+  const proj = projectRecipientDemoTx(sample, 'user2');
+  assert.equal(proj.allocations.length, 1);
+  assert.equal(proj.allocations[0].recipient, 'user2');
+  assert.equal(proj.totalMinor, 600000);
+});
+
+test('F-118-T03: Reloading transaction row details retains unchanged payer and recipient attribution', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566',
+        ownerScope: scope1, originMode: 'signed_in', idempotencyKey: 'f118-t03-attrib', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 3300, taxpayerTin: '112233445566' }],
+        totalAmount: 3300, paymentChannel: 'Nagad', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: seed1, inFlightMap: new Map(),
+    });
+    const repoReopened = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const hit = repoReopened.receivedHistory().find((t) => t.reference === tx.transactionRef)!;
+    assert.deepEqual(hit.payer, { kind: 'account', id: 'user1' });
+    assert.equal(hit.allocations[0].recipient, 'user2');
+  });
+});
+
+test('F-119-T01: In-app payment notices remain linked to original transaction and preserve read state in demo repo', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566',
+        ownerScope: scope1, originMode: 'signed_in', idempotencyKey: 'f119-t01-notif', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 4400, taxpayerTin: '112233445566' }],
+        totalAmount: 4400, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: seed1, inFlightMap: new Map(),
+    });
+    const repo2 = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const notice = repo2.notices().find((n) => n.transaction.reference === tx.transactionRef)!;
+    assert.equal(notice.isRead, false);
+    repo2.setNoticeState(notice.eventId, { isRead: true });
+    assert.equal(repo2.notices().find((n) => n.eventId === notice.eventId)?.isRead, true);
+  });
+});
+
+test('F-119-T02: Recipient notices cannot be duplicated or mutated by an unauthorized third account', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566',
+        ownerScope: scope1, originMode: 'signed_in', idempotencyKey: 'f119-t02-iso', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 5200, taxpayerTin: '112233445566' }],
+        totalAmount: 5200, paymentChannel: 'Rocket', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: seed1, inFlightMap: new Map(),
+    });
+    const repo2 = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const notice = repo2.notices().find((n) => n.transaction.reference === tx.transactionRef)!;
+    const repo3 = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user3' }));
+    assert.equal(repo3.notices().some((n) => n.eventId === notice.eventId), false);
+    assert.throws(() => repo3.setNoticeState(notice.eventId, { isRead: true }), /notice unavailable/i);
+  });
+});
+
+test('F-119-T03: Reconnecting and reopening repo preserves persisted acknowledgement timestamp and chronological events', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope1 = 'acct_882349102384';
+    const seed1 = getSeedForScope(scope1);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', beneficiaryTin: '112233445566',
+        ownerScope: scope1, originMode: 'signed_in', idempotencyKey: 'f119-t03-ack', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 2900, taxpayerTin: '112233445566' }],
+        totalAmount: 2900, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope1, isAuthenticated: true, currentData: seed1, inFlightMap: new Map(),
+    });
+    const repoA = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const target = repoA.notices().find((n) => n.transaction.reference === tx.transactionRef)!;
+    repoA.setNoticeState(target.eventId, { isRead: true });
+    const repoB = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user2' }));
+    const reopened = repoB.notices().find((n) => n.eventId === target.eventId)!;
+    assert.equal(reopened.isRead, true);
+    assert.ok(reopened.acknowledgedAt);
+  });
+});
+
+test('F-126-T01: Permitted transaction reconciles identically across Taxpayer store, Office demo mirror, and certificate references', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const { tx } = persistIdempotentTransaction({
+      txData: {
+        taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in',
+        idempotencyKey: 'f126-t01-parity', category: 'advance_tax',
+        items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 11500, taxpayerTin: '882349102384' }],
+        totalAmount: 11500, paymentChannel: 'CityBank', paymentChannelMode: 'NOW', status: 'Completed',
+      },
+      activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+    });
+    const mirror = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' })).payerHistory().find((m) => m.reference === tx.transactionRef)!;
+    const cert = buildPaymentCertificateRecord(tx, true)!;
+    assert.equal(mirror.totalMinor, tx.totalAmount * 100);
+    assert.equal(mirror.allocations[0].economicCode, cert.items[0].headCode);
+    assert.equal(mirror.allocations[0].assessmentYear, cert.items[0].assessmentYear);
+  });
+});
+
+test('F-126-T02: Interrupted cross-store write rolls back atomically instead of claiming partial parity', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    assert.throws(() =>
+      persistIdempotentTransaction({
+        txData: {
+          taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in',
+          idempotencyKey: 'f126-t02-abort', category: 'advance_tax',
+          items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 5500, taxpayerTin: '882349102384' }],
+          totalAmount: 5500, paymentChannel: 'bKash', paymentChannelMode: 'NOW', status: 'Completed',
+        },
+        activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: new Map(),
+        hooks: { onBeforeTransition: () => { throw new Error('Simulated Office mirror write interruption'); } },
+      })
+    );
+    const persisted = readScopedDomainData(scope, { isPreview: false });
+    assert.equal(persisted.transactions.some((t) => t.idempotencyKey === 'f126-t02-abort'), false);
+  });
+});
+
+test('F-126-T03: Replaying delayed event after bridge interruption converges cleanly across scoped and Office stores', async () => {
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { reconcileScopedWithDisconnectedRepo } = await import('../../shared/disconnectedSyncRecovery');
+  const { openDisconnectedDemoRepository } = await import('../../shared/disconnectedDemoRepository');
+  await withDisconnectedSyncEnv(() => {
+    const scope = 'acct_882349102384';
+    const seed = getSeedForScope(scope);
+    const inFlight = new Map();
+    const txData = {
+      taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', ownerScope: scope, originMode: 'signed_in' as const,
+      idempotencyKey: 'f126-t03-converge', category: 'advance_tax' as const,
+      items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: '2026-2027', amount: 7300, taxpayerTin: '882349102384' }],
+      totalAmount: 7300, paymentChannel: 'Nagad' as const, paymentChannelMode: 'NOW' as const, status: 'Completed' as const,
+    };
+    const res = persistIdempotentTransaction({ txData, activeScope: scope, isAuthenticated: true, currentData: seed, inFlightMap: inFlight });
+    reconcileScopedWithDisconnectedRepo(scope, true);
+    const repo = openDisconnectedDemoRepository(() => ({ kind: 'account', id: 'user1' }));
+    assert.equal(repo.payerHistory().filter((t) => t.reference === res.tx.transactionRef).length, 1);
+  });
+});
+

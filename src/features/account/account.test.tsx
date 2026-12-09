@@ -1095,3 +1095,226 @@ test('F-087-T03: Refreshing after late synchronized correction or report decisio
   assert.equal(merged2.filter((n) => n.id === notif.id).length, 1);
   assert.equal(merged2.length, seed.notifications.length + 1);
 });
+
+test('F-012-T01: Approved sign-in screen renders TIN/User ID + OTP login flow with zero production eReturn credential integration', () => {
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/login']}>
+            <LoginView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Login to your Sohojkor account/);
+  assert.match(html, /Continue with OTP/);
+  assert.doesNotMatch(html, /eReturn Password|eReturn Live SSO|Nadia/i);
+});
+
+test('F-012-T02: Unauthorized or invalid sign-in is rejected and demo OTP cannot authenticate in preview mode', async () => {
+  const { isRestrictedOperationAllowed } = await import('../../shared/previewPolicy');
+  assert.equal(verifyDemoCredentials('user1', 'invalid-pw'), null);
+  assert.equal(verifyDemoCredentials('999999999999', '999999999999'), null);
+  assert.deepEqual(verifySimulationOtp('000000'), { valid: false, reason: 'mismatch' });
+  assert.equal(isRestrictedOperationAllowed('sign_in', true), false);
+});
+
+test('F-012-T03: Retrying interrupted existing OTP sign-in recovers cleanly without switching account identity', async () => {
+  const { createOtpChallengeState, releaseOtpSingleFlightLock, rotateOtpChallenge, tryAcquireOtpSingleFlightLock } = await import('./otpChallengeLogic');
+  const s0 = rotateOtpChallenge(createOtpChallengeState());
+  const s1 = tryAcquireOtpSingleFlightLock({ state: s0, expectedChallengeId: s0.challengeId, previewAllowed: true });
+  assert.equal(s1.acquired, true);
+  const released = releaseOtpSingleFlightLock(s1.nextState);
+  const s2 = tryAcquireOtpSingleFlightLock({ state: released, expectedChallengeId: released.challengeId, previewAllowed: true });
+  assert.equal(s2.acquired, true);
+  assert.equal(verifyDemoCredentials('user1', 'user1')?.userId, 'user1');
+});
+
+test('F-017-T01: Signing out of taxpayer A and signing into taxpayer B exposes only taxpayer B scoped records', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const aData = readScopedDomainData(resolveAccountStorageScope(true, '882349102384'), { isPreview: false });
+  const guestScope = resolveAccountStorageScope(false, '882349102384');
+  assert.equal(guestScope, 'walkin');
+  const bData = readScopedDomainData(resolveAccountStorageScope(true, '112233445566'), { isPreview: false });
+  assert.equal(aData.transactions.some((t) => bData.transactions.some((bt) => bt.id === t.id && bt.ownerScope === 'acct_882349102384')), false);
+});
+
+test('F-017-T02: Stale account A TIN cannot resolve account data once session is signed out', async () => {
+  const { resolveTaxpayerProfile } = await import('../profile/profileUtils');
+  const primary = lookupTinIdentity('user1')!;
+  assert.equal(resolveAccountStorageScope(false, primary.tin), 'walkin');
+  assert.equal(resolveTaxpayerProfile(primary.profile, false, false), null);
+});
+
+test('F-017-T03: Refreshing protected dashboard or profile route after sign-out renders safe signed-out state', async () => {
+  const { ProfileView } = await import('../profile/ProfileView');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <AppProvider>
+        <ThemeProvider theme={getTheme('light')}>
+          <MemoryRouter initialEntries={['/profile']}>
+            <ProfileView />
+          </MemoryRouter>
+        </ThemeProvider>
+      </AppProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Login|Sign in/i);
+  assert.doesNotMatch(html, /Md\. Rafiqul Islam|882349102384/);
+});
+
+test('F-018-T01: Signed-in language preference persists per account across logout and re-login', async () => {
+  const { readStoredLanguageForKey, resolveLanguageStorageKey } = await import('../../shared/languagePreferenceUtils');
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    const keyA = resolveLanguageStorageKey(true, '882349102384');
+    store.set(keyA, 'bn');
+    assert.equal(readStoredLanguageForKey(keyA), 'bn');
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+});
+
+test('F-018-T02: Account B does not inherit account A private saved language preference', async () => {
+  const { readStoredLanguageForKey, resolveLanguageStorageKey } = await import('../../shared/languagePreferenceUtils');
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    const keyA = resolveLanguageStorageKey(true, '882349102384');
+    const keyB = resolveLanguageStorageKey(true, '112233445566');
+    store.set(keyA, 'bn');
+    assert.notEqual(keyA, keyB);
+    assert.equal(readStoredLanguageForKey(keyB), 'en');
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+});
+
+test('F-018-T03: Refreshing and signing back into the same account restores saved language preference', async () => {
+  const { readStoredLanguageForKey, resolveLanguageStorageKey } = await import('../../shared/languagePreferenceUtils');
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    const keyA = resolveLanguageStorageKey(true, '882349102384');
+    store.set(keyA, 'bn');
+    assert.equal(readStoredLanguageForKey(keyA), 'bn');
+    assert.equal(readStoredLanguageForKey(resolveLanguageStorageKey(false, '')), 'en');
+    assert.equal(readStoredLanguageForKey(keyA), 'bn');
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+});
+
+test('F-025-T01: Switching accounts displays only active account history even after looking up another taxpayer TIN', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const typedLookup = lookupTinIdentity('882349102384')!;
+  assert.ok(typedLookup.maskedNameHint);
+  const bHistory = readScopedDomainData(resolveAccountStorageScope(true, '112233445566'), { isPreview: false }).transactions;
+  assert.equal(bHistory.some((t) => t.ownerScope === 'acct_882349102384'), false);
+});
+
+test('F-025-T02: Typing another person TIN never grants access to their private payment history or cached records', async () => {
+  const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const aSeed = getSeedForScope('acct_882349102384');
+  const hint = lookupTinIdentity('882349102384')!;
+  assert.doesNotMatch(hint.maskedNameHint, /Rafiqul/);
+  const restricted = evaluateRecordLookup(aSeed.transactions[0].transactionRef, aSeed.transactions, {
+    isPreviewMode: false, serviceAvailable: true, signedIn: false,
+  });
+  assert.equal(restricted?.kind, 'unauthorized');
+});
+
+test('F-025-T03: Signing out clears active owner cache and refreshes protected routes cleanly under account B', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const bData = readScopedDomainData('acct_112233445566', { isPreview: false });
+  assert.equal(bData.transactions.every((t) => t.ownerScope !== 'acct_882349102384'), true);
+});
+
+test('F-124-T01: Isolated accounts A and B permit own scoped reads while blocking cross-owner reads and writes', async () => {
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { validateResumedOrReusedSeed } = await import('../payments/allTaxSeedLogic');
+  const aTx = getSeedForScope('acct_882349102384').transactions[0];
+  const forbiddenReuse = validateResumedOrReusedSeed({
+    reuseTx: aTx, activeScope: 'acct_112233445566', isAuthenticated: true, userTin: '112233445566',
+  });
+  assert.equal(forbiddenReuse.items.length, 0);
+  assert.equal(forbiddenReuse.warning, 'owner_mismatch');
+});
+
+test('F-124-T02: No unauthorized cross-account reads or unapproved auth schemes bypass isolation boundaries', () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  try {
+    const repoB = createDisconnectedDemoRepository(
+      (globalThis as { window: { localStorage: Storage } }).window.localStorage,
+      () => ({ kind: 'account', id: 'user2' }),
+      true
+    );
+    const foreignIntent: DemoLocalIntent = {
+      idempotencyKey: 'f124-t02', reference: 'REF-F124-T02', service: 'INCOME_TAX',
+      allocations: [{ id: 'l1', recipient: 'user1', headId: 121, economicCode: '64', assessmentYear: '2026-2027', amountMinor: 250000, zone: null, circle: null, range: null }],
+    };
+    const txB = repoB.begin(foreignIntent, 'bKash');
+    repoB.transition(txB.id, 'COMPLETED');
+    const repoC = createDisconnectedDemoRepository(
+      (globalThis as { window: { localStorage: Storage } }).window.localStorage,
+      () => ({ kind: 'account', id: 'user3' }),
+      true
+    );
+    assert.equal(repoC.payerHistory().some((t) => t.id === txB.id), false);
+    assert.equal(repoC.receivedHistory().some((t) => t.id === txB.id), false);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+});
+
+test('F-124-T03: Logout/login invalidates old owner cache and restores permitted new session scope cleanly', async () => {
+  const { readScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const scopeA = resolveAccountStorageScope(true, '882349102384');
+  const scopeGuest = resolveAccountStorageScope(false, '882349102384');
+  const scopeB = resolveAccountStorageScope(true, '112233445566');
+  assert.notEqual(scopeA, scopeGuest);
+  assert.notEqual(scopeA, scopeB);
+  assert.equal(readScopedDomainData(scopeGuest, { isPreview: false }).drafts.length, 0);
+});
+

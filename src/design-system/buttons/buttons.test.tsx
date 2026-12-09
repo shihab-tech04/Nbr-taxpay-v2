@@ -1243,8 +1243,9 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     assert.equal(accHelpSection.includes(id), false, `ACC-HELP-01 must no longer list ${id}`);
   }
 
-  for (const id of ['US-001-T01', 'US-001-T03']) {
-    assertDirectRow(id, id === 'US-001-T01' ? 'walkin-return-claim-combined-certificate' : 'walkin-return-claim-recovery', 'src/features/payments/payments.test.tsx', `${id}:`, ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
+  for (const id of ['US-001-T01', 'US-001-T02', 'US-001-T03']) {
+    const behavior = id === 'US-001-T03' ? 'walkin-return-claim-recovery' : 'walkin-return-claim-combined-certificate';
+    assertDirectRow(id, behavior, 'src/features/payments/payments.test.tsx', `${id}:`, ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']);
   }
   for (const id of ['US-002-T01', 'US-002-T02', 'US-002-T03']) {
     const behavior = id === 'US-002-T01'
@@ -1260,6 +1261,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
       id === 'US-002-T01' ? ['B04-all-tax-walkin', 'B06-history-receipts'] : ['B04-all-tax-walkin']
     );
   }
+  assertDirectRow('US-005-T01', 'exclusive-tax-with-return-rules', 'src/features/payments/payments.test.tsx', 'US-005-T01:', ['B04-all-tax-walkin']);
+  assertDirectRow('US-005-T02', 'exclusive-tax-with-return-rules', 'src/features/payments/payments.test.tsx', 'US-005-T02:', ['B04-all-tax-walkin']);
   assertDirectRow('US-005-T03', 'exclusive-tax-with-return-recovery', 'src/features/payments/payments.test.tsx', 'US-005-T03:', ['B04-all-tax-walkin']);
   for (const [id, behavior, scenarios] of [
     ['US-168-T01', 'walkin-optional-payer-tin-claim', ['B04-all-tax-walkin', 'B08-ledger-profile-certificates']],
@@ -1272,8 +1275,8 @@ test('A12: Evidence manifest, 60-row receipt reconciliation, and independent-rev
     assertDirectRow(id, behavior, 'src/features/payments/payments.test.tsx', 'US-168-', scenarios);
   }
 
-  // Revalidated partial/scope-constrained mappings stay MAPPED_REGRESSION_SUITE (never promoted)
-  for (const id of ['US-001-T02', 'US-005-T01', 'US-005-T02', 'F-003-T01', 'F-003-T02', 'F-003-T03']) {
+  // Unresolved cross-system scope conflicts stay MAPPED_REGRESSION_SUITE (never promoted)
+  for (const id of ['F-003-T01', 'F-003-T02', 'F-003-T03']) {
     const rec = byId.get(id) as CanonicalAcceptanceRecord | undefined;
     assert.ok(rec, `${id} must exist in uiAcceptanceRecords`);
     assert.equal(rec.evidenceResolutionMode, 'MAPPED_REGRESSION_SUITE', `${id} must remain MAPPED_REGRESSION_SUITE`);

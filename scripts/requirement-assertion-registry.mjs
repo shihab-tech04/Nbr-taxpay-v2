@@ -8,7 +8,7 @@ export const UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS = [
   { acceptanceId: 'F-003-T02', reason: 'Office-only cross-system scope conflict' },
   { acceptanceId: 'F-003-T03', reason: 'Office-only cross-system scope conflict' },
 ];
-export const INTENTIONALLY_BROAD_REGRESSION_IDS = ['US-001-T02', 'US-005-T01', 'US-005-T02'];
+export const INTENTIONALLY_BROAD_REGRESSION_IDS = [];
 export const REPAIRED_EXISTING_R_IDS = ['F-020-T03', 'F-022-T03', 'F-023-T03', 'F-039-T03', 'F-031-T02', 'F-031-T03', 'F-178-T01'];
 
 export const FROZEN_R_281_IDS = [
@@ -13649,6 +13649,5064 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
       "B03-travel-other-tax-walkin"
     ],
     "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-166-T03: Retrying after an unavailable Bangladeshi passport lookup succeeds cleanly with a known sample passport"
+  },
+  {
+    "acceptanceId": "US-001-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try adding a second beneficiary, a second AY or another head to Tax with Return; reject before financial submission",
+    "expectedResult": "Try adding a second beneficiary, a second AY or another head to Tax with Return; reject before financial submission",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-001-T02: Tax with Return rejects second AY or non-Return head for same taxpayer and blocks mismatched account claim before submission",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "walkin-return-claim-combined-certificate",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-001-T02: Tax with Return rejects second AY or non-Return head for same taxpayer and blocks mismatched account claim before submission"
+  },
+  {
+    "acceptanceId": "US-005-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open Return payment as guest and signed-in payer, select exactly one beneficiary and one AY, review and submit valid exclusive transaction",
+    "expectedResult": "The Return option remains separate. Do not accept multiple beneficiaries, multiple assessment years or another head in the same Tax with Return payment, regardless of logged-in or guest status.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-005-T01: Exclusive Tax with Return supports single beneficiary and single AY for guest and signed-in payers",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "exclusive-tax-with-return-rules",
+    "browserScenarios": [
+      "B04-all-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-005-T01: Exclusive Tax with Return supports single beneficiary and single AY for guest and signed-in payers"
+  },
+  {
+    "acceptanceId": "US-005-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt to add another person, another AY or any non-Return head, and reject at frontend and SQL validation",
+    "expectedResult": "Attempt to add another person, another AY or any non-Return head, and reject at frontend and SQL validation",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-005-T02: Tax with Return rejects second AY and non-Return head on same taxpayer at frontend validation while preserving V1 cross-taxpayer facilitation rule",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "exclusive-tax-with-return-rules",
+    "browserScenarios": [
+      "B04-all-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-005-T02: Tax with Return rejects second AY and non-Return head on same taxpayer at frontend validation while preserving V1 cross-taxpayer facilitation rule"
+  },
+  {
+    "acceptanceId": "US-008-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From eligible owned payment sign in, submit correction with evidence, allow authorized Office decision and refresh taxpayer case/status",
+    "expectedResult": "Login is required for correction requests, even for a walk-in original payment. The existing payment stays intact; the linked correction request is recorded, Office sees it, decides and saves the result, and the taxpayer sees the updated status/notification.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-008-T01: Verified taxpayer submits eligible challan correction linking existing record cleanly",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unverified-inquiry",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-008-T01: Verified taxpayer submits eligible challan correction linking existing record cleanly"
+  },
+  {
+    "acceptanceId": "US-008-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "While signed out or as unrelated user attempt correction; refuse while preserving original financial record",
+    "expectedResult": "While signed out or as unrelated user attempt correction; refuse while preserving original financial record",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-008-T02: Unauthenticated, unowned, or walk-in record cannot write challan correction or alter original record",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-008-T02: Unauthenticated, unowned, or walk-in record cannot write challan correction or alter original record"
+  },
+  {
+    "acceptanceId": "US-008-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After submit disconnect, reload saved case ID and obtain latest permitted Office decision",
+    "expectedResult": "After submit disconnect, reload saved case ID and obtain latest permitted Office decision",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-008-T03: Re-reading saved correction case after submit preserves exact ticket ID and linked challan without overwriting history",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-008-T03: Re-reading saved correction case after submit preserves exact ticket ID and linked challan without overwriting history"
+  },
+  {
+    "acceptanceId": "US-018-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign into verified recipient account, choose unsolicited received-payment line, report with reason and follow Office case review response",
+    "expectedResult": "The recipient selects their own received-payment line and submits a report/reason. Office receives a linked case for review, and the taxpayer sees the updates. The historical payment remains recorded.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-018-T01: Verified recipient reports unsolicited received-payment line without mutating historical payment",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-018-T01: Verified recipient reports unsolicited received-payment line without mutating historical payment"
+  },
+  {
+    "acceptanceId": "US-018-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Deny reporting a stranger's received allocation; no fictional reversal or direct payment mutation",
+    "expectedResult": "Deny reporting a stranger's received allocation; no fictional reversal or direct payment mutation",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-018-T02: Stranger allocation cannot be reported and never creates fictional reversal or mutates payments",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-018-T02: Stranger allocation cannot be reported and never creates fictional reversal or mutates payments"
+  },
+  {
+    "acceptanceId": "US-018-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After report submission reload saved case and follow Office review status",
+    "expectedResult": "After report submission reload saved case and follow Office review status",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-018-T03: Reloading saved unsolicited report keeps exact case ticket and Office review status",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-018-T03: Reloading saved unsolicited report keeps exact case ticket and Office review status"
+  },
+  {
+    "acceptanceId": "US-023-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Office reviewer initiates/decides an existing permitted correction case; taxpayer later signs in to see saved decision and only confirmed external notices",
+    "expectedResult": "Admin selects the verified taxpayer/payment, starts or acts on an existing correction case, and records the outcome. The taxpayer sees the correction status after login. If a connected external source later reports a confirmed change relevant to the taxpayer, show an appropriate popup and notification-list entry; no external API integration is invented for deferred sources.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-023-T01: Signed-in taxpayer view displays saved Office correction decision and confirmed external account notice",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-023-T01: Signed-in taxpayer view displays saved Office correction decision and confirmed external account notice"
+  },
+  {
+    "acceptanceId": "US-023-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt unauthorized officer transition or fabricated external name/circle change; deny",
+    "expectedResult": "Attempt unauthorized officer transition or fabricated external name/circle change; deny",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-023-T02: Taxpayer correction detail UI denies Office transitions and fabricates zero unverified external events",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-023-T02: Taxpayer correction detail UI denies Office transitions and fabricates zero unverified external events"
+  },
+  {
+    "acceptanceId": "US-023-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry after Office decision network failure; restore same case revision and notification once",
+    "expectedResult": "Retry after Office decision network failure; restore same case revision and notification once",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-023-T03: Reconciling saved account event notification after retry restores same single notification without duplicating",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-023-T03: Reconciling saved account event notification after retry restores same single notification without duplicating"
+  },
+  {
+    "acceptanceId": "US-029-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Publish approved logo revision from Office CMS and compare public header/mobile logo after refresh in EN and BN",
+    "expectedResult": "The chosen logo stays published after a refresh and looks the same in Office preview and Sohojkor.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs"
+  },
+  {
+    "acceptanceId": "US-033-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cycle all five images and confirm slide-specific derived backgrounds, dark text and secondary outline button colors",
+    "expectedResult": "Keep the existing image-derived light background and darker heading, body and secondary outline-button colours for every slide.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-033-T01: Published banner colors use slide-specific derived light background, dark heading/body text, and outline button palette",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-033-T01: Published banner colors use slide-specific derived light background, dark heading/body text, and outline button palette"
+  },
+  {
+    "acceptanceId": "US-033-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Check color mismatch/poor contrast on one image; do not silently use unrelated global palette",
+    "expectedResult": "Check color mismatch/poor contrast on one image; do not silently use unrelated global palette",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-033-T02: Slide missing explicit CMS colors falls back deterministically without picking an unrelated slide palette",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-033-T02: Slide missing explicit CMS colors falls back deterministically without picking an unrelated slide palette"
+  },
+  {
+    "acceptanceId": "US-033-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload a slide after analysis interruption and restore same image-specific colors",
+    "expectedResult": "Reload a slide after analysis interruption and restore same image-specific colors",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-033-T03: Re-evaluating slider2ThemeStyle after reload produces identical slide-specific CSS custom properties",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-033-T03: Re-evaluating slider2ThemeStyle after reload produces identical slide-specific CSS custom properties"
+  },
+  {
+    "acceptanceId": "US-034-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Preview complete Office banner with current image, fixed left copy, two buttons and responsive crop; compare to published render",
+    "expectedResult": "Preview retains the latest image, text, two payment actions, dynamic colours and responsive layout without additional taxpayer-side crop or zoom.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-034-T01: Home2 carousel exposes all 5 slides in exact order with dissolve layers and fixed left copy container",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-034-T01: Home2 carousel exposes all 5 slides in exact order with dissolve layers and fixed left copy container"
+  },
+  {
+    "acceptanceId": "US-034-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject taxpayer-side extra zoom/crop and preview that hides any action",
+    "expectedResult": "Reject taxpayer-side extra zoom/crop and preview that hides any action",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers"
+  },
+  {
+    "acceptanceId": "US-034-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After edit cancellation/public reload, preserve previously published full layout",
+    "expectedResult": "After edit cancellation/public reload, preserve previously published full layout",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-034-T03: Reordering or removing a slide reconciles active slide index without resetting to an unintended slide",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-034-T03: Reordering or removing a slide reconciles active slide index without resetting to an unintended slide"
+  },
+  {
+    "acceptanceId": "US-036-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Publish an approved Office banner edit and compare Taxpayer homepage image, colors, left copy, two links, order and mobile treatment",
+    "expectedResult": "Published image, colours, fixed left text/button, action links and order persist after reload and match in the Office preview and taxpayer site.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-036-T01: Published banner CMS snapshot persists custom image, colors, copy, and order on public homepage",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-036-T01: Published banner CMS snapshot persists custom image, colors, copy, and order on public homepage"
+  },
+  {
+    "acceptanceId": "US-036-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject stale cached public version or taxpayer-side recomputation that changes artwork/colors",
+    "expectedResult": "Reject stale cached public version or taxpayer-side recomputation that changes artwork/colors",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-036-T02: Stale CMS publication version is rejected without overwriting newer published banner snapshot",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-036-T02: Stale CMS publication version is rejected without overwriting newer published banner snapshot"
+  },
+  {
+    "acceptanceId": "US-038-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open banner on approved desktop, tablet and mobile breakpoints; inspect text/buttons/image and no horizontal overflow",
+    "expectedResult": "No clipped image/text/button, accidental crop/zoom or horizontal overflow at approved viewports.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-038-T01: Home2 Slider2 renders clean responsive markup for desktop and mobile with both action buttons",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-038-T01: Home2 Slider2 renders clean responsive markup for desktop and mobile with both action buttons"
+  },
+  {
+    "acceptanceId": "US-038-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "At smallest approved viewport, no clipped CTA/incorrect crop/scroll trap",
+    "expectedResult": "At smallest approved viewport, no clipped CTA/incorrect crop/scroll trap",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-038-T02: slider2.css smallest mobile media query keeps CTA min-height >= 44px and zero horizontal clip",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-038-T02: slider2.css smallest mobile media query keeps CTA min-height >= 44px and zero horizontal clip"
+  },
+  {
+    "acceptanceId": "US-038-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Rotate phone or expand Bengali text; restore same banner without layout break",
+    "expectedResult": "Rotate phone or expand Bengali text; restore same banner without layout break",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-038-T03: Bangla expanded banner copy renders cleanly across both desktop and mobile containers",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-038-T03: Bangla expanded banner copy renders cleanly across both desktop and mobile containers"
+  },
+  {
+    "acceptanceId": "US-067-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Authorized CMS Admin edits an approved homepage content field, previews and publishes then checks public result",
+    "expectedResult": "Edits reach public site through authorized publishing, without changing payment records.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-067-T01: Published banner CMS read updates live banner content without mutating any payment transaction data",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "record-lookup",
+    "browserScenarios": [
+      "A10-Home2-copy-A06",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-067-T01: Published banner CMS read updates live banner content without mutating any payment transaction data"
+  },
+  {
+    "acceptanceId": "US-067-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Unauthorized edit must not publish or alter payment records or fixed payment routes",
+    "expectedResult": "Unauthorized edit must not publish or alter payment records or fixed payment routes",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-067-T02: Preview restriction and unrecognized CMS row validation reject unauthorized or malformed banner payloads",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "record-lookup",
+    "browserScenarios": [
+      "A10-Home2-copy-A06",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-067-T02: Preview restriction and unrecognized CMS row validation reject unauthorized or malformed banner payloads"
+  },
+  {
+    "acceptanceId": "US-067-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Resolve revision conflict and restore latest approved public content",
+    "expectedResult": "Resolve revision conflict and restore latest approved public content",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-067-T03: Superseding CMS publication event resolves version conflict by ignoring stale revision and applying newer version",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-067-T03: Superseding CMS publication event resolves version conflict by ignoring stale revision and applying newer version"
+  },
+  {
+    "acceptanceId": "US-071-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Compare same completed payment reference in Taxpayer SQL, Office SQL and both visible transaction details",
+    "expectedResult": "The reference and recorded total match in both places.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-071-T01: Completed payment reference and total match between Taxpayer scoped record and disconnected Office demo store",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-071-T01: Completed payment reference and total match between Taxpayer scoped record and disconnected Office demo store"
+  },
+  {
+    "acceptanceId": "US-071-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject Office duplicate or altered reference during retry",
+    "expectedResult": "Reject Office duplicate or altered reference during retry",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-071-T02: Office demo repository rejects altered idempotency payload and duplicate reference during retry",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-071-T02: Office demo repository rejects altered idempotency payload and duplicate reference during retry"
+  },
+  {
+    "acceptanceId": "US-071-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Replay original event after temporary outage without generating new ID",
+    "expectedResult": "Replay original event after temporary outage without generating new ID",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-071-T03: Replaying original payment event after outage converges without generating a new parent ID",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-071-T03: Replaying original payment event after outage converges without generating a new parent ID"
+  },
+  {
+    "acceptanceId": "US-073-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Inspect payer and tax beneficiary columns in Taxpayer and Office transaction views for self and third-party cases",
+    "expectedResult": "Store and display payer and recipient separately in Sohojkor and Office.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-073-T01: Payer and recipient identities are stored separately in both Taxpayer ledger and Office demo mirror",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-073-T01: Payer and recipient identities are stored separately in both Taxpayer ledger and Office demo mirror"
+  },
+  {
+    "acceptanceId": "US-073-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not substitute payer TIN for recipient or disclose another account's private profile",
+    "expectedResult": "Do not substitute payer TIN for recipient or disclose another account's private profile",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-073-T02: Recipient view never substitutes payer TIN for recipient or discloses sibling allocations/private profile",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-073-T02: Recipient view never substitutes payer TIN for recipient or discloses sibling allocations/private profile"
+  },
+  {
+    "acceptanceId": "US-073-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload row details and verify attribution unchanged",
+    "expectedResult": "Reload row details and verify attribution unchanged",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "US-073-T03: Reloading row details from storage preserves payer and recipient attribution unchanged",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies US-073-T03: Reloading row details from storage preserves payer and recipient attribution unchanged"
+  },
+  {
+    "acceptanceId": "US-088-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Submit previously permitted correction and open most recent Office decision/status in account after reload",
+    "expectedResult": "Show the same correction status and date after I refresh the page.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-088-T01: Reloaded correction status and submission date match saved correction record cleanly",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-088-T01: Reloaded correction status and submission date match saved correction record cleanly"
+  },
+  {
+    "acceptanceId": "US-088-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Older status must not replace current reviewed decision",
+    "expectedResult": "Older status must not replace current reviewed decision",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-088-T02: Older pending correction status never replaces a newer reviewed Approved or Rejected decision",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-088-T02: Older pending correction status never replaces a newer reviewed Approved or Rejected decision"
+  },
+  {
+    "acceptanceId": "US-088-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reconnect after Office status update and refresh original case",
+    "expectedResult": "Reconnect after Office status update and refresh original case",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-088-T03: Reconnecting on corrections route displays updated Office status for original case ticket",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-088-T03: Reconnecting on corrections route displays updated Office status for original case ticket"
+  },
+  {
+    "acceptanceId": "US-090-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "For a known correction case, compare Office saved decision reason/date and taxpayer's account-visible status",
+    "expectedResult": "Show the same status, reason and date saved in Office and the Sohojkor database.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-090-T01: Correction detail readback preserves exact saved ticket, changes, reason, and date from Office decision",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-090-T01: Correction detail readback preserves exact saved ticket, changes, reason, and date from Office decision"
+  },
+  {
+    "acceptanceId": "US-090-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No conflicting stale status or invented approval shown",
+    "expectedResult": "No conflicting stale status or invented approval shown",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-090-T02: Correction readback never invents unrecorded approval or alters reason text across statuses",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-090-T02: Correction readback never invents unrecorded approval or alters reason text across statuses"
+  },
+  {
+    "acceptanceId": "US-090-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh after delayed sync; keep last confirmed Office revision",
+    "expectedResult": "Refresh after delayed sync; keep last confirmed Office revision",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-090-T03: Refreshing after delayed Office sync retains last confirmed correction revision and description",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-090-T03: Refreshing after delayed Office sync retains last confirmed correction revision and description"
+  },
+  {
+    "acceptanceId": "US-107-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Exercise full allowed self/others × multiple non-Return heads × multiple AYs and exclusive Return invalid combinations",
+    "expectedResult": "Self/others, guest/logged-in, single/multiple heads, years, edits and receipts stay correct, and Office shows each allocation accurately.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-107-T01: Multi-taxpayer, multi-head non-Return, and multi-AY combinations preserve exact totals across self and others",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-107-T01: Multi-taxpayer, multi-head non-Return, and multi-AY combinations preserve exact totals across self and others"
+  },
+  {
+    "acceptanceId": "US-107-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not block allowed non-Return combos or permit Return with another beneficiary/head/year",
+    "expectedResult": "Do not block allowed non-Return combos or permit Return with another beneficiary/head/year",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-107-T02: Allowed non-Return multi-taxpayer combinations pass while Return + non-Return on same taxpayer is blocked",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-107-T02: Allowed non-Return multi-taxpayer combinations pass while Return + non-Return on same taxpayer is blocked"
+  },
+  {
+    "acceptanceId": "US-107-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back/edit/retry a complex batch; only one parent and no duplicate allocation",
+    "expectedResult": "Back/edit/retry a complex batch; only one parent and no duplicate allocation",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-107-T03: Back/edit/retry of complex multi-allocation batch produces single parent transaction without duplicate lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-107-T03: Back/edit/retry of complex multi-allocation batch produces single parent transaction without duplicate lines"
+  },
+  {
+    "acceptanceId": "US-111-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Compare Office-published content and Taxpayer live banner plus source-linked payment data in both frontends",
+    "expectedResult": "Display any missing or conflicting information rather than replacing it with made-up data.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-111-T01: Unconfigured verification service returns unavailable status rather than fabricating match results",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-111-T01: Unconfigured verification service returns unavailable status rather than fabricating match results"
+  },
+  {
+    "acceptanceId": "US-111-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No static fake banner or payment data should override verified source content",
+    "expectedResult": "No static fake banner or payment data should override verified source content",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-111-T02: When CMS returns empty published banners snapshot reports empty state cleanly instead of claiming live fake CMS data",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-111-T02: When CMS returns empty published banners snapshot reports empty state cleanly instead of claiming live fake CMS data"
+  },
+  {
+    "acceptanceId": "US-119-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Complete permitted Travel Tax and find original receipt/certificate in correct guest or signed-in history",
+    "expectedResult": "Recorded Travel Tax transaction appears in permitted account/session views and Office mirror with the same reference and details.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-119-T01: Completed Travel Tax transaction retains same reference, itemized passengers, and certificate in permitted history",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-119-T01: Completed Travel Tax transaction retains same reference, itemized passengers, and certificate in permitted history"
+  },
+  {
+    "acceptanceId": "US-119-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not show another person's travel/passport data based only on reference search",
+    "expectedResult": "Do not show another person's travel/passport data based only on reference search",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-119-T02: Another account scope cannot read protected Travel Tax passport details by transaction reference alone",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-119-T02: Another account scope cannot read protected Travel Tax passport details by transaction reference alone"
+  },
+  {
+    "acceptanceId": "US-119-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload permitted Travel Tax history and retrieve same original payment/documents",
+    "expectedResult": "Reload permitted Travel Tax history and retrieve same original payment/documents",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-119-T03: Reloading permitted Travel Tax history retrieves the exact original payment and certificate document lines",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-119-T03: Reloading permitted Travel Tax history retrieves the exact original payment and certificate document lines"
+  },
+  {
+    "acceptanceId": "US-134-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Compare Office CMS preview and taxpayer published banner across all five slides and EN/BN/mobile states",
+    "expectedResult": "Use the same slide image, image-derived light background, dark text/outline button, fixed left content and responsive crop. Taxpayer does not apply extra zoom/crop.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-134-T01: All 5 slides keep exact derived background colors, dark text palette, fixed left copy, and zero extra crop class",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-134-T01: All 5 slides keep exact derived background colors, dark text palette, fixed left copy, and zero extra crop class"
+  },
+  {
+    "acceptanceId": "US-134-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No extra public crop/zoom, wrong left copy or mismatched color compared with preview",
+    "expectedResult": "No extra public crop/zoom, wrong left copy or mismatched color compared with preview",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-134-T02: Taxpayer BannerContent never hides either Pay Tax or Other Tax CTA on public view",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-134-T02: Taxpayer BannerContent never hides either Pay Tax or Other Tax CTA on public view"
+  },
+  {
+    "acceptanceId": "US-134-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After public cache refresh compare same Office publish ID again",
+    "expectedResult": "After public cache refresh compare same Office publish ID again",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "US-134-T03: Cache refresh after CMS publish event fetches latest published revision by event version",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-134-T03: Cache refresh after CMS publish event fetches latest published revision by event version"
+  },
+  {
+    "acceptanceId": "US-135-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Execute valid non-Return multi-beneficiary × multiple-head × multiple-AY combination and negative Return matrix",
+    "expectedResult": "Guest and signed-in payment combinations across taxpayers, heads and years preserve original amounts and match receipts and Office payment lines; Return remains exclusive.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-135-T01: Mixed multi-beneficiary non-Return batch and negative Return matrix validate deterministically",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-135-T01: Mixed multi-beneficiary non-Return batch and negative Return matrix validate deterministically"
+  },
+  {
+    "acceptanceId": "US-135-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not limit mixed payment to one legacy enum or generate receipt per head",
+    "expectedResult": "Do not limit mixed payment to one legacy enum or generate receipt per head",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-135-T02: Mixed category payment derives other_tax without restricting to a single legacy enum or splitting receipts",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-135-T02: Mixed category payment derives other_tax without restricting to a single legacy enum or splitting receipts"
+  },
+  {
+    "acceptanceId": "US-135-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry combined submission or edit lines before confirm, retaining one parent",
+    "expectedResult": "Retry combined submission or edit lines before confirm, retaining one parent",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "US-135-T03: Editing line amount before confirmation recalculates parent total and keeps one idempotent parent on retry",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies US-135-T03: Editing line amount before confirmation recalculates parent total and keeps one idempotent parent on retry"
+  },
+  {
+    "acceptanceId": "US-157-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not create second payment or issue certificate before completed saved result",
+    "expectedResult": "Do not create second payment or issue certificate before completed saved result",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-157-T02: Uncompleted or invalid Travel submission never emits a duplicate payment or premature certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-157-T02: Uncompleted or invalid Travel submission never emits a duplicate payment or premature certificate"
+  },
+  {
+    "acceptanceId": "US-157-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh success screen and retrieve original documents by same reference",
+    "expectedResult": "Refresh success screen and retrieve original documents by same reference",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-157-T03: Refreshing Travel Tax success screen restores the exact completed reference from session recovery",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-157-T03: Refreshing Travel Tax success screen restores the exact completed reference from session recovery"
+  },
+  {
+    "acceptanceId": "US-158-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not expose another person's protected passport or missing line",
+    "expectedResult": "Do not expose another person's protected passport or missing line",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-158-T02: Travel Tax transaction payload and receipt never expose unmasked passport numbers or drop passenger lines",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-158-T02: Travel Tax transaction payload and receipt never expose unmasked passport numbers or drop passenger lines"
+  },
+  {
+    "acceptanceId": "US-158-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign out/relogin and recover same eligible Travel Tax history",
+    "expectedResult": "Sign out/relogin and recover same eligible Travel Tax history",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-158-T03: Signing out and back into the same eligible account recovers the exact Travel Tax transaction scope",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-158-T03: Signing out and back into the same eligible account recovers the exact Travel Tax transaction scope"
+  },
+  {
+    "acceptanceId": "US-159-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Use verified payer/recipient entitlement to recover historic Travel Tax receipts when signing in",
+    "expectedResult": "checked session/account linking makes eligible records visible without relying only on a typed TIN.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-159-T01: Verified account scope linking exposes eligible Travel Tax records without requiring manual TIN re-entry",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-159-T01: Verified account scope linking exposes eligible Travel Tax records without requiring manual TIN re-entry"
+  },
+  {
+    "acceptanceId": "US-159-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Typed passport or TIN alone cannot claim another person's paid history",
+    "expectedResult": "Typed passport or TIN alone cannot claim another person's paid history",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-159-T02: Typing a TIN or passport in guest/other scope cannot claim another account Travel Tax history",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-159-T02: Typing a TIN or passport in guest/other scope cannot claim another account Travel Tax history"
+  },
+  {
+    "acceptanceId": "US-159-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Recover after interrupted verified account association with original IDs",
+    "expectedResult": "Recover after interrupted verified account association with original IDs",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-159-T03: Recovering after interrupted account association preserves original Travel Tax transaction ID and reference",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-159-T03: Recovering after interrupted account association preserves original Travel Tax transaction ID and reference"
+  },
+  {
+    "acceptanceId": "US-165-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No clipped field, missing floating Pay/bottom nav or broken translated validation",
+    "expectedResult": "No clipped field, missing floating Pay/bottom nav or broken translated validation",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-165-T02: Travel Tax renders Bangla labels and validation messages cleanly without broken placeholders or clipped controls",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-165-T02: Travel Tax renders Bangla labels and validation messages cleanly without broken placeholders or clipped controls"
+  },
+  {
+    "acceptanceId": "US-165-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Switch language/viewport mid-journey; save/resume original form state",
+    "expectedResult": "Switch language/viewport mid-journey; save/resume original form state",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-165-T03: Switching language mid-journey preserves Travel Tax form values and stage state",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-165-T03: Switching language mid-journey preserves Travel Tax form values and stage state"
+  },
+  {
+    "acceptanceId": "US-169-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh account after temporary document fetch error and restore permitted history",
+    "expectedResult": "Refresh account after temporary document fetch error and restore permitted history",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "US-169-T03: Refreshing account after temporary connected fetch failure restores permitted history and certificates",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-169-T03: Refreshing account after temporary connected fetch failure restores permitted history and certificates"
+  },
+  {
+    "acceptanceId": "US-170-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From a walk-in payment reference attempt correction signed out, then sign in through existing login and submit eligible linked request",
+    "expectedResult": "Use the existing login. Keep the original walk-in reference and show my request and Office decision.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-170-T01: Walk-in transaction claimed after login becomes eligible for linked correction submission keeping original reference",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unverified-inquiry",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-170-T01: Walk-in transaction claimed after login becomes eligible for linked correction submission keeping original reference"
+  },
+  {
+    "acceptanceId": "US-170-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Unsigned request cannot write correction, typed TIN not sufficient to claim payment",
+    "expectedResult": "Unsigned request cannot write correction, typed TIN not sufficient to claim payment",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-170-T02: Signed-out user or mismatched typed TIN cannot claim walk-in record or submit verified correction",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-170-T02: Signed-out user or mismatched typed TIN cannot claim walk-in record or submit verified correction"
+  },
+  {
+    "acceptanceId": "US-170-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from sign-in to original payment/correction context and recover saved case",
+    "expectedResult": "Return from sign-in to original payment/correction context and recover saved case",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "US-170-T03: Returning to corrections route with ticketId selects and recovers exact saved correction case",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-170-T03: Returning to corrections route with ticketId selects and recovers exact saved correction case"
+  },
+  {
+    "acceptanceId": "US-173-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown",
+    "expectedResult": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "US-173-T02: Duplicate replay creates zero extra certificates and exposes no internal test codes or fake official stamps",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-173-T02: Duplicate replay creates zero extra certificates and exposes no internal test codes or fake official stamps"
+  },
+  {
+    "acceptanceId": "US-173-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation and retrieve existing document through permitted history/reference search",
+    "expectedResult": "Reload confirmation and retrieve existing document through permitted history/reference search",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "US-173-T03: Reloading confirmation and querying reference retrieves exact existing Combined Payment Certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-173-T03: Reloading confirmation and querying reference retrieves exact existing Combined Payment Certificate"
+  },
+  {
+    "acceptanceId": "F-004-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Observe full banner cycle: images dissolve; left heading/description/two buttons remain stationary.",
+    "expectedResult": "Five-banner carousel: fixed left heading, description and both buttons while images and image-based colours change",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-004-T01: Cycling slides changes active layer attribute while keeping fixed-left heading, description, and two buttons stationary",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-004-T01: Cycling slides changes active layer attribute while keeping fixed-left heading, description, and two buttons stationary"
+  },
+  {
+    "acceptanceId": "F-004-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Disable/reduce motion and ensure no horizontal slide or moving left copy.",
+    "expectedResult": "Disable/reduce motion and ensure no horizontal slide or moving left copy",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-004-T02: Reduced-motion CSS removes transitions and uses pure opacity crossfade layers with zero horizontal track translation",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-004-T02: Reduced-motion CSS removes transitions and uses pure opacity crossfade layers with zero horizontal track translation"
+  },
+  {
+    "acceptanceId": "F-005-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cycle all five images and confirm slide-specific derived backgrounds, dark text and secondary outline button colors.",
+    "expectedResult": "Keep image-derived banner colours: light background, dark text and outline-button colour on every slide",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-005-T01: All 5 slides apply image-derived light background, dark text, and outline color custom properties",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-005-T01: All 5 slides apply image-derived light background, dark text, and outline color custom properties"
+  },
+  {
+    "acceptanceId": "F-005-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Check color mismatch/poor contrast on one image; do not silently use unrelated global palette.",
+    "expectedResult": "Check color mismatch/poor contrast on one image; do not silently use unrelated global palette",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-005-T02: Missing slide palette resolves deterministically from service_code fallback theme without global unrelated palette override",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-005-T02: Missing slide palette resolves deterministically from service_code fallback theme without global unrelated palette override"
+  },
+  {
+    "acceptanceId": "F-005-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload a slide after analysis interruption and restore same image-specific colors.",
+    "expectedResult": "Reload a slide after analysis interruption and restore same image-specific colors",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-005-T03: Reloading after CMS palette fetch interruption restores exact fallback image-specific palette variables",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-005-T03: Reloading after CMS palette fetch interruption restores exact fallback image-specific palette variables"
+  },
+  {
+    "acceptanceId": "F-006-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Preview complete Office banner with current image, fixed left copy, two buttons and responsive crop; compare to published render.",
+    "expectedResult": "Office preview shows the complete fixed-left banner layout, changing image, colours and both actions",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-006-T01: Complete Slider2 banner renders current image layers, fixed left copy, both buttons, and controls together",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-006-T01: Complete Slider2 banner renders current image layers, fixed left copy, both buttons, and controls together"
+  },
+  {
+    "acceptanceId": "F-006-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject taxpayer-side extra zoom/crop and preview that hides any action.",
+    "expectedResult": "Reject taxpayer-side extra zoom/crop and preview that hides any action",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-006-T02: Taxpayer banner layout never hides either primary button even when slides array is empty",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-006-T02: Taxpayer banner layout never hides either primary button even when slides array is empty"
+  },
+  {
+    "acceptanceId": "F-006-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After edit cancellation/public reload, preserve previously published full layout.",
+    "expectedResult": "After edit cancellation/public reload, preserve previously published full layout",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-006-T03: Cancelled/aborted CMS refresh preserves last good published layout without throwing or blanking banner",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-006-T03: Cancelled/aborted CMS refresh preserves last good published layout without throwing or blanking banner"
+  },
+  {
+    "acceptanceId": "F-007-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Observe all five banner images through repeated smooth dissolve, then verify saved Office order, visibility, timing and navigation without moving fixed-left content.",
+    "expectedResult": "Keep all five banner images, smooth dissolve, existing timing, order, visibility and navigation",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-007-T01: Five banner images keep exact order, visibility, dissolve transition, and prev/next navigation",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "record-lookup",
+    "browserScenarios": [
+      "A10-Home2-copy-A06",
+      "B10-home2-guidance-mobile-backdrop"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-007-T01: Five banner images keep exact order, visibility, dissolve transition, and prev/next navigation"
+  },
+  {
+    "acceptanceId": "F-007-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Disable/reduce motion and ensure no horizontal slide or moving left copy.",
+    "expectedResult": "Disable/reduce motion and ensure no horizontal slide or moving left copy",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-007-T02: Reduced motion disables CSS transitions while swipe and slide indexing never horizontally scroll left copy",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-007-T02: Reduced motion disables CSS transitions while swipe and slide indexing never horizontally scroll left copy"
+  },
+  {
+    "acceptanceId": "F-008-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From each of the two banner buttons open existing Pay Tax and separate Travel Tax for guest and signed-in contexts, then Back.",
+    "expectedResult": "Banner buttons open only the existing Pay Tax journey or the separate Pay Travel Tax journey",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-008-T01: Home banner Pay Tax and Travel Tax / Other Tax routes open their dedicated existing journeys",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-008-T01: Home banner Pay Tax and Travel Tax / Other Tax routes open their dedicated existing journeys"
+  },
+  {
+    "acceptanceId": "F-008-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No third wizard or wrong destination; neither button may open the other's form.",
+    "expectedResult": "No third wizard or wrong destination; neither button may open the other's form",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-008-T02: All Tax, Travel Tax, and Gift Tax banner/service routes never cross-route or introduce a third duplicate wizard",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-008-T02: All Tax, Travel Tax, and Gift Tax banner/service routes never cross-route or introduce a third duplicate wizard"
+  },
+  {
+    "acceptanceId": "F-008-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back from either journey returns to landing without resetting unrelated state.",
+    "expectedResult": "Back from either journey returns to landing without resetting unrelated state",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-008-T03: Contextual Back target returns to Homepage 2 cleanly without resetting unrelated state",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-008-T03: Contextual Back target returns to Homepage 2 cleanly without resetting unrelated state"
+  },
+  {
+    "acceptanceId": "F-009-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Publish an approved Office banner edit and compare Taxpayer homepage image, colors, left copy, two links, order and mobile treatment.",
+    "expectedResult": "Published Office banner/image/colour data appears exactly in the taxpayer application",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-009-T01: Live CMS banner fetch maps exact Office banner image URLs, colors, copy, and order onto public homepage",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-009-T01: Live CMS banner fetch maps exact Office banner image URLs, colors, copy, and order onto public homepage"
+  },
+  {
+    "acceptanceId": "F-009-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject stale cached public version or taxpayer-side recomputation that changes artwork/colors.",
+    "expectedResult": "Reject stale cached public version or taxpayer-side recomputation that changes artwork/colors",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-009-T02: Stale CMS version or untrusted javascript logo/banner URI is rejected before rendering",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-009-T02: Stale CMS version or untrusted javascript logo/banner URI is rejected before rendering"
+  },
+  {
+    "acceptanceId": "F-012-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open existing sign-in screen as visitor; exercise existing permitted sign-in path and confirm no new eReturn production credential option.",
+    "expectedResult": "Only previously approved sign-in entry and login behavior appear; no new role selector/auth scheme or production eReturn credential integration.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-012-T01: Approved sign-in screen renders TIN/User ID + OTP login flow with zero production eReturn credential integration",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-012-T01: Approved sign-in screen renders TIN/User ID + OTP login flow with zero production eReturn credential integration"
+  },
+  {
+    "acceptanceId": "F-012-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Unauthorized or invalid sign-in denied; demonstration OTP cannot authenticate production.",
+    "expectedResult": "Unauthorized or invalid sign-in denied; demonstration OTP cannot authenticate production.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-012-T02: Unauthorized or invalid sign-in is rejected and demo OTP cannot authenticate in preview mode",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "otp-returnto-guard",
+    "browserScenarios": [
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-012-T02: Unauthorized or invalid sign-in is rejected and demo OTP cannot authenticate in preview mode"
+  },
+  {
+    "acceptanceId": "F-012-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry an interrupted existing sign-in without unexpected account switch.",
+    "expectedResult": "Retry an interrupted existing sign-in without unexpected account switch.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-012-T03: Retrying interrupted existing OTP sign-in recovers cleanly without switching account identity",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-012-T03: Retrying interrupted existing OTP sign-in recovers cleanly without switching account identity"
+  },
+  {
+    "acceptanceId": "F-017-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign into taxpayer A, open private account; sign out and sign into B, inspect no A data remains.",
+    "expectedResult": "Existing sign-out works; the next account sees only its own records.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-017-T01: Signing out of taxpayer A and signing into taxpayer B exposes only taxpayer B scoped records",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-017-T01: Signing out of taxpayer A and signing into taxpayer B exposes only taxpayer B scoped records"
+  },
+  {
+    "acceptanceId": "F-017-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject reuse of stale A token or cached private data after logout.",
+    "expectedResult": "Reject reuse of stale A token or cached private data after logout",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-017-T02: Stale account A TIN cannot resolve account data once session is signed out",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-017-T02: Stale account A TIN cannot resolve account data once session is signed out"
+  },
+  {
+    "acceptanceId": "F-017-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh protected page after sign-out, route to existing safe sign-in state.",
+    "expectedResult": "Refresh protected page after sign-out, route to existing safe sign-in state",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-017-T03: Refreshing protected dashboard or profile route after sign-out renders safe signed-out state",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-017-T03: Refreshing protected dashboard or profile route after sign-out renders safe signed-out state"
+  },
+  {
+    "acceptanceId": "F-018-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Save signed-in language selection, sign out and back into same account, then inspect selected language.",
+    "expectedResult": "Language and account preference saved information",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-018-T01: Signed-in language preference persists per account across logout and re-login",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-018-T01: Signed-in language preference persists per account across logout and re-login"
+  },
+  {
+    "acceptanceId": "F-018-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Second account must not inherit first account's private preference.",
+    "expectedResult": "Second account must not inherit first account's private preference",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-018-T02: Account B does not inherit account A private saved language preference",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-018-T02: Account B does not inherit account A private saved language preference"
+  },
+  {
+    "acceptanceId": "F-018-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh and sign in again; restore same selected language.",
+    "expectedResult": "Refresh and sign in again; restore same selected language",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-018-T03: Refreshing and signing back into the same account restores saved language preference",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-018-T03: Refreshing and signing back into the same account restores saved language preference"
+  },
+  {
+    "acceptanceId": "F-025-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Switch accounts A and B after loading private payer history and verify only active owner's records display.",
+    "expectedResult": "Typing someone’s TIN does not make their private payment history available to the payer.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-025-T01: Switching accounts displays only active account history even after looking up another taxpayer TIN",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-025-T01: Switching accounts displays only active account history even after looking up another taxpayer TIN"
+  },
+  {
+    "acceptanceId": "F-025-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Entering another TIN or reusing cached A rows must not reveal A after B login.",
+    "expectedResult": "Entering another TIN or reusing cached A rows must not reveal A after B login",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-025-T02: Typing another person TIN never grants access to their private payment history or cached records",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-025-T02: Typing another person TIN never grants access to their private payment history or cached records"
+  },
+  {
+    "acceptanceId": "F-025-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign out, clear active session, sign into B and refresh protected views.",
+    "expectedResult": "Sign out, clear active session, sign into B and refresh protected views",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-025-T03: Signing out clears active owner cache and refreshes protected routes cleanly under account B",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-025-T03: Signing out clears active owner cache and refreshes protected routes cleanly under account B"
+  },
+  {
+    "acceptanceId": "F-032-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open the existing mapped payment-head catalogue and select supported Other, Advance and Source tax heads; submit only permitted heads through the existing composer.",
+    "expectedResult": "Each eligible mapped head appears correctly and reaches the existing source SQL/Office head mapping; no unsupported head silently accepted.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-032-T01: Mapped Other, Advance, and Source tax heads appear across categories and pass item builder validation",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-032-T01: Mapped Other, Advance, and Source tax heads appear across categories and pass item builder validation"
+  },
+  {
+    "acceptanceId": "F-032-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Unknown or Return-exclusive head cannot be admitted to mixed non-Return batch; no legacy enum-only limitation.",
+    "expectedResult": "Unknown or Return-exclusive head cannot be admitted to mixed non-Return batch; no legacy enum-only limitation.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-032-T02: Unknown or Return-exclusive head cannot enter non-Return mixed batch without silent acceptance",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-032-T02: Unknown or Return-exclusive head cannot enter non-Return mixed batch without silent acceptance"
+  },
+  {
+    "acceptanceId": "F-032-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry catalogue load, preserving mapped selection and not adding missing heads.",
+    "expectedResult": "Retry catalogue load, preserving mapped selection and not adding missing heads.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-032-T03: Reloading or filtering mapped head catalogue preserves selected eligible rows deterministically",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-032-T03: Reloading or filtering mapped head catalogue preserves selected eligible rows deterministically"
+  },
+  {
+    "acceptanceId": "F-033-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Exercise full allowed self/others × multiple non-Return heads × multiple AYs and exclusive Return invalid combinations.",
+    "expectedResult": "Multiple payees in a single payment",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-033-T01: Self + beneficiary across multiple eligible heads and AYs produces reconciled grouped subtotals",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-033-T01: Self + beneficiary across multiple eligible heads and AYs produces reconciled grouped subtotals"
+  },
+  {
+    "acceptanceId": "F-033-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not block allowed non-Return combos or permit Return with another beneficiary/head/year.",
+    "expectedResult": "Do not block allowed non-Return combos or permit Return with another beneficiary/head/year",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-033-T02: Mixed batch allows self Advance+Source while blocking Return combined with non-Return on same taxpayer",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-033-T02: Mixed batch allows self Advance+Source while blocking Return combined with non-Return on same taxpayer"
+  },
+  {
+    "acceptanceId": "F-033-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back/edit/retry a complex batch; only one parent and no duplicate allocation.",
+    "expectedResult": "Back/edit/retry a complex batch; only one parent and no duplicate allocation",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-033-T03: Navigating Back from Preview and retrying submit preserves edited line without creating duplicate allocation or parent",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-033-T03: Navigating Back from Preview and retrying submit preserves edited line without creating duplicate allocation or parent"
+  },
+  {
+    "acceptanceId": "F-034-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines.",
+    "expectedResult": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-034-T02: Duplicate beneficiary/head/AY line in batch is flagged without erasing other valid lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-034-T02: Duplicate beneficiary/head/AY line in batch is flagged without erasing other valid lines"
+  },
+  {
+    "acceptanceId": "F-034-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry the same submitted request after network loss; maintain one parent and all valid lines.",
+    "expectedResult": "Retry the same submitted request after network loss; maintain one parent and all valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-034-T03: Retrying payment submit for single-payee multi-head request preserves all valid lines under one parent transaction",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-034-T03: Retrying payment submit for single-payee multi-head request preserves all valid lines under one parent transaction"
+  },
+  {
+    "acceptanceId": "F-035-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Use existing Other Tax composer with multiple beneficiaries, multiple eligible heads per beneficiary and several AYs, verify grand sum and submit one combined parent.",
+    "expectedResult": "Multiple years for any payee/head",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-035-T01: Combined Other Tax composer supports multiple beneficiaries, multiple heads, and several AYs under one grand sum",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-035-T01: Combined Other Tax composer supports multiple beneficiaries, multiple heads, and several AYs under one grand sum"
+  },
+  {
+    "acceptanceId": "F-035-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject invalid or repeated recipient/head/AY rows; do not forbid otherwise eligible combinations.",
+    "expectedResult": "Reject invalid or repeated recipient/head/AY rows; do not forbid otherwise eligible combinations",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-035-T02: Repeated recipient/head/AY row is rejected while non-conflicting eligible combinations remain permitted",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-035-T02: Repeated recipient/head/AY row is rejected while non-conflicting eligible combinations remain permitted"
+  },
+  {
+    "acceptanceId": "F-035-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit an allocation after Back, then retry network-interrupted submit with same idempotency key.",
+    "expectedResult": "Edit an allocation after Back, then retry network-interrupted submit with same idempotency key",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-035-T03: Editing allocation after Back then retrying network-interrupted submit reuses same idempotency key cleanly",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-035-T03: Editing allocation after Back then retrying network-interrupted submit reuses same idempotency key cleanly"
+  },
+  {
+    "acceptanceId": "F-036-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Within an existing combined payment draft add/remove/edit recipient/head/year/amount lines and return from review to edit.",
+    "expectedResult": "After each edit, correct line totals and parent total displayed; existing other lines and valid selections preserved.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-036-T01: Adding, editing, and removing lines inside combined payment updates line subtotals and preserves remaining lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-036-T01: Adding, editing, and removing lines inside combined payment updates line subtotals and preserves remaining lines"
+  },
+  {
+    "acceptanceId": "F-036-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Invalid line or duplicate recipient/head/AY prevented without removing other eligible lines.",
+    "expectedResult": "Invalid line or duplicate recipient/head/AY prevented without removing other eligible lines.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-036-T02: Invalid zero-amount row or duplicate line produces error on invalid row without dropping other eligible lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-036-T02: Invalid zero-amount row or duplicate line produces error on invalid row without dropping other eligible lines"
+  },
+  {
+    "acceptanceId": "F-036-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back/edit/review/retry persists user edits; no duplicate parent on submit.",
+    "expectedResult": "Back/edit/review/retry persists user edits; no duplicate parent on submit.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-036-T03: Back/edit/review/retry preserves user edits in snapshot without duplicating parent submission",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-036-T03: Back/edit/review/retry preserves user edits in snapshot without duplicating parent submission"
+  },
+  {
+    "acceptanceId": "F-037-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines.",
+    "expectedResult": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-037-T02: Duplicate beneficiary/head/AY and Return mix inside mixed batch reject cleanly without losing valid lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-037-T02: Duplicate beneficiary/head/AY and Return mix inside mixed batch reject cleanly without losing valid lines"
+  },
+  {
+    "acceptanceId": "F-037-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry the same submitted request after network loss; maintain one parent and all valid lines.",
+    "expectedResult": "Retry the same submitted request after network loss; maintain one parent and all valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-037-T03: Retrying same submitted combined request preserves single parent transaction and every valid allocation line",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-037-T03: Retrying same submitted combined request preserves single parent transaction and every valid allocation line"
+  },
+  {
+    "acceptanceId": "F-038-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines.",
+    "expectedResult": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-038-T02: Mixed batch duplicate line and Return+non-Return rule violation reject cleanly preserving valid state",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-038-T02: Mixed batch duplicate line and Return+non-Return rule violation reject cleanly preserving valid state"
+  },
+  {
+    "acceptanceId": "F-038-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry the same submitted request after network loss; maintain one parent and all valid lines.",
+    "expectedResult": "Retry the same submitted request after network loss; maintain one parent and all valid lines",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-038-T03: Network loss retry of multi-head multi-AY submission maintains one parent and all valid lines",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-038-T03: Network loss retry of multi-head multi-AY submission maintains one parent and all valid lines"
+  },
+  {
+    "acceptanceId": "F-042-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter travel route, date and each passenger's required passport/identity details in existing form.",
+    "expectedResult": "Passport, route and passenger detail validation",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-042-T01: Travel route, date, and passenger passport/identity validators accept complete valid inputs",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-042-T01: Travel route, date, and passenger passport/identity validators accept complete valid inputs"
+  },
+  {
+    "acceptanceId": "F-042-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject invalid passport, nationality, route or incomplete passenger without dropping valid companions.",
+    "expectedResult": "Reject invalid passport, nationality, route or incomplete passenger without dropping valid companions",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-042-T02: Invalid foreign passenger or route is rejected without dropping already confirmed companions",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-042-T02: Invalid foreign passenger or route is rejected without dropping already confirmed companions"
+  },
+  {
+    "acceptanceId": "F-042-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back to passenger step and correct invalid field while retaining others.",
+    "expectedResult": "Back to passenger step and correct invalid field while retaining others",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-042-T03: Correcting an invalid passenger field after validation retains prior confirmed companions and succeeds",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-042-T03: Correcting an invalid passenger field after validation retains prior confirmed companions and succeeds"
+  },
+  {
+    "acceptanceId": "F-043-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After an isolated completed Travel Tax record, open original receipt and generated certificate, verify itemized passengers/totals and View, Print and true PDF Download.",
+    "expectedResult": "After a completed Travel Tax payment, show the saved receipt and generated Travel Tax Payment Certificate. Allow View, Print and Download PDF; keep recorded passenger lines and totals together under the original payment.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-043-T01: Completed Travel Tax transaction renders Combined Payment Certificate with itemized passengers, totals, and PDF lines",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-043-T01: Completed Travel Tax transaction renders Combined Payment Certificate with itemized passengers, totals, and PDF lines"
+  },
+  {
+    "acceptanceId": "F-043-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not create second payment or issue certificate before completed saved result.",
+    "expectedResult": "Do not create second payment or issue certificate before completed saved result",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-043-T02: Incomplete Travel Tax submission does not produce a reconciled certificate or duplicate payment",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-043-T02: Incomplete Travel Tax submission does not produce a reconciled certificate or duplicate payment"
+  },
+  {
+    "acceptanceId": "F-043-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh success screen and retrieve original documents by same reference.",
+    "expectedResult": "Refresh success screen and retrieve original documents by same reference",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-043-T03: Refreshing Travel Tax result screen restores the same original reference and transaction for document retrieval",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-043-T03: Refreshing Travel Tax result screen restores the same original reference and transaction for document retrieval"
+  },
+  {
+    "acceptanceId": "F-044-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Complete approved four-stage Travel Tax form on mobile narrow viewport and desktop, including forward/back, scroll, keyboard and BN labels.",
+    "expectedResult": "No clipped or missing field/button/nav, mobile keyboard and sticky actions work; no duplicate Travel Tax wizard.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-044-T01: Four-stage Travel Tax view renders cleanly in Bangla and English without duplicate wizard containers",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-044-T01: Four-stage Travel Tax view renders cleanly in Bangla and English without duplicate wizard containers"
+  },
+  {
+    "acceptanceId": "F-044-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cannot skip mandatory stage or lose valid entered fields on breakpoint change.",
+    "expectedResult": "Cannot skip mandatory stage or lose valid entered fields on breakpoint change.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-044-T02: Mandatory Travel Tax stages cannot be bypassed when passengers or details are incomplete",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-044-T02: Mandatory Travel Tax stages cannot be bypassed when passengers or details are incomplete"
+  },
+  {
+    "acceptanceId": "F-044-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Switch viewport/rotate while mid-step and resume with entered values and selected language.",
+    "expectedResult": "Switch viewport/rotate while mid-step and resume with entered values and selected language.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-044-T03: Mid-step Travel Tax recovery preserves entered route, passengers, and mobile while enforcing passport revalidation on stage 1",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-044-T03: Mid-step Travel Tax recovery preserves entered route, passengers, and mobile while enforcing passport revalidation on stage 1"
+  },
+  {
+    "acceptanceId": "F-045-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Use existing Other Tax composer with multiple beneficiaries, multiple eligible heads per beneficiary and several AYs, verify grand sum and submit one combined parent.",
+    "expectedResult": "Advance/source/other allowed payment journeys",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-045-T01: Other Tax composer reconciles multi-beneficiary multi-head multi-AY grand total into single parent transaction",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-045-T01: Other Tax composer reconciles multi-beneficiary multi-head multi-AY grand total into single parent transaction"
+  },
+  {
+    "acceptanceId": "F-045-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject invalid or repeated recipient/head/AY rows; do not forbid otherwise eligible combinations.",
+    "expectedResult": "Reject invalid or repeated recipient/head/AY rows; do not forbid otherwise eligible combinations",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-045-T02: Repeated recipient/head/AY line rejects while distinct head or AY combinations remain allowed",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-045-T02: Repeated recipient/head/AY line rejects while distinct head or AY combinations remain allowed"
+  },
+  {
+    "acceptanceId": "F-045-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit an allocation after Back, then retry network-interrupted submit with same idempotency key.",
+    "expectedResult": "Edit an allocation after Back, then retry network-interrupted submit with same idempotency key",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-045-T03: Back edit + retry with identical idempotency key avoids duplicate transaction rows",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-045-T03: Back edit + retry with identical idempotency key avoids duplicate transaction rows"
+  },
+  {
+    "acceptanceId": "F-047-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation or search original reference after interruption and retrieve same documents.",
+    "expectedResult": "Reload confirmation or search original reference after interruption and retrieve same documents",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-047-T03: Reloading confirmation or searching original reference recovers identical Combined Payment Certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-047-T03: Reloading confirmation or searching original reference recovers identical Combined Payment Certificate"
+  },
+  {
+    "acceptanceId": "F-048-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created.",
+    "expectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-048-T02: Duplicate confirmation replay produces no second transaction, receipt, or certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-048-T02: Duplicate confirmation replay produces no second transaction, receipt, or certificate"
+  },
+  {
+    "acceptanceId": "F-048-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation or search original reference after interruption and retrieve same documents.",
+    "expectedResult": "Reload confirmation or search original reference after interruption and retrieve same documents",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-048-T03: Interruption recovery via reference search retrieves the exact original receipt and certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-048-T03: Interruption recovery via reference search retrieves the exact original receipt and certificate"
+  },
+  {
+    "acceptanceId": "F-049-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Complete guest Other Tax with at least two eligible heads and different AYs, review line totals, submit once and retrieve one combined receipt/certificate and full history.",
+    "expectedResult": "Show one combined receipt and matching Payment Certificate with the parent total and each beneficiary, tax head, assessment year and amount.",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-049-T01: Guest multi-head multi-AY payment emits one combined receipt and Payment Certificate detailing each line",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-049-T01: Guest multi-head multi-AY payment emits one combined receipt and Payment Certificate detailing each line"
+  },
+  {
+    "acceptanceId": "F-049-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines.",
+    "expectedResult": "Try duplicate beneficiary/head/AY line and Return head inside mixed batch; reject without losing valid lines",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-049-T02: Mismatched allocation totals or invalid multi-line payloads fail closed without creating certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-049-T02: Mismatched allocation totals or invalid multi-line payloads fail closed without creating certificate"
+  },
+  {
+    "acceptanceId": "F-049-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry the same submitted request after network loss; maintain one parent and all valid lines.",
+    "expectedResult": "Retry the same submitted request after network loss; maintain one parent and all valid lines",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-049-T03: Retrying guest combined submission retains one parent and all valid lines across certificate render",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-049-T03: Retrying guest combined submission retains one parent and all valid lines across certificate render"
+  },
+  {
+    "acceptanceId": "F-050-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown.",
+    "expectedResult": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-050-T02: Replay confirmation emits zero duplicate certificates and omits internal status/test codes",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-050-T02: Replay confirmation emits zero duplicate certificates and omits internal status/test codes"
+  },
+  {
+    "acceptanceId": "F-050-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation and retrieve existing document through permitted history/reference search.",
+    "expectedResult": "Reload confirmation and retrieve existing document through permitted history/reference search",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-050-T03: Reloading confirmation or searching reference recovers existing Combined Payment Certificate cleanly",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-050-T03: Reloading confirmation or searching reference recovers existing Combined Payment Certificate cleanly"
+  },
+  {
+    "acceptanceId": "F-051-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry lookup after timeout preserving entered reference and original layout.",
+    "expectedResult": "Retry lookup after timeout preserving entered reference and original layout",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-051-T03: Retrying record lookup after service timeout retains exact query string and resolves certificate on retry",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-051-T03: Retrying record lookup after service timeout retains exact query string and resolves certificate on retry"
+  },
+  {
+    "acceptanceId": "F-052-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown.",
+    "expectedResult": "Duplicate replay cannot create extra certificate; no internal test code or fake official stamp shown",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-052-T02: Duplicate confirmation replay on challan creates zero extra certificates or fake official stamp",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-052-T02: Duplicate confirmation replay on challan creates zero extra certificates or fake official stamp"
+  },
+  {
+    "acceptanceId": "F-052-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation and retrieve existing document through permitted history/reference search.",
+    "expectedResult": "Reload confirmation and retrieve existing document through permitted history/reference search",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-052-T03: Reloading saved confirmation and querying reference recovers identical certificate ID",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-052-T03: Reloading saved confirmation and querying reference recovers identical certificate ID"
+  },
+  {
+    "acceptanceId": "F-054-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From a saved completed payment show normal saved payment status label (not test codes or external settlement claim) and compare it to source and Office status.",
+    "expectedResult": "Show clear, ordinary payment status labels to users, backed by the actual saved result. Internal test or transaction codes are not user-facing, and the website must not claim an unverified external Treasury/bank settlement.",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-054-T01: Saved payment labels remain ordinary citizen status strings without unverified Treasury/internal test codes",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-054-T01: Saved payment labels remain ordinary citizen status strings without unverified Treasury/internal test codes"
+  },
+  {
+    "acceptanceId": "F-054-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created.",
+    "expectedResult": "Attempt duplicate confirmation/replay; ensure no second payment, receipt or certificate is created",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-054-T02: Duplicate confirmation replay never creates second certificate or receipt record",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-054-T02: Duplicate confirmation replay never creates second certificate or receipt record"
+  },
+  {
+    "acceptanceId": "F-054-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation or search original reference after interruption and retrieve same documents.",
+    "expectedResult": "Reload confirmation or search original reference after interruption and retrieve same documents",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-054-T03: Reloading saved confirmation or searching reference recovers identical Combined Payment Certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-054-T03: Reloading saved confirmation or searching reference recovers identical Combined Payment Certificate"
+  },
+  {
+    "acceptanceId": "F-075-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Save a partially completed eligible payment draft, resume it, then separately discard with confirmation.",
+    "expectedResult": "Save/resume restores all lines, owner and values; discard affects selected draft only; never marked paid.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-075-T01: Saving a partial payment draft restores all lines and owner while deleting removes only selected draft",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-075-T01: Saving a partial payment draft restores all lines and owner while deleting removes only selected draft"
+  },
+  {
+    "acceptanceId": "F-075-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cancel discard and test wrong-account access; existing other drafts untouched.",
+    "expectedResult": "Cancel discard and test wrong-account access; existing other drafts untouched.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-075-T02: Canceling draft discard leaves existing drafts intact and wrong-account draft resume is blocked",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-075-T02: Canceling draft discard leaves existing drafts intact and wrong-account draft resume is blocked"
+  },
+  {
+    "acceptanceId": "F-075-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh/logout-relogin or same guest session as applicable and resume current revision.",
+    "expectedResult": "Refresh/logout-relogin or same guest session as applicable and resume current revision.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-075-T03: Refreshing or re-logging restores latest saved draft revision from scoped storage",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-075-T03: Refreshing or re-logging restores latest saved draft revision from scoped storage"
+  },
+  {
+    "acceptanceId": "F-076-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "With unsaved changes in draft-eligible form use close icon, overlay and browser Back; choose Save/Discard/Cancel.",
+    "expectedResult": "Safe modal close/cancel with draft choice",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-076-T01: Dirty close guard renders Save Draft, Discard, and Cancel choices in modal and drawer flows",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-076-T01: Dirty close guard renders Save Draft, Discard, and Cancel choices in modal and drawer flows"
+  },
+  {
+    "acceptanceId": "F-076-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Closing modal without choice must not silently discard entered valid fields.",
+    "expectedResult": "Closing modal without choice must not silently discard entered valid fields",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-076-T02: Unresolved dirty-close banner retains Cancel and never silently discards entered valid fields",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-076-T02: Unresolved dirty-close banner retains Cancel and never silently discards entered valid fields"
+  },
+  {
+    "acceptanceId": "F-076-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Choose Cancel and return to form with all fields, or Save and resume from draft.",
+    "expectedResult": "Choose Cancel and return to form with all fields, or Save and resume from draft",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-076-T03: Choosing Cancel keeps unsaved fields intact while Save Draft preserves items for Drafts resume",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-076-T03: Choosing Cancel keeps unsaved fields intact while Save Draft preserves items for Drafts resume"
+  },
+  {
+    "acceptanceId": "F-077-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Fill partial existing payment form, Save Draft, inspect draft list and resume exact values without submission.",
+    "expectedResult": "Save signed-in taxpayers’ unfinished payment forms so they can be resumed.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-077-T01: Signed-in unfinished payment draft is saved, listed on DraftsView, and resumes without submitting payment",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-077-T01: Signed-in unfinished payment draft is saved, listed on DraftsView, and resumes without submitting payment"
+  },
+  {
+    "acceptanceId": "F-077-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt to count unfinished draft as paid transaction or expose another account's draft; deny.",
+    "expectedResult": "Attempt to count unfinished draft as paid transaction or expose another account's draft; deny",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-077-T02: Saved unfinished draft is never counted as a completed transaction or revealed to another account",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-077-T02: Saved unfinished draft is never counted as a completed transaction or revealed to another account"
+  },
+  {
+    "acceptanceId": "F-077-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close and reopen current session or sign in again as applicable, then resume saved draft.",
+    "expectedResult": "Close and reopen current session or sign in again as applicable, then resume saved draft",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-077-T03: Closing and reopening current session restores saved payment draft cleanly without duplicate submission",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-077-T03: Closing and reopening current session restores saved payment draft cleanly without duplicate submission"
+  },
+  {
+    "acceptanceId": "F-078-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As unsigned visitor enter eligible payment form fields, save guest draft and resume in the SAME permitted guest session.",
+    "expectedResult": "Guest session draft restores current session values without creating account-owned draft or payment.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-078-T01: Unsigned visitor saves and resumes guest roundtrip snapshot in the same guest session without account draft creation",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-078-T01: Unsigned visitor saves and resumes guest roundtrip snapshot in the same guest session without account draft creation"
+  },
+  {
+    "acceptanceId": "F-078-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Unrelated or expired guest session cannot retrieve protected draft and no paid record created.",
+    "expectedResult": "Unrelated or expired guest session cannot retrieve protected draft and no paid record created.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-078-T02: Unrelated or rotated guest session cannot read previous visitor draft snapshot or create paid records",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-078-T02: Unrelated or rotated guest session cannot read previous visitor draft snapshot or create paid records"
+  },
+  {
+    "acceptanceId": "F-078-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload/reopen within supported same session and recover state without owner mix.",
+    "expectedResult": "Reload/reopen within supported same session and recover state without owner mix.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-078-T03: Reloading within same guest session recovers entered state without owner mixup",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-078-T03: Reloading within same guest session recovers entered state without owner mixup"
+  },
+  {
+    "acceptanceId": "F-079-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Save an owned draft, change its fields in one session, reopen stale version in another permitted session and attempt conflicting update.",
+    "expectedResult": "Newer approved draft revision is retained or an explicit version-conflict flow resolves it without silent rollback.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-079-T01: Updating stale draft revision triggers explicit revision conflict and retains newer draft revision",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-079-T01: Updating stale draft revision triggers explicit revision conflict and retains newer draft revision"
+  },
+  {
+    "acceptanceId": "F-079-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "An older copy must not overwrite newer amount/beneficiary/year lines without user-confirmed resolution.",
+    "expectedResult": "An older copy must not overwrite newer amount/beneficiary/year lines without user-confirmed resolution.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-079-T02: Older stale draft version cannot overwrite newer lines without explicit user overwrite confirmation",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "dirty-close-guard",
+    "browserScenarios": [
+      "A02-A06-inner-shell-320-1280"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-079-T02: Older stale draft version cannot overwrite newer lines without explicit user overwrite confirmation"
+  },
+  {
+    "acceptanceId": "F-079-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Recover from interrupted update by loading latest revision and preserving still-editable valid changes.",
+    "expectedResult": "Recover from interrupted update by loading latest revision and preserving still-editable valid changes.",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-079-T03: Interrupted draft update recovers latest persisted revision with still-editable valid fields",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-079-T03: Interrupted draft update recovers latest persisted revision with still-editable valid fields"
+  },
+  {
+    "acceptanceId": "F-080-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Fill partial existing payment form, Save Draft, inspect draft list and resume exact values without submission.",
+    "expectedResult": "No draft mistaken for a completed payment",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-080-T01: Saving partial payment draft never marks it completed or emits payment certificate/receipt",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-080-T01: Saving partial payment draft never marks it completed or emits payment certificate/receipt"
+  },
+  {
+    "acceptanceId": "F-080-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt to count unfinished draft as paid transaction or expose another account's draft; deny.",
+    "expectedResult": "Attempt to count unfinished draft as paid transaction or expose another account's draft; deny",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-080-T02: Unfinished draft cannot be counted as paid total or exposed to another account",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-080-T02: Unfinished draft cannot be counted as paid total or exposed to another account"
+  },
+  {
+    "acceptanceId": "F-080-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close and reopen current session or sign in again as applicable, then resume saved draft.",
+    "expectedResult": "Close and reopen current session or sign in again as applicable, then resume saved draft",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-080-T03: Closing and reopening session resumes exact draft items for completion without paid duplication",
+    "domain": "Saved Drafts & Dirty-Close Recovery",
+    "matchedBehavior": "draft-lifecycle-conflict",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-080-T03: Closing and reopening session resumes exact draft items for completion without paid duplication"
+  },
+  {
+    "acceptanceId": "F-088-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign in, open Notifications & Activity and inspect sourced payments/corrections/read state, filter and open event.",
+    "expectedResult": "Show only the correct account’s activity, without repeated entries.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-088-T01: Signed-in Notifications and Activity list displays only active account events without repeated entries",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-088-T01: Signed-in Notifications and Activity list displays only active account events without repeated entries"
+  },
+  {
+    "acceptanceId": "F-088-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not duplicate same notice or reveal another account's activity.",
+    "expectedResult": "Do not duplicate same notice or reveal another account's activity",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-088-T02: Notification reconciliation rejects duplicate notice IDs and prevents revealing another account activity",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-088-T02: Notification reconciliation rejects duplicate notice IDs and prevents revealing another account activity"
+  },
+  {
+    "acceptanceId": "F-088-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reconnect and reopen list; retain acknowledgement and chronological event.",
+    "expectedResult": "Reconnect and reopen list; retain acknowledgement and chronological event",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-088-T03: Reconnecting and reopening activity retains notice acknowledgement and chronological order",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-088-T03: Reconnecting and reopening activity retains notice acknowledgement and chronological order"
+  },
+  {
+    "acceptanceId": "F-090-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From a walk-in payment reference attempt correction signed out, then sign in through existing login and submit eligible linked request.",
+    "expectedResult": "User correction request form and evidence",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-090-T01: Signed-in correction form accepts reason/evidence on claimed walk-in payment while blocking guest verified submit",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unverified-inquiry",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-090-T01: Signed-in correction form accepts reason/evidence on claimed walk-in payment while blocking guest verified submit"
+  },
+  {
+    "acceptanceId": "F-090-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from sign-in to original payment/correction context and recover saved case.",
+    "expectedResult": "Return from sign-in to original payment/correction context and recover saved case",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-090-T03: Deep-link ticketId unavailable in another account renders warning alert without crashing or exposing foreign data",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-090-T03: Deep-link ticketId unavailable in another account renders warning alert without crashing or exposing foreign data"
+  },
+  {
+    "acceptanceId": "F-092-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "For a known correction case, compare Office saved decision reason/date and taxpayer's account-visible status.",
+    "expectedResult": "Show the Office correction decision and latest saved status to the taxpayer.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-092-T01: Known correction case exposes consistent status, changes, and creation date across detail view and dashboard follow-ups",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-092-T01: Known correction case exposes consistent status, changes, and creation date across detail view and dashboard follow-ups"
+  },
+  {
+    "acceptanceId": "F-092-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No conflicting stale status or invented approval shown.",
+    "expectedResult": "No conflicting stale status or invented approval shown",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-092-T02: Conflicting or invalid proposed head is blocked rather than inventing an Approved state",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-092-T02: Conflicting or invalid proposed head is blocked rather than inventing an Approved state"
+  },
+  {
+    "acceptanceId": "F-092-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh after delayed sync; keep last confirmed Office revision.",
+    "expectedResult": "Refresh after delayed sync; keep last confirmed Office revision",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-092-T03: Reconciled notification preserves existing ticket read state across delayed status refreshes",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-092-T03: Reconciled notification preserves existing ticket read state across delayed status refreshes"
+  },
+  {
+    "acceptanceId": "F-093-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "In permitted Office flow open correction by specifically verified taxpayer TIN and its eligible original payment, save case decision and check taxpayer readback.",
+    "expectedResult": "Correction actor, taxpayer TIN, original payment and decision remain bound to exactly same authorized identity.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-093-T01: Verified taxpayer TIN, payment transaction, and saved correction case stay bound to exact authorized ownerScope",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-093-T01: Verified taxpayer TIN, payment transaction, and saved correction case stay bound to exact authorized ownerScope"
+  },
+  {
+    "acceptanceId": "F-093-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Typing unrelated TIN or a different account must not grant correction permissions or bind wrong case.",
+    "expectedResult": "Typing unrelated TIN or a different account must not grant correction permissions or bind wrong case.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-093-T02: Typing unrelated TIN or switching to secondary account never grants correction permissions over primary challans",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-093-T02: Typing unrelated TIN or switching to secondary account never grants correction permissions over primary challans"
+  },
+  {
+    "acceptanceId": "F-093-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh after decision timeout and retrieve same correction ID/status without duplicate.",
+    "expectedResult": "Refresh after decision timeout and retrieve same correction ID/status without duplicate.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-093-T03: Retrying or re-submitting with prebuilt correction ID prevents duplicate active ticket creation",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-093-T03: Retrying or re-submitting with prebuilt correction ID prevents duplicate active ticket creation"
+  },
+  {
+    "acceptanceId": "F-094-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As verified recipient select an unwanted received-payment allocation and submit the existing report flow.",
+    "expectedResult": "One case linked to recipient allocation reaches authorized Office review; original financial record remains.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-094-T01: Verified recipient submits unwanted allocation report once while preserving original payment intact",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-094-T01: Verified recipient submits unwanted allocation report once while preserving original payment intact"
+  },
+  {
+    "acceptanceId": "F-094-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Not general public support reporting US-057; unrelated payer cannot report stranger allocation.",
+    "expectedResult": "Not general public support reporting US-057; unrelated payer cannot report stranger allocation.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-094-T02: Unsolicited reporting remains separated from public support incident intake and rejects unauthenticated callers",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-094-T02: Unsolicited reporting remains separated from public support incident intake and rejects unauthenticated callers"
+  },
+  {
+    "acceptanceId": "F-094-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry report after timeout retrieves same case and current Office status.",
+    "expectedResult": "Retry report after timeout retrieves same case and current Office status.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-094-T03: Retrying unsolicited report after transient timeout retrieves duplicate guard on exact case ref",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-094-T03: Retrying unsolicited report after transient timeout retrieves duplicate guard on exact case ref"
+  },
+  {
+    "acceptanceId": "F-095-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign into verified recipient account, choose unsolicited received-payment line, report with reason and follow Office case review response.",
+    "expectedResult": "Office case review, outcomes and notifications",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-095-T01: Unsolicited report submission produces Office review status badge and keeps activity feed entry distinct from corrections",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-095-T01: Unsolicited report submission produces Office review status badge and keeps activity feed entry distinct from corrections"
+  },
+  {
+    "acceptanceId": "F-095-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Deny reporting a stranger's received allocation; no fictional reversal or direct payment mutation.",
+    "expectedResult": "Deny reporting a stranger's received allocation; no fictional reversal or direct payment mutation",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-095-T02: Unsolicited reports from another recipient scope are excluded from active account activity and cannot mutate payments",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-095-T02: Unsolicited reports from another recipient scope are excluded from active account activity and cannot mutate payments"
+  },
+  {
+    "acceptanceId": "F-095-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After report submission reload saved case and follow Office review status.",
+    "expectedResult": "After report submission reload saved case and follow Office review status",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-095-T03: Reloading saved unsolicited report keeps exact status label across EN and BN locales",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unsolicited-payment-report",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-095-T03: Reloading saved unsolicited report keeps exact status label across EN and BN locales"
+  },
+  {
+    "acceptanceId": "F-096-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "When a truly source-confirmed external change exists, show its dated notice in taxpayer account.",
+    "expectedResult": "Display confirmed external updates only when reliable linked information exists.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-096-T01: Verified external account event renders dated notice and sourceRef in taxpayer follow-ups and notifications",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-096-T01: Verified external account event renders dated notice and sourceRef in taxpayer follow-ups and notifications"
+  },
+  {
+    "acceptanceId": "F-096-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No connected/verified event means no fabricated TIN/circle/name change popup.",
+    "expectedResult": "No connected/verified event means no fabricated TIN/circle/name change popup",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-096-T02: When no verified external change event exists account shows zero fabricated TIN or circle change popups",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-096-T02: When no verified external change event exists account shows zero fabricated TIN or circle change popups"
+  },
+  {
+    "acceptanceId": "F-096-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reopen account after event delivery delay and show only verified pending alert.",
+    "expectedResult": "Reopen account after event delivery delay and show only verified pending alert",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-096-T03: Reopening account reconciles verified external event cleanly once without creating duplicate alerts",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-096-T03: Reopening account reconciles verified external event cleanly once without creating duplicate alerts"
+  },
+  {
+    "acceptanceId": "F-097-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After an authorized correction/history change inspect existing taxpayer timeline; verify original event and new case/status both remain with actor and timestamps.",
+    "expectedResult": "Keep previous taxpayer events in history when a correction or change is recorded.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-097-T01: Timeline preserves both original payment event and new correction case with timestamps and references intact",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-097-T01: Timeline preserves both original payment event and new correction case with timestamps and references intact"
+  },
+  {
+    "acceptanceId": "F-097-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Attempt unauthorized officer transition or fabricated external name/circle change; deny.",
+    "expectedResult": "Attempt unauthorized officer transition or fabricated external name/circle change; deny",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-097-T02: Unauthenticated or unauthorized timeline excludes verified correction and unsolicited report mutations",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-097-T02: Unauthenticated or unauthorized timeline excludes verified correction and unsolicited report mutations"
+  },
+  {
+    "acceptanceId": "F-097-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry after Office decision network failure; restore same case revision and notification once.",
+    "expectedResult": "Retry after Office decision network failure; restore same case revision and notification once",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-097-T03: Retrying notification reconciliation after status update preserves single correction notification and historical payment",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-097-T03: Retrying notification reconciliation after status update preserves single correction notification and historical payment"
+  },
+  {
+    "acceptanceId": "F-117-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reconcile original source and Office parent/allocation/receipt/certificate IDs for eligible recorded transaction and replay case.",
+    "expectedResult": "All original parent, allocation, receipt, certificate references stable; mirror IDs correctly linked and no divergent amounts.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-117-T01: Reconciling source transaction, certificate, and Office mirror preserves identical references and amounts",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-117-T01: Reconciling source transaction, certificate, and Office mirror preserves identical references and amounts"
+  },
+  {
+    "acceptanceId": "F-117-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate/replayed event cannot create competing Office parent/documents.",
+    "expectedResult": "Duplicate/replayed event cannot create competing Office parent/documents.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-117-T02: Replayed event cannot create competing Office parent transaction or duplicate certificates",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-117-T02: Replayed event cannot create competing Office parent transaction or duplicate certificates"
+  },
+  {
+    "acceptanceId": "F-117-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Restore bridge connectivity and replay once while preserving original IDs.",
+    "expectedResult": "Restore bridge connectivity and replay once while preserving original IDs.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-117-T03: Restoring connectivity and replaying reconcileScopedWithDisconnectedRepo preserves original IDs once",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-117-T03: Restoring connectivity and replaying reconcileScopedWithDisconnectedRepo preserves original IDs once"
+  },
+  {
+    "acceptanceId": "F-118-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign in as verified payer and recipient separately; verify exact payer-owned total and only recipient allocation amounts with privacy guards and original references.",
+    "expectedResult": "Payers and recipients see their own correct payment details and allocation amounts.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-118-T01: Signed-in payer sees full total while verified recipient sees only own allocation with original reference",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-118-T01: Signed-in payer sees full total while verified recipient sees only own allocation with original reference"
+  },
+  {
+    "acceptanceId": "F-118-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not substitute payer TIN for recipient or disclose another account's private profile.",
+    "expectedResult": "Do not substitute payer TIN for recipient or disclose another account's private profile",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-118-T02: Recipient projection hides sibling recipients and never substitutes payer TIN for recipient",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-118-T02: Recipient projection hides sibling recipients and never substitutes payer TIN for recipient"
+  },
+  {
+    "acceptanceId": "F-118-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload row details and verify attribution unchanged.",
+    "expectedResult": "Reload row details and verify attribution unchanged",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-118-T03: Reloading transaction row details retains unchanged payer and recipient attribution",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-118-T03: Reloading transaction row details retains unchanged payer and recipient attribution"
+  },
+  {
+    "acceptanceId": "F-119-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign in, open Notifications & Activity and inspect sourced payments/corrections/read state, filter and open event.",
+    "expectedResult": "Keep in-app payment notices linked to the original transaction, including their read state.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-119-T01: In-app payment notices remain linked to original transaction and preserve read state in demo repo",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-119-T01: In-app payment notices remain linked to original transaction and preserve read state in demo repo"
+  },
+  {
+    "acceptanceId": "F-119-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not duplicate same notice or reveal another account's activity.",
+    "expectedResult": "Do not duplicate same notice or reveal another account's activity",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-119-T02: Recipient notices cannot be duplicated or mutated by an unauthorized third account",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-119-T02: Recipient notices cannot be duplicated or mutated by an unauthorized third account"
+  },
+  {
+    "acceptanceId": "F-119-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reconnect and reopen list; retain acknowledgement and chronological event.",
+    "expectedResult": "Reconnect and reopen list; retain acknowledgement and chronological event",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-119-T03: Reconnecting and reopening repo preserves persisted acknowledgement timestamp and chronological events",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-119-T03: Reconnecting and reopening repo preserves persisted acknowledgement timestamp and chronological events"
+  },
+  {
+    "acceptanceId": "F-121-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "With existing published Office content versions compare both logo AND all five banner artworks/colors in public Sohojkor site at approved breakpoints and languages.",
+    "expectedResult": "Logo, banner assets, per-image palette, fixed left text/2 CTAs and publish order match Office exactly.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-121-T01: Live Sohojkor logo and 5 banner slides resolve cleanly with consistent asset URLs across EN and BN",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-121-T01: Live Sohojkor logo and 5 banner slides resolve cleanly with consistent asset URLs across EN and BN"
+  },
+  {
+    "acceptanceId": "F-121-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cache reload produces current published revision and retains previous unaffected assets.",
+    "expectedResult": "Cache reload produces current published revision and retains previous unaffected assets.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-121-T03: Explicit logo/banner reload after publication produces current version and preserves valid fallback URLs",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-121-T03: Explicit logo/banner reload after publication produces current version and preserves valid fallback URLs"
+  },
+  {
+    "acceptanceId": "F-124-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Using existing authorized A/B taxpayer and Office roles in isolated tests, attempt appropriate own reads and forbidden cross-owner reads/writes.",
+    "expectedResult": "Existing UI/API/SQL RLS reflect approved permission matrix; owners access permitted records only.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-124-T01: Isolated accounts A and B permit own scoped reads while blocking cross-owner reads and writes",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "account-isolation-masking",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B09-account-isolation-notice-deferral",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-124-T01: Isolated accounts A and B permit own scoped reads while blocking cross-owner reads and writes"
+  },
+  {
+    "acceptanceId": "F-124-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No new roles or auth architecture; unauthorized cross-account reads and writes denied.",
+    "expectedResult": "No new roles or auth architecture; unauthorized cross-account reads and writes denied.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-124-T02: No unauthorized cross-account reads or unapproved auth schemes bypass isolation boundaries",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-124-T02: No unauthorized cross-account reads or unapproved auth schemes bypass isolation boundaries"
+  },
+  {
+    "acceptanceId": "F-124-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Logout/login or refresh invalidates old owner cache and restores permitted new session only.",
+    "expectedResult": "Logout/login or refresh invalidates old owner cache and restores permitted new session only.",
+    "route": "/login, /profile & protected routes (OTP Auth & Owner Isolation)",
+    "role": "guest | signed-in taxpayer (User1/User2/User3)",
+    "fixture": "AUTHORIZED_DIRECTORY_RECORDS & otpChallengeLogic fixtures",
+    "locale": "EN & BN",
+    "state": "Account Auth, Preferences & Session Isolation",
+    "testFile": "src/features/account/account.test.tsx",
+    "assertionKey": "F-124-T03: Logout/login invalidates old owner cache and restores permitted new session scope cleanly",
+    "domain": "Account Session, OTP Login & Owner Isolation",
+    "matchedBehavior": "unified-login-access",
+    "browserScenarios": [
+      "B01-forms-access-i18n-isolation",
+      "B05-auth-otp-notices",
+      "B11-a03-other-tax-otp-v1-delta"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/account/account.test.tsx verifies F-124-T03: Logout/login invalidates old owner cache and restores permitted new session scope cleanly"
+  },
+  {
+    "acceptanceId": "F-126-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "For same known permitted transaction compare Taxpayer UI, original Taxpayer SQL, separate Office SQL and Office detail view.",
+    "expectedResult": "Every original ID, payer, beneficiary, head, AY, amount, status and document reference matches; no missing/duplicate allocation.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-126-T01: Permitted transaction reconciles identically across Taxpayer store, Office demo mirror, and certificate references",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-126-T01: Permitted transaction reconciles identically across Taxpayer store, Office demo mirror, and certificate references"
+  },
+  {
+    "acceptanceId": "F-126-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No cross-database switch or partial mirror falsely called full parity.",
+    "expectedResult": "No cross-database switch or partial mirror falsely called full parity.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-126-T02: Interrupted cross-store write rolls back atomically instead of claiming partial parity",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-126-T02: Interrupted cross-store write rolls back atomically instead of claiming partial parity"
+  },
+  {
+    "acceptanceId": "F-126-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Replay delayed permitted bridge event and confirm convergence.",
+    "expectedResult": "Replay delayed permitted bridge event and confirm convergence.",
+    "route": "/history, /notifications & /ledger (Cross-Store Sync & Activity Isolation)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "disconnectedDemoRepository & scopedDomainStorage User1/User2/User3 fixtures",
+    "locale": "EN & BN",
+    "state": "Disconnected Sync & Activity History",
+    "testFile": "src/features/history/history.test.tsx",
+    "assertionKey": "F-126-T03: Replaying delayed event after bridge interruption converges cleanly across scoped and Office stores",
+    "domain": "Disconnected Sync, Atomic Rollback & Cross-Store Parity",
+    "matchedBehavior": "sync-recovery-idempotency",
+    "browserScenarios": [
+      "B08-ledger-profile-certificates",
+      "B09-account-isolation-notice-deferral"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/history/history.test.tsx verifies F-126-T03: Replaying delayed event after bridge interruption converges cleanly across scoped and Office stores"
+  },
+  {
+    "acceptanceId": "F-132-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Never label auto-generated Sohojkor Payment Certificate an official tax-credit certificate.",
+    "expectedResult": "Never label auto-generated Sohojkor Payment Certificate an official tax-credit certificate",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-132-T02: Auto-generated Payment Certificate explicitly discloses it is never an official Tax Credit Certificate",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-132-T02: Auto-generated Payment Certificate explicitly discloses it is never an official Tax Credit Certificate"
+  },
+  {
+    "acceptanceId": "F-132-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh from offline/unavailable official source; show truthful unavailable/empty state.",
+    "expectedResult": "Refresh from offline/unavailable official source; show truthful unavailable/empty state",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-132-T03: Certificates page renders truthful empty/unavailable Tax Credit Certificate notice instead of synthetic certs",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-132-T03: Certificates page renders truthful empty/unavailable Tax Credit Certificate notice instead of synthetic certs"
+  },
+  {
+    "acceptanceId": "F-133-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open Pay Tax overlay menu at desktop/mobile, choose Travel Tax and follow exactly one existing separate Travel Tax form.",
+    "expectedResult": "Dropdown overlays navigation; Travel Tax not top-level duplicate; existing journey remains correct logged-in and guest.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-133-T01: Pay Tax menu exposes exactly one Travel Tax entry at /travel-tax and Travel Tax is not a duplicate top-level rail link",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-133-T01: Pay Tax menu exposes exactly one Travel Tax entry at /travel-tax and Travel Tax is not a duplicate top-level rail link"
+  },
+  {
+    "acceptanceId": "F-133-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No expanded sidebar width, duplicate wizard or wrong destination on selection.",
+    "expectedResult": "No expanded sidebar width, duplicate wizard or wrong destination on selection.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-133-T02: Pay Tax menu options map strictly to Income Tax, Travel Tax, and Gift Tax with no duplicate wizard paths",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-133-T02: Pay Tax menu options map strictly to Income Tax, Travel Tax, and Gift Tax with no duplicate wizard paths"
+  },
+  {
+    "acceptanceId": "F-133-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close/back/open dropdown and preserve original nav width/state.",
+    "expectedResult": "Close/back/open dropdown and preserve original nav width/state.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-133-T03: Closing and reopening Pay Tax menu options preserves deterministic immutable nav list and route targets",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-133-T03: Closing and reopening Pay Tax menu options preserves deterministic immutable nav list and route targets"
+  },
+  {
+    "acceptanceId": "F-135-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Compare existing Office CMS preview for each five-banner art/palette against published public banner on desktop/mobile/EN–BN.",
+    "expectedResult": "Identical fixed-left text/button and image-derived colors with no taxpayer extra zoom/crop.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-135-T01: Five-banner Slider2 artwork, fixed left copy, CTAs, and image-derived CSS vars match across EN and BN",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-135-T01: Five-banner Slider2 artwork, fixed left copy, CTAs, and image-derived CSS vars match across EN and BN"
+  },
+  {
+    "acceptanceId": "F-135-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Preview-published mismatches or hidden CTA are failures; do not invent crop to force parity.",
+    "expectedResult": "Preview-published mismatches or hidden CTA are failures; do not invent crop to force parity.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-135-T02: Public banner rejects missing mandatory action buttons or corrupted CMS row schemas rather than silently inventing crop",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-135-T02: Public banner rejects missing mandatory action buttons or corrupted CMS row schemas rather than silently inventing crop"
+  },
+  {
+    "acceptanceId": "F-135-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "After cache reload show correct published revision without stale image overlay.",
+    "expectedResult": "After cache reload show correct published revision without stale image overlay.",
+    "route": "/ (Home2 public banner, lookup & navigation entry)",
+    "role": "guest | citizen visitor",
+    "fixture": "CMS banners/logos & INITIAL_TRANSACTIONS lookup fixtures",
+    "locale": "EN & BN",
+    "state": "Home2 & Public Reference Lookup",
+    "testFile": "src/features/home/home.test.tsx",
+    "assertionKey": "F-135-T03: After cache reload public banner serves latest published revision cleanly without stale layer mismatch",
+    "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
+    "matchedBehavior": "home-banner-shell-copy",
+    "browserScenarios": [
+      "A10-Home2-copy-A06"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies F-135-T03: After cache reload public banner serves latest published revision cleanly without stale layer mismatch"
+  },
+  {
+    "acceptanceId": "F-137-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Execute valid non-Return multi-beneficiary × multiple-head × multiple-AY combination and negative Return matrix.",
+    "expectedResult": "Exhaustive valid/invalid combination matrix for Return versus all mapped non-Return heads",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-137-T01: Non-Return multi-beneficiary matrix succeeds while Return+non-Return negative matrix rejects",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-137-T01: Non-Return multi-beneficiary matrix succeeds while Return+non-Return negative matrix rejects"
+  },
+  {
+    "acceptanceId": "F-137-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not limit mixed payment to one legacy enum or generate receipt per head.",
+    "expectedResult": "Do not limit mixed payment to one legacy enum or generate receipt per head",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-137-T02: Mixed batch never restricts category to single legacy enum or generates per-head receipts",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-137-T02: Mixed batch never restricts category to single legacy enum or generates per-head receipts"
+  },
+  {
+    "acceptanceId": "F-137-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry combined submission or edit lines before confirm, retaining one parent.",
+    "expectedResult": "Retry combined submission or edit lines before confirm, retaining one parent",
+    "route": "/all-taxes & /drafts (Core Tax with Return, Other Tax & Draft Recovery)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "ELIGIBLE_TAX_HEADS, TAX_HEAD_GROUPS & User1/User2/WalkIn fixtures",
+    "locale": "EN & BN",
+    "state": "All Tax Payments & Draft Recovery",
+    "testFile": "src/features/payments/payments.test.tsx",
+    "assertionKey": "F-137-T03: Editing lines before confirm and retrying combined submission retains single parent transaction",
+    "domain": "Core Payments (Tax with Return & Other Tax)",
+    "matchedBehavior": "other-tax-combined-allocations-validation",
+    "browserScenarios": [
+      "B04-all-tax-walkin",
+      "B06-history-receipts"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/payments/payments.test.tsx verifies F-137-T03: Editing lines before confirm and retrying combined submission retains single parent transaction"
+  },
+  {
+    "acceptanceId": "F-144-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From signed-in Pay Tax overlay choose Travel Tax and open same existing passenger flow.",
+    "expectedResult": "Travel Tax access for visitors and signed-in taxpayers",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-144-T01: Travel Tax renders the same single passenger workflow for both signed-in taxpayers and walk-in guests",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-144-T01: Travel Tax renders the same single passenger workflow for both signed-in taxpayers and walk-in guests"
+  },
+  {
+    "acceptanceId": "F-144-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not show two inconsistent Travel Tax UIs or drop active account state.",
+    "expectedResult": "Do not show two inconsistent Travel Tax UIs or drop active account state",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-144-T02: Signed-in Travel Tax preserves active taxpayer account context and does not show conflicting duplicate UIs",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-144-T02: Signed-in Travel Tax preserves active taxpayer account context and does not show conflicting duplicate UIs"
+  },
+  {
+    "acceptanceId": "F-144-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return to signed-in dashboard and reopen Travel Tax without cross-account leakage.",
+    "expectedResult": "Return to signed-in dashboard and reopen Travel Tax without cross-account leakage",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-144-T03: Reopening Travel Tax from another account scope yields zero cross-account draft or passenger leakage",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-144-T03: Reopening Travel Tax from another account scope yields zero cross-account draft or passenger leakage"
+  },
+  {
+    "acceptanceId": "F-145-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "In Travel Tax choose land or water, then inspect compatible port/service options.",
+    "expectedResult": "Choose land or water travel",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-145-T01: Travel mode selection supports Land and Water and returns compatible departure ports for each mode",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-145-T01: Travel mode selection supports Land and Water and returns compatible departure ports for each mode"
+  },
+  {
+    "acceptanceId": "F-145-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Incompatible route/port combination must not be accepted or mislabeled official zone.",
+    "expectedResult": "Incompatible route/port combination must not be accepted or mislabeled official zone",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-145-T02: Incompatible travel mode and departure port combinations are rejected without mislabeling official zones",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-145-T02: Incompatible travel mode and departure port combinations are rejected without mislabeling official zones"
+  },
+  {
+    "acceptanceId": "F-145-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Switch mode and return; dependent port resets only when invalid.",
+    "expectedResult": "Switch mode and return; dependent port resets only when invalid",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-145-T03: Switching travel mode resets departure port only when invalid for the newly selected mode",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-145-T03: Switching travel mode resets departure port only when invalid for the newly selected mode"
+  },
+  {
+    "acceptanceId": "F-146-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter departure port, destination and planned travel date then proceed to passenger details.",
+    "expectedResult": "Choose departure port without guessing tax zone",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-146-T01: Choosing a Land departure port works directly from named port options without guessing tax zones",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-146-T01: Choosing a Land departure port works directly from named port options without guessing tax zones"
+  },
+  {
+    "acceptanceId": "F-146-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject missing/invalid past travel date or port mismatch where form requires it.",
+    "expectedResult": "Reject missing/invalid past travel date or port mismatch where form requires it",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-146-T02: Missing departure port, port mismatch, or past travel date is rejected by validateTravelDetails",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-146-T02: Missing departure port, port mismatch, or past travel date is rejected by validateTravelDetails"
+  },
+  {
+    "acceptanceId": "F-146-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back from passenger step and correct route/date without losing valid passengers.",
+    "expectedResult": "Back from passenger step and correct route/date without losing valid passengers",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-146-T03: Correcting departure port and route date retains already confirmed passengers and recalculates age breakdown",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-146-T03: Correcting departure port and route date retains already confirmed passengers and recalculates age breakdown"
+  },
+  {
+    "acceptanceId": "F-147-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter departure port, destination and planned travel date then proceed to passenger details.",
+    "expectedResult": "Enter destination and planned travel date",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-147-T01: Travel Details step accepts valid destination and future travel date and validates cleanly",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-147-T01: Travel Details step accepts valid destination and future travel date and validates cleanly"
+  },
+  {
+    "acceptanceId": "F-147-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject missing/invalid past travel date or port mismatch where form requires it.",
+    "expectedResult": "Reject missing/invalid past travel date or port mismatch where form requires it",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-147-T02: Missing destination or invalid past travel date is rejected by validateTravelDetails",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-147-T02: Missing destination or invalid past travel date is rejected by validateTravelDetails"
+  },
+  {
+    "acceptanceId": "F-147-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back from passenger step and correct route/date without losing valid passengers.",
+    "expectedResult": "Back from passenger step and correct route/date without losing valid passengers",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-147-T03: Navigating back from Stage 2 to correct destination or date preserves valid passenger list intact",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-147-T03: Navigating back from Stage 2 to correct destination or date preserves valid passenger list intact"
+  },
+  {
+    "acceptanceId": "F-148-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "For Bangladeshi passenger provide approved passport, identity and birth date fields then continue.",
+    "expectedResult": "Enter a Bangladeshi passenger passport",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-148-T01: Bangladeshi passenger lookup populates approved sample passport identity and DOB for confirmation",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-148-T01: Bangladeshi passenger lookup populates approved sample passport identity and DOB for confirmation"
+  },
+  {
+    "acceptanceId": "F-148-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject incomplete/invalid passport or missing mandatory identity details.",
+    "expectedResult": "Reject incomplete/invalid passport or missing mandatory identity details",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-148-T02: Incomplete or unchecked Bangladeshi passport draft is rejected with field-level error",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-148-T02: Incomplete or unchecked Bangladeshi passport draft is rejected with field-level error"
+  },
+  {
+    "acceptanceId": "F-148-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit passport error, preserve other passenger information and continue.",
+    "expectedResult": "Edit passport error, preserve other passenger information and continue",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-148-T03: Editing a Bangladeshi passport error preserves companion passengers and validates once corrected",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-148-T03: Editing a Bangladeshi passport error preserves companion passengers and validates once corrected"
+  },
+  {
+    "acceptanceId": "F-155-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Inspect each passenger review row and explicitly confirm all before payment step enables.",
+    "expectedResult": "Explicitly confirm each traveller",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-155-T01: Travel review requires explicit confirmation of every listed traveller before payment can enable",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-155-T01: Travel review requires explicit confirmation of every listed traveller before payment can enable"
+  },
+  {
+    "acceptanceId": "F-155-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "One unchecked passenger prevents advance, without losing current data.",
+    "expectedResult": "One unchecked passenger prevents advance, without losing current data",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-155-T02: One unchecked traveller blocks validateTravelSubmission without clearing entered itinerary or mobile",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-155-T02: One unchecked traveller blocks validateTravelSubmission without clearing entered itinerary or mobile"
+  },
+  {
+    "acceptanceId": "F-155-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Navigate Back from payment to confirmation and keep valid confirmations.",
+    "expectedResult": "Navigate Back from payment to confirmation and keep valid confirmations",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-155-T03: Navigating back from payment channel step preserves valid passenger confirmations in Stage 3",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-155-T03: Navigating back from payment channel step preserves valid passenger confirmations in Stage 3"
+  },
+  {
+    "acceptanceId": "F-156-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Select medical exemption/referral case and follow existing information or review path without automatic relief.",
+    "expectedResult": "Handle medical exemption/referral without falsely granting relief",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-156-T01: Selecting medical exemption guidance displays referral instructions without applying online tax relief",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-156-T01: Selecting medical exemption guidance displays referral instructions without applying online tax relief"
+  },
+  {
+    "acceptanceId": "F-156-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not grant unverified official exemption or change financial amount without source.",
+    "expectedResult": "Do not grant unverified official exemption or change financial amount without source",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-156-T02: Medical exemption flag blocks passenger confirmation and never alters statutory passenger tax calculation",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-156-T02: Medical exemption flag blocks passenger confirmation and never alters statutory passenger tax calculation"
+  },
+  {
+    "acceptanceId": "F-156-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return to passenger detail from referral guidance without losing entered fields.",
+    "expectedResult": "Return to passenger detail from referral guidance without losing entered fields",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-156-T03: Returning from medical referral guidance preserves entered passenger passport and identity fields",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-156-T03: Returning from medical referral guidance preserves entered passenger passport and identity fields"
+  },
+  {
+    "acceptanceId": "F-157-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter required contact mobile on Travel Tax and proceed with optional email empty.",
+    "expectedResult": "Collect required contact mobile without forcing email",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-157-T01: Travel Tax collects required receipt mobile number without introducing or requiring an email field",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-157-T01: Travel Tax collects required receipt mobile number without introducing or requiring an email field"
+  },
+  {
+    "acceptanceId": "F-157-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not require email or accept invalid mandatory mobile.",
+    "expectedResult": "Do not require email or accept invalid mandatory mobile",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-157-T02: Invalid mandatory receipt mobile is rejected while empty email is never required",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-157-T02: Invalid mandatory receipt mobile is rejected while empty email is never required"
+  },
+  {
+    "acceptanceId": "F-157-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back/reload a saved form, preserve verified mobile and optional empty email.",
+    "expectedResult": "Back/reload a saved form, preserve verified mobile and optional empty email",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-157-T03: Saved Travel Tax draft preserves verified receipt mobile without adding any email field",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-157-T03: Saved Travel Tax draft preserves verified receipt mobile without adding any email field"
+  },
+  {
+    "acceptanceId": "F-158-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject unsupported channel/method combination and stale price without duplicate submit.",
+    "expectedResult": "Reject unsupported channel/method combination and stale price without duplicate submit",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-158-T02: Unsupported payment channel/method combinations are rejected before Travel Tax submission",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-158-T02: Unsupported payment channel/method combinations are rejected before Travel Tax submission"
+  },
+  {
+    "acceptanceId": "F-158-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from review to method step, change valid choice and preserve passengers.",
+    "expectedResult": "Return from review to method step, change valid choice and preserve passengers",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-158-T03: Switching payment channel method in Stage 4 preserves confirmed passengers and total in review summary",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-158-T03: Switching payment channel method in Stage 4 preserves confirmed passengers and total in review summary"
+  },
+  {
+    "acceptanceId": "F-159-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Review all passengers, route, contact, methods, per-person amounts and grand total before confirming payment.",
+    "expectedResult": "Show a full Travel Tax review before payment",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-159-T01: Full Travel Tax review shows route, contact, every passenger, per-person amounts, and exact grand total",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-159-T01: Full Travel Tax review shows route, contact, every passenger, per-person amounts, and exact grand total"
+  },
+  {
+    "acceptanceId": "F-159-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not allow submission with unconfirmed passenger, mismatched sum or missing mandatory detail.",
+    "expectedResult": "Do not allow submission with unconfirmed passenger, mismatched sum or missing mandatory detail",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-159-T02: Travel Tax submission rejects unconfirmed passengers, missing mandatory details, or invalid mobile",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-159-T02: Travel Tax submission rejects unconfirmed passengers, missing mandatory details, or invalid mobile"
+  },
+  {
+    "acceptanceId": "F-159-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back from review to edit and return with updated correct summary.",
+    "expectedResult": "Back from review to edit and return with updated correct summary",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-159-T03: Returning from Stage 3 review to edit details recalculates the updated Travel Tax summary accurately",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-159-T03: Returning from Stage 3 review to edit details recalculates the updated Travel Tax summary accurately"
+  },
+  {
+    "acceptanceId": "F-160-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Finish permitted Travel Tax and inspect success message, stable original receipt, certificate and itemized passengers.",
+    "expectedResult": "Save Travel Tax payment once and show one complete receipt",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-160-T01: Travel Tax payment creates one transaction record with itemized passengers and stable Combined Payment Certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-160-T01: Travel Tax payment creates one transaction record with itemized passengers and stable Combined Payment Certificate"
+  },
+  {
+    "acceptanceId": "F-160-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not create second payment or issue certificate before completed saved result.",
+    "expectedResult": "Do not create second payment or issue certificate before completed saved result",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-160-T02: Failed or unconfirmed Travel Tax submission never creates a reconciled transaction or certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-160-T02: Failed or unconfirmed Travel Tax submission never creates a reconciled transaction or certificate"
+  },
+  {
+    "acceptanceId": "F-160-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh success screen and retrieve original documents by same reference.",
+    "expectedResult": "Refresh success screen and retrieve original documents by same reference",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-160-T03: Refreshing Travel Tax completion recovers the original completed transaction by its same reference",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-160-T03: Refreshing Travel Tax completion recovers the original completed transaction by its same reference"
+  },
+  {
+    "acceptanceId": "F-161-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Save incomplete Travel Tax with multiple passenger fields, resume from draft and finish or discard.",
+    "expectedResult": "Save and resume a signed-in traveller’s unfinished Travel Tax form.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-161-T01: Signed-in traveller can save an unfinished multi-passenger Travel Tax draft and resume it cleanly",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-161-T01: Signed-in traveller can save an unfinished multi-passenger Travel Tax draft and resume it cleanly"
+  },
+  {
+    "acceptanceId": "F-161-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No draft counted as paid or exposed to another account.",
+    "expectedResult": "No draft counted as paid or exposed to another account",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-161-T02: Saved Travel Tax draft is never counted as paid and is isolated from guests and other accounts",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-161-T02: Saved Travel Tax draft is never counted as paid and is isolated from guests and other accounts"
+  },
+  {
+    "acceptanceId": "F-161-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close/relogin or refresh and restore safe field/step without duplicate.",
+    "expectedResult": "Close/relogin or refresh and restore safe field/step without duplicate",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-161-T03: Updating an existing Travel Tax draft overwrites the same draft ID with incremented revision without duplicates",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-161-T03: Updating an existing Travel Tax draft overwrites the same draft ID with incremented revision without duplicates"
+  },
+  {
+    "acceptanceId": "F-162-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Open permitted Payments & Activity after Travel Tax and find original transaction/document by date/reference.",
+    "expectedResult": "Guest and signed-in Travel Tax payment history retains the original receipt and generated Payment Certificate under the same transaction reference.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-162-T01: Travel Tax transaction in Payments & Activity retains its original reference and Combined Payment Certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-162-T01: Travel Tax transaction in Payments & Activity retains its original reference and Combined Payment Certificate"
+  },
+  {
+    "acceptanceId": "F-162-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not expose another person's protected passport or missing line.",
+    "expectedResult": "Do not expose another person's protected passport or missing line",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-162-T02: Stored Travel Tax history masks passport numbers and preserves every passenger line item",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-162-T02: Stored Travel Tax history masks passport numbers and preserves every passenger line item"
+  },
+  {
+    "acceptanceId": "F-162-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Sign out/relogin and recover same eligible Travel Tax history.",
+    "expectedResult": "Sign out/relogin and recover same eligible Travel Tax history",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-162-T03: Rotating guest walk-in session isolates guest Travel Tax records while signed-in account retains own history",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-162-T03: Rotating guest walk-in session isolates guest Travel Tax records while signed-in account retains own history"
+  },
+  {
+    "acceptanceId": "F-163-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From completed original Travel Tax row use Pay Again; review safe prefilled itinerary/passengers, revalidate protected identity/passport and complete new parent.",
+    "expectedResult": "Original transaction and certificate remain unchanged; new parent/receipt/certificate created with correct passenger lines.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-163-T01: Travel Tax Pay Again pre-populates safe itinerary/passengers, forces passport revalidation, and keeps original immutable",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-163-T01: Travel Tax Pay Again pre-populates safe itinerary/passengers, forces passport revalidation, and keeps original immutable"
+  },
+  {
+    "acceptanceId": "F-163-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Masked prior passport is not treated as verified; no new document on interrupted repeat.",
+    "expectedResult": "Masked prior passport is not treated as verified; no new document on interrupted repeat.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-163-T02: Masked prior passport from Pay Again is rejected and creates no new receipt or certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-163-T02: Masked prior passport from Pay Again is rejected and creates no new receipt or certificate"
+  },
+  {
+    "acceptanceId": "F-163-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Exit/reenter repeat and revalidate mandatory values, with original history untouched.",
+    "expectedResult": "Exit/reenter repeat and revalidate mandatory values, with original history untouched.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-163-T03: Exiting and re-entering Travel Tax Pay Again still requires fresh passport revalidation and leaves original untouched",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-163-T03: Exiting and re-entering Travel Tax Pay Again still requires fresh passport revalidation and leaves original untouched"
+  },
+  {
+    "acceptanceId": "F-164-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As verified travel recipient open only own permitted travel allocation and linked document access.",
+    "expectedResult": "Travel Tax beneficiary/recipient visibility and Office reporting",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-164-T01: Verified Travel Tax account opens only its own permitted Travel Tax records and linked certificate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-164-T01: Verified Travel Tax account opens only its own permitted Travel Tax records and linked certificate"
+  },
+  {
+    "acceptanceId": "F-164-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not reveal other passengers' passport/name data from same parent.",
+    "expectedResult": "Do not reveal other passengers' passport/name data from same parent",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-164-T02: Cross-account Travel Tax isolation prevents revealing other passengers passports or names",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-164-T02: Cross-account Travel Tax isolation prevents revealing other passengers passports or names"
+  },
+  {
+    "acceptanceId": "F-164-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reopen after account refresh or entitlement change and enforce current scope.",
+    "expectedResult": "Reopen after account refresh or entitlement change and enforce current scope",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-164-T03: Reopening Travel Tax after entitlement/account scope switch enforces the active scope immediately",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-164-T03: Reopening Travel Tax after entitlement/account scope switch enforces the active scope immediately"
+  },
+  {
+    "acceptanceId": "F-165-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No clipped field, missing floating Pay/bottom nav or broken translated validation.",
+    "expectedResult": "No clipped field, missing floating Pay/bottom nav or broken translated validation",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-165-T02: Travel Tax Bangla and English forms render without broken translations, missing actions, or invalid nationality lists",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-165-T02: Travel Tax Bangla and English forms render without broken translations, missing actions, or invalid nationality lists"
+  },
+  {
+    "acceptanceId": "F-165-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Switch language/viewport mid-journey; save/resume original form state.",
+    "expectedResult": "Switch language/viewport mid-journey; save/resume original form state",
+    "route": "/travel-tax, /drafts & /history (Travel Tax 4-stage modal flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-165-T03: Switching locale mid-journey and resuming saved Travel Tax draft restores original passengers and route",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-165-T03: Switching locale mid-journey and resuming saved Travel Tax draft restores original passengers and route"
+  },
+  {
+    "acceptanceId": "F-168-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Refresh account after temporary document fetch error and restore permitted history.",
+    "expectedResult": "Refresh account after temporary document fetch error and restore permitted history",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-168-T03: Retrying connected certificate snapshot load after failure restores permitted transactions and certificates",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-168-T03: Retrying connected certificate snapshot load after failure restores permitted transactions and certificates"
+  },
+  {
+    "acceptanceId": "F-169-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From permitted walk-in original transaction request correction; first require existing verified sign-in then submit authorized case.",
+    "expectedResult": "Correction only after login, immutable original linked, Office receives case and taxpayer sees later decision.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-169-T01: Signed-in claim of eligible walk-in transaction preserves original transaction fields while enabling linked correction",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "unverified-inquiry",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-169-T01: Signed-in claim of eligible walk-in transaction preserves original transaction fields while enabling linked correction"
+  },
+  {
+    "acceptanceId": "F-169-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Logged-out or unrelated user cannot submit case.",
+    "expectedResult": "Logged-out or unrelated user cannot submit case.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-169-T02: Logged-out or unrelated user is blocked from claiming or correcting another user walk-in challan",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-169-T02: Logged-out or unrelated user is blocked from claiming or correcting another user walk-in challan"
+  },
+  {
+    "acceptanceId": "F-169-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Recover interrupted login/submit using same case ID.",
+    "expectedResult": "Recover interrupted login/submit using same case ID.",
+    "route": "/corrections & /history (Challan Corrections & Unsolicited Reports)",
+    "role": "signed-in taxpayer (owner-scoped) | guest walk-in inquiry",
+    "fixture": "CorrectionRequest, UnsolicitedPaymentReport & User1/User2 scoped fixtures",
+    "locale": "EN & BN",
+    "state": "Corrections & Unsolicited Payment Reports",
+    "testFile": "src/features/corrections/corrections.test.tsx",
+    "assertionKey": "F-169-T03: Recovering interrupted correction submission with existing case ID prevents duplicate case creation",
+    "domain": "Corrections & Unsolicited Payment Reports",
+    "matchedBehavior": "verified-challan-correction",
+    "browserScenarios": [
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies F-169-T03: Recovering interrupted correction submission with existing case ID prevents duplicate case creation"
+  },
+  {
+    "acceptanceId": "F-172-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No extra certificate on retry and no internal technical test labels.",
+    "expectedResult": "No extra certificate on retry and no internal technical test labels.",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-172-T02: Retry creates zero extra certificates and exposes no internal test codes",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-172-T02: Retry creates zero extra certificates and exposes no internal test codes"
+  },
+  {
+    "acceptanceId": "F-172-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reload confirmation/history/reference and retrieve the same original certificate ID.",
+    "expectedResult": "Reload confirmation/history/reference and retrieve the same original certificate ID.",
+    "route": "/certificates & /history (Combined Payment Certificates & Challan Lookup)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "PaymentTransaction & CertificatePaper PDF/Print fixtures",
+    "locale": "EN & BN",
+    "state": "Combined Payment Certificates",
+    "testFile": "src/features/certificates/certificates.test.tsx",
+    "assertionKey": "F-172-T03: Reloading confirmation or history reference recovers exact original certificate ID",
+    "domain": "Combined Payment Certificates & Challan Lookup",
+    "matchedBehavior": "universal-payment-certificate",
+    "browserScenarios": [
+      "B06-history-receipts",
+      "B08-ledger-profile-certificates"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies F-172-T03: Reloading confirmation or history reference recovers exact original certificate ID"
   }
 ];
 

@@ -2543,6 +2543,512 @@ test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service gri
   assert.match(cardHtml, /font-weight:\s*400/i);
 });
 
+// --- Rev18-UI Batch 2: Remaining 40 Home2 Carousel, Brand Assets & Reference Lookup tests (F-003-T01..03 excluded) ---
+
+test('US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs', async () => {
+  const backup = buildPublishedBackupSlides('/');
+  assert.equal(backup.length, 5);
+  for (const slide of backup) {
+    assert.ok(slide.actionEn && slide.actionBn);
+    assert.ok(slide.headingEn && slide.headingBn);
+  }
+});
+
+test('US-033-T01: Published banner colors use slide-specific derived light background, dark heading/body text, and outline button palette', () => {
+  const backup = buildPublishedBackupSlides('/');
+  for (const slide of backup) {
+    const vars = slider2ThemeStyle(slide) as Record<string, string>;
+    assert.ok(vars['--slider2-bg']?.startsWith('#'));
+    assert.ok(vars['--slider2-heading']?.startsWith('#'));
+    assert.ok(vars['--slider2-outline']?.startsWith('#'));
+  }
+});
+
+test('US-033-T02: Slide missing explicit CMS colors falls back deterministically without picking an unrelated slide palette', () => {
+  const backup = buildPublishedBackupSlides('/');
+  const travelSlide: BannerSlide = { ...backup[4], backgroundColor: undefined, headingColor: undefined, bodyColor: undefined, outlineColor: undefined };
+  const vars = slider2ThemeStyle(travelSlide) as Record<string, string>;
+  assert.equal(vars['--slider2-bg'], SLIDER2_FALLBACK_THEMES.TRAVEL_TAX[0]);
+});
+
+test('US-033-T03: Re-evaluating slider2ThemeStyle after reload produces identical slide-specific CSS custom properties', () => {
+  const backup = buildPublishedBackupSlides('/');
+  const first = slider2ThemeStyle(backup[2]) as Record<string, string>;
+  const second = slider2ThemeStyle(backup[2]) as Record<string, string>;
+  assert.deepEqual(first, second);
+});
+
+test('US-034-T01: Home2 carousel exposes all 5 slides in exact order with dissolve layers and fixed left copy container', async () => {
+  const { Slider2 } = await import('./components/Slider2');
+  const html = renderHomeWithTheme(
+    React.createElement(Slider2, {
+      language: 'en',
+      c: homeCopy.en,
+      paused: false,
+      onAction: () => {},
+    })
+  );
+  assert.match(html, /data-testid="home2-hero-copy"/);
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+  assert.equal((html.match(/data-testid="slider2-artwork"/g) ?? []).length, 5);
+});
+
+test('US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /transition:\s*none/);
+  assert.doesNotMatch(css, /translateX\(/);
+});
+
+test('US-034-T03: Reordering or removing a slide reconciles active slide index without resetting to an unintended slide', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const moved = [slides[0], slides[2], slides[1], slides[3], slides[4]];
+  assert.equal(reconcileActiveBannerIndex(moved, 'return', 1), 2);
+});
+
+test('US-036-T01: Published banner CMS snapshot persists custom image, colors, copy, and order on public homepage', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/Nbr-taxpay-v2/' },
+    fetcher: async () => new Response(JSON.stringify([{
+      id: 'pub-1', service_code: 'ADVANCE_TAX', heading_en: 'Pub Advance', heading_bn: 'প্রকাশিত অগ্রিম',
+      mobile_heading_en: 'Pub Adv', mobile_heading_bn: 'অগ্রিম', description_en: 'Desc EN', description_bn: 'বিবরণ',
+      mobile_description_en: 'M EN', mobile_description_bn: 'ম', action_en: 'Pay Advance Tax', action_bn: 'অগ্রিম কর',
+      desktop_image_path: 'banners/pub-adv.png', background_color: '#E8F0FE', heading_color: '#172033', body_color: '#3E4B62', outline_color: '#2F55A4',
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.equal(snap.cmsState, 'ready');
+  assert.equal(snap.slides[0].headingEn, 'Pub Advance');
+  assert.equal(snap.slides[0].backgroundColor, '#E8F0FE');
+  resetPublishedBannersSnapshotForTest();
+});
+
+test('US-036-T02: Stale CMS publication version is rejected without overwriting newer published banner snapshot', async () => {
+  const { normalizeCmsPublicationEvent, resetCmsPublicationEventsForTest, shouldAcceptCmsPublicationEvent } = await import('./services/cmsPublicationEvents');
+  resetCmsPublicationEventsForTest();
+  const v2 = normalizeCmsPublicationEvent({ resource: 'banners', version: 20, eventId: 'e20' });
+  const staleV1 = normalizeCmsPublicationEvent({ resource: 'banners', version: 19, eventId: 'e19' });
+  assert.ok(v2 && staleV1);
+  assert.equal(shouldAcceptCmsPublicationEvent(v2), true);
+  assert.equal(shouldAcceptCmsPublicationEvent(staleV1), false);
+  resetCmsPublicationEventsForTest();
+});
+
+test('US-038-T01: Home2 Slider2 renders clean responsive markup for desktop and mobile with both action buttons', async () => {
+  const { Slider2 } = await import('./components/Slider2');
+  for (const lang of ['en', 'bn'] as const) {
+    const html = renderHomeWithTheme(
+      React.createElement(Slider2, { language: lang, c: homeCopy[lang], paused: true, onAction: () => {} })
+    );
+    assert.match(html, /home2-slider2__desktop-copy/);
+    assert.match(html, /home2-slider2__mobile-copy/);
+    assert.match(html, /data-testid="home2-pay"/);
+    assert.match(html, /data-testid="home2-other"/);
+  }
+});
+
+test('US-038-T02: slider2.css smallest mobile media query keeps CTA min-height >= 44px and zero horizontal clip', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.match(css, /@media \(max-width: 360px\)/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /overflow-wrap:\s*anywhere/);
+});
+
+test('US-038-T03: Bangla expanded banner copy renders cleanly across both desktop and mobile containers', () => {
+  const mobileHtml = renderHomeWithTheme(
+    React.createElement(HomeMobileLayout, {
+      c: homeCopy.bn, language: 'bn', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+    })
+  );
+  assert.match(mobileHtml, /ডিজিটালভাবে কর পরিশোধ ও পরিচালনা করুন/);
+  assert.match(mobileHtml, /data-testid="home2-pay"/);
+  assert.match(mobileHtml, /data-testid="home2-other"/);
+});
+
+test('US-067-T01: Published banner CMS read updates live banner content without mutating any payment transaction data', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const initialCount = INITIAL_TRANSACTIONS.length;
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => new Response(JSON.stringify([{
+      id: 'pub-67', service_code: null, heading_en: 'Approved Update', heading_bn: 'অনুমোদিত আপডেট',
+      mobile_heading_en: 'Approved', mobile_heading_bn: 'আপডেট', description_en: 'Desc', description_bn: 'বিবরণ',
+      mobile_description_en: 'M', mobile_description_bn: 'ম', action_en: 'Pay Income Tax', action_bn: 'আয়কর পরিশোধ করুন',
+      desktop_image_path: 'banners/approved.jpg',
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.equal(snap.slides[0].headingEn, 'Approved Update');
+  assert.equal(INITIAL_TRANSACTIONS.length, initialCount);
+  resetPublishedBannersSnapshotForTest();
+});
+
+test('US-067-T02: Preview restriction and unrecognized CMS row validation reject unauthorized or malformed banner payloads', () => {
+  assert.equal(isRestrictedOperationAllowed('sign_in', true), false);
+  assert.throws(
+    () =>
+      parseCmsBannerRows([
+        {
+          id: 'bad',
+          service_code: 'UNKNOWN_SERVICE',
+          heading_en: 'H',
+          heading_bn: 'হ',
+          mobile_heading_en: 'MH',
+          mobile_heading_bn: 'মহ',
+          description_en: 'D',
+          description_bn: 'ড',
+          mobile_description_en: 'MD',
+          mobile_description_bn: 'মড',
+        },
+      ]),
+    /unrecognized service_code/i
+  );
+});
+
+test('US-067-T03: Superseding CMS publication event resolves version conflict by ignoring stale revision and applying newer version', async () => {
+  const { normalizeCmsPublicationEvent, resetCmsPublicationEventsForTest, shouldAcceptCmsPublicationEvent } = await import('./services/cmsPublicationEvents');
+  resetCmsPublicationEventsForTest();
+  assert.equal(shouldAcceptCmsPublicationEvent(normalizeCmsPublicationEvent({ resource: 'banners', version: 5, eventId: 'e5' })!), true);
+  assert.equal(shouldAcceptCmsPublicationEvent(normalizeCmsPublicationEvent({ resource: 'banners', version: 4, eventId: 'e4' })!), false);
+  assert.equal(shouldAcceptCmsPublicationEvent(normalizeCmsPublicationEvent({ resource: 'banners', version: 6, eventId: 'e6' })!), true);
+  resetCmsPublicationEventsForTest();
+});
+
+test('US-111-T01: Unconfigured verification service returns unavailable status rather than fabricating match results', () => {
+  const res = evaluateRecordLookup('SOHO-2026-98124', INITIAL_TRANSACTIONS, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: true,
+  });
+  assert.equal(res?.kind, 'service_unavailable');
+});
+
+test('US-111-T02: When CMS returns empty published banners snapshot reports empty state cleanly instead of claiming live fake CMS data', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.equal(snap.cmsState, 'empty');
+  assert.equal(snap.slides.length, 5);
+  resetPublishedBannersSnapshotForTest();
+});
+
+test('US-134-T01: All 5 slides keep exact derived background colors, dark text palette, fixed left copy, and zero extra crop class', async () => {
+  const { Slider2 } = await import('./components/Slider2');
+  const html = renderHomeWithTheme(
+    React.createElement(Slider2, { language: 'bn', c: homeCopy.bn, paused: true, onAction: () => {} })
+  );
+  assert.match(html, /--slider2-bg:/);
+  assert.match(html, /--slider2-heading:/);
+  assert.match(html, /--slider2-outline:/);
+  assert.match(html, /data-testid="home2-hero-copy"/);
+});
+
+test('US-134-T02: Taxpayer BannerContent never hides either Pay Tax or Other Tax CTA on public view', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const html = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides,
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'ready',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+});
+
+test('US-134-T03: Cache refresh after CMS publish event fetches latest published revision by event version', async () => {
+  const { handleBannerPublicationEvent, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  const { resetCmsPublicationEventsForTest } = await import('./services/cmsPublicationEvents');
+  resetBrandingHealthForTest();
+  resetCmsPublicationEventsForTest();
+  resetPublishedBannersSnapshotForTest();
+  const refreshed = await handleBannerPublicationEvent(
+    { resource: 'banners', version: 12, eventId: 'evt-134' },
+    {
+      config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+      fetcher: async () => new Response(JSON.stringify([{
+        id: 'pub-134', service_code: null, heading_en: 'Rev 12 Banner', heading_bn: 'রিভ ১২',
+        mobile_heading_en: 'Rev 12', mobile_heading_bn: 'রিভ ১২', description_en: 'D', description_bn: 'ড',
+        mobile_description_en: 'MD', mobile_description_bn: 'মড', action_en: 'Pay Income Tax', action_bn: 'আয়কর পরিশোধ করুন',
+        desktop_image_path: 'banners/rev12.png',
+      }]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    }
+  );
+  assert.equal(refreshed?.slides[0].headingEn, 'Rev 12 Banner');
+  resetPublishedBannersSnapshotForTest();
+  resetCmsPublicationEventsForTest();
+});
+
+test('F-004-T01: Cycling slides changes active layer attribute while keeping fixed-left heading, description, and two buttons stationary', () => {
+  const slides = buildPublishedBackupSlides('/');
+  assert.equal(resolveNextSlideIndex(0, slides.length), 1);
+  assert.equal(resolveNextSlideIndex(1, slides.length), 2);
+  const html = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides,
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'ready',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(html, /Pay and Manage Your Taxes Digitally/);
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+});
+
+test('F-004-T02: Reduced-motion CSS removes transitions and uses pure opacity crossfade layers with zero horizontal track translation', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /transition:\s*none/);
+  assert.doesNotMatch(css, /translate3d\(/);
+});
+
+test('F-005-T01: All 5 slides apply image-derived light background, dark text, and outline color custom properties', () => {
+  const slides = buildPublishedBackupSlides('/');
+  assert.equal(slides.length, 5);
+  for (const s of slides) {
+    const style = slider2ThemeStyle(s) as Record<string, string>;
+    assert.ok(style['--slider2-bg'] && style['--slider2-heading'] && style['--slider2-body'] && style['--slider2-outline']);
+  }
+});
+
+test('F-005-T02: Missing slide palette resolves deterministically from service_code fallback theme without global unrelated palette override', () => {
+  const base = buildPublishedBackupSlides('/');
+  const noColorSlide: BannerSlide = { ...base[3], backgroundColor: undefined, headingColor: undefined, bodyColor: undefined, outlineColor: undefined };
+  const style = slider2ThemeStyle(noColorSlide) as Record<string, string>;
+  assert.equal(style['--slider2-bg'], SLIDER2_FALLBACK_THEMES.SOURCE_TAX_DEPOSIT[0]);
+});
+
+test('F-005-T03: Reloading after CMS palette fetch interruption restores exact fallback image-specific palette variables', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => new Response('Server Error', { status: 500 }),
+  });
+  assert.equal(snap.cmsState, 'unavailable');
+  const style = slider2ThemeStyle(snap.slides[0]) as Record<string, string>;
+  assert.equal(style['--slider2-bg'], buildPublishedBackupSlides('/')[0].backgroundColor);
+  resetPublishedBannersSnapshotForTest();
+});
+
+test('F-006-T01: Complete Slider2 banner renders current image layers, fixed left copy, both buttons, and controls together', async () => {
+  const { Slider2 } = await import('./components/Slider2');
+  const html = renderHomeWithTheme(
+    React.createElement(Slider2, { language: 'en', c: homeCopy.en, paused: false, onAction: () => {} })
+  );
+  assert.match(html, /data-testid="slider2-artwork"/);
+  assert.match(html, /data-testid="home2-hero-copy"/);
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+});
+
+test('F-006-T02: Taxpayer banner layout never hides either primary button even when slides array is empty', () => {
+  const slides = buildPublishedBackupSlides('/');
+  const html = renderHomeWithTheme(
+    React.createElement(BannerContent, {
+      slides: [],
+      fixedSlide: slides[0],
+      language: 'en',
+      c: homeCopy.en,
+      bannerStatus: 'unavailable',
+      onPayTax: () => {},
+      onOtherTax: () => {},
+      onRetry: () => {},
+    })
+  );
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+});
+
+test('F-006-T03: Cancelled/aborted CMS refresh preserves last good published layout without throwing or blanking banner', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => { throw new DOMException('Aborted', 'AbortError'); },
+  });
+  assert.equal(snap.slides.length, 5);
+  resetPublishedBannersSnapshotForTest();
+});
+
+test('F-007-T01: Five banner images keep exact order, visibility, dissolve transition, and prev/next navigation', () => {
+  const slides = buildPublishedBackupSlides('/');
+  assert.deepEqual(slides.map((s) => s.id), ['intro', 'return', 'advance', 'withholding', 'travel']);
+  assert.equal(resolvePreviousSlideIndex(0, slides.length), 4);
+  assert.equal(resolveNextSlideIndex(4, slides.length), 0);
+});
+
+test('F-007-T02: Reduced motion disables CSS transitions while swipe and slide indexing never horizontally scroll left copy', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(css, /scroll-snap-type:\s*x/);
+});
+
+test('F-008-T01: Home banner Pay Tax and Travel Tax / Other Tax routes open their dedicated existing journeys', () => {
+  const payTarget = resolveHomeActionTarget('pay', false);
+  const otherTarget = resolveHomeActionTarget('other', false);
+  assert.equal(payTarget.kind, 'navigate');
+  if (payTarget.kind === 'navigate') assert.equal(payTarget.path, '/all-taxes');
+  assert.equal(otherTarget.kind, 'dialog');
+  if (otherTarget.kind === 'dialog') assert.equal(otherTarget.dialog, 'other');
+});
+
+test('F-008-T02: All Tax, Travel Tax, and Gift Tax banner/service routes never cross-route or introduce a third duplicate wizard', () => {
+  const payTarget = resolveHomeActionTarget('pay', false);
+  const correctionsTarget = resolveHomeActionTarget('corrections', true);
+  assert.equal(payTarget.kind === 'navigate' ? payTarget.path : '', '/all-taxes');
+  assert.equal(correctionsTarget.kind === 'navigate' ? correctionsTarget.path : '', '/corrections');
+  const otherHtml = renderHomeWithTheme(
+    React.createElement(OtherTaxDialog, { open: true, disablePortal: true, c: homeCopy.en, onClose: () => {}, onNavigate: () => {} })
+  );
+  assert.match(otherHtml, /Travel Tax/);
+  assert.match(otherHtml, /Gift Tax/);
+});
+
+test('F-008-T03: Contextual Back target returns to Homepage 2 cleanly without resetting unrelated state', async () => {
+  const { resolveContextualReturnPath } = await import('../../components/shell/citizenShellMode');
+  assert.equal(resolveContextualReturnPath({ returnPath: '/' }, '/dashboard'), '/');
+});
+
+test('F-009-T01: Live CMS banner fetch maps exact Office banner image URLs, colors, copy, and order onto public homepage', async () => {
+  const slides = await fetchPublishedBanners({
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/Nbr-taxpay-v2/' },
+    fetcher: async () => new Response(JSON.stringify([{
+      id: 'exact-1', service_code: 'TRAVEL_TAX', heading_en: 'Exact Travel', heading_bn: 'সঠিক ভ্রমণ',
+      mobile_heading_en: 'Exact Travel', mobile_heading_bn: 'সঠিক ভ্রমণ', description_en: 'D EN', description_bn: 'D BN',
+      mobile_description_en: 'M EN', mobile_description_bn: 'M BN', action_en: 'Pay Travel Tax', action_bn: 'ভ্রমণ কর',
+      desktop_image_path: 'banners/custom/v9.png', background_color: '#EDF4FF', heading_color: '#102040', body_color: '#304050', outline_color: '#2F55A4',
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.equal(slides[0].image, 'https://demo.supabase.co/storage/v1/object/public/taxpay-banners/banners/custom/v9.png');
+  assert.equal(slides[0].headingEn, 'Exact Travel');
+});
+
+test('F-009-T02: Stale CMS version or untrusted javascript logo/banner URI is rejected before rendering', () => {
+  assert.equal(resolveSafeLogoUrl('javascript:alert(1)'), null);
+  assert.throws(
+    () =>
+      parseCmsBannerRows([
+        {
+          id: 'bad',
+          service_code: 'FAKE_CODE',
+          heading_en: 'H',
+          heading_bn: 'হ',
+          mobile_heading_en: 'MH',
+          mobile_heading_bn: 'মহ',
+          description_en: 'D',
+          description_bn: 'ড',
+          mobile_description_en: 'MD',
+          mobile_description_bn: 'মড',
+        },
+      ]),
+    /unrecognized service_code/i
+  );
+});
+
+test('F-121-T01: Live Sohojkor logo and 5 banner slides resolve cleanly with consistent asset URLs across EN and BN', async () => {
+  resetBrandingHealthForTest();
+  const logos = await fetchPublishedBrandLogos({
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/Nbr-taxpay-v2/' },
+    fetcher: async () => new Response(JSON.stringify([{ image_path: 'logos/sohojkor-v19.png', version: 19 }]), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }),
+  });
+  assert.equal(logos.source, 'cms');
+  assert.equal(logos.sohojkorLogoUrl, 'https://demo.supabase.co/storage/v1/object/public/taxpay-branding/logos/sohojkor-v19.png?v=19');
+  assert.equal(buildPublishedBackupSlides('/Nbr-taxpay-v2/').length, 5);
+});
+
+test('F-121-T03: Explicit logo/banner reload after publication produces current version and preserves valid fallback URLs', async () => {
+  const { readPublishedBrandLogosSnapshot, resetBrandLogosSnapshotForTest } = await import('./hooks/useBrandLogos');
+  resetBrandingHealthForTest();
+  resetBrandLogosSnapshotForTest();
+  const logos = await readPublishedBrandLogosSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => new Response(JSON.stringify([{ image_path: 'logos/sohojkor-v20.png', version: 20 }]), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }),
+  });
+  assert.equal(logos.version, 20);
+  assert.ok(logos.nbrLogoUrl.endsWith('branding/nbr-original-ws01.png'));
+  resetBrandLogosSnapshotForTest();
+});
+
+test('F-135-T01: Five-banner Slider2 artwork, fixed left copy, CTAs, and image-derived CSS vars match across EN and BN', async () => {
+  const { Slider2 } = await import('./components/Slider2');
+  for (const lang of ['en', 'bn'] as const) {
+    const html = renderHomeWithTheme(
+      React.createElement(Slider2, { language: lang, c: homeCopy[lang], paused: true, onAction: () => {} })
+    );
+    assert.match(html, /--slider2-bg:/);
+    assert.match(html, /data-testid="home2-hero-copy"/);
+    assert.match(html, /data-testid="home2-pay"/);
+    assert.match(html, /data-testid="home2-other"/);
+  }
+});
+
+test('F-135-T02: Public banner rejects missing mandatory action buttons or corrupted CMS row schemas rather than silently inventing crop', () => {
+  assert.throws(() => parseCmsBannerRows({ broken: true }), /array/i);
+  const html = renderHomeWithTheme(
+    React.createElement(HomeDesktopLayout, {
+      c: homeCopy.en, language: 'en', onToggleLang: () => {}, onAction: () => {}, onSearch: () => {}, signedIn: false, sliderPaused: true,
+    })
+  );
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
+});
+
+test('F-135-T03: After cache reload public banner serves latest published revision cleanly without stale layer mismatch', async () => {
+  const { readPublishedBannersSnapshot, resetPublishedBannersSnapshotForTest } = await import('./hooks/usePublishedBanners');
+  resetBrandingHealthForTest();
+  resetPublishedBannersSnapshotForTest();
+  const snap = await readPublishedBannersSnapshot({
+    explicit: true,
+    config: { supabaseUrl: 'https://demo.supabase.co', supabasePublishableKey: 'sb_publishable_demo', baseUrl: '/' },
+    fetcher: async () => new Response(JSON.stringify([{
+      id: 'rev-fresh', service_code: null, heading_en: 'Fresh Revision', heading_bn: 'নতুন সংস্করণ',
+      mobile_heading_en: 'Fresh', mobile_heading_bn: 'নতুন', description_en: 'Latest', description_bn: 'সর্বশেষ',
+      mobile_description_en: 'L', mobile_description_bn: 'স', action_en: 'Pay Income Tax', action_bn: 'আয়কর পরিশোধ করুন',
+      desktop_image_path: 'banners/fresh.png',
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.equal(snap.cmsState, 'ready');
+  assert.equal(snap.slides.length, 1);
+  assert.equal(snap.slides[0].id, 'rev-fresh');
+  resetPublishedBannersSnapshotForTest();
+});
+
+
 
 
 

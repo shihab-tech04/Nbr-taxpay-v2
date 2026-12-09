@@ -18,6 +18,7 @@ export interface AppSegmentedTabsProps<T extends string> {
   onChange: (nextValue: T) => void;
   ariaLabel: string;
   variant?: 'fullWidth' | 'standard' | 'scrollable';
+  selectionFollowsFocus?: boolean;
   testId?: string;
   sx?: SxProps<Theme>;
 }
@@ -72,6 +73,7 @@ export function AppSegmentedTabs<T extends string>({
   onChange,
   ariaLabel,
   variant = 'fullWidth',
+  selectionFollowsFocus = true,
   testId,
   sx,
 }: AppSegmentedTabsProps<T>) {
@@ -85,6 +87,7 @@ export function AppSegmentedTabs<T extends string>({
       onChange={(_, next: T) => onChange(next)}
       aria-label={ariaLabel}
       variant={variant}
+      selectionFollowsFocus={selectionFollowsFocus}
       data-testid={testId}
       sx={mergedSx}
     >

@@ -73,7 +73,7 @@ export function createExperimentalDraft(
   return {
     ...draftData,
     revision: draftData.revision ?? 1,
-    id: `dr-${Date.now()}`,
+    id: `dr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     updatedAt: new Date().toISOString().split('T')[0],
   };
 }

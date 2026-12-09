@@ -711,15 +711,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
 
-    // Rev16 P2/P4 real browser proof: AppSegmentedTabs keyboard ArrowRight/ArrowLeft switching + editing-passenger removal resets edit state cleanly
+    // Rev18-UI real browser proof: AppSegmentedTabs selectionFollowsFocus switches tab on ArrowRight/ArrowLeft without click/Enter + Edit/Cancel preservation + editing-passenger removal resets edit state cleanly
+    await page.getByRole('button', { name: /Edit passenger Elena Vance/i }).click();
+    await page.getByTestId('cancel-edit-passenger-btn').waitFor({ state: 'visible' });
+    await page.getByLabel(/Passport Name/i).fill('Unsaved Edited Name');
+    await page.getByTestId('cancel-edit-passenger-btn').click();
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Elena Vance/);
+    assert.doesNotMatch(await page.getByTestId('confirmed-passengers-list').innerText(), /Unsaved Edited Name/);
+
     await page.getByRole('button', { name: /Add Another Passenger/i }).click();
     const bdTab = page.getByRole('tab', { name: /Bangladeshi/i });
     const foreignTab = page.getByRole('tab', { name: /Foreign/i });
     await bdTab.focus();
     assert.equal(await bdTab.getAttribute('aria-selected'), 'true');
     await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
-    await foreignTab.click();
+    assert.equal(await foreignTab.getAttribute('aria-selected'), 'true', 'ArrowRight must switch AppSegmentedTabs selection via selectionFollowsFocus');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await bdTab.getAttribute('aria-selected'), 'true', 'ArrowLeft must switch AppSegmentedTabs selection back cleanly');
+    await page.keyboard.press('ArrowRight');
     assert.equal(await foreignTab.getAttribute('aria-selected'), 'true');
     await page.getByLabel(/Passport Number/i).fill('UK778899');
     await page.getByLabel(/Passport Name/i).fill('Temp Companion');
@@ -786,6 +795,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /United States/);
+    // Rev18-UI Stage 3 Edit details recalculation & update verification
+    await page.getByTestId('travel-stage-3').getByRole('button', { name: /^Edit$/i }).click();
+    await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    await page.getByLabel(/Travel Destination/i).fill('Kolkata Express, India');
+    await page.getByRole('button', { name: /Proceed to Preview/i }).click();
+    await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-stage-3').innerText(), /Kolkata Express, India/);
+    assert.match(await page.getByTestId('travel-preview-total').innerText(), /2,000/);
     await page.getByLabel(/Receipt Mobile Number/i).fill('01712345678');
     // F-155: Only checking 1 of 2 passengers blocks proceeding without losing mobile
     await page.getByTestId('confirm-passenger-0').click();
@@ -3480,6 +3497,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.keyboard.press('Escape');
       await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'hidden', timeout: 3000 });
       await assertFocusRestored(page, mobileMenuTrigger, 'CitizenMenuDialog Escape focus return');
+      // Rapid reopen/close cycle leaves zero leftover [inert] backdrops
+      await mobileMenuTrigger.click();
+      await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'visible' });
+      await page.getByTestId('citizen-menu-close').click();
+      await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'hidden', timeout: 3000 });
+      assert.equal(await page.locator('[inert]').count(), 0, 'Rapid CitizenMenuDialog close must leave zero leftover [inert] nodes');
 
       // Rev16 F-122-T03 real browser proof: resizing across desktop/mobile breakpoint preserves entered form input
       await page.setViewportSize({ width: 1280, height: 900 });
