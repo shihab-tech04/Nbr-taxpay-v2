@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
 import { CertificateAllocations } from './CertificateAllocations';
@@ -35,6 +35,8 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   const title = isBn ? 'পেমেন্ট সনদ' : 'Payment Certificate';
   const amount = (value: number) => `৳ ${formatTakaAmount(value)}`;
   const [copyStatus, setCopyStatus] = useState<'idle' | 'done' | 'failed'>('idle');
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current); }, []);
   const zeroTax = isZeroTaxRecord({
     totalAmount: cert.totalAmount,
     paymentChannel: cert.paymentChannel,
@@ -75,7 +77,8 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
     if (ok) {
       setCopyStatus('done');
       onCopySuccess?.(cert.certificateId);
-      setTimeout(() => setCopyStatus('idle'), 2000);
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => { copyTimerRef.current = null; setCopyStatus('idle'); }, 2000);
     } else {
       setCopyStatus('failed');
     }

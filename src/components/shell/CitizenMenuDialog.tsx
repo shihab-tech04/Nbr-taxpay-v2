@@ -58,7 +58,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
 
   const bn = language === 'bn';
   const currentOrigin = `${location.pathname}${location.search}`;
-  const { handleTransitionExited, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
+  const { handleTransitionExited, clearSavedFocus, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
   useEffect(() => { if (!open) handleTransitionExited(); }, [open, handleTransitionExited]);
   useModalDialogFocusTrap(open, onClose, dialogRef, {
     isTopmost,
@@ -68,6 +68,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
   if (!open) return null;
 
   const go = (path: string, passOrigin = false) => {
+    clearSavedFocus();
     onClose();
     navigate(path, passOrigin ? { state: { returnPath: currentOrigin } } : undefined);
   };
@@ -76,6 +77,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
     setSignOutError('');
     setSigningOut(true);
     try {
+      clearSavedFocus();
       signOutClean();
       onClose();
       navigate('/');

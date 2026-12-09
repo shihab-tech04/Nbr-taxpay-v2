@@ -1,111 +1,111 @@
 {
-  "sourceSha": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19a",
-  "sourceDigest": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19abc9403d8f52ee529e5bd7302",
-  "generatedAt": "2026-12-09T13:39:46.672Z",
+  "sourceSha": "0a0b7898201e7bdd90960ec4fae72d89461c1313",
+  "sourceDigest": "0a0b7898201e7bdd90960ec4fae72d89461c13139ecb8c1bd9b22616837f0381",
+  "generatedAt": "2026-12-09T15:28:04.927Z",
   "totalConsoleErrors": 0,
   "scenarios": [
     {
       "id": "B01-forms-access-i18n-isolation",
       "status": "PASS",
-      "durationMs": 29011,
+      "durationMs": 28899,
       "consoleErrors": 0,
       "detail": "Verified form/TIN/date harness, payment-access EN/BN state copy across 320/390px, and signed-out profile/certificates isolation"
     },
     {
       "id": "B02-gift-tax-walkin",
       "status": "PASS",
-      "durationMs": 9899,
+      "durationMs": 10550,
       "consoleErrors": 0,
       "detail": "Verified walk-in Gift Tax access, Stage 1-3, Payment Channel, sample certificate, and reload recovery"
     },
     {
       "id": "B03-travel-other-tax-walkin",
       "status": "PASS",
-      "durationMs": 37476,
+      "durationMs": 42998,
       "consoleErrors": 0,
       "detail": "Verified Other Tax chooser, Travel Tax V1 EN/BN stage contract, Land/Water ports, OTC/Zero-Tax, and reload recovery"
     },
     {
       "id": "B04-all-tax-walkin",
       "status": "PASS",
-      "durationMs": 28131,
+      "durationMs": 32870,
       "consoleErrors": 0,
       "detail": "Verified walk-in All Tax stages, guest claim seed, walk-in Gift recovery, and forged-user profile gate"
     },
     {
       "id": "B05-auth-otp-notices",
       "status": "PASS",
-      "durationMs": 11261,
+      "durationMs": 9374,
       "consoleErrors": 0,
       "detail": "Verified User1 Auth/OTP, unknown TIN guard, returnTo redirect, and FirstLoginNoticeDialog PR #1195 actions"
     },
     {
       "id": "B06-history-receipts",
       "status": "PASS",
-      "durationMs": 31447,
+      "durationMs": 32479,
       "consoleErrors": 0,
-      "detail": "Verified User1 History table, filters, date bounds, Receipt actions, and Save Payee"
+      "detail": "Verified User1 History table, filters, date bounds, Receipt actions, Save Payee, and end-to-end F-031-T03 guest Return claim continuity"
     },
     {
       "id": "B07-beneficiaries-drafts-corrections",
       "status": "PASS",
-      "durationMs": 94315,
+      "durationMs": 98110,
       "consoleErrors": 0,
       "detail": "Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows"
     },
     {
       "id": "B08-ledger-profile-certificates",
       "status": "PASS",
-      "durationMs": 30171,
+      "durationMs": 31044,
       "consoleErrors": 0,
       "detail": "Verified Financial Ledger, Guest Claim linkage, 24-Field Profile masking/reveal, and A4 Unicode PDF certificates"
     },
     {
       "id": "B09-account-isolation-notice-deferral",
       "status": "PASS",
-      "durationMs": 48214,
+      "durationMs": 50631,
       "consoleErrors": 0,
       "detail": "Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention"
     },
     {
       "id": "B10-home2-guidance-mobile-backdrop",
       "status": "PASS",
-      "durationMs": 55467,
+      "durationMs": 55383,
       "consoleErrors": 0,
       "detail": "Verified Public Guidance, Home2 V1 parity, VerifyRecordDialog, mobile pagination, and inert Home2 modal backdrop"
     },
     {
       "id": "B11-a03-other-tax-otp-v1-delta",
       "status": "PASS",
-      "durationMs": 11133,
+      "durationMs": 11573,
       "consoleErrors": 0,
       "detail": "Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks"
     },
     {
       "id": "A01-tokens-contrast",
       "status": "PASS",
-      "durationMs": 3085,
+      "durationMs": 3060,
       "consoleErrors": 0,
       "detail": "Verified canonical #2C5EAD/#1E4484/#1B427D/#5CA8D8/#3A7CA5 tokens and V1 left-rail workspace"
     },
     {
       "id": "A02-A06-inner-shell-320-1280",
       "status": "PASS",
-      "durationMs": 41213,
+      "durationMs": 42607,
       "consoleErrors": 0,
       "detail": "Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, resize preservation, focus return, EN/BN/Light/Dark & strict typography"
     },
     {
       "id": "A10-Home2-copy-A06",
       "status": "PASS",
-      "durationMs": 14738,
+      "durationMs": 15530,
       "consoleErrors": 0,
       "detail": "Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance"
     },
     {
       "id": "DS-phase1-design-system-closure",
       "status": "PASS",
-      "durationMs": 24980,
+      "durationMs": 23714,
       "consoleErrors": 0,
       "detail": "Verified 1300px AppPageContainer parity, same-row desktop toolbars, zero desktop table overflow, EN/BN typography, Light/Dark tokens, and Frequent Heads (5-cap, ranking, 240px cards, 22-grapheme ellipsis+tooltip, keyboard nav, hidden scrollbar, outside controls)"
     }
@@ -131,10 +131,20 @@
       "scenarioId": "B03-travel-other-tax-walkin",
       "detail": "Verified editing a confirmed passenger and clicking Cancel preserves original passenger data without applying unsaved edits"
     },
+    "F-153-T03": {
+      "status": "PASS",
+      "scenarioId": "B03-travel-other-tax-walkin",
+      "detail": "Verified both removal Cancel and edit Cancel restore prior valid passenger fields intact"
+    },
     "US-156-T03": {
       "status": "PASS",
       "scenarioId": "B03-travel-other-tax-walkin",
       "detail": "Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation"
+    },
+    "F-153-T02": {
+      "status": "PASS",
+      "scenarioId": "B03-travel-other-tax-walkin",
+      "detail": "Verified removing 3rd passenger leaves remaining 2 confirmed passengers intact and live-recalculates total from 2,500 back to 2,000 without stale total"
     },
     "US-146-T01": {
       "status": "PASS",
@@ -164,17 +174,12 @@
     "F-031-T02": {
       "status": "PASS",
       "scenarioId": "B04-all-tax-walkin",
-      "detail": "Verified Tax with Return blocks second AY (add-ay-125 absent) and rejects same-taxpayer second head before submission while preserving active allocation 5000"
+      "detail": "Verified Tax with Return blocks second AY (add-ay-125 absent), rejects same-taxpayer second head and Select All Matching additions before submission while preserving active allocation 5000"
     },
     "F-022-T03": {
       "status": "PASS",
       "scenarioId": "B04-all-tax-walkin",
       "detail": "Verified Stage 3 -> Stage 2 Back and forward retains exact recipient, selection context, allocations, remarks, confirmed guest payer, phone, and email"
-    },
-    "F-031-T03": {
-      "status": "PASS",
-      "scenarioId": "B06-history-receipts",
-      "detail": "Verified interrupted walk-in reload recovery, dirty guard Cancel vs Discard isolation, Pay Again immutability, and signed-in Start New session reset"
     },
     "M16-all-tax-modal": {
       "status": "PASS",
@@ -206,10 +211,15 @@
       "scenarioId": "B06-history-receipts",
       "detail": "Verified all 4 remarks quadrants: Guest Return (multiline + blank), Guest Other Tax (multiline), Signed-in Return (blank + multiline EN/BN >20 chars), and Signed-in Other Tax (multiline EN/BN >20 chars) in reopened original documents"
     },
+    "F-031-T03": {
+      "status": "PASS",
+      "scenarioId": "B06-history-receipts",
+      "detail": "Verified single saved guest Tax with Return (SOHO-2026-52027 / NBR-CHL-2026-364890, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+    },
     "US-008-T01": {
       "status": "PASS",
       "scenarioId": "B07-beneficiaries-drafts-corrections",
-      "detail": "Verified before/after full immutability of SOHO-2026-37641 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-752402) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+      "detail": "Verified before/after full immutability of SOHO-2026-29021 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-958610) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
     },
     "Rev23-draft-isolation": {
       "status": "PASS",
@@ -231,5 +241,8 @@
       "scenarioId": "A10-Home2-copy-A06",
       "detail": "Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication"
     }
-  }
+  },
+  "overallStatus": "PASS",
+  "passedCount": 15,
+  "totalCount": 15
 }

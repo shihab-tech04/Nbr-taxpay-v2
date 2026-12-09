@@ -6,10 +6,7 @@ import { matchHelpAnswerFromGuides, useHelpChatBehavior } from '../../hooks/useH
 import { HOME_COLORS } from '../../model/home.colors';
 import type { HomeCopy, HomeLang } from '../../model/home.types';
 
-interface HelpMessage {
-  from: 'user' | 'assistant';
-  value: string;
-}
+interface HelpMessage { id: number; from: 'user' | 'assistant'; value: string }
 
 export function HelpChatDialog({
   open,
@@ -31,6 +28,7 @@ export function HelpChatDialog({
   const [messages, setMessages] = useState<HelpMessage[]>([]);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const lastRef = useRef<HTMLDivElement | null>(null);
+  const msgSeqRef = useRef(0);
 
   const { mobile, guideEntries, guideLoadError, retryGuides, panelRef } = useHelpChatBehavior({ open, onClose, triggerRef });
   const selectedGuide = guideEntries.find((entry) => entry.id === selectedTopic);
@@ -46,7 +44,9 @@ export function HelpChatDialog({
     const trimmed = input.trim();
     if (!trimmed) return;
     const answer = matchHelpAnswerFromGuides(trimmed, guideEntries, { mobile, bn });
-    setMessages((prev) => [...prev, { from: 'user', value: trimmed }, { from: 'assistant', value: answer }]);
+    const userId = ++msgSeqRef.current;
+    const replyId = ++msgSeqRef.current;
+    setMessages((prev) => [...prev, { id: userId, from: 'user', value: trimmed }, { id: replyId, from: 'assistant', value: answer }]);
     setInput('');
   };
 
@@ -92,8 +92,8 @@ export function HelpChatDialog({
           <p className="public-help-opening">
             {bn ? 'কী জানতে চান? নিচের কোনো বিষয় বেছে নিন।' : 'How can we help? Choose a topic or type a question.'}
           </p>
-          {messages.map((m, i) => (
-            <p className={`public-help-message public-help-message--${m.from}`} key={i}>
+          {messages.map((m) => (
+            <p className={`public-help-message public-help-message--${m.from}`} key={m.id}>
               {m.value}
             </p>
           ))}

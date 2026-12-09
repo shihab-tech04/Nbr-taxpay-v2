@@ -266,6 +266,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
   const zeroFuture = new Date(Date.now() + 6 * 3600 * 1000 + 3 * 86400 * 1000);
   const zeroDdmmyyyy = `${String(zeroFuture.getUTCDate()).padStart(2, '0')}${String(zeroFuture.getUTCMonth() + 1).padStart(2, '0')}${zeroFuture.getUTCFullYear()}`;
   let guestClaimRefMatch = null;
+  let guestClaimChallan = null;
   const noticeDialog = page.locator('#first-login-notice-dialog');
   const receiptDialog = page.locator('#receipt-modal');
   const historyGroups = page.locator('main [role="group"]');
@@ -770,6 +771,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(afterCancelList, /United States/);
     assert.doesNotMatch(afterCancelList, /Unsaved Edited Name/);
     consumerProofs['US-150-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified editing a confirmed passenger and clicking Cancel preserves original passenger data without applying unsaved edits' };
+    consumerProofs['F-153-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified both removal Cancel and edit Cancel restore prior valid passenger fields intact' };
 
     await page.getByRole('button', { name: /Add Another Passenger/i }).click();
     const bdTab = page.getByRole('tab', { name: /Bangladeshi/i });
@@ -862,6 +864,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/, 'US-156-T03: Removing 3rd passenger must live-recalculate total back to 2,000');
     consumerProofs['US-156-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation' };
+    consumerProofs['F-153-T02'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified removing 3rd passenger leaves remaining 2 confirmed passengers intact and live-recalculates total from 2,500 back to 2,000 without stale total' };
 
     // Rev25 Package 3 (US-146-T01 / US-146-T03): Back from Stage 2 to Stage 1 identity step -> literally correct foreign passenger nationality & passport and verify updated values flow into Stage 3 Preview
     await page.getByTestId('travel-stage-2').getByRole('button', { name: /Passengers/i }).click();
@@ -1077,14 +1080,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-toggle-calculations').click();
     await page.getByTestId('alltax-calculations-breakdown').waitFor({ state: 'visible' });
 
-    // F-031-T02: Tax with Return (125) blocks a second AY on the same head AND blocks mixing a second non-Return head (121) on the same taxpayer before submission
+    // F-031-T02: Tax with Return (125) blocks a second AY on the same head, blocks mixing a second non-Return head (121) AND blocks Select All Matching from adding other heads to Taxpayer A before submission
     assert.equal(await page.getByTestId('add-ay-125').count(), 0, 'F-031-T02: Tax with Return must block adding a second AY before submission');
     await page.getByTestId('tax-group-toggle-advance_tax').click();
     await page.getByTestId('head-checkbox-121').click();
     await page.getByRole('alert').first().waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-row-config-121').count(), 0);
+    await page.getByTestId('alltax-head-search').fill('Advance');
+    await page.getByTestId('alltax-select-all-matching-btn').click();
+    await page.getByRole('alert').first().waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-head-search').fill('');
+    assert.equal(await page.getByTestId('head-row-config-121').count(), 0);
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '5000');
-    consumerProofs['F-031-T02'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified Tax with Return blocks second AY (add-ay-125 absent) and rejects same-taxpayer second head before submission while preserving active allocation 5000' };
+    consumerProofs['F-031-T02'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified Tax with Return blocks second AY (add-ay-125 absent), rejects same-taxpayer second head and Select All Matching additions before submission while preserving active allocation 5000' };
 
     // Switching to Taxpayer B tab allows Taxpayer A Return + Taxpayer B Advance in same transaction
     await page.getByTestId('taxpayer-tab-992384102938').click();
@@ -1255,7 +1263,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.keyboard.press('Escape');
     await page.getByTestId('dirty-guard-discard').click();
     await page.waitForURL('**/');
-    consumerProofs['F-031-T03'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified interrupted walk-in reload recovery and dirty guard Cancel vs Discard isolation' };
     consumerProofs['M16-all-tax-modal'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified All Tax walk-in progressive modal, TIN lookup retry, group rules, preview, channel, certificate, and dirty guard' };
 
     // Walk-in V11 guest TIN (123456789012) & notice taxpayer/category match vs mismatch, then guest receipt claim setup
@@ -1297,20 +1304,66 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('channel-acknowledgement-checkbox').click();
     await page.getByRole('button', { name: /Confirm & Pay/i }).click();
     await walkinResult.waitFor({ state: 'visible' });
-    guestClaimRefMatch = (await walkinResult.innerText()).match(/SOHO-2026-\d+/);
-    assert.ok(guestClaimRefMatch);
+    const guestClaimResultText = await walkinResult.innerText();
+    guestClaimRefMatch = guestClaimResultText.match(/SOHO-2026-\d+/);
+    const guestClaimChallanMatch = guestClaimResultText.match(/NBR-CHL-\d{4}-\d+/);
+    assert.ok(guestClaimRefMatch, 'F-031-T03: Saved guest Tax with Return must emit transactionRef');
+    assert.ok(guestClaimChallanMatch, 'F-031-T03: Saved guest Tax with Return must emit challanNumber');
+    guestClaimChallan = guestClaimChallanMatch[0];
     const guestBlankCertBtn = walkinResult.getByRole('button', { name: /View Payment Certificate/i });
     await guestBlankCertBtn.click();
     const guestBlankCertDialog = page.locator('#receipt-modal');
     await guestBlankCertDialog.waitFor({ state: 'visible' });
     await guestBlankCertDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    const guestCertInitialText = await guestBlankCertDialog.innerText();
+    assert.match(guestCertInitialText, new RegExp(guestClaimRefMatch[0]));
+    assert.match(guestCertInitialText, new RegExp(guestClaimChallan));
+    assert.match(guestCertInitialText, /Md\. Rafiqul Islam/);
+    assert.match(guestCertInitialText, /Tax with return/i);
+    assert.match(guestCertInitialText, /2026-2027/);
+    assert.match(guestCertInitialText, /5,000/);
     assert.equal(await guestBlankCertDialog.getByTestId('receipt-payment-remarks').count(), 0, 'Optional blank guest Return remarks must be omitted cleanly');
     await page.keyboard.press('Escape');
     await guestBlankCertDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, guestBlankCertBtn, 'walk-in blank remarks View Payment Certificate');
     consumerProofs['F-178-T01-guest'] = { status: 'PASS', scenarioId: 'B04-all-tax-walkin', detail: 'Verified walk-in guest Tax with Return (multiline EN/BN + blank omission) and Guest Other Tax (multiline EN/BN >20 chars) remarks preservation on certificate' };
-    await walkinResult.getByRole('button', { name: /Login to claim payment/i }).click();
-    await page.waitForURL('**/login?returnTo=*');
+
+    // F-031-T03 Part 1 (on the EXACT saved guest Tax with Return transaction): interrupt via reload -> verify no duplicate -> reopen THAT SAME transaction by saved reference + verified receipt mobile (and fail closed on wrong mobile)
+    const walkInStatsAfterGuestReturn = await readScopedLedgerStats(page, 'walkin');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('payment-access-walkin-btn').waitFor({ state: 'visible' });
+    assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInStatsAfterGuestReturn.txCount, 'F-031-T03: reload after guest confirmation must not duplicate transaction');
+
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Payment status & details/i }).click();
+    const guestVerifyDialog = page.locator('[role="dialog"][aria-labelledby="home2-verify-dialog-title"]');
+    await guestVerifyDialog.waitFor({ state: 'visible' });
+    // Wrong mobile must fail closed and never expose the saved guest receipt
+    await guestVerifyDialog.getByTestId('verify-modal-reference').fill(guestClaimRefMatch[0]);
+    await guestVerifyDialog.getByTestId('verify-modal-mobile').fill('01700000000');
+    await guestVerifyDialog.getByRole('button', { name: /Search records/i }).click();
+    await guestVerifyDialog.getByTestId('receipt-session-only-notice').waitFor({ state: 'visible' });
+    assert.equal(await guestVerifyDialog.getByRole('button', { name: /Open receipt/i }).count(), 0, 'F-031-T03: wrong guest receipt mobile must fail closed');
+    // Exact saved reference + matching receipt mobile reopens THAT SAME transaction
+    await guestVerifyDialog.getByTestId('verify-modal-mobile').fill('01712345678');
+    await guestVerifyDialog.getByRole('button', { name: /Search records/i }).click();
+    const guestLookupSummary = await guestVerifyDialog.getByTestId('receipt-session-only-notice').innerText();
+    assert.match(guestLookupSummary, new RegExp(guestClaimRefMatch[0]));
+    assert.match(guestLookupSummary, new RegExp(guestClaimChallan));
+    assert.match(guestLookupSummary, /5,000/);
+    await guestVerifyDialog.getByRole('button', { name: /Open receipt/i }).click();
+    const reopenedGuestCert = page.locator('#receipt-modal');
+    await reopenedGuestCert.waitFor({ state: 'visible' });
+    const reopenedGuestCertText = await reopenedGuestCert.innerText();
+    assert.match(reopenedGuestCertText, new RegExp(guestClaimRefMatch[0]));
+    assert.match(reopenedGuestCertText, new RegExp(guestClaimChallan));
+    assert.match(reopenedGuestCertText, /Md\. Rafiqul Islam/);
+    assert.match(reopenedGuestCertText, /Tax with return/i);
+    assert.match(reopenedGuestCertText, /2026-2027/);
+    assert.match(reopenedGuestCertText, /5,000/);
+    await page.keyboard.press('Escape');
+    await reopenedGuestCert.waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, walkInStatsAfterGuestReturn.txCount, 'F-031-T03: reopening by saved reference must not duplicate transaction');
 
     // F-078 & G6C (Guest Gift Tax): Reload recovers valid walk-in Gift session, tampered SIMULATED_NO_TAX recovery fails closed, and Discard clears cleanly
     await page.goto(`${baseUrl}/gift-tax`, { waitUntil: 'networkidle' });
@@ -1691,7 +1744,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-saved-beneficiaries-card').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-manage-beneficiary-btn').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('selected-taxpayers-list').count(), 0);
-    consumerProofs['F-031-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified interrupted walk-in reload recovery, dirty guard Cancel vs Discard isolation, Pay Again immutability, and signed-in Start New session reset' };
     await page.getByTestId('alltax-own-taxpayer-checkbox').click();
     await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.evaluate(() => window.sessionStorage.setItem('__sohojkor_sim_tin_lookup_fail_once', '1'));
@@ -1838,8 +1890,45 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
     consumerProofs['F-178-T01'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified all 4 remarks quadrants: Guest Return (multiline + blank), Guest Other Tax (multiline), Signed-in Return (blank + multiline EN/BN >20 chars), and Signed-in Other Tax (multiline EN/BN >20 chars) in reopened original documents' };
-    return 'Verified User1 History table, filters, date bounds, Receipt actions, and Save Payee';
-    }, { requires: ['B05-auth-otp-notices'] });
+
+    // F-031-T03 Part 2 (on THAT SAME saved guest Tax with Return transaction): after verified sign-in, claim THAT SAME transaction, confirm unchanged identity/allocation/amount/challan, reload /history, and confirm exactly 1 row (assigned ONCE ONLY)
+    assert.ok(guestClaimRefMatch && guestClaimChallan, 'F-031-T03 requires saved guest Tax with Return transaction from B04-all-tax-walkin');
+    const sameGuestRef = guestClaimRefMatch[0];
+    await page.getByTestId('eligible-guest-claims-banner').waitFor({ state: 'visible' });
+    const claimSameGuestBtn = page.getByTestId(`claim-guest-tx-${sameGuestRef}`);
+    await claimSameGuestBtn.waitFor({ state: 'visible' });
+    await claimSameGuestBtn.click();
+    await page.getByText(new RegExp(`Claimed ${sameGuestRef} into your account`)).waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId(`eligible-guest-tx-${sameGuestRef}`).count(), 0);
+    await page.getByTestId('history-tab-mine').click();
+    const claimedSameRows = page.locator('tbody tr').filter({ hasText: sameGuestRef });
+    await claimedSameRows.first().waitFor({ state: 'visible' });
+    assert.equal(await claimedSameRows.count(), 1, 'F-031-T03: claimed guest Tax with Return must appear exactly once');
+    assert.match(await claimedSameRows.first().innerText(), /Tax with return/i);
+    assert.match(await claimedSameRows.first().innerText(), /5,000/);
+    await claimedSameRows.first().getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    const claimedCertText = await receiptDialog.innerText();
+    assert.match(claimedCertText, new RegExp(sameGuestRef));
+    assert.match(claimedCertText, new RegExp(guestClaimChallan));
+    assert.match(claimedCertText, /Md\. Rafiqul Islam/);
+    assert.match(claimedCertText, /Tax with return/i);
+    assert.match(claimedCertText, /2026-2027/);
+    assert.match(claimedCertText, /5,000/);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    const claimedRowsAfterReload = page.locator('tbody tr').filter({ hasText: sameGuestRef });
+    await claimedRowsAfterReload.first().waitFor({ state: 'visible' });
+    assert.equal(await claimedRowsAfterReload.count(), 1, 'F-031-T03: claimed guest Tax with Return must remain exactly 1 row after reload');
+    assert.match(await claimedRowsAfterReload.first().innerText(), /5,000/);
+    consumerProofs['F-031-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B06-history-receipts',
+      detail: `Verified single saved guest Tax with Return (${sameGuestRef} / ${guestClaimChallan}, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload`,
+    };
+    return 'Verified User1 History table, filters, date bounds, Receipt actions, Save Payee, and end-to-end F-031-T03 guest Return claim continuity';
+    }, { requires: ['B04-all-tax-walkin', 'B05-auth-otp-notices'] });
 
     await runScenario('B07-beneficiaries-drafts-corrections', async () => {
     // 8. Signed-in Beneficiaries (F-055-F-063, F-134, F-067-F-070), List CRUD, Reload Persistence, Corrections, & Drafts Resume
@@ -2780,22 +2869,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
-    // F-016, F-081, F-085, F-086 & F-087: Guest Payment Linkage, Payer Notification Idempotency, Notification Filters/Read/Error-Retry, Unified Activity & Dashboard Follow-ups
-    await page.getByTestId('eligible-guest-claims-banner').waitFor({ state: 'visible' });
+    // F-016, F-081, F-085, F-086 & F-087: Verify already-claimed guest payment cannot be double-claimed, forged claimRef fails closed, plus Unified Activity & Notification idempotency
     const claimedRef = guestClaimRefMatch[0];
-    const guestClaimBtn = page.getByTestId(`claim-guest-tx-${claimedRef}`);
-    await guestClaimBtn.waitFor({ state: 'visible' });
-    await guestClaimBtn.click();
-    await page.getByText(new RegExp(`Claimed ${claimedRef} into your account`)).waitFor({ state: 'visible' });
-    assert.equal(await page.getByTestId(`eligible-guest-tx-${claimedRef}`).count(), 0);
-    await page.getByTestId('history-tab-mine').click();
+    assert.equal(await page.getByTestId(`eligible-guest-tx-${claimedRef}`).count(), 0, 'Already-claimed guest payment must not reappear as eligible');
+    await page.goto(`${baseUrl}/history?claimRef=${claimedRef}`, { waitUntil: 'networkidle' });
+    await page.getByTestId('walkin-claim-error').waitFor({ state: 'visible' });
+    await page.getByTestId('walkin-claim-error').getByRole('button', { name: /Cancel/i }).click();
     const claimedRows = page.locator('tbody tr').filter({ hasText: claimedRef });
     await claimedRows.first().waitFor({ state: 'visible' });
-    assert.equal(await claimedRows.count(), 1, 'F-031-T03: claimed guest payment must appear exactly once without duplication');
-    assert.match(await claimedRows.first().innerText(), /Tax with return/);
-    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
-    await claimedRows.first().waitFor({ state: 'visible' });
-    assert.equal(await claimedRows.count(), 1, 'F-031-T03: claimed guest payment remains unique after reload');
+    assert.equal(await claimedRows.count(), 1, 'F-031-T03: duplicate claim attempt must keep exactly 1 row');
 
     // Invalid / non-existent guest claim reference must fail closed without adding duplicate or unowned transactions
     await page.goto(`${baseUrl}/history?claimRef=SOHO-FORGED-99999`, { waitUntil: 'networkidle' });

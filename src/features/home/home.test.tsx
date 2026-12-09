@@ -3173,6 +3173,97 @@ test('F-135-T03: After cache reload public banner serves latest published revisi
   resetPublishedBannersSnapshotForTest();
 });
 
+test('F-031-T03 guest lookup: signed-out evaluateRecordLookup reopens matching walk-in receipt by reference + mobile and fails closed on mismatch or signed-in record', async () => {
+  const { evaluateRecordLookup } = await import('./hooks/useHomeNavigation');
+  const walkInTx = {
+    id: 'tx-walk-f031',
+    transactionRef: 'SOHO-2026-55031',
+    challanNumber: 'NBR-CHL-2026-55031',
+    bankRef: 'BNK-2026-55031',
+    createdAt: '2026-04-12T10:00:00Z',
+    status: 'Completed' as const,
+    taxpayerTin: '882349102384',
+    taxpayerName: 'Md. Rafiqul Islam',
+    payerTin: '882349102384',
+    payerName: 'Md. Rafiqul Islam',
+    ownerScope: 'walkin',
+    originMode: 'walk_in' as const,
+    category: 'tax_with_return' as const,
+    receiptMobile: '01712345678',
+    totalAmount: 5000,
+    paymentChannel: 'Nagad' as const,
+    items: [],
+  };
+  const signedInTx = {
+    ...walkInTx,
+    id: 'tx-acct-f031',
+    transactionRef: 'SOHO-2026-99031',
+    ownerScope: 'acct_882349102384',
+    originMode: 'signed_in' as const,
+  };
+  const pool = [walkInTx, signedInTx];
+
+  const ok = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+    receiptMobile: '01712345678',
+  });
+  assert.equal(ok?.kind, 'matched_sample');
+  if (ok?.kind === 'matched_sample') {
+    assert.equal(ok.transaction.transactionRef, 'SOHO-2026-55031');
+    assert.equal(ok.transaction.challanNumber, 'NBR-CHL-2026-55031');
+  }
+
+  const wrongMobile = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+    receiptMobile: '01700000000',
+  });
+  assert.equal(wrongMobile?.kind, 'unauthorized');
+
+  const signedInBlocked = evaluateRecordLookup('SOHO-2026-99031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+    receiptMobile: '01712345678',
+  });
+  assert.equal(signedInBlocked?.kind, 'unauthorized');
+
+  const noMobile = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: true,
+    signedIn: false,
+  });
+  assert.equal(noMobile?.kind, 'unauthorized');
+
+  // Disconnected interactive mode (serviceAvailable: false) still reopens saved local walk-in receipt by ref + mobile, while wrong mobile or preview fails closed
+  const localDisconnectedOk = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: false,
+    receiptMobile: '01712345678',
+  });
+  assert.equal(localDisconnectedOk?.kind, 'matched_sample');
+
+  const localDisconnectedWrong = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: false,
+    serviceAvailable: false,
+    signedIn: false,
+    receiptMobile: '01700000000',
+  });
+  assert.equal(localDisconnectedWrong?.kind, 'service_unavailable');
+
+  const previewBlocked = evaluateRecordLookup('SOHO-2026-55031', pool, {
+    isPreviewMode: true,
+    serviceAvailable: false,
+    signedIn: false,
+    receiptMobile: '01712345678',
+  });
+  assert.equal(previewBlocked?.kind, 'service_unavailable');
+});
+
 
 
 

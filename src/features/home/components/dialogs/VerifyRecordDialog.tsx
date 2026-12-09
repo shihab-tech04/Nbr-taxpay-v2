@@ -64,6 +64,7 @@ export function VerifyRecordDialog({
         isPreviewMode: PUBLIC_PREVIEW,
         serviceAvailable: verification.available,
         signedIn: isAuthenticated,
+        receiptMobile: isAuthenticated ? undefined : receiptMobile,
       })
     );
   };

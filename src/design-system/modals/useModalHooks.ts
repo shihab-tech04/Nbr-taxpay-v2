@@ -98,6 +98,11 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
     };
   }, [open, effectiveEnabled, modalId, restoreTarget]);
 
+  const clearSavedFocus = useCallback(() => {
+    previousFocusRef.current = null;
+    pendingRestoreRef.current = false;
+  }, []);
+
   const handleTransitionExited = useCallback(() => {
     if (!effectiveEnabled || isOpenRef.current) return;
     const prev = previousFocusRef.current;
@@ -112,7 +117,7 @@ export function useModalFocusRestore(open: boolean, options: { enabled?: boolean
   const rawIndex = sharedModalStack.getIndex(stackId);
   const stackIndex = rawIndex === -1 ? 0 : rawIndex;
   const isTopmost = rawIndex === -1 || sharedModalStack.isTopmost(stackId);
-  return { handleTransitionExited, stackIndex, isTopmost, modalZIndex: computeModalZIndex(stackIndex) };
+  return { handleTransitionExited, clearSavedFocus, stackIndex, isTopmost, modalZIndex: computeModalZIndex(stackIndex) };
 }
 
 export function useDirtyCloseGuard(

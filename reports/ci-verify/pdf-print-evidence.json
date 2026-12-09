@@ -1,43 +1,43 @@
 {
-  "sourceSha": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19a",
-  "sourceDigest": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19abc9403d8f52ee529e5bd7302",
-  "generatedAt": "2026-12-09T13:27:11.088Z",
+  "sourceSha": "0a0b7898201e7bdd90960ec4fae72d89461c1313",
+  "sourceDigest": "0a0b7898201e7bdd90960ec4fae72d89461c13139ecb8c1bd9b22616837f0381",
+  "generatedAt": "2026-12-09T15:28:50.711Z",
   "totalConsoleErrors": 0,
   "checks": [
     {
       "id": "P04-notification-restrictions",
       "status": "PASS",
-      "durationMs": 5903,
+      "durationMs": 5041,
       "detail": "Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF 198044B, 1..N A4 page)"
     },
     {
       "id": "P01-en-multipage-pdf",
       "status": "PASS",
-      "durationMs": 6767,
+      "durationMs": 6697,
       "detail": "EN multipage PDF (Payment-certificate-CERT-SOHO-2026-PDFMULTI.pdf): 3 A4 pages, 3 image streams, 740118B"
     },
     {
       "id": "P02-isolated-print-afterprint-focus",
       "status": "PASS",
-      "durationMs": 1582,
+      "durationMs": 1357,
       "detail": "Verified isolated A4 print (3 pages), zero chrome leakage, afterprint cleanup & focus restoration"
     },
     {
       "id": "P03-export-error-retry",
       "status": "PASS",
-      "durationMs": 6422,
+      "durationMs": 6084,
       "detail": "Verified Download PDF failure alert + Retry recovery (740118B, 3 pages)"
     },
     {
       "id": "P01-bn-multipage-glyphs-pdf",
       "status": "PASS",
-      "durationMs": 8740,
+      "durationMs": 8496,
       "detail": "BN multipage PDF: 3 A4 pages, 3 image streams, 806246B, NotoSansBengali=true"
     },
     {
       "id": "P05-rendered-pdf-raster-inspection",
       "status": "PASS",
-      "durationMs": 1916,
+      "durationMs": 2507,
       "detail": "Ghostscript 9.55.0 rasterized EN[en-page-1.png:1240x1754(ink=261913), en-page-2.png:1240x1754(ink=173442), en-page-3.png:1240x1754(ink=197938)] + BN[bn-page-1.png:1240x1754(ink=230369), bn-page-2.png:1240x1754(ink=145014), bn-page-3.png:1240x1754(ink=167431)] cleanly"
     }
   ]

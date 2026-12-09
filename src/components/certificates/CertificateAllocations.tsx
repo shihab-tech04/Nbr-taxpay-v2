@@ -43,7 +43,8 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
               {cert.items.map((item, idx) => {
                 const r = recipient(item);
                 const cellBg = r.tin && r.tin === focusedTin ? 'bg-[#eaf2ff]' : 'bg-white';
-                return <tr key={idx} data-testid="payment-certificate-line-row" className="break-inside-avoid">
+                const rowKey = `${item.headId}-${item.taxpayerTin ?? ''}-${item.passengerId ?? ''}-${item.assessmentYear ?? ''}-${idx}`;
+                return <tr key={rowKey} data-testid="payment-certificate-line-row" className="break-inside-avoid">
                   <td className={`p-1 rounded align-top font-normal ${cellBg}`}><span className="font-normal">{r.name}</span>{r.tin && <span className="block font-mono break-all text-sm text-slate-600">{r.tin}</span>}{r.passport && <span className="block text-sm text-slate-600">{passportPrefix}{r.passport}</span>}{r.meta && <span data-testid="certificate-passenger-meta" className="block text-sm text-slate-700">{r.meta}</span>}</td>
                   <td className={`p-1 rounded align-top font-normal ${cellBg}`}>
                     {isBn ? item.headNameBn : item.headNameEn}
@@ -65,7 +66,8 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
         <div data-testid="payment-certificate-mobile-lines" className="min-[651px]:hidden print:hidden rounded-lg border border-slate-200 overflow-hidden">
           {cert.items.map((item, idx) => {
             const r = recipient(item);
-            return <article key={idx} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-[#eaf2ff]" : ""}`}>
+            const cardKey = `${item.headId}-${item.taxpayerTin ?? ''}-${item.passengerId ?? ''}-${item.assessmentYear ?? ''}-${idx}`;
+            return <article key={cardKey} data-testid="payment-certificate-line-card" className={`border-b border-slate-200 px-3 py-3 break-inside-avoid ${r.tin && r.tin === focusedTin ? "bg-[#eaf2ff]" : ""}`}>
               <strong className="block break-words font-normal">{r.name}</strong>{r.tin && <span className="block font-mono break-all text-sm">{r.tin}</span>}{r.passport && <span className="block text-sm">{passportPrefix}{r.passport}</span>}{r.meta && <span className="block text-sm text-slate-700">{r.meta}</span>}
               <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
                 <div className="col-span-2"><dt className="text-slate-700">{isBn ? 'খাত / বিবরণ' : 'Tax head / description'}</dt><dd className="mt-1 break-words font-normal">{isBn ? item.headNameBn : item.headNameEn}{formatCertificateLineReferences(item, isBn).map((ref) => (<span key={ref} className="block font-mono">{ref}</span>))}{item.remarks && <p className="whitespace-pre-wrap break-words">{item.remarks}</p>}</dd></div>
