@@ -21,6 +21,11 @@ import {
   validateHistoricalBaselineArtifact,
   verifyChecksumsFile,
 } from '../../scripts/verify-cycle-progress.mjs';
+import {
+  REQUIRED_CONSUMER_PROOFS_BY_ID,
+  REQUIRED_TIMEZONES,
+  buildReconciliation813Report,
+} from '../../scripts/generate-reconciliation-813.mjs';
 
 const SYNTHETIC_DIGEST = 'a'.repeat(64);
 const SYNTHETIC_SHA = '1'.repeat(40);
@@ -612,3 +617,216 @@ test('Rev6 §7A: Negative synthetic fixtures reject lost B, mass-copied homepage
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+function buildSyntheticM20Inputs() {
+  const root = process.cwd();
+  const acceptanceCsvText = fs.readFileSync(path.join(root, 'docs/requirements/acceptance.csv'), 'utf8');
+  const receiptRec = JSON.parse(fs.readFileSync(path.join(root, 'docs/requirements/receipt-reconciliation.json'), 'utf8'));
+  const independentReview = JSON.parse(fs.readFileSync(path.join(root, 'docs/requirements/independent-review.json'), 'utf8'));
+  const journeysCsvText = fs.readFileSync(path.join(root, 'docs/requirements/journeys.csv'), 'utf8');
+  const staticManifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/requirements/evidence-manifest.json'), 'utf8'));
+  const conflictIds = new Set(UNRESOLVED_CROSS_SYSTEM_SCOPE_CONFLICTS.map((c) => c.acceptanceId));
+
+  const uiAcceptanceRecords = staticManifest.uiAcceptanceRecords.map((rec: Record<string, unknown>) => {
+    const id = String(rec.acceptanceId);
+    const isConflict = conflictIds.has(id);
+    return {
+      ...rec,
+      evidenceResolutionMode: isConflict ? 'EXTERNAL_SCOPE_CONFLICT' : 'DIRECT_REQUIREMENT_ASSERTION',
+      directRequirementAssertionStatus: isConflict ? 'UNVERIFIED' : 'PASS',
+    };
+  });
+
+  const manifest = {
+    ...staticManifest,
+    summary: { ...staticManifest.summary, sourceDigest: SYNTHETIC_DIGEST },
+    uiAcceptanceRecords,
+  };
+
+  const scenarioIds = new Set<string>();
+  const tapLines: string[] = [
+    'TAP version 13',
+    `# sourceSha: ${SYNTHETIC_SHA}`,
+    `# sourceDigest: ${SYNTHETIC_DIGEST}`,
+  ];
+  const testsByFile = new Map<string, Set<string>>();
+  for (const rec of uiAcceptanceRecords) {
+    const mt = rec.mappedTests as {
+      testSuites?: Array<{ file?: string; testNames?: string[] }>;
+      browserScenarios?: string[];
+    } | undefined;
+    for (const s of mt?.browserScenarios || []) scenarioIds.add(s);
+    const suite = mt?.testSuites?.[0];
+    if (suite?.file && suite.testNames?.[0]) {
+      if (!testsByFile.has(suite.file)) testsByFile.set(suite.file, new Set());
+      testsByFile.get(suite.file)!.add(suite.testNames[0]);
+    }
+  }
+  for (const tz of REQUIRED_TIMEZONES) {
+    tapLines.push(`# timezone: ${tz}`);
+    for (const [file, names] of testsByFile.entries()) {
+      tapLines.push(`# testFile: ${file}`);
+      let idx = 1;
+      for (const name of names) {
+        tapLines.push(`ok ${idx} - ${name}`);
+        idx += 1;
+      }
+    }
+  }
+
+  const allProofKeys = new Set<string>(Object.keys(BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY));
+  for (const keys of Object.values(REQUIRED_CONSUMER_PROOFS_BY_ID)) {
+    for (const k of keys) allProofKeys.add(k);
+  }
+  const consumerProofs = Object.fromEntries(
+    Array.from(allProofKeys).map((k) => [k, { status: 'PASS', scenarioId: BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY[k] || 'B06-history-receipts', detail: 'synthetic pass' }])
+  );
+  const browser = {
+    sourceSha: SYNTHETIC_SHA,
+    sourceDigest: SYNTHETIC_DIGEST,
+    scenarios: Array.from(scenarioIds).map((id) => ({ id, status: 'PASS', consoleErrors: 0 })),
+    consumerProofs,
+  };
+  const pdf = {
+    sourceSha: SYNTHETIC_SHA,
+    sourceDigest: SYNTHETIC_DIGEST,
+    checks: [
+      'P04-notification-restrictions',
+      'P01-en-multipage-pdf',
+      'P02-isolated-print-afterprint-focus',
+      'P03-export-error-retry',
+      'P01-bn-multipage-glyphs-pdf',
+      'P05-rendered-pdf-raster-inspection',
+    ].map((id) => ({ id, status: 'PASS' })),
+  };
+  const viewport = {
+    sourceSha: SYNTHETIC_SHA,
+    sourceDigest: SYNTHETIC_DIGEST,
+    checks: [
+      'M01-home2-14-viewports-and-650-651-help-boundary',
+      'M02-history-14-viewports-table-scroll-and-pagination',
+      'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area',
+      'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery',
+      'M05-dashboard-profile-beneficiaries-matrix',
+      'M06-payment-forms-previews-dropdowns-matrix',
+      'M07-loading-error-empty-states-matrix',
+    ].map((id) => ({ id, status: 'PASS' })),
+    tableConsumerResults: Object.fromEntries(
+      ALL_TABLE_CONSUMER_PROOF_KEYS.map((k) => [k, { status: k === 'T02' ? 'SSR_RECONCILED' : 'PASS' }])
+    ),
+  };
+
+  return {
+    actualDigest: SYNTHETIC_DIGEST,
+    acceptanceCsvText,
+    manifest,
+    browser,
+    pdf,
+    viewport,
+    tapText: `${tapLines.join('\n')}\n`,
+    receiptRec,
+    independentReview,
+    journeysCsvText,
+    fileExists: (rel: string) => fs.existsSync(path.join(root, rel)),
+  };
+}
+
+test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curated external clauses, zero Nadia attribution, and rejects false PASS / missing proofs / skipped or stale evidence', () => {
+  // Baseline positive sanity against frozen acceptance.csv + real workspace files
+  const base = buildSyntheticM20Inputs();
+  const okReport = buildReconciliation813Report(base);
+  assert.equal(okReport.summary.totalCitizenUiIds, 813);
+  assert.equal(okReport.summary.acceptanceCsvSetEqualityVerified, true);
+  assert.equal(okReport.summary.nonexistentCallerPaths, 0);
+  assert.equal(okReport.summary.nonexistentScreenPaths, 0);
+  assert.equal(okReport.summary.emptyCallerLists, 0);
+  assert.equal(okReport.summary.dispositions.FRONTEND_PASS, 810);
+  assert.equal(okReport.summary.dispositions.FRONTEND_OPEN, 0);
+  assert.equal(okReport.summary.dispositions.EXTERNAL_ONLY, 3);
+  assert.equal(/nadia/i.test(JSON.stringify(okReport)), false, 'Reconciliation output must contain zero excluded-actor (Nadia) attribution');
+
+  // 1. Generic scenario PASS alone without direct requirement assertion must NOT produce FRONTEND_PASS
+  const genericInput = buildSyntheticM20Inputs();
+  const targetGeneric = genericInput.manifest.uiAcceptanceRecords.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01');
+  targetGeneric.evidenceResolutionMode = 'MAPPED_REGRESSION_SUITE';
+  targetGeneric.directRequirementAssertionStatus = 'UNVERIFIED';
+  const genericReport = buildReconciliation813Report(genericInput);
+  const f001Generic = genericReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01');
+  assert.ok(f001Generic);
+  assert.equal(f001Generic.disposition, 'FRONTEND_OPEN');
+  assert.match(f001Generic.openReason ?? '', /direct_assertion=MAPPED_REGRESSION_SUITE:UNVERIFIED/);
+
+  // 2. Missing required named consumer proof (e.g. F-031-T03) must force FRONTEND_OPEN, never vacuous PASS
+  const missingProofInput = buildSyntheticM20Inputs();
+  delete missingProofInput.browser.consumerProofs['F-031-T03'];
+  const missingProofReport = buildReconciliation813Report(missingProofInput);
+  const f031 = missingProofReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-031-T03');
+  assert.ok(f031);
+  assert.equal(f031.disposition, 'FRONTEND_OPEN');
+  assert.match(f031.openReason ?? '', /required_consumer_proof_not_pass\(F-031-T03:MISSING\)/);
+
+  // 3. Nonexistent caller path must throw fail-closed
+  const missingCallerInput = buildSyntheticM20Inputs();
+  missingCallerInput.fileExists = (rel: string) => rel !== 'src/features/home/HomePage.tsx' && fs.existsSync(path.join(process.cwd(), rel));
+  assert.throws(
+    () => buildReconciliation813Report(missingCallerInput),
+    /Nonexistent (crosswalk|per-ID caller\/test) (file )?path/i
+  );
+
+  // 4. Same-count wrong IDs (813 length preserved, 1 ID swapped) must throw ID set mismatch
+  const wrongIdInput = buildSyntheticM20Inputs();
+  wrongIdInput.manifest.uiAcceptanceRecords[0] = {
+    ...wrongIdInput.manifest.uiAcceptanceRecords[0],
+    acceptanceId: 'F-999-T99',
+  };
+  assert.throws(
+    () => buildReconciliation813Report(wrongIdInput),
+    /ID set mismatch between acceptance\.csv/
+  );
+
+  // 5. Keyword-only external assignment rejected: pure UI row mentioning bank/settlement stays non-external,
+  // while curated composite US-008-T01 records explicit externalPortion + UNVERIFIED_EXTERNAL_PENDING
+  const f151 = okReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-151-T01');
+  assert.ok(f151);
+  assert.equal(f151.externalPortion, null, 'Pure UI disclosure row F-151-T01 must not be flagged external by keyword matching');
+  assert.equal(f151.fullCompositeStatus, 'LOCAL_FRONTEND_PASS_INDEPENDENT_UNVERIFIED');
+  const us008 = okReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'US-008-T01');
+  assert.ok(us008);
+  assert.ok(us008.externalPortion, 'Curated composite row US-008-T01 must expose explicit externalPortion');
+  assert.equal(us008.fullCompositeStatus, 'UNVERIFIED_EXTERNAL_PENDING');
+
+  // 6a. Skipped TAP test forces FRONTEND_OPEN
+  const skippedTapInput = buildSyntheticM20Inputs();
+  const f001TestName = skippedTapInput.manifest.uiAcceptanceRecords.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01').mappedTests.testSuites[0].testNames[0];
+  skippedTapInput.tapText = skippedTapInput.tapText.replace(` - ${f001TestName}`, ` - ${f001TestName} # SKIP`);
+  const skippedReport = buildReconciliation813Report(skippedTapInput);
+  const f001Skipped = skippedReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01');
+  assert.ok(f001Skipped);
+  assert.equal(f001Skipped.disposition, 'FRONTEND_OPEN');
+  assert.match(f001Skipped.openReason ?? '', /unit_test_skipped_in_tap/);
+
+  // 6b. Failed TAP test forces FRONTEND_OPEN
+  const failedTapInput = buildSyntheticM20Inputs();
+  const escapedF001 = f001TestName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  failedTapInput.tapText = failedTapInput.tapText.replace(new RegExp(`ok (\\d+) - ${escapedF001}`), `not ok $1 - ${f001TestName}`);
+  const failedReport = buildReconciliation813Report(failedTapInput);
+  const f001Failed = failedReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01');
+  assert.ok(f001Failed);
+  assert.equal(f001Failed.disposition, 'FRONTEND_OPEN');
+  assert.match(f001Failed.openReason ?? '', /unit_test_failed_in_tap/);
+
+  // 6c. Stale TAP and browser digests throw fail-closed
+  const staleTapInput = buildSyntheticM20Inputs();
+  staleTapInput.tapText = staleTapInput.tapText.replace(`# sourceDigest: ${SYNTHETIC_DIGEST}`, `# sourceDigest: ${'b'.repeat(64)}`);
+  assert.throws(
+    () => buildReconciliation813Report(staleTapInput),
+    /Digest mismatch for tap/
+  );
+  const staleBrowserInput = buildSyntheticM20Inputs();
+  staleBrowserInput.browser.sourceDigest = 'c'.repeat(64);
+  assert.throws(
+    () => buildReconciliation813Report(staleBrowserInput),
+    /Digest mismatch for browser/
+  );
+});
+

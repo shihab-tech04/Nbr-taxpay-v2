@@ -36,11 +36,15 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
   const amount = (value: number) => `৳ ${formatTakaAmount(value)}`;
   const [copyStatus, setCopyStatus] = useState<'idle' | 'done' | 'failed'>('idle');
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current); }, []);
-  const zeroTax = isZeroTaxRecord({
-    totalAmount: cert.totalAmount,
-    paymentChannel: cert.paymentChannel,
-  });
+  const copyEpochRef = useRef(0);
+  const clearCopyTimer = () => { if (copyTimerRef.current !== null) { clearTimeout(copyTimerRef.current); copyTimerRef.current = null; } };
+  useEffect(() => {
+    copyEpochRef.current += 1;
+    clearCopyTimer();
+    setCopyStatus('idle');
+    return () => { copyEpochRef.current += 1; clearCopyTimer(); };
+  }, [cert.certificateId]);
+  const zeroTax = isZeroTaxRecord({ totalAmount: cert.totalAmount, paymentChannel: cert.paymentChannel });
   const serviceSubtitle = cert.travelDetails || cert.category === 'travel_tax'
     ? (isBn ? 'ভ্রমণ কর' : 'Travel Tax')
     : cert.category === 'source_tax'
@@ -50,15 +54,13 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         : (isBn ? 'আয়কর পরিশোধ' : 'Income Tax Payment');
 
   const handleCopyRef = async () => {
+    const seq = ++copyEpochRef.current;
+    clearCopyTimer();
     let ok = false;
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(cert.certificateId);
-        ok = true;
-      }
-    } catch {
-      ok = false;
-    }
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(cert.certificateId); ok = true; }
+    } catch { ok = false; }
+    if (copyEpochRef.current !== seq) return;
     if (!ok && typeof document !== 'undefined' && typeof document.execCommand === 'function') {
       const ta = document.createElement('textarea');
       ta.value = cert.certificateId;
@@ -67,18 +69,14 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try {
-        ok = document.execCommand('copy');
-      } catch {
-        ok = false;
-      }
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
       document.body.removeChild(ta);
     }
+    if (copyEpochRef.current !== seq) return;
     if (ok) {
       setCopyStatus('done');
       onCopySuccess?.(cert.certificateId);
-      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => { copyTimerRef.current = null; setCopyStatus('idle'); }, 2000);
+      copyTimerRef.current = setTimeout(() => { if (copyEpochRef.current === seq) { copyTimerRef.current = null; setCopyStatus('idle'); } }, 2000);
     } else {
       setCopyStatus('failed');
     }

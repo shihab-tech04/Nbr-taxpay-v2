@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { computeSourceDigest } from './generate-evidence-manifest.mjs';
 import {
   FROZEN_C0_CONSUMER_OBLIGATIONS,
@@ -8,9 +9,9 @@ import {
   SCOPE_CONFLICT_ID_SET,
 } from './verify-cycle-progress.mjs';
 
-const REQUIRED_TIMEZONES = ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York'];
+export const REQUIRED_TIMEZONES = ['UTC', 'Asia/Dhaka', 'America/Los_Angeles', 'America/New_York'];
 
-function parseCsvRows(text) {
+export function parseCsvRows(text) {
   const rows = [];
   let row = [];
   let field = '';
@@ -48,73 +49,181 @@ function parseCsvRows(text) {
   return rows.slice(1).map((cols) => Object.fromEntries(header.map((h, idx) => [h.trim(), (cols[idx] ?? '').trim()])));
 }
 
-function parseTapTimezonesByFileAndTest(tapText) {
+export function parseTapEvidence(tapText) {
   const passedByKey = new Map();
+  const failedKeys = new Set();
+  const skippedKeys = new Set();
+  let sourceDigest = null;
+  let sourceSha = null;
   let currentTz = null;
   let currentFile = null;
   for (const rawLine of tapText.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (line.startsWith('# timezone:')) {
+    if (line.startsWith('# sourceDigest:')) {
+      sourceDigest = line.slice('# sourceDigest:'.length).trim();
+    } else if (line.startsWith('# sourceSha:')) {
+      sourceSha = line.slice('# sourceSha:'.length).trim();
+    } else if (line.startsWith('# timezone:')) {
       currentTz = line.slice('# timezone:'.length).trim();
     } else if (line.startsWith('# testFile:')) {
       currentFile = line.slice('# testFile:'.length).trim();
+    } else if (line.startsWith('not ok ') && currentTz && currentFile) {
+      const m = line.match(/^not ok\s+\d+\s+-\s+(.+)$/);
+      if (m) failedKeys.add(`${currentFile}::${m[1].trim()}`);
     } else if (line.startsWith('ok ') && currentTz && currentFile) {
       const m = line.match(/^ok\s+\d+\s+-\s+(.+)$/);
       if (m) {
-        const key = `${currentFile}::${m[1].trim()}`;
+        const rawTitle = m[1].trim();
+        if (/#\s*(SKIP|TODO)\b/i.test(rawTitle)) {
+          skippedKeys.add(`${currentFile}::${rawTitle.replace(/\s+#\s*(SKIP|TODO).*$/i, '').trim()}`);
+          continue;
+        }
+        const key = `${currentFile}::${rawTitle}`;
         if (!passedByKey.has(key)) passedByKey.set(key, new Set());
         passedByKey.get(key).add(currentTz);
       }
     }
   }
-  return passedByKey;
+  return { passedByKey, failedKeys, skippedKeys, sourceDigest, sourceSha };
 }
 
-const EXTERNAL_RULES = [
-  {
-    category: 'office_cms_or_admin',
-    owner: 'Office / Admin CMS & Nadia Maintainer (outside Citizen frontend freeze)',
-    re: /\b(Office|admin|CMS|publish|banner revision|logo revision|Nadia|back-office|operator)\b/i,
-    requiredProof: 'Executed cross-session Office/Admin publication or review workflow verified against live backend.',
-  },
-  {
-    category: 'backend_db_rpc_rls',
-    owner: 'Backend / Supabase Database, RPC & RLS Maintainer (outside Citizen frontend freeze)',
-    re: /\b(database|backend|server|Supabase|RLS|RPC|stored parent|source and Office|authoritative|audit log|server-side)\b/i,
-    requiredProof: 'Executed SQL/RLS/RPC integration verification against authoritative Supabase backend.',
-  },
-  {
-    category: 'bank_treasury_gateway',
-    owner: 'Payment Gateway / Bank / Treasury Integration Owner (external)',
-    re: /\b(Treasury|bank|bKash|Nagad|Rocket|gateway|scroll|settlement|A-Challan|challan issuer|OTC bank)\b/i,
-    requiredProof: 'Executed bank/gateway/Treasury settlement callback and scroll verification in staging/production.',
-  },
-  {
-    category: 'external_identity_verification',
-    owner: 'NBR e-TIN / Passport / OTP Delivery Gateway Owner (external)',
-    re: /\b(live NBR|real SMS|real OTP|SMS\/Email|e-TIN|passport authority|immigration|official verification QR|external NBR)\b/i,
-    requiredProof: 'Executed live NBR e-TIN, passport, SMS/Email OTP, or QR verification service proof.',
-  },
-];
+// Normalize historical C0 alias paths from frozen verify-cycle-progress.mjs to actual existing source files on disk.
+const LEGACY_CALLER_PATH_ALIASES = {
+  'src/features/dashboard/components/TaxpayerOverviewBento.tsx': 'src/features/dashboard/DashboardView.tsx',
+  'src/features/home/HomeView.tsx': 'src/features/home/HomePage.tsx',
+  'src/features/payments/AllTaxView.tsx': 'src/features/payments/AllTaxPaymentsView.tsx',
+  'src/features/history/components/TaxLedgerSection.tsx': 'src/features/history/HistoryLedgerSection.tsx',
+  'src/features/corrections/CorrectionRequestModal.tsx': 'src/components/corrections/CorrectionRequestModal.tsx',
+};
 
 const DOMAIN_CALLER_MAP = [
-  { match: /Core Payments|Tax with Return|Other Tax/i, files: ['src/features/payments/AllTaxView.tsx', 'src/features/payments/useAllTaxPaymentFlow.ts', 'src/features/payments/allTaxLogic.ts'] },
+  { match: /Core Payments|Tax with Return|Other Tax/i, files: ['src/features/payments/AllTaxPaymentsView.tsx', 'src/features/payments/useAllTaxPaymentFlow.ts', 'src/features/payments/allTaxLogic.ts'] },
   { match: /Travel Tax/i, files: ['src/features/travel-tax/TravelTaxView.tsx', 'src/features/travel-tax/useTravelTaxFlow.ts', 'src/features/travel-tax/travelTaxLogic.ts'] },
   { match: /Gift Tax/i, files: ['src/features/gift-tax/GiftTaxView.tsx', 'src/features/gift-tax/useGiftTaxFlow.ts', 'src/features/gift-tax/giftTaxLogic.ts'] },
   { match: /Beneficiar/i, files: ['src/features/beneficiaries/BeneficiariesView.tsx', 'src/features/beneficiaries/components/BeneficiaryForm.tsx'] },
-  { match: /History|Ledger|Draft/i, files: ['src/features/history/HistoryView.tsx', 'src/features/history/components/TaxLedgerSection.tsx', 'src/features/drafts/DraftsView.tsx'] },
+  { match: /History|Ledger|Draft/i, files: ['src/features/history/HistoryView.tsx', 'src/features/history/HistoryLedgerSection.tsx', 'src/features/drafts/DraftsView.tsx'] },
   { match: /Certificate|Receipt|Document/i, files: ['src/components/ReceiptModal.tsx', 'src/components/certificates/CertificatePaper.tsx', 'src/features/certificates/TaxCreditCertificatesView.tsx'] },
-  { match: /Correction|Unsolicited/i, files: ['src/features/corrections/CorrectionsView.tsx', 'src/features/corrections/CorrectionRequestModal.tsx'] },
+  { match: /Correction|Unsolicited/i, files: ['src/features/corrections/CorrectionsView.tsx', 'src/components/corrections/CorrectionRequestModal.tsx', 'src/components/history/UnsolicitedReportDialog.tsx'] },
   { match: /Notification/i, files: ['src/features/notifications/NotificationsView.tsx', 'src/components/account/FirstLoginNoticeDialog.tsx'] },
-  { match: /Dashboard|Shell|Nav/i, files: ['src/features/dashboard/DashboardView.tsx', 'src/components/shell/CitizenShellLayout.tsx'] },
+  { match: /Dashboard|Shell|Nav|Typography/i, files: ['src/features/dashboard/DashboardView.tsx', 'src/components/shell/CitizenShellLayout.tsx'] },
   { match: /Home|Banner|Brand|Logo|Lookup/i, files: ['src/features/home/HomePage.tsx', 'src/features/home/hooks/useHomeNavigation.ts', 'src/features/home/components/dialogs/VerifyRecordDialog.tsx'] },
   { match: /Auth|Account|Login|Profile|Session/i, files: ['src/features/account/LoginView.tsx', 'src/features/profile/ProfileView.tsx', 'src/shared/SessionContext.tsx'] },
   { match: /Support|Guide|FAQ|Legal|Resource|Public/i, files: ['src/features/support/SupportView.tsx', 'src/features/support/PublicLegalView.tsx', 'src/features/support/PublicResourcesView.tsx'] },
+  { match: /Disconnected Sync|Atomic Rollback|Cross-Store/i, files: ['src/shared/disconnectedSyncRecovery.ts', 'src/shared/disconnectedDemoSync.ts', 'src/shared/DomainStateContext.tsx'] },
 ];
 
-const SCREENS_49 = [
-  ['S01', '/', 'Home2 Desktop Hero & 5-Banner Slider2', 'src/features/home/HomeDesktopLayout.tsx', 'M01-home2-14-viewports-and-650-651-help-boundary'],
-  ['S02', '/', 'Home2 Mobile Hero & Quick Links', 'src/features/home/HomeMobileLayout.tsx', 'M01-home2-14-viewports-and-650-651-help-boundary'],
+// Explicit per-ID required named consumer proofs (non-empty check: missing proof causes FRONTEND_OPEN, never vacuous PASS).
+export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
+  'F-020-T03': ['F-020-T03'],
+  'F-022-T03': ['F-022-T03'],
+  'F-023-T03': ['F-023-T03'],
+  'F-031-T02': ['F-031-T02'],
+  'F-031-T03': ['F-031-T03'],
+  'F-039-T03': ['F-039-T03'],
+  'F-153-T02': ['F-153-T02'],
+  'F-153-T03': ['F-153-T03'],
+  'F-178-T01': ['F-178-T01', 'F-178-T01-guest'],
+  'US-008-T01': ['US-008-T01'],
+  'US-029-T01': ['US-029-T01'],
+  'US-034-T02': ['US-034-T02'],
+  'US-146-T01': ['US-146-T01'],
+  'US-146-T03': ['US-146-T03'],
+  'US-150-T03': ['US-150-T03'],
+  'US-152-T03': ['US-152-T03'],
+  'US-153-T03': ['US-153-T03'],
+  'US-156-T03': ['US-156-T03'],
+  'US-169-T03': ['US-169-T03'],
+  'US-173-T03': ['US-173-T03'],
+};
+
+// Explicit curated composite external clauses grounded in frozen acceptance.csv (zero keyword-only regex inference; zero excluded-actor attribution).
+const OWNER_OFFICE_CMS = 'Office / Admin CMS Owner (outside Citizen frontend freeze)';
+const OWNER_OFFICE_REVIEW = 'Office Case Review & Backend Owner (outside Citizen frontend freeze)';
+const OWNER_BACKEND_SQL = 'Backend / Supabase SQL, RPC & RLS Owner (outside Citizen frontend freeze)';
+const OWNER_EXT_GATEWAY = 'External Identity / Payment Gateway Integration Owner (outside Citizen frontend freeze)';
+
+export const CURATED_COMPOSITE_EXTERNAL_CLAUSES = {
+  // Office / Admin CMS cross-session banner, logo & guide publication
+  'US-029-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Authoritative Office CMS logo publication transport across independent sessions/devices and Office preview comparison.', requiredExternalProof: 'Cross-session Office CMS publish event verified against live backend metadata and Office preview parity.' },
+  'US-029-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Server-side authorization rejecting unauthorized Office CMS logo mutation attempts.', requiredExternalProof: 'Live backend RLS/API authorization check denying unauthorized logo publish.' },
+  'US-029-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live CDN/backend cache invalidation delivering latest Office-published logo revision.', requiredExternalProof: 'End-to-end live cache invalidation and reload check against hosted CMS metadata.' },
+  'US-034-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS preview comparison against live published taxpayer banner.', requiredExternalProof: 'Side-by-side verification of Office CMS preview and hosted Citizen render.' },
+  'US-034-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS edit cancellation preserving previously published server revision.', requiredExternalProof: 'Office CMS draft cancellation check confirming unchanged live published revision.' },
+  'US-036-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS banner publish transport propagating to live taxpayer homepage.', requiredExternalProof: 'Executed Office CMS banner publish verified on hosted Citizen homepage.' },
+  'US-036-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live cache invalidation serving published Office banner revision.', requiredExternalProof: 'Hosted cache invalidation verification against live published banner version.' },
+  'US-067-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Authorized Office CMS Admin field editing and live publishing workflow.', requiredExternalProof: 'Executed authorized Office CMS Admin publish reaching hosted Citizen UI.' },
+  'US-067-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Server-side authorization blocking unauthorized CMS content publication.', requiredExternalProof: 'Live backend authorization test denying unauthorized CMS write.' },
+  'US-111-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live cross-application comparison between Office-published content and source-linked payment records.', requiredExternalProof: 'Connected staging check comparing Office CMS + source DB against Citizen UI.' },
+  'US-111-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Stale cache invalidation across both Office and Citizen applications.', requiredExternalProof: 'Coordinated cache invalidation check across Office and Citizen apps.' },
+  'US-134-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS preview parity across all five slides in EN and BN.', requiredExternalProof: 'Side-by-side Office CMS preview vs hosted Citizen five-slide verification.' },
+  'US-134-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Public cache refresh matching exact Office publish ID.', requiredExternalProof: 'Hosted cache refresh matching live Office publish ID.' },
+  'US-140-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS workflow keeping edited guide content unpublished prior to authorized CMS publish.', requiredExternalProof: 'Office CMS draft-vs-published state check on live CMS backend.' },
+  'US-140-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS edit conflict resolution retaining last published guide version.', requiredExternalProof: 'Server-side CMS conflict handling test verifying preserved published guide.' },
+  'F-006-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office preview rendering of complete fixed-left banner layout.', requiredExternalProof: 'Executed Office CMS banner preview verification.' },
+  'F-006-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office edit cancellation preserving previously published full layout.', requiredExternalProof: 'Office CMS cancel-edit verification against live published layout.' },
+  'F-007-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Saved Office ordering verification for all five dissolved banner images.', requiredExternalProof: 'Live Office CMS slide-order verification against hosted Citizen slider.' },
+  'F-009-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Published Office banner edit propagating image/colours/copy to live Citizen app.', requiredExternalProof: 'Executed Office CMS publish verified in hosted Citizen homepage.' },
+  'F-009-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Cached asset invalidation returning same live Office published revision.', requiredExternalProof: 'Hosted cache invalidation verification against live published revision.' },
+  'F-121-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live published Office logo and five banner assets matching Office preview.', requiredExternalProof: 'Side-by-side Office CMS and hosted Citizen asset/palette verification.' },
+  'F-121-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Server-side prevention of published/preview drift and unauthorized asset mutation.', requiredExternalProof: 'Live CMS backend mutation guard and preview parity verification.' },
+  'F-121-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live cache reload retaining unaffected published CMS assets.', requiredExternalProof: 'Hosted CMS reload check confirming unaffected assets remain intact.' },
+  'F-135-T01': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS preview comparison for five-banner art and palettes.', requiredExternalProof: 'Side-by-side Office CMS preview vs hosted Citizen verification.' },
+  'F-135-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Office CMS preview-to-published parity check.', requiredExternalProof: 'Executed Office CMS preview vs published parity verification.' },
+  'F-135-T03': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Live cache reload serving published Office banner revision without stale overlay.', requiredExternalProof: 'Hosted cache reload verification against live CMS revision.' },
+  'F-143-T02': { owner: OWNER_OFFICE_CMS, category: 'office_cms_publication', unresolvedExternalClause: 'Server-side CMS draft isolation ensuring draft guide timestamps are never published.', requiredExternalProof: 'Live CMS backend query test confirming draft rows excluded from public endpoint.' },
+
+  // Office Case Review, Corrections, Unsolicited Reports & Incident Queue
+  'US-008-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Authoritative Office reviewer viewing, deciding, and persisting correction status to backend.', requiredExternalProof: 'Connected Office reviewer decision persisted to Supabase and read back by Citizen UI.' },
+  'US-008-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Post-disconnect reload retrieving latest server-saved Office correction decision.', requiredExternalProof: 'Connected backend reload test fetching authoritative Office decision.' },
+  'US-018-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office receipt and review of submitted unsolicited received-payment report.', requiredExternalProof: 'Connected unsolicited report submission visible and reviewable in Office queue.' },
+  'US-018-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Reloading saved unsolicited report case against live Office review status.', requiredExternalProof: 'Connected reload test verifying live Office case status readback.' },
+  'US-023-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office reviewer initiating/deciding correction case and confirmed external source notice delivery.', requiredExternalProof: 'Connected Office correction decision and backend notification delivery check.' },
+  'US-023-T02': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Server-side denial of unauthorized officer status transition or fabricated profile change.', requiredExternalProof: 'Backend RLS/RPC authorization test denying unauthorized officer mutation.' },
+  'US-023-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Retry after Office decision network failure restoring exact server case revision.', requiredExternalProof: 'Connected retry test against live correction case RPC.' },
+  'US-057-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Persisting guest incident report to shared backend queue for Office team visibility.', requiredExternalProof: 'Connected incident submission readable in Office support queue.' },
+  'US-088-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Displaying authoritative Office decision status and timestamp from shared backend.', requiredExternalProof: 'Connected backend verification of Office decision status persistence.' },
+  'US-088-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Reconnecting after Office status update to refresh live server case revision.', requiredExternalProof: 'Connected reconnect test retrieving updated Office correction status.' },
+  'US-090-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Cross-application comparison of Office saved decision reason/date and Sohojkor database.', requiredExternalProof: 'Connected SQL/UI comparison across Office and Citizen apps.' },
+  'US-090-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Delayed-sync refresh retaining last confirmed Office server revision.', requiredExternalProof: 'Connected delayed-sync verification against authoritative backend.' },
+  'US-170-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Persisting walk-in correction request for authoritative Office status tracking.', requiredExternalProof: 'Connected walk-in correction submission tracked through Office decision.' },
+  'F-092-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Comparing Office saved decision reason/date with taxpayer account view.', requiredExternalProof: 'Connected cross-app Office vs Citizen decision comparison.' },
+  'F-092-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Delayed-sync refresh retaining last confirmed Office revision.', requiredExternalProof: 'Connected backend sync check retaining confirmed Office revision.' },
+  'F-093-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office flow opening correction bound to verified taxpayer TIN and original payment.', requiredExternalProof: 'Connected Office correction lookup bound to exact verified TIN and parent payment.' },
+  'F-094-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Submitted unsolicited report reaching authorized Office review queue.', requiredExternalProof: 'Connected submission visible in authorized Office review queue.' },
+  'F-094-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Timeout retry retrieving same server case ID and live Office status.', requiredExternalProof: 'Connected timeout-retry test against live unsolicited-report RPC.' },
+  'F-095-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office case review outcomes and backend notifications for unsolicited report.', requiredExternalProof: 'Connected Office review outcome persisted and notified to recipient.' },
+  'F-095-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Reloading saved unsolicited report case to follow live Office review status.', requiredExternalProof: 'Connected reload test confirming live Office review status.' },
+  'F-097-T02': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Backend authorization denying unauthorized officer transition or external profile mutation.', requiredExternalProof: 'Live RLS/RPC negative test rejecting unauthorized officer transition.' },
+  'F-097-T03': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Network-failure retry restoring exact server Office decision revision and single notification.', requiredExternalProof: 'Connected retry test against live Office decision endpoint.' },
+  'F-164-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Travel Tax recipient visibility paired with authoritative Office reporting queue.', requiredExternalProof: 'Connected Travel Tax recipient report visible in Office reporting workflow.' },
+  'F-169-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office receipt of walk-in correction case after verified taxpayer login.', requiredExternalProof: 'Connected post-login walk-in correction case received by Office.' },
+
+  // Backend / Supabase SQL, RPC, RLS & Cross-Database Mirror Parity
+  'US-059-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live database-backed Notifications & Activity events sourced from Supabase RPCs.', requiredExternalProof: 'Connected Supabase query verifying database-backed notification/activity events.' },
+  'US-071-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Cross-database comparison of completed payment reference and total in Taxpayer SQL and Office SQL.', requiredExternalProof: 'Executed SQL reconciliation across Taxpayer DB, Office mirror, and both UIs.' },
+  'US-071-T02': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Server-side mirror rejection of duplicate or altered Office reference during retry.', requiredExternalProof: 'Backend mirror idempotency test rejecting duplicate/altered Office reference.' },
+  'US-073-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Persisting and displaying separate payer and recipient columns in both Sohojkor DB and Office.', requiredExternalProof: 'Connected Taxpayer SQL + Office view check confirming distinct payer/recipient columns.' },
+  'US-119-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Recorded Travel Tax transaction mirrored cleanly into Office views.', requiredExternalProof: 'Connected Travel Tax write-through verified in both Citizen and Office views.' },
+  'US-129-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Official F-18 Tax Credit Certificate backend source integration.', requiredExternalProof: 'Connected official Tax Credit Certificate endpoint verified for eligible taxpayer.' },
+  'US-169-T03': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live Supabase server uptime recovery and authoritative RLS enforcement (local mounted connected 503/retry/isolation verified).', requiredExternalProof: 'Connected staging test against live Supabase endpoint and RLS policies.' },
+  'F-031-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live backend SQL persistence of completed Tax with Return receipt fields.', requiredExternalProof: 'Connected sim_* write-through verifying persisted Tax with Return receipt fields.' },
+  'F-031-T03': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live server-side OTP authentication and authoritative backend claim persistence (local isolated guest reopen + claim verified).', requiredExternalProof: 'Connected staging OTP login and backend claim transaction test.' },
+  'F-032-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Mapped payment heads persisting to authoritative source SQL / Office head catalogue.', requiredExternalProof: 'Connected SQL verification confirming mapped head codes match source/Office schema.' },
+  'F-117-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Reconciling source SQL and Office mirror parent/allocation/receipt/certificate IDs.', requiredExternalProof: 'Executed backend SQL reconciliation of source and Office mirror IDs.' },
+  'F-117-T02': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Server-side mirror deduplication blocking competing Office parent/documents on replay.', requiredExternalProof: 'Backend event-replay test verifying zero duplicate Office parents/documents.' },
+  'F-124-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live Supabase RLS permission matrix enforcement across taxpayer A/B and Office roles.', requiredExternalProof: 'Executed SQL/API RLS matrix verification across taxpayer A, taxpayer B, and Office roles.' },
+  'F-126-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Cross-system transaction parity across Taxpayer UI, Taxpayer SQL, and Office mirror.', requiredExternalProof: 'Connected three-way reconciliation across Taxpayer UI, Taxpayer SQL, and Office DB.' },
+  'F-126-T02': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Backend verification ensuring partial mirror is never certified as full cross-database parity.', requiredExternalProof: 'Connected reconciliation guard rejecting partial mirror mismatches.' },
+  'F-132-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Authoritative F-18 official Tax Credit Certificate backend source integration.', requiredExternalProof: 'Connected official Tax Credit Certificate query verified in staging.' },
+
+  // External NBR e-TIN / Live Gateway / OTP Delivery Endpoints
+  'F-020-T03': { owner: OWNER_EXT_GATEWAY, category: 'external_endpoint_timeout', unresolvedExternalClause: 'Live hosted NBR e-TIN lookup endpoint timeout behavior (local controlled transient failure + single alert + retry verified).', requiredExternalProof: 'Staging network-timeout test against live NBR e-TIN lookup service.' },
+};
+
+// All 49 logical screens mapped strictly to verified existing source files on disk.
+export const SCREENS_49 = [
+  ['S01', '/', 'Home2 Desktop Hero & 5-Banner Slider2', 'src/features/home/components/HomeDesktopLayout.tsx', 'M01-home2-14-viewports-and-650-651-help-boundary'],
+  ['S02', '/', 'Home2 Mobile Hero & Quick Links', 'src/features/home/components/HomeMobileLayout.tsx', 'M01-home2-14-viewports-and-650-651-help-boundary'],
   ['S03', '/ (VerifyRecordDialog)', 'Payment Status & Guest/Owner Reference Lookup Dialog', 'src/features/home/components/dialogs/VerifyRecordDialog.tsx', 'B04-all-tax-walkin'],
   ['S04', '/ (RecordLookupDialog)', 'Home2 Direct Search Result Dialog', 'src/features/home/components/dialogs/RecordLookupDialog.tsx', 'B10-home2-guidance-mobile-backdrop'],
   ['S05', '/?contract=other_tax', 'Other Tax Access Gate Dialog (Login / Walk-In)', 'src/features/home/components/dialogs/OtherTaxAccessDialog.tsx', 'B03-travel-other-tax-walkin'],
@@ -130,30 +239,30 @@ const SCREENS_49 = [
   ['S15', '/all-taxes (Stage 1)', 'All Tax Stage 1: Taxpayer Selection & TIN Lookup', 'src/features/payments/components/AllTaxTaxpayerStep.tsx', 'B04-all-tax-walkin'],
   ['S16', '/all-taxes (Stage 2)', 'All Tax Stage 2: 7-Group Head Configuration & Remarks', 'src/features/payments/components/AllTaxHeadsStep.tsx', 'B04-all-tax-walkin'],
   ['S17', '/all-taxes (Stage 3)', 'All Tax Stage 3: Final Preview & Optional Guest Payer TIN', 'src/features/payments/components/AllTaxPreviewStep.tsx', 'M06-payment-forms-previews-dropdowns-matrix'],
-  ['S18', '/all-taxes (Stage 4)', 'All Tax Stage 4: Payment Channel & Method Selection', 'src/components/payments/PaymentChannelStep.tsx', 'B04-all-tax-walkin'],
+  ['S18', '/all-taxes (Stage 4)', 'All Tax Stage 4: Payment Channel & Method Selection', 'src/features/payments/components/AllTaxChannelStep.tsx', 'B04-all-tax-walkin'],
   ['S19', '/all-taxes (Result)', 'All Tax Confirmation & Walk-In Claim CTA', 'src/components/payments/SharedPaymentResultV1.tsx', 'B04-all-tax-walkin'],
-  ['S20', '/all-taxes (Remove Dialog)', 'Allocation-Aware Taxpayer Removal Confirmation Dialog', 'src/features/payments/components/AllTaxRemoveTaxpayerDialog.tsx', 'B04-all-tax-walkin'],
+  ['S20', '/all-taxes (Remove Dialog)', 'Allocation-Aware Taxpayer Removal Confirmation Dialog', 'src/features/payments/components/AllTaxTaxpayerChips.tsx', 'B04-all-tax-walkin'],
   ['S21', '/travel-tax (Stage 1)', 'Travel Tax Stage 1: BD/Foreign Passengers & Medical Block', 'src/features/travel-tax/components/TravelPassengerStep.tsx', 'B03-travel-other-tax-walkin'],
   ['S22', '/travel-tax (Medical)', 'Travel Tax Medical Exemption Guidance Dialog', 'src/features/travel-tax/components/TravelMedicalGuidanceSection.tsx', 'B03-travel-other-tax-walkin'],
   ['S23', '/travel-tax (Stage 2)', 'Travel Tax Stage 2: Air/Land/Water Port & Age Calculation', 'src/features/travel-tax/components/TravelDetailsStep.tsx', 'B03-travel-other-tax-walkin'],
-  ['S24', '/travel-tax (Stage 3)', 'Travel Tax Stage 3: Final Preview & Individual Confirmations', 'src/features/travel-tax/components/TravelPreviewStep.tsx', 'M06-payment-forms-previews-dropdowns-matrix'],
-  ['S25', '/travel-tax (Stage 4)', 'Travel Tax Stage 4: Payment Channel & OTC Slip', 'src/features/travel-tax/components/TravelChannelStep.tsx', 'B03-travel-other-tax-walkin'],
+  ['S24', '/travel-tax (Stage 3)', 'Travel Tax Stage 3: Final Preview & Individual Confirmations', 'src/features/travel-tax/components/TravelTaxPreviewStep.tsx', 'M06-payment-forms-previews-dropdowns-matrix'],
+  ['S25', '/travel-tax (Stage 4)', 'Travel Tax Stage 4: Payment Channel & OTC Slip', 'src/features/travel-tax/components/TravelChannelReviewSummary.tsx', 'B03-travel-other-tax-walkin'],
   ['S26', '/travel-tax (Zero-Tax)', 'Travel Tax Zero-Tax Assessment Summary (Infant <= 5)', 'src/features/travel-tax/TravelTaxView.tsx', 'B03-travel-other-tax-walkin'],
-  ['S27', '/gift-tax (Stage 1)', 'Gift Tax Stage 1: Donor & Donee TIN Attribution', 'src/features/gift-tax/components/GiftPartiesStep.tsx', 'B02-gift-tax-walkin'],
-  ['S28', '/gift-tax (Stage 2)', 'Gift Tax Stage 2: Valuation, Date & Statutory Exemption', 'src/features/gift-tax/components/GiftValuationStep.tsx', 'B02-gift-tax-walkin'],
-  ['S29', '/gift-tax (Stage 3)', 'Gift Tax Stage 3: Final Preview & T20 Payer Table', 'src/features/gift-tax/components/GiftPreviewStep.tsx', 'M06-payment-forms-previews-dropdowns-matrix'],
+  ['S27', '/gift-tax (Stage 1)', 'Gift Tax Stage 1: Donor & Donee TIN Attribution', 'src/features/gift-tax/components/GiftTaxPartiesStep.tsx', 'B02-gift-tax-walkin'],
+  ['S28', '/gift-tax (Stage 2)', 'Gift Tax Stage 2: Valuation, Date & Statutory Exemption', 'src/features/gift-tax/components/GiftTaxValuationStep.tsx', 'B02-gift-tax-walkin'],
+  ['S29', '/gift-tax (Stage 3)', 'Gift Tax Stage 3: Final Preview & T20 Payer Table', 'src/features/gift-tax/components/GiftTaxPreviewStep.tsx', 'M06-payment-forms-previews-dropdowns-matrix'],
   ['S30', '/gift-tax (Stage 4)', 'Gift Tax Stage 4: Channel Selection & Walk-In Result', 'src/features/gift-tax/GiftTaxView.tsx', 'B02-gift-tax-walkin'],
   ['S31', '/history (Mine)', 'Payment History — My Payments (8-Col Unified Table & Filters)', 'src/features/history/HistoryView.tsx', 'M02-history-14-viewports-table-scroll-and-pagination'],
   ['S32', '/history?tab=received', 'Payment History — Received Payments & Unsolicited Report', 'src/features/history/ReceivedPaymentsSection.tsx', 'B06-history-receipts'],
   ['S33', '/history?tab=activity', 'Payment History — Unified Activity Chronological Feed', 'src/features/history/UnifiedActivitySection.tsx', 'B08-ledger-profile-certificates'],
-  ['S34', '/history?tab=ledger', 'Tax Ledger — Financial (6-Col T05) & Lifecycle (12-Col T06)', 'src/features/history/components/TaxLedgerSection.tsx', 'B08-ledger-profile-certificates'],
+  ['S34', '/history?tab=ledger', 'Tax Ledger — Financial (6-Col T05) & Lifecycle (12-Col T06)', 'src/features/history/HistoryLedgerSection.tsx', 'B08-ledger-profile-certificates'],
   ['S35', '/history (ReceiptModal)', 'Combined Payment Certificate Modal (View/Print/Download PDF)', 'src/components/ReceiptModal.tsx', 'P05-rendered-pdf-raster-inspection'],
-  ['S36', '/history (SavePayee)', 'Save Beneficiary From History Dialog', 'src/components/SavePayeeFromHistoryDialog.tsx', 'B06-history-receipts'],
-  ['S37', '/history (Unsolicited)', 'Report Unsolicited Payment Dialog & Status Card', 'src/components/UnsolicitedPaymentReportDialog.tsx', 'B07-beneficiaries-drafts-corrections'],
+  ['S36', '/history (SavePayee)', 'Save Beneficiary From History Dialog', 'src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx', 'B06-history-receipts'],
+  ['S37', '/history (Unsolicited)', 'Report Unsolicited Payment Dialog & Status Card', 'src/components/history/UnsolicitedReportDialog.tsx', 'B07-beneficiaries-drafts-corrections'],
   ['S38', '/drafts', 'Saved Payment Drafts List, Delete & Resume', 'src/features/drafts/DraftsView.tsx', 'B07-beneficiaries-drafts-corrections'],
   ['S39', '/beneficiaries', 'Beneficiaries Directory Table (T08) & Bulk Actions', 'src/features/beneficiaries/BeneficiariesView.tsx', 'M05-dashboard-profile-beneficiaries-matrix'],
   ['S40', '/beneficiaries (Form)', 'Add / Edit Beneficiary Dialog (Unicode 80-Char Tag)', 'src/features/beneficiaries/components/BeneficiaryFormDialog.tsx', 'M05-dashboard-profile-beneficiaries-matrix'],
-  ['S41', '/beneficiaries (Lists)', 'Manage Named Beneficiary Lists Dialog (5-List Cap)', 'src/features/beneficiaries/components/BeneficiaryListDialog.tsx', 'B07-beneficiaries-drafts-corrections'],
+  ['S41', '/beneficiaries (Lists)', 'Manage Named Beneficiary Lists Dialog (5-List Cap)', 'src/features/beneficiaries/components/BeneficiaryListManager.tsx', 'B07-beneficiaries-drafts-corrections'],
   ['S42', '/beneficiaries (Timeline)', 'Beneficiary Payment Timeline Dialog (T09)', 'src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx', 'M05-dashboard-profile-beneficiaries-matrix'],
   ['S43', '/corrections', 'Correction Requests List, Submission Modal & Detail Dialog', 'src/features/corrections/CorrectionsView.tsx', 'B07-beneficiaries-drafts-corrections'],
   ['S44', '/certificates', 'Tax Credit & Combined Payment Certificates View', 'src/features/certificates/TaxCreditCertificatesView.tsx', 'B08-ledger-profile-certificates'],
@@ -164,100 +273,180 @@ const SCREENS_49 = [
   ['S49', 'Shell Overlay (<=900px)', 'Citizen Mobile Menu Dialog & Dirty-Close Guard Overlay', 'src/components/shell/CitizenMenuDialog.tsx', 'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area'],
 ];
 
-function parseCliArgs(argv) {
-  const args = {
-    manifest: 'reports/ci-verify/evidence-manifest-run.json',
-    browser: 'reports/ci-verify/browser-evidence.json',
-    pdf: 'reports/ci-verify/pdf-print-evidence.json',
-    viewport: 'reports/ci-verify/viewport-matrix-evidence.json',
-    tap: 'reports/ci-verify/unit-test-evidence.tap',
-    out: 'reports/ci-verify/reconciliation-813-run.json',
-  };
-  for (const token of argv) {
-    if (token.startsWith('--manifest=')) args.manifest = token.slice('--manifest='.length);
-    else if (token.startsWith('--browser=')) args.browser = token.slice('--browser='.length);
-    else if (token.startsWith('--pdf=')) args.pdf = token.slice('--pdf='.length);
-    else if (token.startsWith('--viewport=')) args.viewport = token.slice('--viewport='.length);
-    else if (token.startsWith('--tap=')) args.tap = token.slice('--tap='.length);
-    else if (token.startsWith('--out=')) args.out = token.slice('--out='.length);
-  }
-  return args;
+const CANONICAL_DS_ROOTS = [
+  'src/design-system/theme.ts',
+  'src/design-system/buttons/AppButton.tsx',
+  'src/design-system/feedback/AppAlert.tsx',
+  'src/design-system/modals/AppDialog.tsx',
+  'src/design-system/modals/AppBottomSheet.tsx',
+  'src/design-system/navigation/AppSegmentedTabs.tsx',
+  'src/design-system/tables/AppTable.tsx',
+  'src/components/shell/CitizenBrandPrimitives.tsx',
+];
+
+const CANONICAL_FORM_PRIMITIVES = [
+  'src/design-system/forms/AppTextField.tsx',
+  'src/design-system/forms/AppSelectField.tsx',
+  'src/design-system/forms/AppAutocomplete.tsx',
+  'src/design-system/forms/AppSearchField.tsx',
+  'src/design-system/forms/AppTextArea.tsx',
+  'src/design-system/forms/AppTinLookupField.tsx',
+  'src/design-system/dates/AppDateField.tsx',
+  'src/features/account/UserIdComboboxField.tsx',
+];
+
+function resolveExistingCallerPath(rawPath) {
+  return LEGACY_CALLER_PATH_ALIASES[rawPath] || rawPath;
 }
 
-function main() {
-  const args = parseCliArgs(process.argv.slice(2));
-  const rootDir = process.cwd();
-  const actualDigest = computeSourceDigest(rootDir);
+export function buildReconciliation813Report(inputs) {
+  const {
+    actualDigest,
+    acceptanceCsvText,
+    manifest,
+    browser,
+    pdf,
+    viewport,
+    tapText,
+    receiptRec,
+    independentReview,
+    journeysCsvText,
+    fileExists = (p) => fs.existsSync(p),
+    screens49 = SCREENS_49,
+    canonicalDsRoots = CANONICAL_DS_ROOTS,
+    canonicalFormPrimitives = CANONICAL_FORM_PRIMITIVES,
+    curatedCompositeMap = CURATED_COMPOSITE_EXTERNAL_CLAUSES,
+    requiredConsumerProofsById = REQUIRED_CONSUMER_PROOFS_BY_ID,
+  } = inputs;
 
-  const manifest = JSON.parse(fs.readFileSync(args.manifest, 'utf8'));
-  const browser = JSON.parse(fs.readFileSync(args.browser, 'utf8'));
-  const pdf = JSON.parse(fs.readFileSync(args.pdf, 'utf8'));
-  const viewport = JSON.parse(fs.readFileSync(args.viewport, 'utf8'));
-  const tapText = fs.readFileSync(args.tap, 'utf8');
-  const receiptRec = JSON.parse(fs.readFileSync('docs/requirements/receipt-reconciliation.json', 'utf8'));
-  const independentReview = JSON.parse(fs.readFileSync('docs/requirements/independent-review.json', 'utf8'));
-  const journeys = parseCsvRows(fs.readFileSync('docs/requirements/journeys.csv', 'utf8'));
-
-  // Exact digest check across all executed artifacts
+  // 1. Exact digest verification across all executed artifacts including TAP
+  const tapEvidence = parseTapEvidence(tapText);
   for (const [label, digest] of [
     ['manifest', manifest.summary?.sourceDigest],
     ['browser', browser.sourceDigest],
     ['pdf', pdf.sourceDigest],
     ['viewport', viewport.sourceDigest],
+    ['tap', tapEvidence.sourceDigest],
   ]) {
-    if (digest !== actualDigest) {
+    if (!digest || digest !== actualDigest) {
       throw new Error(`Digest mismatch for ${label}: expected ${actualDigest}, got ${digest}`);
     }
   }
 
-  const tapTzMap = parseTapTimezonesByFileAndTest(tapText);
+  // 2. Derive authoritative exact Citizen UI ID set from frozen acceptance.csv (status === VERIFIED_UI_PROTOTYPE)
+  const csvRows = parseCsvRows(acceptanceCsvText);
+  const csvUiRows = csvRows.filter((r) => r.status === 'VERIFIED_UI_PROTOTYPE');
+  const expectedCsvIdSet = new Set();
+  const csvRowById = new Map();
+  for (const r of csvUiRows) {
+    const id = r.acceptance_id;
+    if (!id) throw new Error('acceptance.csv VERIFIED_UI_PROTOTYPE row missing acceptance_id');
+    if (expectedCsvIdSet.has(id)) throw new Error(`Duplicate VERIFIED_UI_PROTOTYPE acceptance_id in acceptance.csv: ${id}`);
+    expectedCsvIdSet.add(id);
+    csvRowById.set(id, r);
+  }
+
+  // Verify exact set equality (not count only!) between acceptance.csv and manifest.uiAcceptanceRecords
+  const manifestIdSet = new Set();
+  for (const rec of manifest.uiAcceptanceRecords || []) {
+    if (manifestIdSet.has(rec.acceptanceId)) {
+      throw new Error(`Duplicate acceptanceId in manifest: ${rec.acceptanceId}`);
+    }
+    manifestIdSet.add(rec.acceptanceId);
+  }
+  const missingFromManifest = Array.from(expectedCsvIdSet).filter((id) => !manifestIdSet.has(id)).sort();
+  const extraInManifest = Array.from(manifestIdSet).filter((id) => !expectedCsvIdSet.has(id)).sort();
+  if (missingFromManifest.length > 0 || extraInManifest.length > 0) {
+    throw new Error(
+      `ID set mismatch between acceptance.csv (${expectedCsvIdSet.size}) and manifest (${manifestIdSet.size}): missing=[${missingFromManifest.slice(0, 5).join(',')}] extra=[${extraInManifest.slice(0, 5).join(',')}]`
+    );
+  }
+
+  // Verify exact 60/60 strict document subset against expectedCsvIdSet
+  const doc60Records = receiptRec.records || {};
+  const doc60Ids = Object.keys(doc60Records);
+  const doc60Outside = doc60Ids.filter((id) => !expectedCsvIdSet.has(id));
+  if (doc60Ids.length !== 60 || doc60Outside.length > 0) {
+    throw new Error(`receipt-reconciliation.json must be an exact 60-ID strict subset of acceptance.csv (found ${doc60Ids.length}, outside=${doc60Outside.length})`);
+  }
+
+  // 3. Verify all crosswalk file references exist on disk (fail-closed on any nonexistent path)
+  const missingCrosswalkPaths = [];
+  for (const [, , , componentFile] of screens49) {
+    if (!fileExists(componentFile)) missingCrosswalkPaths.push(`screen:${componentFile}`);
+  }
+  for (const rootPath of [...canonicalDsRoots, ...canonicalFormPrimitives]) {
+    if (!fileExists(rootPath)) missingCrosswalkPaths.push(`root:${rootPath}`);
+  }
+  if (missingCrosswalkPaths.length > 0) {
+    throw new Error(`Nonexistent crosswalk file path(s) detected: ${missingCrosswalkPaths.join(', ')}`);
+  }
+
   const browserScenarioMap = new Map((browser.scenarios || []).map((s) => [s.id, s]));
   const consumerProofs = browser.consumerProofs || {};
   const pdfCheckMap = new Map((pdf.checks || []).map((c) => [c.id || c.checkId, c]));
   const viewportCheckMap = new Map((viewport.checks || []).map((c) => [c.id || c.checkId, c]));
   const tableConsumerResults = viewport.tableConsumerResults || {};
+  const journeys = parseCsvRows(journeysCsvText);
 
   const c0ByReq = new Map();
   for (const c of FROZEN_C0_CONSUMER_OBLIGATIONS) {
     if (!c0ByReq.has(c.requirementKey)) c0ByReq.set(c.requirementKey, []);
-    c0ByReq.get(c.requirementKey).push(c.callerFile);
+    c0ByReq.get(c.requirementKey).push(resolveExistingCallerPath(c.callerFile));
   }
 
-  const doc60Records = receiptRec.records || {};
-  const seenIds = new Set();
   const records = [];
-  const counts = { total: 0, FRONTEND_PASS: 0, FRONTEND_OPEN: 0, EXTERNAL_ONLY: 0, withExternalPortion: 0, documentSubset60: 0 };
+  const counts = {
+    total: 0,
+    FRONTEND_PASS: 0,
+    FRONTEND_OPEN: 0,
+    EXTERNAL_ONLY: 0,
+    compositeRowsWithExternalPortion: 0,
+    documentSubset60: 0,
+  };
+  const missingCallerPaths = [];
+  const emptyCallerIds = [];
 
   for (const rec of manifest.uiAcceptanceRecords) {
     const id = rec.acceptanceId;
-    if (seenIds.has(id)) throw new Error(`Duplicate acceptanceId in manifest: ${id}`);
-    seenIds.add(id);
-
-    const condition = rec.assertion?.condition || '';
-    const expectedResult = rec.assertion?.expectedResult || '';
+    const csvRow = csvRowById.get(id);
+    const condition = csvRow.condition || rec.assertion?.condition || '';
+    const expectedResult = csvRow.expected_result || rec.assertion?.expectedResult || '';
     const docEntry = doc60Records[id] || null;
     const isDocumentSubset60 = Boolean(docEntry);
+    const isExternalOnly = SCOPE_CONFLICT_ID_SET.has(id);
 
     const suite = rec.mappedTests?.testSuites?.[0] || null;
     const unitTestFile = suite?.file || null;
     const unitTestName = suite?.testNames?.[0] || null;
+    if (unitTestFile && !fileExists(unitTestFile)) {
+      missingCallerPaths.push(`${id}:test:${unitTestFile}`);
+    }
     const tapKey = unitTestFile && unitTestName ? `${unitTestFile}::${unitTestName}` : null;
-    const unitTimezonesPassed = tapKey && tapTzMap.has(tapKey)
-      ? REQUIRED_TIMEZONES.filter((tz) => tapTzMap.get(tapKey).has(tz))
-      : [];
+    const unitTestFailedInTap = Boolean(tapKey && tapEvidence.failedKeys.has(tapKey));
+    const unitTestSkippedInTap = Boolean(tapKey && tapEvidence.skippedKeys.has(tapKey));
+    const unitTimezonesPassed =
+      tapKey && !unitTestFailedInTap && !unitTestSkippedInTap && tapEvidence.passedByKey.has(tapKey)
+        ? REQUIRED_TIMEZONES.filter((tz) => tapEvidence.passedByKey.get(tapKey).has(tz))
+        : [];
 
-    const mappedScenarios = (rec.mappedTests?.browserScenarios || []).map((sid) => ({
-      scenarioId: sid,
-      status: browserScenarioMap.get(sid)?.status || 'UNVERIFIED',
-    }));
+    const mappedScenarios = (rec.mappedTests?.browserScenarios || []).map((sid) => {
+      const s = browserScenarioMap.get(sid);
+      return {
+        scenarioId: sid,
+        status: s?.status || 'UNVERIFIED',
+        consoleErrors: s?.consoleErrors ?? null,
+      };
+    });
 
-    const namedConsumerProofs = [];
-    if (consumerProofs[id]) {
-      namedConsumerProofs.push({ key: id, ...consumerProofs[id] });
-    }
-    if (id === 'F-178-T01' && consumerProofs['F-178-T01-guest']) {
-      namedConsumerProofs.push({ key: 'F-178-T01-guest', ...consumerProofs['F-178-T01-guest'] });
-    }
+    // Explicit required consumer proof list (never pass vacuously when a proof is required)
+    const requiredProofKeys = requiredConsumerProofsById[id] || [];
+    const namedConsumerProofs = requiredProofKeys.map((key) => {
+      const p = consumerProofs[key];
+      return p
+        ? { key, status: p.status || 'UNVERIFIED', scenarioId: p.scenarioId || null, detail: p.detail || '' }
+        : { key, status: 'MISSING', scenarioId: null, detail: 'Required named consumer proof missing from browser evidence.' };
+    });
 
     const combinedText = `${condition} ${expectedResult}`;
     const isDocRow = isDocumentSubset60 || /certificate|receipt|pdf|print|challan/i.test(`${rec.domain} ${combinedText}`);
@@ -266,12 +455,20 @@ function main() {
           .map((cid) => ({ checkId: cid, status: pdfCheckMap.get(cid)?.status || 'UNVERIFIED' }))
       : [];
 
-    const viewportMatrixChecks = ['M01-home2-14-viewports-and-650-651-help-boundary', 'M02-history-14-viewports-table-scroll-and-pagination', 'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area', 'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery', 'M05-dashboard-profile-beneficiaries-matrix', 'M06-payment-forms-previews-dropdowns-matrix', 'M07-loading-error-empty-states-matrix']
+    const viewportMatrixChecks = [
+      'M01-home2-14-viewports-and-650-651-help-boundary',
+      'M02-history-14-viewports-table-scroll-and-pagination',
+      'M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area',
+      'M04-en-bn-light-dark-200pct-zoom-and-reload-recovery',
+      'M05-dashboard-profile-beneficiaries-matrix',
+      'M06-payment-forms-previews-dropdowns-matrix',
+      'M07-loading-error-empty-states-matrix',
+    ]
       .filter((cid) => {
         if (/Home|Banner|Logo|Lookup/i.test(rec.domain)) return cid.startsWith('M01') || cid.startsWith('M04');
         if (/History|Ledger|Draft/i.test(rec.domain)) return cid.startsWith('M02') || cid.startsWith('M04');
         if (/Dashboard|Profile|Beneficiar/i.test(rec.domain)) return cid.startsWith('M05');
-        if (/Payment|Travel|Gift/i.test(rec.domain)) return cid.startsWith('M06');
+        if (/Payment|Travel|Gift|Disconnected Sync/i.test(rec.domain)) return cid.startsWith('M06');
         if (/Notification|Correction|Support/i.test(rec.domain)) return cid.startsWith('M03') || cid.startsWith('M07');
         return cid.startsWith('M04');
       })
@@ -280,27 +477,28 @@ function main() {
     const callerSet = new Set(c0ByReq.get(id) || []);
     for (const rule of DOMAIN_CALLER_MAP) {
       if (rule.match.test(`${rec.domain} ${rec.routeOrState || ''}`)) {
-        for (const f of rule.files) callerSet.add(f);
+        for (const f of rule.files) callerSet.add(resolveExistingCallerPath(f));
       }
     }
+    const callerComponents = Array.from(callerSet);
+    for (const cPath of callerComponents) {
+      if (!fileExists(cPath)) missingCallerPaths.push(`${id}:caller:${cPath}`);
+    }
+    if (!isExternalOnly && callerComponents.length === 0) {
+      emptyCallerIds.push(id);
+    }
 
-    const isExternalOnly = SCOPE_CONFLICT_ID_SET.has(id);
-    const matchedExternalRules = EXTERNAL_RULES.filter((r) => r.re.test(combinedText));
+    // Explicit curated composite external clause (zero keyword-only inference; zero excluded-actor attribution)
     let externalPortion = null;
     if (isExternalOnly) {
       externalPortion = {
-        owner: 'Office / Admin CMS & Nadia Maintainer (outside Citizen frontend freeze)',
-        categories: ['cross_system_office_admin_scope_conflict'],
-        condition,
-        requiredProof: 'Authorized Office/Admin banner publishing & cross-system backend/Nadia workflow proof outside Citizen frontend freeze.',
+        owner: OWNER_OFFICE_CMS,
+        category: 'office_admin_scope_conflict',
+        unresolvedExternalClause: condition,
+        requiredExternalProof: 'Formal Product Owner disposition and authorized Office/Admin CMS workflow verification outside Citizen frontend freeze.',
       };
-    } else if (matchedExternalRules.length > 0) {
-      externalPortion = {
-        owner: Array.from(new Set(matchedExternalRules.map((r) => r.owner))).join(' + '),
-        categories: matchedExternalRules.map((r) => r.category),
-        condition: `External/backend/Office/gateway portion of ${id} beyond isolated Citizen UI scope.`,
-        requiredProof: matchedExternalRules.map((r) => r.requiredProof).join(' '),
-      };
+    } else if (curatedCompositeMap[id]) {
+      externalPortion = { ...curatedCompositeMap[id] };
     }
 
     let disposition = 'FRONTEND_OPEN';
@@ -308,37 +506,52 @@ function main() {
     if (isExternalOnly) {
       disposition = 'EXTERNAL_ONLY';
     } else {
-      const unitPassedAll4Tz = unitTimezonesPassed.length === REQUIRED_TIMEZONES.length;
-      const scenariosAllPassed = mappedScenarios.length > 0 && mappedScenarios.every((s) => s.status === 'PASS');
-      const consumerProofsPassed = namedConsumerProofs.every((p) => p.status === 'PASS');
-      const pdfPassed = pdfPrintChecks.every((p) => p.status === 'PASS');
-      const vpPassed = viewportMatrixChecks.every((v) => v.status === 'PASS');
-      if (
-        rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' &&
-        rec.directRequirementAssertionStatus === 'PASS' &&
-        unitPassedAll4Tz &&
-        scenariosAllPassed &&
-        consumerProofsPassed &&
-        pdfPassed &&
-        vpPassed
-      ) {
+      const reasons = [];
+      const hasDirectAssertion = rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && rec.directRequirementAssertionStatus === 'PASS';
+      if (!hasDirectAssertion) reasons.push(`direct_assertion=${rec.evidenceResolutionMode}:${rec.directRequirementAssertionStatus}`);
+      if (!unitTestFile || !unitTestName) reasons.push('missing_unit_observation');
+      if (unitTestFailedInTap) reasons.push('unit_test_failed_in_tap');
+      if (unitTestSkippedInTap) reasons.push('unit_test_skipped_in_tap');
+      if (unitTimezonesPassed.length !== REQUIRED_TIMEZONES.length) reasons.push(`unit_timezones=${unitTimezonesPassed.length}/4`);
+      if (mappedScenarios.length === 0) reasons.push('missing_browser_scenario_mapping');
+      if (mappedScenarios.some((s) => s.status !== 'PASS' || (s.consoleErrors ?? 0) > 0)) reasons.push('browser_scenario_not_clean_pass');
+      if (requiredProofKeys.length > 0 && namedConsumerProofs.some((p) => p.status !== 'PASS')) {
+        const badKeys = namedConsumerProofs.filter((p) => p.status !== 'PASS').map((p) => `${p.key}:${p.status}`);
+        reasons.push(`required_consumer_proof_not_pass(${badKeys.join(',')})`);
+      }
+      if (isDocRow && (pdfPrintChecks.length === 0 || pdfPrintChecks.some((p) => p.status !== 'PASS'))) {
+        reasons.push('pdf_print_check_not_pass');
+      }
+      if (viewportMatrixChecks.length === 0 || viewportMatrixChecks.some((v) => v.status !== 'PASS')) {
+        reasons.push('viewport_matrix_check_not_pass');
+      }
+
+      if (reasons.length === 0) {
         disposition = 'FRONTEND_PASS';
       } else {
-        const reasons = [];
-        if (rec.directRequirementAssertionStatus !== 'PASS') reasons.push(`manifest=${rec.directRequirementAssertionStatus}`);
-        if (!unitPassedAll4Tz) reasons.push(`unitTimezones=${unitTimezonesPassed.length}/4`);
-        if (!scenariosAllPassed) reasons.push('browser_scenario_not_pass');
-        if (!consumerProofsPassed) reasons.push('consumer_proof_not_pass');
-        if (!pdfPassed) reasons.push('pdf_check_not_pass');
-        if (!vpPassed) reasons.push('viewport_check_not_pass');
+        disposition = 'FRONTEND_OPEN';
         openReason = reasons.join('; ');
       }
     }
 
+    const fullCompositeStatus = isExternalOnly
+      ? 'EXTERNAL_ONLY_AWAITING_DISPOSITION'
+      : externalPortion
+        ? 'UNVERIFIED_EXTERNAL_PENDING'
+        : disposition === 'FRONTEND_PASS'
+          ? 'LOCAL_FRONTEND_PASS_INDEPENDENT_UNVERIFIED'
+          : 'FRONTEND_OPEN';
+
     counts.total += 1;
     counts[disposition] += 1;
-    if (externalPortion) counts.withExternalPortion += 1;
+    if (!isExternalOnly && externalPortion) counts.compositeRowsWithExternalPortion += 1;
     if (isDocumentSubset60) counts.documentSubset60 += 1;
+
+    const observationMode = requiredProofKeys.length > 0
+      ? 'UNIT_4TZ_AND_NAMED_BROWSER_PROOF'
+      : isDocRow
+        ? 'UNIT_4TZ_BROWSER_AND_PDF_PRINT'
+        : 'UNIT_4TZ_AND_DOMAIN_BROWSER_MATRIX';
 
     records.push({
       acceptanceId: id,
@@ -358,28 +571,39 @@ function main() {
       viewport: rec.viewport,
       localEvidence: {
         evidenceResolutionMode: rec.evidenceResolutionMode,
+        observationMode,
         unitTestFile,
         unitTestName,
         unitTestStatus: rec.directRequirementAssertionStatus,
         unitTimezonesPassed,
         browserScenarios: mappedScenarios,
+        requiredConsumerProofKeys: requiredProofKeys,
         namedConsumerProofs,
         pdfPrintChecks,
         viewportMatrixChecks,
-        callerComponents: Array.from(callerSet),
+        callerComponents,
       },
       disposition,
+      fullCompositeStatus,
       ...(openReason ? { openReason } : {}),
       externalPortion,
       independentReviewStatus: independentReview.records?.[id]?.status || 'UNVERIFIED',
     });
   }
 
-  if (records.length !== 813) {
-    throw new Error(`Expected exactly 813 Citizen UI records, got ${records.length}`);
+  if (missingCallerPaths.length > 0) {
+    throw new Error(`Nonexistent per-ID caller/test path(s) detected (${missingCallerPaths.length}): ${missingCallerPaths.slice(0, 8).join(', ')}`);
   }
-  if (counts.documentSubset60 !== 60) {
-    throw new Error(`Expected exact 60/60 strict document subset, got ${counts.documentSubset60}`);
+  if (emptyCallerIds.length > 0) {
+    throw new Error(`Empty callerComponents detected for non-external ID(s): ${emptyCallerIds.slice(0, 8).join(', ')}`);
+  }
+
+  // Final strict set equality check between acceptance.csv and emitted records
+  const emittedIdSet = new Set(records.map((r) => r.acceptanceId));
+  const missingEmitted = Array.from(expectedCsvIdSet).filter((id) => !emittedIdSet.has(id));
+  const extraEmitted = Array.from(emittedIdSet).filter((id) => !expectedCsvIdSet.has(id));
+  if (missingEmitted.length > 0 || extraEmitted.length > 0 || records.length !== expectedCsvIdSet.size) {
+    throw new Error(`Final reconciliation set mismatch: missing=${missingEmitted.length}, extra=${extraEmitted.length}, emitted=${records.length}`);
   }
 
   const tablesT01ToT25 = Array.from({ length: 25 }, (_, i) => {
@@ -412,8 +636,8 @@ function main() {
     };
   });
 
-  const report = {
-    schemaVersion: '1.0.0',
+  return {
+    schemaVersion: '1.1.0',
     reportKind: 'M20_PER_ID_813_RECONCILIATION',
     generatedAt: new Date().toISOString(),
     sourceSha: manifest.summary?.executedRunMetadata?.sourceSha || actualDigest.slice(0, 40),
@@ -422,15 +646,20 @@ function main() {
     overallReleaseClassification: 'PARTIAL',
     summary: {
       totalCitizenUiIds: counts.total,
+      acceptanceCsvSetEqualityVerified: true,
       missingIds: 0,
       duplicateIds: 0,
       extraIds: 0,
+      nonexistentCallerPaths: 0,
+      nonexistentScreenPaths: 0,
+      emptyCallerLists: 0,
+      externalAttributionMode: 'CURATED_EXPLICIT_CLAUSES_NO_KEYWORD_REGEX',
       dispositions: {
         FRONTEND_PASS: counts.FRONTEND_PASS,
         FRONTEND_OPEN: counts.FRONTEND_OPEN,
         EXTERNAL_ONLY: counts.EXTERNAL_ONLY,
       },
-      compositeRowsWithExternalPortion: counts.withExternalPortion,
+      compositeRowsWithExternalPortion: counts.compositeRowsWithExternalPortion,
       documentSubset60Count: counts.documentSubset60,
       independentReviewVerified: independentReview.summary?.verifiedCount ?? 0,
       independentReviewTotal: independentReview.summary?.totalRecords ?? 813,
@@ -443,7 +672,7 @@ function main() {
       })),
       externalReleaseBlockers: [
         'Independent review remains 0/813 UNVERIFIED (0/60 document subset) in frozen docs/requirements/independent-review.json.',
-        'F-003-T01..03 cross-system Office/Admin/Nadia banner publishing scope outside Citizen frontend freeze.',
+        'F-003-T01..03 cross-system Office/Admin banner publishing scope conflict awaits formal Product Owner disposition outside Citizen frontend freeze.',
         'Cross-session authoritative CMS publication transport (M18) requires authorized backend/Office publisher outside frontend freeze.',
         'Canonical UC01-UC125 master catalogue archive is absent from workspace (M19 external blocker; zero IDs invented).',
         'T02 dashboard duplicate-table disposition awaits Product Owner decision (SSR_RECONCILED, duplicate not restored).',
@@ -453,12 +682,12 @@ function main() {
     crosswalks: {
       documentSubset60: {
         policyId: receiptRec.policyId,
-        totalReconciled: Object.keys(doc60Records).length,
+        totalReconciled: doc60Ids.length,
         strictSubsetOf813Verified: counts.documentSubset60 === 60,
         independentReviewVerified: 0,
-        ids: Object.keys(doc60Records).sort(),
+        ids: doc60Ids.sort(),
       },
-      screens49: SCREENS_49.map(([screenId, routeOrState, title, componentFile, checkpointId]) => ({
+      screens49: screens49.map(([screenId, routeOrState, title, componentFile, checkpointId]) => ({
         screenId,
         routeOrState,
         title,
@@ -478,16 +707,7 @@ function main() {
             scenarioId: id,
             status: browserScenarioMap.get(id)?.status || 'UNVERIFIED',
           })),
-          canonicalRoots: [
-            'src/design-system/theme.ts',
-            'src/design-system/buttons/AppButton.tsx',
-            'src/design-system/feedback/AppAlert.tsx',
-            'src/design-system/modals/AppDialog.tsx',
-            'src/design-system/modals/AppBottomSheet.tsx',
-            'src/design-system/navigation/AppSegmentedTabs.tsx',
-            'src/design-system/tables/AppTable.tsx',
-            'src/components/brand/CitizenBrandPrimitives.tsx',
-          ],
+          canonicalRoots: canonicalDsRoots,
         },
         UW01_16_FI01_16: {
           checkpoints: [
@@ -496,16 +716,7 @@ function main() {
             { id: 'M05-dashboard-profile-beneficiaries-matrix', status: viewportCheckMap.get('M05-dashboard-profile-beneficiaries-matrix')?.status || 'UNVERIFIED' },
             { id: 'M06-payment-forms-previews-dropdowns-matrix', status: viewportCheckMap.get('M06-payment-forms-previews-dropdowns-matrix')?.status || 'UNVERIFIED' },
           ],
-          canonicalPrimitives: [
-            'src/design-system/forms/AppTextField.tsx',
-            'src/design-system/forms/AppSelectField.tsx',
-            'src/design-system/forms/AppAutocomplete.tsx',
-            'src/design-system/forms/AppSearchField.tsx',
-            'src/design-system/forms/AppTextArea.tsx',
-            'src/design-system/forms/AppTinLookupField.tsx',
-            'src/design-system/dates/AppDateField.tsx',
-            'src/features/account/UserIdComboboxField.tsx',
-          ],
+          canonicalPrimitives: canonicalFormPrimitives,
         },
       },
       uc01To125Status: {
@@ -516,16 +727,58 @@ function main() {
     },
     records,
   };
+}
+
+function parseCliArgs(argv) {
+  const args = {
+    acceptanceCsv: 'docs/requirements/acceptance.csv',
+    manifest: 'reports/ci-verify/evidence-manifest-run.json',
+    browser: 'reports/ci-verify/browser-evidence.json',
+    pdf: 'reports/ci-verify/pdf-print-evidence.json',
+    viewport: 'reports/ci-verify/viewport-matrix-evidence.json',
+    tap: 'reports/ci-verify/unit-test-evidence.tap',
+    out: 'reports/ci-verify/reconciliation-813-run.json',
+  };
+  for (const token of argv) {
+    if (token.startsWith('--acceptance-csv=')) args.acceptanceCsv = token.slice('--acceptance-csv='.length);
+    else if (token.startsWith('--manifest=')) args.manifest = token.slice('--manifest='.length);
+    else if (token.startsWith('--browser=')) args.browser = token.slice('--browser='.length);
+    else if (token.startsWith('--pdf=')) args.pdf = token.slice('--pdf='.length);
+    else if (token.startsWith('--viewport=')) args.viewport = token.slice('--viewport='.length);
+    else if (token.startsWith('--tap=')) args.tap = token.slice('--tap='.length);
+    else if (token.startsWith('--out=')) args.out = token.slice('--out='.length);
+  }
+  return args;
+}
+
+function main() {
+  const args = parseCliArgs(process.argv.slice(2));
+  const actualDigest = computeSourceDigest(process.cwd());
+  const report = buildReconciliation813Report({
+    actualDigest,
+    acceptanceCsvText: fs.readFileSync(args.acceptanceCsv, 'utf8'),
+    manifest: JSON.parse(fs.readFileSync(args.manifest, 'utf8')),
+    browser: JSON.parse(fs.readFileSync(args.browser, 'utf8')),
+    pdf: JSON.parse(fs.readFileSync(args.pdf, 'utf8')),
+    viewport: JSON.parse(fs.readFileSync(args.viewport, 'utf8')),
+    tapText: fs.readFileSync(args.tap, 'utf8'),
+    receiptRec: JSON.parse(fs.readFileSync('docs/requirements/receipt-reconciliation.json', 'utf8')),
+    independentReview: JSON.parse(fs.readFileSync('docs/requirements/independent-review.json', 'utf8')),
+    journeysCsvText: fs.readFileSync('docs/requirements/journeys.csv', 'utf8'),
+  });
 
   fs.mkdirSync(path.dirname(args.out), { recursive: true });
   fs.writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  const s = report.summary;
   console.log(
-    `RECONCILIATION_813_GENERATED: total=${counts.total} FRONTEND_PASS=${counts.FRONTEND_PASS} FRONTEND_OPEN=${counts.FRONTEND_OPEN} EXTERNAL_ONLY=${counts.EXTERNAL_ONLY} compositeExternal=${counts.withExternalPortion} doc60=${counts.documentSubset60} out=${args.out}`
+    `RECONCILIATION_813_GENERATED: total=${s.totalCitizenUiIds} FRONTEND_PASS=${s.dispositions.FRONTEND_PASS} FRONTEND_OPEN=${s.dispositions.FRONTEND_OPEN} EXTERNAL_ONLY=${s.dispositions.EXTERNAL_ONLY} compositeExternal=${s.compositeRowsWithExternalPortion} doc60=${s.documentSubset60Count} out=${args.out}`
   );
-  if (counts.FRONTEND_OPEN > 0) {
-    console.error('WARNING: FRONTEND_OPEN rows detected:', records.filter((r) => r.disposition === 'FRONTEND_OPEN').slice(0, 10));
+  if (s.dispositions.FRONTEND_OPEN > 0) {
+    console.error('WARNING: FRONTEND_OPEN rows detected:', report.records.filter((r) => r.disposition === 'FRONTEND_OPEN').slice(0, 10));
     process.exitCode = 1;
   }
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main();
+}

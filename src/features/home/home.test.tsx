@@ -3262,6 +3262,52 @@ test('F-031-T03 guest lookup: signed-out evaluateRecordLookup reopens matching w
     receiptMobile: '01712345678',
   });
   assert.equal(previewBlocked?.kind, 'service_unavailable');
+
+  // Claimed walk-in transactions (even though originMode remains 'walk_in') must be excluded from signed-out guest lookup
+  const claimedWalkInTx = {
+    ...walkInTx,
+    id: 'tx-claimed-wk-55032',
+    transactionRef: 'SOHO-2026-55032',
+    challanNumber: 'NBR-CHL-2026-55032',
+    ownerScope: 'acct_882349102384',
+    claimedByTin: '882349102384',
+    claimedAt: '2026-12-09T10:05:00.000Z',
+  };
+  const claimedFlagOnlyTx = {
+    ...walkInTx,
+    id: 'tx-claimed-flag-55033',
+    transactionRef: 'SOHO-2026-55033',
+    challanNumber: 'NBR-CHL-2026-55033',
+    claimedByTin: '882349102384',
+  };
+  const claimedPool = [claimedWalkInTx, claimedFlagOnlyTx];
+  assert.equal(
+    evaluateRecordLookup('SOHO-2026-55032', claimedPool, {
+      isPreviewMode: false,
+      serviceAvailable: true,
+      signedIn: false,
+      receiptMobile: '01712345678',
+    })?.kind,
+    'unauthorized'
+  );
+  assert.equal(
+    evaluateRecordLookup('SOHO-2026-55032', claimedPool, {
+      isPreviewMode: false,
+      serviceAvailable: false,
+      signedIn: false,
+      receiptMobile: '01712345678',
+    })?.kind,
+    'service_unavailable'
+  );
+  assert.equal(
+    evaluateRecordLookup('SOHO-2026-55033', claimedPool, {
+      isPreviewMode: false,
+      serviceAvailable: false,
+      signedIn: false,
+      receiptMobile: '01712345678',
+    })?.kind,
+    'service_unavailable'
+  );
 });
 
 

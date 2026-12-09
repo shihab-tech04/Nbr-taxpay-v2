@@ -48,7 +48,13 @@ export function evaluateRecordLookup(
     const guestMobile = normalizeBdMobile(context.receiptMobile);
     if (/^01\d{9}$/.test(guestMobile)) {
       const guestMatch = transactions.find(
-        (tx) => (tx.originMode === 'walk_in' || tx.ownerScope === 'walkin') && matchesRef(tx) && normalizeBdMobile(tx.receiptMobile || tx.travelDetails?.contactMobile) === guestMobile
+        (tx) =>
+          !tx.claimedByTin &&
+          !tx.claimedAt &&
+          tx.originMode === 'walk_in' &&
+          (!tx.ownerScope || tx.ownerScope === 'walkin') &&
+          matchesRef(tx) &&
+          normalizeBdMobile(tx.receiptMobile || tx.travelDetails?.contactMobile) === guestMobile
       );
       if (guestMatch) return { kind: 'matched_sample', reference, transaction: guestMatch };
     }

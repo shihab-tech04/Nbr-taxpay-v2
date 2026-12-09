@@ -156,7 +156,7 @@ export function VerifyRecordDialog({
 
       {needsMobile && (
         <p role="status" data-testid="receipt-mobile-required" className="mt-3 text-sm font-medium text-citizen-status-warning">
-          {bn ? 'অতিথি রসিদ যাচাই করতে ১১ সংখ্যার মোবাইল নম্বর দিন।' : 'Enter the 11-digit receipt mobile number to verify a guest record.'}
+          {bn ? 'স্থানীয় অতিথি রসিদ মেলাতে ১১ সংখ্যার মোবাইল নম্বর দিন।' : 'Enter the 11-digit receipt mobile number to match a local guest receipt.'}
         </p>
       )}
 
