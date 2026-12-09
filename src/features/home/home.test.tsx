@@ -2545,13 +2545,82 @@ test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service gri
 
 // --- Rev18-UI Batch 2: Remaining 40 Home2 Carousel, Brand Assets & Reference Lookup tests (F-003-T01..03 excluded) ---
 
-test('US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs', async () => {
-  const backup = buildPublishedBackupSlides('/');
-  assert.equal(backup.length, 5);
-  for (const slide of backup) {
-    assert.ok(slide.actionEn && slide.actionBn);
-    assert.ok(slide.headingEn && slide.headingBn);
+test('US-029-T01: Published brand logo revision from CMS persists across refresh in EN and BN header, mobile, and footer', async () => {
+  const {
+    handleLogoPublicationEvent,
+    readPublishedBrandLogosSnapshot,
+    resetBrandLogosSnapshotForTest,
+  } = await import('./hooks/useBrandLogos');
+  const { resetCmsPublicationEventsForTest } = await import('./services/cmsPublicationEvents');
+  resetBrandingHealthForTest();
+  resetBrandLogosSnapshotForTest();
+  resetCmsPublicationEventsForTest();
+
+  const cmsConfig = {
+    supabaseUrl: 'https://demo.supabase.co',
+    supabasePublishableKey: 'sb_publishable_demo',
+    baseUrl: '/Nbr-taxpay-v2/',
+  };
+  const logoFetcher: typeof fetch = async () =>
+    new Response(
+      JSON.stringify([
+        {
+          image_path: 'branding/published/sohojkor-logo-v12.png',
+          version: 12,
+        },
+      ]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const published = await handleLogoPublicationEvent(
+    { resource: 'logos', version: 12, eventId: 'evt-us029-t01-v12' },
+    { config: cmsConfig, fetcher: logoFetcher }
+  );
+  assert.ok(published);
+  assert.match(published.sohojkorLogoUrl, /branding\/published\/sohojkor-logo-v12\.png/);
+
+  const afterRefresh = await readPublishedBrandLogosSnapshot({
+    explicit: false,
+    config: cmsConfig,
+    fetcher: logoFetcher,
+  });
+  assert.equal(afterRefresh.sohojkorLogoUrl, published.sohojkorLogoUrl);
+
+  for (const lang of ['en', 'bn'] as const) {
+    const desktopHtml = renderHomeWithTheme(
+      React.createElement(HomeDesktopLayout, {
+        c: homeCopy[lang],
+        language: lang,
+        onToggleLang: () => {},
+        onAction: () => {},
+        onSearch: () => {},
+        signedIn: false,
+        sliderPaused: true,
+      })
+    );
+    const mobileHtml = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c: homeCopy[lang],
+        language: lang,
+        onToggleLang: () => {},
+        onAction: () => {},
+        onSearch: () => {},
+        signedIn: false,
+        sliderPaused: true,
+      })
+    );
+    assert.match(desktopHtml, /data-testid="home2-dual-logo"/);
+    assert.match(desktopHtml, /data-testid="home2-sohojkor-logo"/);
+    assert.match(desktopHtml, /data-testid="home2-footer-logo"/);
+    assert.match(desktopHtml, /branding\/published\/sohojkor-logo-v12\.png/);
+    assert.match(mobileHtml, /data-testid="home2-dual-logo"/);
+    assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
+    assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
+    assert.match(mobileHtml, /branding\/published\/sohojkor-logo-v12\.png/);
   }
+
+  resetBrandLogosSnapshotForTest();
+  resetCmsPublicationEventsForTest();
 });
 
 test('US-033-T01: Published banner colors use slide-specific derived light background, dark heading/body text, and outline button palette', () => {
@@ -2594,12 +2663,34 @@ test('US-034-T01: Home2 carousel exposes all 5 slides in exact order with dissol
   assert.equal((html.match(/data-testid="slider2-artwork"/g) ?? []).length, 5);
 });
 
-test('US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers', async () => {
+test('US-034-T02: Taxpayer banner rejects extra zoom or crop controls and never hides either payment CTA across all states', async () => {
   const fs = await import('node:fs');
   const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.match(css, /\.home2-slider2__layer img\s*\{[^}]*object-fit:\s*cover/s);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /transition:\s*none/);
-  assert.doesNotMatch(css, /translateX\(/);
+  assert.doesNotMatch(css, /translateX\(|scale\(/);
+
+  const slides = buildPublishedBackupSlides('/');
+  for (const status of ['ready', 'unavailable'] as const) {
+    for (const slide of slides) {
+      const html = renderHomeWithTheme(
+        React.createElement(BannerContent, {
+          slides,
+          fixedSlide: slide,
+          language: 'en',
+          c: homeCopy.en,
+          bannerStatus: status,
+          onPayTax: () => {},
+          onOtherTax: () => {},
+          onRetry: () => {},
+        })
+      );
+      assert.match(html, /data-testid="home2-pay"/);
+      assert.match(html, /data-testid="home2-other"/);
+      assert.doesNotMatch(html, /type="range"|data-testid="[^"]*(?:zoom|crop)[^"]*"/i);
+    }
+  }
 });
 
 test('US-034-T03: Reordering or removing a slide reconciles active slide index without resetting to an unintended slide', () => {

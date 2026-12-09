@@ -4804,6 +4804,7 @@ test('F-137-T03: Editing lines before confirm and retrying combined submission r
 test('F-075-T01: Saving a partial payment draft restores all lines and owner while deleting removes only selected draft', async () => {
   const { saveDraftWithConcurrency } = await import('../../shared/draftConflictLogic');
   const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { createExperimentalDraft } = await import('../../shared/mockLedgerAdapter');
   const scope = 'acct_882349102384';
   const seed = getSeedForScope(scope);
   const adv = findEligibleAllTaxHead('121')!;
@@ -4816,6 +4817,15 @@ test('F-075-T01: Saving a partial payment draft restores all lines and owner whi
     items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '882349102384' }],
   }, scope);
   assert.equal(save1.ok && save2.ok, true);
+  assert.notEqual(save1.saved!.id, save2.saved!.id);
+  const burstIds = Array.from({ length: 20 }, (_, idx) =>
+    createExperimentalDraft({
+      title: `Burst ${idx}`,
+      category: 'advance_tax',
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1000 + idx, taxpayerTin: '882349102384' }],
+    }).id
+  );
+  assert.equal(new Set(burstIds).size, 20, 'Rapid same-millisecond draft creation must produce 100% unique IDs');
   assert.equal(save2.next.transactions.length, seed.transactions.length);
   const afterDeleteFirst = save2.next.drafts.filter((d) => d.id !== save1.saved!.id);
   assert.equal(afterDeleteFirst.some((d) => d.id === save2.saved!.id), true);

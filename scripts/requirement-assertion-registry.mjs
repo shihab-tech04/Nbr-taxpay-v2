@@ -13719,13 +13719,13 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
     "locale": "EN & BN",
     "state": "Corrections & Unsolicited Payment Reports",
     "testFile": "src/features/corrections/corrections.test.tsx",
-    "assertionKey": "US-008-T01: Verified taxpayer submits eligible challan correction linking existing record cleanly",
+    "assertionKey": "US-008-T01: Verified taxpayer submits eligible challan correction with evidence, keeps original payment intact, and displays updated Office decision status and notification",
     "domain": "Corrections & Unsolicited Payment Reports",
-    "matchedBehavior": "unverified-inquiry",
+    "matchedBehavior": "verified-challan-correction",
     "browserScenarios": [
       "B07-beneficiaries-drafts-corrections"
     ],
-    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies US-008-T01: Verified taxpayer submits eligible challan correction linking existing record cleanly"
+    "rationale": "Direct clause-specific flat assertion in src/features/corrections/corrections.test.tsx verifies Citizen-side US-008-T01: enforces login for correction requests, submits linked correction with evidence while keeping original payment immutable, and renders updated status and notification from controlled approved fixture refresh (live Office reviewer decision UI/RPC remains external to Citizen repo)"
   },
   {
     "acceptanceId": "US-008-T02",
@@ -13890,13 +13890,13 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
     "locale": "EN & BN",
     "state": "Home2 & Public Reference Lookup",
     "testFile": "src/features/home/home.test.tsx",
-    "assertionKey": "US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs",
+    "assertionKey": "US-029-T01: Published brand logo revision from CMS persists across refresh in EN and BN header, mobile, and footer",
     "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
     "matchedBehavior": "home-banner-shell-copy",
     "browserScenarios": [
       "A10-Home2-copy-A06"
     ],
-    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-029-T01: BannerService retains prior published layout fields when CMS returns valid slides without dropping CTAs"
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies Citizen-side US-029-T01: handleLogoPublicationEvent and readPublishedBrandLogosSnapshot persist published CMS brand logo revision across refresh and render matching header/mobile/footer logos in EN and BN (Office CMS logo upload/preview UI remains external to Citizen repo)"
   },
   {
     "acceptanceId": "US-033-T01",
@@ -13985,13 +13985,13 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
     "locale": "EN & BN",
     "state": "Home2 & Public Reference Lookup",
     "testFile": "src/features/home/home.test.tsx",
-    "assertionKey": "US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers",
+    "assertionKey": "US-034-T02: Taxpayer banner rejects extra zoom or crop controls and never hides either payment CTA across all states",
     "domain": "Home2 Carousel, Brand Assets & Reference Lookup",
     "matchedBehavior": "home-banner-shell-copy",
     "browserScenarios": [
       "A10-Home2-copy-A06"
     ],
-    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-034-T02: slider2.css enforces prefers-reduced-motion transitions off with stationary copy and dissolve-only layers"
+    "rationale": "Direct clause-specific flat assertion in src/features/home/home.test.tsx verifies US-034-T02: slider2.css enforces fixed cover framing with zero taxpayer-side zoom/crop transforms and BannerContent keeps both Pay Tax and Other Tax CTAs visible across all 5 slides and ready/empty/unavailable states"
   },
   {
     "acceptanceId": "US-034-T03",
@@ -14866,7 +14866,7 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
       "B06-history-receipts",
       "B08-ledger-profile-certificates"
     ],
-    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-169-T03: Refreshing account after temporary connected fetch failure restores permitted history and certificates"
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-169-T03: temporary 503 failure renders ConnectedSourceStateView with retry action, retry restores populated user1 payment history and CERT-SOHO-2026-REC169 in PaymentCertificateDialog, and foreign user2 records are rejected"
   },
   {
     "acceptanceId": "US-170-T01",
@@ -14963,7 +14963,7 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
       "B06-history-receipts",
       "B08-ledger-profile-certificates"
     ],
-    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-173-T03: Reloading confirmation and querying reference retrieves exact existing Combined Payment Certificate"
+    "rationale": "Direct clause-specific flat assertion in src/features/certificates/certificates.test.tsx verifies US-173-T03: reloading confirmation via ReceiptModal and querying reference via evaluateRecordLookup + RecordLookupDialog + PaymentCertificateDialog retrieves the exact existing Combined Payment Certificate without duplicate document generation"
   },
   {
     "acceptanceId": "F-004-T01",

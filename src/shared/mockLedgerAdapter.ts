@@ -14,9 +14,15 @@ import { getActiveWalkInSessionId } from './accountSession';
 // Explicitly isolated experimental mock adapters for offline prototype state.
 // These helpers do NOT connect to official NBR/Sonali/bank verification APIs.
 
+let mockAdapterSeq = 0;
+function nextAdapterSeq(): string {
+  mockAdapterSeq = (mockAdapterSeq + 1) % 1000000;
+  return mockAdapterSeq.toString(36).padStart(4, '0');
+}
+
 export function createExperimentalBeneficiaryList(name: string): BeneficiaryList {
   return {
-    id: `list-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    id: `list-${Date.now()}-${nextAdapterSeq()}-${Math.random().toString(36).slice(2, 5)}`,
     name: name.trim(),
     createdAt: new Date().toISOString().split('T')[0],
   };
@@ -27,7 +33,7 @@ export function createExperimentalBeneficiary(
 ): Beneficiary {
   return {
     ...input,
-    id: `b-${Date.now()}`,
+    id: `b-${Date.now()}-${nextAdapterSeq()}`,
     createdAt: new Date().toISOString().split('T')[0],
   };
 }
@@ -57,7 +63,7 @@ export function createExperimentalTransaction(
     paymentChannelMode: isZeroTax ? undefined : txData.paymentChannelMode,
     travelDetails: safeTravelDetails,
     walkInSessionId: isWalkIn ? txData.walkInSessionId ?? getActiveWalkInSessionId() : txData.walkInSessionId,
-    id: `tx-${Date.now()}`,
+    id: `tx-${Date.now()}-${nextAdapterSeq()}`,
     transactionRef: `SOHO-2026-${Math.floor(10000 + Math.random() * 90000)}`,
     challanNumber: isZeroTax || isPending ? '' : `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     bankRef: isZeroTax || isPending
@@ -73,7 +79,7 @@ export function createExperimentalDraft(
   return {
     ...draftData,
     revision: draftData.revision ?? 1,
-    id: `dr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `dr-${Date.now()}-${nextAdapterSeq()}-${Math.random().toString(36).slice(2, 6)}`,
     updatedAt: new Date().toISOString().split('T')[0],
   };
 }
@@ -83,7 +89,7 @@ export function createExperimentalCorrection(
 ): CorrectionRequest {
   return {
     ...data,
-    id: `cor-${Date.now()}`,
+    id: `cor-${Date.now()}-${nextAdapterSeq()}`,
     ticketNumber: data.ticketNumber ?? `CORR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     status: 'Submitted',
     createdAt: new Date().toISOString().split('T')[0],
@@ -97,7 +103,7 @@ export function createExperimentalUnverifiedInquiry(
   return {
     ...data,
     walkInSessionId: isWalkIn ? data.walkInSessionId ?? getActiveWalkInSessionId() : data.walkInSessionId,
-    id: `inq-${Date.now()}`,
+    id: `inq-${Date.now()}-${nextAdapterSeq()}`,
     ticketNumber: `INQ-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     status: 'Logged (Unverified Inquiry)',
     createdAt: new Date().toISOString().split('T')[0],
@@ -109,7 +115,7 @@ export function createExperimentalSupportTicket(
 ): SupportTicket {
   return {
     ...data,
-    id: `sup-${Date.now()}`,
+    id: `sup-${Date.now()}-${nextAdapterSeq()}`,
     status: 'Open',
     createdAt: new Date().toISOString().split('T')[0],
   };
@@ -120,7 +126,7 @@ export function createExperimentalUnsolicitedReport(
 ): UnsolicitedPaymentReport {
   return {
     ...data,
-    id: `uns-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    id: `uns-${Date.now()}-${nextAdapterSeq()}-${Math.random().toString(36).slice(2, 5)}`,
     ticketNumber: `UNS-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     status: 'Reported',
     createdAt: new Date().toISOString(),

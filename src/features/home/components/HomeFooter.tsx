@@ -43,10 +43,10 @@ export function MobileQuickLinks({
     <HomeTile
       delay={500}
       testId="home2-mobile-quick-links"
-      className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee]"
+      className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#DFE5EE]"
     >
       {links.map((l, i) => {
-        const divider = i ? 'border-t border-[#dfe5ee]' : '';
+        const divider = i ? 'border-t border-[#DFE5EE]' : '';
         if (l.external) {
           return (
             <a
@@ -54,11 +54,11 @@ export function MobileQuickLinks({
               href={NBR_PUBLICATIONS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#f4f6fa] ${divider}`}
+              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F4F6FA] ${divider}`}
             >
-              <l.icon className="size-[18px] text-[#5d697e]" aria-hidden="true" />
-              <span className="flex-1 text-[13.5px] font-normal text-[#0f1d34]">{l.label}</span>
-              <ArrowUpRight className="size-4 text-[#5d697e]/70" aria-hidden="true" />
+              <l.icon className="size-[18px] text-[#5D697E]" aria-hidden="true" />
+              <span className="flex-1 text-[13.5px] font-normal text-[#0F1D34]">{l.label}</span>
+              <ArrowUpRight className="size-4 text-[#5D697E]/70" aria-hidden="true" />
             </a>
           );
         }
@@ -66,11 +66,11 @@ export function MobileQuickLinks({
           <AppCardButton
             key={l.label}
             onClick={() => onAction(l.action)}
-            className={`w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#f4f6fa] ${divider}`}
+            className={`w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F4F6FA] ${divider}`}
           >
-            <l.icon className="size-[18px] text-[#5d697e]" aria-hidden="true" />
-            <span className="flex-1 text-[13.5px] font-normal text-[#0f1d34]">{l.label}</span>
-            <ChevronRight className="size-4 text-[#5d697e]/70" aria-hidden="true" />
+            <l.icon className="size-[18px] text-[#5D697E]" aria-hidden="true" />
+            <span className="flex-1 text-[13.5px] font-normal text-[#0F1D34]">{l.label}</span>
+            <ChevronRight className="size-4 text-[#5D697E]/70" aria-hidden="true" />
           </AppCardButton>
         );
       })}
@@ -99,7 +99,7 @@ export function HomeFooter({
           logoTestId="home2-footer-logo"
           onNavigateHome={() => onAction('home')}
         />
-        <p className="text-[11.5px] text-[#5d697e]">
+        <p className="text-[11.5px] text-[#5D697E]">
           {c.footer.tagline} · {c.footer.copyright}
         </p>
       </footer>

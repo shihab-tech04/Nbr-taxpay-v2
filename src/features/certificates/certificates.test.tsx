@@ -1960,27 +1960,99 @@ test('F-171-T02: Restricted or unmatched reference lookup reveals no protected t
 });
 
 test('US-169-T03: Refreshing account after temporary connected fetch failure restores permitted history and certificates', async () => {
-  const { loadV1ConnectedDashboardSnapshot } = await import('../../shared/v1Backend/v1DashboardReadAdapter');
+  const { loadV1ConnectedDashboardSnapshot, validateV1SimulationTransaction } = await import('../../shared/v1Backend/v1DashboardReadAdapter');
+  const { ConnectedSourceStateView } = await import('../../components/ConnectedSourceStateView');
+  const renderCertNode = (node: React.ReactElement) =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={getTheme('light')}>{node}</ThemeProvider>
+      </I18nextProvider>
+    );
+
   const failRes = await loadV1ConnectedDashboardSnapshot({
     config: { url: 'https://demo.supabase.co', publishableKey: 'sb_publishable_demo', disabled: false, accountReceivedNoticesEnabled: false, receivedNoticeStateEnabled: false },
     accessToken: 'tok-1',
-    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ message: 'Temporary error' }) }),
+    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ message: 'Temporary document fetch error' }) }),
   });
   assert.equal(failRes.status, 'error');
+  const errBannerHtml = renderCertNode(
+    <ConnectedSourceStateView
+      state="error"
+      resource="certificates"
+      errorReason="Temporary document fetch error"
+      onRetry={() => {}}
+    />
+  );
+  assert.match(errBannerHtml, /Temporary document fetch error/i);
+  assert.match(errBannerHtml, /Retry/i);
+
+  const permittedRow = {
+    id: 'sim-tx-169',
+    transactionId: 'SOHO-2026-REC169',
+    payer: 'user1',
+    state: 'COMPLETED',
+    createdAt: '2026-09-10T10:00:00Z',
+    totalMinor: 1250000,
+    simulationOnly: true as const,
+    paymentChannel: 'bKash',
+    paymentChannelMode: 'NOW',
+    allocations: [
+      {
+        id: 'alloc-169-1',
+        lineNo: 1,
+        beneficiary: 'user1',
+        category: 'ADVANCE_TAX',
+        assessmentYear: '2026-2027',
+        amountMinor: 1250000,
+      },
+    ],
+  };
+  const foreignRow = {
+    ...permittedRow,
+    id: 'sim-tx-foreign',
+    transactionId: 'SOHO-2026-FOREIGN999',
+    payer: 'user2',
+  };
+  assert.throws(
+    () => validateV1SimulationTransaction(foreignRow, 'user1', 'payer'),
+    /Payer history contains a different account/
+  );
+
   const okRes = await loadV1ConnectedDashboardSnapshot({
     config: { url: 'https://demo.supabase.co', publishableKey: 'sb_publishable_demo', disabled: false, accountReceivedNoticesEnabled: false, receivedNoticeStateEnabled: false },
     accessToken: 'tok-1',
-    fetchImpl: async (url) => {
+    fetchImpl: async (url, init) => {
       if (url.endsWith('/auth/v1/user')) {
-        return { ok: true, status: 200, json: async () => ({ id: 'u-1', app_metadata: { taxpayer_tin: '882349102384' }, user_metadata: { taxpay_display_name: 'Rezaul Karim' } }) };
+        return { ok: true, status: 200, json: async () => ({ id: 'u-1', app_metadata: { taxpayer_tin: '882349102384' }, user_metadata: { taxpay_display_name: 'Md. Rafiqul Islam' } }) };
       }
       if (url.includes('sim_my_taxpayer_profile')) {
         return { ok: true, status: 200, json: async () => 'user1' };
+      }
+      if (url.includes('sim_my_payment_history')) {
+        const bodyText = typeof init?.body === 'string' ? init.body : '';
+        if (bodyText.includes('"payer"')) {
+          return { ok: true, status: 200, json: async () => [permittedRow] };
+        }
+        return { ok: true, status: 200, json: async () => [] };
       }
       return { ok: true, status: 200, json: async () => [] };
     },
   });
   assert.equal(okRes.status, 'ready');
+  if (okRes.status === 'ready') {
+    assert.equal(okRes.transactions.length, 1);
+    assert.equal(okRes.transactions[0].transactionRef, 'SOHO-2026-REC169');
+    assert.equal(okRes.transactions[0].totalAmount, 12500);
+    assert.equal(okRes.transactions.some((t) => t.transactionRef === 'SOHO-2026-FOREIGN999'), false);
+    const restoredCert = buildPaymentCertificateRecord(okRes.transactions[0], true);
+    assert.ok(restoredCert);
+    assert.equal(restoredCert.certificateId, 'CERT-SOHO-2026-REC169');
+    const dialogHtml = renderCertNode(
+      <PaymentCertificateDialog open={true} isAuthenticated={true} disablePortal={true} transaction={okRes.transactions[0]} onClose={() => {}} />
+    );
+    assert.match(dialogHtml, /CERT-SOHO-2026-REC169/);
+    assert.match(dialogHtml, /12,500/);
+  }
 });
 
 test('US-173-T02: Duplicate replay creates zero extra certificates and exposes no internal test codes or fake official stamps', async () => {
@@ -1998,12 +2070,50 @@ test('US-173-T02: Duplicate replay creates zero extra certificates and exposes n
 
 test('US-173-T03: Reloading confirmation and querying reference retrieves exact existing Combined Payment Certificate', async () => {
   const { evaluateRecordLookup } = await import('../home/hooks/useHomeNavigation');
+  const { RecordLookupDialog } = await import('../home/components/dialogs/RecordLookupDialog');
+  const { homeCopy } = await import('../home/i18n');
+  const renderCertNode = (node: React.ReactElement) =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={getTheme('light')}>{node}</ThemeProvider>
+      </I18nextProvider>
+    );
   const tx = INITIAL_TRANSACTIONS[0];
+  const expectedCertId = `CERT-${tx.transactionRef}`;
+
+  // 1. Reloaded confirmation receipt view shows exact same transactionRef, challan, and certificate ID
+  const receiptHtml = renderCertNode(
+    <MemoryRouter>
+      <AppProvider>
+        <ReceiptModal open={true} disablePortal={true} transaction={tx} onClose={() => {}} />
+      </AppProvider>
+    </MemoryRouter>
+  );
+  assert.match(receiptHtml, new RegExp(tx.transactionRef));
+  assert.match(receiptHtml, new RegExp(tx.challanNumber));
+
+  // 2. Permitted reference search resolves the exact same record and Combined Payment Certificate
   const found = evaluateRecordLookup(tx.transactionRef, INITIAL_TRANSACTIONS, { isPreviewMode: false, serviceAvailable: true, signedIn: true });
   assert.equal(found?.kind, 'matched_sample');
   if (found?.kind === 'matched_sample') {
     const cert = buildPaymentCertificateRecord(found.transaction, true)!;
-    assert.equal(cert.certificateId, `CERT-${tx.transactionRef}`);
+    assert.equal(cert.certificateId, expectedCertId);
+    const lookupHtml = renderCertNode(
+      <RecordLookupDialog
+        lookupOutcome={found}
+        c={homeCopy.en}
+        onClose={() => {}}
+        onNavigate={() => {}}
+        onSelectReceipt={() => {}}
+        disablePortal={true}
+      />
+    );
+    assert.match(lookupHtml, new RegExp(tx.transactionRef));
+    const certDialogHtml = renderCertNode(
+      <PaymentCertificateDialog open={true} isAuthenticated={true} disablePortal={true} transaction={found.transaction} onClose={() => {}} />
+    );
+    assert.match(certDialogHtml, new RegExp(expectedCertId));
+    assert.match(certDialogHtml, new RegExp(tx.challanNumber));
   }
 });
 

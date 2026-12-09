@@ -275,6 +275,20 @@ test('Rev9/Rev10 §F: Positive synthetic executed fixture satisfies all gates wh
     });
     assert.equal(validateHistoricalBaselineArtifact(invalidHistoricalMissingB), false);
 
+    const rejectedHistoricalReport = evaluateCycleProgress({
+      manifest,
+      requireExecuted: true,
+      checksumsPath,
+      expectedSourceDigest: SYNTHETIC_DIGEST,
+      expectedSourceSha: SYNTHETIC_SHA,
+      baselineSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 100, sha256: '1'.repeat(64) }],
+      currentSourceFiles: [{ path: 'src/features/home/hooks/usePublishedBanners.ts', bytes: 150, sha256: '2'.repeat(64) }],
+      historicalBaselineArtifactVerified: validateHistoricalBaselineArtifact(invalidHistoricalWrongSha),
+      externalPublisherVerified: true,
+    });
+    assert.equal(rejectedHistoricalReport.passed, false);
+    assert.equal(rejectedHistoricalReport.cycleGateStatus, 'UNVERIFIED_MISSING_HISTORICAL_BASELINE');
+
     // Rev10 negative checks: missing T02 or T20 fails M17; misattributed F-178-T01 scenarioId fails M16
     const missingT20Report = evaluateCycleProgress({
       manifest: buildSyntheticExecutedManifest({ omitTableKeys: ['T20'] }),

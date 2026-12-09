@@ -454,8 +454,23 @@ test('Execution 08: Corrections vs Unsolicited Reports remain strictly separated
   assert.equal(result.next.corrections.length, 1);
 });
 
-test('US-008-T01: Verified taxpayer submits eligible challan correction linking existing record cleanly', () => {
+test('US-008-T01: Verified taxpayer submits eligible challan correction with evidence, keeps original payment intact, and displays updated Office decision status and notification', async () => {
+  const { CorrectionDetailDialog } = await import('./components/CorrectionDetailDialog');
+  const { reconcileScopedNotifications } = await import('../../shared/notificationReconcile');
   const ownedTx = INITIAL_TRANSACTIONS[0];
+  const origTxSnapshot = JSON.stringify(ownedTx);
+
+  // 1. Signed-out / guest context requires login for verified correction requests
+  const guestModalHtml = renderWithProviders(
+    <MemoryRouter>
+      <AppProvider>
+        <CorrectionRequestModal open={true} initialTransaction={ownedTx} onClose={() => {}} disablePortal={true} />
+      </AppProvider>
+    </MemoryRouter>
+  );
+  assert.match(guestModalHtml, /data-testid="correction-unavailable-alert"|Sign in|Login/i);
+
+  // 2. Signed-in eligible owner submits linked correction request with evidence/reason; original payment stays intact
   const res = validateVerifiedCorrection({
     transaction: ownedTx,
     trustedTransactions: INITIAL_TRANSACTIONS,
@@ -464,17 +479,55 @@ test('US-008-T01: Verified taxpayer submits eligible challan correction linking 
     proposedAssessmentYear: '2026-2027',
     proposedCircle: 'Circle-112 (Company)',
     proposedHeadId: ownedTx.items[0].headId,
-    reason: 'Correct assessment year to 2026-2027 matching filed return.',
+    reason: 'Correct assessment year to 2026-2027 matching filed return and attached NBR receipt evidence (nbr-return-ack-2026.pdf).',
     activeScope: 'acct_882349102384',
     isAuthenticated: true,
     existingCorrections: [],
   });
   assert.equal(res.ok, true);
-  if (res.ok) {
-    assert.equal(res.payload.challanNumber, ownedTx.challanNumber);
-    assert.equal(res.payload.transactionId, ownedTx.id);
-    assert.equal(res.payload.taxpayerTin, ownedTx.taxpayerTin);
-  }
+  if (!res.ok) return;
+
+  const seed: ScopedDomainData = {
+    beneficiaryLists: [],
+    beneficiaries: [],
+    drafts: [],
+    transactions: [ownedTx],
+    corrections: [],
+    unverifiedInquiries: [],
+    supportTickets: [],
+    notifications: [],
+    unsolicitedReports: [],
+  };
+  const saved = appendVerifiedCorrectionSafely(seed, res.payload, 'acct_882349102384', true);
+  assert.ok(saved.created);
+  assert.equal(saved.created.challanNumber, ownedTx.challanNumber);
+  assert.equal(saved.created.transactionId, ownedTx.id);
+  assert.equal(saved.created.taxpayerTin, ownedTx.taxpayerTin);
+  assert.equal(saved.created.status, 'Submitted');
+  assert.equal(JSON.stringify(saved.next.transactions[0]), origTxSnapshot, 'Original payment must remain 100% intact');
+
+  // 3. Controlled fixture refresh after authorized Office decision updates taxpayer status and notification
+  const decidedCase = { ...saved.created, status: 'Approved' as const };
+  const refreshedDomain: ScopedDomainData = { ...saved.next, corrections: [decidedCase] };
+  const notifications = reconcileScopedNotifications(
+    'acct_882349102384',
+    refreshedDomain,
+    '882349102384',
+    'Md. Rafiqul Islam'
+  );
+  assert.ok(
+    notifications.some(
+      (n) =>
+        n.id.includes(decidedCase.id) ||
+        n.bodyEn.includes(decidedCase.ticketNumber ?? decidedCase.challanNumber)
+    )
+  );
+
+  const detailHtml = renderWithProviders(
+    <CorrectionDetailDialog disablePortal correction={decidedCase} onClose={() => {}} />
+  );
+  assert.match(detailHtml, /Approved/);
+  assert.match(detailHtml, new RegExp(decidedCase.ticketNumber ?? decidedCase.challanNumber));
 });
 
 test('US-008-T02: Unauthenticated, unowned, or walk-in record cannot write challan correction or alter original record', () => {

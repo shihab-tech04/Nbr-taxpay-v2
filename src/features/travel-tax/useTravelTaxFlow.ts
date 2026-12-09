@@ -46,19 +46,16 @@ export function useTravelTaxFlow() {
 
   const draftState = useDraftSaveState(initState.seed.activeDraftId, initState.seed.activeDraftRevision);
   const [routeSeedError, setRouteSeedError] = useState<string>(initState.seed.error ?? '');
-  const [stage, setStage] = useState<TravelStage>(initState.seed.initialStage);
-  const [step, setStep] = useState<'stages' | 'channel' | 'success'>(initState.step);
+  const [stage, setStage] = useState<TravelStage>(initState.seed.initialStage); const [step, setStep] = useState<'stages' | 'channel' | 'success'>(initState.step);
   const entry = usePaymentEntryController({
     service: 'travel_tax', isAuthenticated, isStage1: step === 'stages' && stage === 1,
     hasValidSeed: initState.hasValidSeed, hasSeedError: initState.hasSeedError, hasRecovery: initState.hasRecovery, hasSeedLock: initState.hasSeedLock,
   });
-  const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers); const confirmedRef = useRef(confirmedPassengers); confirmedRef.current = confirmedPassengers;
-  const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<DraftPassengerInput>(() => emptyDraftPassenger());
-  const [passengerErrors, setPassengerErrors] = useState<TravelPassengerErrors>({});
-  const [details, setDetailsState] = useState<TravelDetailsInput>(initState.seed.details);
-  const [detailsErrors, setDetailsErrors] = useState<TravelDetailsErrors>({});
+  const [confirmedPassengers, setConfirmedPassengers] = useState<ConfirmedPassenger[]>(initState.seed.passengers); const confirmedRef = useRef<ConfirmedPassenger[]>(initState.seed.passengers);
+  const updateConfirmed = (updater: (prev: ConfirmedPassenger[]) => ConfirmedPassenger[]) => { const next = updater(confirmedRef.current); confirmedRef.current = next; setConfirmedPassengers(next); return next; };
+  const [entryOpen, setEntryOpen] = useState(initState.seed.passengers.length === 0); const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<DraftPassengerInput>(() => emptyDraftPassenger()); const [passengerErrors, setPassengerErrors] = useState<TravelPassengerErrors>({});
+  const [details, setDetailsState] = useState<TravelDetailsInput>(initState.seed.details); const [detailsErrors, setDetailsErrors] = useState<TravelDetailsErrors>({});
   const [passengerConfirmations, setPassengerConfirmations] = useState<Record<string, boolean>>({});
   const [receiptMobile, setReceiptMobile] = useState(() => initState.seed.receiptMobile || (isAuthenticated ? normalizeBdMobile(user.phone) : ''));
   const [mobileError, setMobileError] = useState(''); const [submitError, setSubmitError] = useState('');
@@ -94,16 +91,16 @@ export function useTravelTaxFlow() {
 
   const handleConfirmPassenger = () => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
-    const errs = validatePassengerDraft(draft, confirmedPassengers, editingId, getDhakaTodayYmd(), lang);
+    const errs = validatePassengerDraft(draft, confirmedRef.current, editingId, getDhakaTodayYmd(), lang);
     if (Object.keys(errs).length > 0) { setPassengerErrors(errs); return; }
     const confirmed = buildConfirmedPassenger(draft, editingId, sanitizePassport(draft.passportNumber, maxPassportLength(draft.passportType)));
-    setConfirmedPassengers((prev) => (editingId ? prev.map((p) => (p.id === editingId ? confirmed : p)) : [...prev, confirmed]));
+    updateConfirmed((prev) => (editingId ? prev.map((p) => (p.id === editingId ? confirmed : p)) : [...prev, confirmed]));
     if (editingId) setPassengerConfirmations((prev) => ({ ...prev, [editingId]: false }));
     setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(false);
   };
 
   const handleEditConfirmed = (id: string) => {
-    const target = confirmedPassengers.find((p) => p.id === id);
+    const target = confirmedRef.current.find((p) => p.id === id);
     if (!target) return;
     setEditingId(id);
     setDraft({
@@ -116,14 +113,14 @@ export function useTravelTaxFlow() {
 
   const handleProceedFromDetails = () => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
-    const errs = validateTravelDetails(details, confirmedPassengers, getDhakaTodayYmd(), lang);
+    const errs = validateTravelDetails(details, confirmedRef.current, getDhakaTodayYmd(), lang);
     if (Object.keys(errs).length > 0) { setDetailsErrors(errs); return; }
     setDetailsErrors({}); setStage(3);
   };
 
   const runFinalSubmission = (channel: ActivePaymentChannel | 'Zero-Tax') => {
     if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current || step === 'success' || Boolean(completedTx)) return;
-    const check = validateTravelSubmission({ passengers: confirmedPassengers, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
+    const check = validateTravelSubmission({ passengers: confirmedRef.current, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
     if (!check.ok || !check.breakdown.valid) { setSubmitError(check.error ?? msg.preSubmitFailed); return; }
     const isZero = check.breakdown.totalAmount === 0;
     if (!isZero) {
@@ -144,8 +141,8 @@ export function useTravelTaxFlow() {
     const mob = validateReceiptMobile(receiptMobile, breakdown.totalAmount, lang);
     if (!mob.valid) { setMobileError(mob.error ?? msg.mobileInvalid); return; }
     setMobileError('');
-    if (!areAllPassengersConfirmed(confirmedPassengers, passengerConfirmations)) { setSubmitError(msg.individualConfirmRequired); return; }
-    const check = validateTravelSubmission({ passengers: confirmedPassengers, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
+    if (!areAllPassengersConfirmed(confirmedRef.current, passengerConfirmations)) { setSubmitError(msg.individualConfirmRequired); return; }
+    const check = validateTravelSubmission({ passengers: confirmedRef.current, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
     if (!check.ok) { setSubmitError(check.error ?? msg.preSubmitFailed); return; }
     setSubmitError(''); setChannelError(''); setAckError('');
     if (check.breakdown.totalAmount === 0) runFinalSubmission('Zero-Tax');
@@ -154,20 +151,20 @@ export function useTravelTaxFlow() {
 
   const handleSaveDraft = (forceOverwrite = false) => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
-    const res = draftState.runSaveDraft(saveDraft, buildTravelDraftPayload({ passengers: confirmedPassengers, details, receiptMobile, stage }), forceOverwrite);
+    const res = draftState.runSaveDraft(saveDraft, buildTravelDraftPayload({ passengers: confirmedRef.current, details, receiptMobile, stage }), forceOverwrite);
     if (res.ok) { clearTravelRecovery(activeScope); navigate('/drafts'); }
   };
 
   const reloadLatestConflictDraft = () => {
     if (!draftState.draftConflict) return;
     const seed = mapStoredDraftToTravelSeed(draftState.draftConflict);
-    draftState.bindDraft(draftState.draftConflict); setConfirmedPassengers(seed.passengers); setDetailsState(seed.details); setReceiptMobile(seed.receiptMobile); setPassengerConfirmations({}); setStage(1); setStep('stages');
+    draftState.bindDraft(draftState.draftConflict); updateConfirmed(() => seed.passengers); setDetailsState(seed.details); setReceiptMobile(seed.receiptMobile); setPassengerConfirmations({}); setStage(1); setStep('stages');
   };
 
   const goDashboard = () => { clearTravelRecovery(activeScope); navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); };
   const resetWalkIn = () => {
     clearTravelRecovery(activeScope); rotateWalkInSessionId(); submitLockRef.current = false; setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
-    setConfirmedPassengers([]); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());
+    updateConfirmed(() => []); setPassengerConfirmations({}); setEntryOpen(true); setEditingId(null); setDraft(emptyDraftPassenger());
     setDetailsState({ travelMode: 'Land', departurePort: '', destination: '', travelDate: '' }); setReceiptMobile(isAuthenticated ? normalizeBdMobile(user.phone) : ''); setChannelModeState(''); setPaymentChannelState('');
     setChannelError(''); setAcknowledged(false); setAckError(''); setRouteSeedError(''); setSubmitError(''); setStage(1); setStep('stages'); entry.enterFlowDirectly();
   };
@@ -186,12 +183,12 @@ export function useTravelTaxFlow() {
     handleOpenAddAnother: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(true); },
     handleCancelEntry: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(false); },
     handleRemoveConfirmed: (id: string) => {
-      const next = confirmedRef.current.filter((p) => p.id !== id); confirmedRef.current = next; setConfirmedPassengers((prev) => prev.filter((p) => p.id !== id)); setPassengerConfirmations((prev) => { const copy = { ...prev }; delete copy[id]; return copy; });
+      const next = updateConfirmed((prev) => prev.filter((p) => p.id !== id)); setPassengerConfirmations((prev) => { const copy = { ...prev }; delete copy[id]; return copy; });
       if (editingId === id) { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(next.length === 0); } else if (next.length === 0) setEntryOpen(true);
     },
     handleProceedFromPassengers: () => {
-      if (confirmedPassengers.length === 0) { setPassengerErrors({ passport: msg.noConfirmedPassengers }); return; }
-      if (confirmedPassengers.some((p) => p.needsRevalidation)) { setPassengerErrors({ passport: msg.revalidateBeforeContinue }); return; }
+      if (confirmedRef.current.length === 0) { setPassengerErrors({ passport: msg.noConfirmedPassengers }); return; }
+      if (confirmedRef.current.some((p) => p.needsRevalidation)) { setPassengerErrors({ passport: msg.revalidateBeforeContinue }); return; }
       setStage(2);
     },
     handleSaveDraft: () => handleSaveDraft(false), draftConflict: draftState.draftConflict, draftDeletedConflict: draftState.draftDeletedConflict, dismissDraftConflict: draftState.dismissDraftConflict, reloadLatestConflictDraft, overwriteConflictDraft: () => handleSaveDraft(true), resetWalkIn, goDashboard,
