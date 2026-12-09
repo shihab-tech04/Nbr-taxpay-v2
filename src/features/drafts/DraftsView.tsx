@@ -7,7 +7,7 @@ import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
 import { AppConfirmDialog, AppDialog } from '../../design-system/modals';
-import { AppToast } from '../../design-system/feedback';
+import { AppAlert, AppToast } from '../../design-system/feedback';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import type { PaymentDraft } from '../../types/tax';
@@ -106,10 +106,13 @@ export const DraftsView: React.FC = () => {
       />
 
         {linkedDraftId && !linkedDraft && (
-          <div role="alert" data-testid="drafts-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-center justify-between gap-2">
-            <span>{isBn ? `সংযুক্ত খসড়া (${linkedDraftId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা মুছে ফেলা হয়েছে।` : `Linked draft (${linkedDraftId}) is unavailable or does not belong to the active account.`}</span>
-            <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{isBn ? 'বন্ধ করুন' : 'Dismiss'}</AppButton>
-          </div>
+          <AppAlert
+            severity="warning"
+            data-testid="drafts-ref-inaccessible"
+            action={<AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{isBn ? 'বন্ধ করুন' : 'Dismiss'}</AppButton>}
+          >
+            {isBn ? `সংযুক্ত খসড়া (${linkedDraftId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা মুছে ফেলা হয়েছে।` : `Linked draft (${linkedDraftId}) is unavailable or does not belong to the active account.`}
+          </AppAlert>
         )}
 
         <AppTable

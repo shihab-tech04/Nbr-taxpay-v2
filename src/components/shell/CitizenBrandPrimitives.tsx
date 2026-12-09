@@ -15,7 +15,8 @@ export function CitizenSohojkorLogo({
   testId?: string;
 }) {
   const brand = useBrandLogos();
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imgFailed = failedSrc === brand.sohojkorLogoUrl;
   const src = imgFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl;
 
   return (
@@ -24,7 +25,7 @@ export function CitizenSohojkorLogo({
       alt="সহজকর — আমার করেই গড়ব স্বদেশ"
       data-testid={testId}
       onError={() => {
-        if (!imgFailed) setImgFailed(true);
+        if (failedSrc !== brand.sohojkorLogoUrl) setFailedSrc(brand.sohojkorLogoUrl);
       }}
       className={className}
     />

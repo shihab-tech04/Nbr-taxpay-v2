@@ -75,6 +75,41 @@ async function assertFocusRestored(page, locator, label) {
   assert.equal(await locator.evaluate((el) => document.activeElement === el), true, `Focus did not return to ${label}`);
 }
 
+async function withConnectedBrowserPage(parentPage, port, fn, options = {}) {
+  const { createServer } = await import('vite');
+  const connectedUrl = 'https://connected-test.supabase.local';
+  const connectedKey = 'sb_publishable_local_browser_test_key_0001';
+  const server = await createServer({
+    server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(connectedUrl),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(connectedKey),
+    },
+  });
+  await server.listen();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const context = await parentPage.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+  const cPage = await context.newPage();
+  const cErrors = [];
+  const allowConsolePattern = options.allowConsolePattern || null;
+  cPage.on('pageerror', (err) => cErrors.push(err.message));
+  cPage.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      if (allowConsolePattern && allowConsolePattern.test(txt)) return;
+      cErrors.push(txt);
+    }
+  });
+  try {
+    const res = await fn({ page: cPage, baseUrl, connectedUrl, connectedKey });
+    assert.deepEqual(cErrors, [], `Connected browser page errors: ${cErrors.join(' | ')}`);
+    return res;
+  } finally {
+    await context.close();
+    await server.close();
+  }
+}
+
 async function selectDemoAccount(page, query, optionMatch) {
   const input = page.locator('#demo-account-autocomplete');
   await input.waitFor({ state: 'visible' });
@@ -667,11 +702,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await medCheckbox.click();
     await page.getByTestId('medical-assessment-block').waitFor({ state: 'visible' });
     assert.equal(await page.getByRole('button', { name: /Confirm Passenger/i }).isDisabled(), true);
-    await page.getByTestId('open-medical-guidance-btn').click();
+    const openMedBtn = page.getByTestId('open-medical-guidance-btn');
+    await openMedBtn.focus();
+    await openMedBtn.click();
     await page.getByTestId('medical-referral-guidance').waitFor({ state: 'visible' });
     await page.getByTestId('return-from-medical-guidance-btn').click();
     await page.getByTestId('medical-referral-guidance').waitFor({ state: 'hidden', timeout: 3000 });
+    await assertFocusRestored(page, openMedBtn, 'US-153-T03 open-medical-guidance-btn after Return click');
+    assert.equal(await bdPassportInput.inputValue(), 'TEST123456', 'US-153-T03: Passport input must remain preserved');
     assert.equal(await page.getByLabel(/Passenger Name/i).inputValue(), 'Md. Rafiqul Islam');
+    // Also verify Escape close preserves inputs and restores focus to open-medical-guidance-btn
+    await openMedBtn.click();
+    await page.getByTestId('medical-referral-guidance').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('medical-referral-guidance').waitFor({ state: 'hidden', timeout: 3000 });
+    await assertFocusRestored(page, openMedBtn, 'US-153-T03 open-medical-guidance-btn after Escape');
+    assert.equal(await page.getByLabel(/Passenger Name/i).inputValue(), 'Md. Rafiqul Islam');
+    consumerProofs['US-153-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Medical Guidance open/close (button + Escape) preserves entered passenger inputs and restores focus to open-medical-guidance-btn' };
     await medCheckbox.click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
@@ -711,13 +758,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
 
-    // Rev18-UI real browser proof: AppSegmentedTabs selectionFollowsFocus switches tab on ArrowRight/ArrowLeft without click/Enter + Edit/Cancel preservation + editing-passenger removal resets edit state cleanly
+    // Rev18/Rev23 real browser proof: US-150-T03 Edit/Cancel preserves confirmed passenger + AppSegmentedTabs selectionFollowsFocus + editing-passenger removal resets edit state cleanly
     await page.getByRole('button', { name: /Edit passenger Elena Vance/i }).click();
     await page.getByTestId('cancel-edit-passenger-btn').waitFor({ state: 'visible' });
     await page.getByLabel(/Passport Name/i).fill('Unsaved Edited Name');
     await page.getByTestId('cancel-edit-passenger-btn').click();
-    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Elena Vance/);
-    assert.doesNotMatch(await page.getByTestId('confirmed-passengers-list').innerText(), /Unsaved Edited Name/);
+    const afterCancelList = await page.getByTestId('confirmed-passengers-list').innerText();
+    assert.match(afterCancelList, /Confirmed Passengers \(2\)/);
+    assert.match(afterCancelList, /Elena Vance/);
+    assert.match(afterCancelList, /••••1122/);
+    assert.match(afterCancelList, /United States/);
+    assert.doesNotMatch(afterCancelList, /Unsaved Edited Name/);
+    consumerProofs['US-150-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified editing a confirmed passenger and clicking Cancel preserves original passenger data without applying unsaved edits' };
 
     await page.getByRole('button', { name: /Add Another Passenger/i }).click();
     const bdTab = page.getByRole('tab', { name: /Bangladeshi/i });
@@ -785,6 +837,31 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('option', { name: /Benapole/i }).click();
     await page.getByTestId('travel-calculated-breakdown').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/);
+    assert.doesNotMatch(await page.getByTestId('travel-calculated-breakdown').innerText(), /Temp Companion/);
+
+    // Rev23 US-146-T01 / US-146-T03 / US-156-T03: Navigate Stage 2 -> Back to Stage 1 -> add 3rd passenger -> verify live recalculated total 2,000 -> 3,000 -> Back -> remove 3rd passenger -> verify recalculated total returns to 2,000
+    await page.getByTestId('travel-stage-2').getByRole('button', { name: /Passengers/i }).click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Add Another Passenger/i }).click();
+    await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST230002');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(3\)/);
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,500/, 'US-156-T03: Adding 3rd child passenger (half rate 500) must live-recalculate total to 2,500');
+    await page.getByTestId('travel-stage-2').getByRole('button', { name: /Passengers/i }).click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Remove passenger Tanvir Ahmed/i }).click();
+    const removeThirdDialog = page.getByRole('dialog', { name: /Remove Passenger/i });
+    await removeThirdDialog.waitFor({ state: 'visible' });
+    await removeThirdDialog.getByRole('button', { name: /^Remove$/i }).click();
+    await removeThirdDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/, 'US-156-T03: Removing 3rd passenger must live-recalculate total back to 2,000');
+    consumerProofs['US-156-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation' };
 
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
@@ -828,6 +905,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('confirm-passenger-0').isChecked(), true);
     assert.equal(await page.getByTestId('confirm-passenger-1').isChecked(), true);
+    assert.equal(await page.getByLabel(/Receipt Mobile Number/i).inputValue(), '01712345678', 'US-152-T03: Back from channel must preserve mobile number');
+    const stage3AfterBack = await page.getByTestId('travel-stage-3').innerText();
+    assert.match(stage3AfterBack, /Kolkata Express, India/, 'US-152-T03: Back from channel must preserve edited destination');
+    assert.match(stage3AfterBack, /Benapole/, 'US-152-T03: Back from channel must preserve port');
+    assert.match(await page.getByTestId('travel-preview-total').innerText(), /2,000/, 'US-152-T03: Back from channel must preserve calculated total');
+    consumerProofs['US-152-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Back from Payment Channel to Stage 3 Preview preserves passenger confirmations, edited destination, port, mobile, and 2,000 total' };
 
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
@@ -1999,21 +2082,278 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Discard/i }).click();
     await corrDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
-    await page.goto(`${baseUrl}/drafts`, { waitUntil: 'networkidle' });
+    // Rev23 Package B (US-008-T01): Real mounted Correction submission, validation error + retry, linked detail dialog, original /history immutability, and /notifications status refresh
+    await page.getByRole('button', { name: /Apply for Correction/i }).click();
+    await corrDialog.waitFor({ state: 'visible' });
+    const challanSelectSubmit = corrDialog.getByRole('combobox', { name: /Payment \/ Challan Reference/i });
+    await challanSelectSubmit.click();
+    await page.getByRole('option', { name: /SOHO-2026-\d+ · ৳ 10,000/i }).click();
+    const allocSelectSubmit = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
+    await allocSelectSubmit.click();
+    await page.getByRole('option', { name: /#1:/i }).click();
+    // Step 1: Trigger validation error (no change + short reason) -> canonical AppAlert error renders
+    await corrDialog.getByLabel(/Reason for Correction/i).fill('Too short');
+    await corrDialog.getByRole('button', { name: /^Submit$/i }).click();
+    await corrDialog.getByTestId('correction-form-error').waitFor({ state: 'visible' });
+    // Step 2: Provide valid proposed circle + evidence-backed reason -> Submit succeeds
+    await corrDialog.getByLabel(/Proposed Tax Circle/i).fill('Circle-118 (Dhaka)');
+    await corrDialog.getByLabel(/Reason for Correction/i).fill('Evidence ref BANK-SLIP-2026-88: tax circle was recorded under prior zone and requires update to Circle-118 (Dhaka).');
+    await corrDialog.getByRole('button', { name: /^Submit$/i }).click();
+    await corrDialog.getByTestId('correction-confirmation').waitFor({ state: 'visible' });
+    const submittedCorrTicket = (await corrDialog.getByTestId('correction-ticket-number').innerText()).trim();
+    assert.match(submittedCorrTicket, /^CORR-/, `US-008-T01: Expected correction ticket number, got ${submittedCorrTicket}`);
+    await corrDialog.getByRole('button', { name: /View Correction Requests/i }).click();
+    await page.waitForURL(/\/corrections\?ticketId=/);
+    const corrDetailDialog = page.locator('#correction-detail-dialog');
+    await corrDetailDialog.waitFor({ state: 'visible' });
+    const corrDetailText = await corrDetailDialog.getByTestId('correction-detail-body').innerText();
+    assert.match(corrDetailText, new RegExp(submittedCorrTicket));
+    assert.match(corrDetailText, /Circle-118 \(Dhaka\)/);
+    assert.match(corrDetailText, /Submitted/);
+    assert.match(corrDetailText, /BANK-SLIP-2026-88/);
+    await page.keyboard.press('Escape');
+    await corrDetailDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.match(await page.locator('tbody').innerText(), new RegExp(submittedCorrTicket));
+    // Verify original payment in /history remains completely immutable
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    const immutableRow = page.locator('tbody tr').filter({ hasText: /10,000/ }).first();
+    await immutableRow.waitFor({ state: 'visible' });
+    assert.doesNotMatch(await immutableRow.innerText(), /Circle-118 \(Dhaka\)/, 'US-008-T01: Original payment record in /history must remain immutable');
+    // Verify linked notification exists and updates when status transitions to Under Review
+    await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
+    assert.match(await page.locator('main').innerText(), new RegExp(submittedCorrTicket));
+    await page.evaluate((ticket) => {
+      const key = 'sohojkor_domain_acct_882349102384';
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      parsed.corrections = (parsed.corrections || []).map((c) =>
+        c.ticketNumber === ticket ? { ...c, status: 'Under Review' } : c
+      );
+      window.localStorage.setItem(key, JSON.stringify(parsed));
+    }, submittedCorrTicket);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.match(await page.locator('main').innerText(), /Under Review/);
+    await page.goto(`${baseUrl}/corrections`, { waitUntil: 'networkidle' });
+    const updatedCorrRow = page.locator('tbody tr').filter({ hasText: submittedCorrTicket }).first();
+    await updatedCorrRow.waitFor({ state: 'visible' });
+    assert.match(await updatedCorrRow.innerText(), /Under Review/);
+    consumerProofs['US-008-T01'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified mounted Correction submission (${submittedCorrTicket}), validation error retry, CorrectionDetailDialog, immutable /history record, and /notifications status refresh to Under Review` };
+
+    // Rev23 Package A (Draft isolation): Save 2 distinct drafts (tax_with_return + advance_tax) -> Delete Draft A -> verify sibling Draft B survives reload & resumes with exact values
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('head-checkbox-125').click();
+    await page.getByTestId('head-amount-input-125').fill('3300');
+    await page.getByTestId('alltax-parent-remarks-input').fill('Rev23 Draft A To Delete');
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await page.waitForURL('**/drafts');
+
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('tax-group-toggle-advance_tax').click();
+    await page.getByTestId('head-checkbox-121').click();
+    await page.getByTestId('head-amount-input-121').fill('4400');
+    await page.getByTestId('alltax-parent-remarks-input').fill('Rev23 Draft B Sibling Kept');
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await page.waitForURL('**/drafts');
+
     await page.locator('table').waitFor({ state: 'visible' });
     const initialDrafts = await page.locator('tbody tr').count();
-    assert.ok(initialDrafts >= 1);
-    await page.locator('tbody tr').first().getByRole('button', { name: /Delete draft/i }).click();
+    assert.ok(initialDrafts >= 2, `Expected >=2 drafts before delete isolation check, got ${initialDrafts}`);
+    const draftARow = page.locator('tbody tr').filter({ hasText: /tax with return - AY 2026-2027/i }).first();
+    const draftBRow = page.locator('tbody tr').filter({ hasText: /advance tax - AY 2026-2027/i }).first();
+    await draftARow.waitFor({ state: 'visible' });
+    await draftBRow.waitFor({ state: 'visible' });
+    await draftARow.getByRole('button', { name: /Delete draft/i }).click();
     const draftConfirm = page.getByRole('dialog', { name: /Delete Draft\?/i });
     await draftConfirm.waitFor({ state: 'visible' });
     await draftConfirm.getByRole('button', { name: /Cancel/i }).click();
     await draftConfirm.waitFor({ state: 'hidden', timeout: 3000 });
     assert.equal(await page.locator('tbody tr').count(), initialDrafts);
-
-    await page.locator('tbody tr').first().getByRole('button', { name: /Resume|Continue/i }).click();
+    // Actually delete Draft A and verify sibling Draft B persists intact across reload & resumes
+    await draftARow.getByRole('button', { name: /Delete draft/i }).click();
+    await draftConfirm.waitFor({ state: 'visible' });
+    await draftConfirm.getByRole('button', { name: /^Delete$/i }).click();
+    await draftConfirm.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.locator('tbody tr').count(), initialDrafts - 1, 'Deleting Draft A must reduce count by exactly 1');
+    assert.equal(await page.locator('tbody tr').filter({ hasText: /tax with return - AY 2026-2027/i }).count(), 0, 'Deleted Draft A must not reappear after reload');
+    await page.locator('tbody tr').filter({ hasText: /advance tax - AY 2026-2027/i }).first().getByRole('button', { name: /Resume|Continue/i }).click();
     await page.waitForURL('**/all-taxes');
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
-    assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Tax/);
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '4400', 'Sibling Draft B must resume with exact amount 4400');
+    assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), 'Rev23 Draft B Sibling Kept', 'Sibling Draft B must resume with exact remarks');
+    assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Tax/i);
+    consumerProofs['Rev23-draft-isolation'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: 'Verified Save Draft -> Delete Draft A (tax with return) -> sibling Draft B (advance tax) survives reload & resumes with exact amount (4400) and remarks' };
+
+    // Rev23 Package B (US-169-T03): Live mounted connected /history error state -> Retry fail-closed rejection of foreign user2 record -> Retry authorized user1 recovery
+    await withConnectedBrowserPage(
+      page,
+      4176,
+      async ({ page: cPage, baseUrl: cBaseUrl, connectedUrl }) => {
+        let historyPhase = 'error_503';
+        let payerAttempts = 0;
+        const corsHeaders = {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-expose-headers': 'content-range',
+        };
+        await cPage.route(`${connectedUrl}/**`, async (route) => {
+          const req = route.request();
+          if (req.method() === 'OPTIONS') {
+            await route.fulfill({ status: 204, headers: corsHeaders });
+            return;
+          }
+          const url = req.url();
+          if (url.includes('/auth/v1/user')) {
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify({
+                id: 'auth-uid-user1',
+                app_metadata: { taxpayer_tin: '882349102384' },
+                user_metadata: { taxpay_display_name: 'Md. Rafiqul Islam' },
+              }),
+            });
+            return;
+          }
+          if (url.includes('/rest/v1/rpc/sim_my_taxpayer_profile')) {
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify('user1'),
+            });
+            return;
+          }
+          if (url.includes('/rest/v1/rpc/sim_my_payment_history')) {
+            const body = req.postDataJSON?.() || {};
+            if (body.p_view === 'beneficiary') {
+              await route.fulfill({
+                status: 200,
+                headers: { ...corsHeaders, 'content-type': 'application/json' },
+                body: JSON.stringify([]),
+              });
+              return;
+            }
+            payerAttempts += 1;
+            if (historyPhase === 'error_503') {
+              await route.fulfill({
+                status: 503,
+                headers: { ...corsHeaders, 'content-type': 'application/json' },
+                body: JSON.stringify({ message: 'Connected history service temporarily unavailable' }),
+              });
+              return;
+            }
+            const user1Row = {
+              id: 'sim-u1-9001',
+              transactionId: 'SIM-USER1-CONN-9001',
+              payer: 'user1',
+              state: 'COMPLETED',
+              createdAt: '2026-10-15T09:30:00Z',
+              totalMinor: 1500000,
+              simulationOnly: true,
+              paymentChannel: 'bKash',
+              paymentChannelMode: 'NOW',
+              allocations: [
+                {
+                  id: 'alloc-u1-1',
+                  lineNo: 1,
+                  beneficiary: 'user1',
+                  category: 'ADVANCE_TAX',
+                  assessmentYear: '2026-2027',
+                  amountMinor: 1500000,
+                },
+              ],
+            };
+            const foreignUser2Row = {
+              id: 'sim-u2-9999',
+              transactionId: 'SIM-FOREIGN-U2-9999',
+              payer: 'user2',
+              state: 'COMPLETED',
+              createdAt: '2026-10-16T09:30:00Z',
+              totalMinor: 9999900,
+              simulationOnly: true,
+              paymentChannel: 'Nagad',
+              paymentChannelMode: 'NOW',
+              allocations: [
+                {
+                  id: 'alloc-u2-1',
+                  lineNo: 1,
+                  beneficiary: 'user2',
+                  category: 'ADVANCE_TAX',
+                  assessmentYear: '2026-2027',
+                  amountMinor: 9999900,
+                },
+              ],
+            };
+            const payload = historyPhase === 'foreign_leak' ? [user1Row, foreignUser2Row] : [user1Row];
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            headers: { ...corsHeaders, 'content-type': 'application/json', 'content-range': '0-0/0' },
+            body: JSON.stringify([]),
+          });
+        });
+
+        await cPage.goto(`${cBaseUrl}/login?returnTo=/history`, { waitUntil: 'networkidle' });
+        await selectDemoAccount(cPage, 'user1', /user1.*882349102384/i);
+        await cPage.getByLabel(/^Password/i).fill('user1');
+        await cPage.getByRole('button', { name: /Continue with OTP/i }).click();
+        await cPage.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+        await cPage.getByRole('button', { name: /Verify code/i }).click();
+        await cPage.waitForURL('**/history');
+        for (let i = 0; i < 6; i += 1) {
+          const dlg = cPage.locator('#first-login-notice-dialog');
+          if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1200 }).catch(() => {});
+          if (!(await dlg.isVisible().catch(() => false))) break;
+          await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+        }
+        // Seed V1 connected access token and navigate to /history to mount ConnectedSourceStateView error state
+        await cPage.evaluate(() => {
+          window.localStorage.setItem('sb-connected-test-auth-token', JSON.stringify({ access_token: 'test-connected-jwt-user1' }));
+        });
+        await cPage.reload({ waitUntil: 'networkidle' });
+        const errState = cPage.getByTestId('connected-source-state-error');
+        await errState.waitFor({ state: 'visible' });
+        assert.equal(await errState.getAttribute('data-resource'), 'payments');
+        assert.equal(await cPage.locator('tbody tr').count(), 0, 'US-169-T03: Error state must not render fake empty or local fallback table');
+        // Phase 2: Retry receives foreign user2 record mixed with user1 -> fail-closed guard must reject & render zero foreign data
+        historyPhase = 'foreign_leak';
+        await errState.getByRole('button', { name: /Retry/i }).click();
+        await errState.waitFor({ state: 'visible' });
+        await cPage.waitForFunction(() => document.body.innerText.includes('Payer history contains a different account'), { timeout: 5000 });
+        assert.equal(await cPage.getByText('SIM-FOREIGN-U2-9999').count(), 0, 'US-169-T03: Foreign user2 transaction must never render');
+        assert.equal(await cPage.getByText('99,999').count(), 0, 'US-169-T03: Foreign user2 amount must never render');
+        // Phase 3: Retry receives clean authorized user1 record -> ConnectedSourceStateView clears and authorized document restores
+        historyPhase = 'authorized';
+        await errState.getByRole('button', { name: /Retry/i }).click();
+        await errState.waitFor({ state: 'hidden', timeout: 5000 });
+        const restoredRow = cPage.locator('tbody tr').filter({ hasText: 'SIM-USER1-CONN-9001' }).first();
+        await restoredRow.waitFor({ state: 'visible' });
+        assert.match(await restoredRow.innerText(), /15,000/);
+        assert.equal(await cPage.getByText('SIM-FOREIGN-U2-9999').count(), 0, 'US-169-T03: Foreign user2 record must remain excluded after recovery');
+        await restoredRow.getByRole('button', { name: /^Details$/i }).click();
+        await cPage.locator('#receipt-modal').waitFor({ state: 'visible' });
+        assert.match(await cPage.locator('#receipt-modal').innerText(), /SIM-USER1-CONN-9001/);
+        assert.match(await cPage.locator('#receipt-modal').innerText(), /15,000/);
+        assert.ok(payerAttempts >= 3, `US-169-T03: Expected >=3 connected payer RPC calls across initial + 2 retries, got ${payerAttempts}`);
+      },
+      { allowConsolePattern: /status of 503/i }
+    );
+    consumerProofs['US-169-T03'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: 'Verified live mounted ConnectedSourceStateView 503 error -> Retry fail-closed rejection of foreign user2 record -> Retry recovery of authorized user1 payment SIM-USER1-CONN-9001 (15,000)' };
 
     // 8B. Signed-in User1 Travel Tax: authenticated TIN context, Water free-text Draft Save/Resume, multi-passenger breakdown & Pay Again passport revalidation
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -3614,7 +3954,181 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.ok(helpChatPx.morePx >= 14, `HelpChatDialog guide button fontSize ${helpChatPx.morePx}px must be >= 14px`);
       assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
       await page.keyboard.press('Escape');
-      return 'Verified EN/BN sentence-case Home2 cards & Home2 desktop/mobile strict typography';
+
+      // Rev23 Package C (US-034-T02): Active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion CSS verification
+      const heroSection = page.locator('[data-testid="home2-desktop-hero"]').first();
+      await heroSection.waitFor({ state: 'visible' });
+      const beforeSlide = await heroSection.getAttribute('data-active-slide');
+      const leftCopyBefore = await heroSection.evaluate((el) => {
+        const h1 = el.querySelector('.home2-slider2__copy h1');
+        const hr = el.getBoundingClientRect();
+        const r = h1 ? h1.getBoundingClientRect() : null;
+        return { text: h1?.textContent?.trim() || '', x: r ? Math.round(r.left - hr.left) : -1, y: r ? Math.round(r.top - hr.top) : -1 };
+      });
+      await page.locator('.home2-slider2__controls button').last().click();
+      await page.waitForFunction(
+        (prev) => {
+          const el = document.querySelector('[data-testid="home2-desktop-hero"]');
+          return Boolean(el && el.getAttribute('data-active-slide') !== prev);
+        },
+        beforeSlide,
+        { timeout: 3000 }
+      );
+      const afterNextSlide = await heroSection.getAttribute('data-active-slide');
+      const leftCopyAfter = await heroSection.evaluate((el) => {
+        const h1 = el.querySelector('.home2-slider2__copy h1');
+        const hr = el.getBoundingClientRect();
+        const r = h1 ? h1.getBoundingClientRect() : null;
+        return { text: h1?.textContent?.trim() || '', x: r ? Math.round(r.left - hr.left) : -1, y: r ? Math.round(r.top - hr.top) : -1 };
+      });
+      assert.notEqual(afterNextSlide, beforeSlide, 'US-034-T02: Clicking Next slide control must change data-active-slide');
+      assert.equal(leftCopyAfter.text, leftCopyBefore.text, 'US-034-T02: Fixed left hero copy must remain stationary across slide switches');
+      assert.ok(Math.abs(leftCopyAfter.x - leftCopyBefore.x) <= 2 && Math.abs(leftCopyAfter.y - leftCopyBefore.y) <= 2, 'US-034-T02: Fixed left hero copy coordinates must stay stationary');
+      await page.locator('.home2-slider2__controls button').first().click();
+      await page.waitForFunction(
+        (orig) => {
+          const el = document.querySelector('[data-testid="home2-desktop-hero"]');
+          return Boolean(el && el.getAttribute('data-active-slide') === orig);
+        },
+        beforeSlide,
+        { timeout: 3000 }
+      );
+      // Verify prefers-reduced-motion: reduce disables hero slide transitions
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const reducedMotionStyles = await page.evaluate(() => {
+        const frame = document.querySelector('.home2-slider2__frame');
+        const layer = document.querySelector('.home2-slider2__layer');
+        return {
+          frameProp: frame ? getComputedStyle(frame).transitionProperty : '',
+          frameDur: frame ? getComputedStyle(frame).transitionDuration : '',
+          layerProp: layer ? getComputedStyle(layer).transitionProperty : '',
+          layerDur: layer ? getComputedStyle(layer).transitionDuration : '',
+        };
+      });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.ok(
+        reducedMotionStyles.frameProp === 'none' || reducedMotionStyles.frameDur === '0s',
+        `US-034-T02: Reduced motion must disable frame transition, got ${JSON.stringify(reducedMotionStyles)}`
+      );
+      assert.ok(
+        reducedMotionStyles.layerProp === 'none' || reducedMotionStyles.layerDur === '0s',
+        `US-034-T02: Reduced motion must disable slide layer transition, got ${JSON.stringify(reducedMotionStyles)}`
+      );
+      // Verify clicking both real Home2 hero CTAs (home2-pay & home2-other)
+      await page.locator('[data-testid="home2-pay"]:visible').first().click();
+      await page.waitForURL('**/all-taxes');
+      await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+      await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+      await page.locator('[data-testid="home2-other"]:visible').first().click();
+      await page.locator('[data-testid="payment-access-step"], [data-testid="other-tax-chooser"]').first().waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      consumerProofs['US-034-T02'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified Home2 object-fit: cover, zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression' };
+
+      // Rev23 Package C (US-029-T01): Live mounted Home2 header & footer CMS logo publication refresh without reload, zero banner refetches, deduplication, and reload persistence
+      await withConnectedBrowserPage(page, 4177, async ({ page: cPage, baseUrl: cBaseUrl, connectedUrl }) => {
+        let logoRequests = 0;
+        let bannerRequests = 0;
+        let currentLogo = { id: 'primary', image_path: 'branding/published/sohojkor-logo-v18.jpg', version: 18 };
+        const corsHeaders = {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': 'GET, OPTIONS',
+        };
+        await cPage.route(`${connectedUrl}/**`, async (route) => {
+          const req = route.request();
+          if (req.method() === 'OPTIONS') {
+            await route.fulfill({ status: 204, headers: corsHeaders });
+            return;
+          }
+          const url = req.url();
+          if (url.includes('/rest/v1/taxpay_site_logo')) {
+            logoRequests += 1;
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify([currentLogo]),
+            });
+            return;
+          }
+          if (url.includes('/rest/v1/taxpay_site_banners')) {
+            bannerRequests += 1;
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify([]),
+            });
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            headers: { ...corsHeaders, 'content-type': 'application/json' },
+            body: JSON.stringify([]),
+          });
+        });
+
+        await cPage.goto(`${cBaseUrl}/`, { waitUntil: 'networkidle' });
+        await cPage.locator('[data-testid="home2-dual-logo"][data-logo-source="cms"]').first().waitFor({ state: 'visible', timeout: 5000 });
+        const initialSrcs = await cPage.evaluate(() => ({
+          header: document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '',
+          footer: document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '',
+        }));
+        assert.match(initialSrcs.header, /sohojkor-logo-v18\.jpg\?v=18/, `US-029-T01: Expected initial v18 header logo, got ${initialSrcs.header}`);
+        assert.match(initialSrcs.footer, /sohojkor-logo-v18\.jpg\?v=18/, `US-029-T01: Expected initial v18 footer logo, got ${initialSrcs.footer}`);
+        assert.equal(logoRequests, 1, `US-029-T01: Expected single initial logo request, got ${logoRequests}`);
+        const bannerCountBefore = bannerRequests;
+
+        // Publish logo v19 via BroadcastChannel (simulating Office CMS publish) -> both header & footer update live without reload
+        currentLogo = { id: 'primary', image_path: 'branding/korbritto-brand-locked.svg', version: 19 };
+        await cPage.evaluate(() => {
+          const ch = new BroadcastChannel('sohojkor-cms-publication');
+          ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev23-logo-pub-v19' });
+          ch.close();
+        });
+        await cPage.waitForFunction(
+          () => {
+            const h = document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '';
+            const f = document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '';
+            return h.includes('korbritto-brand-locked.svg?v=19') && f.includes('korbritto-brand-locked.svg?v=19');
+          },
+          { timeout: 5000 }
+        );
+        assert.equal(logoRequests, 2, `US-029-T01: Expected exactly 1 targeted logo refetch on publication, got ${logoRequests}`);
+        assert.equal(bannerRequests, bannerCountBefore, 'US-029-T01: Logo publication must trigger 0 banner refetches');
+
+        // Dispatch duplicate v19 and stale v18 events -> deduplication must trigger 0 extra logo fetches
+        await cPage.evaluate(() => {
+          const ch = new BroadcastChannel('sohojkor-cms-publication');
+          ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev23-logo-pub-v19' });
+          ch.postMessage({ resource: 'logos', version: 18, eventId: 'rev23-logo-pub-v18-stale' });
+          ch.close();
+        });
+        await cPage.waitForTimeout(200);
+        assert.equal(logoRequests, 2, `US-029-T01: Duplicate/stale publication events must trigger 0 extra logo fetches, got ${logoRequests}`);
+
+        // Reload preserves published v19 across both desktop and mobile header/footer
+        await cPage.reload({ waitUntil: 'networkidle' });
+        await cPage.waitForFunction(
+          () => {
+            const h = document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '';
+            const f = document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '';
+            return h.includes('korbritto-brand-locked.svg?v=19') && f.includes('korbritto-brand-locked.svg?v=19');
+          },
+          { timeout: 5000 }
+        );
+        await cPage.setViewportSize({ width: 390, height: 844 });
+        await cPage.waitForFunction(
+          () => {
+            const imgs = [...document.querySelectorAll('[data-testid="home2-sohojkor-logo"], [data-testid="home2-footer-logo"]')].filter(
+              (el) => el.getBoundingClientRect().width > 0
+            );
+            return imgs.length >= 2 && imgs.every((el) => (el.getAttribute('src') || '').includes('korbritto-brand-locked.svg?v=19'));
+          },
+          { timeout: 5000 }
+        );
+      });
+      consumerProofs['US-029-T01'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified live mounted Home2 header & footer CMS logo refresh (v18 -> v19) without reload, 0 banner refetches, duplicate/stale deduplication, and reload persistence across desktop & mobile' };
+
+      return 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, live CMS logo publication refresh, slide switching, CTAs, and reduced-motion compliance';
     });
 
     await runScenario('DS-phase1-design-system-closure', async () => {

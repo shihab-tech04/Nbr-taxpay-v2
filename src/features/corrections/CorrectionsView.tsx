@@ -7,7 +7,7 @@ import { formatCorrectionChanges } from '../../shared/correctionLogic';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import { AppButton } from '../../design-system/buttons';
-import { AppStateView } from '../../design-system/feedback';
+import { AppAlert, AppStateView } from '../../design-system/feedback';
 import { AppDateRangeFilter, AppSearchField, AppSelectField, isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
@@ -142,10 +142,9 @@ export const CorrectionsView: React.FC = () => {
         ) : (
           <>
             {linkedTicketId && !linkedCorrection && (
-              <div role="alert" data-testid="corrections-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning flex items-center justify-between gap-2">
-                <span>{isBn ? `সংযুক্ত আবেদন (${linkedTicketId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয়।` : `Linked correction request (${linkedTicketId}) is unavailable or belongs to another account.`}</span>
-                <AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{t('close')}</AppButton>
-              </div>
+              <AppAlert severity="warning" data-testid="corrections-ref-inaccessible" action={<AppButton actionType="secondary" size="small" onClick={() => setSearchParams({})}>{t('close')}</AppButton>}>
+                {isBn ? `সংযুক্ত আবেদন (${linkedTicketId}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয়।` : `Linked correction request (${linkedTicketId}) is unavailable or belongs to another account.`}
+              </AppAlert>
             )}
 
             <AppTable

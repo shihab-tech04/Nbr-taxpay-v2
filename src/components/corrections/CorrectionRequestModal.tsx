@@ -8,6 +8,7 @@ import { useApp } from '../../shared/AppContext';
 import { TAX_HEADS } from '../../shared/mockData';
 import { CORRECTION_ASSESSMENT_YEARS, deriveActualCurrentCircle, isTransactionCorrectionEligible, validateVerifiedCorrection } from '../../shared/correctionLogic';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { AppSelectField, AppTextArea, AppTextField } from '../../design-system/forms';
 import { AppDialog } from '../../design-system/modals';
 
@@ -150,12 +151,12 @@ export const CorrectionRequestModal: React.FC<CorrectionRequestModalProps> = ({ 
           </div>
         </div>
       ) : !activeTx ? (
-        <div role="alert" data-testid="correction-unavailable-alert" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
+        <AppAlert severity="warning" data-testid="correction-unavailable-alert">
           {isBn ? 'সংশোধনের জন্য আপনার অ্যাকাউন্টে কোনো সম্পন্ন লেনদেন পাওয়া যায়নি।' : 'No completed account-owned transactions are available for correction.'}
-        </div>
+        </AppAlert>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {formError && <div role="alert" data-testid="correction-form-error" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">{formError}</div>}
+          {formError && <AppAlert severity="error" data-testid="correction-form-error">{formError}</AppAlert>}
           {!initialTransaction && eligibleTxs.length > 0 && (
             <AppSelectField label={isBn ? 'পেমেন্ট / চালান রেফারেন্স' : 'Payment / Challan Reference'} value={activeTx.id} onChange={(e) => { setSelectedTxId(String(e.target.value)); setAllocationIndexStr(''); resetProposedFields(); }} options={eligibleTxs.map((tx) => ({ value: tx.id, label: `${tx.challanNumber} (${tx.transactionRef} · ৳ ${tx.totalAmount.toLocaleString()})` }))} />
           )}
