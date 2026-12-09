@@ -1441,7 +1441,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await firstDetailsBtn.click();
     await receiptDialog.waitFor({ state: 'visible' });
     await receiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
-    assert.match(await receiptDialog.innerText(), /Recipients and payment allocations/);
+    const firstCertText = await receiptDialog.innerText();
+    assert.match(firstCertText, /Recipients and payment allocations/);
+    assert.match(firstCertText, /CERT-SOHO-2026-98124/);
+    assert.match(firstCertText, /NBR-CHL-2026-881920/);
     assert.equal(await receiptDialog.getByRole('button', { name: /^Certificate$/i }).count(), 0);
     assert.equal(await receiptDialog.getByRole('button', { name: /View Receipt|View Sample Receipt/i }).count(), 0);
     const nestedCorrBtn = receiptDialog.getByRole('button', { name: /Apply for Correction/i });
@@ -1456,6 +1459,20 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstDetailsBtn, 'History first row Details button');
+
+    // US-173-T03: Reloading /history via live route retrieves the exact same immutable document without creating duplicates
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('tbody tr').count(), initialRows);
+    const reloadedRowDetailsBtn = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /^Details$/i });
+    await reloadedRowDetailsBtn.click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    const reloadedCertText = await receiptDialog.innerText();
+    assert.match(reloadedCertText, /CERT-SOHO-2026-98124/);
+    assert.match(reloadedCertText, /NBR-CHL-2026-881920/);
+    assert.match(reloadedCertText, /25,000/);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
@@ -3543,14 +3560,45 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.match(home2Copy, /Corrections & requests/);
       assert.match(home2Copy, /Pay again/);
       assert.match(home2Copy, /Saved drafts/);
+      const assertHome2BannerGeometry = async (label) => {
+        const geom = await page.evaluate(() => {
+          const imgs = Array.from(document.querySelectorAll('.home2-slider2__layer img'));
+          const objectFits = imgs.map((img) => getComputedStyle(img).objectFit);
+          const rangeControls = document.querySelectorAll('input[type="range"]').length;
+          const visibleBtn = (testId) => {
+            const matches = Array.from(document.querySelectorAll(`[data-testid="${testId}"]`));
+            const el = matches.find((n) => {
+              const r = n.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            });
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { height: r.height, width: r.width, right: r.right, left: r.left, vw: window.innerWidth };
+          };
+          return {
+            imgCount: imgs.length,
+            allCover: imgs.length > 0 && objectFits.every((v) => v === 'cover'),
+            rangeControls,
+            pay: visibleBtn('home2-pay'),
+            other: visibleBtn('home2-other'),
+          };
+        });
+        assert.ok(geom.imgCount >= 1 && geom.allCover, `${label}: expected banner images with computed object-fit: cover, got ${JSON.stringify(geom)}`);
+        assert.equal(geom.rangeControls, 0, `${label}: public Home2 must not render zoom/crop range controls`);
+        assert.ok(geom.pay && geom.pay.height >= 44 && geom.pay.right <= geom.pay.vw + 1 && geom.pay.left >= -1, `${label}: home2-pay CTA invalid geometry ${JSON.stringify(geom.pay)}`);
+        assert.ok(geom.other && geom.other.height >= 44 && geom.other.right <= geom.other.vw + 1 && geom.other.left >= -1, `${label}: home2-other CTA invalid geometry ${JSON.stringify(geom.other)}`);
+      };
+      await assertHome2BannerGeometry('US-034-T02 Home2 desktop 1280px');
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 EN desktop must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-desktop-lang-switch').click();
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 BN desktop must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-desktop-lang-switch').click();
 
       await page.setViewportSize({ width: 320, height: 844 });
+      await assertHome2BannerGeometry('US-034-T02 Home2 mobile 320px');
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 EN 320px must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-mobile-lang-switch').click();
+      await assertHome2BannerGeometry('US-034-T02 Home2 mobile BN 320px');
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 BN 320px must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-mobile-lang-switch').click();
       await page.setViewportSize({ width: 1280, height: 900 });

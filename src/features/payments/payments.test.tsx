@@ -4810,25 +4810,34 @@ test('F-075-T01: Saving a partial payment draft restores all lines and owner whi
   const adv = findEligibleAllTaxHead('121')!;
   const save1 = saveDraftWithConcurrency(seed, {
     title: 'Draft One', category: 'advance_tax',
-    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4500, taxpayerTin: '882349102384' }],
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 4500, taxpayerTin: '882349102384', remarks: 'First burst draft' }],
   }, scope);
   const save2 = saveDraftWithConcurrency(save1.next, {
     title: 'Draft Two', category: 'advance_tax',
-    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '882349102384' }],
+    items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: '2025-2026', amount: 3000, taxpayerTin: '882349102384', remarks: 'Second burst draft' }],
   }, scope);
   assert.equal(save1.ok && save2.ok, true);
   assert.notEqual(save1.saved!.id, save2.saved!.id);
-  const burstIds = Array.from({ length: 20 }, (_, idx) =>
+  const burstDrafts = Array.from({ length: 20 }, (_, idx) =>
     createExperimentalDraft({
       title: `Burst ${idx}`,
       category: 'advance_tax',
-      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1000 + idx, taxpayerTin: '882349102384' }],
-    }).id
+      items: [{ headId: adv.id, headCode: adv.code, headNameEn: adv.nameEn, headNameBn: adv.nameBn, assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 1000 + idx, taxpayerTin: '882349102384', remarks: `Burst note ${idx}` }],
+    })
   );
-  assert.equal(new Set(burstIds).size, 20, 'Rapid same-millisecond draft creation must produce 100% unique IDs');
+  assert.equal(new Set(burstDrafts.map((d) => d.id)).size, 20, 'Rapid same-millisecond draft creation must produce 100% unique IDs');
+  const burstAfterDeleteZero = burstDrafts.filter((d) => d.id !== burstDrafts[0].id);
+  assert.equal(burstAfterDeleteZero.length, 19);
+  const resumedBurstOne = burstAfterDeleteZero.find((d) => d.id === burstDrafts[1].id);
+  assert.equal(resumedBurstOne?.items[0].amount, 1001);
+  assert.equal(resumedBurstOne?.items[0].remarks, 'Burst note 1');
   assert.equal(save2.next.transactions.length, seed.transactions.length);
   const afterDeleteFirst = save2.next.drafts.filter((d) => d.id !== save1.saved!.id);
-  assert.equal(afterDeleteFirst.some((d) => d.id === save2.saved!.id), true);
+  const resumedSecond = afterDeleteFirst.find((d) => d.id === save2.saved!.id);
+  assert.ok(resumedSecond, 'Remaining draft must survive deletion of sibling draft created in same tick');
+  assert.equal(resumedSecond.items[0].amount, 3000);
+  assert.equal(resumedSecond.items[0].assessmentYear, '2025-2026');
+  assert.equal(resumedSecond.items[0].remarks, 'Second burst draft');
   assert.equal(afterDeleteFirst.some((d) => d.id === save1.saved!.id), false);
 });
 

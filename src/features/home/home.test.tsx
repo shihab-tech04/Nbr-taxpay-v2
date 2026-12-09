@@ -2749,6 +2749,22 @@ test('US-038-T02: slider2.css smallest mobile media query keeps CTA min-height >
   assert.match(css, /@media \(max-width: 360px\)/);
   assert.match(css, /min-height:\s*44px/);
   assert.match(css, /overflow-wrap:\s*anywhere/);
+  for (const lang of ['en', 'bn'] as const) {
+    const mobileHtml = renderHomeWithTheme(
+      React.createElement(HomeMobileLayout, {
+        c: homeCopy[lang],
+        language: lang,
+        onToggleLang: () => {},
+        onAction: () => {},
+        onSearch: () => {},
+        signedIn: false,
+        sliderPaused: true,
+      })
+    );
+    assert.match(mobileHtml, /home2-slider2__mobile-copy/);
+    assert.match(mobileHtml, /data-testid="home2-pay"/);
+    assert.match(mobileHtml, /data-testid="home2-other"/);
+  }
 });
 
 test('US-038-T03: Bangla expanded banner copy renders cleanly across both desktop and mobile containers', () => {
@@ -2911,10 +2927,18 @@ test('F-004-T01: Cycling slides changes active layer attribute while keeping fix
 
 test('F-004-T02: Reduced-motion CSS removes transitions and uses pure opacity crossfade layers with zero horizontal track translation', async () => {
   const fs = await import('node:fs');
+  const { Slider2 } = await import('./components/Slider2');
   const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /transition:\s*none/);
   assert.doesNotMatch(css, /translate3d\(/);
+  const html = renderHomeWithTheme(
+    React.createElement(Slider2, { language: 'en', c: homeCopy.en, paused: true, onAction: () => {} })
+  );
+  assert.equal((html.match(/data-testid="slider2-artwork"/g) ?? []).length, 5);
+  assert.match(html, /data-testid="home2-hero-copy"/);
+  assert.match(html, /data-testid="home2-pay"/);
+  assert.match(html, /data-testid="home2-other"/);
 });
 
 test('F-005-T01: All 5 slides apply image-derived light background, dark text, and outline color custom properties', () => {
@@ -2999,9 +3023,19 @@ test('F-007-T01: Five banner images keep exact order, visibility, dissolve trans
 
 test('F-007-T02: Reduced motion disables CSS transitions while swipe and slide indexing never horizontally scroll left copy', async () => {
   const fs = await import('node:fs');
+  const { Slider2 } = await import('./components/Slider2');
   const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(css, /scroll-snap-type:\s*x/);
+  const slides = buildPublishedBackupSlides('/');
+  assert.equal(resolvePreviousSlideIndex(0, slides.length), 4);
+  assert.equal(resolveNextSlideIndex(2, slides.length), 3);
+  const html = renderHomeWithTheme(
+    React.createElement(Slider2, { language: 'en', c: homeCopy.en, paused: true, onAction: () => {} })
+  );
+  assert.match(html, /data-testid="home2-hero-copy"/);
+  assert.match(html, /data-banner-count="5"/);
+  assert.match(html, /data-active-slide="0"/);
 });
 
 test('F-008-T01: Home banner Pay Tax and Travel Tax / Other Tax routes open their dedicated existing journeys', () => {
