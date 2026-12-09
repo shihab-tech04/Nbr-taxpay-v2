@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
 import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../../shared/beneficiaryUtils';
 import { maskSelectedPartyName, maskTinForDisplay } from '../../../shared/tinDisplay';
@@ -86,10 +87,9 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         />
       )}
       {p.undoParty && (
-        <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-citizen-text flex items-center justify-between gap-2 text-sm">
-          <span>{!undoCheck.ok ? (isBn ? `পূর্বাবস্থায় ফেরানো যাবে না: ${p.undoParty.party.name}-এর টিআইএন অন্য পক্ষে ব্যবহৃত হচ্ছে।` : `Cannot undo ${p.undoParty.party.name}: TIN is already confirmed on the other party.`) : (isBn ? `${p.undoParty.party.name} সরানো হয়েছে` : `Removed ${p.undoParty.party.name}`)}</span>
-          <AppButton actionType="secondary" surface="soft" size="small" disabled={!undoCheck.ok} startIcon={<RotateCcw size={14} />} onClick={p.onUndoRemove} data-testid="gift-undo-remove-btn">{isBn ? 'পূর্বাবস্থায় ফেরান' : 'Undo'}</AppButton>
-        </div>
+        <AppAlert severity="warning" role="status" action={<AppButton actionType="secondary" surface="soft" size="small" disabled={!undoCheck.ok} startIcon={<RotateCcw size={14} />} onClick={p.onUndoRemove} data-testid="gift-undo-remove-btn">{isBn ? 'পূর্বাবস্থায় ফেরান' : 'Undo'}</AppButton>}>
+          {!undoCheck.ok ? (isBn ? `পূর্বাবস্থায় ফেরানো যাবে না: ${p.undoParty.party.name}-এর টিআইএন অন্য পক্ষে ব্যবহৃত হচ্ছে।` : `Cannot undo ${p.undoParty.party.name}: TIN is already confirmed on the other party.`) : (isBn ? `${p.undoParty.party.name} সরানো হয়েছে` : `Removed ${p.undoParty.party.name}`)}
+        </AppAlert>
       )}
 
       <section className="space-y-3" data-testid="gift-donor-section">
@@ -118,10 +118,9 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         ) : (
           <>
             {p.editingDonor && (
-              <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
-                <span className="text-citizen-status-warning">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
-                {p.onCancelEditParty && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donor')} data-testid="gift-cancel-edit-donor-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton>}
-              </div>
+              <AppAlert severity="warning" role="status" action={p.onCancelEditParty ? <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donor')} data-testid="gift-cancel-edit-donor-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton> : undefined}>
+                {isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}
+              </AppAlert>
             )}
             <AppTinLookupField id="gift-donor-tin-lookup" label={t('giftDonorTin')} searchLabel={isBn ? 'দাতার টিআইএন খুঁজুন' : 'Search Donor TIN'} value={p.donorTinInput} onChange={p.onChangeDonorTin} onSearch={p.onSearchDonor} canSearch={p.donorTinInput.length === 12} suggestedTins={[...(p.suggestedTins ?? GIFT_SUGGESTED_TINS)]} submitOnEnter error={Boolean(p.donorLookupError || p.errors.donor)} helperText={p.donorLookupError || p.errors.donor || t('tinHelperText')} inputTestId="gift-donor-tin-input" />
             {donorResultDisplay && (
@@ -151,10 +150,9 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         ) : (
           <>
             {p.editingDonee && (
-              <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
-                <span className="text-citizen-status-warning">{isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}</span>
-                {p.onCancelEditParty && <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donee')} data-testid="gift-cancel-edit-donee-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton>}
-              </div>
+              <AppAlert severity="warning" role="status" action={p.onCancelEditParty ? <AppButton actionType="secondary" surface="soft" size="small" onClick={() => p.onCancelEditParty?.('donee')} data-testid="gift-cancel-edit-donee-btn">{isBn ? 'সম্পাদনা বাতিল' : 'Cancel editing'}</AppButton> : undefined}>
+                {isBn ? 'নতুন ব্যক্তি যোগ না করা পর্যন্ত বর্তমান নির্বাচন এই পেমেন্টে থাকবে।' : 'Current selection stays in this payment until a replacement is added.'}
+              </AppAlert>
             )}
             <div className={`p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border grid grid-cols-1 ${p.relationship === 'Others' ? 'sm:grid-cols-2' : ''} gap-3`} data-testid="gift-donee-classification">
               <AppAutocomplete label={t('relationship')} ariaLabel={isBn ? 'গ্রহীতার ট্যাগ / সম্পর্ক' : 'Tag / Relationship'} value={p.relationship || null} required error={Boolean(p.errors.relationship)} helperText={p.errors.relationship || t('relationshipHelper')} onChange={(val) => p.onSelectRelationship((val ?? '') as GiftRelationship)} options={relationshipOptions} />

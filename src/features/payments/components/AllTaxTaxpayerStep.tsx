@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ShieldCheck, Users } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
 import type { SelectedTaxpayerEntry } from '../allTaxRowLogic';
@@ -88,7 +89,7 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
         </span>
       </div>
 
-      {errorMsg && <div role="alert" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">{errorMsg}</div>}
+      {errorMsg && <AppAlert severity="error">{errorMsg}</AppAlert>}
 
       {isAuthenticated && (
         <AllTaxOwnAndSavedTaxpayers

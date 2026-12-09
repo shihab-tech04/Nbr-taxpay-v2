@@ -15,7 +15,9 @@ export function BannerArtwork({
   onVisibleReady: () => void;
   mobileMaxWidth?: number;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const imageKey = `${slide.image}|${slide.mobileImage ?? ''}`;
+  const [failedImageKey, setFailedImageKey] = useState<string | null>(null);
+  const imageFailed = failedImageKey === imageKey;
   const [bundledFallback, setBundledFallback] = useState<string | null>(null);
   const [requested, setRequested] = useState(visible || preload);
   const shouldRequest = requested || visible || preload;
@@ -34,7 +36,7 @@ export function BannerArtwork({
       .catch(() => {
         // Keep public path fallback
       });
-    const retry = () => setImageFailed(false);
+    const retry = () => setFailedImageKey(null);
     window.addEventListener('online', retry);
     window.addEventListener('focus', retry);
     return () => {
@@ -66,7 +68,9 @@ export function BannerArtwork({
         onLoad={() => {
           if (visible) onVisibleReady();
         }}
-        onError={() => setImageFailed(true)}
+        onError={() => {
+          if (failedImageKey !== imageKey) setFailedImageKey(imageKey);
+        }}
       />
     </picture>
   );

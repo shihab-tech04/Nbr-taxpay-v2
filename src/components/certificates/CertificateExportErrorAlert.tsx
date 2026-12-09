@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 
 interface CertificateExportErrorAlertProps {
   error: string | null;
@@ -16,23 +17,24 @@ export const CertificateExportErrorAlert: React.FC<CertificateExportErrorAlertPr
 }) => {
   if (!error) return null;
   return (
-    <div
-      role="alert"
+    <AppAlert
+      severity="error"
       data-testid={testId}
-      className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error flex flex-wrap items-center justify-between gap-2"
+      action={
+        onRetry ? (
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            data-testid="certificate-export-retry-btn"
+            onClick={onRetry}
+          >
+            {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
+          </AppButton>
+        ) : undefined
+      }
     >
-      <span>{error}</span>
-      {onRetry && (
-        <AppButton
-          actionType="secondary"
-          surface="outlined"
-          size="small"
-          data-testid="certificate-export-retry-btn"
-          onClick={onRetry}
-        >
-          {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
-        </AppButton>
-      )}
-    </div>
+      {error}
+    </AppAlert>
   );
 };

@@ -3,7 +3,7 @@ import { PaymentTransaction, PaymentLineItem } from '../types/tax';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { formatIsoToDhakaYmd, formatYmdDisplay, isValidYmd } from '../design-system/dates/dateUtils';
-import { AppToast } from '../design-system/feedback';
+import { AppAlert, AppToast } from '../design-system/feedback';
 import { AppTable, useTableState } from '../design-system/tables';
 import { AppDialog } from '../design-system/modals';
 import { extractEligibleTxPayees } from '../shared/beneficiaryUtils';
@@ -135,9 +135,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         <div className="space-y-6">
           <CertificateExportErrorAlert error={exportErr?.msg ?? null} isBn={isBn} onRetry={exportErr ? () => void (exportErr.action === 'print' ? handlePrint() : handleDownloadPdf()) : undefined} />
           {!recipientScopeValid ? (
-            <div role="alert" data-testid="recipient-unscoped-record-alert" className="p-4 rounded-lg bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
+            <AppAlert severity="warning" data-testid="recipient-unscoped-record-alert">
               {isBn ? 'এই প্রাপক রেকর্ডটি একক প্রাপকের জন্য যাচাইকৃত নয়। গোপনীয়তা সুরক্ষার কারণে বিবরণ ও সনদ প্রদর্শন বন্ধ রাখা হয়েছে।' : 'This recipient record is not scoped to a single verified recipient allocation. Details and certificate actions are blocked to protect taxpayer privacy.'}
-            </div>
+            </AppAlert>
           ) : (
             <>
               {recipientViewMode && <div data-testid="receipt-recipient-scope-banner" className="p-3 rounded-lg bg-citizen-primary-light border border-citizen-primary/25 text-sm text-citizen-primary-dark">{isBn ? 'প্রাপক বরাদ্দ রসিদ — শুধুমাত্র আপনার নিশ্চিতকৃত অংশ দেখানো হচ্ছে।' : 'Recipient allocation — Only your confirmed allocation is included; unrelated batch recipients are hidden.'}</div>}

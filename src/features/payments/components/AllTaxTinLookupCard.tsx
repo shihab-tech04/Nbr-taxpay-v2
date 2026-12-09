@@ -5,6 +5,7 @@ import {
   sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppCheckbox } from '../../../design-system/selection';
 import {
   APPROVED_RELATIONSHIPS, countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS, RELATIONSHIP_I18N, validateBeneficiaryInput, type BeneficiaryFormErrors,
@@ -99,12 +100,17 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
         submitOnEnter error={Boolean(lookupError && !lookupUnavailable)} helperText={(!lookupUnavailable && lookupError) || t('tinHelperText')} inputTestId="alltax-tin-input"
       />
       {lookupUnavailable && lookupError && (
-        <div role="alert" data-testid="alltax-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-citizen-border bg-citizen-status-warning-bg px-3 py-2 text-sm text-citizen-text">
-          <span>{lookupError}</span>
-          <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin} sx={{ minHeight: 44 }}>
-            {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
-          </AppButton>
-        </div>
+        <AppAlert
+          severity="warning"
+          data-testid="alltax-tin-unavailable-alert"
+          action={
+            <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-tin-retry-btn" onClick={handleSearchTin} sx={{ minHeight: 44 }}>
+              {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
+            </AppButton>
+          }
+        >
+          {lookupError}
+        </AppAlert>
       )}
       {resultDisplay && (
         <AppTinResultCard

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.2.0",
-  "generatedAt": "2026-12-09T11:47:53.566Z",
+  "generatedAt": "2026-12-09T13:43:08.513Z",
   "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_MISSING_HISTORICAL_BASELINE",
   "executedProofPresent": true,
@@ -17,10 +17,10 @@
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "5b2d22bce517dec15d9156d2c5147d0c9c9066b2d66e575ef50b6f02717a6de5",
-    "expectedSourceDigest": "5b2d22bce517dec15d9156d2c5147d0c9c9066b2d66e575ef50b6f02717a6de5",
+    "candidateSourceDigest": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19abc9403d8f52ee529e5bd7302",
+    "expectedSourceDigest": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19abc9403d8f52ee529e5bd7302",
     "digestMatches": true,
-    "candidateSourceSha": "5b2d22bce517dec15d9156d2c5147d0c9c9066b2",
+    "candidateSourceSha": "a36ebeeb1ab39349a4aafd45684d668ab7d7f19a",
     "ciRunId": null
   },
   "setArithmetic": {
@@ -3207,27 +3207,27 @@
       {
         "file": "unit-test-evidence.tap",
         "resolvedPath": "/app/applet/reports/ci-verify/unit-test-evidence.tap",
-        "sha256": "66851fbfdc7ac0d2ad41bc7687b2c58d6d586831f83455bc57a61619b9e4eaad"
+        "sha256": "d1af42d4b0ced1aba356030da45d9366decaca9f7d4a9b20b2621d8788e7f425"
       },
       {
         "file": "browser-evidence.json",
         "resolvedPath": "/app/applet/reports/ci-verify/browser-evidence.json",
-        "sha256": "bbec1891a72abe7b39175792a5d5e3f1705bbf5eb53bdf00993046e50b1f963d"
+        "sha256": "b1aebc3f9caf279c08244ea9f2e5102caea22f516a658f9b6491f858f0a43b55"
       },
       {
         "file": "pdf-print-evidence.json",
         "resolvedPath": "/app/applet/reports/ci-verify/pdf-print-evidence.json",
-        "sha256": "6363e9f125d652d4b84036d632609888150f68a891a0bfd273e2e88252ed6e94"
+        "sha256": "28efbb89dad1ebd99297609d9bfbc82835bd0b0f534fbc59ed7541aae1b9bc5b"
       },
       {
         "file": "viewport-matrix-evidence.json",
         "resolvedPath": "/app/applet/reports/ci-verify/viewport-matrix-evidence.json",
-        "sha256": "76d81e831f04592c7068851784ad86bb9745ad2bbc0b54ff42681e81028b4030"
+        "sha256": "5c003fed917ab0fd1b62abc28fb293efdd28f500e45041d59a891937b6c98434"
       },
       {
         "file": "evidence-manifest-run.json",
         "resolvedPath": "/app/applet/reports/ci-verify/evidence-manifest-run.json",
-        "sha256": "0a9e8f4f17cc043284cef578500bed33d085e08e10c4748f89fd24792f09bc19"
+        "sha256": "eecf917ba83b83389db09976a6207507801775e1f4bc782ba57b9a77f058b3db"
       }
     ],
     "failures": []

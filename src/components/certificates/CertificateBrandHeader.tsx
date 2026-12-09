@@ -17,7 +17,8 @@ export const CertificateBrandHeader: React.FC<CertificateBrandHeaderProps> = ({
   children,
 }) => {
   const brand = useBrandLogos();
-  const [logoFailed, setLogoFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const logoFailed = failedSrc === brand.sohojkorLogoUrl;
 
   return (
     <header className="space-y-3 border-b border-slate-200 pb-4" data-testid="universal-certificate-header">
@@ -36,7 +37,9 @@ export const CertificateBrandHeader: React.FC<CertificateBrandHeaderProps> = ({
         </div>
         <img
           src={logoFailed ? brand.sohojkorFallbackUrl : brand.sohojkorLogoUrl}
-          onError={() => setLogoFailed(true)}
+          onError={() => {
+            if (failedSrc !== brand.sohojkorLogoUrl) setFailedSrc(brand.sohojkorLogoUrl);
+          }}
           alt={isBn ? 'সহজকর' : 'Sohojkor'}
           className="col-start-2 row-start-1 block w-full max-h-[52px] h-auto object-contain object-right bg-white min-[651px]:col-start-3"
         />

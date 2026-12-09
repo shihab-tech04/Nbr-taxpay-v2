@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Download, Printer, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppDialog } from '../../../design-system/modals';
 import { printHtmlElementDocument } from '../../../shared/printHtmlDocument';
 import { triggerSampleCertificateDownload } from '../profileDownload';
@@ -88,11 +89,7 @@ export const ProfileCertificateDialog: React.FC<ProfileCertificateDialogProps> =
       }
     >
       <div ref={paperRef} className="space-y-4 text-sm">
-        {downloadError && (
-          <div role="alert" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">
-            {downloadError}
-          </div>
-        )}
+        {downloadError && <AppAlert severity="error">{downloadError}</AppAlert>}
         <div className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-border text-citizen-status-warning flex items-start gap-2">
           <ShieldAlert size={16} className="shrink-0 mt-0.5 text-citizen-status-warning" />
           <span>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircle, Link2 } from 'lucide-react';
 import { formatChallanDisplay, isZeroTaxRecord } from '../../components/payments/transactionDisplayUtils';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../design-system/dates';
 import type { PaymentTransaction } from '../../types/tax';
 
@@ -44,10 +45,9 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
   return (
     <>
       {linkedRef && !linkedRefTx && (
-        <div role="alert" data-testid="history-ref-inaccessible" className="p-3 rounded-xl bg-citizen-status-warning-bg border border-citizen-status-warning/30 text-sm text-citizen-status-warning flex items-center justify-between gap-2">
-          <span>{isBn ? `সংযুক্ত লেনদেন (${linkedRef}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা অনুমোদিত নয়।` : `Linked record (${linkedRef}) is unavailable or does not belong to the active account.`}</span>
-          <AppButton actionType="secondary" size="small" onClick={onClearParams}>{isBn ? 'সকল দেখুন' : 'Show All'}</AppButton>
-        </div>
+        <AppAlert severity="warning" data-testid="history-ref-inaccessible" action={<AppButton actionType="secondary" size="small" onClick={onClearParams}>{isBn ? 'সকল দেখুন' : 'Show All'}</AppButton>}>
+          {isBn ? `সংযুক্ত লেনদেন (${linkedRef}) বর্তমান অ্যাকাউন্টে উপলব্ধ নয় বা অনুমোদিত নয়।` : `Linked record (${linkedRef}) is unavailable or does not belong to the active account.`}
+        </AppAlert>
       )}
       {linkedRef && linkedRefTx && (
         <div data-testid="history-deeplink-banner" className="p-3 rounded-xl bg-citizen-primary-light border border-citizen-primary/25 text-sm flex flex-wrap items-center justify-between gap-2">
@@ -59,10 +59,9 @@ export const HistoryBanners: React.FC<HistoryBannersProps> = ({
         </div>
       )}
       {(claimError || (isAuthenticated && Boolean(claimRef) && !pendingWalkInTx)) && (
-        <div role="alert" data-testid="walkin-claim-error" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-status-error/30 text-sm text-citizen-status-error flex items-center justify-between gap-2">
-          <span>{claimError || (isBn ? 'ভুল, মেয়াদোত্তীর্ণ বা ইতিমধ্যে দাবিকৃত ওয়াক-ইন রেফারেন্স।' : 'Claim rejected: invalid, stale, or already claimed walk-in reference.')}</span>
-          <AppButton actionType="secondary" size="small" onClick={onClearClaimError}>{t('cancel')}</AppButton>
-        </div>
+        <AppAlert severity="error" data-testid="walkin-claim-error" action={<AppButton actionType="secondary" size="small" onClick={onClearClaimError}>{t('cancel')}</AppButton>}>
+          {claimError || (isBn ? 'ভুল, মেয়াদোত্তীর্ণ বা ইতিমধ্যে দাবিকৃত ওয়াক-ইন রেফারেন্স।' : 'Claim rejected: invalid, stale, or already claimed walk-in reference.')}
+        </AppAlert>
       )}
       {pendingWalkInTx && (
         <div data-testid="walkin-claim-banner" className="p-4 rounded-2xl bg-citizen-primary-light border border-citizen-primary/25 flex flex-wrap items-center justify-between gap-3 text-sm">

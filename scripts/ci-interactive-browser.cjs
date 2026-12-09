@@ -863,6 +863,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/, 'US-156-T03: Removing 3rd passenger must live-recalculate total back to 2,000');
     consumerProofs['US-156-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation' };
 
+    // Rev25 Package 3 (US-146-T01 / US-146-T03): Back from Stage 2 to Stage 1 identity step -> literally correct foreign passenger nationality & passport and verify updated values flow into Stage 3 Preview
+    await page.getByTestId('travel-stage-2').getByRole('button', { name: /Passengers/i }).click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Edit passenger Elena Vance/i }).click();
+    await page.getByLabel(/Passport Number/i).fill('CA445566');
+    const editNatCombo = page.getByRole('combobox', { name: /Nationality/i });
+    await editNatCombo.click();
+    await page.getByRole('option', { name: 'Canada', exact: true }).click();
+    await page.getByRole('button', { name: /Save Changes|Confirm Passenger|Update Passenger/i }).click();
+    const afterForeignFixList = await page.getByTestId('confirmed-passengers-list').innerText();
+    assert.match(afterForeignFixList, /Elena Vance/);
+    assert.match(afterForeignFixList, /Canada/);
+    assert.match(afterForeignFixList, /••••5566/);
+    assert.doesNotMatch(afterForeignFixList, /••••1122/);
+    await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
+    await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
+    consumerProofs['US-146-T01'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified foreign passenger required field validation (nationality, passport with digit, name, DOB) and retention across Stage 1 <-> Stage 2 navigation' };
+    consumerProofs['US-146-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Back from Stage 2 to Stage 1 identity step literally corrects foreign nationality (United States -> Canada) and passport (US991122 -> CA445566) and carries updated values into Stage 3 Preview' };
+
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
@@ -871,7 +890,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('progressive-lang-switch').click();
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
-    assert.match(await page.getByTestId('travel-stage-3').innerText(), /United States/);
+    assert.match(await page.getByTestId('travel-stage-3').innerText(), /Canada/);
+    assert.match(await page.getByTestId('travel-stage-3').innerText(), /CA445566|••••5566/);
     // Rev18-UI Stage 3 Edit details recalculation & update verification
     await page.getByTestId('travel-stage-3').getByRole('button', { name: /^Edit$/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
@@ -1556,6 +1576,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(reloadedCertText, /25,000/);
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    consumerProofs['US-173-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified reload on /history retrieves exact existing immutable document (CERT-SOHO-2026-98124 / NBR-CHL-2026-881920 / 25,000) without creating duplicates' };
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
@@ -2082,12 +2103,29 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Discard/i }).click();
     await corrDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
-    // Rev23 Package B (US-008-T01): Real mounted Correction submission, validation error + retry, linked detail dialog, original /history immutability, and /notifications status refresh
+    // Rev25 Package 3 (US-008-T01): Capture FULL original payment record + ReceiptModal BEFORE correction, submit with validation error + retry + evidence ref, verify linked CorrectionDetailDialog, verify 100% unchanged original record + ReceiptModal AFTER reload, and verify ticket-specific notification card status transition on /notifications
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    const beforeTargetRow = page.locator('tbody tr').filter({ hasText: /10,000/ }).first();
+    await beforeTargetRow.waitFor({ state: 'visible' });
+    const beforeRowText = (await beforeTargetRow.innerText()).replace(/\s+/g, ' ').trim();
+    const beforeTxRefMatch = beforeRowText.match(/SOHO-2026-\d+/);
+    assert.ok(beforeTxRefMatch, `US-008-T01: Expected original SOHO-2026-* ref in /history row, got: ${beforeRowText}`);
+    const targetOriginalTxRef = beforeTxRefMatch[0];
+    await beforeTargetRow.getByRole('button', { name: /^Details$/i }).click();
+    const immReceiptDialog = page.locator('#receipt-modal');
+    await immReceiptDialog.waitFor({ state: 'visible' });
+    const beforeReceiptText = (await immReceiptDialog.innerText()).replace(/\s+/g, ' ').trim();
+    assert.match(beforeReceiptText, new RegExp(targetOriginalTxRef));
+    assert.match(beforeReceiptText, /10,000/);
+    await page.keyboard.press('Escape');
+    await immReceiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+
+    await page.goto(`${baseUrl}/corrections`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /Apply for Correction/i }).click();
     await corrDialog.waitFor({ state: 'visible' });
     const challanSelectSubmit = corrDialog.getByRole('combobox', { name: /Payment \/ Challan Reference/i });
     await challanSelectSubmit.click();
-    await page.getByRole('option', { name: /SOHO-2026-\d+ · ৳ 10,000/i }).click();
+    await page.getByRole('option', { name: new RegExp(`${targetOriginalTxRef}.*10,000`, 'i') }).click();
     const allocSelectSubmit = corrDialog.getByRole('combobox', { name: /Combined Payment Allocation/i });
     await allocSelectSubmit.click();
     await page.getByRole('option', { name: /#1:/i }).click();
@@ -2115,14 +2153,34 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await corrDetailDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.reload({ waitUntil: 'networkidle' });
     assert.match(await page.locator('tbody').innerText(), new RegExp(submittedCorrTicket));
-    // Verify original payment in /history remains completely immutable
+
+    // Verify original payment in /history AND reopened ReceiptModal remain 100% immutable (exact before/after match)
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
-    const immutableRow = page.locator('tbody tr').filter({ hasText: /10,000/ }).first();
-    await immutableRow.waitFor({ state: 'visible' });
-    assert.doesNotMatch(await immutableRow.innerText(), /Circle-118 \(Dhaka\)/, 'US-008-T01: Original payment record in /history must remain immutable');
-    // Verify linked notification exists and updates when status transitions to Under Review
+    const afterTargetRow = page.locator('tbody tr').filter({ hasText: targetOriginalTxRef }).first();
+    await afterTargetRow.waitFor({ state: 'visible' });
+    const afterRowText = (await afterTargetRow.innerText()).replace(/\s+/g, ' ').trim();
+    assert.match(afterRowText, /Correction: Submitted/, 'US-008-T01: /history row must display linked Correction: Submitted badge');
+    assert.equal(
+      afterRowText.replace(/\s*Correction: Submitted\b/, ''),
+      beforeRowText,
+      'US-008-T01: All original /history payment fields (ref, challan, channel, payer, allocations, AY, tax head, amount, timestamp, Completed status) must remain 100% identical after correction submission'
+    );
+    assert.doesNotMatch(afterRowText, /Circle-118 \(Dhaka\)/, 'US-008-T01: Original /history row must not contain proposed circle');
+    await afterTargetRow.getByRole('button', { name: /^Details$/i }).click();
+    await immReceiptDialog.waitFor({ state: 'visible' });
+    const afterReceiptText = (await immReceiptDialog.innerText()).replace(/\s+/g, ' ').trim();
+    assert.equal(afterReceiptText, beforeReceiptText, 'US-008-T01: Reopened original ReceiptModal must remain 100% identical (ref, challan, date, tax head/allocation, amount, status) after correction submission');
+    assert.doesNotMatch(afterReceiptText, /Circle-118 \(Dhaka\)/, 'US-008-T01: Original ReceiptModal must remain immutable');
+    await page.keyboard.press('Escape');
+    await immReceiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+
+    // Verify ticket-specific linked notification card on /notifications starts as Submitted and updates to Under Review for THIS exact ticket
     await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
-    assert.match(await page.locator('main').innerText(), new RegExp(submittedCorrTicket));
+    const ticketNotifBefore = page.locator('[data-testid^="notification-card-"]').filter({ hasText: submittedCorrTicket }).first();
+    await ticketNotifBefore.waitFor({ state: 'visible' });
+    const ticketNotifBeforeText = await ticketNotifBefore.innerText();
+    assert.match(ticketNotifBeforeText, new RegExp(submittedCorrTicket));
+    assert.match(ticketNotifBeforeText, /Submitted/);
     await page.evaluate((ticket) => {
       const key = 'sohojkor_domain_acct_882349102384';
       const raw = window.localStorage.getItem(key);
@@ -2134,12 +2192,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       window.localStorage.setItem(key, JSON.stringify(parsed));
     }, submittedCorrTicket);
     await page.reload({ waitUntil: 'networkidle' });
-    assert.match(await page.locator('main').innerText(), /Under Review/);
+    const ticketNotifAfter = page.locator('[data-testid^="notification-card-"]').filter({ hasText: submittedCorrTicket }).first();
+    await ticketNotifAfter.waitFor({ state: 'visible' });
+    const ticketNotifAfterText = await ticketNotifAfter.innerText();
+    assert.match(ticketNotifAfterText, new RegExp(submittedCorrTicket));
+    assert.match(ticketNotifAfterText, /Under Review/, `US-008-T01: Ticket-specific notification card for ${submittedCorrTicket} must reflect Under Review, got: ${ticketNotifAfterText}`);
     await page.goto(`${baseUrl}/corrections`, { waitUntil: 'networkidle' });
     const updatedCorrRow = page.locator('tbody tr').filter({ hasText: submittedCorrTicket }).first();
     await updatedCorrRow.waitFor({ state: 'visible' });
     assert.match(await updatedCorrRow.innerText(), /Under Review/);
-    consumerProofs['US-008-T01'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified mounted Correction submission (${submittedCorrTicket}), validation error retry, CorrectionDetailDialog, immutable /history record, and /notifications status refresh to Under Review` };
+    consumerProofs['US-008-T01'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified before/after full immutability of ${targetOriginalTxRef} (/history row + reopened ReceiptModal exact match), mounted Correction submission (${submittedCorrTicket}) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications` };
 
     // Rev23 Package A (Draft isolation): Save 2 distinct drafts (tax_with_return + advance_tax) -> Delete Draft A -> verify sibling Draft B survives reload & resumes with exact values
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -3901,8 +3963,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.match(home2Copy, /Pay again/);
       assert.match(home2Copy, /Saved drafts/);
       const assertHome2BannerGeometry = async (label) => {
+        await page.waitForFunction(
+          () => {
+            const activeImg = document.querySelector('.home2-slider2__layer[data-active="true"] img');
+            if (!activeImg) return false;
+            const r = activeImg.getBoundingClientRect();
+            return activeImg.complete && activeImg.naturalWidth > 0 && r.width > 0 && r.height > 0;
+          },
+          { timeout: 5000 }
+        );
         const geom = await page.evaluate(() => {
           const imgs = Array.from(document.querySelectorAll('.home2-slider2__layer img'));
+          const activeImg = document.querySelector('.home2-slider2__layer[data-active="true"] img');
+          const activeRect = activeImg ? activeImg.getBoundingClientRect() : null;
           const objectFits = imgs.map((img) => getComputedStyle(img).objectFit);
           const rangeControls = document.querySelectorAll('input[type="range"]').length;
           const visibleBtn = (testId) => {
@@ -3918,12 +3991,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           return {
             imgCount: imgs.length,
             allCover: imgs.length > 0 && objectFits.every((v) => v === 'cover'),
+            activeDecoded: Boolean(activeImg && activeImg.complete && activeImg.naturalWidth > 0 && activeImg.naturalHeight > 0),
+            activeRect: activeRect ? { width: Math.round(activeRect.width), height: Math.round(activeRect.height) } : null,
             rangeControls,
             pay: visibleBtn('home2-pay'),
             other: visibleBtn('home2-other'),
           };
         });
         assert.ok(geom.imgCount >= 1 && geom.allCover, `${label}: expected banner images with computed object-fit: cover, got ${JSON.stringify(geom)}`);
+        assert.ok(
+          geom.activeDecoded && geom.activeRect && geom.activeRect.width > 0 && geom.activeRect.height > 0,
+          `${label}: expected active banner image to decode with non-zero bounding rect, got ${JSON.stringify(geom)}`
+        );
         assert.equal(geom.rangeControls, 0, `${label}: public Home2 must not render zoom/crop range controls`);
         assert.ok(geom.pay && geom.pay.height >= 44 && geom.pay.right <= geom.pay.vw + 1 && geom.pay.left >= -1, `${label}: home2-pay CTA invalid geometry ${JSON.stringify(geom.pay)}`);
         assert.ok(geom.other && geom.other.height >= 44 && geom.other.right <= geom.other.vw + 1 && geom.other.left >= -1, `${label}: home2-other CTA invalid geometry ${JSON.stringify(geom.other)}`);
@@ -3931,6 +4010,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await assertHome2BannerGeometry('US-034-T02 Home2 desktop 1280px');
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 EN desktop must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-desktop-lang-switch').click();
+      await assertHome2BannerGeometry('US-034-T02 Home2 desktop BN 1280px');
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 Home2 BN desktop must have zero unauthorized sub-14px text/controls');
       await page.getByTestId('home-desktop-lang-switch').click();
 
@@ -3955,7 +4035,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
       await page.keyboard.press('Escape');
 
-      // Rev23 Package C (US-034-T02): Active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion CSS verification
+      // Rev23/Rev25 Package C (US-034-T02): Active slide switching with decoded imagery, stationary left copy, both real CTA clicks, and prefers-reduced-motion CSS verification
       const heroSection = page.locator('[data-testid="home2-desktop-hero"]').first();
       await heroSection.waitFor({ state: 'visible' });
       const beforeSlide = await heroSection.getAttribute('data-active-slide');
@@ -3969,10 +4049,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.waitForFunction(
         (prev) => {
           const el = document.querySelector('[data-testid="home2-desktop-hero"]');
-          return Boolean(el && el.getAttribute('data-active-slide') !== prev);
+          const img = document.querySelector('.home2-slider2__layer[data-active="true"] img');
+          return Boolean(el && el.getAttribute('data-active-slide') !== prev && img && img.complete && img.naturalWidth > 0);
         },
         beforeSlide,
-        { timeout: 3000 }
+        { timeout: 5000 }
       );
       const afterNextSlide = await heroSection.getAttribute('data-active-slide');
       const leftCopyAfter = await heroSection.evaluate((el) => {
@@ -4022,113 +4103,195 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.locator('[data-testid="home2-other"]:visible').first().click();
       await page.locator('[data-testid="payment-access-step"], [data-testid="other-tax-chooser"]').first().waitFor({ state: 'visible' });
       await page.keyboard.press('Escape');
-      consumerProofs['US-034-T02'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified Home2 object-fit: cover, zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression' };
+      consumerProofs['US-034-T02'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified Home2 object-fit: cover + decoded active banner imagery (complete && naturalWidth > 0 + visible rect), zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression' };
 
-      // Rev23 Package C (US-029-T01): Live mounted Home2 header & footer CMS logo publication refresh without reload, zero banner refetches, deduplication, and reload persistence
-      await withConnectedBrowserPage(page, 4177, async ({ page: cPage, baseUrl: cBaseUrl, connectedUrl }) => {
-        let logoRequests = 0;
-        let bannerRequests = 0;
-        let currentLogo = { id: 'primary', image_path: 'branding/published/sohojkor-logo-v18.jpg', version: 18 };
-        const corsHeaders = {
-          'access-control-allow-origin': '*',
-          'access-control-allow-headers': '*',
-          'access-control-allow-methods': 'GET, OPTIONS',
-        };
-        await cPage.route(`${connectedUrl}/**`, async (route) => {
-          const req = route.request();
-          if (req.method() === 'OPTIONS') {
-            await route.fulfill({ status: 204, headers: corsHeaders });
-            return;
-          }
-          const url = req.url();
-          if (url.includes('/rest/v1/taxpay_site_logo')) {
-            logoRequests += 1;
+      // Rev25 Package 2 (US-029-T01): Real image bytes + controlled broken published URL -> fallback decode -> live BroadcastChannel recovery to valid v18 JPEG & v19 SVG without remount/reload, 0 banner refetches, deduplication, and desktop/mobile EN/BN decode verification
+      const nodeFs = require('node:fs');
+      const nodePath = require('node:path');
+      const repoRoot = nodePath.resolve(__dirname, '..');
+      const logoJpgBytes = nodeFs.readFileSync(nodePath.join(repoRoot, 'public/branding/published/sohojkor-logo-v18.jpg'));
+      const logoSvgBytes = nodeFs.readFileSync(nodePath.join(repoRoot, 'public/branding/korbritto-brand-locked.svg'));
+      await withConnectedBrowserPage(
+        page,
+        4177,
+        async ({ page: cPage, baseUrl: cBaseUrl, connectedUrl }) => {
+          let logoRequests = 0;
+          let bannerRequests = 0;
+          let brokenImageHits = 0;
+          let validImageHits = 0;
+          let currentLogo = { id: 'primary', image_path: 'logos/sohojkor-logo-v17-broken.jpg', version: 17 };
+          const corsHeaders = {
+            'access-control-allow-origin': '*',
+            'access-control-allow-headers': '*',
+            'access-control-allow-methods': 'GET, OPTIONS',
+          };
+          await cPage.route(`${connectedUrl}/**`, async (route) => {
+            const req = route.request();
+            if (req.method() === 'OPTIONS') {
+              await route.fulfill({ status: 204, headers: corsHeaders });
+              return;
+            }
+            const url = req.url();
+            if (url.includes('/rest/v1/taxpay_site_logo')) {
+              logoRequests += 1;
+              await route.fulfill({
+                status: 200,
+                headers: { ...corsHeaders, 'content-type': 'application/json' },
+                body: JSON.stringify([currentLogo]),
+              });
+              return;
+            }
+            if (url.includes('/rest/v1/taxpay_site_banners')) {
+              bannerRequests += 1;
+              await route.fulfill({
+                status: 200,
+                headers: { ...corsHeaders, 'content-type': 'application/json' },
+                body: JSON.stringify([]),
+              });
+              return;
+            }
+            if (url.includes('/storage/v1/object/public/taxpay-branding/logos/sohojkor-logo-v17-broken.jpg')) {
+              brokenImageHits += 1;
+              await route.fulfill({
+                status: 404,
+                headers: { ...corsHeaders, 'content-type': 'text/plain' },
+                body: 'Not Found',
+              });
+              return;
+            }
+            if (url.includes('/storage/v1/object/public/taxpay-branding/logos/sohojkor-logo-v18.jpg')) {
+              validImageHits += 1;
+              await route.fulfill({
+                status: 200,
+                headers: { ...corsHeaders, 'content-type': 'image/jpeg' },
+                body: logoJpgBytes,
+              });
+              return;
+            }
+            if (url.includes('/storage/v1/object/public/taxpay-branding/logos/sohojkor-logo-v19.svg')) {
+              validImageHits += 1;
+              await route.fulfill({
+                status: 200,
+                headers: { ...corsHeaders, 'content-type': 'image/svg+xml' },
+                body: logoSvgBytes,
+              });
+              return;
+            }
             await route.fulfill({
-              status: 200,
-              headers: { ...corsHeaders, 'content-type': 'application/json' },
-              body: JSON.stringify([currentLogo]),
+              status: 404,
+              headers: { ...corsHeaders, 'content-type': 'text/plain' },
+              body: 'Unmatched connected test URL',
             });
-            return;
-          }
-          if (url.includes('/rest/v1/taxpay_site_banners')) {
-            bannerRequests += 1;
-            await route.fulfill({
-              status: 200,
-              headers: { ...corsHeaders, 'content-type': 'application/json' },
-              body: JSON.stringify([]),
-            });
-            return;
-          }
-          await route.fulfill({
-            status: 200,
-            headers: { ...corsHeaders, 'content-type': 'application/json' },
-            body: JSON.stringify([]),
           });
-        });
 
-        await cPage.goto(`${cBaseUrl}/`, { waitUntil: 'networkidle' });
-        await cPage.locator('[data-testid="home2-dual-logo"][data-logo-source="cms"]').first().waitFor({ state: 'visible', timeout: 5000 });
-        const initialSrcs = await cPage.evaluate(() => ({
-          header: document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '',
-          footer: document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '',
-        }));
-        assert.match(initialSrcs.header, /sohojkor-logo-v18\.jpg\?v=18/, `US-029-T01: Expected initial v18 header logo, got ${initialSrcs.header}`);
-        assert.match(initialSrcs.footer, /sohojkor-logo-v18\.jpg\?v=18/, `US-029-T01: Expected initial v18 footer logo, got ${initialSrcs.footer}`);
-        assert.equal(logoRequests, 1, `US-029-T01: Expected single initial logo request, got ${logoRequests}`);
-        const bannerCountBefore = bannerRequests;
-
-        // Publish logo v19 via BroadcastChannel (simulating Office CMS publish) -> both header & footer update live without reload
-        currentLogo = { id: 'primary', image_path: 'branding/korbritto-brand-locked.svg', version: 19 };
-        await cPage.evaluate(() => {
-          const ch = new BroadcastChannel('sohojkor-cms-publication');
-          ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev23-logo-pub-v19' });
-          ch.close();
-        });
-        await cPage.waitForFunction(
-          () => {
-            const h = document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '';
-            const f = document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '';
-            return h.includes('korbritto-brand-locked.svg?v=19') && f.includes('korbritto-brand-locked.svg?v=19');
-          },
-          { timeout: 5000 }
-        );
-        assert.equal(logoRequests, 2, `US-029-T01: Expected exactly 1 targeted logo refetch on publication, got ${logoRequests}`);
-        assert.equal(bannerRequests, bannerCountBefore, 'US-029-T01: Logo publication must trigger 0 banner refetches');
-
-        // Dispatch duplicate v19 and stale v18 events -> deduplication must trigger 0 extra logo fetches
-        await cPage.evaluate(() => {
-          const ch = new BroadcastChannel('sohojkor-cms-publication');
-          ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev23-logo-pub-v19' });
-          ch.postMessage({ resource: 'logos', version: 18, eventId: 'rev23-logo-pub-v18-stale' });
-          ch.close();
-        });
-        await cPage.waitForTimeout(200);
-        assert.equal(logoRequests, 2, `US-029-T01: Duplicate/stale publication events must trigger 0 extra logo fetches, got ${logoRequests}`);
-
-        // Reload preserves published v19 across both desktop and mobile header/footer
-        await cPage.reload({ waitUntil: 'networkidle' });
-        await cPage.waitForFunction(
-          () => {
-            const h = document.querySelector('[data-testid="home2-sohojkor-logo"]')?.getAttribute('src') || '';
-            const f = document.querySelector('[data-testid="home2-footer-logo"]')?.getAttribute('src') || '';
-            return h.includes('korbritto-brand-locked.svg?v=19') && f.includes('korbritto-brand-locked.svg?v=19');
-          },
-          { timeout: 5000 }
-        );
-        await cPage.setViewportSize({ width: 390, height: 844 });
-        await cPage.waitForFunction(
-          () => {
-            const imgs = [...document.querySelectorAll('[data-testid="home2-sohojkor-logo"], [data-testid="home2-footer-logo"]')].filter(
-              (el) => el.getBoundingClientRect().width > 0
+          const waitDecodedLogos = async (expectedSubstring, label) => {
+            await cPage.waitForFunction(
+              (sub) => {
+                const visibleImgs = (testId) =>
+                  [...document.querySelectorAll(`[data-testid="${testId}"]`)].filter((el) => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0;
+                  });
+                const headers = visibleImgs('home2-sohojkor-logo');
+                const footers = visibleImgs('home2-footer-logo');
+                if (headers.length === 0 || footers.length === 0) return false;
+                return [...headers, ...footers].every((el) => {
+                  const src = el.getAttribute('src') || '';
+                  return src.includes(sub) && el.complete && el.naturalWidth > 0 && el.naturalHeight > 0;
+                });
+              },
+              expectedSubstring,
+              { timeout: 6000 }
             );
-            return imgs.length >= 2 && imgs.every((el) => (el.getAttribute('src') || '').includes('korbritto-brand-locked.svg?v=19'));
-          },
-          { timeout: 5000 }
-        );
-      });
-      consumerProofs['US-029-T01'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified live mounted Home2 header & footer CMS logo refresh (v18 -> v19) without reload, 0 banner refetches, duplicate/stale deduplication, and reload persistence across desktop & mobile' };
+            const snapshot = await cPage.evaluate(() => {
+              const read = (testId) =>
+                [...document.querySelectorAll(`[data-testid="${testId}"]`)]
+                  .filter((el) => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0;
+                  })
+                  .map((el) => ({
+                    src: el.getAttribute('src') || '',
+                    complete: el.complete,
+                    naturalWidth: el.naturalWidth,
+                    naturalHeight: el.naturalHeight,
+                    width: Math.round(el.getBoundingClientRect().width),
+                    height: Math.round(el.getBoundingClientRect().height),
+                  }));
+              return { headers: read('home2-sohojkor-logo'), footers: read('home2-footer-logo') };
+            });
+            assert.ok(snapshot.headers.length >= 1 && snapshot.footers.length >= 1, `${label}: expected visible header & footer logos, got ${JSON.stringify(snapshot)}`);
+            for (const item of [...snapshot.headers, ...snapshot.footers]) {
+              assert.ok(
+                item.src.includes(expectedSubstring) && item.complete && item.naturalWidth > 0 && item.naturalHeight > 0 && item.width > 0 && item.height > 0,
+                `${label}: expected decoded image containing ${expectedSubstring}, got ${JSON.stringify(item)}`
+              );
+            }
+          };
 
-      return 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, live CMS logo publication refresh, slide switching, CTAs, and reduced-motion compliance';
+          // Step 1: Controlled broken published URL (HTTP 404) -> both header & footer fall back to korbritto-brand-locked.svg and decode cleanly
+          await cPage.goto(`${cBaseUrl}/`, { waitUntil: 'networkidle' });
+          await cPage.evaluate(() => {
+            window.__rev25MountToken = 'same-mounted-page-instance';
+          });
+          await waitDecodedLogos('branding/korbritto-brand-locked.svg', 'US-029-T01 broken v17 -> fallback decode');
+          assert.ok(brokenImageHits >= 1, `US-029-T01: Expected HTTP 404 hit on broken v17 logo URL, got ${brokenImageHits}`);
+          assert.equal(logoRequests, 1, `US-029-T01: Expected single initial logo request, got ${logoRequests}`);
+          const bannerCountBefore = bannerRequests;
+
+          // Step 2: Publish valid JPEG v18 via BroadcastChannel -> BOTH header & footer recover from fallback without remount/reload and decode real JPEG bytes
+          currentLogo = { id: 'primary', image_path: 'logos/sohojkor-logo-v18.jpg', version: 18 };
+          await cPage.evaluate(() => {
+            const ch = new BroadcastChannel('sohojkor-cms-publication');
+            ch.postMessage({ resource: 'logos', version: 18, eventId: 'rev25-logo-pub-v18' });
+            ch.close();
+          });
+          await waitDecodedLogos('sohojkor-logo-v18.jpg?v=18', 'US-029-T01 live recovery v17-broken -> v18 JPEG');
+          assert.equal(await cPage.evaluate(() => window.__rev25MountToken), 'same-mounted-page-instance', 'US-029-T01: Recovery must occur without page reload/remount');
+          assert.equal(logoRequests, 2, `US-029-T01: Expected exactly 1 targeted logo refetch on v18 publish, got ${logoRequests}`);
+          assert.equal(bannerRequests, bannerCountBefore, 'US-029-T01: Logo publication v18 must trigger 0 banner refetches');
+
+          // Step 3: Publish valid SVG v19 via BroadcastChannel -> live update without remount/reload + real SVG decode
+          currentLogo = { id: 'primary', image_path: 'logos/sohojkor-logo-v19.svg', version: 19 };
+          await cPage.evaluate(() => {
+            const ch = new BroadcastChannel('sohojkor-cms-publication');
+            ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev25-logo-pub-v19' });
+            ch.close();
+          });
+          await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 live update v18 -> v19 SVG');
+          assert.equal(await cPage.evaluate(() => window.__rev25MountToken), 'same-mounted-page-instance', 'US-029-T01: v19 update must occur without page reload/remount');
+          assert.equal(logoRequests, 3, `US-029-T01: Expected exactly 1 targeted logo refetch on v19 publish, got ${logoRequests}`);
+          assert.equal(bannerRequests, bannerCountBefore, 'US-029-T01: Logo publication v19 must trigger 0 banner refetches');
+          assert.ok(validImageHits >= 2, `US-029-T01: Expected real image byte fetches for v18 & v19, got ${validImageHits}`);
+
+          // Step 4: Duplicate v19 & stale v18 events -> deduplication triggers 0 extra fetches
+          await cPage.evaluate(() => {
+            const ch = new BroadcastChannel('sohojkor-cms-publication');
+            ch.postMessage({ resource: 'logos', version: 19, eventId: 'rev25-logo-pub-v19' });
+            ch.postMessage({ resource: 'logos', version: 18, eventId: 'rev25-logo-pub-v18-stale' });
+            ch.close();
+          });
+          await cPage.waitForTimeout(200);
+          assert.equal(logoRequests, 3, `US-029-T01: Duplicate/stale publication events must trigger 0 extra logo fetches, got ${logoRequests}`);
+
+          // Step 5: Verify EN & BN on desktop, reload persistence, and EN & BN on mobile (390px)
+          await cPage.getByTestId('home-desktop-lang-switch').click();
+          await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 desktop BN v19 decode');
+          await cPage.getByTestId('home-desktop-lang-switch').click();
+
+          await cPage.reload({ waitUntil: 'networkidle' });
+          await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 reload desktop EN v19 decode');
+
+          await cPage.setViewportSize({ width: 390, height: 844 });
+          await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 mobile EN v19 decode');
+          await cPage.getByTestId('home-mobile-lang-switch').click();
+          await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 mobile BN v19 decode');
+        },
+        { allowConsolePattern: /404 \(Not Found\)|Failed to load resource: the server responded with a status of 404/i }
+      );
+      consumerProofs['US-029-T01'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication' };
+
+      return 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance';
     });
 
     await runScenario('DS-phase1-design-system-closure', async () => {

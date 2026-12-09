@@ -5,6 +5,7 @@ import { ArrowRight, LogOut, UserCheck } from 'lucide-react';
 import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { AppDialog } from '../../design-system/modals';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
@@ -84,15 +85,18 @@ export const LoginView: React.FC = () => {
             : 'Login with your TIN or User ID, password, and one-time verification code.'}
         </p>
         {flow.isAuthenticated && (
-          <div role="status" className="p-3 bg-citizen-status-warning-bg border border-citizen-border rounded-lg text-sm text-citizen-status-warning flex items-center justify-between gap-3">
-            <span>{isBn ? `${flow.user.name} হিসেবে লগইন করা আছে।` : `Logged in as ${flow.user.name}.`}</span>
-            <AppButton type="button" actionType="secondary" size="small" startIcon={<LogOut size={16} />} onClick={flow.handleSignOut}>{t('signOut')}</AppButton>
-          </div>
+          <AppAlert
+            severity="warning"
+            role="status"
+            action={(
+              <AppButton type="button" actionType="secondary" size="small" startIcon={<LogOut size={16} />} onClick={flow.handleSignOut}>{t('signOut')}</AppButton>
+            )}
+          >
+            {isBn ? `${flow.user.name} হিসেবে লগইন করা আছে।` : `Logged in as ${flow.user.name}.`}
+          </AppAlert>
         )}
 
-        {activeError && (
-          <div role="alert" className="p-3 bg-citizen-status-error-bg border border-citizen-border rounded-lg text-sm text-citizen-status-error">{activeError}</div>
-        )}
+        {activeError && <AppAlert severity="error">{activeError}</AppAlert>}
 
         {flow.step === 'tin' ? (
           <LoginCredentialsPanel

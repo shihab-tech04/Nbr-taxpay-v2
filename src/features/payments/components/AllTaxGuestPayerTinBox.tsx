@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, X } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import {
   AppTinLookupField, AppTinResultCard, maskTinForDisplay, sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
@@ -74,12 +75,17 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
         inputTestId="alltax-guest-payer-tin-input"
       />
       {lookupUnavailable && lookupError && (
-        <div role="alert" data-testid="alltax-guest-payer-tin-unavailable-alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-citizen-border bg-citizen-status-warning-bg px-3 py-2 text-sm text-citizen-text">
-          <span>{lookupError}</span>
-          <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-guest-payer-tin-retry-btn" onClick={handleSearch} sx={{ minHeight: 44 }}>
-            {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
-          </AppButton>
-        </div>
+        <AppAlert
+          severity="warning"
+          data-testid="alltax-guest-payer-tin-unavailable-alert"
+          action={
+            <AppButton type="button" actionType="secondary" geometry="action" size="medium" data-testid="alltax-guest-payer-tin-retry-btn" onClick={handleSearch} sx={{ minHeight: 44 }}>
+              {isBn ? 'আবার চেষ্টা করুন' : 'Retry lookup'}
+            </AppButton>
+          }
+        >
+          {lookupError}
+        </AppAlert>
       )}
 
       {display && lookupResult && (

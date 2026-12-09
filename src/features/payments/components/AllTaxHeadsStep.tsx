@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Bookmark, Layers } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppSearchField } from '../../../design-system/forms';
 import type { TaxHeadCategory, TaxHeadItem } from '../../../types/tax';
 import { filterTaxHeadGroups } from '../../../shared/allTaxCatalogue';
@@ -99,14 +100,19 @@ export const AllTaxHeadsStep: React.FC<AllTaxHeadsStepProps> = (props) => {
       />
 
       {props.formBannerError && (
-        <div role="alert" data-testid="other-tax-validation-summary" className="p-3 bg-citizen-status-error-bg border border-citizen-border rounded-lg text-sm text-citizen-status-error flex flex-wrap items-center justify-between gap-2">
-          <span>{props.formBannerError}</span>
-          {Object.keys(props.rowErrors).length > 0 && props.onFocusFirstError && (
-            <AppButton actionType="secondary" size="medium" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError} sx={{ minHeight: 44, px: 1.5, py: 0.5 }}>
-              {isBn ? 'প্রথম অসম্পূর্ণ পরিশোধ দেখুন' : 'Show first incomplete payment'}
-            </AppButton>
-          )}
-        </div>
+        <AppAlert
+          severity="error"
+          data-testid="other-tax-validation-summary"
+          action={
+            Object.keys(props.rowErrors).length > 0 && props.onFocusFirstError ? (
+              <AppButton actionType="secondary" size="medium" intent="destructive" data-testid="show-first-incomplete-btn" onClick={props.onFocusFirstError} sx={{ minHeight: 44, px: 1.5, py: 0.5 }}>
+                {isBn ? 'প্রথম অসম্পূর্ণ পরিশোধ দেখুন' : 'Show first incomplete payment'}
+              </AppButton>
+            ) : undefined
+          }
+        >
+          {props.formBannerError}
+        </AppAlert>
       )}
 
       {props.isAuthenticated && !hasSearch && (

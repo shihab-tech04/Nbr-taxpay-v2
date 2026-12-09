@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Printer, UserRound } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { PROFILE_24_FIELD_MANIFEST, type ProfileFieldMeta, type TaxpayerProfile24 } from '../profileTypes';
 import { MaskedProfileValue } from './MaskedProfileValue';
 
@@ -114,18 +115,20 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
       </div>
 
       {downloadError && (
-        <div
-          role="alert"
+        <AppAlert
+          severity="error"
           data-testid="profile-download-error"
-          className="mx-5 mb-4 sm:mx-6 p-3 rounded-xl border border-citizen-border bg-citizen-status-error-bg text-sm text-citizen-status-error flex items-center justify-between gap-3"
+          sx={{ mx: { xs: 2.5, sm: 3 }, mb: 2 }}
+          action={
+            onDownloadProfile ? (
+              <AppButton actionType="secondary" surface="outlined" size="small" onClick={onDownloadProfile}>
+                {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
+              </AppButton>
+            ) : undefined
+          }
         >
-          <span>{downloadError}</span>
-          {onDownloadProfile && (
-            <AppButton actionType="secondary" surface="outlined" size="small" onClick={onDownloadProfile}>
-              {isBn ? 'আবার চেষ্টা করুন' : 'Retry'}
-            </AppButton>
-          )}
-        </div>
+          {downloadError}
+        </AppAlert>
       )}
 
       <div

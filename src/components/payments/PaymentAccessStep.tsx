@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { LoginCredentialsPanel } from '../../features/account/LoginCredentialsPanel';
 import { LoginOtpStep } from '../../features/account/LoginOtpStep';
 import { useLoginOtpFlow } from '../../features/account/useLoginOtpFlow';
@@ -34,11 +35,7 @@ export const PaymentAccessStep: React.FC<PaymentAccessStepProps> = ({
         {copy.introCopy}
       </p>
 
-      {activeError && (
-        <div role="alert" className="p-3 bg-citizen-status-error-bg border border-citizen-status-error/30 rounded-lg text-sm text-citizen-status-error">
-          {activeError}
-        </div>
-      )}
+      {activeError && <AppAlert severity="error">{activeError}</AppAlert>}
 
       {loginFlow.step === 'tin' ? (
         <LoginCredentialsPanel

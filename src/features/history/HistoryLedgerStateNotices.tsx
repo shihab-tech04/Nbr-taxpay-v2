@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import type { Language } from '../../types/tax';
 
 export type LedgerLoadState = 'ready' | 'loading' | 'error' | 'network_error';
@@ -48,42 +49,42 @@ export const HistoryLedgerStateNotices: React.FC<HistoryLedgerStateNoticesProps>
             'অ্যাকাউন্টের ঘটনার ইতিহাস যাচাই করা যাচ্ছে না।'
           );
     return (
-      <section
-        role="alert"
+      <AppAlert
+        severity="error"
         data-testid="ledger-error-state"
-        className="space-y-3 rounded-xl border border-citizen-status-error/30 bg-citizen-surface p-5 text-sm"
+        action={
+          onRetry ? (
+            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={15} />} onClick={onRetry}>
+              {t('Retry', 'আবার চেষ্টা করুন')}
+            </AppButton>
+          ) : undefined
+        }
       >
-        <p className="text-citizen-text">{errorMessage || defaultMsg}</p>
-        {onRetry && (
-          <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={15} />} onClick={onRetry}>
-            {t('Retry', 'আবার চেষ্টা করুন')}
-          </AppButton>
-        )}
-      </section>
+        {errorMessage || defaultMsg}
+      </AppAlert>
     );
   }
 
   return (
     <>
       {(loadState === 'error' || loadState === 'network_error') && (
-        <section
-          role="alert"
+        <AppAlert
+          severity="error"
           data-testid="ledger-partial-error-state"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-citizen-status-error/30 bg-citizen-surface p-4 text-sm"
+          action={
+            onRetry ? (
+              <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={15} />} onClick={onRetry}>
+                {t('Retry', 'আবার চেষ্টা করুন')}
+              </AppButton>
+            ) : undefined
+          }
         >
-          <p className="text-citizen-text">
-            {errorMessage ||
-              t(
-                'Sohojkor event history could not be verified. Available external records remain separate.',
-                'সহজকরের ঘটনার ইতিহাস যাচাই করা যায়নি। উপলব্ধ বহিরাগত রেকর্ড আলাদাভাবে দেখানো হচ্ছে।'
-              )}
-          </p>
-          {onRetry && (
-            <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<RefreshCw size={15} />} onClick={onRetry}>
-              {t('Retry', 'আবার চেষ্টা করুন')}
-            </AppButton>
-          )}
-        </section>
+          {errorMessage ||
+            t(
+              'Sohojkor event history could not be verified. Available external records remain separate.',
+              'সহজকরের ঘটনার ইতিহাস যাচাই করা যায়নি। উপলব্ধ বহিরাগত রেকর্ড আলাদাভাবে দেখানো হচ্ছে।'
+            )}
+        </AppAlert>
       )}
       {externalState && externalState !== 'ready' && (
         <div

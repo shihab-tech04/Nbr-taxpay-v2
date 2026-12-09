@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Edit3 } from 'lucide-react';
+import { CheckCircle2, Edit3 } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
+import { AppAlert } from '../../../design-system/feedback';
 import { AppSelectField, AppTextArea } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
@@ -109,14 +110,11 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
       }
     >
       {PUBLIC_PREVIEW ? (
-        <div role="status" data-testid="public-incident-unavailable" className="p-4 rounded-xl border border-citizen-status-warning/30 bg-citizen-status-warning-bg text-sm text-citizen-status-warning flex items-start gap-2.5">
-          <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-          <p>
-            {isBn
-              ? 'এই পাবলিক প্রিভিউ সংস্করণে সাধারণ অভিযোগ জমা দেওয়া বন্ধ রয়েছে। কোনো ট্র্যাকিং রেফারেন্স তৈরি হয়নি; অনুগ্রহ করে ১৬৫৫৫ নম্বরে যোগাযোগ করুন।'
-              : 'Hosted public incident submission is unavailable in this preview because backend intake is not connected. No tracking reference is issued; please call 16555 for assistance.'}
-          </p>
-        </div>
+        <AppAlert severity="warning" role="status" data-testid="public-incident-unavailable">
+          {isBn
+            ? 'এই পাবলিক প্রিভিউ সংস্করণে সাধারণ অভিযোগ জমা দেওয়া বন্ধ রয়েছে। কোনো ট্র্যাকিং রেফারেন্স তৈরি হয়নি; অনুগ্রহ করে ১৬৫৫৫ নম্বরে যোগাযোগ করুন।'
+            : 'Hosted public incident submission is unavailable in this preview because backend intake is not connected. No tracking reference is issued; please call 16555 for assistance.'}
+        </AppAlert>
       ) : phase === 'edit' ? (
         <div className="space-y-4">
           <AppSelectField
@@ -148,7 +146,7 @@ export const PublicIncidentReportDialog: React.FC<PublicIncidentReportDialogProp
             <div><span className="text-citizen-muted">{isBn ? 'ধরন:' : 'Category:'}</span> <span className="font-normal">{isBn ? categoryLabel?.labelBn : categoryLabel?.labelEn}</span></div>
             <div><span className="text-citizen-muted">{isBn ? 'বিবরণ:' : 'Description:'}</span><p className="mt-1 whitespace-pre-wrap break-words">{details.trim()}</p></div>
           </div>
-          {submitError && <div role="alert" className="p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-status-error/30 text-citizen-status-error">{submitError}</div>}
+          {submitError && <AppAlert severity="error">{submitError}</AppAlert>}
         </div>
       ) : (
         <div className="space-y-3 text-sm" data-testid="incident-submitted-panel">

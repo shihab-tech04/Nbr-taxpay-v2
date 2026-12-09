@@ -2,6 +2,7 @@ import React from 'react';
 import { PaymentAccessStep } from '../../../components/payments/PaymentAccessStep';
 import { SharedPaymentChannelStep } from '../../../components/payments/SharedPaymentChannelStep';
 import { SharedPaymentResultStep } from '../../../components/payments/SharedPaymentResultStep';
+import { AppAlert } from '../../../design-system/feedback';
 import { buildSuggestedTinList } from '../../../shared/taxpayerDirectory';
 import type { useGiftTaxFlow } from '../useGiftTaxFlow';
 import { GiftTaxPartiesStep } from './GiftTaxPartiesStep';
@@ -32,9 +33,9 @@ export const GiftTaxModalBody: React.FC<GiftTaxModalBodyProps> = ({
     <>
       {accessActive && <PaymentAccessStep service="gift_tax" formId={flow.entry.accessFormId} loginFlow={flow.entry.loginFlow} />}
       {!gateActive && flow.seedRejected && (
-        <div role="alert" className="mb-4 p-3 rounded-xl bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error">
+        <AppAlert severity="error" sx={{ mb: 2 }}>
           {isBn ? 'অনুরোধকৃত দানকর লেনদেন বর্তমান অ্যাকাউন্টে অনুপলব্ধ।' : 'Requested Gift Tax record is unavailable for this account.'}
-        </div>
+        </AppAlert>
       )}
 
       {!gateActive && flow.step === 'stages' && flow.stage === 1 && (

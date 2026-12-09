@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layers, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppStateView } from '../../../design-system/feedback';
+import { AppAlert, AppStateView } from '../../../design-system/feedback';
 import { AppSearchField, AppSelectField } from '../../../design-system/forms';
 import { AppTable, type TablePaginationState } from '../../../design-system/tables';
 import type { ReceivedPaymentEntry } from '../../../shared/receivedPaymentsLogic';
@@ -69,10 +69,9 @@ export const DashboardAccountServiceRecords: React.FC<DashboardAccountServiceRec
           <p role="status" className="text-sm text-citizen-muted py-2">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড হচ্ছে…' : 'Loading account service records…'}</p>
         </div>
       ) : loadState === 'error' ? (
-        <div role="alert" data-testid="dashboard-service-records-error" className="rounded-xl border border-citizen-border bg-citizen-status-error-bg p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-normal text-citizen-status-error">{isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}</p>
-          {onRetry && <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-service-records-retry" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton>}
-        </div>
+        <AppAlert severity="error" data-testid="dashboard-service-records-error" action={onRetry ? <AppButton actionType="secondary" surface="outlined" size="small" data-testid="dashboard-service-records-retry" onClick={onRetry}>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</AppButton> : undefined}>
+          {isBn ? 'অ্যাকাউন্টের সেবার রেকর্ড লোড করা যায়নি।' : 'Could not load account service records.'}
+        </AppAlert>
       ) : loadState === 'unlinked' || loadState === 'unauthorized' ? (
         <div role={loadState === 'unauthorized' ? 'alert' : 'status'} data-testid={`dashboard-service-records-${loadState}`} className="rounded-xl border border-citizen-border bg-citizen-surface-subtle p-4 text-sm text-citizen-text">
           {loadState === 'unlinked'

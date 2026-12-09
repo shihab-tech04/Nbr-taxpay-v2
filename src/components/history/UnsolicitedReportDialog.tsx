@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { AppSelectField, AppTextArea } from '../../design-system/forms';
 import { AppDialog } from '../../design-system/modals';
 import { ReceivedPaymentNoticeDetails } from './ReceivedPaymentNoticeDetails';
@@ -149,12 +150,7 @@ export const UnsolicitedReportDialog: React.FC<UnsolicitedReportDialogProps> = (
           </div>
         ) : (
           <form id="unsolicited-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
-            {errors.banner && (
-              <div role="alert" className="p-3 rounded-lg bg-citizen-status-error-bg border border-citizen-border text-sm text-citizen-status-error flex items-center gap-2">
-                <AlertTriangle size={15} className="shrink-0" />
-                <span>{errors.banner}</span>
-              </div>
-            )}
+            {errors.banner && <AppAlert severity="error">{errors.banner}</AppAlert>}
             <AppSelectField
               label={isBn ? 'রিপোর্টের কারণ' : 'Reason for reporting'} value={reason} required error={Boolean(errors.reason)}
               helperText={errors.reason || (isBn ? 'কেন এই পেমেন্ট অযাচিত মনে করছেন তা নির্বাচন করুন।' : 'Select why this allocation was unexpected or unauthorized.')}

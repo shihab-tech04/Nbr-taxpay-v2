@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UserPlus } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
+import { AppAlert } from '../../design-system/feedback';
 import { AppSelectField, AppTextField } from '../../design-system/forms';
 import { AppDialog } from '../../design-system/modals';
 import {
@@ -104,9 +105,9 @@ const SaveBeneficiaryFromTxModalInner: React.FC<InnerProps> = ({
     >
       <form id="save-payee-history-form" onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeCandidate?.alreadySaved && (
-          <div role="alert" className="p-3 rounded-lg bg-citizen-status-warning-bg border border-citizen-border text-sm text-citizen-status-warning">
+          <AppAlert severity="warning">
             {isBn ? `টিআইএন ${activeCandidate.tin} ইতিমধ্যে আপনার বেনিফিশিয়ারি তালিকায় সংরক্ষিত আছে।` : `TIN ${activeCandidate.tin} is already saved in your Beneficiaries list (duplicate prevention).`}
-          </div>
+          </AppAlert>
         )}
 
         <AppSelectField

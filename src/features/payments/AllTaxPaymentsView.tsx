@@ -6,6 +6,7 @@ import { ReceiptModal } from '../../components/ReceiptModal';
 import { DraftConflictBanner } from '../../components/payments/DraftConflictBanner';
 import { PaymentAccessFooter, PaymentAccessStep } from '../../components/payments/PaymentAccessStep';
 import { SharedPayTaxProgressiveModal } from '../../components/payments/SharedPayTaxProgressiveModal';
+import { AppAlert } from '../../design-system/feedback';
 import { maskTinForDisplay } from '../../design-system/forms';
 import { AppConfirmDialog } from '../../design-system/modals';
 import { useApp } from '../../shared/AppContext';
@@ -109,7 +110,7 @@ const AllTaxFlowContent: React.FC = () => {
       >
         {!gateActive && <DraftConflictBanner conflictDraft={flow.draftConflict} missingDraftConflict={flow.draftDeletedConflict} onReloadLatest={flow.reloadLatestConflictDraft} onOverwrite={flow.overwriteConflictDraft} onSaveAsNew={flow.overwriteConflictDraft} onDismiss={flow.dismissDraftConflict} />}
         {!gateActive && flow.formBannerError && flow.step !== 'heads' && (
-          <div role="alert" className="mb-4 p-3 bg-citizen-status-error-bg border border-citizen-border rounded-lg text-sm text-citizen-status-error">{flow.formBannerError}</div>
+          <AppAlert severity="error" sx={{ mb: 2 }}>{flow.formBannerError}</AppAlert>
         )}
         {accessActive && <PaymentAccessStep service="all_taxes" formId={flow.entry.accessFormId} loginFlow={flow.entry.loginFlow} />}
         {flow.entry.entryMode === 'draft_entry' && (
