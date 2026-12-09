@@ -1,0 +1,44 @@
+{
+  "sourceSha": "6277bdadd51560262428f41391b2ef3b2167726d",
+  "sourceDigest": "6277bdadd51560262428f41391b2ef3b2167726d24ffa10a3a80ac5eec3e28df",
+  "generatedAt": "2026-12-09T10:03:19.615Z",
+  "totalConsoleErrors": 0,
+  "checks": [
+    {
+      "id": "P04-notification-restrictions",
+      "status": "PASS",
+      "durationMs": 5889,
+      "detail": "Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF 198044B, 1..N A4 page)"
+    },
+    {
+      "id": "P01-en-multipage-pdf",
+      "status": "PASS",
+      "durationMs": 6583,
+      "detail": "EN multipage PDF (Payment-certificate-CERT-SOHO-2026-PDFMULTI.pdf): 3 A4 pages, 3 image streams, 740118B"
+    },
+    {
+      "id": "P02-isolated-print-afterprint-focus",
+      "status": "PASS",
+      "durationMs": 1426,
+      "detail": "Verified isolated A4 print (3 pages), zero chrome leakage, afterprint cleanup & focus restoration"
+    },
+    {
+      "id": "P03-export-error-retry",
+      "status": "PASS",
+      "durationMs": 6214,
+      "detail": "Verified Download PDF failure alert + Retry recovery (740118B, 3 pages)"
+    },
+    {
+      "id": "P01-bn-multipage-glyphs-pdf",
+      "status": "PASS",
+      "durationMs": 7724,
+      "detail": "BN multipage PDF: 3 A4 pages, 3 image streams, 806246B, NotoSansBengali=true"
+    },
+    {
+      "id": "P05-rendered-pdf-raster-inspection",
+      "status": "PASS",
+      "durationMs": 2188,
+      "detail": "Ghostscript 9.55.0 rasterized EN[en-page-1.png:1240x1754(ink=261913), en-page-2.png:1240x1754(ink=173442), en-page-3.png:1240x1754(ink=197938)] + BN[bn-page-1.png:1240x1754(ink=230369), bn-page-2.png:1240x1754(ink=145014), bn-page-3.png:1240x1754(ink=167431)] cleanly"
+    }
+  ]
+}
