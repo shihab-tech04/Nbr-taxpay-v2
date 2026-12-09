@@ -41,7 +41,8 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
 
   useEffect(() => {
     if (!entryOpen || !editingId) return;
-    entryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    entryCardRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
   }, [entryOpen, editingId]);
 
   return (

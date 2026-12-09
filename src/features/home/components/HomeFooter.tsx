@@ -11,6 +11,7 @@ import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { NBR_PUBLICATIONS_URL } from '../model/routeContract';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { CitizenFooterBrand } from '../../../components/shell/CitizenFooterPrimitives';
+import { HOME_COLORS } from '../model/home.colors';
 import { HomeTile } from './HomeBrand';
 
 interface FooterLinkItem {
@@ -108,7 +109,7 @@ export function HomeFooter({
   const links = buildFooterLinks(c);
 
   return (
-    <footer role="contentinfo" className="home2-v2-type border-t border-[#dfe5ee] bg-white">
+    <footer role="contentinfo" className="home2-v2-type border-t border-[#DFE5EE] bg-white">
       <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-8 lg:pr-32 py-5">
         <div className="flex items-center gap-4">
           <CitizenFooterBrand
@@ -116,8 +117,8 @@ export function HomeFooter({
             logoTestId="home2-footer-logo"
             onNavigateHome={() => onAction('home')}
           />
-          <span className="h-8 w-px bg-[#dfe5ee]" aria-hidden="true" />
-          <p className="max-w-[130px] text-[12px] leading-snug text-[#5d697e]">
+          <span className="h-8 w-px bg-[#DFE5EE]" aria-hidden="true" />
+          <p className="max-w-[130px] text-[12px] leading-snug text-[#5D697E]">
             {c.footer.tagline}
           </p>
         </div>
@@ -129,7 +130,7 @@ export function HomeFooter({
                 href={NBR_PUBLICATIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 rounded-md px-3 py-1.5 text-[13px] font-normal text-[#3e4b62] transition hover:bg-[#f4f6fa] hover:text-[#0f1d34]"
+                className="flex min-h-[32px] items-center gap-1 rounded-[8px] px-3 py-1.5 text-[13px] font-normal text-[#3E4B62] transition hover:bg-[#F4F6FA] hover:text-[#0F1D34]"
               >
                 {l.label}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -149,6 +150,8 @@ export function HomeFooter({
                   borderRadius: '8px',
                   fontSize: '13px',
                   fontWeight: 400,
+                  color: HOME_COLORS.textSecondary,
+                  '&:hover': { bgcolor: HOME_COLORS.background, color: HOME_COLORS.textPrimary },
                 }}
               >
                 {l.label}
@@ -169,12 +172,14 @@ export function HomeFooter({
               borderRadius: '8px',
               fontSize: '13px',
               fontWeight: 400,
+              color: HOME_COLORS.textSecondary,
+              '&:hover': { bgcolor: HOME_COLORS.background, color: HOME_COLORS.textPrimary },
             }}
           >
             {c.nav.report}
           </AppButton>
         </nav>
-        <div className="text-[12px] text-[#5f6880]">
+        <div className="text-[12px] text-[#5D697E]">
           <p>{c.footer.copyright}</p>
         </div>
       </div>

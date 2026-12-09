@@ -31,15 +31,32 @@ const BASE_TABS_SX: SxProps<Theme> = {
   '& .MuiTabs-indicator': { display: 'none' },
   '& .MuiTab-root': {
     minHeight: 44,
+    minWidth: 0,
+    px: 1.5,
+    py: 0.75,
     borderRadius: '9px',
     fontSize: '0.875rem',
     fontWeight: 400,
+    lineHeight: 1.35,
+    whiteSpace: 'normal',
+    textAlign: 'center',
     textTransform: 'none',
     color: 'var(--citizen-muted)',
     transition: 'background-color 150ms ease, color 150ms ease',
+    '@media (prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+    '&:hover:not(.Mui-selected):not(.Mui-disabled)': {
+      bgcolor: 'var(--citizen-surface-hover)',
+      color: 'var(--citizen-text)',
+    },
     '&:focus-visible': {
       outline: '2px solid var(--citizen-primary)',
       outlineOffset: '2px',
+    },
+    '&.Mui-disabled': {
+      opacity: 0.48,
+      cursor: 'not-allowed',
     },
     '&.Mui-selected': {
       bgcolor: 'var(--citizen-surface)',

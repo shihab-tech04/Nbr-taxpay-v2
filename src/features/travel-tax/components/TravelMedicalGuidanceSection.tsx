@@ -47,8 +47,9 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
               data-testid="open-medical-guidance-btn"
               startIcon={<FileCheck2 size={14} />}
               onClick={() => setGuidanceOpen(true)}
+              sx={{ minHeight: 44 }}
             >
-              {isBn ? 'বন্দর রেফারেল নির্দেশিকা দেখুন' : 'View Port Referral Guidance'}
+              {isBn ? 'বন্দর রেফারেল নির্দেশিকা দেখুন' : 'View port referral guidance'}
             </AppButton>
           </div>
         </AppAlert>
@@ -63,7 +64,7 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
         disablePortal
         id="medical-referral-guidance-dialog"
         closeLabel={isBn ? 'নির্দেশিকা বন্ধ করুন' : 'Close medical referral guidance'}
-        title={isBn ? 'বহির্গমন বন্দর চিকিৎসা রেফারেল নির্দেশিকা' : 'Departure Port Medical Referral Guidance'}
+        title={isBn ? 'বহির্গমন বন্দর চিকিৎসা রেফারেল নির্দেশিকা' : 'Departure port medical referral guidance'}
         actions={
           <AppButton
             type="button"
@@ -72,8 +73,9 @@ export const TravelMedicalGuidanceSection: React.FC<TravelMedicalGuidanceSection
             size="small"
             data-testid="return-from-medical-guidance-btn"
             onClick={() => setGuidanceOpen(false)}
+            sx={{ minHeight: 44 }}
           >
-            {isBn ? 'যাত্রীর তথ্যে ফিরে যান' : 'Return to Passenger Details'}
+            {isBn ? 'যাত্রীর তথ্যে ফিরে যান' : 'Return to passenger details'}
           </AppButton>
         }
       >

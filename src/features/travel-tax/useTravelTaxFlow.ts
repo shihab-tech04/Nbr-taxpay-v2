@@ -186,8 +186,8 @@ export function useTravelTaxFlow() {
     handleOpenAddAnother: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(true); },
     handleCancelEntry: () => { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(false); },
     handleRemoveConfirmed: (id: string) => {
-      setConfirmedPassengers((prev) => { const next = prev.filter((p) => p.id !== id); if (next.length === 0) setEntryOpen(true); return next; });
-      setPassengerConfirmations((prev) => { const next = { ...prev }; delete next[id]; return next; });
+      const next = confirmedPassengers.filter((p) => p.id !== id); setConfirmedPassengers(next); setPassengerConfirmations((prev) => { const copy = { ...prev }; delete copy[id]; return copy; });
+      if (editingId === id) { setEditingId(null); setDraft(emptyDraftPassenger()); setPassengerErrors({}); setEntryOpen(next.length === 0); } else if (next.length === 0) setEntryOpen(true);
     },
     handleProceedFromPassengers: () => {
       if (confirmedPassengers.length === 0) { setPassengerErrors({ passport: msg.noConfirmedPassengers }); return; }

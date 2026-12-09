@@ -12519,6 +12519,1136 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
       "B10-home2-guidance-mobile-backdrop"
     ],
     "rationale": "Direct clause-specific flat assertion in src/features/support/supportGuidance.test.tsx verifies F-143-T03: F-143-T03: Reloading public guides retains consistent published version and update date across EN and BN"
+  },
+  {
+    "acceptanceId": "US-146-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject missing nationality or invalid passport without silently changing country",
+    "expectedResult": "Reject missing nationality or invalid passport without silently changing country",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-146-T02: Foreign passenger rejects missing nationality or invalid passport without silently altering chosen country",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-146-T02: Foreign passenger rejects missing nationality or invalid passport without silently altering chosen country"
+  },
+  {
+    "acceptanceId": "US-146-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back to identity step and correct foreign nationality/passport",
+    "expectedResult": "Back to identity step and correct foreign nationality/passport",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-146-T03: Returning to identity step lets user correct foreign nationality and passport while preserving name and DOB",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-146-T03: Returning to identity step lets user correct foreign nationality and passport while preserving name and DOB"
+  },
+  {
+    "acceptanceId": "F-149-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "For foreign passenger choose nationality country, passport, name and birth date and continue.",
+    "expectedResult": "Enter a foreign passenger passport and nationality country",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-149-T01: Foreign passenger form accepts valid foreign passport number, country from approved nationality list, full name, and DOB",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-149-T01: Foreign passenger form accepts valid foreign passport number, country from approved nationality list, full name, and DOB"
+  },
+  {
+    "acceptanceId": "F-149-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject missing nationality or invalid passport without silently changing country.",
+    "expectedResult": "Reject missing nationality or invalid passport without silently changing country",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-149-T02: Foreign passenger validation blocks unsupported nationality or masked passport without mutating nationality input",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-149-T02: Foreign passenger validation blocks unsupported nationality or masked passport without mutating nationality input"
+  },
+  {
+    "acceptanceId": "F-149-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back to identity step and correct foreign nationality/passport.",
+    "expectedResult": "Back to identity step and correct foreign nationality/passport",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-149-T03: Foreign passenger correction after validation error clears errors and retains valid passenger record",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-149-T03: Foreign passenger correction after validation error clears errors and retains valid passenger record"
+  },
+  {
+    "acceptanceId": "US-147-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject impossible DOB or age based on current date instead of travel date",
+    "expectedResult": "Reject impossible DOB or age based on current date instead of travel date",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-147-T02: Travel age validation rejects impossible future DOB, DOB after travel date, and age over 129 using travel date",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-147-T02: Travel age validation rejects impossible future DOB, DOB after travel date, and age over 129 using travel date"
+  },
+  {
+    "acceptanceId": "US-147-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Change travel date and recalculate all dependent ages without losing passengers",
+    "expectedResult": "Change travel date and recalculate all dependent ages without losing passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-147-T03: Changing travel date across birthday boundaries recalculates every passenger age and tax without losing passengers",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-147-T03: Changing travel date across birthday boundaries recalculates every passenger age and tax without losing passengers"
+  },
+  {
+    "acceptanceId": "US-148-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "View per-passenger Travel Tax amount and total in the current calculation explanation",
+    "expectedResult": "I see the rate, any age-based reduction, each passenger amount and the final total, clearly labelled as example rates.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-148-T01: Travel preview renders illustrative age-based rate labels, per-passenger amounts, and combined total",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-148-T01: Travel preview renders illustrative age-based rate labels, per-passenger amounts, and combined total"
+  },
+  {
+    "acceptanceId": "US-148-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit passenger age/route and recalculate shown amount transparently",
+    "expectedResult": "Edit passenger age/route and recalculate shown amount transparently",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-148-T03: Editing passenger age band or route date recalculates breakdown transparently with accurate sum",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-148-T03: Editing passenger age band or route date recalculates breakdown transparently with accurate sum"
+  },
+  {
+    "acceptanceId": "F-150-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter passenger DOB and actual travel date, verify age derived for that date including boundary birthdays.",
+    "expectedResult": "Calculate a passenger’s age on the travel date",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-150-T01: Age on travel date maps 0-5 to exempt 0, 6-12 to half rate 500, and 13+ to adult rate 1000",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-150-T01: Age on travel date maps 0-5 to exempt 0, 6-12 to half rate 500, and 13+ to adult rate 1000"
+  },
+  {
+    "acceptanceId": "F-150-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject impossible DOB or age based on current date instead of travel date.",
+    "expectedResult": "Reject impossible DOB or age based on current date instead of travel date",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-150-T02: Travel details reject a travel date earlier than any confirmed passenger DOB",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-150-T02: Travel details reject a travel date earlier than any confirmed passenger DOB"
+  },
+  {
+    "acceptanceId": "F-150-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Change travel date and recalculate all dependent ages without losing passengers.",
+    "expectedResult": "Change travel date and recalculate all dependent ages without losing passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-150-T03: Changing travel date updates every companion age simultaneously while retaining all passenger records",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-150-T03: Changing travel date updates every companion age simultaneously while retaining all passenger records"
+  },
+  {
+    "acceptanceId": "F-151-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Inspect each Travel Tax passenger amount, source rate classification, age reduction and combined total for approved sample rate mapping.",
+    "expectedResult": "Illustrative rate source and amount type are not misrepresented as verified government settlement; sums accurate.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-151-T01: Travel details and preview disclose illustrative rate provenance and never claim live official tax zone lookup",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-151-T01: Travel details and preview disclose illustrative rate provenance and never claim live official tax zone lookup"
+  },
+  {
+    "acceptanceId": "F-151-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No unsupported official tax rate or automatic medical exemption is claimed.",
+    "expectedResult": "No unsupported official tax rate or automatic medical exemption is claimed.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-151-T02: Medical exemption checkbox blocks automatic online rate relief and displays non-exemption warning",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-151-T02: Medical exemption checkbox blocks automatic online rate relief and displays non-exemption warning"
+  },
+  {
+    "acceptanceId": "F-151-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Change age/date/route and recalculate accurately without stale passenger totals.",
+    "expectedResult": "Change age/date/route and recalculate accurately without stale passenger totals.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-151-T03: Updating route mode or travel date recalculates multi-passenger totals without stale line amounts",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-151-T03: Updating route mode or travel date recalculates multi-passenger totals without stale line amounts"
+  },
+  {
+    "acceptanceId": "US-149-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate passports or unconfirmed passenger must not proceed",
+    "expectedResult": "Duplicate passports or unconfirmed passenger must not proceed",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-149-T02: Duplicate passport across confirmed passengers or unconfirmed checkboxes blocks Travel Tax submission",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-149-T02: Duplicate passport across confirmed passengers or unconfirmed checkboxes blocks Travel Tax submission"
+  },
+  {
+    "acceptanceId": "US-149-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Remove/edit a passenger after review, update total and keep others",
+    "expectedResult": "Remove/edit a passenger after review, update total and keep others",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-149-T03: Removing one passenger after review updates combined total and leaves remaining passengers intact",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-149-T03: Removing one passenger after review updates combined total and leaves remaining passengers intact"
+  },
+  {
+    "acceptanceId": "US-150-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit or remove one passenger from an existing multi-person Travel Tax draft, then review updated list",
+    "expectedResult": "I can edit/remove a passenger without duplicate entries; totals recalculate immediately.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-150-T01: Editing an existing passenger allows same passport on self without triggering duplicate passport error",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-150-T01: Editing an existing passenger allows same passport on self without triggering duplicate passport error"
+  },
+  {
+    "acceptanceId": "US-150-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cancel a removal/edit and restore prior valid passenger fields",
+    "expectedResult": "Cancel a removal/edit and restore prior valid passenger fields",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-150-T03: Cancelling an in-progress passenger edit renders cancel-edit-passenger-btn and preserves prior confirmed list",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-150-T03: Cancelling an in-progress passenger edit renders cancel-edit-passenger-btn and preserves prior confirmed list"
+  },
+  {
+    "acceptanceId": "US-151-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter same passport twice or omit mandatory passenger data; observe field errors before submitting",
+    "expectedResult": "The form blocks duplicate passports, invalid dates and incomplete identity with a clear field-level explanation.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-151-T01: Passenger draft validator emits clear field-level errors for duplicate passport, bad DOB, and missing name",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-151-T01: Passenger draft validator emits clear field-level errors for duplicate passport, bad DOB, and missing name"
+  },
+  {
+    "acceptanceId": "US-151-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No duplicate passport or incomplete passenger may be accepted",
+    "expectedResult": "No duplicate passport or incomplete passenger may be accepted",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-151-T02: Incomplete passenger or duplicate passport cannot be accepted in validatePassengerDraft",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-151-T02: Incomplete passenger or duplicate passport cannot be accepted in validatePassengerDraft"
+  },
+  {
+    "acceptanceId": "US-151-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Correct affected passport/field and proceed without reentering other passengers",
+    "expectedResult": "Correct affected passport/field and proceed without reentering other passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-151-T03: Correcting a duplicate passport to a distinct valid passport succeeds without re-entering existing companions",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-151-T03: Correcting a duplicate passport to a distinct valid passport succeeds without re-entering existing companions"
+  },
+  {
+    "acceptanceId": "F-041-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Add two or more passengers, review each and confirm grouped Travel Tax payment.",
+    "expectedResult": "Travel Tax taxpayer/passenger selection",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-041-T01: Travel passenger step renders Bangladeshi and Foreign segmented tabs and confirmed passenger context",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-041-T01: Travel passenger step renders Bangladeshi and Foreign segmented tabs and confirmed passenger context"
+  },
+  {
+    "acceptanceId": "F-041-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject duplicate passport or invalid one-person total across passengers.",
+    "expectedResult": "Reject duplicate passport or invalid one-person total across passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-041-T02: Travel submission rejects duplicate passport and validates combined multi-passenger total equals sum of lines",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-041-T02: Travel submission rejects duplicate passport and validates combined multi-passenger total equals sum of lines"
+  },
+  {
+    "acceptanceId": "F-041-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit passenger list then return to review without losing confirmations.",
+    "expectedResult": "Edit passenger list then return to review without losing confirmations",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-041-T03: Editing one passenger invalidates only that edited passenger confirmation while preserving companion confirmations",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-041-T03: Editing one passenger invalidates only that edited passenger confirmation while preserving companion confirmations"
+  },
+  {
+    "acceptanceId": "F-152-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Add multiple distinct Travel Tax passengers, confirm each and review combined total in one payment.",
+    "expectedResult": "Add several passengers to one Travel Tax payment",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-152-T01: Multiple distinct passengers combine into one Travel Tax transaction payload with per-passenger line items",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-152-T01: Multiple distinct passengers combine into one Travel Tax transaction payload with per-passenger line items"
+  },
+  {
+    "acceptanceId": "F-152-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Duplicate passports or unconfirmed passenger must not proceed.",
+    "expectedResult": "Duplicate passports or unconfirmed passenger must not proceed",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-152-T02: Unconfirmed passenger checkbox prevents Travel submission even when all passport fields are valid",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-152-T02: Unconfirmed passenger checkbox prevents Travel submission even when all passport fields are valid"
+  },
+  {
+    "acceptanceId": "F-152-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Remove/edit a passenger after review, update total and keep others.",
+    "expectedResult": "Remove/edit a passenger after review, update total and keep others",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-152-T03: Removing a passenger after review recalculates total and keeps other passengers confirmed",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-152-T03: Removing a passenger after review recalculates total and keeps other passengers confirmed"
+  },
+  {
+    "acceptanceId": "F-153-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Edit or remove one passenger from an existing multi-person Travel Tax draft, then review updated list.",
+    "expectedResult": "Edit or remove a passenger before confirming",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-153-T01: Travel passenger rail allows editing and removing confirmed passengers before continuing to Stage 2",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-153-T01: Travel passenger rail allows editing and removing confirmed passengers before continuing to Stage 2"
+  },
+  {
+    "acceptanceId": "F-153-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Removing one must not erase another or leave stale total.",
+    "expectedResult": "Removing one must not erase another or leave stale total",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-153-T02: Removing one companion from a 3-passenger group keeps the remaining 2 passengers and exact subtotal",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-153-T02: Removing one companion from a 3-passenger group keeps the remaining 2 passengers and exact subtotal"
+  },
+  {
+    "acceptanceId": "F-153-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Cancel a removal/edit and restore prior valid passenger fields.",
+    "expectedResult": "Cancel a removal/edit and restore prior valid passenger fields",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-153-T03: Cancelling an add-another entry renders cancel-adding-passenger-btn without disturbing confirmed passengers",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-153-T03: Cancelling an add-another entry renders cancel-adding-passenger-btn without disturbing confirmed passengers"
+  },
+  {
+    "acceptanceId": "F-154-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter same passport twice or omit mandatory passenger data; observe field errors before submitting.",
+    "expectedResult": "Prevent duplicate passports and incomplete passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-154-T01: Duplicate passport detection strips punctuation and case differences to prevent duplicates",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-154-T01: Duplicate passport detection strips punctuation and case differences to prevent duplicates"
+  },
+  {
+    "acceptanceId": "F-154-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No duplicate passport or incomplete passenger may be accepted.",
+    "expectedResult": "No duplicate passport or incomplete passenger may be accepted",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-154-T02: Incomplete BD passenger that has not run passport check is blocked before confirmation",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-154-T02: Incomplete BD passenger that has not run passport check is blocked before confirmation"
+  },
+  {
+    "acceptanceId": "F-154-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Correct affected passport/field and proceed without reentering other passengers.",
+    "expectedResult": "Correct affected passport/field and proceed without reentering other passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "F-154-T03: After fixing an incomplete field on a second passenger, both passengers calculate cleanly together",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies F-154-T03: After fixing an incomplete field on a second passenger, both passengers calculate cleanly together"
+  },
+  {
+    "acceptanceId": "US-152-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Inspect each passenger review row and explicitly confirm all before payment step enables",
+    "expectedResult": "All passengers must be explicitly confirmed; the Back button does not lose entered information.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-152-T01: areAllPassengersConfirmed requires every listed passenger to be explicitly checked",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-152-T01: areAllPassengersConfirmed requires every listed passenger to be explicitly checked"
+  },
+  {
+    "acceptanceId": "US-152-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "One unchecked passenger prevents advance, without losing current data",
+    "expectedResult": "One unchecked passenger prevents advance, without losing current data",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-152-T02: One unchecked passenger blocks validateTravelSubmission without clearing entered mobile or passenger list",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-152-T02: One unchecked passenger blocks validateTravelSubmission without clearing entered mobile or passenger list"
+  },
+  {
+    "acceptanceId": "US-152-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Navigate Back from payment to confirmation and keep valid confirmations",
+    "expectedResult": "Navigate Back from payment to confirmation and keep valid confirmations",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-152-T03: Returning from Payment Channel to Stage 3 preserves passenger confirmations and itinerary without reset",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-152-T03: Returning from Payment Channel to Stage 3 preserves passenger confirmations and itinerary without reset"
+  },
+  {
+    "acceptanceId": "US-153-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Select medical exemption/referral case and follow existing information or review path without automatic relief",
+    "expectedResult": "The system explains that documents must be handled at the port and does not automatically grant exemption.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-153-T01: Medical referral section explains departure port desk assessment and does not grant online exemption",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-153-T01: Medical referral section explains departure port desk assessment and does not grant online exemption"
+  },
+  {
+    "acceptanceId": "US-153-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not grant unverified official exemption or change financial amount without source",
+    "expectedResult": "Do not grant unverified official exemption or change financial amount without source",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-153-T02: Checking medical exemption blocks passenger confirmation in validatePassengerDraft without reducing tax rate",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-153-T02: Checking medical exemption blocks passenger confirmation in validatePassengerDraft without reducing tax rate"
+  },
+  {
+    "acceptanceId": "US-153-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return to passenger detail from referral guidance without losing entered fields",
+    "expectedResult": "Return to passenger detail from referral guidance without losing entered fields",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-153-T03: Opening and closing medical referral guidance retains passenger input fields intact",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-153-T03: Opening and closing medical referral guidance retains passenger input fields intact"
+  },
+  {
+    "acceptanceId": "US-154-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Enter required contact mobile on Travel Tax and proceed with optional email empty",
+    "expectedResult": "Travel Tax does not ask for or require email; only fields approved for the current process appear.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-154-T01: Guest Travel Tax Stage 3 requests only Receipt mobile number and introduces zero email input fields",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-154-T01: Guest Travel Tax Stage 3 requests only Receipt mobile number and introduces zero email input fields"
+  },
+  {
+    "acceptanceId": "US-154-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back/reload a saved form, preserve verified mobile and optional empty email",
+    "expectedResult": "Back/reload a saved form, preserve verified mobile and optional empty email",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-154-T03: Travel recovery preserves verified receipt mobile number across reload with no email field required",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-154-T03: Travel recovery preserves verified receipt mobile number across reload with no email field required"
+  },
+  {
+    "acceptanceId": "US-155-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reject unsupported channel/method combination and stale price without duplicate submit",
+    "expectedResult": "Reject unsupported channel/method combination and stale price without duplicate submit",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-155-T02: Payment channel compatibility rejects mismatched Pay Now vs OTC combinations before submission",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-155-T02: Payment channel compatibility rejects mismatched Pay Now vs OTC combinations before submission"
+  },
+  {
+    "acceptanceId": "US-155-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Return from review to method step, change valid choice and preserve passengers",
+    "expectedResult": "Return from review to method step, change valid choice and preserve passengers",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-155-T03: TravelChannelReviewSummary preserves all passengers, route, and mobile while switching payment method",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-155-T03: TravelChannelReviewSummary preserves all passengers, route, and mobile while switching payment method"
+  },
+  {
+    "acceptanceId": "US-156-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Review all passengers, route, contact, methods, per-person amounts and grand total before confirming payment",
+    "expectedResult": "The review shows mode, port, destination, date, every passenger, individual amounts and total.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-156-T01: Travel Stage 3 review displays mode, port, destination, travel date, every passenger, individual amounts, and combined total",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-156-T01: Travel Stage 3 review displays mode, port, destination, travel date, every passenger, individual amounts, and combined total"
+  },
+  {
+    "acceptanceId": "US-156-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not allow submission with unconfirmed passenger, mismatched sum or missing mandatory detail",
+    "expectedResult": "Do not allow submission with unconfirmed passenger, mismatched sum or missing mandatory detail",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-156-T02: Travel submission blocks missing destination, invalid port, unconfirmed passenger, or bad mobile",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-156-T02: Travel submission blocks missing destination, invalid port, unconfirmed passenger, or bad mobile"
+  },
+  {
+    "acceptanceId": "US-156-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back from review to edit and return with updated correct summary",
+    "expectedResult": "Back from review to edit and return with updated correct summary",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-156-T03: Travel Stage 3 exposes Edit passengers and Edit details actions and recalculates updated summary cleanly",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-156-T03: Travel Stage 3 exposes Edit passengers and Edit details actions and recalculates updated summary cleanly"
+  },
+  {
+    "acceptanceId": "US-160-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Save incomplete Travel Tax with multiple passenger fields, resume from draft and finish or discard",
+    "expectedResult": "Owner-only draft reloads safely; identity, passport and travel date are checked again before submission.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-160-T01: Owner-only Travel draft reloads with needsRevalidation true and empty raw passportNumber before submission",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-160-T01: Owner-only Travel draft reloads with needsRevalidation true and empty raw passportNumber before submission"
+  },
+  {
+    "acceptanceId": "US-160-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "No draft counted as paid or exposed to another account",
+    "expectedResult": "No draft counted as paid or exposed to another account",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-160-T02: Unauthenticated or cross-account Travel draft cannot be loaded and is rejected fail-closed",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-receipt-otc-recovery",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-160-T02: Unauthenticated or cross-account Travel draft cannot be loaded and is rejected fail-closed"
+  },
+  {
+    "acceptanceId": "US-160-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Close/relogin or refresh and restore safe field/step without duplicate",
+    "expectedResult": "Close/relogin or refresh and restore safe field/step without duplicate",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-160-T03: Travel draft persistence rejects forged inline routeState resumeDraft objects and restores only stored owner drafts",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-160-T03: Travel draft persistence rejects forged inline routeState resumeDraft objects and restores only stored owner drafts"
+  },
+  {
+    "acceptanceId": "US-161-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "From prior completed Travel Tax row click Pay Again, inspect editable safe itinerary/passenger values and submit new trip",
+    "expectedResult": "Pay Again copies safe passenger and itinerary information, but never restores a masked passport as a checked value.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-161-T01: Travel Pay Again copies safe passenger and route info with travelDate cleared and masked passport requiring revalidation",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-161-T01: Travel Pay Again copies safe passenger and route info with travelDate cleared and masked passport requiring revalidation"
+  },
+  {
+    "acceptanceId": "US-161-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Masked passport must not be restored as verified complete credential; old record immutable",
+    "expectedResult": "Masked passport must not be restored as verified complete credential; old record immutable",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-161-T02: Masked passport from Pay Again is rejected by validateTravelSubmission and original transaction stays immutable",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-161-T02: Masked passport from Pay Again is rejected by validateTravelSubmission and original transaction stays immutable"
+  },
+  {
+    "acceptanceId": "US-161-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Back out and reopen repeat; new validation requested for sensitive values",
+    "expectedResult": "Back out and reopen repeat; new validation requested for sensitive values",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-161-T03: Reopening Travel Pay Again renders travel-revalidation-notice requiring fresh passport entry",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-161-T03: Reopening Travel Pay Again renders travel-revalidation-notice requiring fresh passport entry"
+  },
+  {
+    "acceptanceId": "US-162-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "As verified travel recipient open only own permitted travel allocation and linked document access",
+    "expectedResult": "Recipient access needs a checked identity relationship; one payer’s other passengers remain private.",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-162-T01: Cross-scope Travel transaction reuse is blocked when activeScope does not match transaction ownerScope",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-162-T01: Cross-scope Travel transaction reuse is blocked when activeScope does not match transaction ownerScope"
+  },
+  {
+    "acceptanceId": "US-162-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not reveal other passengers' passport/name data from same parent",
+    "expectedResult": "Do not reveal other passengers' passport/name data from same parent",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-162-T02: Travel receipt and certificate mask raw passport numbers and never leak unmasked passport strings",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-162-T02: Travel receipt and certificate mask raw passport numbers and never leak unmasked passport strings"
+  },
+  {
+    "acceptanceId": "US-162-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Reopen after account refresh or entitlement change and enforce current scope",
+    "expectedResult": "Reopen after account refresh or entitlement change and enforce current scope",
+    "route": "/travel-tax, /drafts & /history (Travel Tax signed-in draft/reuse flow)",
+    "role": "signed-in taxpayer (owner-scoped)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-162-T03: Travel recovery ignores session snapshots written by a different account scope",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin",
+      "B07-beneficiaries-drafts-corrections"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-162-T03: Travel recovery ignores session snapshots written by a different account scope"
+  },
+  {
+    "acceptanceId": "US-166-T01",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Inspect passport/port/rate verification status when official source not connected; show truthful limitations",
+    "expectedResult": "The current demonstration system clearly says what is example and never claims government verification without a connected official service.",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-166-T01: Travel Stage 2 and Stage 3 clearly frame rates as illustrative examples without claiming government verification",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-ports-mode-details",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-166-T01: Travel Stage 2 and Stage 3 clearly frame rates as illustrative examples without claiming government verification"
+  },
+  {
+    "acceptanceId": "US-166-T02",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Do not use 'officially verified' without verified connected service or invent tax rate",
+    "expectedResult": "Do not use 'officially verified' without verified connected service or invent tax rate",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-166-T02: Travel lookup never returns fabricated passport identity for unknown Bangladeshi passport numbers",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-166-T02: Travel lookup never returns fabricated passport identity for unknown Bangladeshi passport numbers"
+  },
+  {
+    "acceptanceId": "US-166-T03",
+    "applicableScope": "VERIFIED_UI_PROTOTYPE",
+    "condition": "Retry unavailable source check and keep prior honest state/valid input",
+    "expectedResult": "Retry unavailable source check and keep prior honest state/valid input",
+    "route": "/travel-tax (Travel Tax 4-stage flow)",
+    "role": "citizen user (guest | signed-in)",
+    "fixture": "BD/Foreign passport, LAND_PORTS & User1 (882349102384) / User2 (112233445566) fixtures",
+    "locale": "EN & BN",
+    "state": "Travel Tax",
+    "testFile": "src/features/travel-tax/travelTax.test.tsx",
+    "assertionKey": "US-166-T03: Retrying after an unavailable Bangladeshi passport lookup succeeds cleanly with a known sample passport",
+    "domain": "Travel Tax",
+    "matchedBehavior": "travel-passengers-age-medical",
+    "browserScenarios": [
+      "B03-travel-other-tax-walkin"
+    ],
+    "rationale": "Direct clause-specific flat assertion in src/features/travel-tax/travelTax.test.tsx verifies US-166-T03: Retrying after an unavailable Bangladeshi passport lookup succeeds cleanly with a known sample passport"
   }
 ];
 

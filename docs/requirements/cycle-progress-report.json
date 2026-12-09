@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.2.0",
-  "generatedAt": "2026-12-08T19:10:19.750Z",
+  "generatedAt": "2026-12-08T20:46:13.798Z",
   "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_STATIC_ONLY",
   "executedProofPresent": false,
@@ -17,8 +17,8 @@
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "96a1f8025c3e6017a1e4ed0889ad3f1c354ecc6e28c7e71d0d198e89b0fb8919",
-    "expectedSourceDigest": "96a1f8025c3e6017a1e4ed0889ad3f1c354ecc6e28c7e71d0d198e89b0fb8919",
+    "candidateSourceDigest": "1987c6d492ff4a2cbabb9649944dd4a2e45d5d322f5ca8f101c18dba7c169692",
+    "expectedSourceDigest": "1987c6d492ff4a2cbabb9649944dd4a2e45d5d322f5ca8f101c18dba7c169692",
     "digestMatches": true,
     "candidateSourceSha": null,
     "ciRunId": null
@@ -29,7 +29,7 @@
     "earliest54Count": 54,
     "validBaselineBCount": 280,
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "registeredDirectCount": 491,
+    "registeredDirectCount": 550,
     "executedDirectPassCount": 0,
     "lostFromBCount": 0,
     "lostFromB": [],
@@ -37,11 +37,11 @@
     "droppedFromR": [
       "F-003-T02"
     ],
-    "netNewOverBCount": 211,
-    "netNewOutsideRCount": 211,
-    "netDeltaOverB": 211,
+    "netNewOverBCount": 270,
+    "netNewOutsideRCount": 270,
+    "netDeltaOverB": 270,
     "requiredNetNewFloor": 163,
-    "remainingUniverseOutsideE": 322,
+    "remainingUniverseOutsideE": 263,
     "exhaustionVerified": false,
     "repairedExistingRIds": [
       "F-020-T03",

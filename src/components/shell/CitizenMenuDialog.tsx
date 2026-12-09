@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, Bell, BookOpen, CircleHelp, CreditCard, FileCheck2, Gift,
@@ -58,7 +58,8 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
 
   const bn = language === 'bn';
   const currentOrigin = `${location.pathname}${location.search}`;
-  const { isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
+  const { handleTransitionExited, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
+  useEffect(() => { if (!open) handleTransitionExited(); }, [open, handleTransitionExited]);
   useModalDialogFocusTrap(open, onClose, dialogRef, {
     isTopmost,
     isSubOverlayBlocked: () => typeof document !== 'undefined' && hasBlockingSubOverlay(document),

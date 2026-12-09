@@ -114,7 +114,7 @@ export const TravelDetailsStep: React.FC<TravelDetailsStepProps> = ({
 
         <div className="md:col-span-2">
           <AppDatePicker
-            label={isBn ? 'ভ্রমণের তারিখ' : 'Planned Travel Date'}
+            label={isBn ? 'ভ্রমণের তারিখ' : 'Planned travel date'}
             value={details.travelDate}
             minDate={todayDhaka}
             previewRestricted

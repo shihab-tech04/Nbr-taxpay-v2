@@ -20,7 +20,7 @@ test('AppAlert renders canonical alert surface with severity, role, and testid',
   assert.match(html, /Please review passenger passport details\./);
 });
 
-test('AppSegmentedTabs renders accessible tablist with aria-controls and selected state', () => {
+test('AppSegmentedTabs renders accessible tablist with aria-controls, disabled option, and selected state', () => {
   const html = renderToStaticMarkup(
     <AppSegmentedTabs<'BD' | 'Foreign'>
       value="Foreign"
@@ -28,7 +28,7 @@ test('AppSegmentedTabs renders accessible tablist with aria-controls and selecte
       ariaLabel="Passport nationality type"
       testId="segmented-tabs-sample"
       options={[
-        { value: 'BD', id: 'tab-bd', ariaControls: 'panel-passport', label: 'Bangladeshi' },
+        { value: 'BD', id: 'tab-bd', ariaControls: 'panel-passport', label: 'Bangladeshi', disabled: true },
         { value: 'Foreign', id: 'tab-foreign', ariaControls: 'panel-passport', label: 'Foreign' },
       ]}
     />
@@ -37,6 +37,7 @@ test('AppSegmentedTabs renders accessible tablist with aria-controls and selecte
   assert.match(html, /role="tablist"/);
   assert.match(html, /aria-label="Passport nationality type"/);
   assert.match(html, /id="tab-bd"/);
+  assert.match(html, /disabled=""/);
   assert.match(html, /aria-controls="panel-passport"/);
   assert.match(html, /id="tab-foreign"/);
   assert.match(html, /aria-selected="true"/);

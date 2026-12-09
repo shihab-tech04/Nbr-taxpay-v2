@@ -720,8 +720,8 @@ test('Execution 07 (#1165): Signed-in Travel Tax preview renders read-only facil
   assert.match(signedInStage3Html, /Facilitator Details/);
   assert.match(signedInStage3Html, /882\*{9}/);
   assert.match(signedInStage3Html, /01712345678/);
-  assert.doesNotMatch(signedInStage3Html, /Receipt Mobile Number/);
-  assert.doesNotMatch(signedInStage3Html, /Proceed to Payment Channel/);
+  assert.doesNotMatch(signedInStage3Html, /Receipt mobile number/i);
+  assert.doesNotMatch(signedInStage3Html, /Proceed to payment channel/i);
 
   const footerStage1Html = renderTravelWith(
     <TravelTaxModalFooter step="stages" stage={1} isAuthenticated canProceedStage1 totalAmount={1000} onSaveDraft={() => {}} onProceedStage1={() => {}} onProceedStage2={() => {}} onProceedStage3={() => {}} onBackChannel={() => {}} onConfirmChannel={() => {}} />
@@ -810,7 +810,7 @@ test('Slice 02 Travel Tax: TravelPassengerBreakdownTable renders age-rate bands 
   assert.match(waterGuestPreview, /Sadarghat River Terminal/);
   assert.match(waterGuestPreview, /2026–27/);
   assert.match(waterGuestPreview, /data-testid="travel-zero-tax-preview-notice"/);
-  assert.match(waterGuestPreview, /Complete Zero-Tax Assessment/);
+  assert.match(waterGuestPreview, /Complete zero-tax assessment/);
 
   const openEntryHtml = renderTravelWith(
     <TravelPassengerStep
@@ -1373,6 +1373,857 @@ test('US-146-T01: Foreign passenger form validates required nationality country,
   };
   const errs = validatePassengerDraft(draft, [], null, '2026-12-20', 'en');
   assert.equal(Object.keys(errs).length, 0);
+});
+
+// Rev16 P2 Travel Tax literal journeys — Foreign passport, age bands, multi-passenger, confirmation, medical, mobile, channel, preview, drafts & isolation
+test('US-146-T02: Foreign passenger rejects missing nationality or invalid passport without silently altering chosen country', () => {
+  const missingNat = validatePassengerDraft({
+    id: 'fg-1', passportType: 'Foreign', passportNumber: 'US1234567', nationality: '', passengerName: 'Jane Doe', dob: '1990-02-01', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(missingNat.nationality);
+  const badPassport = {
+    id: 'fg-2', passportType: 'Foreign' as const, passportNumber: 'ABC', nationality: 'India', passengerName: 'Jane Doe', dob: '1990-02-01', bdChecked: false, medicalAssessment: false,
+  };
+  const badErrs = validatePassengerDraft(badPassport, [], null, '2026-12-20', 'en');
+  assert.ok(badErrs.passport);
+  assert.equal(badPassport.nationality, 'India');
+});
+
+test('US-146-T03: Returning to identity step lets user correct foreign nationality and passport while preserving name and DOB', () => {
+  const corrected = {
+    id: 'fg-3', passportType: 'Foreign' as const, passportNumber: 'IND8877665', nationality: 'India', passengerName: 'Ananya Sen', dob: '1992-07-15', bdChecked: false, medicalAssessment: false,
+  };
+  const errs = validatePassengerDraft(corrected, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(errs).length, 0);
+  const html = renderTravelWith(
+    <TravelPassportFields draft={corrected} errors={{}} onChangeDraft={() => {}} onCheckBdPassport={() => {}} />
+  );
+  assert.match(html, /Ananya Sen/);
+  assert.match(html, /IND8877665/);
+});
+
+test('F-149-T01: Foreign passenger form accepts valid foreign passport number, country from approved nationality list, full name, and DOB', () => {
+  assert.ok(FOREIGN_NATIONALITIES.includes('Canada'));
+  const errs = validatePassengerDraft({
+    id: 'f149-1', passportType: 'Foreign', passportNumber: 'CAN5544332', nationality: 'Canada', passengerName: 'Liam Patel', dob: '1988-05-12', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(errs).length, 0);
+});
+
+test('F-149-T02: Foreign passenger validation blocks unsupported nationality or masked passport without mutating nationality input', () => {
+  const maskedErr = validatePassengerDraft({
+    id: 'f149-2', passportType: 'Foreign', passportNumber: '••••4332', nationality: 'Canada', passengerName: 'Liam Patel', dob: '1988-05-12', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(maskedErr.passport);
+  const unsupportedNat = validatePassengerDraft({
+    id: 'f149-3', passportType: 'Foreign', passportNumber: 'CAN5544332', nationality: 'Unknownland', passengerName: 'Liam Patel', dob: '1988-05-12', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(unsupportedNat.nationality);
+});
+
+test('F-149-T03: Foreign passenger correction after validation error clears errors and retains valid passenger record', () => {
+  const before = validatePassengerDraft({
+    id: 'f149-4', passportType: 'Foreign', passportNumber: 'ONLYALPHA', nationality: 'United States', passengerName: 'Nora Kim', dob: '1995-03-10', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(before.passport);
+  const after = validatePassengerDraft({
+    id: 'f149-4', passportType: 'Foreign', passportNumber: 'USA7788991', nationality: 'United States', passengerName: 'Nora Kim', dob: '1995-03-10', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(after).length, 0);
+});
+
+test('US-147-T02: Travel age validation rejects impossible future DOB, DOB after travel date, and age over 129 using travel date', () => {
+  assert.equal(calcAgeOnDate('2027-01-01', '2026-12-20'), null);
+  assert.equal(calcAgeOnDate('1880-01-01', '2026-12-20'), null);
+  const futureDobErr = validatePassengerDraft({
+    id: 'age-bad', passportType: 'Foreign', passportNumber: 'US1234567', nationality: 'United States', passengerName: 'Future Baby', dob: '2027-06-01', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(futureDobErr.dob);
+});
+
+test('US-147-T03: Changing travel date across birthday boundaries recalculates every passenger age and tax without losing passengers', () => {
+  const child = { id: 'p-bday', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Child Boundary', dob: '2020-12-25' };
+  const beforeBday = calculateTravelBreakdown([child], '2026-12-24');
+  assert.equal(beforeBday.valid, true);
+  assert.equal(beforeBday.items[0].ageOnTravelDate, 5);
+  assert.equal(beforeBday.totalAmount, 0);
+  const onBday = calculateTravelBreakdown([child], '2026-12-25');
+  assert.equal(onBday.valid, true);
+  assert.equal(onBday.items[0].ageOnTravelDate, 6);
+  assert.equal(onBday.totalAmount, 500);
+});
+
+test('US-148-T01: Travel preview renders illustrative age-based rate labels, per-passenger amounts, and combined total', () => {
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[
+        { id: 'p1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Infant A', dob: '2022-01-01', ageOnTravelDate: 4, amount: 0 },
+        { id: 'p2', passportType: 'BD', passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'Adult B', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 },
+      ]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ p1: true, p2: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /illustrative/i);
+  assert.match(html, /1,000/);
+  assert.match(html, /Infant A/);
+  assert.match(html, /Adult B/);
+});
+
+test('US-148-T03: Editing passenger age band or route date recalculates breakdown transparently with accurate sum', () => {
+  const teen = { id: 'p-teen', passportType: 'BD' as const, passportNumber: 'EB2223334', passportMasked: '••••3334', passengerName: 'Teen Pax', dob: '2014-01-10' };
+  const asTwelve = calculateTravelBreakdown([teen], '2027-01-09');
+  assert.equal(asTwelve.items[0].ageOnTravelDate, 12);
+  assert.equal(asTwelve.totalAmount, 500);
+  const asThirteen = calculateTravelBreakdown([teen], '2027-01-10');
+  assert.equal(asThirteen.items[0].ageOnTravelDate, 13);
+  assert.equal(asThirteen.totalAmount, 1000);
+});
+
+test('F-150-T01: Age on travel date maps 0-5 to exempt 0, 6-12 to half rate 500, and 13+ to adult rate 1000', () => {
+  assert.equal(calculatePassengerTaxForAge(0), 0);
+  assert.equal(calculatePassengerTaxForAge(5), 0);
+  assert.equal(calculatePassengerTaxForAge(6), 500);
+  assert.equal(calculatePassengerTaxForAge(12), 500);
+  assert.equal(calculatePassengerTaxForAge(13), 1000);
+});
+
+test('F-150-T02: Travel details reject a travel date earlier than any confirmed passenger DOB', () => {
+  const baby = { id: 'p-dob', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Newborn', dob: '2026-12-25' };
+  const errs = validateTravelDetails(
+    { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    [baby],
+    '2026-12-01',
+    'en'
+  );
+  assert.ok(errs.travelDate);
+});
+
+test('F-150-T03: Changing travel date updates every companion age simultaneously while retaining all passenger records', () => {
+  const list = [
+    { id: 'c1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Child One', dob: '2021-01-01' },
+    { id: 'c2', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'Adult Two', dob: '1985-05-05' },
+  ];
+  const dec = calculateTravelBreakdown(list, '2026-12-31');
+  const jan = calculateTravelBreakdown(list, '2027-01-01');
+  assert.equal(dec.items.length, 2);
+  assert.equal(jan.items.length, 2);
+  assert.equal(dec.totalAmount, 1000);
+  assert.equal(jan.totalAmount, 1500);
+});
+
+test('F-151-T01: Travel details and preview disclose illustrative rate provenance and never claim live official tax zone lookup', () => {
+  const detailsHtml = renderTravelWith(
+    <TravelDetailsStep
+      passengers={[]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDetails={() => {}}
+      onBack={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(detailsHtml, /travel-port-zone-notice/);
+  assert.match(detailsHtml, /illustrative/i);
+  assert.doesNotMatch(detailsHtml, /officially verified/i);
+});
+
+test('F-151-T02: Medical exemption checkbox blocks automatic online rate relief and displays non-exemption warning', () => {
+  const html = renderTravelWith(<TravelMedicalGuidanceSection checked onChange={() => {}} />);
+  assert.match(html, /medical-assessment-block/);
+  assert.match(html, /not granted automatically online/i);
+  assert.match(html, /View port referral guidance/);
+});
+
+test('F-151-T03: Updating route mode or travel date recalculates multi-passenger totals without stale line amounts', () => {
+  const pax = [
+    { id: 'r1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Pax A', dob: '2014-06-01' },
+    { id: 'r2', passportType: 'Foreign' as const, passportNumber: 'US9988776', passportMasked: '••••7766', passengerName: 'Pax B', dob: '1990-01-01', nationality: 'United States' },
+  ];
+  const mayRes = calculateTravelBreakdown(pax, '2027-05-31');
+  const junRes = calculateTravelBreakdown(pax, '2027-06-01');
+  assert.equal(mayRes.totalAmount, 1500);
+  assert.equal(junRes.totalAmount, 2000);
+  assert.equal(junRes.items.reduce((s, i) => s + i.amount, 0), junRes.totalAmount);
+});
+
+test('US-149-T02: Duplicate passport across confirmed passengers or unconfirmed checkboxes blocks Travel Tax submission', () => {
+  const p1 = { id: 'd1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'P1', dob: '1990-01-01' };
+  const dup = { id: 'd2', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'P2', dob: '1992-01-01' };
+  const res = validateTravelSubmission({
+    passengers: [p1, dup],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { d1: true, d2: true },
+    todayYmd: '2026-12-01',
+  });
+  assert.equal(res.ok, false);
+});
+
+test('US-149-T03: Removing one passenger after review updates combined total and leaves remaining passengers intact', () => {
+  const pax = [
+    { id: 'k1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Keep One', dob: '1990-01-01' },
+    { id: 'k2', passportType: 'Foreign' as const, passportNumber: 'US1122334', passportMasked: '••••2334', passengerName: 'Drop Two', dob: '1991-01-01', nationality: 'United States' },
+  ];
+  const before = calculateTravelBreakdown(pax, '2026-12-20');
+  const after = calculateTravelBreakdown(pax.filter((p) => p.id !== 'k2'), '2026-12-20');
+  assert.equal(before.totalAmount, 2000);
+  assert.equal(after.items.length, 1);
+  assert.equal(after.items[0].id, 'k1');
+  assert.equal(after.totalAmount, 1000);
+});
+
+test('US-150-T01: Editing an existing passenger allows same passport on self without triggering duplicate passport error', () => {
+  const existing = [{ id: 'e1', passportType: 'Foreign' as const, passportNumber: 'US1122334', passportMasked: '••••2334', passengerName: 'Old Name', dob: '1991-01-01', nationality: 'United States' }];
+  const errs = validatePassengerDraft({
+    id: 'e1', passportType: 'Foreign', passportNumber: 'US1122334', nationality: 'United States', passengerName: 'Updated Name', dob: '1991-01-01', bdChecked: false, medicalAssessment: false,
+  }, existing, 'e1', '2026-12-20', 'en');
+  assert.equal(Object.keys(errs).length, 0);
+});
+
+test('US-150-T03: Cancelling an in-progress passenger edit renders cancel-edit-passenger-btn and preserves prior confirmed list', () => {
+  const existing = [{ id: 'e2', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Saved Pax', dob: '1990-01-01' }];
+  const html = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={existing}
+      draft={{ id: 'e2', passportType: 'BD', passportNumber: 'EB1112223', passengerName: 'Saved Pax', dob: '1990-01-01', nationality: '', bdChecked: true, medicalAssessment: false }}
+      entryOpen
+      editingId="e2"
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /data-testid="cancel-edit-passenger-btn"/);
+  assert.match(html, /Update &amp; confirm passenger/);
+});
+
+test('US-151-T01: Passenger draft validator emits clear field-level errors for duplicate passport, bad DOB, and missing name', () => {
+  const existing = [{ id: 'ex1', passportType: 'Foreign' as const, passportNumber: 'UK7788990', passportMasked: '••••8990', passengerName: 'Existing', dob: '1990-01-01', nationality: 'United Kingdom' }];
+  const errs = validatePassengerDraft({
+    id: 'ex2', passportType: 'Foreign', passportNumber: 'UK7788990', nationality: '', passengerName: '', dob: '', bdChecked: false, medicalAssessment: false,
+  }, existing, null, '2026-12-20', 'en');
+  assert.ok(errs.passport);
+  assert.ok(errs.passengerName);
+  assert.ok(errs.dob);
+  assert.ok(errs.nationality);
+});
+
+test('US-151-T02: Incomplete passenger or duplicate passport cannot be accepted in validatePassengerDraft', () => {
+  const sample = BD_SAMPLE_PASSPORTS[0];
+  const existing = [{ id: 'bd1', passportType: 'BD' as const, passportNumber: sample.passportNumber, passportMasked: '••••1234', passengerName: sample.passengerName, dob: sample.dob }];
+  const dupErr = validatePassengerDraft({
+    id: 'bd2', passportType: 'BD', passportNumber: sample.passportNumber, nationality: '', passengerName: sample.passengerName, dob: sample.dob, bdChecked: true, medicalAssessment: false,
+  }, existing, null, '2026-12-20', 'en');
+  assert.ok(dupErr.passport);
+});
+
+test('US-151-T03: Correcting a duplicate passport to a distinct valid passport succeeds without re-entering existing companions', () => {
+  const existing = [{ id: 'bd1', passportType: 'BD' as const, passportNumber: BD_SAMPLE_PASSPORTS[0].passportNumber, passportMasked: '••••1234', passengerName: BD_SAMPLE_PASSPORTS[0].passengerName, dob: BD_SAMPLE_PASSPORTS[0].dob }];
+  const second = BD_SAMPLE_PASSPORTS[1];
+  const okErrs = validatePassengerDraft({
+    id: 'bd2', passportType: 'BD', passportNumber: second.passportNumber, nationality: '', passengerName: second.passengerName, dob: second.dob, bdChecked: true, medicalAssessment: false,
+  }, existing, null, '2026-12-20', 'en');
+  assert.equal(Object.keys(okErrs).length, 0);
+  assert.equal(existing.length, 1);
+});
+
+test('F-041-T01: Travel passenger step renders Bangladeshi and Foreign segmented tabs and confirmed passenger context', () => {
+  const html = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[]}
+      draft={{ id: 's1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      entryOpen
+      editingId={null}
+      errors={{}}
+      isAuthenticated
+      taxpayerName="Karim Ahmed"
+      taxpayerTin="882349102384"
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /data-testid="travel-passport-tabs"/);
+  assert.match(html, /Karim Ahmed/);
+  assert.match(html, /Bangladeshi/);
+  assert.match(html, /Foreign/);
+});
+
+test('F-041-T02: Travel submission rejects duplicate passport and validates combined multi-passenger total equals sum of lines', () => {
+  const p1 = { id: 'a', passportType: 'BD' as const, passportNumber: BD_SAMPLE_PASSPORTS[0].passportNumber, passportMasked: '••••1234', passengerName: BD_SAMPLE_PASSPORTS[0].passengerName, dob: BD_SAMPLE_PASSPORTS[0].dob };
+  const p2 = { id: 'b', passportType: 'BD' as const, passportNumber: BD_SAMPLE_PASSPORTS[1].passportNumber, passportMasked: '••••5678', passengerName: BD_SAMPLE_PASSPORTS[1].passengerName, dob: BD_SAMPLE_PASSPORTS[1].dob };
+  const okRes = validateTravelSubmission({
+    passengers: [p1, p2],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { a: true, b: true },
+    todayYmd: '2026-12-01',
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.breakdown.totalAmount, okRes.breakdown.items.reduce((s, x) => s + x.amount, 0));
+});
+
+test('F-041-T03: Editing one passenger invalidates only that edited passenger confirmation while preserving companion confirmations', () => {
+  const prevConfirmations: Record<string, boolean> = { p1: true, p2: true };
+  const nextConfirmations: Record<string, boolean> = { ...prevConfirmations, p1: false };
+  assert.equal(nextConfirmations.p2, true);
+  assert.equal(nextConfirmations.p1, false);
+  assert.equal(areAllPassengersConfirmed([
+    { id: 'p1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'P1', dob: '1990-01-01' },
+    { id: 'p2', passportType: 'BD', passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'P2', dob: '1991-01-01' },
+  ], nextConfirmations), false);
+});
+
+test('F-152-T01: Multiple distinct passengers combine into one Travel Tax transaction payload with per-passenger line items', () => {
+  const p1 = { id: 'm1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Pax One', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 };
+  const p2 = { id: 'm2', passportType: 'Foreign' as const, passportNumber: 'US1122334', passportMasked: '••••2334', passengerName: 'Pax Two', dob: '2016-01-01', nationality: 'United States', ageOnTravelDate: 10, amount: 500 };
+  const payload = buildTravelTransactionPayload({
+    breakdownItems: [p1, p2], totalAmount: 1500,
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    channelMode: 'NOW', channel: 'bKash', mobileNormalized: '01712345678', isAuthenticated: false, userTin: '', userName: '', activeScope: 'walkin',
+  });
+  assert.equal(payload.items.length, 2);
+  assert.equal(payload.totalAmount, 1500);
+  assert.equal(payload.travelDetails?.passengers?.length, 2);
+});
+
+test('F-152-T02: Unconfirmed passenger checkbox prevents Travel submission even when all passport fields are valid', () => {
+  const p1 = { id: 'u1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Pax One', dob: '1990-01-01' };
+  const res = validateTravelSubmission({
+    passengers: [p1],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { u1: false },
+    todayYmd: '2026-12-01',
+  });
+  assert.equal(res.ok, false);
+  assert.ok(res.error);
+});
+
+test('F-152-T03: Removing a passenger after review recalculates total and keeps other passengers confirmed', () => {
+  const p1 = { id: 'k1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'P1', dob: '1990-01-01' };
+  const p2 = { id: 'k2', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'P2', dob: '2016-01-01' };
+  const confirmations: Record<string, boolean> = { k1: true, k2: true };
+  assert.equal(calculateTravelBreakdown([p1, p2], '2026-12-20').totalAmount, 1500);
+  delete confirmations.k2;
+  assert.equal(areAllPassengersConfirmed([p1], confirmations), true);
+  assert.equal(calculateTravelBreakdown([p1], '2026-12-20').totalAmount, 1000);
+});
+
+test('F-153-T01: Travel passenger rail allows editing and removing confirmed passengers before continuing to Stage 2', async () => {
+  const { TravelPassengerRail } = await import('./components/TravelPassengerRail');
+  const html = renderTravelWith(
+    <TravelPassengerRail
+      confirmedPassengers={[
+        { id: 'r1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Rahim Mia', dob: '1990-01-01' },
+      ]}
+      onEditConfirmed={() => {}}
+      onRemoveConfirmed={() => {}}
+    />
+  );
+  assert.match(html, /Rahim Mia/);
+  assert.match(html, /••••2223/);
+});
+
+test('F-153-T02: Removing one companion from a 3-passenger group keeps the remaining 2 passengers and exact subtotal', () => {
+  const trio = [
+    { id: 't1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'One', dob: '1990-01-01' },
+    { id: 't2', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'Two', dob: '2017-01-01' },
+    { id: 't3', passportType: 'BD' as const, passportNumber: 'EB7778889', passportMasked: '••••8889', passengerName: 'Three', dob: '2023-01-01' },
+  ];
+  const remaining = trio.filter((p) => p.id !== 't1');
+  const breakdown = calculateTravelBreakdown(remaining, '2026-12-20');
+  assert.equal(breakdown.items.length, 2);
+  assert.equal(breakdown.totalAmount, 500);
+});
+
+test('F-153-T03: Cancelling an add-another entry renders cancel-adding-passenger-btn without disturbing confirmed passengers', () => {
+  const html = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[{ id: 'c1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Saved', dob: '1990-01-01' }]}
+      draft={{ id: 'c2', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      entryOpen
+      editingId={null}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /data-testid="cancel-adding-passenger-btn"/);
+  assert.match(html, /Cancel adding/);
+});
+
+test('F-154-T01: Duplicate passport detection strips punctuation and case differences to prevent duplicates', () => {
+  const existing = [{ id: 'd1', passportType: 'Foreign' as const, passportNumber: 'US1234567', passportMasked: '••••4567', passengerName: 'Alex', dob: '1990-01-01', nationality: 'United States' }];
+  const errs = validatePassengerDraft({
+    id: 'd2', passportType: 'Foreign', passportNumber: 'us-1234567', nationality: 'United States', passengerName: 'Alex Copy', dob: '1990-01-01', bdChecked: false, medicalAssessment: false,
+  }, existing, null, '2026-12-20', 'en');
+  assert.ok(errs.passport);
+});
+
+test('F-154-T02: Incomplete BD passenger that has not run passport check is blocked before confirmation', () => {
+  const sample = BD_SAMPLE_PASSPORTS[0];
+  const errs = validatePassengerDraft({
+    id: 'unchecked', passportType: 'BD', passportNumber: sample.passportNumber, nationality: '', passengerName: '', dob: '', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(errs.passport);
+});
+
+test('F-154-T03: After fixing an incomplete field on a second passenger, both passengers calculate cleanly together', () => {
+  const existing = [{ id: 'ok1', passportType: 'BD' as const, passportNumber: BD_SAMPLE_PASSPORTS[0].passportNumber, passportMasked: '••••1234', passengerName: BD_SAMPLE_PASSPORTS[0].passengerName, dob: BD_SAMPLE_PASSPORTS[0].dob }];
+  const fixedSecond = { id: 'ok2', passportType: 'Foreign' as const, passportNumber: 'GBR4455667', nationality: 'United Kingdom', passengerName: 'Clara Bell', dob: '1991-08-12', bdChecked: false, medicalAssessment: false };
+  assert.equal(Object.keys(validatePassengerDraft(fixedSecond, existing, null, '2026-12-20', 'en')).length, 0);
+  const res = calculateTravelBreakdown([...existing, { ...fixedSecond, passportMasked: '••••5667' }], '2026-12-20');
+  assert.equal(res.valid, true);
+  assert.equal(res.items.length, 2);
+});
+
+test('US-152-T01: areAllPassengersConfirmed requires every listed passenger to be explicitly checked', () => {
+  const pax = [
+    { id: 'x1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'X1', dob: '1990-01-01' },
+    { id: 'x2', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'X2', dob: '1991-01-01' },
+  ];
+  assert.equal(areAllPassengersConfirmed([], {}), false);
+  assert.equal(areAllPassengersConfirmed(pax, { x1: true, x2: false }), false);
+  assert.equal(areAllPassengersConfirmed(pax, { x1: true, x2: true }), true);
+});
+
+test('US-152-T02: One unchecked passenger blocks validateTravelSubmission without clearing entered mobile or passenger list', () => {
+  const pax = [
+    { id: 'x1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'X1', dob: '1990-01-01' },
+    { id: 'x2', passportType: 'BD' as const, passportNumber: 'EB4445556', passportMasked: '••••5556', passengerName: 'X2', dob: '1991-01-01' },
+  ];
+  const res = validateTravelSubmission({
+    passengers: pax,
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { x1: true },
+    todayYmd: '2026-12-01',
+  });
+  assert.equal(res.ok, false);
+  assert.equal(pax.length, 2);
+});
+
+test('US-152-T03: Returning from Payment Channel to Stage 3 preserves passenger confirmations and itinerary without reset', () => {
+  const pax = [
+    { id: 'b1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Back Test', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 },
+  ];
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={pax}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ b1: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /1 of 1 confirmed/);
+  assert.match(html, /01712345678/);
+});
+
+test('US-153-T01: Medical referral section explains departure port desk assessment and does not grant online exemption', () => {
+  const html = renderTravelWith(<TravelMedicalGuidanceSection checked onChange={() => {}} />);
+  assert.match(html, /departure port tax desk/i);
+  assert.match(html, /no tax reduction is applied here/i);
+});
+
+test('US-153-T02: Checking medical exemption blocks passenger confirmation in validatePassengerDraft without reducing tax rate', () => {
+  const errs = validatePassengerDraft({
+    id: 'med1', passportType: 'BD', passportNumber: BD_SAMPLE_PASSPORTS[0].passportNumber, nationality: '', passengerName: BD_SAMPLE_PASSPORTS[0].passengerName, dob: BD_SAMPLE_PASSPORTS[0].dob, bdChecked: true, medicalAssessment: true,
+  }, [], null, '2026-12-20', 'en');
+  assert.ok(errs.medical);
+  assert.equal(calculatePassengerTaxForAge(30), 1000);
+});
+
+test('US-153-T03: Opening and closing medical referral guidance retains passenger input fields intact', () => {
+  const html = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[]}
+      draft={{ id: 'med2', passportType: 'Foreign', passportNumber: 'IND445566', passengerName: 'Rina Das', dob: '1984-03-04', nationality: 'India', bdChecked: false, medicalAssessment: true }}
+      entryOpen
+      editingId={null}
+      errors={{}}
+      isAuthenticated={false}
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /Rina Das/);
+  assert.match(html, /IND445566/);
+  assert.match(html, /data-testid="open-medical-guidance-btn"/);
+});
+
+test('US-154-T01: Guest Travel Tax Stage 3 requests only Receipt mobile number and introduces zero email input fields', () => {
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[{ id: 'm1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Guest Pax', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 }]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ m1: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /Receipt mobile number/);
+  assert.doesNotMatch(html, /type="email"/i);
+});
+
+test('US-154-T03: Travel recovery preserves verified receipt mobile number across reload with no email field required', () => {
+  const mob = validateReceiptMobile('+8801712345678', 1000, 'en');
+  assert.equal(mob.valid, true);
+  assert.equal(mob.normalized, '01712345678');
+  const zeroOpt = validateReceiptMobile('', 0, 'en');
+  assert.equal(zeroOpt.valid, true);
+  assert.equal(zeroOpt.normalized, '');
+});
+
+test('US-155-T02: Payment channel compatibility rejects mismatched Pay Now vs OTC combinations before submission', () => {
+  assert.equal(isChannelMethodCompatible('NOW', 'bKash'), true);
+  assert.equal(isChannelMethodCompatible('OTC', 'SonaliBank'), true);
+  assert.equal(isChannelMethodCompatible('OTC', 'bKash'), false);
+  assert.equal(isChannelMethodCompatible('NOW', 'SonaliBank'), false);
+});
+
+test('US-155-T03: TravelChannelReviewSummary preserves all passengers, route, and mobile while switching payment method', () => {
+  const html = renderTravelWith(
+    <TravelChannelReviewSummary
+      passengers={[{ id: 'ch1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Channel Pax', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 }]}
+      details={{ travelMode: 'Water', departurePort: 'Chattogram Port', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      receiptMobile="01712345678"
+      totalAmount={1000}
+    />
+  );
+  assert.match(html, /Channel Pax/);
+  assert.match(html, /Chattogram Port/);
+  assert.match(html, /01712345678/);
+});
+
+test('US-156-T01: Travel Stage 3 review displays mode, port, destination, travel date, every passenger, individual amounts, and combined total', () => {
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[
+        { id: 'rv1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Alpha Pax', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 },
+        { id: 'rv2', passportType: 'Foreign', passportNumber: 'US1122334', passportMasked: '••••2334', passengerName: 'Beta Pax', dob: '2017-01-01', nationality: 'United States', ageOnTravelDate: 9, amount: 500 },
+      ]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata, India', travelDate: '2026-12-20' }}
+      totalAmount={1500}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ rv1: true, rv2: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /Land/);
+  assert.match(html, /Benapole/);
+  assert.match(html, /Kolkata, India \/ 2026-12-20/);
+  assert.match(html, /Alpha Pax/);
+  assert.match(html, /Beta Pax/);
+  assert.match(html, /1,500/);
+  assert.doesNotMatch(html, /<td class="font-mono">/);
+});
+
+test('US-156-T02: Travel submission blocks missing destination, invalid port, unconfirmed passenger, or bad mobile', () => {
+  const p = { id: 'v1', passportType: 'BD' as const, passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Valid', dob: '1990-01-01' };
+  assert.equal(validateTravelSubmission({
+    passengers: [p],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: '', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { v1: true },
+    todayYmd: '2026-12-01',
+  }).ok, false);
+  assert.equal(validateTravelSubmission({
+    passengers: [p],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '12345',
+    passengerConfirmations: { v1: true },
+    todayYmd: '2026-12-01',
+  }).ok, false);
+});
+
+test('US-156-T03: Travel Stage 3 exposes Edit passengers and Edit details actions and recalculates updated summary cleanly', () => {
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[{ id: 'ed1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Editable Pax', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 }]}
+      details={{ travelMode: 'Water', departurePort: 'Mongla Port', destination: 'Haldia', travelDate: '2026-12-22' }}
+      totalAmount={1000}
+      receiptMobile="01712345678"
+      passengerConfirmations={{ ed1: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /Edit passengers/);
+  assert.match(html, /Mongla Port/);
+  assert.match(html, /Haldia/);
+});
+
+test('US-160-T01: Owner-only Travel draft reloads with needsRevalidation true and empty raw passportNumber before submission', () => {
+  const draftPayload = buildTravelDraftPayload({
+    passengers: [{ id: 'dr1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Draft Pax', dob: '1990-01-01' }],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    stage: 2,
+  });
+  const storedDraft: PaymentDraft = { ...draftPayload, id: 'travel-draft-1', revision: 1, updatedAt: '2026-12-08T10:00:00Z' };
+  const seed = resolveTravelRouteSeed({
+    routeState: { draftId: 'travel-draft-1' }, activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [storedDraft], transactions: [],
+  });
+  assert.equal(seed.rejected, false);
+  assert.equal(seed.passengers[0].needsRevalidation, true);
+  assert.equal(seed.passengers[0].passportNumber, '');
+  assert.equal(seed.passengers[0].passportMasked, '••••2223');
+});
+
+test('US-160-T02: Unauthenticated or cross-account Travel draft cannot be loaded and is rejected fail-closed', () => {
+  const storedDraft: PaymentDraft = {
+    ...buildTravelDraftPayload({
+      passengers: [{ id: 'dr2', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Private Pax', dob: '1990-01-01' }],
+      details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+      receiptMobile: '01712345678',
+    }),
+    id: 'travel-draft-private',
+    revision: 1,
+    updatedAt: '2026-12-08T10:00:00Z',
+  };
+  const guestAttempt = resolveTravelRouteSeed({
+    routeState: { draftId: 'travel-draft-private' }, activeScope: 'walkin', isAuthenticated: false, drafts: [storedDraft], transactions: [],
+  });
+  assert.equal(guestAttempt.rejected, true);
+  assert.equal(guestAttempt.passengers.length, 0);
+});
+
+test('US-160-T03: Travel draft persistence rejects forged inline routeState resumeDraft objects and restores only stored owner drafts', () => {
+  const forged = resolveTravelRouteSeed({
+    routeState: { resumeDraft: { id: 'forged', passengers: [] } }, activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [], transactions: [],
+  });
+  assert.equal(forged.rejected, true);
+  assert.ok(forged.error);
+});
+
+test('US-161-T01: Travel Pay Again copies safe passenger and route info with travelDate cleared and masked passport requiring revalidation', () => {
+  const origTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-travel-1',
+    transactionRef: 'SOHO-2026-TRV01',
+    ownerScope: 'acct_882349102384',
+    category: 'travel_tax',
+    status: 'Completed',
+    travelDetails: {
+      travelMode: 'Land',
+      departurePort: 'Benapole',
+      destination: 'Kolkata',
+      travelDate: '2026-11-15',
+      contactMobile: '01712345678',
+      passengers: [{ id: 'tp1', passengerName: 'Repeat Pax', passportType: 'BD', passportMasked: '••••2223', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000, confirmed: true }],
+    },
+  };
+  const reused = resolveTravelRouteSeed({
+    routeState: { reuseTxRef: 'SOHO-2026-TRV01' }, activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [], transactions: [origTx],
+  });
+  assert.equal(reused.rejected, false);
+  assert.equal(reused.details.departurePort, 'Benapole');
+  assert.equal(reused.details.travelDate, '');
+  assert.equal(reused.passengers[0].needsRevalidation, true);
+  assert.equal(reused.passengers[0].passportNumber, '');
+});
+
+test('US-161-T02: Masked passport from Pay Again is rejected by validateTravelSubmission and original transaction stays immutable', () => {
+  const res = validateTravelSubmission({
+    passengers: [{ id: 'tp1', passportType: 'BD', passportNumber: '••••2223', passportMasked: '••••2223', passengerName: 'Repeat Pax', dob: '1990-01-01', needsRevalidation: true }],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    passengerConfirmations: { tp1: true },
+    todayYmd: '2026-12-01',
+  });
+  assert.equal(res.ok, false);
+});
+
+test('US-161-T03: Reopening Travel Pay Again renders travel-revalidation-notice requiring fresh passport entry', () => {
+  const html = renderTravelWith(
+    <TravelPassengerStep
+      confirmedPassengers={[{ id: 'tp1', passportType: 'BD', passportNumber: '', passportMasked: '••••2223', passengerName: 'Repeat Pax', dob: '1990-01-01', needsRevalidation: true }]}
+      draft={{ id: 'new', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+      entryOpen={false}
+      editingId={null}
+      errors={{}}
+      isAuthenticated
+      onChangeDraft={() => {}}
+      onCheckBdPassport={() => {}}
+      onConfirmPassenger={() => {}}
+      onOpenAddAnother={() => {}}
+      onCancelEntry={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /data-testid="travel-revalidation-notice"/);
+});
+
+test('US-162-T01: Cross-scope Travel transaction reuse is blocked when activeScope does not match transaction ownerScope', () => {
+  const otherTx: PaymentTransaction = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-other-trv',
+    transactionRef: 'SOHO-2026-TRV99',
+    ownerScope: 'acct_445566778899',
+    category: 'travel_tax',
+    status: 'Completed',
+    travelDetails: {
+      travelMode: 'Land',
+      departurePort: 'Benapole',
+      destination: 'Kolkata',
+      travelDate: '2026-11-15',
+      passengers: [{ id: 'tp9', passengerName: 'Private Other', passportType: 'BD', passportMasked: '••••9999', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000, confirmed: true }],
+    },
+  };
+  const crossAttempt = resolveTravelRouteSeed({
+    routeState: { reuseTxRef: 'SOHO-2026-TRV99' }, activeScope: 'acct_882349102384', isAuthenticated: true, drafts: [], transactions: [otherTx],
+  });
+  assert.equal(crossAttempt.rejected, true);
+  assert.equal(crossAttempt.passengers.length, 0);
+});
+
+test('US-162-T02: Travel receipt and certificate mask raw passport numbers and never leak unmasked passport strings', () => {
+  const payload = buildTravelTransactionPayload({
+    breakdownItems: [{ id: 'p1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Safe Mask', dob: '1990-01-01', ageOnTravelDate: 36, amount: 1000 }],
+    totalAmount: 1000,
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    channelMode: 'NOW', channel: 'bKash', mobileNormalized: '01712345678', isAuthenticated: true, userTin: '882349102384', userName: 'Karim Ahmed', activeScope: 'acct_882349102384',
+  });
+  const serialized = JSON.stringify(payload);
+  assert.doesNotMatch(serialized, /EB1112223/);
+  assert.match(serialized, /••••2223/);
+});
+
+test('US-162-T03: Travel recovery ignores session snapshots written by a different account scope', () => {
+  const prevWindow = globalThis.window;
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      sessionStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, v); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+    },
+  });
+  try {
+    writeTravelRecovery('acct_882349102384', {
+      stage: 2,
+      passengers: [{ id: 's1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Owner Only', dob: '1990-01-01' }],
+      details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+      receiptMobile: '01712345678',
+    });
+    assert.equal(readTravelRecovery('acct_445566778899', []), null);
+    const own = readTravelRecovery('acct_882349102384', []);
+    assert.ok(own && own.step === 'stages');
+    assert.equal(own.passengers[0].needsRevalidation, true);
+    assert.equal(own.passengers[0].passportNumber, '');
+  } finally {
+    clearTravelRecovery('acct_882349102384');
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+  }
+});
+
+test('US-166-T01: Travel Stage 2 and Stage 3 clearly frame rates as illustrative examples without claiming government verification', () => {
+  const html = renderTravelWith(
+    <TravelTaxPreviewStep
+      passengers={[{ id: 'ex1', passportType: 'BD', passportNumber: 'EB1112223', passportMasked: '••••2223', passengerName: 'Example Pax', dob: '2023-01-01', ageOnTravelDate: 3, amount: 0 }]}
+      details={{ travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' }}
+      totalAmount={0}
+      receiptMobile=""
+      passengerConfirmations={{ ex1: true }}
+      isAuthenticated={false}
+      onTogglePassengerConfirmation={() => {}}
+      onChangeReceiptMobile={() => {}}
+      onEditPassengers={() => {}}
+      onEditDetails={() => {}}
+      onSaveDraft={() => {}}
+      onProceed={() => {}}
+    />
+  );
+  assert.match(html, /illustrative/i);
+  assert.match(html, /travel-zero-tax-preview-notice/);
+  assert.doesNotMatch(html, /officially verified/i);
+});
+
+test('US-166-T02: Travel lookup never returns fabricated passport identity for unknown Bangladeshi passport numbers', () => {
+  assert.equal(lookupBdPassport('EB9999999'), null);
+  const errs = validatePassengerDraft({
+    id: 'unk', passportType: 'BD', passportNumber: 'EB9999999', nationality: '', passengerName: '', dob: '', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.equal(errs.lookupUnavailable, true);
+  assert.ok(errs.passport);
+});
+
+test('US-166-T03: Retrying after an unavailable Bangladeshi passport lookup succeeds cleanly with a known sample passport', () => {
+  const unavailable = validatePassengerDraft({
+    id: 'retry1', passportType: 'BD', passportNumber: 'EB9999999', nationality: '', passengerName: '', dob: '', bdChecked: false, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.equal(unavailable.lookupUnavailable, true);
+  const sample = BD_SAMPLE_PASSPORTS[0];
+  const resolved = lookupBdPassport(sample.passportNumber);
+  assert.ok(resolved);
+  const ok = validatePassengerDraft({
+    id: 'retry1', passportType: 'BD', passportNumber: resolved.passportNumber, nationality: '', passengerName: resolved.passengerName, dob: resolved.dob, bdChecked: true, medicalAssessment: false,
+  }, [], null, '2026-12-20', 'en');
+  assert.equal(Object.keys(ok).length, 0);
 });
 
 

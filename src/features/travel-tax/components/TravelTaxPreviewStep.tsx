@@ -54,7 +54,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
     <div data-testid="travel-stage-3" className="bg-citizen-surface rounded-2xl border border-citizen-border p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-3">
         <h2 className="text-lg font-semibold text-citizen-text">{isBn ? 'ধাপ ৩: চূড়ান্ত পর্যালোচনা' : 'Stage 3: Final preview'}</h2>
-        <span className="text-sm font-mono text-citizen-muted">
+        <span className="text-sm tabular-nums text-citizen-muted">
           {t('travelTaxYearLabel')}: {TRAVEL_TAX_YEAR} · {t('travelEconomicCodeLabel')}: {TRAVEL_TAX_ECONOMIC_CODE}
         </span>
       </div>
@@ -82,27 +82,27 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
           <tbody>
             <tr>
               <th scope="row">{isBn ? 'ভ্রমণ' : 'Travel'}</th>
-              <td className="font-mono">{modeDisplay}</td>
+              <td>{modeDisplay}</td>
             </tr>
             <tr>
               <th scope="row">{isBn ? 'যাত্রা বন্দর' : 'Departure port'}</th>
-              <td className="font-mono">{details.departurePort}</td>
+              <td>{details.departurePort}</td>
             </tr>
             <tr>
               <th scope="row">{isBn ? 'গন্তব্য / তারিখ' : 'Destination / date'}</th>
-              <td className="font-mono">{details.destination} / {details.travelDate}</td>
+              <td className="tabular-nums">{details.destination} / {details.travelDate}</td>
             </tr>
             <tr>
-              <th scope="row">{isBn ? 'কর অঞ্চল:' : 'Tax Zone:'}</th>
-              <td className="font-mono">{notAvailable}</td>
+              <th scope="row">{isBn ? 'কর অঞ্চল:' : 'Tax zone:'}</th>
+              <td>{notAvailable}</td>
             </tr>
             <tr>
-              <th scope="row">{isBn ? 'কর সার্কেল:' : 'Tax Circle:'}</th>
-              <td className="font-mono">{notAvailable}</td>
+              <th scope="row">{isBn ? 'কর সার্কেল:' : 'Tax circle:'}</th>
+              <td>{notAvailable}</td>
             </tr>
             <tr>
-              <th scope="row">{isBn ? 'করবর্ষ:' : 'Assessment Year:'}</th>
-              <td className="font-mono">{TRAVEL_TAX_YEAR}</td>
+              <th scope="row">{isBn ? 'করবর্ষ:' : 'Assessment year:'}</th>
+              <td className="tabular-nums">{TRAVEL_TAX_YEAR}</td>
             </tr>
           </tbody>
         </AppUnifiedPreviewTable>
@@ -117,7 +117,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         <PaymentReviewTotal
           language={lang}
           amount={totalAmount}
-          label={isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined Illustrative Travel Tax:'}
+          label={isBn ? 'সমন্বিত মোট ভ্রমণ কর:' : 'Combined illustrative travel tax:'}
           formattedValue={`৳ ${totalAmount.toLocaleString()}`}
           amountTestId="travel-preview-total"
           inWordsTestId="travel-preview-total-in-words"
@@ -142,7 +142,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         />
       ) : (
         <AppTextField
-          label={isBn ? 'রসিদের জন্য মোবাইল নম্বর' : 'Receipt Mobile Number'}
+          label={isBn ? 'রসিদের জন্য মোবাইল নম্বর' : 'Receipt mobile number'}
           value={receiptMobile}
           previewRestricted
           required={totalAmount > 0}
@@ -158,7 +158,7 @@ export const TravelTaxPreviewStep: React.FC<TravelTaxPreviewStepProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           {isAuthenticated ? <AppButton type="button" actionType="secondary" previewRestricted onClick={onSaveDraft}>{t('saveDraft')}</AppButton> : <span />}
           <AppButton type="button" actionType="primary" intent="confirm" previewRestricted endIcon={totalAmount > 0 ? <ArrowRight size={16} /> : <CheckCircle size={16} />} onClick={onProceed}>
-            {totalAmount > 0 ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to Payment Channel') : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete Zero-Tax Assessment')}
+            {totalAmount > 0 ? (isBn ? 'পেমেন্ট মাধ্যমে এগিয়ে যান' : 'Proceed to payment channel') : (isBn ? 'শূন্য-কর মূল্যায়ন সম্পন্ন করুন' : 'Complete zero-tax assessment')}
           </AppButton>
         </div>
       )}

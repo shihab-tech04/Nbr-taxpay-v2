@@ -1,6 +1,7 @@
 import React from 'react';
-import { Snackbar, Alert } from '@mui/material';
+import Snackbar from '@mui/material/Snackbar';
 import { MODAL_TOKENS } from '../theme';
+import { AppAlert } from './AppAlert';
 
 export interface AppToastProps {
   open: boolean;
@@ -27,19 +28,16 @@ export const AppToast: React.FC<AppToastProps> = ({
       anchorOrigin={anchorOrigin}
       sx={{ zIndex: MODAL_TOKENS.zIndex.modalPopup }}
     >
-      <Alert
+      <AppAlert
         onClose={onClose}
         severity={severity}
         variant="filled"
         sx={{
-          borderRadius: '12px',
-          fontWeight: 400,
-          fontSize: '0.875rem',
           boxShadow: '0 10px 25px -5px rgba(0,0,0,0.2)',
         }}
       >
         {message}
-      </Alert>
+      </AppAlert>
     </Snackbar>
   );
 };

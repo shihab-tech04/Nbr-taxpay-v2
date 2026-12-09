@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Info } from 'lucide-react';
 import { AppDialog } from './AppDialog';
 import { AppButton } from '../buttons';
+import { AppAlert } from '../feedback/AppAlert';
 
 export interface AppConfirmDialogProps {
   open: boolean;
@@ -109,9 +109,9 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
     >
       <div className="space-y-3 text-sm text-citizen-muted">
         {errorMessage && (
-          <Alert severity="error" role="alert" data-testid="confirm-dialog-error">
+          <AppAlert severity="error" role="alert" data-testid="confirm-dialog-error">
             {errorMessage}
-          </Alert>
+          </AppAlert>
         )}
         <div>{message}</div>
       </div>

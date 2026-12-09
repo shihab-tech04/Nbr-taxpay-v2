@@ -873,7 +873,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(stage3Html, /confirm-passenger-0/);
   assert.match(stage3Html, /1144102/);
   assert.match(stage3Html, /2026–27/);
-  assert.match(stage3Html, /Proceed to Payment Channel/);
+  assert.match(stage3Html, /Proceed to payment channel/);
 
   const progressiveModalHtml = renderPaymentsWithProviders(
     <SharedPayTaxProgressiveModal open disablePortal onClose={() => {}} onBack={() => {}} title="Travel Tax" subtitle="Tax Year 2026–27" stepIndicator="Stage 1 of 3" summaryTitle="Live Assessment Summary" summaryMetaBadges={['1144102']} summaryLines={[]} summaryEmptyText="Empty" summaryTotalLabel="Total Payable" summaryTotalAmount={0}>
@@ -1611,9 +1611,9 @@ test('Batch 05: Unified previews display Tax Zone/Circle/AY, M-01 omits NBR noti
     'en'
   );
   assert.match(travelPreviewHtml, /travel-preview-jurisdiction/);
-  assert.match(travelPreviewHtml, /Tax Zone:/);
-  assert.match(travelPreviewHtml, /Tax Circle:/);
-  assert.match(travelPreviewHtml, /Assessment Year:/);
+  assert.match(travelPreviewHtml, /Tax zone:/);
+  assert.match(travelPreviewHtml, /Tax circle:/);
+  assert.match(travelPreviewHtml, /Assessment year:/);
   assert.match(travelPreviewHtml, /2026–27/);
   assert.doesNotMatch(travelPreviewHtml, /text-xs|text-\[11px\]/);
 });

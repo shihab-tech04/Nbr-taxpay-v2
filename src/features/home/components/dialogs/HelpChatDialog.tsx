@@ -138,7 +138,7 @@ export function HelpChatDialog({
               geometry="pill"
               size="small"
               onClick={() => { setSelectedTopic(g.id); setInput(''); }}
-              sx={{ minHeight: 36, px: '12px', py: '6px', fontSize: '0.875rem', fontWeight: 400, borderColor: HOME_COLORS.border, color: HOME_COLORS.accentText, lineHeight: 1.35 }}
+              sx={{ minHeight: 44, px: '12px', py: '6px', fontSize: '0.875rem', fontWeight: 400, borderColor: HOME_COLORS.border, color: HOME_COLORS.accentText, lineHeight: 1.35 }}
             >
               {bn ? g.bn : g.en}
             </AppButton>

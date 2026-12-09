@@ -27,9 +27,9 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
         <span className="font-normal text-citizen-text">
           {isBn
             ? 'যাত্রীভিত্তিক নমুনা বিবরণ ও ব্যক্তিগত নিশ্চিতকরণ'
-            : 'Passenger-Wise Illustrative Breakdown & Individual Confirmation'}
+            : 'Passenger-wise illustrative breakdown & individual confirmation'}
         </span>
-        <span data-testid="individual-confirm-progress" className="text-sm text-citizen-muted font-mono">
+        <span data-testid="individual-confirm-progress" className="text-sm text-citizen-muted tabular-nums">
           {isBn ? `${confirmedCount} / ${passengers.length} জন নিশ্চিতকৃত` : `${confirmedCount} of ${passengers.length} confirmed`}
         </span>
       </div>
@@ -68,14 +68,14 @@ export const TravelPassengerBreakdownTable: React.FC<TravelPassengerBreakdownTab
                   />
                 </div>
               </td>
-              <td className="font-mono">{p.passportMasked}</td>
-              <td className="font-mono">
+              <td className="tabular-nums">{p.passportMasked}</td>
+              <td className="tabular-nums">
                 <div>{isBn ? `বয়স ${p.ageOnTravelDate}` : `Age ${p.ageOnTravelDate}`}</div>
-                <div className="text-citizen-primary font-normal">
+                <div className="text-citizen-muted font-normal">
                   {getTravelRateBandLabel(p.ageOnTravelDate, language)}
                 </div>
               </td>
-              <td className="text-right font-mono font-normal tabular-nums text-citizen-text whitespace-nowrap">
+              <td className="text-right font-normal tabular-nums text-citizen-text whitespace-nowrap">
                 ৳ {p.amount.toLocaleString()}
               </td>
             </tr>

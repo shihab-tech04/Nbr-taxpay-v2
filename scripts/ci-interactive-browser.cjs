@@ -711,6 +711,35 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
 
+    // Rev16 P2/P4 real browser proof: AppSegmentedTabs keyboard ArrowRight/ArrowLeft switching + editing-passenger removal resets edit state cleanly
+    await page.getByRole('button', { name: /Add Another Passenger/i }).click();
+    const bdTab = page.getByRole('tab', { name: /Bangladeshi/i });
+    const foreignTab = page.getByRole('tab', { name: /Foreign/i });
+    await bdTab.focus();
+    assert.equal(await bdTab.getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await foreignTab.click();
+    assert.equal(await foreignTab.getAttribute('aria-selected'), 'true');
+    await page.getByLabel(/Passport Number/i).fill('UK778899');
+    await page.getByLabel(/Passport Name/i).fill('Temp Companion');
+    const tempDobGroup = page.locator('[data-testid="travel-stage-1"] [role="group"]').first();
+    await tempDobGroup.locator('[role="spinbutton"]').first().click();
+    await page.keyboard.type('15051990');
+    await page.getByRole('combobox', { name: /Nationality/i }).click();
+    await page.getByRole('option', { name: 'United Kingdom', exact: true }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(3\)/);
+    await page.getByRole('button', { name: /Edit passenger Temp Companion/i }).click();
+    await page.getByTestId('cancel-edit-passenger-btn').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Remove passenger Temp Companion/i }).click();
+    const removeEditDialog = page.getByRole('dialog', { name: /Remove Passenger/i });
+    await removeEditDialog.waitFor({ state: 'visible' });
+    await removeEditDialog.getByRole('button', { name: /^Remove$/i }).click();
+    await removeEditDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await page.getByTestId('cancel-edit-passenger-btn').count(), 0, 'Removing currently edited passenger must clear edit state cleanly');
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(2\)/);
+
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Travel details', exact: true }).waitFor({ state: 'visible' });
@@ -2468,6 +2497,11 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('profile-field-tin').innerText(), /882349102384/);
     await page.getByRole('button', { name: /Copy TIN/i }).click();
     await page.getByText(/Copied TIN to clipboard/i).waitFor({ state: 'visible' });
+    // Rev16 US-167-T03 / F-015-T03 real browser reload recovery: revealed TIN resets back to masked state cleanly on reload
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('profile-field-tin').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('profile-field-tin').innerText(), /882\*{9}/);
+    assert.doesNotMatch(await page.getByTestId('profile-field-tin').innerText(), /882349102384/);
 
     const certBtn = page.getByRole('button', { name: /View Sample Certificate/i });
     await certBtn.click();
@@ -2982,6 +3016,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('legal-document-security').waitFor({ state: 'visible' });
     await page.goto(`${baseUrl}/legal`, { waitUntil: 'networkidle' });
     await page.getByTestId('legal-document-legal').waitFor({ state: 'visible' });
+    // Rev16 F-141-T03 real browser proof: external NBR resource links enforce target="_blank" + noopener noreferrer and back navigation restores /resources cleanly
+    await page.goto(`${baseUrl}/resources`, { waitUntil: 'networkidle' });
+    const nbrResourceLinks = await page.evaluate(() =>
+      [...document.querySelectorAll('a[href^="https://nbr.gov.bd"]')].map((a) => ({
+        href: a.getAttribute('href'),
+        target: a.getAttribute('target'),
+        rel: a.getAttribute('rel') || '',
+      }))
+    );
+    assert.ok(nbrResourceLinks.length > 0, '/resources must expose verified external NBR portal link');
+    for (const link of nbrResourceLinks) {
+      assert.equal(link.target, '_blank', 'External NBR link must open in new tab');
+      assert.match(link.rel, /noopener/i, 'External NBR link must include noopener');
+      assert.match(link.rel, /noreferrer/i, 'External NBR link must include noreferrer');
+    }
+    await page.goto(`${baseUrl}/guides`, { waitUntil: 'networkidle' });
+    await page.goBack({ waitUntil: 'networkidle' });
+    assert.equal(new URL(page.url()).pathname, '/resources', 'Browser back from /guides must restore /resources cleanly');
+
     await page.goto(`${baseUrl}/missing-path-check`, { waitUntil: 'networkidle' });
     await page.getByTestId('route-not-found').waitFor({ state: 'visible' });
     await page.getByRole('link', { name: /Home Portal|হোম পেজ/i }).click();
@@ -3285,6 +3338,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     });
 
     await runScenario('A02-A06-inner-shell-320-1280', async () => {
+      await page.setViewportSize({ width: 1280, height: 900 });
       await ensureSignedInDashboard();
       assert.deepEqual(await collectTypographyViolations(page), [], 'A06 dashboard must have zero unauthorized sub-14px text or inputs');
 
@@ -3409,9 +3463,39 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.getByTestId('mobile-menu-theme-toggle').click();
       await page.getByTestId('mobile-menu-lang-switch').click();
       await page.getByTestId('citizen-menu-close').click();
+      // Rev16 F-122-T02 / F-123-T03 real browser proof: mobile dock geometry stays inside viewport and CitizenMenuDialog Escape returns focus to trigger
+      await page.setViewportSize({ width: 390, height: 844 });
+      const dockGeom = await page.evaluate(() => {
+        const dock = document.querySelector('[data-testid="citizen-mobile-bottom-nav"]');
+        if (!dock) return null;
+        const r = dock.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight };
+      });
+      assert.ok(dockGeom, 'Mobile bottom dock must be mounted at 390x844');
+      assert.ok(dockGeom.left >= -1 && dockGeom.right <= dockGeom.vw + 1 && dockGeom.top >= 0 && dockGeom.bottom <= dockGeom.vh + 1, `Mobile dock must stay within viewport bounds: ${JSON.stringify(dockGeom)}`);
+      const mobileMenuTrigger = page.getByTestId('citizen-mobile-menu-trigger');
+      await mobileMenuTrigger.focus();
+      await mobileMenuTrigger.click();
+      await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      await page.getByTestId('citizen-menu-dialog').waitFor({ state: 'hidden', timeout: 3000 });
+      await assertFocusRestored(page, mobileMenuTrigger, 'CitizenMenuDialog Escape focus return');
+
+      // Rev16 F-122-T03 real browser proof: resizing across desktop/mobile breakpoint preserves entered form input
       await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
+      await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+      const resizePassportInput = page.getByRole('combobox', { name: /Passport Number/i });
+      await resizePassportInput.fill('TEST123456');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(80);
+      assert.equal(await resizePassportInput.inputValue(), 'TEST123456', 'Form input must survive desktop->mobile breakpoint switch');
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.waitForTimeout(80);
+      assert.equal(await resizePassportInput.inputValue(), 'TEST123456', 'Form input must survive mobile->desktop breakpoint switch');
+
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      return 'Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, EN/BN/Light/Dark & strict typography';
+      return 'Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, resize preservation, focus return, EN/BN/Light/Dark & strict typography';
     });
 
     await runScenario('A10-Home2-copy-A06', async () => {
