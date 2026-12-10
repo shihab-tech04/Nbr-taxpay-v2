@@ -27,7 +27,8 @@ export function createGiftIdempotencyKey(): string { return `gift-sub-${Date.now
 
 export function clearGiftSubmissionRecord(activeScope: string): void {
   const storage = activeScope ? getSessionStorage() : null;
-  if (storage) storage.removeItem(getStorageKey(activeScope));
+  if (!storage) return;
+  try { storage.removeItem(getStorageKey(activeScope)); } catch { /* ignore restricted storage removal errors */ }
 }
 export function clearAcknowledgedGiftSubmission(activeScope: string): void {
   if (readGiftSubmissionRecord(activeScope)?.status === 'acknowledged') clearGiftSubmissionRecord(activeScope);

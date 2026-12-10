@@ -3791,3 +3791,165 @@ test('Rev29 Step 1D: useTravelTaxFlow handles post-commit deleteDraft storage fa
     Object.defineProperty(globalThis, 'CustomEvent', { configurable: true, value: prevCustomEvent });
   }
 });
+
+test('Rev31 P2/D1/D2: Travel Tax prevents resubmitting an undeleted completed draft (positive tax & zero-tax infant) across route resume, session recovery, and conflict reload', () => {
+  const prevWindow = globalThis.window;
+  const localMap = new Map<string, string>();
+  const sessionMap = new Map<string, string>();
+  const scope = 'acct_882349102384';
+  const baseSeed = getSeedForScope(scope);
+
+  // Create two saved Travel Tax drafts: one positive-tax adult (1000) and one zero-tax infant (0)
+  const posDraftRes = saveDraftInDomain(baseSeed, buildTravelDraftPayload({
+    passengers: [{ id: 'p-pos', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    stage: 3,
+  }), scope);
+  assert.ok(posDraftRes.ok && posDraftRes.saved);
+
+  const zeroDraftRes = saveDraftInDomain(posDraftRes.next, buildTravelDraftPayload({
+    passengers: [{ id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', passportMasked: '••••8877', nationality: 'United States', passengerName: 'Infant Traveler', dob: '2024-06-01' }],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+    receiptMobile: '01712345678',
+    stage: 3,
+  }), scope);
+  assert.ok(zeroDraftRes.ok && zeroDraftRes.saved);
+
+  localMap.set('sohojkor_auth', 'true');
+  localMap.set('sohojkor_user', JSON.stringify({
+    tin: '882349102384',
+    name: 'Md. Rafiqul Islam',
+    circle: 'Circle-112 (Company)',
+    zone: 'Tax Zone-05, Dhaka',
+    email: 'rafiqul.islam@example.com',
+    phone: '+8801712345678',
+    registeredDate: '2021-07-15',
+    taxpayerType: 'Individual',
+  }));
+  localMap.set(`sohojkor_domain_${scope}`, JSON.stringify(zeroDraftRes.next));
+
+  let blockDraftDeletion = true;
+  const prevCustomEvent = globalThis.CustomEvent;
+  if (typeof globalThis.CustomEvent === 'undefined') {
+    (globalThis as unknown as { CustomEvent: unknown }).CustomEvent = class {
+      type: string;
+      detail: unknown;
+      constructor(type: string, init?: { detail?: unknown }) {
+        this.type = type;
+        this.detail = init?.detail;
+      }
+    };
+  }
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      dispatchEvent: () => true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      localStorage: {
+        getItem: (k: string) => localMap.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          if (k === `sohojkor_domain_${scope}` && blockDraftDeletion) {
+            const prevDraftCount = (JSON.parse(localMap.get(k) ?? '{}') as { drafts?: unknown[] }).drafts?.length ?? 0;
+            const nextDraftCount = (JSON.parse(v) as { drafts?: unknown[] }).drafts?.length ?? 0;
+            if (nextDraftCount < prevDraftCount) {
+              throw new Error('Simulated deleteDraft failure leaving completed Travel draft undeleted');
+            }
+          }
+          localMap.set(k, v);
+        },
+        removeItem: (k: string) => { localMap.delete(k); },
+      },
+      sessionStorage: {
+        getItem: (k: string) => sessionMap.get(k) ?? null,
+        setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+        removeItem: (k: string) => { sessionMap.delete(k); },
+      },
+    },
+  });
+
+  try {
+    // 1. Submit positive-tax draft while deleteDraft throws -> tx recorded once with travel-draft:<draftId>:<uuid> idempotencyKey, draft remains in storage
+    const posSubmit = runTravelFlowSteps([
+      (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+      (f) => {
+        f.setDraft({
+          id: 'p-pos', passportType: 'BD', passportNumber: 'TEST123456', nationality: '',
+          passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', bdChecked: true, medicalAssessment: false,
+        });
+      },
+      (f) => { f.handleConfirmPassenger(); },
+      (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
+      (f) => { f.handleProceedFromPreview(); },
+      (f) => { f.setChannelMode('NOW'); },
+      (f) => { f.setPaymentChannel('bKash'); },
+      (f) => { f.setAcknowledged(true); },
+      (f) => { f.handleConfirmChannelPayment(); },
+    ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved.id } });
+
+    assert.equal(posSubmit.step, 'success');
+    const posRef = posSubmit.completedTx?.transactionRef;
+    assert.ok(posRef);
+    assert.ok(posSubmit.completedTx?.idempotencyKey?.startsWith(`travel-draft:${posDraftRes.saved.id}:`));
+
+    // Attempt to resume the undeleted positive-tax draft via routeState.draftId after clearing sessionStorage recovery
+    clearTravelRecovery(scope);
+    blockDraftDeletion = false;
+    const posResumed = runTravelFlowSteps([
+      (f) => {
+        // Attempting to trigger handleConfirmChannelPayment again on recovered completed draft must be a no-op
+        f.handleConfirmChannelPayment();
+      },
+    ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved.id } });
+
+    assert.equal(posResumed.step, 'success', 'Resuming undeleted completed Travel draft must recover success step, never Stage 1');
+    assert.equal(posResumed.completedTx?.transactionRef, posRef);
+    const afterPosResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
+    assert.equal(afterPosResume.transactions.filter((t) => t.transactionRef === posRef).length, 1);
+    assert.equal(afterPosResume.drafts.some((d) => d.id === posDraftRes.saved!.id), false, 'Recovered completed Travel draft must be deleted once storage is available');
+
+    // 2. Submit zero-tax infant draft while deleteDraft throws -> tx recorded once (totalAmount === 0), draft remains in storage
+    blockDraftDeletion = true;
+    const zeroSubmit = runTravelFlowSteps([
+      (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+      (f) => {
+        f.setDraft({
+          id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', nationality: 'United States',
+          passengerName: 'Infant Traveler', dob: '2024-06-01', bdChecked: false, medicalAssessment: false,
+        });
+      },
+      (f) => { f.handleConfirmPassenger(); },
+      (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
+      (f) => { f.handleProceedFromPreview(); }, // Zero-tax submits directly from preview
+    ], { pathname: '/travel-tax', state: { draftId: zeroDraftRes.saved.id } });
+
+    assert.equal(zeroSubmit.step, 'success');
+    assert.equal(zeroSubmit.completedTx?.totalAmount, 0);
+    const zeroRef = zeroSubmit.completedTx?.transactionRef;
+    assert.ok(zeroRef);
+
+    // Simulate stale session recovery pointing to stage 3 of the undeleted zero-tax draft (without routeState)
+    writeTravelRecovery(scope, {
+      activeDraftId: zeroDraftRes.saved.id,
+      activeDraftRevision: zeroDraftRes.saved.revision,
+      stage: 3,
+      passengers: [{ id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', passportMasked: '••••8877', nationality: 'United States', passengerName: 'Infant Traveler', dob: '2024-06-01' }],
+      details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+      receiptMobile: '01712345678',
+    });
+    blockDraftDeletion = false;
+    const zeroRecovered = runTravelFlowSteps([
+      (f) => { f.handleProceedFromPreview(); },
+    ], { pathname: '/travel-tax' });
+
+    assert.equal(zeroRecovered.step, 'success', 'Session recovery for an undeleted completed zero-tax Travel draft must recover success step');
+    assert.equal(zeroRecovered.completedTx?.transactionRef, zeroRef);
+    const afterZeroResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
+    assert.equal(afterZeroResume.transactions.length, zeroDraftRes.next.transactions.length + 2, 'Exactly 1 positive tx and 1 zero-tax tx must exist');
+    assert.equal(afterZeroResume.drafts.some((d) => d.id === zeroDraftRes.saved!.id), false);
+  } finally {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+    Object.defineProperty(globalThis, 'CustomEvent', { configurable: true, value: prevCustomEvent });
+  }
+});

@@ -166,6 +166,134 @@ export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
   'US-173-T03': 'B06-history-receipts',
 };
 
+export const REQUIRED_SCENARIO_OBSERVED_ASSERTIONS = {
+  'B01-forms-access-i18n-isolation': [
+    'form_tin_date_harness',
+    'payment_access_en_bn_320_390',
+    'signed_out_profile_and_certificates_isolation',
+  ],
+  'B02-gift-tax-walkin': [
+    'gift_access_walkin_roundtrip',
+    'gift_zero_tax_and_slab_calculation',
+    'gift_t20_payer_table_geometry',
+    'gift_sample_cert_and_reload_recovery',
+  ],
+  'B03-travel-other-tax-walkin': [
+    'other_tax_chooser_navigation',
+    'travel_medical_guidance_focus_return',
+    'travel_foreign_back_correction',
+    'travel_edit_remove_recalc_and_otc_zero_tax',
+  ],
+  'B04-all-tax-walkin': [
+    'alltax_tin_lookup_retry',
+    'alltax_return_exclusivity_before_submit',
+    'alltax_back_forward_retains_guest_context',
+    'guest_post_write_cleanup_retry_no_duplicate',
+    'guest_return_reload_and_verify_dialog_lookup',
+  ],
+  'B05-auth-otp-notices': [
+    'login_unknown_tin_fail_closed',
+    'otp_resend_and_return_to_redirect',
+    'first_login_notice_sequential_and_received_actions',
+  ],
+  'B06-history-receipts': [
+    'history_filters_and_date_bounds',
+    'pay_again_copy_and_original_immutability',
+    'f178_t03_draft_resume_pre_and_post_write_recovery',
+    'f031_t03_guest_return_claim_continuity',
+  ],
+  'B07-beneficiaries-drafts-corrections': [
+    'beneficiaries_list_crud_and_timeline',
+    'drafts_save_conflict_delete_isolation',
+    'corrections_and_unsolicited_report_lifecycle',
+    'signed_in_travel_and_gift_submission',
+  ],
+  'B08-ledger-profile-certificates': [
+    'ledger_financial_and_event_details',
+    'forged_and_duplicate_claim_rejected',
+    'notifications_filters_and_corrupt_retry',
+    'profile_24_fields_mask_reveal_reload',
+    'certificates_unicode_a4_pdf',
+  ],
+  'B09-account-isolation-notice-deferral': [
+    'multi_account_tin_and_history_isolation',
+    'notice_deferral_across_nested_modals',
+    'multi_beneficiary_allocation_privacy_across_recipients',
+    'acknowledged_notice_retention_on_relogin',
+  ],
+  'B10-home2-guidance-mobile-backdrop': [
+    'home2_v1_branding_and_help_threshold',
+    'verify_record_dialog_reset_and_return_to',
+    'us140_t03_guest_guide_metadata_recovery',
+    'f140_t03_guest_faq_search_reset_expand_nav',
+    'mobile_unified_tables_and_inert_backdrop',
+  ],
+  'B11-a03-other-tax-otp-v1-delta': [
+    'other_tax_entry_and_otp_isolation',
+    'v1_pr1196_gift_and_mobile_disclosure_parity',
+    'disconnected_demo_runtime_isolation',
+  ],
+  'A01-tokens-contrast': [
+    'css_token_contrast_palette',
+    'hover_color_and_poppins_noto_fonts',
+    'left_rail_single_main_landmark',
+  ],
+  'A02-A06-inner-shell-320-1280': [
+    'desktop_rail_and_mobile_dock_geometry',
+    'menu_dialog_escape_focus_return_no_inert',
+    'breakpoint_resize_preserves_input',
+    'strict_sub14_typography_audit_320_1280',
+  ],
+  'A10-Home2-copy-A06': [
+    'home2_copy_and_hero_geometry_en_bn',
+    'us034_t02_decoded_banners_and_reduced_motion',
+    'us029_t01_cms_logo_live_broadcast_recovery',
+  ],
+  'DS-phase1-design-system-closure': [
+    'app_page_container_1300px_parity',
+    'same_row_table_toolbars_and_zero_desktop_overflow',
+    'frequent_heads_5cap_ranking_keyboard_and_tooltip',
+  ],
+};
+
+export const REQUIRED_PDF_OBSERVED_CLAUSES = {
+  'P04-notification-restrictions': [
+    'notification_view_cert_print_excluded',
+    'recipient_scope_payer_tin_masked',
+    'recipient_history_modal_restrictions',
+    'recipient_download_a4_pdf',
+  ],
+  'P01-en-multipage-pdf': [
+    'en_multipage_a4_pdf_pages_gt_1',
+    'allocation_lines_14_preserved',
+    'multiline_en_bn_remarks_preserved',
+    'a4_mediabox_and_image_streams_verified',
+  ],
+  'P02-isolated-print-afterprint-focus': [
+    'isolated_print_iframe_once',
+    'a4_portrait_12mm_css',
+    'zero_modal_or_nav_chrome_leakage',
+    'afterprint_iframe_cleanup_and_focus_restored',
+  ],
+  'P03-export-error-retry': [
+    'canvas_export_failure_alert_rendered',
+    'retry_button_en_verified',
+    'retry_download_recovers_valid_pdf',
+    'error_banner_cleared_after_retry',
+  ],
+  'P01-bn-multipage-glyphs-pdf': [
+    'bn_multipage_a4_pdf_pages_gt_1',
+    'noto_sans_bengali_font_ready',
+    'bn_remarks_and_total_formatted',
+    'bn_retry_label_verified',
+  ],
+  'P05-rendered-pdf-raster-inspection': [
+    'ghostscript_en_raster_pages_nonblank',
+    'ghostscript_bn_raster_pages_nonblank',
+    'raster_dimensions_150dpi_a4_verified',
+  ],
+};
+
 export function classifyClauseCondition({ isDocRow, hasRequiredProof, type, condition, expectedResult }) {
   if (isDocRow) return 'DOCUMENT_INTERACTIVE';
   const combined = `${condition} ${expectedResult}`;
@@ -611,7 +739,11 @@ export function buildReconciliation813Report(inputs) {
       const reasons = [];
       const hasDirectAssertion = rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && rec.directRequirementAssertionStatus === 'PASS';
       if (!hasDirectAssertion) reasons.push(`direct_assertion=${rec.evidenceResolutionMode}:${rec.directRequirementAssertionStatus}`);
-      if (!unitTestFile || !unitTestName) reasons.push('missing_unit_observation');
+      if (!unitTestFile || !unitTestName) {
+        reasons.push('missing_unit_observation');
+      } else if (!unitTestName.includes(id)) {
+        reasons.push(`unit_observation_clause_mismatch(${id})`);
+      }
       if (unitTestFailedInTap) reasons.push('unit_test_failed_in_tap');
       if (unitTestSkippedInTap) reasons.push('unit_test_skipped_in_tap');
       if (unitTimezonesPassed.length !== REQUIRED_TIMEZONES.length) reasons.push(`unit_timezones=${unitTimezonesPassed.length}/4`);
@@ -623,6 +755,14 @@ export function buildReconciliation813Report(inputs) {
         for (const s of mappedScenarios) {
           if (!Array.isArray(s.observedAssertions) || s.observedAssertions.length === 0) {
             reasons.push(`missing_browser_observed_assertions(${s.scenarioId})`);
+          } else {
+            const requiredAssertions = REQUIRED_SCENARIO_OBSERVED_ASSERTIONS[s.scenarioId];
+            const missingAssertions = Array.isArray(requiredAssertions)
+              ? requiredAssertions.filter((token) => !s.observedAssertions.includes(token))
+              : ['UNKNOWN_SCENARIO'];
+            if (missingAssertions.length > 0) {
+              reasons.push(`unmatched_browser_observed_assertions(${s.scenarioId}:missing=${missingAssertions.join(',')})`);
+            }
           }
         }
       }
@@ -656,6 +796,14 @@ export function buildReconciliation813Report(inputs) {
         for (const p of pdfPrintChecks) {
           if (!Array.isArray(p.observedClauses) || p.observedClauses.length === 0) {
             reasons.push(`missing_pdf_observed_clauses(${p.checkId})`);
+          } else {
+            const requiredPdfClauses = REQUIRED_PDF_OBSERVED_CLAUSES[p.checkId];
+            const missingPdfClauses = Array.isArray(requiredPdfClauses)
+              ? requiredPdfClauses.filter((token) => !p.observedClauses.includes(token))
+              : ['UNKNOWN_PDF_CHECK'];
+            if (missingPdfClauses.length > 0) {
+              reasons.push(`unmatched_pdf_observed_clauses(${p.checkId}:missing=${missingPdfClauses.join(',')})`);
+            }
           }
         }
       }

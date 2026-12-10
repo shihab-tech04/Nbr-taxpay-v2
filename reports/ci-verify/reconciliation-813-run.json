@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.1.0",
   "reportKind": "M20_PER_ID_813_RECONCILIATION",
-  "generatedAt": "2026-12-10T02:57:22.894Z",
-  "sourceSha": "552624f0d9cdc6dd439d3391894f2d5479a0c936",
+  "generatedAt": "2026-12-10T07:35:26.755Z",
+  "sourceSha": "0000000000000000000000000000000000000000",
   "sourceShaNote": "Local 40-hex prefix of canonical sourceDigest (not a fabricated Git commit SHA).",
-  "sourceDigest": "552624f0d9cdc6dd439d3391894f2d5479a0c936b7121e01dec9acc72d576cab",
+  "sourceDigest": "529f5b5fa4bfba75a580b92ec6162f6c773f89fe312a9e37160ae656ded0d185",
   "overallReleaseClassification": "PARTIAL",
   "summary": {
     "totalCitizenUiIds": 813,
@@ -2763,7 +2763,7 @@
             "status": "PASS",
             "scenarioId": "B07-beneficiaries-drafts-corrections",
             "verifiedClauses": [],
-            "detail": "Verified before/after full immutability of SOHO-2026-75946 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-810793) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+            "detail": "Verified before/after full immutability of SOHO-2026-81347 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-259095) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
           }
         ],
         "pdfPrintChecks": [],
@@ -37515,7 +37515,7 @@
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
             "verifiedClauses": [],
-            "detail": "Verified single saved guest Tax with Return (SOHO-2026-94042 / NBR-CHL-2026-777897, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+            "detail": "Verified single saved guest Tax with Return (SOHO-2026-14724 / NBR-CHL-2026-271941, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
           }
         ],
         "pdfPrintChecks": [],
@@ -65858,7 +65858,7 @@
               "post_write_cleanup_recovery_no_duplicate",
               "pay_again_copy_only_original_immutable"
             ],
-            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-24058), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-90786) leaving original paid challan (NBR-CHL-2026-124577) immutable"
+            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-37182), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-17533) leaving original paid challan (NBR-CHL-2026-554064) immutable"
           }
         ],
         "pdfPrintChecks": [

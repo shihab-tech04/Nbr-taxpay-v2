@@ -5752,6 +5752,283 @@ test('Rev29 Step 1C: useAllTaxChannelSubmit handles pre-write fail, post-write c
   }
 });
 
+test('Rev31 P2/D1/D2: All Tax durable post-commit recovery survives Back/forward, reload/close-reopen, and owned draft resume without false failure or duplicate tx, while distinct identical-payload payments both succeed', async () => {
+  const { useAllTaxChannelSubmit } = await import('./useAllTaxChannelSubmit');
+  const { readAllTaxSubmissionRecord } = await import('./allTaxSubmissionStorage');
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { readGuestAllTaxRecovery, writeGuestAllTaxRecovery } = await import('../../shared/guestSessionRecovery');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    rotateWalkInSessionId();
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const headRow = createHeadRow({
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      head: returnHead,
+      amountInput: '7500',
+    });
+
+    // 1. Guest walk-in: post-commit sessionStorage.removeItem throws -> Back/forward (channel -> preview -> heads -> preview -> channel) -> reload/reopen -> retry succeeds with 0 duplicates
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'channel',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384',
+      rows: [headRow],
+      channelMode: 'NOW',
+      paymentChannel: 'bKash',
+    });
+    let guestDomain = readScopedDomainData('walkin', { isPreview: false });
+    const sessionStore = (globalThis as unknown as { window: { sessionStorage: Storage } }).window.sessionStorage;
+    const origSessionRemove = sessionStore.removeItem;
+    let failGuestRemove = true;
+    sessionStore.removeItem = (k: string) => {
+      if (failGuestRemove && k.includes('sohojkor_guest_alltax_recovery_v1')) {
+        throw new Error('sessionStorage removeItem blocked');
+      }
+      origSessionRemove(k);
+    };
+
+    let guestAddCount = 0;
+    const guestSteps: string[] = ['channel'];
+    let guestPhase = 0;
+    let latestGuest!: ReturnType<typeof useAllTaxChannelSubmit>;
+
+    const GuestBackForwardProbe: React.FC = () => {
+      const hook = useAllTaxChannelSubmit({
+        isBn: false,
+        activeScope: 'walkin',
+        isAuthenticated: false,
+        initialChannelMode: 'NOW',
+        initialPaymentChannel: 'bKash',
+        headRows: [headRow],
+        payerAndRecipients: { payerTin: '882349102384', payerName: 'Md. Rafiqul Islam' },
+        receiptMobile: '01712345678',
+        receiptEmail: '',
+        nbrNoticeRef: '',
+        remarks: 'Guest Rev31 Back/Forward Note',
+        addTransaction: (txData) => {
+          guestAddCount += 1;
+          const res = persistIdempotentTransaction({
+            txData,
+            activeScope: 'walkin',
+            isAuthenticated: false,
+            currentData: guestDomain,
+            inFlightMap: new Map(),
+          });
+          if (res.nextData) guestDomain = res.nextData;
+          return res.tx;
+        },
+        setStep: (next) => { guestSteps.push(next); },
+        setRowErrors: () => {},
+        setFormBannerError: () => {},
+      });
+      latestGuest = hook;
+      if (guestPhase === 0) {
+        guestPhase += 1;
+        hook.setAcknowledged(true);
+      } else if (guestPhase === 1) {
+        guestPhase += 1;
+        hook.handleConfirmPayment(); // Commits tx, post-commit clearGuestAllTaxRecovery throws
+      } else if (guestPhase === 2) {
+        guestPhase += 1;
+        assert.equal(guestDomain.transactions.length, 1);
+        assert.match(hook.submitError, /was recorded, but post-payment cleanup failed/i);
+        // Simulate Back/forward navigation (channel -> preview -> heads -> preview -> channel) which invokes resetChannelFeedback()
+        hook.resetChannelFeedback();
+      } else if (guestPhase === 3) {
+        guestPhase += 1;
+        assert.equal(hook.acknowledged, true, 'Committed attempt awaiting cleanup must keep acknowledgment across Back/forward');
+        assert.ok(hook.completedTx?.transactionRef, 'Committed attempt must preserve completedTx across Back/forward');
+        // Retry while storage still fails: still 1 transaction, recoverable notice shown
+        hook.handleConfirmPayment();
+      } else if (guestPhase === 4) {
+        guestPhase += 1;
+        assert.equal(guestDomain.transactions.length, 1, 'Back/forward + retry while cleanup fails must not duplicate transaction');
+        assert.equal(guestAddCount, 1, 'addTransaction must not be re-invoked after commit');
+        // Also verify reload / close-reopen state resolution while cleanup is pending
+        const reloadedInit = resolveInitialAllTaxState({
+          routeState: { walkInConfirmed: true },
+          drafts: [],
+          transactions: guestDomain.transactions,
+          beneficiaries: [],
+          activeScope: 'walkin',
+          isAuthenticated: false,
+          userTin: '',
+          userName: '',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(reloadedInit.initialCompletedTx?.transactionRef, hook.completedTx?.transactionRef);
+        assert.equal(reloadedInit.initialPendingCleanup, true);
+        assert.equal(reloadedInit.initialStep, 'channel');
+        // Restore storage and retry -> transitions to success & clears recovery + ledger record
+        failGuestRemove = false;
+        hook.handleConfirmPayment();
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(<GuestBackForwardProbe />);
+    assert.equal(guestAddCount, 1);
+    assert.equal(guestDomain.transactions.length, 1);
+    assert.equal(guestSteps[guestSteps.length - 1], 'success');
+    assert.equal(latestGuest.submitError, '');
+    assert.equal(readGuestAllTaxRecovery('walkin'), null);
+    assert.equal(readAllTaxSubmissionRecord('walkin'), null);
+
+    // 2. Signed-in owned draft: post-commit deleteDraft throws -> Back/forward -> close/reopen & resumeOwnedDraft (?draftId=) retains draft when storage fails, then finishes cleanup & recovers original tx without duplicate; second intentional identical payment succeeds
+    const ownerScope = 'acct_882349102384';
+    const draftId = 'draft-rev31-owned';
+    let signedDomain: ReturnType<typeof getSeedForScope> = {
+      ...getSeedForScope(ownerScope),
+      transactions: [],
+      drafts: [
+        {
+          id: draftId,
+          title: 'Rev31 Owned Draft',
+          category: 'tax_with_return',
+          updatedAt: '2026-12-09T10:00:00Z',
+          revision: 1,
+          remarks: 'Owned Draft Rev31 Remarks',
+          items: [
+            {
+              headId: '125',
+              headCode: '1110201102038-1111101',
+              headNameEn: 'Tax with Return',
+              headNameBn: 'রিটার্নসহ কর',
+              category: 'tax_with_return',
+              assessmentYear: '2026-2027',
+              amount: 7500,
+              taxpayerTin: '882349102384',
+              taxpayerName: 'Md. Rafiqul Islam',
+            },
+          ],
+        },
+      ],
+    };
+    let failSignedDeleteDraft = true;
+    let signedAddCount = 0;
+    const signedSteps: string[] = ['channel'];
+    let signedPhase = 0;
+    let firstCommittedTxRef = '';
+
+    const SignedBackForwardAndResumeProbe: React.FC = () => {
+      const hook = useAllTaxChannelSubmit({
+        isBn: false,
+        activeScope: ownerScope,
+        isAuthenticated: true,
+        initialChannelMode: 'NOW',
+        initialPaymentChannel: 'Nagad',
+        headRows: [headRow],
+        payerAndRecipients: { payerTin: '882349102384', payerName: 'Md. Rafiqul Islam' },
+        receiptMobile: '01712345678',
+        receiptEmail: '',
+        nbrNoticeRef: '',
+        remarks: 'Owned Draft Rev31 Remarks',
+        activeDraftId: draftId,
+        drafts: signedDomain.drafts,
+        transactions: signedDomain.transactions,
+        addTransaction: (txData) => {
+          signedAddCount += 1;
+          const res = persistIdempotentTransaction({
+            txData,
+            activeScope: ownerScope,
+            isAuthenticated: true,
+            currentData: signedDomain,
+            inFlightMap: new Map(),
+          });
+          if (res.nextData) signedDomain = res.nextData;
+          return res.tx;
+        },
+        deleteDraft: (id) => {
+          if (failSignedDeleteDraft) throw new Error('deleteDraft storage failure');
+          signedDomain = {
+            ...signedDomain,
+            drafts: signedDomain.drafts.filter((d) => d.id !== id),
+          };
+        },
+        setStep: (next) => { signedSteps.push(next); },
+        setRowErrors: () => {},
+        setFormBannerError: () => {},
+      });
+      if (signedPhase === 0) {
+        signedPhase += 1;
+        hook.setAcknowledged(true);
+      } else if (signedPhase === 1) {
+        signedPhase += 1;
+        hook.handleConfirmPayment(); // Commits tx1, deleteDraft throws
+      } else if (signedPhase === 2) {
+        signedPhase += 1;
+        firstCommittedTxRef = hook.completedTx?.transactionRef ?? '';
+        assert.ok(firstCommittedTxRef);
+        assert.equal(signedDomain.transactions.length, 1);
+        assert.equal(signedDomain.drafts.length, 1, 'Failed deleteDraft must retain owned draft');
+        assert.match(hook.submitError, /was recorded, but post-payment cleanup failed/i);
+        // Back/forward navigation
+        hook.resetChannelFeedback();
+      } else if (signedPhase === 3) {
+        signedPhase += 1;
+        // Verify owned draft resume (?draftId= / close-reopen) detects the committed transaction for draftId
+        const resumedWhilePending = resolveInitialAllTaxState({
+          routeState: { draftId },
+          drafts: signedDomain.drafts,
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: ownerScope,
+          isAuthenticated: true,
+          userTin: '882349102384',
+          userName: 'Md. Rafiqul Islam',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(resumedWhilePending.initialCompletedTx?.transactionRef, firstCommittedTxRef);
+        assert.equal(resumedWhilePending.initialPendingCleanup, true);
+        assert.equal(resumedWhilePending.initialStep, 'channel');
+        // Retry via reconcilePendingCommit while deleteDraft still fails -> draft retained, accessible retry remains
+        const stillPending = hook.reconcilePendingCommit(resumedWhilePending.initialCompletedTx!, draftId);
+        assert.equal(stillPending, false);
+        assert.equal(signedDomain.drafts.length, 1);
+      } else if (signedPhase === 4) {
+        signedPhase += 1;
+        // Now allow deleteDraft to succeed and reconcile on resume/retry
+        failSignedDeleteDraft = false;
+        const resolved = hook.reconcilePendingCommit(signedDomain.transactions[0], draftId);
+        assert.equal(resolved, true);
+        assert.equal(signedDomain.drafts.length, 0, 'Retry deletes draft once storage succeeds');
+        assert.equal(signedDomain.transactions.length, 1, 'Zero duplicate transactions after owned draft recovery');
+        assert.equal(readAllTaxSubmissionRecord(ownerScope), null);
+        // Now start a second intentional payment with the EXACT same taxpayer, head, AY, and amount (7500)
+        hook.resetChannel();
+      } else if (signedPhase === 5) {
+        signedPhase += 1;
+        hook.setChannelMode('NOW');
+        hook.setPaymentChannel('Nagad');
+        hook.setAcknowledged(true);
+      } else if (signedPhase === 6) {
+        signedPhase += 1;
+        hook.handleConfirmPayment();
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(<SignedBackForwardAndResumeProbe />);
+    assert.equal(signedAddCount, 2, 'Second intentional payment with identical payload must execute addTransaction');
+    assert.equal(signedDomain.transactions.length, 2, 'Two distinct intentional payments with identical payload must both succeed');
+    assert.notEqual(
+      signedDomain.transactions[0].idempotencyKey,
+      signedDomain.transactions[1].idempotencyKey,
+      'Distinct intentional payments must get distinct idempotencyKeys'
+    );
+    assert.notEqual(
+      signedDomain.transactions[0].transactionRef,
+      signedDomain.transactions[1].transactionRef
+    );
+  } finally {
+    restoreWindow();
+  }
+});
+
 
 
 

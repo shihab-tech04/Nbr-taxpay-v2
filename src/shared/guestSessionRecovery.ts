@@ -42,6 +42,9 @@ export interface GuestAllTaxRecovery {
   remarks?: string;
   channelMode: 'NOW' | 'OTC' | '';
   paymentChannel: string;
+  submissionKey?: string;
+  completedTransactionRef?: string;
+  cleanupPending?: boolean;
   updatedAt: string;
 }
 
@@ -147,6 +150,16 @@ export function writeGuestAllTaxRecovery(
   writeGuestPayload<GuestAllTaxRecovery>(GUEST_ALLTAX_KEY, activeScope, payload);
 }
 
+export function patchGuestAllTaxRecoverySubmission(
+  activeScope: string,
+  patch: Pick<GuestAllTaxRecovery, 'submissionKey' | 'completedTransactionRef' | 'cleanupPending'>
+): void {
+  const existing = readGuestAllTaxRecovery(activeScope);
+  if (!existing) return;
+  const { walkInSessionId: _w, updatedAt: _u, ...rest } = existing;
+  writeGuestAllTaxRecovery(activeScope, { ...rest, ...patch });
+}
+
 export function clearGuestAllTaxRecovery(): void {
   const storage = getSessionStorage();
   if (storage) storage.removeItem(GUEST_ALLTAX_KEY);
@@ -165,5 +178,10 @@ export function writeGuestGiftRecovery(
 
 export function clearGuestGiftRecovery(): void {
   const storage = getSessionStorage();
-  if (storage) storage.removeItem(GUEST_GIFT_KEY);
+  if (!storage) return;
+  try {
+    storage.removeItem(GUEST_GIFT_KEY);
+  } catch {
+    // Ignore restricted sessionStorage removal errors after commit.
+  }
 }

@@ -1,95 +1,80 @@
 import { getActiveWalkInSessionId } from '../../shared/accountSession';
-import type { PaymentTransaction } from '../../types/tax';
+import { readDurableScopedDomainData } from '../../shared/scopedDomainStorage';
+import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
 import type { ConfirmedPassenger, TravelDetailsInput, TravelStage } from './travelTaxTypes';
 
 export type TravelRecoveryState =
   | {
-      activeDraftId?: string;
-      activeDraftRevision?: number;
-      stage: TravelStage;
-      step: 'stages';
-      passengers: ConfirmedPassenger[];
-      details: TravelDetailsInput;
-      receiptMobile: string;
+      activeDraftId?: string; activeDraftRevision?: number; stage: TravelStage; step: 'stages';
+      passengers: ConfirmedPassenger[]; details: TravelDetailsInput; receiptMobile: string;
     }
-  | {
-      step: 'success';
-      completedTransaction: PaymentTransaction;
-    };
+  | { step: 'success'; completedTransaction: PaymentTransaction };
 
 interface StoredTravelSnapshot {
-  step?: 'stages' | 'success';
-  ownerScope?: string;
-  completedTransactionRef?: string;
-  activeDraftId?: string;
-  activeDraftRevision?: number;
-  stage?: TravelStage;
-  passengers?: Array<{
-    id: string;
-    passportType: 'BD' | 'Foreign';
-    passportMasked: string;
-    passengerName: string;
-    dob: string;
-    nationality?: string;
-  }>;
-  details?: TravelDetailsInput;
-  receiptMobile?: string;
-  walkInSessionId?: string;
+  step?: 'stages' | 'success'; ownerScope?: string; completedTransactionRef?: string;
+  activeDraftId?: string; activeDraftRevision?: number; stage?: TravelStage;
+  passengers?: Array<{ id: string; passportType: 'BD' | 'Foreign'; passportMasked: string; passengerName: string; dob: string; nationality?: string }>;
+  details?: TravelDetailsInput; receiptMobile?: string; walkInSessionId?: string;
 }
 
-function getStorageKey(activeScope: string): string {
-  return `sohojkor_travel_recovery_${activeScope}`;
-}
+function getStorageKey(activeScope: string): string { return `sohojkor_travel_recovery_${activeScope}`; }
 
 function getSessionStorageSafe(): Storage | null {
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) return window.sessionStorage;
-  } catch {
-    return null;
-  }
+  try { if (typeof window !== 'undefined' && window.sessionStorage) return window.sessionStorage; } catch { return null; }
   return null;
+}
+
+export function createTravelIdempotencyKey(activeDraftId?: string): string {
+  const suffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return activeDraftId ? `travel-draft:${activeDraftId}:${suffix}` : `travel-sub-${suffix}`;
+}
+
+export function findCompletedTravelDraftTransaction(params: {
+  activeDraftId?: string; activeScope: string; drafts: readonly PaymentDraft[]; transactions: readonly PaymentTransaction[];
+}): PaymentTransaction | null {
+  const { activeDraftId, activeScope, drafts, transactions } = params;
+  if (!activeDraftId || !drafts.some((d) => d.id === activeDraftId && d.category === 'travel_tax')) return null;
+  const durable = readDurableScopedDomainData(activeScope);
+  const pool: PaymentTransaction[] = [
+    ...transactions,
+    ...(durable.exists && !durable.corrupt ? durable.data.transactions : []),
+  ];
+  const prefix = `travel-draft:${activeDraftId}:`;
+  return (
+    pool.find((tx) => {
+      if (tx.category !== 'travel_tax') return false;
+      const txScope = tx.ownerScope ?? (tx.originMode === 'walk_in' ? 'walkin' : undefined);
+      return txScope === activeScope && typeof tx.idempotencyKey === 'string' && tx.idempotencyKey.startsWith(prefix);
+    }) ?? null
+  );
 }
 
 export function clearTravelRecovery(activeScope: string): void {
   const store = getSessionStorageSafe();
   if (!store) return;
-  try {
-    store.removeItem(getStorageKey(activeScope));
-  } catch {
-    // Ignore restricted sessionStorage errors.
-  }
+  try { store.removeItem(getStorageKey(activeScope)); } catch { /* ignore restricted sessionStorage errors */ }
 }
 
 export function writeCompletedTravelRecovery(activeScope: string, completedTransactionRef: string): void {
   const store = getSessionStorageSafe();
   const cleanRef = completedTransactionRef.trim();
-  if (!store || !cleanRef) {
-    clearTravelRecovery(activeScope);
-    return;
-  }
+  if (!store || !cleanRef) { clearTravelRecovery(activeScope); return; }
   const snapshot: StoredTravelSnapshot = {
-    step: 'success',
-    ownerScope: activeScope,
-    completedTransactionRef: cleanRef,
+    step: 'success', ownerScope: activeScope, completedTransactionRef: cleanRef,
     walkInSessionId: activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined,
   };
-  try {
-    store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot));
-  } catch {
-    // Ignore storage quota or private-mode errors.
-  }
+  try { store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot)); } catch { /* ignore */ }
 }
 
 export function writeTravelRecovery(
   activeScope: string,
   payload: {
-    activeDraftId?: string;
-    activeDraftRevision?: number;
-    stage: TravelStage;
-    passengers: readonly ConfirmedPassenger[];
-    details: TravelDetailsInput;
-    receiptMobile: string;
+    activeDraftId?: string; activeDraftRevision?: number; stage: TravelStage;
+    passengers: readonly ConfirmedPassenger[]; details: TravelDetailsInput; receiptMobile: string;
   }
 ): void {
   const store = getSessionStorageSafe();
@@ -98,33 +83,17 @@ export function writeTravelRecovery(
     Boolean(payload.activeDraftId) ||
     payload.passengers.length > 0 ||
     Boolean(payload.details.departurePort || payload.details.destination || payload.details.travelDate || payload.receiptMobile.trim());
-  if (!hasAnyData) {
-    clearTravelRecovery(activeScope);
-    return;
-  }
+  if (!hasAnyData) { clearTravelRecovery(activeScope); return; }
   const snapshot: StoredTravelSnapshot = {
-    step: 'stages',
-    ownerScope: activeScope,
-    activeDraftId: payload.activeDraftId,
-    activeDraftRevision: payload.activeDraftRevision,
-    stage: payload.stage,
+    step: 'stages', ownerScope: activeScope, activeDraftId: payload.activeDraftId, activeDraftRevision: payload.activeDraftRevision, stage: payload.stage,
     passengers: payload.passengers.map((p) => ({
-      id: p.id,
-      passportType: p.passportType,
-      passportMasked: p.passportMasked,
-      passengerName: p.passengerName,
-      dob: p.dob,
-      nationality: p.nationality,
+      id: p.id, passportType: p.passportType, passportMasked: p.passportMasked,
+      passengerName: p.passengerName, dob: p.dob, nationality: p.nationality,
     })),
-    details: payload.details,
-    receiptMobile: payload.receiptMobile,
+    details: payload.details, receiptMobile: payload.receiptMobile,
     walkInSessionId: activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined,
   };
-  try {
-    store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot));
-  } catch {
-    // Ignore storage quota or private-mode errors.
-  }
+  try { store.setItem(getStorageKey(activeScope), JSON.stringify(snapshot)); } catch { /* ignore */ }
 }
 
 export function readTravelRecovery(
@@ -158,14 +127,9 @@ export function readTravelRecovery(
     const mode = parsed.details?.travelMode === 'Water' ? 'Water' : 'Land';
     const passengers: ConfirmedPassenger[] = Array.isArray(parsed.passengers)
       ? parsed.passengers.map((p) => ({
-          id: p.id,
-          passportType: p.passportType === 'Foreign' ? 'Foreign' : 'BD',
-          passportNumber: '',
-          passportMasked: p.passportMasked || '••••',
-          passengerName: p.passengerName || '',
-          dob: p.dob || '',
-          nationality: p.nationality,
-          needsRevalidation: true,
+          id: p.id, passportType: p.passportType === 'Foreign' ? 'Foreign' : 'BD',
+          passportNumber: '', passportMasked: p.passportMasked || '••••',
+          passengerName: p.passengerName || '', dob: p.dob || '', nationality: p.nationality, needsRevalidation: true,
         }))
       : [];
 

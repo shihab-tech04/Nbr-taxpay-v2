@@ -4,13 +4,10 @@ import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 import { calcAgeOnDate, calculatePassengerTaxForAge, maskPassport } from './travelTaxLogic';
 import { getTravelTaxMsg, type TravelLang } from './travelTaxMessages';
 import { resolvePortForModeSwitch } from './travelTaxPorts';
+import { findCompletedTravelDraftTransaction } from './travelTaxRecovery';
 import {
-  TRAVEL_TAX_ECONOMIC_CODE,
-  TRAVEL_TAX_YEAR,
-  type ConfirmedPassenger,
-  type DraftPassengerInput,
-  type TravelDetailsInput,
-  type TravelStage,
+  TRAVEL_TAX_ECONOMIC_CODE, TRAVEL_TAX_YEAR,
+  type ConfirmedPassenger, type DraftPassengerInput, type TravelDetailsInput, type TravelStage,
 } from './travelTaxTypes';
 
 export interface TravelRouteState {
@@ -30,6 +27,7 @@ export interface TravelSeedResolution {
   hasRouteIntent: boolean;
   rejected: boolean;
   error?: string;
+  completedTransaction?: PaymentTransaction;
 }
 
 function normalizeMaskedDisplay(masked?: string): string {
@@ -74,7 +72,9 @@ export function resolveTravelRouteSeed(params: {
     if (!storedDraft || !storedDraft.travelDraft?.passengers?.length) {
       return { passengers: [], details: emptyDetails, receiptMobile: '', initialStage: 1, hasRouteIntent: true, rejected: true, error: msg.routeStateRejected };
     }
-    return mapStoredDraftToTravelSeed(storedDraft);
+    const completedTx = findCompletedTravelDraftTransaction({ activeDraftId: storedDraft.id, activeScope, drafts, transactions });
+    const mapped = mapStoredDraftToTravelSeed(storedDraft);
+    return completedTx ? { ...mapped, completedTransaction: completedTx } : mapped;
   }
 
   const storedTx = transactions.find(
@@ -137,11 +137,14 @@ export function buildTravelTransactionPayload(params: {
   breakdownItems: ReadonlyArray<ConfirmedPassenger & { ageOnTravelDate: number; amount: number }>;
   totalAmount: number; details: TravelDetailsInput; channelMode?: PaymentChannelMode; channel: ActivePaymentChannel | 'Zero-Tax';
   mobileNormalized: string; isAuthenticated: boolean; userTin: string; userName: string; activeScope: string;
+  idempotencyKey?: string; walkInSessionId?: string;
 }): Omit<PaymentTransaction, 'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'> {
-  const { breakdownItems, totalAmount, details, channelMode, channel, mobileNormalized, isAuthenticated, userTin, userName, activeScope } = params;
+  const { breakdownItems, totalAmount, details, channelMode, channel, mobileNormalized, isAuthenticated, userTin, userName, activeScope, idempotencyKey, walkInSessionId } = params;
   const cleanPort = details.departurePort.trim();
   const cleanDestination = details.destination.trim();
   return {
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+    ...(walkInSessionId ? { walkInSessionId } : {}),
     taxpayerTin: isAuthenticated ? userTin : '',
     taxpayerName: isAuthenticated ? userName : (breakdownItems[0]?.passengerName || 'Walk-in Passenger'),
     ownerScope: activeScope,
@@ -174,20 +177,12 @@ export function buildTravelTransactionPayload(params: {
 }
 
 export function reconcileTravelRecoveryDraft(params: {
-  activeDraftId?: string;
-  activeDraftRevision?: number;
-  drafts: readonly PaymentDraft[];
-  fallbackError?: string;
-  lang: TravelLang;
+  activeDraftId?: string; activeDraftRevision?: number; drafts: readonly PaymentDraft[]; fallbackError?: string; lang: TravelLang;
 }) {
-  const liveDraft = params.activeDraftId
-    ? params.drafts.find((d) => d.id === params.activeDraftId && d.category === 'travel_tax') ?? null
-    : null;
+  const liveDraft = params.activeDraftId ? params.drafts.find((d) => d.id === params.activeDraftId && d.category === 'travel_tax') ?? null : null;
   const missing = Boolean(params.activeDraftId && !liveDraft);
   const error = missing
-    ? (params.lang === 'bn'
-        ? 'পূর্বের সংরক্ষিত ভ্রমণ কর খসড়াটি আর নেই; সংরক্ষণ করলে নতুন খসড়া তৈরি হবে।'
-        : 'The previously active Travel Tax draft was removed; saving will create a new draft.')
+    ? (params.lang === 'bn' ? 'পূর্বের সংরক্ষিত ভ্রমণ কর খসড়াটি আর নেই; সংরক্ষণ করলে নতুন খসড়া তৈরি হবে।' : 'The previously active Travel Tax draft was removed; saving will create a new draft.')
     : params.fallbackError;
   return {
     activeDraftId: liveDraft?.id,

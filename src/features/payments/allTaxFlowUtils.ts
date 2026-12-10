@@ -10,6 +10,7 @@ import {
 import { deriveAutomaticPaymentScope } from './allTaxLogic';
 import { draftItemsToHeadRows, type AllTaxHeadRow, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
+import { readAllTaxSubmissionRecord, resolveInitialAllTaxPendingCommit } from './allTaxSubmissionStorage';
 
 export interface AllTaxRouteState {
   draftId?: string;
@@ -115,15 +116,15 @@ export function resolveInitialAllTaxState(params: {
       initialPaymentChannel: roundtrip.paymentChannel as ActivePaymentChannel | '',
       initialBanner: bannerParts.join(' '),
       initialStep: restoredStep,
-      fromRoundtripSnapshot: true,
-      hasValidSeed: false,
-      hasSeedError: false,
-      hasRecovery: false,
-      isPayAgain: false,
+      initialCompletedTx: null as PaymentTransaction | null, initialSubmissionKey: undefined as string | undefined,
+      initialPendingCleanup: false, initialAcknowledged: false, initialSubmitError: '',
+      fromRoundtripSnapshot: true, hasValidSeed: false, hasSeedError: false, hasRecovery: false, isPayAgain: false,
     };
   }
 
-  const resolvedDraft = !hasInlinePayload && draftId && isAuthenticated ? drafts.find((d) => d.id === draftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null : null;
+  const pendingSub = !hasInlinePayload && !draftId && !reuseTxRef && !beneficiaryId && isAuthenticated ? readAllTaxSubmissionRecord(activeScope) : null;
+  const targetDraftId = draftId || (pendingSub?.status === 'cleanup_pending' ? (pendingSub.activeDraftId ?? '') : '');
+  const resolvedDraft = !hasInlinePayload && targetDraftId && isAuthenticated ? drafts.find((d) => d.id === targetDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null : null;
   const resolvedTx = !hasInlinePayload && reuseTxRef ? transactions.find((tx) => (tx.transactionRef === reuseTxRef || tx.id === reuseTxRef) && (!tx.ownerScope || tx.ownerScope === activeScope)) ?? null : null;
   const resolvedBeneficiary = !hasInlinePayload && beneficiaryId && isAuthenticated ? beneficiaries.find((b) => b.id === beneficiaryId) ?? null : null;
   const rejectedMissingOrForeign = hasInlinePayload || (Boolean(draftId) && !resolvedDraft) || (Boolean(reuseTxRef) && !resolvedTx) || (Boolean(beneficiaryId) && !resolvedBeneficiary);
@@ -132,34 +133,31 @@ export function resolveInitialAllTaxState(params: {
   if (guestRecovered) {
     const recRows = reconcileItemsWithTaxpayers(guestRecovered.rows as AllTaxHeadRow[], guestRecovered.selectedTaxpayers);
     const hasTaxpayers = guestRecovered.selectedTaxpayers.length > 0;
-    const safeStep: AllTaxStep = !hasTaxpayers && guestRecovered.step !== 'taxpayer' ? 'taxpayer' : guestRecovered.step;
+    const pendingCommit = resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft: null, guestRecovered, drafts, transactions, isBn });
+    const safeStep: AllTaxStep = pendingCommit.pendingCleanup ? 'channel' : (!hasTaxpayers && guestRecovered.step !== 'taxpayer' ? 'taxpayer' : guestRecovered.step);
     return {
-      activeDraftId: undefined as string | undefined,
-      activeDraftRevision: undefined as number | undefined,
+      activeDraftId: undefined as string | undefined, activeDraftRevision: undefined as number | undefined,
       initialTaxpayers: guestRecovered.selectedTaxpayers,
       initialSelectedTaxpayerTin: guestRecovered.selectedTaxpayerTin || guestRecovered.selectedTaxpayers[0]?.tin || '',
       initialRows: recRows.validItems,
       initialExpandedGroups: Array.from(new Set(recRows.validItems.map((r) => r.category))),
       initialSearchQuery: guestRecovered.searchQuery ?? '',
-      initialPayerName: guestRecovered.payerName ?? '',
-      initialPayerPhone: guestRecovered.payerPhone ?? '',
-      initialPayerEmail: guestRecovered.payerEmail ?? '',
-      initialNbrNoticeRef: guestRecovered.nbrNoticeRef ?? '',
-      initialGuestPayerTin: guestRecovered.guestPayerTin ?? '',
-      initialConfirmedGuestPayer: guestRecovered.confirmedGuestPayer ?? null,
+      initialPayerName: guestRecovered.payerName ?? '', initialPayerPhone: guestRecovered.payerPhone ?? '',
+      initialPayerEmail: guestRecovered.payerEmail ?? '', initialNbrNoticeRef: guestRecovered.nbrNoticeRef ?? '',
+      initialGuestPayerTin: guestRecovered.guestPayerTin ?? '', initialConfirmedGuestPayer: guestRecovered.confirmedGuestPayer ?? null,
       initialRemarks: guestRecovered.remarks ?? '',
-      initialChannelMode: (guestRecovered.channelMode ?? '') as PaymentChannelMode | '',
-      initialPaymentChannel: (guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
-      initialBanner: '',
-      initialStep: safeStep,
-      fromRoundtripSnapshot: false,
-      hasValidSeed: false,
-      hasSeedError: false,
-      hasRecovery: true,
-      isPayAgain: false,
+      initialChannelMode: (pendingCommit.channelMode ?? guestRecovered.channelMode ?? '') as PaymentChannelMode | '',
+      initialPaymentChannel: (pendingCommit.paymentChannel ?? guestRecovered.paymentChannel ?? '') as ActivePaymentChannel | '',
+      initialBanner: '', initialStep: safeStep,
+      initialCompletedTx: pendingCommit.completedTx, initialSubmissionKey: pendingCommit.submissionKey ?? guestRecovered.submissionKey,
+      initialPendingCleanup: pendingCommit.pendingCleanup, initialAcknowledged: pendingCommit.pendingCleanup, initialSubmitError: pendingCommit.submitError,
+      fromRoundtripSnapshot: false, hasValidSeed: false, hasSeedError: false, hasRecovery: true, isPayAgain: false,
     };
   }
 
+  const pendingCommit = !rejectedMissingOrForeign
+    ? resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft, guestRecovered: null, drafts, transactions, isBn })
+    : { completedTx: null, submissionKey: undefined, pendingCleanup: false, channelMode: undefined, paymentChannel: undefined, submitError: '' };
   const seedValidation = validateResumedOrReusedSeed({ draft: resolvedDraft ?? undefined, reuseTx: resolvedTx ?? undefined, activeScope, isAuthenticated, userTin });
   const initialTaxpayers = buildTaxpayersFromSeed(isAuthenticated, userTin, userName, { resolvedBeneficiary, resolvedDraft, resolvedTx, beneficiaries });
   const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, deriveAutomaticPaymentScope({ isAuthenticated, userTin, selectedTaxpayers: initialTaxpayers }));
@@ -175,17 +173,20 @@ export function resolveInitialAllTaxState(params: {
 
   const hasValidSeed = Boolean(resolvedBeneficiary || ((resolvedDraft || resolvedTx) && initialReconciled.validItems.length > 0));
   const isPayAgain = Boolean(!resolvedDraft && resolvedTx);
-  const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers, { preserveAmounts: isPayAgain });
+  const initialRows = draftItemsToHeadRows(initialReconciled.validItems, initialTaxpayers, { preserveAmounts: isPayAgain || pendingCommit.pendingCleanup });
   const seedRemarks = resolvedDraft?.remarks ?? resolvedTx?.remarks ?? resolvedDraft?.items.find((i) => Boolean(i.remarks))?.remarks ?? resolvedTx?.items.find((i) => Boolean(i.remarks))?.remarks ?? '';
   return {
-    activeDraftId: resolvedDraft?.id,
-    activeDraftRevision: resolvedDraft ? (resolvedDraft.revision ?? 1) : undefined,
+    activeDraftId: resolvedDraft?.id, activeDraftRevision: resolvedDraft ? (resolvedDraft.revision ?? 1) : undefined,
     initialTaxpayers, initialSelectedTaxpayerTin: initialTaxpayers[0]?.tin ?? '', initialRows,
     initialExpandedGroups: Array.from(new Set(initialRows.map((r) => r.category))), initialSearchQuery: '',
     initialPayerName: '', initialPayerPhone: '', initialPayerEmail: resolvedDraft?.receiptEmail ?? '', initialNbrNoticeRef: '', initialGuestPayerTin: '',
     initialConfirmedGuestPayer: null as { tin: string; name: string; classification?: string } | null,
-    initialRemarks: seedRemarks, initialChannelMode: '' as PaymentChannelMode | '', initialPaymentChannel: '' as ActivePaymentChannel | '',
-    initialBanner, initialStep: (hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
-    fromRoundtripSnapshot: false, hasValidSeed, hasSeedError: Boolean(initialBanner), hasRecovery: false, isPayAgain,
+    initialRemarks: seedRemarks,
+    initialChannelMode: (pendingCommit.channelMode ?? '') as PaymentChannelMode | '',
+    initialPaymentChannel: (pendingCommit.paymentChannel ?? '') as ActivePaymentChannel | '',
+    initialBanner, initialStep: (pendingCommit.pendingCleanup ? 'channel' : hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
+    initialCompletedTx: pendingCommit.completedTx, initialSubmissionKey: pendingCommit.submissionKey,
+    initialPendingCleanup: pendingCommit.pendingCleanup, initialAcknowledged: pendingCommit.pendingCleanup, initialSubmitError: pendingCommit.submitError,
+    fromRoundtripSnapshot: false, hasValidSeed, hasSeedError: Boolean(initialBanner), hasRecovery: pendingCommit.pendingCleanup, isPayAgain,
   };
 }

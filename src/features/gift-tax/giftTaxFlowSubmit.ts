@@ -168,6 +168,7 @@ export function dispatchGiftSubmissionAttempt(params: {
       return tx;
     },
     onSuccess: params.onSuccess,
+    onPostCommitError: (tx) => params.onSuccess(tx),
     onError: (msg) => {
       if (params.reconcileWithLedger()) return;
       const retrySnap = { ...targetSnap, status: 'retryable' as const };

@@ -24,6 +24,8 @@ import {
 import {
   EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY,
   REQUIRED_CONSUMER_PROOFS_BY_ID,
+  REQUIRED_PDF_OBSERVED_CLAUSES,
+  REQUIRED_SCENARIO_OBSERVED_ASSERTIONS,
   REQUIRED_TIMEZONES,
   buildReconciliation813Report,
 } from '../../scripts/generate-reconciliation-813.mjs';
@@ -712,7 +714,9 @@ function buildSyntheticM20Inputs() {
       id,
       status: 'PASS',
       consoleErrors: 0,
-      observedAssertions: [`synthetic_observed_${id}`],
+      observedAssertions: [
+        ...((REQUIRED_SCENARIO_OBSERVED_ASSERTIONS as Record<string, string[]>)[id] ?? [`synthetic_observed_${id}`]),
+      ],
     })),
     consumerProofs,
   };
@@ -729,7 +733,9 @@ function buildSyntheticM20Inputs() {
     ].map((id) => ({
       id,
       status: 'PASS',
-      observedClauses: [`synthetic_pdf_clause_${id}`],
+      observedClauses: [
+        ...((REQUIRED_PDF_OBSERVED_CLAUSES as Record<string, string[]>)[id] ?? [`synthetic_pdf_clause_${id}`]),
+      ],
     })),
   };
   const viewport = {
@@ -934,4 +940,55 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f178ProseOnly);
   assert.equal(f178ProseOnly.disposition, 'FRONTEND_OPEN');
   assert.match(f178ProseOnly.openReason ?? '', /missing_clause_observation\(.*post_write_cleanup_recovery_no_duplicate/);
+
+  // 9. Rev31 negative checks:
+  // (a) Unrelated non-empty observedAssertions on a browser scenario or observedClauses on a PDF check must force FRONTEND_OPEN (never pass on non-empty array length alone)
+  const unrelatedObsInput = buildSyntheticM20Inputs();
+  unrelatedObsInput.browser.scenarios = unrelatedObsInput.browser.scenarios.map((s) => ({
+    ...s,
+    observedAssertions: s.id === 'B04-all-tax-walkin' ? ['unrelated_non_empty_browser_token'] : s.observedAssertions,
+  }));
+  unrelatedObsInput.pdf.checks = unrelatedObsInput.pdf.checks.map((c) => ({
+    ...c,
+    observedClauses: c.id === 'P01-en-multipage-pdf' ? ['unrelated_non_empty_pdf_clause'] : c.observedClauses,
+  }));
+  const unrelatedObsReport = buildReconciliation813Report(unrelatedObsInput);
+  const b04UnrelatedRow = unrelatedObsReport.records.find(
+    (r: { clauseClassification: string; localEvidence: { browserScenarios: Array<{ scenarioId: string }> } }) =>
+      r.clauseClassification === 'MOUNTED_INTERACTIVE_UI' &&
+      r.localEvidence.browserScenarios.some((s) => s.scenarioId === 'B04-all-tax-walkin')
+  );
+  assert.ok(b04UnrelatedRow);
+  assert.equal(b04UnrelatedRow.disposition, 'FRONTEND_OPEN');
+  assert.match(b04UnrelatedRow.openReason ?? '', /unmatched_browser_observed_assertions\(B04-all-tax-walkin:missing=.*alltax_tin_lookup_retry/);
+
+  const docRowUnrelatedPdfObs = unrelatedObsReport.records.find(
+    (r: { clauseClassification: string }) => r.clauseClassification === 'DOCUMENT_INTERACTIVE'
+  );
+  assert.ok(docRowUnrelatedPdfObs);
+  assert.equal(docRowUnrelatedPdfObs.disposition, 'FRONTEND_OPEN');
+  assert.match(docRowUnrelatedPdfObs.openReason ?? '', /unmatched_pdf_observed_clauses\(P01-en-multipage-pdf:missing=.*en_multipage_a4_pdf_pages_gt_1/);
+
+  // (b) Unit test title that does not match the exact acceptanceId clause forces FRONTEND_OPEN
+  const mismatchedUnitInput = buildSyntheticM20Inputs();
+  const targetMismatchedUnit = mismatchedUnitInput.manifest.uiAcceptanceRecords.find(
+    (r: { acceptanceId: string }) => r.acceptanceId === 'F-020-T03'
+  );
+  const validPassingTestName = mismatchedUnitInput.manifest.uiAcceptanceRecords.find(
+    (r: { acceptanceId: string }) => r.acceptanceId === 'F-001-T01'
+  ).mappedTests.testSuites[0].testNames[0];
+  targetMismatchedUnit.mappedTests = {
+    ...targetMismatchedUnit.mappedTests,
+    testSuites: [
+      {
+        file: 'src/features/home/home.test.tsx',
+        testNames: [validPassingTestName],
+      },
+    ],
+  };
+  const mismatchedUnitReport = buildReconciliation813Report(mismatchedUnitInput);
+  const f020Mismatched = mismatchedUnitReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-020-T03');
+  assert.ok(f020Mismatched);
+  assert.equal(f020Mismatched.disposition, 'FRONTEND_OPEN');
+  assert.match(f020Mismatched.openReason ?? '', /unit_observation_clause_mismatch\(F-020-T03\)/);
 });

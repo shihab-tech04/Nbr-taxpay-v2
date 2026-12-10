@@ -13,6 +13,7 @@ import { resolveRecipientAllocation } from '../../shared/beneficiaryUtils';
 import { buildPaymentCertificateRecord, isCertificateEligibleTransaction, isTransactionReconciled } from '../../shared/certificateUtils';
 import { saveDraftInDomain } from '../../shared/domainMutations';
 import { createExperimentalTransaction } from '../../shared/mockLedgerAdapter';
+import { clearGuestGiftRecovery } from '../../shared/guestSessionRecovery';
 import { INITIAL_BENEFICIARIES, INITIAL_TRANSACTIONS } from '../../shared/mockData';
 import type { PaymentDraft } from '../../types/tax';
 import { ReceiptModal } from '../../components/ReceiptModal';
@@ -1872,6 +1873,118 @@ test('Phase A A2/A4: GiftTaxView wires Stage 2 mobile disclosure while SharedPay
   assert.match(travelResultHtml, /Pay Now · Rocket/);
   assert.match(travelResultHtml, /01712345678/);
   assert.doesNotMatch(travelResultHtml, /progressive-modal-summary-rail/);
+});
+
+test('Rev31 P2/D1/D2: Gift Tax post-commit cleanup failure routes to onSuccess without misreporting payment failure or duplicating on reload', async () => {
+  const { rotateWalkInSessionId } = await import('../../shared/accountSession');
+  const donor = lookupGiftTaxpayer('882349102384')!;
+  const donee = lookupGiftTaxpayer('992384102938')!;
+  const prevWin = (globalThis as unknown as { window?: unknown }).window;
+  const sessionMap = new Map<string, string>();
+  const localMap = new Map<string, string>();
+
+  let throwOnRemove = true;
+  (globalThis as unknown as { window: unknown }).window = {
+    sessionStorage: {
+      getItem: (k: string) => sessionMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+      removeItem: (k: string) => {
+        if (throwOnRemove) throw new Error('Simulated sessionStorage removeItem error');
+        sessionMap.delete(k);
+      },
+    },
+    localStorage: {
+      getItem: (k: string) => localMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { localMap.set(k, v); },
+      removeItem: (k: string) => {
+        if (throwOnRemove) throw new Error('Simulated localStorage removeItem error');
+        localMap.delete(k);
+      },
+    },
+  };
+
+  try {
+    const activeSid = rotateWalkInSessionId();
+    const idempotencyKey = 'gift-sub-rev31-postcommit';
+    const targetSnap = {
+      schemaVersion: 2 as const,
+      stage: 3 as const,
+      step: 'channel' as const,
+      idempotencyKey,
+      status: 'in_flight' as const,
+      donor,
+      donee,
+      relationship: 'Mother' as const,
+      relationshipTag: 'Mother',
+      declaredRole: 'donor' as const,
+      claimExemption: false,
+      fullSiblingConfirmed: false,
+      exemptionConfirmationKey: '',
+      giftAmountInput: '520001',
+      giftDate: '2026-07-01',
+      description: '',
+      remarks: 'Rev31 Gift Post-Commit Note',
+      payer: { payerName: donor.name, payerMobile: '01711223344', payerEmail: '', payerReference: '', payerTin: donor.tin },
+      assessmentYear: '2027-28',
+      channelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+    };
+
+    let recordedTx!: ReturnType<typeof createExperimentalTransaction>;
+    let addCalls = 0;
+    let onSuccessCalls = 0;
+    let successRef = '';
+    let failureMsg = '';
+    const lockRef = { current: false };
+    const unresolvedRef = { current: null };
+
+    dispatchGiftSubmissionAttempt({
+      lockRef,
+      targetSnap,
+      activeScope: 'walkin',
+      walkInSessionId: activeSid,
+      isAuthenticated: false,
+      isBn: false,
+      unresolvedAttemptRef: unresolvedRef,
+      addTransaction: (txData) => {
+        addCalls += 1;
+        recordedTx = {
+          ...createExperimentalTransaction(txData),
+          idempotencyKey: txData.idempotencyKey,
+          walkInSessionId: txData.walkInSessionId,
+        };
+        localMap.set('sohojkor_domain_walkin', JSON.stringify({ transactions: [recordedTx] }));
+        return recordedTx;
+      },
+      reconcileWithLedger: () => false,
+      onSuccess: (tx) => {
+        onSuccessCalls += 1;
+        clearGuestGiftRecovery();
+        clearGiftSubmissionRecord('walkin');
+        if (onSuccessCalls === 1) {
+          throw new Error('Simulated post-commit UI cleanup error');
+        }
+        successRef = tx.transactionRef;
+      },
+      onFailure: (msg) => { failureMsg = msg; },
+    });
+
+    assert.equal(addCalls, 1);
+    assert.equal(onSuccessCalls, 2, 'Post-commit error in onSuccess must route to onPostCommitError -> onSuccess without re-running addTransaction');
+    assert.equal(failureMsg, '', 'Post-commit storage/cleanup error must never report Gift Tax payment failure');
+    assert.equal(successRef, recordedTx.transactionRef);
+
+    // Reload recovery when storage removeItem threw earlier still reconciles against recordedTx without duplicate
+    throwOnRemove = false;
+    const reloadRecovery = resolveGiftSubmissionRecovery({ activeScope: 'walkin', isAuthenticated: false });
+    assert.equal(reloadRecovery.kind, 'completed');
+    if (reloadRecovery.kind === 'completed') {
+      assert.equal(reloadRecovery.tx.transactionRef, recordedTx.transactionRef);
+    }
+  } finally {
+    if (prevWin === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+    else (globalThis as unknown as { window: unknown }).window = prevWin;
+  }
 });
 
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { rotateWalkInSessionId } from '../../shared/accountSession';
@@ -17,6 +17,7 @@ import { shouldShowPreviewEmailField, validateStage3PayerDetails } from './allTa
 import { draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer, type AllTaxHeadRow, type HeadRowError, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed, type PendingTaxpayerRemoval } from './allTaxRowValidation';
 import { calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients, stripDraftItemFlags, validateResumedOrReusedSeed } from './allTaxSeedLogic';
+import { resolveInitialAllTaxPendingCommit } from './allTaxSubmissionStorage';
 import { useAllTaxChannelSubmit } from './useAllTaxChannelSubmit';
 import { useAllTaxHeadActions } from './useAllTaxHeadActions';
 import { useAllTaxPayerState } from './useAllTaxPayerState';
@@ -24,9 +25,7 @@ import { useAllTaxPayerState } from './useAllTaxPayerState';
 export function useAllTaxPaymentFlow() {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate(); const location = useLocation(); const [searchParams] = useSearchParams();
   const { user, isAuthenticated, activeScope, beneficiaries, beneficiaryLists, addBeneficiary, drafts, transactions, addTransaction, saveDraft, deleteDraft } = useApp();
 
   const [init] = useState(() => resolveInitialAllTaxState({
@@ -60,12 +59,7 @@ export function useAllTaxPaymentFlow() {
 
   const automaticScope = useMemo(() => deriveAutomaticPaymentScope({ isAuthenticated, userTin: user.tin, selectedTaxpayers }), [isAuthenticated, selectedTaxpayers, user.tin]);
   const ownedAllTaxDrafts = useMemo(() => (isAuthenticated ? drafts.filter((d) => d.category !== 'travel_tax' && d.category !== 'gift_tax') : []), [drafts, isAuthenticated]);
-  const frequentHeads = useMemo(
-    () =>
-      resolveDisconnectedFrequentTaxHeadsForUser(user.tin, isAuthenticated, 5) ??
-      rankFrequentTaxHeads(transactions, isAuthenticated, 5, activeScope),
-    [activeScope, transactions, isAuthenticated, user.tin]
-  );
+  const frequentHeads = useMemo(() => resolveDisconnectedFrequentTaxHeadsForUser(user.tin, isAuthenticated, 5) ?? rankFrequentTaxHeads(transactions, isAuthenticated, 5, activeScope), [activeScope, transactions, isAuthenticated, user.tin]);
   const validItems = useMemo(() => extractValidItemsFromRows(headRows), [headRows]);
   const rowValidation = useMemo(() => validateHeadRowsForProceed(headRows, isBn), [headRows, isBn]);
   const totalAmount = calculateItemsTotal(validItems);
@@ -78,14 +72,18 @@ export function useAllTaxPaymentFlow() {
     }),
     [isAuthenticated, payerState.confirmedGuestPayer, payerState.payerName, selectedTaxpayers, user.name, user.tin, validItems]
   );
-
   const remarksStatus = useMemo(() => validatePaymentRemarks(remarks, isBn), [remarks, isBn]);
   const showPreviewEmail = shouldShowPreviewEmailField({ isAuthenticated, isFacilitation: automaticScope === 'facilitation', items: validItems });
   const channel = useAllTaxChannelSubmit({
     isBn, activeScope, isAuthenticated, initialChannelMode: init.initialChannelMode, initialPaymentChannel: init.initialPaymentChannel,
+    initialCompletedTx: init.initialCompletedTx, initialSubmissionKey: init.initialSubmissionKey,
+    initialPendingCleanup: init.initialPendingCleanup, initialAcknowledged: init.initialAcknowledged, initialSubmitError: init.initialSubmitError,
     headRows, payerAndRecipients, receiptMobile: payerState.payerPhone, receiptEmail: showPreviewEmail ? payerState.payerEmail : '',
-    nbrNoticeRef: '', remarks, activeDraftId: draftState.activeDraftId, addTransaction, deleteDraft, setStep, setRowErrors, setFormBannerError,
+    nbrNoticeRef: '', remarks, activeDraftId: draftState.activeDraftId, drafts, transactions, addTransaction, deleteDraft, setStep, setRowErrors, setFormBannerError,
   });
+  const mountReconciledRef = useRef(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!mountReconciledRef.current && init.initialPendingCleanup && init.initialCompletedTx) { mountReconciledRef.current = true; channel.reconcilePendingCommit(init.initialCompletedTx, init.activeDraftId); } }, []);
 
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
@@ -96,8 +94,10 @@ export function useAllTaxPaymentFlow() {
       payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail,
       nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer,
       remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel,
+      ...(channel.activeSubmissionKey ? { submissionKey: channel.activeSubmissionKey } : {}),
+      ...(channel.completedTx ? { completedTransactionRef: channel.completedTx.transactionRef, cleanupPending: true } : {}),
     });
-  }, [activeScope, channel.channelMode, channel.paymentChannel, headRows, isAuthenticated, payerState.confirmedGuestPayer, payerState.guestPayerTin, payerState.nbrNoticeRef, payerState.payerEmail, payerState.payerName, payerState.payerPhone, remarks, searchQuery, selectedTaxpayerTin, selectedTaxpayers, step]);
+  }, [activeScope, channel.activeSubmissionKey, channel.channelMode, channel.completedTx, channel.paymentChannel, headRows, isAuthenticated, payerState.confirmedGuestPayer, payerState.guestPayerTin, payerState.nbrNoticeRef, payerState.payerEmail, payerState.payerName, payerState.payerPhone, remarks, searchQuery, selectedTaxpayerTin, selectedTaxpayers, step]);
 
   const headActions = useAllTaxHeadActions({ isBn, isAuthenticated, userTin: user.tin, preserveSourceAmounts: init.isPayAgain, selectedTaxpayers, selectedTaxpayerTin, headRows, setHeadRows, setRowErrors, setFormBannerError, setExpandedGroups });
 
@@ -110,14 +110,12 @@ export function useAllTaxPaymentFlow() {
       setFormBannerError(isBn ? `করদাতা সরানোর ফলে ${rec.removedCount}টি সংশ্লিষ্ট খাত বাদ দেওয়া হয়েছে।` : `Removed ${rec.removedCount} head allocation(s) for removed taxpayer.`);
     }
   };
-
   const requestRemoveTaxpayers = (tins: string[]) => {
     const removal = buildPendingTaxpayerRemoval(tins, selectedTaxpayers, headRows);
     if (removal) { setPendingRemoveTaxpayer(removal); return; }
     const removeSet = new Set(tins);
     applyTaxpayerUpdate(selectedTaxpayers.filter((tp) => !removeSet.has(tp.tin)));
   };
-
   const resetCoreFlow = () => {
     clearAllTaxRoundtripSnapshot(); channel.resetChannel(); payerState.resetPayerState();
     draftState.resetDraftState(); setHeadRows([]); setRemarks(''); setRowErrors({}); setFormBannerError(''); setSearchQuery('');
@@ -127,14 +125,17 @@ export function useAllTaxPaymentFlow() {
   const resumeOwnedDraft = (draft: PaymentDraft) => {
     clearAllTaxRoundtripSnapshot(); channel.resetChannel(); payerState.resetPayerState();
     if (draft.receiptEmail) payerState.setPayerEmail(draft.receiptEmail);
+    const committedTx = resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft: draft, guestRecovered: null, drafts, transactions, isBn }).completedTx;
     const seed = validateResumedOrReusedSeed({ draft, activeScope, isAuthenticated, userTin: user.tin });
     const draftTps = buildTaxpayersFromSeed(isAuthenticated, user.tin, user.name, { resolvedDraft: draft, beneficiaries });
-    const nextRows = draftItemsToHeadRows(reconcileItemsWithTaxpayers(seed.items, draftTps).validItems, draftTps);
+    const nextRows = draftItemsToHeadRows(reconcileItemsWithTaxpayers(seed.items, draftTps).validItems, draftTps, { preserveAmounts: Boolean(committedTx) });
     draftState.bindDraft(draft); setSelectedTaxpayersState(draftTps); setSelectedTaxpayerTin(draftTps[0]?.tin ?? '');
     setHeadRows(nextRows); setRemarks(draft.remarks ?? draft.items.find((i) => Boolean(i.remarks))?.remarks ?? '');
     setExpandedGroups(nextRows.length > 0 ? Array.from(new Set(nextRows.map((r) => r.category))) : ['tax_with_return']);
     setRowErrors({}); setFormBannerError(seed.warning ? (isBn ? 'অকার্যকর খাত সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible draft lines were pruned.') : '');
-    setStep(draftTps.length > 0 ? 'heads' : 'taxpayer'); entry.enterFlowDirectly();
+    entry.enterFlowDirectly();
+    if (committedTx) { channel.reconcilePendingCommit(committedTx, draft.id); return; }
+    setStep(draftTps.length > 0 ? 'heads' : 'taxpayer');
   };
   const handleProceedToPreview = () => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
@@ -186,11 +187,11 @@ export function useAllTaxPaymentFlow() {
     handleProceedToHeads: () => { if (selectedTaxpayers.length === 0) { setFormBannerError(isBn ? 'অনুগ্রহ করে অন্তত একজন করদাতা যুক্ত করুন।' : 'Add or select at least one taxpayer TIN before continuing.'); return; } if (!selectedTaxpayers.some((tp) => tp.tin === selectedTaxpayerTin)) setSelectedTaxpayerTin(selectedTaxpayers[0].tin); setFormBannerError(''); setStep('heads'); },
     handleProceedToPreview, handleProceedToChannel, handleSaveDraft: () => handleSaveDraft(false), ...headActions, ...channel,
     focusFirstErrorRow: () => { const f = headRows.find((r) => rowErrors[r.rowId]); if (!f) return; setSelectedTaxpayerTin(f.taxpayerTin); setExpandedGroups((p) => (p.includes(f.category) ? p : [...p, f.category])); headActions.triggerFocusHead(f.headId); },
-    goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) clearGuestAllTaxRecovery(); navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); },
+    goDashboard: () => { clearAllTaxRoundtripSnapshot(); if (!isAuthenticated) { try { clearGuestAllTaxRecovery(); } catch { /* ignore */ } } navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); },
     goManageBeneficiaries: () => {
       writeAllTaxRoundtripSnapshot({ ownerScope: activeScope, activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, headRows, expandedGroups, payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail, nbrNoticeRef: payerState.nbrNoticeRef, guestPayerTin: payerState.guestPayerTin, confirmedGuestPayer: payerState.confirmedGuestPayer, remarks, channelMode: channel.channelMode, paymentChannel: channel.paymentChannel });
       navigate('/beneficiaries', { state: { fromAllTax: true } });
     },
-    resetWalkIn: () => { clearGuestAllTaxRecovery(); rotateWalkInSessionId(); resetCoreFlow(); entry.enterFlowDirectly(); },
+    resetWalkIn: () => { try { clearGuestAllTaxRecovery(); } catch { /* ignore */ } rotateWalkInSessionId(); resetCoreFlow(); entry.enterFlowDirectly(); },
   };
 }

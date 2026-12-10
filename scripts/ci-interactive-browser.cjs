@@ -1,3 +1,4 @@
+process.env.DISABLE_HMR = 'true';
 const assert = require('node:assert/strict');
 const TYPOGRAPHY_EXCEPTIONS = require('../src/design-system/theme/typographyExceptions.json');
 
@@ -167,10 +168,40 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
   let firstFailure = null;
   const onPageError = (err) => errors.push(err.message);
   const onConsole = (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      if (/^WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\//.test(txt)) return;
+      errors.push(txt);
+    }
   };
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
+  const origGoto = page.goto.bind(page);
+  page.goto = async (url, gotoOpts) => {
+    try {
+      return await origGoto(url, gotoOpts && gotoOpts.waitUntil === 'networkidle' ? { ...gotoOpts, timeout: 12000 } : gotoOpts);
+    } catch (err) {
+      if (gotoOpts && gotoOpts.waitUntil === 'networkidle' && /Timeout/i.test(String(err && err.message))) {
+        const res = await origGoto(url, { ...gotoOpts, waitUntil: 'load', timeout: 15000 });
+        await page.waitForTimeout(250);
+        return res;
+      }
+      throw err;
+    }
+  };
+  const origReload = page.reload.bind(page);
+  page.reload = async (reloadOpts) => {
+    try {
+      return await origReload(reloadOpts && reloadOpts.waitUntil === 'networkidle' ? { ...reloadOpts, timeout: 12000 } : reloadOpts);
+    } catch (err) {
+      if (reloadOpts && reloadOpts.waitUntil === 'networkidle' && /Timeout/i.test(String(err && err.message))) {
+        const res = await origReload({ ...reloadOpts, waitUntil: 'load', timeout: 15000 });
+        await page.waitForTimeout(250);
+        return res;
+      }
+      throw err;
+    }
+  };
 
   const ensureSignedInDashboard = async () => {
     await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
@@ -1346,16 +1377,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /Nagad/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
-    // Rev29 Step 2: Mounted Chromium post-write guest recovery cleanup failure -> retry reconciles same committed tx (0 duplicates, recovery cleared)
+    // Rev29/Rev31 Step 2: Mounted Chromium post-write guest recovery cleanup failure -> Back/forward (channel -> preview -> channel) + reload + retry reconciles same committed tx (0 duplicates, recovery cleared)
     const preGuestCleanupStats = await readScopedLedgerStats(page, 'walkin');
     await page.evaluate(() => {
       const proto = Object.getPrototypeOf(window.sessionStorage);
       const origRemove = proto.removeItem;
-      let tripped = false;
+      let trips = 0;
       proto.removeItem = function patchedRemove(k) {
-        if (!tripped && String(k) === 'sohojkor_guest_alltax_recovery_v1') {
-          tripped = true;
-          proto.removeItem = origRemove;
+        if (trips < 2 && String(k) === 'sohojkor_guest_alltax_recovery_v1') {
+          trips += 1;
+          if (trips >= 2) proto.removeItem = origRemove;
           throw new Error('Simulated guest recovery cleanup error');
         }
         return origRemove.apply(this, arguments);
@@ -1370,16 +1401,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.getByTestId('walkin-payment-result').count(), 0);
     const midGuestCleanupStats = await readScopedLedgerStats(page, 'walkin');
     assert.equal(midGuestCleanupStats.txCount, preGuestCleanupStats.txCount + 1, 'Post-write cleanup throw must leave single committed guest tx');
+    // Rev31: Exercise Back (channel -> preview) and forward (preview -> channel) while post-commit cleanup is pending
+    await page.locator('#shared-pay-tax-modal .MuiDialogActions-root').getByRole('button', { name: /^Back$/i }).click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
     await page.getByTestId('confirm-channel-payment-btn').click();
+    await postCleanupAlert.filter({ hasText: /was recorded, but post-payment cleanup failed/i }).waitFor({ state: 'visible' });
+    assert.equal((await readScopedLedgerStats(page, 'walkin')).txCount, preGuestCleanupStats.txCount + 1, 'Back/forward + retry while cleanup fails must create 0 duplicate transactions');
+    // Rev31: Exercise reload after failed cleanup -> reconciles original committed tx on mount once storage is available
+    await page.reload({ waitUntil: 'networkidle' });
     await walkinResult.waitFor({ state: 'visible' });
     const afterRetryGuestStats = await readScopedLedgerStats(page, 'walkin');
-    assert.equal(afterRetryGuestStats.txCount, preGuestCleanupStats.txCount + 1, 'Retrying after guest post-commit cleanup failure must create 0 duplicate transactions');
-    assert.equal(await page.evaluate(() => window.sessionStorage.getItem('sohojkor_guest_alltax_recovery_v1')), null, 'Retry must finish clearing guest recovery state');
+    assert.equal(afterRetryGuestStats.txCount, preGuestCleanupStats.txCount + 1, 'Reload/retry after guest post-commit cleanup failure must create 0 duplicate transactions');
+    assert.equal(await page.evaluate(() => window.sessionStorage.getItem('sohojkor_guest_alltax_recovery_v1')), null, 'Retry/reload must finish clearing guest recovery state');
     consumerProofs['Rev29-guest-cleanup-recovery'] = {
       status: 'PASS',
       scenarioId: 'B04-all-tax-walkin',
       verifiedClauses: ['post_write_cleanup_recovery_no_duplicate', 'recoverable_notice_without_false_failure', 'guest_recovery_cleared_on_retry'],
-      detail: 'Verified guest walk-in Confirm post-write sessionStorage.removeItem failure keeps committed tx once, shows recoverable notice without false payment-failure wording, and retry completes cleanly with 0 duplicates and cleared recovery',
+      detail: 'Verified guest walk-in Confirm post-write sessionStorage.removeItem failure across Back/forward, retry, and reload keeps committed tx once, shows recoverable notice without false payment-failure wording, and completes cleanly with 0 duplicates and cleared recovery',
     };
     const guestClaimResultText = await walkinResult.innerText();
     guestClaimRefMatch = guestClaimResultText.match(/SOHO-2026-\d+/);
@@ -2047,12 +2087,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.evaluate((expectedDraftCount) => {
       const proto = Object.getPrototypeOf(window.localStorage);
       const origSet = proto.setItem;
-      let tripped = false;
       proto.setItem = function patchedPostCommitSetItem(k, v) {
-        if (!tripped && String(k).includes('sohojkor_domain_acct_')) {
+        if (String(k).includes('sohojkor_domain_acct_')) {
           const parsed = JSON.parse(v);
           if (Array.isArray(parsed.drafts) && parsed.drafts.length < expectedDraftCount) {
-            tripped = true;
             proto.setItem = origSet;
             throw new Error('Simulated post-commit draft cleanup failure');
           }
@@ -2073,6 +2111,33 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     });
     assert.equal(f178PostCommitMidStats.txCount, f178PreCount + 1, 'Post-commit draft cleanup failure must preserve single committed tx');
     assert.equal(f178PostCommitMidStats.draftCount, f178PreStats.draftCount, 'Failed deleteDraft must leave draft until cleanup retry succeeds');
+    // Rev31: Exercise Back (channel -> preview) and forward (preview -> channel), then close/reopen via /drafts owned draft Resume
+    await page.locator('#shared-pay-tax-modal .MuiDialogActions-root').getByRole('button', { name: /^Back$/i }).click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.goto(`${baseUrl}/drafts`, { waitUntil: 'networkidle' });
+    await page.evaluate((expectedDraftCount) => {
+      const proto = Object.getPrototypeOf(window.localStorage);
+      const origSet = proto.setItem;
+      proto.setItem = function patchedResumePostCommitSetItem(k, v) {
+        if (String(k).includes('sohojkor_domain_acct_')) {
+          const parsed = JSON.parse(v);
+          if (Array.isArray(parsed.drafts) && parsed.drafts.length < expectedDraftCount) {
+            proto.setItem = origSet;
+            throw new Error('Simulated post-commit draft cleanup failure on resume');
+          }
+        }
+        return origSet.apply(this, arguments);
+      };
+    }, f178PreStats.draftCount);
+    const f178RetainedDraftRow = page.locator('tbody tr').filter({ hasText: /Tax with return/i }).first();
+    await f178RetainedDraftRow.waitFor({ state: 'visible' });
+    await f178RetainedDraftRow.getByRole('button', { name: /Continue|Resume/i }).click();
+    await page.waitForURL('**/all-taxes');
+    // Mount reconciliation triggers 2nd deleteDraft trip -> retains draft on channel step with accessible retry
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await postDraftFailAlert.filter({ hasText: /was recorded, but post-payment cleanup failed/i }).waitFor({ state: 'visible' });
     // Retry Confirm after post-commit cleanup failure -> completes receipt with 0 duplicates and finishes draft cleanup
     await page.getByTestId('confirm-channel-payment-btn').click();
     const f178OrigReceipt = page.locator('#receipt-modal');
@@ -4212,8 +4277,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
       // Retired /home-3 canonicalizes cleanly to /
       await page.goto(`${baseUrl}/home-3`, { waitUntil: 'networkidle' });
-      assert.equal(new URL(page.url()).pathname, '/');
       await page.getByTestId('home2-root').waitFor({ state: 'visible' });
+      assert.equal(new URL(page.url()).pathname, '/');
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
 
       const innerRoutes = ['/dashboard', '/certificates', '/drafts', '/history', '/profile', '/login', '/all-taxes', '/travel-tax', '/gift-tax'];
