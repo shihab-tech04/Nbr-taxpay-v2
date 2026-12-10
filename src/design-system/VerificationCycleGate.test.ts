@@ -22,6 +22,7 @@ import {
   verifyChecksumsFile,
 } from '../../scripts/verify-cycle-progress.mjs';
 import {
+  EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY,
   REQUIRED_CONSUMER_PROOFS_BY_ID,
   REQUIRED_TIMEZONES,
   buildReconciliation813Report,
@@ -31,17 +32,10 @@ const SYNTHETIC_DIGEST = 'a'.repeat(64);
 const SYNTHETIC_SHA = '1'.repeat(40);
 
 const BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY: Record<string, string> = {
+  ...EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY,
   'M16-all-tax-modal': 'B04-all-tax-walkin',
   'M16-travel-tax-modal': 'B03-travel-other-tax-walkin',
   'M16-gift-tax-modal': 'B02-gift-tax-walkin',
-  'F-020-T03': 'B04-all-tax-walkin',
-  'F-022-T03': 'B04-all-tax-walkin',
-  'F-023-T03': 'B06-history-receipts',
-  'F-031-T02': 'B04-all-tax-walkin',
-  'F-031-T03': 'B06-history-receipts',
-  'F-039-T03': 'B06-history-receipts',
-  'F-178-T01-guest': 'B04-all-tax-walkin',
-  'F-178-T01': 'B06-history-receipts',
   'T20': 'B02-gift-tax-walkin',
 };
 
@@ -679,7 +673,16 @@ function buildSyntheticM20Inputs() {
     for (const k of keys) allProofKeys.add(k);
   }
   const consumerProofs = Object.fromEntries(
-    Array.from(allProofKeys).map((k) => [k, { status: 'PASS', scenarioId: BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY[k] || 'B06-history-receipts', detail: 'synthetic pass' }])
+    Array.from(allProofKeys).map((k) => [
+      k,
+      {
+        status: 'PASS',
+        scenarioId: BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY[k] || 'B06-history-receipts',
+        detail: k === 'F-178-T03'
+          ? 'Verified Back/Edit/Review remarks, Save Draft & owner-scoped Resume recovery, interrupted retry (0 duplicates), and Pay Again copy-only remarks leaving original immutable'
+          : 'synthetic pass',
+      },
+    ])
   );
   const browser = {
     sourceSha: SYNTHETIC_SHA,
@@ -828,5 +831,35 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
     () => buildReconciliation813Report(staleBrowserInput),
     /Digest mismatch for browser/
   );
-});
 
+  // 7. Rev28 negative checks: generic PASS cannot be inferred when F-178-T03 proof is missing, misattributed, missing literal clause observations, or when routeOrState is empty
+  const missingF178T03Proof = buildSyntheticM20Inputs();
+  delete missingF178T03Proof.browser.consumerProofs['F-178-T03'];
+  const missingF178T03Report = buildReconciliation813Report(missingF178T03Proof);
+  const f178Missing = missingF178T03Report.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
+  assert.ok(f178Missing);
+  assert.equal(f178Missing.disposition, 'FRONTEND_OPEN');
+  assert.match(f178Missing.openReason ?? '', /required_consumer_proof_not_pass\(F-178-T03:MISSING\)/);
+
+  const genericF178T03Proof = buildSyntheticM20Inputs();
+  genericF178T03Proof.browser.consumerProofs['F-178-T03'] = {
+    status: 'PASS',
+    scenarioId: 'B04-all-tax-walkin',
+    detail: 'generic payment submission flow only',
+  };
+  const genericF178T03Report = buildReconciliation813Report(genericF178T03Proof);
+  const f178Generic = genericF178T03Report.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
+  assert.ok(f178Generic);
+  assert.equal(f178Generic.disposition, 'FRONTEND_OPEN');
+  assert.match(f178Generic.openReason ?? '', /required_consumer_proof_scenario_mismatch\(F-178-T03:expected=B06-history-receipts,got=B04-all-tax-walkin\)/);
+  assert.match(f178Generic.openReason ?? '', /missing_clause_observation\(.*Back\/Edit\/Review.*Save Draft\/Resume/);
+
+  const missingRouteInput = buildSyntheticM20Inputs();
+  const targetRoute = missingRouteInput.manifest.uiAcceptanceRecords.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
+  targetRoute.routeOrState = '  ';
+  const missingRouteReport = buildReconciliation813Report(missingRouteInput);
+  const f178MissingRoute = missingRouteReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
+  assert.ok(f178MissingRoute);
+  assert.equal(f178MissingRoute.disposition, 'FRONTEND_OPEN');
+  assert.match(f178MissingRoute.openReason ?? '', /missing_route_or_state/);
+});

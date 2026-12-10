@@ -158,7 +158,7 @@ export function useTravelTaxFlow() {
   const reloadLatestConflictDraft = () => {
     if (!draftState.draftConflict) return;
     const seed = mapStoredDraftToTravelSeed(draftState.draftConflict);
-    draftState.bindDraft(draftState.draftConflict); updateConfirmed(() => seed.passengers); setDetailsState(seed.details); setReceiptMobile(seed.receiptMobile); setPassengerConfirmations({}); setStage(1); setStep('stages');
+    draftState.bindDraft(draftState.draftConflict); updateConfirmed(() => seed.passengers); setEntryOpen(seed.passengers.length === 0); setEditingId(null); setDetailsState(seed.details); setReceiptMobile(seed.receiptMobile); setPassengerConfirmations({}); setStage(1); setStep('stages');
   };
 
   const goDashboard = () => { clearTravelRecovery(activeScope); navigate(resolveContextualReturnPath(location.state, isAuthenticated ? '/dashboard' : '/')); };

@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isChannelMethodCompatible, type ActivePaymentChannel, type PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { executePaymentAttempt } from '../../components/payments/paymentSubmission';
 import { resolveSubmittedTxStatus } from '../../components/payments/transactionDisplayUtils';
+import { getActiveWalkInSessionId } from '../../shared/accountSession';
 import type { DomainStateContextValue } from '../../shared/domainContextTypes';
 import { clearGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
@@ -11,6 +12,13 @@ import { deriveParentCategory, validatePaymentRemarks } from './allTaxLogic';
 import type { AllTaxHeadRow, HeadRowError } from './allTaxRowLogic';
 import { validateHeadRowsForProceed } from './allTaxRowValidation';
 import { calculateItemsTotal, stripDraftItemFlags } from './allTaxSeedLogic';
+
+function nextAllTaxIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `alltax-${crypto.randomUUID()}`;
+  }
+  return `alltax-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 interface UseAllTaxChannelSubmitParams {
   isBn: boolean;
@@ -47,9 +55,28 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const submitLockRef = useRef(false);
+  const submissionKeyRef = useRef<string | null>(null);
+
+  const payloadSignature = JSON.stringify({
+    activeScope,
+    isAuthenticated,
+    payerTin: payerAndRecipients.payerTin,
+    beneficiaryTin: payerAndRecipients.beneficiaryTin ?? '',
+    receiptMobile,
+    receiptEmail,
+    nbrNoticeRef,
+    remarks,
+    channelMode,
+    paymentChannel,
+    rows: headRows.map((r) => [r.taxpayerTin, r.headId, r.assessmentYear, r.amountInput]),
+  });
+  useEffect(() => {
+    submissionKeyRef.current = null;
+  }, [payloadSignature]);
 
   const resetChannel = () => {
     submitLockRef.current = false;
+    submissionKeyRef.current = null;
     setIsSubmitting(false);
     setCompletedTx(null);
     setShowReceipt(false);
@@ -62,6 +89,7 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   };
 
   const resetChannelFeedback = () => {
+    submissionKeyRef.current = null;
     setAcknowledged(false);
     setAckError('');
     setChannelError('');
@@ -79,14 +107,19 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
       return;
     }
     if (!acknowledged) { setAckError(isBn ? 'নিশ্চিত করার আগে ঘোষণাটি অনুমোদন করুন।' : 'Please check the explicit acknowledgement box before confirming.'); return; }
-    const cleanItems = stripDraftItemFlags(check.items);
+    const cleanItems = stripDraftItemFlags(check.items, { clearRemarks: true });
     const nextTotal = calculateItemsTotal(cleanItems);
     const parentCategory = deriveParentCategory(cleanItems);
+    if (!submissionKeyRef.current) submissionKeyRef.current = nextAllTaxIdempotencyKey();
+    const idempotencyKey = submissionKeyRef.current;
+    const walkInSessionId = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
     setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
       lockRef: submitLockRef,
       fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
       run: () => addTransaction({
+        idempotencyKey,
+        ...(walkInSessionId ? { walkInSessionId } : {}),
         taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
         originMode: isAuthenticated ? 'signed_in' : 'walk_in',
         beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
@@ -98,7 +131,7 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
         paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
         status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
       }),
-      onSuccess: (tx) => { if (activeDraftId && deleteDraft) deleteDraft(activeDraftId); clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onSuccess: (tx) => { submissionKeyRef.current = null; if (activeDraftId && deleteDraft) deleteDraft(activeDraftId); clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
     });
   };

@@ -163,7 +163,7 @@ export function useAllTaxPaymentFlow() {
   const handleSaveDraft = (forceOverwrite = false) => {
     if (!isRestrictedOperationAllowed('draft_write') || !isAuthenticated) return;
     if (!remarksStatus.valid && remarksStatus.error) { setFormBannerError(remarksStatus.error); return; }
-    const cleanItems = stripDraftItemFlags(validItems);
+    const cleanItems = stripDraftItemFlags(validItems, { clearRemarks: true });
     if (cleanItems.length === 0) { setFormBannerError(isBn ? 'খসড়া সংরক্ষণ করতে অন্তত একটি খাতে বৈধ পরিমাণ (ন্যূনতম ১০০ টাকা) লিখুন।' : 'Enter at least one checked tax head with valid amount (min ৳100) before saving a draft.'); return; }
     const parentCategory = deriveParentCategory(cleanItems);
     const res = draftState.runSaveDraft(saveDraft, { title: `${parentCategory.replace(/_/g, ' ')} - AY ${cleanItems[0]?.assessmentYear ?? '2026-2027'}`, category: parentCategory, beneficiaryTin: payerAndRecipients.beneficiaryTin, receiptEmail: payerState.payerEmail.trim() || undefined, remarks: remarks.length > 0 ? remarks : undefined, items: cleanItems }, forceOverwrite);

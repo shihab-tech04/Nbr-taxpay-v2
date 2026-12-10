@@ -47,7 +47,7 @@ export function projectTransactionEvents(
 
   if (useAySplit) {
     for (const [ay, data] of ayMap.entries()) {
-      const note = data.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
+      const note = [...new Set([...data.items.map((i) => i.remarks?.trim()), tx.remarks?.trim()].filter((v): v is string => Boolean(v)))].join('\n');
       const target = resolveTargetTaxpayer(data.items);
       pushUnique({
         id: `evt-tx-${tx.id}-${ay}`,
@@ -79,7 +79,7 @@ export function projectTransactionEvents(
     const heads = tx.items.map((i) => `[${i.headCode}] ${isBn ? i.headNameBn : i.headNameEn}`).join(', ');
     const uniqueYears = [...new Set(tx.items.map((i) => i.assessmentYear?.trim()).filter(Boolean))];
     const singleOrUnallocatedYear = uniqueYears.length === 1 ? uniqueYears[0] : '—';
-    const note = tx.items.map((i) => i.remarks?.trim()).filter(Boolean).join('\n');
+    const note = [...new Set([...tx.items.map((i) => i.remarks?.trim()), tx.remarks?.trim()].filter((v): v is string => Boolean(v)))].join('\n');
     const target = resolveTargetTaxpayer(tx.items);
     pushUnique({
       id: `evt-tx-${tx.id}`,

@@ -3801,17 +3801,240 @@ test('F-178-T02: Preview and receipt escape literal markup remarks cleanly and p
 
 test('F-178-T03: Retry idempotency with updated remarks never mutates original paid challan or creates duplicates', async () => {
   const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { saveDraftInDomain } = await import('../../shared/domainMutations');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { buildPaymentCertificateRecord } = await import('../../shared/certificateUtils');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const { projectTransactionEvents } = await import('../history/historyTxProjection');
   const restoreWindow = installPaymentStorageMock();
   try {
-    const payload = {
-      idempotencyKey: 'idem-f178-lock', taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', originMode: 'signed_in' as const, ownerScope: 'acct_882349102384',
-      category: 'advance_tax' as const, items: [{ headId: '121', headCode: '64', headNameEn: 'Advance Tax', headNameBn: 'অগ্রিম কর', assessmentYear: CURRENT_ASSESSMENT_YEAR, amount: 7100, taxpayerTin: '882349102384', remarks: 'Retry-safe note' }],
-      totalAmount: 7100, paymentChannelMode: 'NOW' as const, paymentChannel: 'bKash' as const, status: 'Completed' as const,
+    const scope = 'acct_882349102384';
+    const userTin = '882349102384';
+    const head64 = findEligibleAllTaxHead('121')!;
+
+    // 1. Back / Edit / Review + stripDraftItemFlags({ clearRemarks: true }): clearing or editing payment-level remarks must never resurrect stale item.remarks
+    const staleItemWithRemarks: PaymentLineItem = {
+      headId: head64.id,
+      headCode: head64.code,
+      headNameEn: head64.nameEn,
+      headNameBn: head64.nameBn,
+      assessmentYear: CURRENT_ASSESSMENT_YEAR,
+      amount: 7100,
+      taxpayerTin: userTin,
+      taxpayerName: 'Md. Rafiqul Islam',
+      category: head64.category,
+      remarks: 'Stale legacy line note',
     };
-    const r1 = await persistIdempotentTransaction({ txData: payload, activeScope: 'acct_882349102384', isAuthenticated: true, currentData: readScopedDomainData('acct_882349102384', { isPreview: false }), inFlightMap: new Map() });
-    const r2 = await persistIdempotentTransaction({ txData: payload, activeScope: 'acct_882349102384', isAuthenticated: true, currentData: readScopedDomainData('acct_882349102384', { isPreview: false }), inFlightMap: new Map() });
+    const cleanedDraftItems = stripDraftItemFlags([staleItemWithRemarks], { clearRemarks: true });
+    assert.equal(cleanedDraftItems[0].remarks, undefined, 'stripDraftItemFlags({ clearRemarks: true }) must strip item.remarks');
+
+    // Review initial vs Back -> Edit remarks -> Review reflects updated remarks only
+    const editedRemarks = 'Edited After Back Note\nপুনরায় সম্পাদিত মন্তব্য';
+    const reviewHtml = renderPaymentsWithProviders(
+      <AllTaxPreviewStep
+        isAuthenticated
+        userTin={userTin}
+        userName="Md. Rafiqul Islam"
+        payerName="Md. Rafiqul Islam"
+        payerPhone="01712345678"
+        payerEmail=""
+        remarks={editedRemarks}
+        payerContactErrors={{}}
+        groupedBreakdown={groupItemsByTaxpayer(cleanedDraftItems, [{ tin: userTin, name: 'Md. Rafiqul Islam', source: 'self' }])}
+        totalAmount={7100}
+        onChangePayerName={() => {}}
+        onChangePayerPhone={() => {}}
+        onChangePayerEmail={() => {}}
+        onEditTaxpayers={() => {}}
+        onEditTaxpayerHeads={() => {}}
+        onBack={() => {}}
+        onProceedToChannel={() => {}}
+      />
+    );
+    assert.match(reviewHtml, /Edited After Back Note/);
+    assert.match(reviewHtml, /পুনরায় সম্পাদিত মন্তব্য/);
+    assert.doesNotMatch(reviewHtml, /Stale legacy line note/);
+
+    // 2. Save Draft & Resume with owner scope; also verify cleared remarks stay cleared across Save Draft / Resume
+    const seedDomain = getSeedForScope(scope);
+    const savedEditedDraft = saveDraftInDomain(
+      seedDomain,
+      { title: 'F-178-T03 Edited Draft', category: 'advance_tax', remarks: editedRemarks, items: cleanedDraftItems },
+      scope
+    );
+    assert.equal(savedEditedDraft.ok, true);
+    assert.ok(savedEditedDraft.saved);
+    const resumedEdited = resolveInitialAllTaxState({
+      routeState: { draftId: savedEditedDraft.saved.id },
+      drafts: savedEditedDraft.next.drafts,
+      transactions: savedEditedDraft.next.transactions,
+      beneficiaries: savedEditedDraft.next.beneficiaries,
+      activeScope: scope,
+      isAuthenticated: true,
+      userTin,
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(resumedEdited.initialRemarks, editedRemarks);
+    assert.equal(resumedEdited.initialRows[0]?.headId, head64.id);
+
+    // Owner scope isolation rejects foreign account resume
+    const foreignDraftResumed = resolveInitialAllTaxState({
+      routeState: { draftId: savedEditedDraft.saved.id },
+      drafts: [],
+      transactions: [],
+      beneficiaries: [],
+      activeScope: 'acct_112233445566',
+      isAuthenticated: true,
+      userTin: '112233445566',
+      userName: 'Other User',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.notEqual(foreignDraftResumed.initialRemarks, editedRemarks);
+
+    // Cleared remarks saved to draft must NOT resurrect stale item.remarks on resume
+    const clearedDraft = saveDraftInDomain(
+      savedEditedDraft.next,
+      { title: 'F-178-T03 Cleared Draft', category: 'advance_tax', remarks: undefined, items: cleanedDraftItems },
+      scope,
+      savedEditedDraft.saved.id,
+      { expectedRevision: savedEditedDraft.saved.revision }
+    );
+    assert.equal(clearedDraft.ok, true);
+    const resumedCleared = resolveInitialAllTaxState({
+      routeState: { draftId: clearedDraft.saved!.id },
+      drafts: clearedDraft.next.drafts,
+      transactions: clearedDraft.next.transactions,
+      beneficiaries: clearedDraft.next.beneficiaries,
+      activeScope: scope,
+      isAuthenticated: true,
+      userTin,
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(resumedCleared.initialRemarks, '');
+
+    // 3. Interrupted retry with exact same idempotencyKey commits once (zero duplicates)
+    const origPayload = {
+      idempotencyKey: 'idem-f178-lock',
+      taxpayerTin: userTin,
+      taxpayerName: 'Md. Rafiqul Islam',
+      originMode: 'signed_in' as const,
+      ownerScope: scope,
+      category: 'advance_tax' as const,
+      items: [{ ...cleanedDraftItems[0], remarks: 'Original challan note — immutable' }],
+      remarks: 'Original challan note — immutable',
+      totalAmount: 7100,
+      paymentChannelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+      status: 'Completed' as const,
+    };
+    const origSetItem = (globalThis as unknown as { window: { localStorage: { setItem: (k: string, v: string) => void } } }).window.localStorage.setItem;
+    let thrownOnce = false;
+    (globalThis as unknown as { window: { localStorage: { setItem: (k: string, v: string) => void } } }).window.localStorage.setItem = (k, v) => {
+      if (!thrownOnce && k.includes('sohojkor_domain_')) {
+        thrownOnce = true;
+        throw new Error('Simulated interrupted persistence');
+      }
+      origSetItem(k, v);
+    };
+    assert.throws(() => persistIdempotentTransaction({
+      txData: origPayload,
+      activeScope: scope,
+      isAuthenticated: true,
+      currentData: readScopedDomainData(scope, { isPreview: false }),
+      inFlightMap: new Map(),
+    }), /Simulated interrupted persistence/);
+
+    const r1 = persistIdempotentTransaction({
+      txData: origPayload,
+      activeScope: scope,
+      isAuthenticated: true,
+      currentData: readScopedDomainData(scope, { isPreview: false }),
+      inFlightMap: new Map(),
+    });
+    const r2 = persistIdempotentTransaction({
+      txData: origPayload,
+      activeScope: scope,
+      isAuthenticated: true,
+      currentData: readScopedDomainData(scope, { isPreview: false }),
+      inFlightMap: new Map(),
+    });
     assert.equal(r1.tx.transactionRef, r2.tx.transactionRef);
-    assert.equal(readScopedDomainData('acct_882349102384', { isPreview: false }).transactions.filter((t) => t.idempotencyKey === 'idem-f178-lock').length, 1);
+    assert.equal(readScopedDomainData(scope, { isPreview: false }).transactions.filter((t) => t.idempotencyKey === 'idem-f178-lock').length, 1);
+
+    // 4. Pay Again from original payment with item + top remarks -> edit ONLY the new copy -> original paid challan stays immutable
+    const storedOrig = readScopedDomainData(scope, { isPreview: false }).transactions.find((t) => t.id === r1.tx.id)!;
+    const origSnapshot = JSON.stringify(storedOrig);
+    const reusedState = resolveInitialAllTaxState({
+      routeState: { reuseTxRef: storedOrig.transactionRef },
+      drafts: [],
+      transactions: [storedOrig],
+      beneficiaries: [],
+      activeScope: scope,
+      isAuthenticated: true,
+      userTin,
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(reusedState.initialRemarks, 'Original challan note — immutable');
+
+    // Foreign Pay Again attempt rejected
+    assert.equal(
+      validateResumedOrReusedSeed({ reuseTx: storedOrig, activeScope: 'acct_112233445566', isAuthenticated: true, userTin: '112233445566' }).warning,
+      'owner_mismatch'
+    );
+
+    // Edit ONLY new copy remarks & submit with stripDraftItemFlags({ clearRemarks: true })
+    const copyRemarks = 'New Copy Only Remark\nকপি চালান মন্তব্য';
+    const copyCleanItems = stripDraftItemFlags(
+      reusedState.initialRows.map((row) => ({
+        headId: row.headId,
+        headCode: head64.code,
+        headNameEn: head64.nameEn,
+        headNameBn: head64.nameBn,
+        assessmentYear: row.assessmentYear,
+        amount: 7100,
+        taxpayerTin: row.taxpayerTin,
+        taxpayerName: row.taxpayerName,
+        category: head64.category,
+        remarks: storedOrig.items[0].remarks,
+      })),
+      { clearRemarks: true }
+    );
+    assert.equal(copyCleanItems[0].remarks, undefined);
+    const copyRes = persistIdempotentTransaction({
+      txData: {
+        ...origPayload,
+        idempotencyKey: 'idem-f178-payagain-copy',
+        items: copyCleanItems,
+        remarks: copyRemarks,
+      },
+      activeScope: scope,
+      isAuthenticated: true,
+      currentData: readScopedDomainData(scope, { isPreview: false }),
+      inFlightMap: new Map(),
+    });
+    assert.notEqual(copyRes.tx.transactionRef, storedOrig.transactionRef);
+    assert.equal(copyRes.tx.remarks, copyRemarks);
+    assert.equal(copyRes.tx.items[0].remarks, undefined);
+
+    const copyCert = buildPaymentCertificateRecord(copyRes.tx, true)!;
+    assert.equal(copyCert.remarks, copyRemarks);
+    const copyCertHtml = renderPaymentsWithProviders(<CertificatePaper cert={copyCert} />);
+    assert.match(copyCertHtml, /New Copy Only Remark/);
+    assert.doesNotMatch(copyCertHtml, /Original challan note/);
+
+    const projectedEvents: Array<{ reason?: string }> = [];
+    projectTransactionEvents(copyRes.tx, scope, false, (evt) => { projectedEvents.push(evt); });
+    assert.equal(projectedEvents[0]?.reason, copyRemarks);
+
+    const origAfter = readScopedDomainData(scope, { isPreview: false }).transactions.find((t) => t.id === r1.tx.id)!;
+    assert.equal(JSON.stringify(origAfter), origSnapshot, 'Original paid challan and remarks must stay 100% immutable');
   } finally {
     restoreWindow();
   }

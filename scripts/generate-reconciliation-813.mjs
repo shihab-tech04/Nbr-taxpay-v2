@@ -123,6 +123,7 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'F-153-T02': ['F-153-T02'],
   'F-153-T03': ['F-153-T03'],
   'F-178-T01': ['F-178-T01', 'F-178-T01-guest'],
+  'F-178-T03': ['F-178-T03'],
   'US-008-T01': ['US-008-T01'],
   'US-029-T01': ['US-029-T01'],
   'US-034-T02': ['US-034-T02'],
@@ -134,6 +135,57 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'US-156-T03': ['US-156-T03'],
   'US-169-T03': ['US-169-T03'],
   'US-173-T03': ['US-173-T03'],
+};
+
+export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
+  'F-020-T03': 'B04-all-tax-walkin',
+  'F-022-T03': 'B04-all-tax-walkin',
+  'F-023-T03': 'B06-history-receipts',
+  'F-031-T02': 'B04-all-tax-walkin',
+  'F-031-T03': 'B06-history-receipts',
+  'F-039-T03': 'B06-history-receipts',
+  'F-153-T02': 'B03-travel-other-tax-walkin',
+  'F-153-T03': 'B03-travel-other-tax-walkin',
+  'F-178-T01-guest': 'B04-all-tax-walkin',
+  'F-178-T01': 'B06-history-receipts',
+  'F-178-T03': 'B06-history-receipts',
+  'US-008-T01': 'B07-beneficiaries-drafts-corrections',
+  'US-029-T01': 'A10-Home2-copy-A06',
+  'US-034-T02': 'A10-Home2-copy-A06',
+  'US-146-T01': 'B03-travel-other-tax-walkin',
+  'US-146-T03': 'B03-travel-other-tax-walkin',
+  'US-150-T03': 'B03-travel-other-tax-walkin',
+  'US-152-T03': 'B03-travel-other-tax-walkin',
+  'US-153-T03': 'B03-travel-other-tax-walkin',
+  'US-156-T03': 'B03-travel-other-tax-walkin',
+  'US-169-T03': 'B07-beneficiaries-drafts-corrections',
+  'US-173-T03': 'B06-history-receipts',
+};
+
+export function classifyClauseCondition({ isDocRow, hasRequiredProof, type, condition, expectedResult }) {
+  if (isDocRow) return 'DOCUMENT_INTERACTIVE';
+  const combined = `${condition} ${expectedResult}`;
+  if (
+    hasRequiredProof ||
+    type === 'RECOVERY' ||
+    /\b(click|back|edit|review|draft|resume|pay again|retry|reload|dialog|modal|popup|tab|banner|filter|sort|paginate|scroll|focus|keyboard|escape|viewport|mobile|desktop|navigate|open|reopen)\b/i.test(combined)
+  ) {
+    return 'MOUNTED_INTERACTIVE_UI';
+  }
+  return 'DOMAIN_ONLY';
+}
+
+const CLAUSE_OBSERVATION_RULES = {
+  'F-178-T03': ({ namedConsumerProofs }) => {
+    const p = namedConsumerProofs.find((item) => item.key === 'F-178-T03');
+    const detail = String(p?.detail || '');
+    const missingClauses = [];
+    if (!/back.*edit.*review|back\/edit\/review/i.test(detail)) missingClauses.push('Back/Edit/Review');
+    if (!/draft.*resume|resume.*draft/i.test(detail)) missingClauses.push('Save Draft/Resume');
+    if (!/retry/i.test(detail) || !/(0|zero|no)\s+duplicat/i.test(detail)) missingClauses.push('interrupted retry no-duplicate');
+    if (!/pay again/i.test(detail) || !/(immutable|unchanged)/i.test(detail)) missingClauses.push('Pay Again copy-only remarks & immutable original');
+    return missingClauses;
+  },
 };
 
 // Explicit curated composite external clauses grounded in frozen acceptance.csv (zero keyword-only regex inference; zero excluded-actor attribution).
@@ -501,6 +553,14 @@ export function buildReconciliation813Report(inputs) {
       externalPortion = { ...curatedCompositeMap[id] };
     }
 
+    const clauseClassification = classifyClauseCondition({
+      isDocRow,
+      hasRequiredProof: requiredProofKeys.length > 0,
+      type: rec.type,
+      condition,
+      expectedResult,
+    });
+
     let disposition = 'FRONTEND_OPEN';
     let openReason = null;
     if (isExternalOnly) {
@@ -513,17 +573,42 @@ export function buildReconciliation813Report(inputs) {
       if (unitTestFailedInTap) reasons.push('unit_test_failed_in_tap');
       if (unitTestSkippedInTap) reasons.push('unit_test_skipped_in_tap');
       if (unitTimezonesPassed.length !== REQUIRED_TIMEZONES.length) reasons.push(`unit_timezones=${unitTimezonesPassed.length}/4`);
+      if (!rec.routeOrState || !String(rec.routeOrState).trim()) reasons.push('missing_route_or_state');
+      if (!rec.role || !String(rec.role).trim()) reasons.push('missing_actor_role');
       if (mappedScenarios.length === 0) reasons.push('missing_browser_scenario_mapping');
       if (mappedScenarios.some((s) => s.status !== 'PASS' || (s.consoleErrors ?? 0) > 0)) reasons.push('browser_scenario_not_clean_pass');
-      if (requiredProofKeys.length > 0 && namedConsumerProofs.some((p) => p.status !== 'PASS')) {
-        const badKeys = namedConsumerProofs.filter((p) => p.status !== 'PASS').map((p) => `${p.key}:${p.status}`);
-        reasons.push(`required_consumer_proof_not_pass(${badKeys.join(',')})`);
+      if (requiredProofKeys.length > 0) {
+        for (const p of namedConsumerProofs) {
+          if (p.status !== 'PASS') {
+            reasons.push(`required_consumer_proof_not_pass(${p.key}:${p.status})`);
+            continue;
+          }
+          const proofScenario = p.scenarioId ? browserScenarioMap.get(p.scenarioId) : null;
+          if (!p.scenarioId || !proofScenario || proofScenario.status !== 'PASS' || (proofScenario.consoleErrors ?? 0) > 0) {
+            reasons.push(`required_consumer_proof_scenario_unverified(${p.key}:${p.scenarioId || 'MISSING'})`);
+          }
+          const expectedScenario = EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY[p.key];
+          if (expectedScenario && p.scenarioId !== expectedScenario) {
+            reasons.push(`required_consumer_proof_scenario_mismatch(${p.key}:expected=${expectedScenario},got=${p.scenarioId || 'NONE'})`);
+          }
+        }
+      }
+      const clauseRule = CLAUSE_OBSERVATION_RULES[id];
+      if (clauseRule) {
+        const missingClauses = clauseRule({ namedConsumerProofs, mappedScenarios, pdfPrintChecks, viewportMatrixChecks });
+        if (missingClauses.length > 0) {
+          reasons.push(`missing_clause_observation(${missingClauses.join(',')})`);
+        }
       }
       if (isDocRow && (pdfPrintChecks.length === 0 || pdfPrintChecks.some((p) => p.status !== 'PASS'))) {
         reasons.push('pdf_print_check_not_pass');
       }
       if (viewportMatrixChecks.length === 0 || viewportMatrixChecks.some((v) => v.status !== 'PASS')) {
         reasons.push('viewport_matrix_check_not_pass');
+      }
+      if (/Gift Tax/i.test(rec.domain)) {
+        const t20Status = typeof tableConsumerResults.T20 === 'string' ? tableConsumerResults.T20 : tableConsumerResults.T20?.status;
+        if (t20Status !== 'PASS') reasons.push(`gift_table_t20_not_pass(${t20Status || 'UNVERIFIED'})`);
       }
 
       if (reasons.length === 0) {
@@ -551,7 +636,9 @@ export function buildReconciliation813Report(inputs) {
       ? 'UNIT_4TZ_AND_NAMED_BROWSER_PROOF'
       : isDocRow
         ? 'UNIT_4TZ_BROWSER_AND_PDF_PRINT'
-        : 'UNIT_4TZ_AND_DOMAIN_BROWSER_MATRIX';
+        : clauseClassification === 'MOUNTED_INTERACTIVE_UI'
+          ? 'UNIT_4TZ_MOUNTED_BROWSER_AND_MATRIX'
+          : 'UNIT_4TZ_AND_DOMAIN_BROWSER_MATRIX';
 
     records.push({
       acceptanceId: id,
@@ -559,6 +646,7 @@ export function buildReconciliation813Report(inputs) {
       type: rec.type,
       domain: rec.domain,
       matchedBehavior: rec.matchedBehavior,
+      clauseClassification,
       isDocumentSubset60,
       condition,
       expectedResult,

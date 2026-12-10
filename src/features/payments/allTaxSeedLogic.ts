@@ -24,8 +24,16 @@ export function reconcileItemsWithTaxpayers<T extends { taxpayerTin?: string }>(
   return { validItems, removedCount };
 }
 
-export function stripDraftItemFlags(items: readonly AllTaxDraftItem[]): PaymentLineItem[] {
-  return items.map(({ requiresAyConfirmation: _ignored, ...line }) => line);
+export function stripDraftItemFlags(
+  items: readonly AllTaxDraftItem[],
+  options?: { clearRemarks?: boolean }
+): PaymentLineItem[] {
+  const clearRemarks = options?.clearRemarks === true;
+  return items.map(({ requiresAyConfirmation: _ignored, ...line }) => {
+    if (!clearRemarks) return line;
+    const { remarks: _ignoredRemarks, ...withoutRemarks } = line;
+    return withoutRemarks;
+  });
 }
 
 export function validateResumedOrReusedSeed(input: {

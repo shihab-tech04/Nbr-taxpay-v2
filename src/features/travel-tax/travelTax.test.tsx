@@ -3659,7 +3659,43 @@ test('F-165-T03: Switching locale mid-journey and resuming saved Travel Tax draf
   assert.equal(resumed.passengers[0].passengerName, 'Locale Pax');
 });
 
+test('Rev28 Travel Tax: handleRemoveConfirmed opens entry form on last edited passenger and keeps companions intact on multi-passenger removal', () => {
+  const singleRemoved = runTravelFlowSteps([
+    (f) => {
+      f.setDraft({
+        id: 'rem-single', passportType: 'Foreign', passportNumber: 'US112233', nationality: 'United States',
+        passengerName: 'Solo Traveller', dob: '1990-01-01', bdChecked: false, medicalAssessment: false,
+      });
+    },
+    (f) => { f.handleConfirmPassenger(); },
+    (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+    (f) => { f.handleRemoveConfirmed(f.confirmedPassengers[0].id); },
+  ]);
+  assert.equal(singleRemoved.confirmedPassengers.length, 0);
+  assert.equal(singleRemoved.editingId, null);
+  assert.equal(singleRemoved.entryOpen, true, 'Removing the only confirmed passenger while editing must open the add form');
+  assert.equal(singleRemoved.draft.passengerName, '');
 
-
-
-
+  const multiRemoved = runTravelFlowSteps([
+    (f) => {
+      f.setDraft({
+        id: 'rem-m1', passportType: 'Foreign', passportNumber: 'US112233', nationality: 'United States',
+        passengerName: 'First Pax', dob: '1990-01-01', bdChecked: false, medicalAssessment: false,
+      });
+    },
+    (f) => { f.handleConfirmPassenger(); },
+    (f) => {
+      f.setDraft({
+        id: 'rem-m2', passportType: 'Foreign', passportNumber: 'UK445566', nationality: 'United Kingdom',
+        passengerName: 'Second Pax', dob: '1991-02-02', bdChecked: false, medicalAssessment: false,
+      });
+    },
+    (f) => { f.handleConfirmPassenger(); },
+    (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+    (f) => { f.handleRemoveConfirmed(f.confirmedPassengers[0].id); },
+  ]);
+  assert.equal(multiRemoved.confirmedPassengers.length, 1);
+  assert.equal(multiRemoved.confirmedPassengers[0].passengerName, 'Second Pax');
+  assert.equal(multiRemoved.editingId, null);
+  assert.equal(multiRemoved.entryOpen, false, 'Removing one edited passenger while others remain must close the form cleanly');
+});

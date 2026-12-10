@@ -144,9 +144,10 @@ export function formatLedgerDateTime(value: string, language: Language): string 
 export function buildPaymentLifecycleRecord(tx: PaymentTransaction, language: Language): PaymentLifecycleRecord {
   const bn = language === 'bn';
   const channel = tx.paymentChannelMode ? `${tx.paymentChannelMode} · ${tx.paymentChannel}` : tx.paymentChannel;
-  const noteLines = tx.items
-    .map((item) => item.remarks?.trim())
-    .filter((line): line is string => Boolean(line));
+  const noteLines = [...new Set([
+    ...tx.items.map((item) => item.remarks?.trim()),
+    tx.remarks?.trim(),
+  ].filter((line): line is string => Boolean(line)))];
   return {
     reference: tx.transactionRef,
     transactionId: tx.id,

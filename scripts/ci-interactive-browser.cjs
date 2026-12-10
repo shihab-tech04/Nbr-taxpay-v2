@@ -687,6 +687,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await bdPassportInput.inputValue(), /^TEST23/);
     await page.setViewportSize({ width: 1280, height: 900 });
 
+    // Pre-click keyboard ArrowRight/ArrowLeft test on AppSegmentedTabs (before any mouse click on a tab)
+    const preClickBdTab = page.getByRole('tab', { name: /Bangladeshi/i });
+    const preClickForeignTab = page.getByRole('tab', { name: /Foreign/i });
+    await preClickBdTab.focus();
+    assert.equal(await preClickBdTab.getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await preClickForeignTab.getAttribute('aria-selected'), 'true', 'ArrowRight before any mouse click must switch Travel tab to Foreign');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await preClickBdTab.getAttribute('aria-selected'), 'true', 'ArrowLeft before any mouse click must switch Travel tab back to Bangladeshi');
+
     await bdPassportInput.fill('AB12');
     await page.getByRole('button', { name: /Check Passport/i }).click();
     await page.getByText(/Valid Bangladeshi passport/i).waitFor({ state: 'visible' });
@@ -731,6 +741,23 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await removeDialog.getByRole('button', { name: /Cancel/i }).click();
     await removeDialog.waitFor({ state: 'hidden', timeout: 3000 });
     assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /Confirmed Passengers \(1\)/);
+
+    // Removing the only confirmed passenger while editing it (1->0) must close dialog, clear edit state, and open empty entry form cleanly
+    await page.getByRole('button', { name: /Edit passenger Md\. Rafiqul Islam/i }).click();
+    await page.getByTestId('cancel-edit-passenger-btn').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Remove passenger Md\. Rafiqul Islam/i }).click();
+    const removeOnlyEditedDialog = page.getByRole('dialog', { name: /Remove Passenger/i });
+    await removeOnlyEditedDialog.waitFor({ state: 'visible' });
+    await removeOnlyEditedDialog.getByRole('button', { name: /^Remove$/i }).click();
+    await removeOnlyEditedDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    assert.match(await page.getByTestId('confirmed-passengers-list').innerText(), /No confirmed passengers added yet/i, 'Removing sole edited passenger (1->0) must show empty rail state');
+    assert.equal(await page.getByTestId('cancel-edit-passenger-btn').count(), 0, 'Removing sole edited passenger must clear editingId');
+    await bdPassportInput.waitFor({ state: 'visible' });
+    assert.equal(await bdPassportInput.inputValue(), '', 'Removing sole edited passenger must open clean empty entry form');
+    await bdPassportInput.fill('TEST123456');
+    await page.getByRole('button', { name: /Check Passport/i }).click();
+    await page.getByRole('button', { name: /Confirm Passenger/i }).click();
+    await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
 
     await page.getByRole('button', { name: /Add Another Passenger/i }).click();
     await page.getByRole('combobox', { name: /Passport Number/i }).fill('TEST123456');
@@ -1891,6 +1918,127 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
     consumerProofs['F-178-T01'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified all 4 remarks quadrants: Guest Return (multiline + blank), Guest Other Tax (multiline), Signed-in Return (blank + multiline EN/BN >20 chars), and Signed-in Other Tax (multiline EN/BN >20 chars) in reopened original documents' };
 
+    // F-178-T03 Live Mounted Flow: Back/Edit/Review -> Save Draft & owner-scoped Resume -> interrupted retry (0 duplicates) -> Pay Again edit ONLY new copy (original paid challan immutable)
+    const f178InitialRemarks = 'Initial Alpha Remark\nপ্রাথমিক মন্তব্য';
+    const f178EditedRemarks = 'Edited After Back Remark\nপুনরায় সম্পাদিত মন্তব্য';
+    const f178CopyOnlyRemarks = 'Pay Again Copy Only Remark\nনতুন কপি মন্তব্য';
+    await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-start-new-btn').click();
+    await page.getByTestId('alltax-own-taxpayer-checkbox').click();
+    await page.getByTestId('alltax-continue-heads-btn').click();
+    await page.getByTestId('head-checkbox-125').click();
+    await page.getByTestId('head-amount-input-125').fill('5432');
+    await page.getByTestId('alltax-parent-remarks-input').fill(f178InitialRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), f178InitialRemarks);
+    // Back -> Edit remarks -> Review -> Back -> Save Draft
+    await page.getByRole('button', { name: /^Back$/i }).last().click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-parent-remarks-input').fill(f178EditedRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), f178EditedRemarks);
+    await page.getByRole('button', { name: /^Back$/i }).last().click();
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await page.waitForURL('**/drafts');
+    const f178DraftRow = page.locator('tbody tr').filter({ hasText: /Tax with return/i }).first();
+    await f178DraftRow.waitFor({ state: 'visible' });
+    await f178DraftRow.getByRole('button', { name: /Continue|Resume/i }).click();
+    await page.waitForURL('**/all-taxes');
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), f178EditedRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /bKash/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    // Simulate 1-shot storage interrupt on Confirm & Pay, confirm error alert + zero tx increment, then retry seamlessly
+    const f178PreCount = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      return raw ? JSON.parse(raw).transactions.length : 0;
+    });
+    await page.evaluate(() => {
+      const proto = Object.getPrototypeOf(window.localStorage);
+      const origSet = proto.setItem;
+      let tripped = false;
+      proto.setItem = function patchedSetItem(k, v) {
+        if (!tripped && String(k).includes('sohojkor_domain_acct_')) {
+          tripped = true;
+          proto.setItem = origSet;
+          throw new Error('Simulated storage interruption');
+        }
+        return origSet.apply(this, arguments);
+      };
+    });
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    await page.getByRole('alert').filter({ hasText: /Simulated storage interruption/i }).waitFor({ state: 'visible' });
+    const f178DuringErrCount = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      return raw ? JSON.parse(raw).transactions.length : 0;
+    });
+    assert.equal(f178DuringErrCount, f178PreCount, 'Interrupted submit must not write partial transaction');
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    const f178OrigReceipt = page.locator('#receipt-modal');
+    await f178OrigReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.equal(await f178OrigReceipt.getByTestId('receipt-payment-remarks').textContent(), f178EditedRemarks);
+    const f178PostRetryCount = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      return raw ? JSON.parse(raw).transactions.length : 0;
+    });
+    assert.equal(f178PostRetryCount, f178PreCount + 1, 'Retry after interrupted submit must create exactly one transaction');
+    const f178OrigModalText = await f178OrigReceipt.innerText();
+    const f178OrigRef = (f178OrigModalText.match(/SOHO-\d{4}-[A-Z0-9]+/) || [])[0];
+    const f178OrigChallan = (f178OrigModalText.match(/NBR-CHL-\d+-[A-Z0-9-]+/) || [])[0];
+    assert.ok(f178OrigRef && f178OrigChallan, 'F-178-T03 original payment ref and challan must be issued');
+    await page.keyboard.press('Escape');
+    await f178OrigReceipt.waitFor({ state: 'hidden', timeout: 3000 });
+    // Pay Again from original payment on /history -> edit ONLY new copy -> verify original stays immutable
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    const f178OrigRow = page.locator('tbody tr').filter({ hasText: f178OrigRef });
+    assert.equal(await f178OrigRow.count(), 1, 'F-178-T03 original transaction must appear once in History');
+    await f178OrigRow.first().getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('receipt-pay-again-btn').click();
+    await page.waitForURL('**/all-taxes');
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), f178EditedRemarks);
+    await page.getByTestId('alltax-parent-remarks-input').fill(f178CopyOnlyRemarks);
+    await page.getByTestId('alltax-continue-preview-btn').click();
+    await page.getByTestId('all-tax-preview-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-preview-remarks').textContent(), f178CopyOnlyRemarks);
+    await page.getByTestId('alltax-preview-continue-btn').click();
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    await page.getByRole('radio', { name: /Pay Now/i }).click();
+    await page.getByRole('radio', { name: /Nagad/i }).click();
+    await page.getByTestId('channel-acknowledgement-checkbox').click();
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    const f178CopyReceipt = page.locator('#receipt-modal');
+    await f178CopyReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    assert.equal(await f178CopyReceipt.getByTestId('receipt-payment-remarks').textContent(), f178CopyOnlyRemarks);
+    const f178CopyRef = ((await f178CopyReceipt.innerText()).match(/SOHO-\d{4}-[A-Z0-9]+/) || [])[0];
+    assert.ok(f178CopyRef && f178CopyRef !== f178OrigRef, 'Pay Again must issue a new distinct transactionRef');
+    await page.keyboard.press('Escape');
+    await f178CopyReceipt.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
+    const f178OrigReopenedRow = page.locator('tbody tr').filter({ hasText: f178OrigRef });
+    await f178OrigReopenedRow.first().getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    assert.equal(await receiptDialog.getByTestId('receipt-payment-remarks').textContent(), f178EditedRemarks);
+    assert.match(await receiptDialog.innerText(), new RegExp(f178OrigChallan));
+    assert.match(await receiptDialog.innerText(), /5,432/);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    consumerProofs['F-178-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B06-history-receipts',
+      detail: `Verified Back/Edit/Review remarks (${f178OrigRef}), Save Draft & owner-scoped Resume exact recovery, interrupted retry (0 duplicates), and Pay Again copy-only remarks (${f178CopyRef}) leaving original paid challan (${f178OrigChallan}) immutable`,
+    };
+
     // F-031-T03 Part 2 (on THAT SAME saved guest Tax with Return transaction): after verified sign-in, claim THAT SAME transaction, confirm unchanged identity/allocation/amount/challan, reload /history, and confirm exactly 1 row (assigned ONCE ONLY)
     assert.ok(guestClaimRefMatch && guestClaimChallan, 'F-031-T03 requires saved guest Tax with Return transaction from B04-all-tax-walkin');
     const sameGuestRef = guestClaimRefMatch[0];
@@ -2875,6 +3023,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history?claimRef=${claimedRef}`, { waitUntil: 'networkidle' });
     await page.getByTestId('walkin-claim-error').waitFor({ state: 'visible' });
     await page.getByTestId('walkin-claim-error').getByRole('button', { name: /Cancel/i }).click();
+    await page.getByRole('combobox', { name: /Rows per page/i }).first().click();
+    await page.getByRole('option', { name: /^25$/ }).click();
     const claimedRows = page.locator('tbody tr').filter({ hasText: claimedRef });
     await claimedRows.first().waitFor({ state: 'visible' });
     assert.equal(await claimedRows.count(), 1, 'F-031-T03: duplicate claim attempt must keep exactly 1 row');
