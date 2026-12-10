@@ -81,6 +81,7 @@ async function withConnectedBrowserPage(parentPage, port, fn, options = {}) {
   const connectedUrl = 'https://connected-test.supabase.local';
   const connectedKey = 'sb_publishable_local_browser_test_key_0001';
   const server = await createServer({
+    cacheDir: `node_modules/.vite-connected-${port}`,
     server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(connectedUrl),
@@ -2754,7 +2755,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       parsed.transactions = (parsed.transactions || []).filter((t) => t.transactionRef !== s.txRefA);
       window.localStorage.setItem(domainKey, JSON.stringify(parsed));
     }, rev33Seed);
-    consumerProofs['Rev33-draft-ab-recovery-safety'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified Draft A (${rev33Seed.draftAId}) post-commit cleanup_pending never marks Draft B (${rev33Seed.draftBId}) paid or deletes Draft B on /all-taxes?draftId=${rev33Seed.draftBId}, and recovering Draft A reconciles ${rev33Seed.txRefA} once and deletes ONLY Draft A` };
+    consumerProofs['Rev33-draft-ab-recovery-safety'] = {
+      status: 'PASS',
+      scenarioId: 'B07-beneficiaries-drafts-corrections',
+      verifiedClauses: [
+        'draft_b_unmarked_and_retained_while_draft_a_cleanup_pending',
+        'draft_a_recovery_reconciles_once_and_deletes_only_draft_a',
+      ],
+      detail: `Verified Draft A (${rev33Seed.draftAId}) post-commit cleanup_pending never marks Draft B (${rev33Seed.draftBId}) paid or deletes Draft B on /all-taxes?draftId=${rev33Seed.draftBId}, and recovering Draft A reconciles ${rev33Seed.txRefA} once and deletes ONLY Draft A`,
+    };
 
     // Rev23 Package B (US-169-T03): Live mounted connected /history error state -> Retry fail-closed rejection of foreign user2 record -> Retry authorized user1 recovery
     await withConnectedBrowserPage(
@@ -3217,7 +3226,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
     return {
       detail: 'Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows',
-      observedAssertions: ['beneficiaries_list_crud_and_timeline', 'drafts_save_conflict_delete_isolation', 'corrections_and_unsolicited_report_lifecycle', 'signed_in_travel_and_gift_submission'],
+      observedAssertions: [
+        'beneficiaries_list_crud_and_timeline',
+        'drafts_save_conflict_delete_isolation',
+        'rev33_draft_ab_post_commit_cleanup_isolation',
+        'corrections_and_unsolicited_report_lifecycle',
+        'signed_in_travel_and_gift_submission',
+      ],
     };
     }, { requires: ['B06-history-receipts'] });
 
@@ -5255,6 +5270,7 @@ if (require.main === module) {
     if (!targetUrl) {
       const { createServer } = await import('vite');
       viteServer = await createServer({
+        cacheDir: 'node_modules/.vite-ci-browser',
         server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: false, watch: null },
       });
       await viteServer.listen();

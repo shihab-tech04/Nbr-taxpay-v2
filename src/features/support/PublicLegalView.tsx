@@ -92,8 +92,8 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
           </div>
 
           <div className="space-y-5">
-            {doc.clauses.map((clause, idx) => (
-              <section key={idx} className="space-y-1.5">
+            {doc.clauses.map((clause) => (
+              <section key={clause.heading.en} className="space-y-1.5">
                 <h2 className="text-sm font-semibold text-citizen-text">
                   {pickText(clause.heading, isBn)}
                 </h2>
@@ -119,8 +119,8 @@ export const PublicLegalView: React.FC<PublicLegalViewProps> = ({ slug }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {PROTOTYPE_BOUNDARY_ROWS.map((row, idx) => (
-                      <tr key={idx}>
+                    {PROTOTYPE_BOUNDARY_ROWS.map((row) => (
+                      <tr key={row.topic.en}>
                         <td className="font-normal text-citizen-text">{pickText(row.topic, isBn)}</td>
                         <td className="font-normal text-citizen-muted">{pickText(row.prototypeBehavior, isBn)}</td>
                         <td className="font-normal text-citizen-muted">{pickText(row.officialBoundary, isBn)}</td>

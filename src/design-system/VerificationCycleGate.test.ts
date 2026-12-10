@@ -685,6 +685,10 @@ function buildSyntheticM20Inputs() {
       'guest_faq_recovered_item_expand_collapse',
       'guest_faq_service_link_navigation',
     ],
+    'Rev33-draft-ab-recovery-safety': [
+      'draft_b_unmarked_and_retained_while_draft_a_cleanup_pending',
+      'draft_a_recovery_reconciles_once_and_deletes_only_draft_a',
+    ],
     'US-140-T03': [
       'invalid_guide_notice_recovery_preserves_published_version_and_date',
       'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
@@ -1068,7 +1072,7 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.match(f002MissingMeta.openReason ?? '', /assertion_key_clause_mismatch\(F-002-T01\)/);
   assert.match(f002MissingMeta.openReason ?? '', /missing_clause_rationale/);
 
-  // (d) Missing Rev33-draft-ab-recovery-safety proof or empty detail forces F-075-T01 to FRONTEND_OPEN
+  // (d) Missing Rev33-draft-ab-recovery-safety proof forces F-075-T01 to FRONTEND_OPEN
   const missingRev33DraftProofInput = buildSyntheticM20Inputs();
   delete missingRev33DraftProofInput.browser.consumerProofs['Rev33-draft-ab-recovery-safety'];
   const missingRev33DraftReport = buildReconciliation813Report(missingRev33DraftProofInput);
@@ -1076,4 +1080,18 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f075MissingRev33);
   assert.equal(f075MissingRev33.disposition, 'FRONTEND_OPEN');
   assert.match(f075MissingRev33.openReason ?? '', /required_consumer_proof_not_pass\(Rev33-draft-ab-recovery-safety:MISSING\)/);
+
+  // (e) Prose-only Rev33-draft-ab-recovery-safety proof without structured verifiedClauses forces F-075-T01 to FRONTEND_OPEN
+  const proseRev33Input = buildSyntheticM20Inputs();
+  proseRev33Input.browser.consumerProofs['Rev33-draft-ab-recovery-safety'] = {
+    status: 'PASS',
+    scenarioId: 'B07-beneficiaries-drafts-corrections',
+    verifiedClauses: [],
+    detail: 'Verified Draft A post-commit cleanup never deletes Draft B',
+  };
+  const proseRev33Report = buildReconciliation813Report(proseRev33Input);
+  const f075ProseRev33 = proseRev33Report.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-075-T01');
+  assert.ok(f075ProseRev33);
+  assert.equal(f075ProseRev33.disposition, 'FRONTEND_OPEN');
+  assert.match(f075ProseRev33.openReason ?? '', /missing_clause_observation\(.*draft_b_unmarked_and_retained_while_draft_a_cleanup_pending/);
 });

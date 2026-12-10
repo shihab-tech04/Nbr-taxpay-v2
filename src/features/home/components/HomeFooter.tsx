@@ -58,7 +58,7 @@ export function MobileQuickLinks({
         if (l.external) {
           return (
             <a
-              key={l.label}
+              key={l.action}
               href={NBR_PUBLICATIONS_URL}
               target="_blank"
               rel="noopener noreferrer"
@@ -72,7 +72,7 @@ export function MobileQuickLinks({
         }
         return (
           <AppCardButton
-            key={l.label}
+            key={l.action}
             onClick={() => onAction(l.action)}
             className={`w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F4F6FA] ${divider}`}
           >
@@ -134,7 +134,7 @@ export function HomeFooter({
           {links.map((l) =>
             l.external ? (
               <AppButton
-                key={l.label}
+                key={l.action}
                 href={NBR_PUBLICATIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -149,7 +149,7 @@ export function HomeFooter({
               </AppButton>
             ) : (
               <AppButton
-                key={l.label}
+                key={l.action}
                 actionType="secondary"
                 palette="home"
                 surface="ghost"

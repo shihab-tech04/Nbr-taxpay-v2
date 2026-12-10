@@ -27,8 +27,8 @@ const GuideBulletBlock: React.FC<{
           ordered ? 'list-decimal pl-5' : 'list-disc pl-5'
         }`}
       >
-        {items.map((item, idx) => (
-          <li key={idx} className="break-words">
+        {items.map((item) => (
+          <li key={item.en} className="break-words">
             {pickText(item, isBn)}
           </li>
         ))}

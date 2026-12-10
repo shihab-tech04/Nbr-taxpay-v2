@@ -1,13 +1,13 @@
 {
-  "sourceSha": "ccf42643937530cb15d5f3f0b78d7dc77ce3cfae",
-  "sourceDigest": "ccf42643937530cb15d5f3f0b78d7dc77ce3cfaee7fc5a686e5816d7e9f650ef",
-  "generatedAt": "2026-12-10T14:51:35.303Z",
+  "sourceSha": "4e6b0fc60bb25217141e1a9728ed3187409fa6c3",
+  "sourceDigest": "4e6b0fc60bb25217141e1a9728ed3187409fa6c3cfb3672131de2ea03f567d0f",
+  "generatedAt": "2026-12-10T18:10:53.940Z",
   "totalConsoleErrors": 0,
   "checks": [
     {
       "id": "P04-notification-restrictions",
       "status": "PASS",
-      "durationMs": 8176,
+      "durationMs": 6049,
       "detail": "Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF 198044B, 1..N A4 page)",
       "observedClauses": [
         "notification_view_cert_print_excluded",
@@ -19,7 +19,7 @@
     {
       "id": "P01-en-multipage-pdf",
       "status": "PASS",
-      "durationMs": 8223,
+      "durationMs": 6265,
       "detail": "EN multipage PDF (Payment-certificate-CERT-SOHO-2026-PDFMULTI.pdf): 3 A4 pages, 3 image streams, 740118B",
       "observedClauses": [
         "en_multipage_a4_pdf_pages_gt_1",
@@ -31,7 +31,7 @@
     {
       "id": "P02-isolated-print-afterprint-focus",
       "status": "PASS",
-      "durationMs": 2611,
+      "durationMs": 2017,
       "detail": "Verified isolated A4 print (3 pages), zero chrome leakage, afterprint cleanup & focus restoration",
       "observedClauses": [
         "isolated_print_iframe_once",
@@ -43,7 +43,7 @@
     {
       "id": "P03-export-error-retry",
       "status": "PASS",
-      "durationMs": 7182,
+      "durationMs": 5595,
       "detail": "Verified Download PDF failure alert + Retry recovery (740118B, 3 pages)",
       "observedClauses": [
         "canvas_export_failure_alert_rendered",
@@ -55,7 +55,7 @@
     {
       "id": "P01-bn-multipage-glyphs-pdf",
       "status": "PASS",
-      "durationMs": 7998,
+      "durationMs": 6439,
       "detail": "BN multipage PDF: 3 A4 pages, 3 image streams, 806246B, NotoSansBengali=true",
       "observedClauses": [
         "bn_multipage_a4_pdf_pages_gt_1",
@@ -67,7 +67,7 @@
     {
       "id": "P05-rendered-pdf-raster-inspection",
       "status": "PASS",
-      "durationMs": 2369,
+      "durationMs": 1620,
       "detail": "Ghostscript 9.55.0 rasterized EN[en-page-1.png:1240x1754(ink=261913), en-page-2.png:1240x1754(ink=173442), en-page-3.png:1240x1754(ink=197938)] + BN[bn-page-1.png:1240x1754(ink=230369), bn-page-2.png:1240x1754(ink=145014), bn-page-3.png:1240x1754(ink=167431)] cleanly",
       "observedClauses": [
         "ghostscript_en_raster_pages_nonblank",

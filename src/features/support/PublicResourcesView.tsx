@@ -100,8 +100,8 @@ export const PublicResourcesView: React.FC = () => {
             <span>{isBn ? 'নাগরিক নিরাপত্তা নির্দেশনা' : 'Verification & Safety Checklist'}</span>
           </h2>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-citizen-muted leading-relaxed">
-            {RESOURCE_SECURITY_CHECKLIST.map((line, idx) => (
-              <li key={idx}>{pickText(line, isBn)}</li>
+            {RESOURCE_SECURITY_CHECKLIST.map((line) => (
+              <li key={line.en}>{pickText(line, isBn)}</li>
             ))}
           </ul>
         </section>

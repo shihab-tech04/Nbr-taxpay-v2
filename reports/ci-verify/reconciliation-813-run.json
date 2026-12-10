@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.1.0",
   "reportKind": "M20_PER_ID_813_RECONCILIATION",
-  "generatedAt": "2026-12-10T15:06:29.029Z",
-  "sourceSha": "ccf42643937530cb15d5f3f0b78d7dc77ce3cfae",
+  "generatedAt": "2026-12-10T18:18:51.300Z",
+  "sourceSha": "4e6b0fc60bb25217141e1a9728ed3187409fa6c3",
   "sourceShaNote": "Local 40-hex prefix of canonical sourceDigest (not a fabricated Git commit SHA).",
-  "sourceDigest": "ccf42643937530cb15d5f3f0b78d7dc77ce3cfaee7fc5a686e5816d7e9f650ef",
+  "sourceDigest": "4e6b0fc60bb25217141e1a9728ed3187409fa6c3cfb3672131de2ea03f567d0f",
   "overallReleaseClassification": "PARTIAL",
   "summary": {
     "totalCitizenUiIds": 813,
@@ -2749,6 +2749,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -2763,7 +2764,7 @@
             "status": "PASS",
             "scenarioId": "B07-beneficiaries-drafts-corrections",
             "verifiedClauses": [],
-            "detail": "Verified before/after full immutability of SOHO-2026-23015 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-888137) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+            "detail": "Verified before/after full immutability of SOHO-2026-85174 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-727102) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
           }
         ],
         "pdfPrintChecks": [],
@@ -2829,6 +2830,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -2894,6 +2896,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3370,6 +3373,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3438,6 +3442,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3506,6 +3511,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3574,6 +3580,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3691,6 +3698,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -3808,6 +3816,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4206,6 +4215,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4274,6 +4284,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4342,6 +4353,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4422,6 +4434,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4502,6 +4515,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4582,6 +4596,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4660,6 +4675,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4738,6 +4754,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4816,6 +4833,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -4896,6 +4914,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5026,6 +5045,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5106,6 +5126,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5184,6 +5205,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5252,6 +5274,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5320,6 +5343,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5388,6 +5412,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5458,6 +5483,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5523,6 +5549,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5776,6 +5803,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5924,6 +5952,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -5992,6 +6021,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -6062,6 +6092,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -6132,6 +6163,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -8244,6 +8276,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -8315,6 +8348,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -8386,6 +8420,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -8589,6 +8624,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10471,6 +10507,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10539,6 +10576,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10607,6 +10645,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10685,6 +10724,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10753,6 +10793,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -10821,6 +10862,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -12098,6 +12140,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -12171,6 +12214,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -12239,6 +12283,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -14739,6 +14784,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -14960,6 +15006,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -15030,6 +15077,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -15095,6 +15143,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -15165,6 +15214,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -15235,6 +15285,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -15300,6 +15351,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -18315,6 +18367,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -18565,6 +18618,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -18826,6 +18880,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19086,6 +19141,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19582,6 +19638,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19660,6 +19717,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19788,6 +19846,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19866,6 +19925,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -19934,6 +19994,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -20002,6 +20063,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21305,6 +21367,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21383,6 +21446,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21451,6 +21515,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21529,6 +21594,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21607,6 +21673,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -21685,6 +21752,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -25301,6 +25369,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -26516,6 +26585,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -26962,6 +27032,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27088,6 +27159,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27459,6 +27531,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27535,6 +27608,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27726,6 +27800,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27802,6 +27877,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27878,6 +27954,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -27954,6 +28031,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28030,6 +28108,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28106,6 +28185,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28182,6 +28262,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28258,6 +28339,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28334,6 +28416,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28410,6 +28493,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -28486,6 +28570,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -29798,6 +29883,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -29868,6 +29954,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -29933,6 +30020,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -30691,6 +30779,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -30765,6 +30854,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -30839,6 +30929,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -34607,6 +34698,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -34698,6 +34790,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -34788,6 +34881,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -34878,6 +34972,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -34968,6 +35063,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35058,6 +35154,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35164,6 +35261,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35254,6 +35352,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35344,6 +35443,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35917,6 +36017,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -35985,6 +36086,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -36053,6 +36155,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -37515,7 +37618,7 @@
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
             "verifiedClauses": [],
-            "detail": "Verified single saved guest Tax with Return (SOHO-2026-39056 / NBR-CHL-2026-417551, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+            "detail": "Verified single saved guest Tax with Return (SOHO-2026-57242 / NBR-CHL-2026-199532, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
           }
         ],
         "pdfPrintChecks": [],
@@ -39362,6 +39465,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -39442,6 +39546,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -39522,6 +39627,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -39992,6 +40098,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -40118,6 +40225,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43530,6 +43638,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43598,6 +43707,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43666,6 +43776,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43734,6 +43845,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43802,6 +43914,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43870,6 +43983,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -43948,6 +44062,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44016,6 +44131,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44084,6 +44200,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44162,6 +44279,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44230,6 +44348,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44298,6 +44417,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44366,6 +44486,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44434,6 +44555,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44502,6 +44624,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44580,6 +44703,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44648,6 +44772,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44716,6 +44841,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44794,6 +44920,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44862,6 +44989,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -44930,6 +45058,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45008,6 +45137,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45086,6 +45216,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45154,6 +45285,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45222,6 +45354,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45300,6 +45433,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45368,6 +45502,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -45999,6 +46134,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46116,6 +46252,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46233,6 +46370,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46350,6 +46488,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46467,6 +46606,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46584,6 +46724,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46701,6 +46842,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46818,6 +46960,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -46935,6 +47078,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -47052,6 +47196,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -47169,6 +47314,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -47286,6 +47432,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48216,8 +48363,11 @@
             "key": "Rev33-draft-ab-recovery-safety",
             "status": "PASS",
             "scenarioId": "B07-beneficiaries-drafts-corrections",
-            "verifiedClauses": [],
-            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796914755471-0001-emlz) paid or deletes Draft B on /all-taxes?draftId=dr-1796914755471-0001-emlz, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
+            "verifiedClauses": [
+              "draft_b_unmarked_and_retained_while_draft_a_cleanup_pending",
+              "draft_a_recovery_reconciles_once_and_deletes_only_draft_a"
+            ],
+            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796925863680-0001-l5gc) paid or deletes Draft B on /all-taxes?draftId=dr-1796925863680-0001-l5gc, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
           }
         ],
         "pdfPrintChecks": [],
@@ -48351,6 +48501,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48627,6 +48778,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48696,6 +48848,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48765,6 +48918,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48834,6 +48988,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48903,6 +49058,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -48972,6 +49128,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49041,6 +49198,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49179,6 +49337,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49248,6 +49407,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49317,6 +49477,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49386,6 +49547,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49533,6 +49695,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -49601,6 +49764,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -50605,6 +50769,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -50751,6 +50916,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -50819,6 +50985,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -50887,6 +51054,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51270,6 +51438,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51335,6 +51504,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51400,6 +51570,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51465,6 +51636,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51535,6 +51707,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51600,6 +51773,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51670,6 +51844,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51740,6 +51915,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51805,6 +51981,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51870,6 +52047,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -51940,6 +52118,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52005,6 +52184,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52075,6 +52255,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52145,6 +52326,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52210,6 +52392,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52280,6 +52463,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52345,6 +52529,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52410,6 +52595,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52475,6 +52661,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52540,6 +52727,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -52610,6 +52798,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -56757,6 +56946,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -56835,6 +57025,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -56903,6 +57094,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -57206,6 +57398,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -57285,6 +57478,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -57363,6 +57557,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -61872,6 +62067,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -62323,6 +62519,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -62449,6 +62646,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -62640,6 +62838,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -62716,6 +62915,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -63037,6 +63237,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -63558,6 +63759,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -64718,6 +64920,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -64788,6 +64991,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -64853,6 +65057,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -65639,6 +65844,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -65782,6 +65988,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -65856,6 +66063,7 @@
             "observedAssertions": [
               "beneficiaries_list_crud_and_timeline",
               "drafts_save_conflict_delete_isolation",
+              "rev33_draft_ab_post_commit_cleanup_isolation",
               "corrections_and_unsolicited_report_lifecycle",
               "signed_in_travel_and_gift_submission"
             ]
@@ -65876,7 +66084,7 @@
               "post_write_cleanup_recovery_no_duplicate",
               "pay_again_copy_only_original_immutable"
             ],
-            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-54125), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-28485) leaving original paid challan (NBR-CHL-2026-598116) immutable"
+            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-13660), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-27733) leaving original paid challan (NBR-CHL-2026-457620) immutable"
           }
         ],
         "pdfPrintChecks": [

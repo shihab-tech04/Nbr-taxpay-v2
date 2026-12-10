@@ -208,6 +208,7 @@ export const REQUIRED_SCENARIO_OBSERVED_ASSERTIONS = {
   'B07-beneficiaries-drafts-corrections': [
     'beneficiaries_list_crud_and_timeline',
     'drafts_save_conflict_delete_isolation',
+    'rev33_draft_ab_post_commit_cleanup_isolation',
     'corrections_and_unsolicited_report_lifecycle',
     'signed_in_travel_and_gift_submission',
   ],
@@ -338,6 +339,14 @@ const CLAUSE_OBSERVATION_RULES = {
         'guest_faq_reset_restores_full_catalogue',
         'guest_faq_recovered_item_expand_collapse',
         'guest_faq_service_link_navigation',
+      ]
+    ),
+  'F-075-T01': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'Rev33-draft-ab-recovery-safety'),
+      [
+        'draft_b_unmarked_and_retained_while_draft_a_cleanup_pending',
+        'draft_a_recovery_reconciles_once_and_deletes_only_draft_a',
       ]
     ),
   'US-140-T03': ({ namedConsumerProofs }) =>
