@@ -16,7 +16,7 @@ import { calculateTravelBreakdown, lookupBdPassport, maxPassportLength, validate
 import { areAllPassengersConfirmed, validateReceiptMobile, validateTravelSubmission } from './travelTaxValidation';
 import { getTravelTaxMsg } from './travelTaxMessages';
 import { buildConfirmedPassenger, buildTravelDraftPayload, buildTravelTransactionPayload, emptyDraftPassenger, mapStoredDraftToTravelSeed, reconcileTravelRecoveryDraft, resolveTravelRouteSeed, type TravelRouteState } from './travelTaxFlowUtils';
-import { clearTravelRecovery, createTravelIdempotencyKey, findCompletedTravelDraftTransaction, readTravelRecovery, writeCompletedTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
+import { clearTravelRecovery, createTravelIdempotencyKey, findCompletedTravelDraftTransaction, getDraftIdFromTravelIdempotencyKey, readTravelRecovery, writeCompletedTravelRecovery, writeTravelRecovery } from './travelTaxRecovery';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelDetailsErrors, TravelDetailsInput, TravelPassengerErrors, TravelStage } from './travelTaxTypes';
 
 export function useTravelTaxFlow() {
@@ -67,7 +67,7 @@ export function useTravelTaxFlow() {
   const submissionKeyRef = useRef<string>('');
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (initState.step === 'success' && initState.completedTx && initState.seed.activeDraftId) { try { deleteDraft(initState.seed.activeDraftId); } catch { /* retain recovery */ } } }, []);
+  useEffect(() => { const txDraftId = getDraftIdFromTravelIdempotencyKey(initState.completedTx?.idempotencyKey); if (initState.step === 'success' && initState.completedTx && txDraftId && txDraftId === initState.seed.activeDraftId) { try { deleteDraft(txDraftId); } catch { /* retain recovery */ } } }, []);
   useEffect(() => {
     if (step === 'success' && completedTx) { writeCompletedTravelRecovery(activeScope, completedTx.transactionRef); return; }
     writeTravelRecovery(activeScope, { activeDraftId: draftState.activeDraftId, activeDraftRevision: draftState.activeDraftRevision, stage, passengers: confirmedPassengers, details, receiptMobile });
@@ -117,7 +117,7 @@ export function useTravelTaxFlow() {
   };
   const runFinalSubmission = (channel: ActivePaymentChannel | 'Zero-Tax') => {
     if (!isRestrictedOperationAllowed('payment_submit')) return;
-    if (submitLockRef.current || step === 'success' || Boolean(completedTx)) { if (draftState.activeDraftId && drafts.some((d) => d.id === draftState.activeDraftId)) { try { deleteDraft(draftState.activeDraftId); } catch { /* retain recovery */ } } return; }
+    if (submitLockRef.current || step === 'success' || Boolean(completedTx)) { const txDraftId = getDraftIdFromTravelIdempotencyKey(completedTx?.idempotencyKey); if (txDraftId && txDraftId === draftState.activeDraftId && drafts.some((d) => d.id === txDraftId)) { try { deleteDraft(txDraftId); } catch { /* retain recovery */ } } return; }
     const check = validateTravelSubmission({ passengers: confirmedRef.current, details, receiptMobile, passengerConfirmations, todayYmd: getDhakaTodayYmd(), lang });
     if (!check.ok || !check.breakdown.valid) { setSubmitError(check.error ?? msg.preSubmitFailed); return; }
     const isZero = check.breakdown.totalAmount === 0;
@@ -136,7 +136,7 @@ export function useTravelTaxFlow() {
         channelMode: isZero ? undefined : (channelMode as PaymentChannelMode), channel: isZero ? 'Zero-Tax' : channel,
         mobileNormalized: check.normalizedMobile, isAuthenticated, userTin: user.tin, userName: user.name, activeScope, idempotencyKey, walkInSessionId,
       })),
-      onSuccess: (tx) => { submissionKeyRef.current = ''; if (draftState.activeDraftId) deleteDraft(draftState.activeDraftId); writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onSuccess: (tx) => { submissionKeyRef.current = ''; const txDraftId = getDraftIdFromTravelIdempotencyKey(tx.idempotencyKey ?? idempotencyKey); if (txDraftId && txDraftId === draftState.activeDraftId) deleteDraft(txDraftId); writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onPostCommitError: (tx) => { submissionKeyRef.current = ''; writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (errMsg) => { submissionKeyRef.current = ''; setIsSubmitting(false); setSubmitError(errMsg); },
       fallbackError: msg.preSubmitFailed,

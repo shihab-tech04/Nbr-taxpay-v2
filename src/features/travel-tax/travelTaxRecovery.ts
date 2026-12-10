@@ -33,6 +33,13 @@ export function createTravelIdempotencyKey(activeDraftId?: string): string {
   return activeDraftId ? `travel-draft:${activeDraftId}:${suffix}` : `travel-sub-${suffix}`;
 }
 
+export function getDraftIdFromTravelIdempotencyKey(idempotencyKey?: string): string | undefined {
+  if (typeof idempotencyKey !== 'string' || !idempotencyKey.startsWith('travel-draft:')) return undefined;
+  const rest = idempotencyKey.slice('travel-draft:'.length);
+  const sep = rest.lastIndexOf(':');
+  return sep > 0 && rest.slice(sep + 1).trim().length > 0 ? rest.slice(0, sep) : undefined;
+}
+
 export function findCompletedTravelDraftTransaction(params: {
   activeDraftId?: string; activeScope: string; drafts: readonly PaymentDraft[]; transactions: readonly PaymentTransaction[];
 }): PaymentTransaction | null {
@@ -43,12 +50,11 @@ export function findCompletedTravelDraftTransaction(params: {
     ...transactions,
     ...(durable.exists && !durable.corrupt ? durable.data.transactions : []),
   ];
-  const prefix = `travel-draft:${activeDraftId}:`;
   return (
     pool.find((tx) => {
       if (tx.category !== 'travel_tax') return false;
       const txScope = tx.ownerScope ?? (tx.originMode === 'walk_in' ? 'walkin' : undefined);
-      return txScope === activeScope && typeof tx.idempotencyKey === 'string' && tx.idempotencyKey.startsWith(prefix);
+      return txScope === activeScope && getDraftIdFromTravelIdempotencyKey(tx.idempotencyKey) === activeDraftId;
     }) ?? null
   );
 }

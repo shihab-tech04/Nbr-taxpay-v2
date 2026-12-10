@@ -160,9 +160,19 @@ export function patchGuestAllTaxRecoverySubmission(
   writeGuestAllTaxRecovery(activeScope, { ...rest, ...patch });
 }
 
-export function clearGuestAllTaxRecovery(): void {
+export function clearGuestAllTaxRecovery(expectedWalkInSessionId?: string): void {
   const storage = getSessionStorage();
-  if (storage) storage.removeItem(GUEST_ALLTAX_KEY);
+  if (!storage) return;
+  if (expectedWalkInSessionId) {
+    try {
+      const raw = storage.getItem(GUEST_ALLTAX_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<GuestAllTaxRecovery>;
+        if (parsed && typeof parsed.walkInSessionId === 'string' && parsed.walkInSessionId !== expectedWalkInSessionId) return;
+      }
+    } catch { /* corrupt record may be removed */ }
+  }
+  storage.removeItem(GUEST_ALLTAX_KEY);
 }
 
 export function readGuestGiftRecovery(activeScope: string): GuestGiftRecovery | null {

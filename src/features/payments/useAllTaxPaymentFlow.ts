@@ -83,7 +83,7 @@ export function useAllTaxPaymentFlow() {
   });
   const mountReconciledRef = useRef(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!mountReconciledRef.current && init.initialPendingCleanup && init.initialCompletedTx) { mountReconciledRef.current = true; channel.reconcilePendingCommit(init.initialCompletedTx, init.activeDraftId); } }, []);
+  useEffect(() => { if (!mountReconciledRef.current && init.initialPendingCleanup && init.initialCompletedTx) { mountReconciledRef.current = true; channel.reconcilePendingCommit(init.initialCompletedTx, init.cleanupDraftId); } }, []);
 
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
@@ -117,24 +117,24 @@ export function useAllTaxPaymentFlow() {
     applyTaxpayerUpdate(selectedTaxpayers.filter((tp) => !removeSet.has(tp.tin)));
   };
   const resetCoreFlow = () => {
-    clearAllTaxRoundtripSnapshot(); channel.resetChannel(); payerState.resetPayerState();
+    clearAllTaxRoundtripSnapshot(); channel.resetChannel({ preserveCleanupPending: true }); payerState.resetPayerState();
     draftState.resetDraftState(); setHeadRows([]); setRemarks(''); setRowErrors({}); setFormBannerError(''); setSearchQuery('');
     setSelectedTaxpayersState([]); setSelectedTaxpayerTin(''); setExpandedGroups(['tax_with_return']); setStep('taxpayer');
   };
 
   const resumeOwnedDraft = (draft: PaymentDraft) => {
-    clearAllTaxRoundtripSnapshot(); channel.resetChannel(); payerState.resetPayerState();
+    const pending = resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft: draft, explicitDraftRequest: true, guestRecovered: null, drafts, transactions, isBn });
+    clearAllTaxRoundtripSnapshot(); channel.resetChannel({ preserveCleanupPending: true }); payerState.resetPayerState();
     if (draft.receiptEmail) payerState.setPayerEmail(draft.receiptEmail);
-    const committedTx = resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft: draft, guestRecovered: null, drafts, transactions, isBn }).completedTx;
     const seed = validateResumedOrReusedSeed({ draft, activeScope, isAuthenticated, userTin: user.tin });
     const draftTps = buildTaxpayersFromSeed(isAuthenticated, user.tin, user.name, { resolvedDraft: draft, beneficiaries });
-    const nextRows = draftItemsToHeadRows(reconcileItemsWithTaxpayers(seed.items, draftTps).validItems, draftTps, { preserveAmounts: Boolean(committedTx) });
+    const nextRows = draftItemsToHeadRows(reconcileItemsWithTaxpayers(seed.items, draftTps).validItems, draftTps, { preserveAmounts: Boolean(pending.completedTx) });
     draftState.bindDraft(draft); setSelectedTaxpayersState(draftTps); setSelectedTaxpayerTin(draftTps[0]?.tin ?? '');
     setHeadRows(nextRows); setRemarks(draft.remarks ?? draft.items.find((i) => Boolean(i.remarks))?.remarks ?? '');
     setExpandedGroups(nextRows.length > 0 ? Array.from(new Set(nextRows.map((r) => r.category))) : ['tax_with_return']);
     setRowErrors({}); setFormBannerError(seed.warning ? (isBn ? 'অকার্যকর খাত সমন্বয় করে বাদ দেওয়া হয়েছে।' : 'Incompatible draft lines were pruned.') : '');
     entry.enterFlowDirectly();
-    if (committedTx) { channel.reconcilePendingCommit(committedTx, draft.id); return; }
+    if (pending.pendingCleanup && pending.completedTx && pending.cleanupDraftId === draft.id) { channel.reconcilePendingCommit(pending.completedTx, pending.cleanupDraftId); return; }
     setStep(draftTps.length > 0 ? 'heads' : 'taxpayer');
   };
   const handleProceedToPreview = () => {

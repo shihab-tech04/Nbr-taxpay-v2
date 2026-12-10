@@ -6029,6 +6029,391 @@ test('Rev31 P2/D1/D2: All Tax durable post-commit recovery survives Back/forward
   }
 });
 
+test('Rev33 Step 1 Safety: All Tax Draft A post-commit cleanup failure never marks Draft B paid or deletes Draft B on reload/resume/Pay Again, preserves guest recovery, fails closed on corrupt/stale records, and recovers + deletes only Draft A', async () => {
+  const { useAllTaxChannelSubmit } = await import('./useAllTaxChannelSubmit');
+  const {
+    readAllTaxSubmissionRecord,
+    tryCompleteAllTaxPostCommitCleanup,
+    getDraftIdFromAllTaxIdempotencyKey,
+    doesIdempotencyKeyMatchDraft,
+  } = await import('./allTaxSubmissionStorage');
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const {
+    writeGuestAllTaxRecovery,
+    readGuestAllTaxRecovery,
+    clearGuestAllTaxRecovery,
+  } = await import('../../shared/guestSessionRecovery');
 
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const ownerScope = 'acct_882349102384';
+    const otherOwnerScope = 'acct_771234567890';
+    const draftAId = 'draft-a-rev33';
+    const draftBId = 'draft-b-rev33';
+    const sharedItems = [
+      {
+        headId: '125',
+        headCode: '1110201102038-1111101',
+        headNameEn: 'Tax with Return',
+        headNameBn: 'রিটার্নসহ কর',
+        category: 'tax_with_return' as const,
+        assessmentYear: '2026-2027',
+        amount: 9200,
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+      },
+    ];
+    const draftA = {
+      id: draftAId,
+      title: 'Draft A (Return)',
+      category: 'tax_with_return' as const,
+      updatedAt: '2026-12-10T08:00:00Z',
+      revision: 1,
+      remarks: 'Draft A payment',
+      items: sharedItems,
+    };
+    const draftB = {
+      id: draftBId,
+      title: 'Draft B (Identical Return)',
+      category: 'tax_with_return' as const,
+      updatedAt: '2026-12-10T08:05:00Z',
+      revision: 1,
+      remarks: 'Draft B payment',
+      items: sharedItems,
+    };
 
+    let signedDomain: ReturnType<typeof getSeedForScope> = {
+      ...getSeedForScope(ownerScope),
+      transactions: [],
+      drafts: [draftA, draftB],
+    };
 
+    // Seed a guest walk-in recovery snapshot to prove signed-in All Tax actions never wipe guest recovery
+    rotateWalkInSessionId();
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'channel',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384',
+      rows: [
+        {
+          rowId: 'row-guest',
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Md. Rafiqul Islam',
+          headId: '125',
+          headCode: '1110201102038-1111101',
+          headNameEn: 'Tax with Return',
+          headNameBn: 'রিটার্নসহ কর',
+          category: 'tax_with_return',
+          assessmentYear: '2026-2027',
+          ayConfirmed: true,
+          amountInput: '4100',
+          remarks: '',
+        },
+      ],
+      payerName: 'Md. Rafiqul Islam',
+      payerPhone: '01712345678',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      remarks: 'Guest active session',
+      channelMode: 'NOW',
+      paymentChannel: 'bKash',
+    });
+    assert.ok(readGuestAllTaxRecovery('walkin'), 'Pre-seeded guest recovery must exist');
+    clearGuestAllTaxRecovery('walkin-different-session-id');
+    assert.ok(readGuestAllTaxRecovery('walkin'), 'clearGuestAllTaxRecovery with mismatched session ID must preserve active guest recovery');
+
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const headRow = createHeadRow({
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      head: returnHead,
+      amountInput: '9200',
+    });
+
+    let failDeleteDraft = true;
+    let currentProbeDraftId: string | undefined = draftAId;
+    let probePhase = 0;
+    let txARef = '';
+
+    const DraftABIsolationProbe: React.FC = () => {
+      const hook = useAllTaxChannelSubmit({
+        isBn: false,
+        activeScope: ownerScope,
+        isAuthenticated: true,
+        initialChannelMode: 'NOW',
+        initialPaymentChannel: 'bKash',
+        headRows: [headRow],
+        payerAndRecipients: { payerTin: '882349102384', payerName: 'Md. Rafiqul Islam' },
+        receiptMobile: '01712345678',
+        receiptEmail: '',
+        nbrNoticeRef: '',
+        remarks: currentProbeDraftId === draftAId ? 'Draft A payment' : 'Draft B payment',
+        activeDraftId: currentProbeDraftId,
+        drafts: signedDomain.drafts,
+        transactions: signedDomain.transactions,
+        addTransaction: (txData) => {
+          const res = persistIdempotentTransaction({
+            txData,
+            activeScope: ownerScope,
+            isAuthenticated: true,
+            currentData: signedDomain,
+            inFlightMap: new Map(),
+          });
+          if (res.nextData) signedDomain = res.nextData;
+          return res.tx;
+        },
+        deleteDraft: (id) => {
+          if (failDeleteDraft) throw new Error('Simulated deleteDraft failure on Draft A');
+          signedDomain = {
+            ...signedDomain,
+            drafts: signedDomain.drafts.filter((d) => d.id !== id),
+          };
+        },
+        setStep: () => {},
+        setRowErrors: () => {},
+        setFormBannerError: () => {},
+      });
+
+      if (probePhase === 0) {
+        probePhase = 1;
+        hook.setAcknowledged(true);
+      } else if (probePhase === 1) {
+        probePhase = 2;
+        hook.handleConfirmPayment(); // Commits Draft A transaction; deleteDraft throws -> cleanup_pending
+      } else if (probePhase === 2) {
+        probePhase = 3;
+        txARef = hook.completedTx?.transactionRef ?? '';
+        assert.ok(txARef, 'Draft A transaction must be committed');
+        assert.equal(signedDomain.transactions.length, 1);
+        assert.equal(
+          getDraftIdFromAllTaxIdempotencyKey(signedDomain.transactions[0].idempotencyKey),
+          draftAId,
+          'Draft A transaction idempotencyKey must embed draft-a-rev33'
+        );
+        assert.equal(
+          doesIdempotencyKeyMatchDraft(signedDomain.transactions[0].idempotencyKey, draftBId),
+          false,
+          'Draft A idempotencyKey must never match Draft B'
+        );
+        assert.equal(signedDomain.drafts.length, 2, 'Both Draft A and Draft B must still exist');
+        assert.ok(readGuestAllTaxRecovery('walkin'), 'Signed-in Draft A commit must not clear guest recovery');
+
+        // Navigate/switch to Draft B with preserveCleanupPending (as resumeOwnedDraft / resetCoreFlow does)
+        currentProbeDraftId = draftBId;
+        hook.resetChannel({ preserveCleanupPending: true });
+      } else if (probePhase === 3) {
+        probePhase = 4;
+        // 1. Verify Draft A's cleanup_pending record was NOT wiped when switching to Draft B
+        const draftARec = readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId });
+        assert.ok(draftARec, 'Draft A submission record must remain intact after switching to Draft B');
+        assert.equal(draftARec?.activeDraftId, draftAId);
+        assert.equal(draftARec?.status, 'cleanup_pending');
+
+        // 2. Verify opening Draft B via route (?draftId=draft-b-rev33) keeps Draft B unpaid and editable on 'heads'
+        const initDraftB = resolveInitialAllTaxState({
+          routeState: { draftId: draftBId },
+          drafts: signedDomain.drafts,
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: ownerScope,
+          isAuthenticated: true,
+          userTin: '882349102384',
+          userName: 'Md. Rafiqul Islam',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(initDraftB.activeDraftId, draftBId);
+        assert.equal(initDraftB.initialCompletedTx, null, 'Draft B must NOT inherit Draft A completed transaction');
+        assert.equal(initDraftB.initialPendingCleanup, false, 'Draft B must NOT be marked pendingCleanup');
+        assert.equal(initDraftB.cleanupDraftId, undefined);
+        assert.equal(initDraftB.initialStep, 'heads', 'Draft B must open in editable heads step');
+
+        // 3. Verify direct cleanup attempt with mismatched activeDraftId=Draft B and Draft A's transaction fails closed without deleting Draft B
+        failDeleteDraft = false;
+        const mismatchedCleanup = tryCompleteAllTaxPostCommitCleanup({
+          activeScope: ownerScope,
+          tx: signedDomain.transactions[0],
+          activeDraftId: draftBId,
+          deleteDraft: (id) => {
+            signedDomain = { ...signedDomain, drafts: signedDomain.drafts.filter((d) => d.id !== id) };
+          },
+        });
+        assert.equal(mismatchedCleanup.ok, false, 'Cleanup with mismatched Draft B activeDraftId and Draft A tx must fail closed');
+        assert.equal(signedDomain.drafts.length, 2, 'Draft B and Draft A must both remain untouched on mismatched cleanup');
+
+        // 4. Verify Pay Again (?reuseRef=txARef) opens fresh editable 'heads' step without triggering Draft A cleanup or touching Draft B
+        const initPayAgain = resolveInitialAllTaxState({
+          routeState: { reuseTxRef: txARef },
+          drafts: signedDomain.drafts,
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: ownerScope,
+          isAuthenticated: true,
+          userTin: '882349102384',
+          userName: 'Md. Rafiqul Islam',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(initPayAgain.initialCompletedTx, null, 'Pay Again must not trigger pending recovery');
+        assert.equal(initPayAgain.initialPendingCleanup, false);
+        assert.equal(initPayAgain.initialStep, 'heads');
+        assert.equal(initPayAgain.activeDraftId, undefined);
+
+        // 5. Verify cross-owner isolation: another signed-in owner (otherOwnerScope) never sees Draft A's pending commit
+        const initOtherOwner = resolveInitialAllTaxState({
+          routeState: {},
+          drafts: [draftA],
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: otherOwnerScope,
+          isAuthenticated: true,
+          userTin: '771234567890',
+          userName: 'Other Taxpayer',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(initOtherOwner.initialCompletedTx, null);
+        assert.equal(initOtherOwner.initialPendingCleanup, false);
+
+        // 6. Verify corrupt/contradictory submission record for Draft B (Draft B key claiming Draft A idempotencyKey) fails closed and is purged
+        window.sessionStorage.setItem(
+          `sohojkor_alltax_submission_v1_${ownerScope}__draft__${draftBId}`,
+          JSON.stringify({
+            idempotencyKey: signedDomain.transactions[0].idempotencyKey, // Draft A key!
+            ownerScope,
+            activeDraftId: draftBId,
+            payloadSignature: 'sig',
+            status: 'cleanup_pending',
+            txRef: txARef,
+            updatedAt: new Date().toISOString(),
+          })
+        );
+        assert.equal(
+          readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftBId }),
+          null,
+          'Contradictory submission record (Draft B record with Draft A idempotencyKey) must fail closed and be removed'
+        );
+        assert.equal(
+          window.sessionStorage.getItem(`sohojkor_alltax_submission_v1_${ownerScope}__draft__${draftBId}`),
+          null
+        );
+
+        // 7. Verify stale submission record pointing to non-existent txRef for Draft B fails closed and is cleared without false recovery
+        window.sessionStorage.setItem(
+          `sohojkor_alltax_submission_v1_${ownerScope}__draft__${draftBId}`,
+          JSON.stringify({
+            idempotencyKey: `alltax-draft:${draftBId}:stale-uuid`,
+            ownerScope,
+            activeDraftId: draftBId,
+            payloadSignature: 'sig',
+            status: 'cleanup_pending',
+            txRef: 'TX-NON-EXISTENT-999',
+            updatedAt: new Date().toISOString(),
+          })
+        );
+        const initStaleDraftB = resolveInitialAllTaxState({
+          routeState: { draftId: draftBId },
+          drafts: signedDomain.drafts,
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: ownerScope,
+          isAuthenticated: true,
+          userTin: '882349102384',
+          userName: 'Md. Rafiqul Islam',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(initStaleDraftB.initialCompletedTx, null, 'Stale submission record with missing tx must not trigger recovery');
+        assert.equal(initStaleDraftB.initialPendingCleanup, false);
+        assert.equal(
+          readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftBId }),
+          null,
+          'Stale submission record must be cleaned up on resolution'
+        );
+
+        // 8. Now reload/resume Draft A (or bare reload with no route params) once storage has recovered -> recovers Draft A once and deletes ONLY Draft A
+        const initBareReload = resolveInitialAllTaxState({
+          routeState: {},
+          drafts: signedDomain.drafts,
+          transactions: signedDomain.transactions,
+          beneficiaries: [],
+          activeScope: ownerScope,
+          isAuthenticated: true,
+          userTin: '882349102384',
+          userName: 'Md. Rafiqul Islam',
+          isBn: false,
+          consumeRoundtrip: false,
+        });
+        assert.equal(initBareReload.activeDraftId, draftAId, 'Bare reload must target Draft A which has pending cleanup');
+        assert.equal(initBareReload.cleanupDraftId, draftAId);
+        assert.equal(initBareReload.initialCompletedTx?.transactionRef, txARef);
+        assert.equal(initBareReload.initialPendingCleanup, true);
+
+        currentProbeDraftId = draftAId;
+        const cleanedA = hook.reconcilePendingCommit(
+          initBareReload.initialCompletedTx!,
+          initBareReload.cleanupDraftId
+        );
+        assert.equal(cleanedA, true, 'Draft A pending cleanup must succeed once storage recovers');
+        assert.equal(signedDomain.transactions.length, 1, 'Recovering Draft A must not create a duplicate transaction');
+        assert.deepEqual(
+          signedDomain.drafts.map((d) => d.id),
+          [draftBId],
+          'Recovering Draft A must delete ONLY Draft A and leave Draft B intact'
+        );
+        assert.equal(readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId }), null);
+        assert.ok(readGuestAllTaxRecovery('walkin'), 'Signed-in Draft A cleanup must still leave guest recovery intact');
+      } else if (probePhase === 4) {
+        probePhase = 5;
+        // 9. Now pay Draft B (which has identical taxpayer/head/AY/amount payload) -> must succeed as a new transaction and delete Draft B
+        currentProbeDraftId = draftBId;
+        hook.resetChannel();
+      } else if (probePhase === 5) {
+        probePhase = 6;
+        hook.setChannelMode('NOW');
+        hook.setPaymentChannel('bKash');
+        hook.setAcknowledged(true);
+      } else if (probePhase === 6) {
+        probePhase = 7;
+        hook.handleConfirmPayment(); // Commits Draft B transaction and deletes Draft B
+      } else if (probePhase === 7) {
+        probePhase = 8;
+        assert.equal(signedDomain.transactions.length, 2, 'Draft B payment must commit a second distinct transaction');
+        assert.equal(
+          getDraftIdFromAllTaxIdempotencyKey(signedDomain.transactions[0].idempotencyKey),
+          draftBId
+        );
+        assert.equal(
+          getDraftIdFromAllTaxIdempotencyKey(signedDomain.transactions[1].idempotencyKey),
+          draftAId
+        );
+        assert.equal(signedDomain.drafts.length, 0, 'Draft B is deleted only after Draft B itself is paid');
+
+        // 10. Now execute a Pay Again (no activeDraftId) with identical payload -> must succeed as a third distinct transaction
+        currentProbeDraftId = undefined;
+        hook.resetChannel();
+      } else if (probePhase === 8) {
+        probePhase = 9;
+        hook.setChannelMode('NOW');
+        hook.setPaymentChannel('Nagad');
+        hook.setAcknowledged(true);
+      } else if (probePhase === 9) {
+        probePhase = 10;
+        hook.handleConfirmPayment();
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(<DraftABIsolationProbe />);
+    assert.equal(probePhase, 10, 'All Draft A/B isolation and recovery phases must execute');
+    assert.equal(signedDomain.transactions.length, 3, 'Draft A, Draft B, and Pay Again must produce 3 distinct transactions');
+    const keys = signedDomain.transactions.map((t) => t.idempotencyKey);
+    assert.equal(new Set(keys).size, 3, 'All 3 transactions must have unique idempotencyKeys');
+    const refs = signedDomain.transactions.map((t) => t.transactionRef);
+    assert.equal(new Set(refs).size, 3, 'All 3 transactions must have unique transactionRefs');
+  } finally {
+    restoreWindow();
+  }
+});

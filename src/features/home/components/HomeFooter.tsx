@@ -11,8 +11,16 @@ import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { NBR_PUBLICATIONS_URL } from '../model/routeContract';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { CitizenFooterBrand } from '../../../components/shell/CitizenFooterPrimitives';
-import { HOME_COLORS } from '../model/home.colors';
 import { HomeTile } from './HomeBrand';
+
+const FOOTER_NAV_BTN_SX = {
+  minHeight: 32,
+  px: 1.5,
+  py: 0.75,
+  borderRadius: '8px',
+  fontSize: '13px',
+  fontWeight: 400,
+} as const;
 
 interface FooterLinkItem {
   action: HomeAction;
@@ -125,16 +133,20 @@ export function HomeFooter({
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-1">
           {links.map((l) =>
             l.external ? (
-              <a
+              <AppButton
                 key={l.label}
                 href={NBR_PUBLICATIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[32px] items-center gap-1 rounded-[8px] px-3 py-1.5 text-[13px] font-normal text-[#3E4B62] transition hover:bg-[#F4F6FA] hover:text-[#0F1D34]"
+                actionType="secondary"
+                palette="home"
+                surface="ghost"
+                size="small"
+                endIcon={<ArrowUpRight className="size-3.5" aria-hidden="true" />}
+                sx={FOOTER_NAV_BTN_SX}
               >
                 {l.label}
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </a>
+              </AppButton>
             ) : (
               <AppButton
                 key={l.label}
@@ -143,16 +155,7 @@ export function HomeFooter({
                 surface="ghost"
                 size="small"
                 onClick={() => onAction(l.action)}
-                sx={{
-                  minHeight: 32,
-                  px: 1.5,
-                  py: 0.75,
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 400,
-                  color: HOME_COLORS.textSecondary,
-                  '&:hover': { bgcolor: HOME_COLORS.background, color: HOME_COLORS.textPrimary },
-                }}
+                sx={FOOTER_NAV_BTN_SX}
               >
                 {l.label}
               </AppButton>
@@ -165,16 +168,7 @@ export function HomeFooter({
             size="small"
             data-testid="home2-footer-report"
             onClick={() => onAction('report')}
-            sx={{
-              minHeight: 32,
-              px: 1.5,
-              py: 0.75,
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 400,
-              color: HOME_COLORS.textSecondary,
-              '&:hover': { bgcolor: HOME_COLORS.background, color: HOME_COLORS.textPrimary },
-            }}
+            sx={FOOTER_NAV_BTN_SX}
           >
             {c.nav.report}
           </AppButton>

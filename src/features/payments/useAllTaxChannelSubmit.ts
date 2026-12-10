@@ -14,7 +14,8 @@ import { validateHeadRowsForProceed } from './allTaxRowValidation';
 import { calculateItemsTotal, stripDraftItemFlags } from './allTaxSeedLogic';
 import {
   buildAllTaxPostCommitErrorMessage, clearAllTaxSubmissionRecord, createAllTaxIdempotencyKey,
-  findCommittedAllTaxTransaction, tryCompleteAllTaxPostCommitCleanup, writeAllTaxSubmissionRecord,
+  doesIdempotencyKeyMatchDraft, findCommittedAllTaxTransaction, getDraftIdFromAllTaxIdempotencyKey,
+  tryCompleteAllTaxPostCommitCleanup, writeAllTaxSubmissionRecord,
 } from './allTaxSubmissionStorage';
 
 interface UseAllTaxChannelSubmitParams {
@@ -28,6 +29,10 @@ interface UseAllTaxChannelSubmitParams {
   activeDraftId?: string; drafts?: readonly PaymentDraft[]; transactions?: readonly PaymentTransaction[];
   addTransaction: DomainStateContextValue['addTransaction']; deleteDraft?: DomainStateContextValue['deleteDraft'];
   setStep: (step: AllTaxStep) => void; setRowErrors: (errors: Record<string, HeadRowError>) => void; setFormBannerError: (msg: string) => void;
+}
+
+interface SubmissionContextMeta {
+  key: string; ownerScope: string; walkInSessionId?: string; activeDraftId?: string; payloadSignature: string;
 }
 
 export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
@@ -54,36 +59,42 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
     rows: headRows.map((r) => [r.taxpayerTin, r.headId, r.assessmentYear, r.amountInput]),
   });
   const initWalkInSid = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
-  const submissionKeyMetaRef = useRef<{ key: string; ownerScope: string; walkInSessionId?: string; payloadSignature: string } | null>(
-    params.initialSubmissionKey ? { key: params.initialSubmissionKey, ownerScope: activeScope, walkInSessionId: initWalkInSid, payloadSignature } : null
-  );
-  const committedAttemptRef = useRef<{ key: string; ownerScope: string; walkInSessionId?: string; payloadSignature: string; tx: PaymentTransaction } | null>(
-    params.initialPendingCleanup && params.initialCompletedTx
-      ? { key: params.initialSubmissionKey ?? params.initialCompletedTx.idempotencyKey ?? createAllTaxIdempotencyKey(activeDraftId), ownerScope: activeScope, walkInSessionId: initWalkInSid, payloadSignature, tx: params.initialCompletedTx }
+  const initDraftId = getDraftIdFromAllTaxIdempotencyKey(params.initialSubmissionKey ?? params.initialCompletedTx?.idempotencyKey) ?? activeDraftId;
+  const submissionKeyMetaRef = useRef<SubmissionContextMeta | null>(
+    params.initialSubmissionKey && doesIdempotencyKeyMatchDraft(params.initialSubmissionKey, initDraftId)
+      ? { key: params.initialSubmissionKey, ownerScope: activeScope, walkInSessionId: initWalkInSid, activeDraftId: initDraftId, payloadSignature }
       : null
   );
+  const committedAttemptRef = useRef<(SubmissionContextMeta & { tx: PaymentTransaction }) | null>(
+    params.initialPendingCleanup && params.initialCompletedTx
+      ? { key: params.initialSubmissionKey ?? params.initialCompletedTx.idempotencyKey ?? createAllTaxIdempotencyKey(initDraftId), ownerScope: activeScope, walkInSessionId: initWalkInSid, activeDraftId: initDraftId, payloadSignature, tx: params.initialCompletedTx }
+      : null
+  );
+  const matchesCurrentContext = (meta: SubmissionContextMeta | null, walkInSessionId?: string) =>
+    Boolean(meta && meta.ownerScope === activeScope && meta.walkInSessionId === walkInSessionId && (meta.activeDraftId ?? undefined) === (activeDraftId ?? undefined) && meta.payloadSignature === payloadSignature && doesIdempotencyKeyMatchDraft(meta.key, activeDraftId));
+
   const prevPayloadSigRef = useRef(payloadSignature);
   useEffect(() => {
     if (prevPayloadSigRef.current === payloadSignature) return;
     prevPayloadSigRef.current = payloadSignature;
-    if (committedAttemptRef.current) return;
-    attemptEpochRef.current += 1; submissionKeyMetaRef.current = null;
-  }, [payloadSignature]);
+    const walkInSid = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
+    if (committedAttemptRef.current && matchesCurrentContext(committedAttemptRef.current, walkInSid)) return;
+    committedAttemptRef.current = null; attemptEpochRef.current += 1; submissionKeyMetaRef.current = null;
+  });
 
-  const resetChannel = () => {
-    attemptEpochRef.current += 1; submitLockRef.current = false;
-    submissionKeyMetaRef.current = null; committedAttemptRef.current = null;
-    clearAllTaxSubmissionRecord(activeScope);
-    setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false);
-    setChannelModeState(''); setPaymentChannelState(''); setChannelError('');
-    setAcknowledged(false); setAckError(''); setSubmitError('');
+  const resetChannel = (options?: { preserveCleanupPending?: boolean }) => {
+    const prevKey = submissionKeyMetaRef.current?.key ?? committedAttemptRef.current?.key;
+    const prevDraftId = committedAttemptRef.current?.activeDraftId ?? submissionKeyMetaRef.current?.activeDraftId ?? activeDraftId;
+    attemptEpochRef.current += 1; submitLockRef.current = false; submissionKeyMetaRef.current = null; committedAttemptRef.current = null;
+    clearAllTaxSubmissionRecord(activeScope, { activeDraftId: prevDraftId, idempotencyKey: prevKey, preserveCleanupPending: options?.preserveCleanupPending });
+    setIsSubmitting(false); setCompletedTx(null); setShowReceipt(false); setChannelModeState(''); setPaymentChannelState(''); setChannelError(''); setAcknowledged(false); setAckError(''); setSubmitError('');
   };
 
   const resetChannelFeedback = (options?: { clearKey?: boolean }) => {
+    const walkInSid = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
+    if (committedAttemptRef.current && (committedAttemptRef.current.ownerScope !== activeScope || committedAttemptRef.current.walkInSessionId !== walkInSid || (committedAttemptRef.current.activeDraftId ?? undefined) !== (activeDraftId ?? undefined))) committedAttemptRef.current = null;
     if (committedAttemptRef.current) {
-      setAcknowledged(true); setAckError(''); setChannelError('');
-      setSubmitError(buildAllTaxPostCommitErrorMessage(committedAttemptRef.current.tx.transactionRef, isBn));
-      return;
+      setAcknowledged(true); setAckError(''); setChannelError(''); setSubmitError(buildAllTaxPostCommitErrorMessage(committedAttemptRef.current.tx.transactionRef, isBn)); return;
     }
     if (options?.clearKey) { attemptEpochRef.current += 1; submissionKeyMetaRef.current = null; }
     setAcknowledged(false); setAckError(''); setChannelError(''); setSubmitError('');
@@ -91,64 +102,60 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
 
   const reconcilePendingCommit = (tx: PaymentTransaction, targetDraftId?: string): boolean => {
     const walkInSessionId = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
-    const key = tx.idempotencyKey || createAllTaxIdempotencyKey(targetDraftId);
-    const cleanup = tryCompleteAllTaxPostCommitCleanup({ activeScope, activeDraftId: targetDraftId, deleteDraft: isAuthenticated ? deleteDraft : undefined });
-    setChannelModeState((tx.paymentChannelMode ?? 'NOW') as PaymentChannelMode);
-    setPaymentChannelState((tx.paymentChannel ?? 'bKash') as ActivePaymentChannel);
-    setChannelError(''); setAckError(''); setIsSubmitting(false); setCompletedTx(tx);
+    const txDraftId = getDraftIdFromAllTaxIdempotencyKey(tx.idempotencyKey);
+    if ((isAuthenticated && targetDraftId !== undefined && txDraftId !== targetDraftId) || (!isAuthenticated && txDraftId !== undefined)) return false;
+    const verifiedTx = findCommittedAllTaxTransaction({ activeScope, walkInSessionId, idempotencyKey: tx.idempotencyKey, activeDraftId: txDraftId, expectedTxRef: tx.transactionRef, drafts, transactions: transactions ?? [tx] });
+    if (!verifiedTx) return false;
+    const key = verifiedTx.idempotencyKey || createAllTaxIdempotencyKey(txDraftId);
+    const cleanup = tryCompleteAllTaxPostCommitCleanup({ activeScope, walkInSessionId, tx: verifiedTx, activeDraftId: txDraftId, deleteDraft: isAuthenticated ? deleteDraft : undefined });
+    setChannelModeState((verifiedTx.paymentChannelMode ?? 'NOW') as PaymentChannelMode);
+    setPaymentChannelState((verifiedTx.paymentChannel ?? 'bKash') as ActivePaymentChannel);
+    setChannelError(''); setAckError(''); setIsSubmitting(false); setCompletedTx(verifiedTx);
     if (cleanup.ok) {
       submissionKeyMetaRef.current = null; committedAttemptRef.current = null; submitLockRef.current = false;
-      setAcknowledged(true); setSubmitError(''); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success');
-      return true;
+      setAcknowledged(true); setSubmitError(''); setShowReceipt(isAuthenticated && verifiedTx.status === 'Completed'); setStep('success'); return true;
     }
-    submissionKeyMetaRef.current = { key, ownerScope: activeScope, walkInSessionId, payloadSignature };
-    committedAttemptRef.current = { key, ownerScope: activeScope, walkInSessionId, payloadSignature, tx };
-    writeAllTaxSubmissionRecord(activeScope, { idempotencyKey: key, walkInSessionId, activeDraftId: targetDraftId, payloadSignature, status: 'cleanup_pending', txRef: tx.transactionRef });
-    setAcknowledged(true); setSubmitError(buildAllTaxPostCommitErrorMessage(tx.transactionRef, isBn)); setStep('channel');
-    return false;
+    submissionKeyMetaRef.current = { key, ownerScope: activeScope, walkInSessionId, activeDraftId: txDraftId, payloadSignature };
+    committedAttemptRef.current = { key, ownerScope: activeScope, walkInSessionId, activeDraftId: txDraftId, payloadSignature, tx: verifiedTx };
+    writeAllTaxSubmissionRecord(activeScope, { idempotencyKey: key, walkInSessionId, activeDraftId: txDraftId, payloadSignature, status: 'cleanup_pending', txRef: verifiedTx.transactionRef });
+    setAcknowledged(true); setSubmitError(buildAllTaxPostCommitErrorMessage(verifiedTx.transactionRef, isBn)); setStep('channel'); return false;
   };
 
   const handleConfirmPayment = () => {
     if (!isRestrictedOperationAllowed('payment_submit') || submitLockRef.current) return;
     const walkInSessionId = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
-    const matchesContext = (meta: { ownerScope: string; walkInSessionId?: string; payloadSignature: string } | null) =>
-      Boolean(meta && meta.ownerScope === activeScope && meta.walkInSessionId === walkInSessionId && meta.payloadSignature === payloadSignature);
-    const existingCommitted = committedAttemptRef.current?.tx ?? findCommittedAllTaxTransaction({
-      activeScope, walkInSessionId, idempotencyKey: submissionKeyMetaRef.current?.key, activeDraftId, drafts, transactions: transactions ?? [],
-    });
+    if (!matchesCurrentContext(committedAttemptRef.current, walkInSessionId)) committedAttemptRef.current = null;
+    if (!matchesCurrentContext(submissionKeyMetaRef.current, walkInSessionId)) submissionKeyMetaRef.current = null;
+    const existingCommitted = committedAttemptRef.current?.tx ?? findCommittedAllTaxTransaction({ activeScope, walkInSessionId, idempotencyKey: submissionKeyMetaRef.current?.key, activeDraftId, drafts, transactions: transactions ?? [] });
     const remarksCheck = validatePaymentRemarks(remarks, isBn);
     if (!existingCommitted && !remarksCheck.valid && remarksCheck.error) { setFormBannerError(remarksCheck.error); setStep('heads'); return; }
     const check = validateHeadRowsForProceed(headRows, isBn);
     if (!existingCommitted && !check.valid) { setRowErrors(check.rowErrors); setFormBannerError(check.bannerError); setStep('heads'); return; }
-    if (!isChannelMethodCompatible(channelMode, paymentChannel)) {
-      setChannelError(isBn ? 'অনুগ্রহ করে Pay Now বা OTC চ্যানেল এবং প্রযোজ্য পেমেন্ট মাধ্যম নির্বাচন করুন।' : 'Select both a payment channel (Pay Now or OTC) and a compatible payment method.');
-      return;
-    }
+    if (!isChannelMethodCompatible(channelMode, paymentChannel)) { setChannelError(isBn ? 'অনুগ্রহ করে Pay Now বা OTC চ্যানেল এবং প্রযোজ্য পেমেন্ট মাধ্যম নির্বাচন করুন।' : 'Select both a payment channel (Pay Now or OTC) and a compatible payment method.'); return; }
     if (!acknowledged) { setAckError(isBn ? 'নিশ্চিত করার আগে ঘোষণাটি অনুমোদন করুন।' : 'Please check the explicit acknowledgement box before confirming.'); return; }
     if (existingCommitted) {
       const key = existingCommitted.idempotencyKey || submissionKeyMetaRef.current?.key || createAllTaxIdempotencyKey(activeDraftId);
-      submissionKeyMetaRef.current = { key, ownerScope: activeScope, walkInSessionId, payloadSignature };
-      committedAttemptRef.current = { key, ownerScope: activeScope, walkInSessionId, payloadSignature, tx: existingCommitted };
-    } else {
-      if (!matchesContext(committedAttemptRef.current)) committedAttemptRef.current = null;
-      if (!matchesContext(submissionKeyMetaRef.current)) {
-        attemptEpochRef.current += 1;
-        submissionKeyMetaRef.current = { key: createAllTaxIdempotencyKey(activeDraftId), ownerScope: activeScope, walkInSessionId, payloadSignature };
-      }
+      const txDraftId = getDraftIdFromAllTaxIdempotencyKey(key);
+      submissionKeyMetaRef.current = { key, ownerScope: activeScope, walkInSessionId, activeDraftId: txDraftId, payloadSignature };
+      committedAttemptRef.current = { key, ownerScope: activeScope, walkInSessionId, activeDraftId: txDraftId, payloadSignature, tx: existingCommitted };
+    } else if (!submissionKeyMetaRef.current) {
+      attemptEpochRef.current += 1;
+      submissionKeyMetaRef.current = { key: createAllTaxIdempotencyKey(activeDraftId), ownerScope: activeScope, walkInSessionId, activeDraftId, payloadSignature };
     }
     const cleanItems = stripDraftItemFlags(check.items, { clearRemarks: true });
     const nextTotal = calculateItemsTotal(cleanItems);
     const parentCategory = deriveParentCategory(cleanItems);
     const startedEpoch = attemptEpochRef.current;
-    const idempotencyKey = submissionKeyMetaRef.current!.key;
+    const idempotencyKey = submissionKeyMetaRef.current.key;
+    const attemptDraftId = getDraftIdFromAllTaxIdempotencyKey(idempotencyKey);
     setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
       lockRef: submitLockRef,
       fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
       fallbackPostCommitError: isBn ? 'পেমেন্ট সংরক্ষিত হয়েছে, তবে পরবর্তী পরিষ্কার সম্পন্ন হয়নি।' : 'Your payment was recorded, but post-payment cleanup failed.',
       run: () => {
-        if (committedAttemptRef.current && committedAttemptRef.current.ownerScope === activeScope && committedAttemptRef.current.walkInSessionId === walkInSessionId) return committedAttemptRef.current.tx;
-        writeAllTaxSubmissionRecord(activeScope, { idempotencyKey, walkInSessionId, activeDraftId, payloadSignature, status: 'in_flight' });
+        if (committedAttemptRef.current && matchesCurrentContext(committedAttemptRef.current, walkInSessionId)) return committedAttemptRef.current.tx;
+        writeAllTaxSubmissionRecord(activeScope, { idempotencyKey, walkInSessionId, activeDraftId: attemptDraftId, payloadSignature, status: 'in_flight' });
         const tx = addTransaction({
           idempotencyKey, ...(walkInSessionId ? { walkInSessionId } : {}),
           taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope, originMode: isAuthenticated ? 'signed_in' : 'walk_in',
@@ -159,33 +166,30 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
           paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
           status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
         });
-        committedAttemptRef.current = { key: idempotencyKey, ownerScope: activeScope, walkInSessionId, payloadSignature, tx };
+        committedAttemptRef.current = { key: idempotencyKey, ownerScope: activeScope, walkInSessionId, activeDraftId: attemptDraftId, payloadSignature, tx };
         return tx;
       },
       onSuccess: (tx) => {
-        if (activeDraftId && deleteDraft) deleteDraft(activeDraftId);
-        clearGuestAllTaxRecovery(); clearAllTaxSubmissionRecord(activeScope);
+        const verifiedDraftId = getDraftIdFromAllTaxIdempotencyKey(tx.idempotencyKey ?? idempotencyKey);
+        if (isAuthenticated && verifiedDraftId && verifiedDraftId === attemptDraftId && deleteDraft) deleteDraft(verifiedDraftId);
+        if (!isAuthenticated && activeScope === 'walkin') clearGuestAllTaxRecovery(walkInSessionId);
+        clearAllTaxSubmissionRecord(activeScope, { activeDraftId: verifiedDraftId, idempotencyKey: tx.idempotencyKey ?? idempotencyKey });
         if (attemptEpochRef.current !== startedEpoch) return;
         submissionKeyMetaRef.current = null; committedAttemptRef.current = null; submitLockRef.current = false;
         setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success');
       },
       onPostCommitError: (tx) => {
-        writeAllTaxSubmissionRecord(activeScope, { idempotencyKey, walkInSessionId, activeDraftId, payloadSignature, status: 'cleanup_pending', txRef: tx.transactionRef });
-        if (attemptEpochRef.current !== startedEpoch) return;
-        setIsSubmitting(false); setCompletedTx(tx); setSubmitError(buildAllTaxPostCommitErrorMessage(tx.transactionRef, isBn));
+        const verifiedDraftId = getDraftIdFromAllTaxIdempotencyKey(tx.idempotencyKey ?? idempotencyKey);
+        writeAllTaxSubmissionRecord(activeScope, { idempotencyKey, walkInSessionId, activeDraftId: verifiedDraftId, payloadSignature, status: 'cleanup_pending', txRef: tx.transactionRef });
+        if (attemptEpochRef.current === startedEpoch) { setIsSubmitting(false); setCompletedTx(tx); setSubmitError(buildAllTaxPostCommitErrorMessage(tx.transactionRef, isBn)); }
       },
-      onError: (msg) => {
-        clearAllTaxSubmissionRecord(activeScope);
-        if (attemptEpochRef.current !== startedEpoch) return;
-        setIsSubmitting(false); setSubmitError(msg);
-      },
+      onError: (msg) => { clearAllTaxSubmissionRecord(activeScope, { activeDraftId: attemptDraftId, idempotencyKey }); if (attemptEpochRef.current === startedEpoch) { setIsSubmitting(false); setSubmitError(msg); } },
     });
   };
 
   return {
     channelMode, paymentChannel, channelError, acknowledged, ackError, submitError, isSubmitting, completedTx, showReceipt, setShowReceipt,
-    activeSubmissionKey: committedAttemptRef.current?.key ?? submissionKeyMetaRef.current?.key,
-    reconcilePendingCommit,
+    activeSubmissionKey: committedAttemptRef.current?.key ?? submissionKeyMetaRef.current?.key, reconcilePendingCommit,
     setChannelMode: (m: PaymentChannelMode) => { setChannelModeState(m); if (!isChannelMethodCompatible(m, paymentChannel)) setPaymentChannelState(''); resetChannelFeedback({ clearKey: true }); },
     setPaymentChannel: (ch: ActivePaymentChannel) => { setPaymentChannelState(ch); resetChannelFeedback({ clearKey: true }); },
     setAcknowledged: (c: boolean) => { setAcknowledged(c); if (c) setAckError(''); },

@@ -28,6 +28,7 @@ import {
   REQUIRED_SCENARIO_OBSERVED_ASSERTIONS,
   REQUIRED_TIMEZONES,
   buildReconciliation813Report,
+  classifyClauseCondition,
 } from '../../scripts/generate-reconciliation-813.mjs';
 
 const SYNTHETIC_DIGEST = 'a'.repeat(64);
@@ -703,7 +704,7 @@ function buildSyntheticM20Inputs() {
         verifiedClauses: syntheticVerifiedClausesByKey[k] ?? ['synthetic_verified_clause'],
         detail: k === 'F-178-T03'
           ? 'Verified Back/Edit/Review remarks, Save Draft & owner-scoped Resume recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks leaving original immutable'
-          : 'synthetic pass',
+          : `Verified live consumer proof for ${k}`,
       },
     ])
   );
@@ -991,4 +992,88 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f020Mismatched);
   assert.equal(f020Mismatched.disposition, 'FRONTEND_OPEN');
   assert.match(f020Mismatched.openReason ?? '', /unit_observation_clause_mismatch\(F-020-T03\)/);
+  assert.match(f020Mismatched.openReason ?? '', /assertion_key_clause_mismatch\(F-020-T03\)/);
+
+  // 10. Rev33 negative checks:
+  // (a) classifyClauseCondition reserves DOMAIN_ONLY strictly for pure calculation/schema/storage when no UI/route/state clause exists
+  assert.equal(
+    classifyClauseCondition({
+      isDocRow: false,
+      hasRequiredProof: false,
+      type: 'POSITIVE',
+      condition: 'Calculate statutory slab tax amount from numeric base',
+      expectedResult: 'Pure calculation returns exact tax amount',
+      routeOrState: 'pure_calculation',
+    }),
+    'DOMAIN_ONLY'
+  );
+  assert.equal(
+    classifyClauseCondition({
+      isDocRow: false,
+      hasRequiredProof: false,
+      type: 'POSITIVE',
+      condition: 'Calculate statutory slab tax amount from numeric base',
+      expectedResult: 'Pure calculation returns exact tax amount',
+      routeOrState: '/gift-tax',
+    }),
+    'MOUNTED_INTERACTIVE_UI',
+    'Concrete UI route /gift-tax must classify as MOUNTED_INTERACTIVE_UI, not DOMAIN_ONLY'
+  );
+  assert.equal(
+    classifyClauseCondition({
+      isDocRow: false,
+      hasRequiredProof: false,
+      type: 'NEGATIVE',
+      condition: 'Submitting form with invalid TIN',
+      expectedResult: 'Error alert banner is displayed on screen',
+      routeOrState: 'validation',
+    }),
+    'MOUNTED_INTERACTIVE_UI',
+    'UI error/form/screen clause must classify as MOUNTED_INTERACTIVE_UI, not DOMAIN_ONLY'
+  );
+
+  // (b) Unrelated non-empty observedAssertions on a browser scenario also forces DOCUMENT_INTERACTIVE rows to FRONTEND_OPEN even when PDF checks pass
+  const docBrowserUnrelatedInput = buildSyntheticM20Inputs();
+  docBrowserUnrelatedInput.browser.scenarios = docBrowserUnrelatedInput.browser.scenarios.map((s) => ({
+    ...s,
+    observedAssertions: s.id === 'B06-history-receipts' ? ['unrelated_non_empty_token'] : s.observedAssertions,
+  }));
+  const docBrowserUnrelatedReport = buildReconciliation813Report(docBrowserUnrelatedInput);
+  const docRowWithB06 = docBrowserUnrelatedReport.records.find(
+    (r: { clauseClassification: string; localEvidence: { browserScenarios: Array<{ scenarioId: string }> } }) =>
+      r.clauseClassification === 'DOCUMENT_INTERACTIVE' &&
+      r.localEvidence.browserScenarios.some((s) => s.scenarioId === 'B06-history-receipts')
+  );
+  assert.ok(docRowWithB06, 'Expected DOCUMENT_INTERACTIVE row mapped to B06-history-receipts');
+  assert.equal(docRowWithB06.disposition, 'FRONTEND_OPEN');
+  assert.match(docRowWithB06.openReason ?? '', /unmatched_browser_observed_assertions\(B06-history-receipts:missing=/);
+
+  // (c) Missing matchedBehavior, mismatched assertionKey/executed unitTestResults, or truncated rationale/specificAssertion forces FRONTEND_OPEN despite passing unit/browser/PDF/viewport suites
+  const missingMetaInput = buildSyntheticM20Inputs();
+  const targetMissingMeta = missingMetaInput.manifest.uiAcceptanceRecords.find(
+    (r: { acceptanceId: string }) => r.acceptanceId === 'F-002-T01'
+  );
+  targetMissingMeta.matchedBehavior = '   ';
+  targetMissingMeta.specificAssertion = 'unrelated';
+  targetMissingMeta.assertion = {
+    ...targetMissingMeta.assertion,
+    assertionKey: 'unrelated-assertion-key',
+    rationale: 'too short',
+  };
+  const missingMetaReport = buildReconciliation813Report(missingMetaInput);
+  const f002MissingMeta = missingMetaReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-002-T01');
+  assert.ok(f002MissingMeta);
+  assert.equal(f002MissingMeta.disposition, 'FRONTEND_OPEN');
+  assert.match(f002MissingMeta.openReason ?? '', /missing_matched_behavior/);
+  assert.match(f002MissingMeta.openReason ?? '', /assertion_key_clause_mismatch\(F-002-T01\)/);
+  assert.match(f002MissingMeta.openReason ?? '', /missing_clause_rationale/);
+
+  // (d) Missing Rev33-draft-ab-recovery-safety proof or empty detail forces F-075-T01 to FRONTEND_OPEN
+  const missingRev33DraftProofInput = buildSyntheticM20Inputs();
+  delete missingRev33DraftProofInput.browser.consumerProofs['Rev33-draft-ab-recovery-safety'];
+  const missingRev33DraftReport = buildReconciliation813Report(missingRev33DraftProofInput);
+  const f075MissingRev33 = missingRev33DraftReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-075-T01');
+  assert.ok(f075MissingRev33);
+  assert.equal(f075MissingRev33.disposition, 'FRONTEND_OPEN');
+  assert.match(f075MissingRev33.openReason ?? '', /required_consumer_proof_not_pass\(Rev33-draft-ab-recovery-safety:MISSING\)/);
 });

@@ -2660,6 +2660,102 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Tax/i);
     consumerProofs['Rev23-draft-isolation'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: 'Verified Save Draft -> Delete Draft A (tax with return) -> sibling Draft B (advance tax) survives reload & resumes with exact amount (4400) and remarks' };
 
+    // Rev33 Step 1 Browser Proof: Draft A post-commit cleanup_pending never marks Draft B paid or deletes Draft B on /all-taxes?draftId=draftB, and recovering Draft A deletes ONLY Draft A
+    const rev33Seed = await page.evaluate(() => {
+      const scope = 'acct_882349102384';
+      const domainKey = `sohojkor_domain_${scope}`;
+      const raw = window.localStorage.getItem(domainKey);
+      const parsed = raw ? JSON.parse(raw) : { transactions: [], drafts: [], beneficiaries: [], corrections: [], notifications: [] };
+      const draftAId = 'draft-rev33-browser-a';
+      const draftB = (parsed.drafts || []).find((d) => d.remarks === 'Rev23 Draft B Sibling Kept') || parsed.drafts[0];
+      const draftBId = draftB.id;
+      const idemKeyA = `alltax-draft:${draftAId}:rev33-browser-uuid`;
+      const txRefA = 'SOHO-2026-993301';
+      const draftAObj = {
+        ...draftB,
+        id: draftAId,
+        title: 'Rev33 Browser Draft A (Cleanup Pending)',
+        remarks: 'Rev33 Browser Draft A Remarks',
+      };
+      const committedTxA = {
+        id: 'tx-rev33-browser-a',
+        transactionRef: txRefA,
+        challanNumber: 'NBR-CHL-2026-993301',
+        bankRef: 'BK-REV33-993301',
+        createdAt: '2026-12-10T08:00:00.000Z',
+        taxpayerTin: '882349102384',
+        taxpayerName: 'Md. Rafiqul Islam',
+        ownerScope: scope,
+        originMode: 'signed_in',
+        idempotencyKey: idemKeyA,
+        category: draftAObj.category || 'advance_tax',
+        items: draftAObj.items,
+        totalAmount: 4400,
+        paymentChannelMode: 'NOW',
+        paymentChannel: 'bKash',
+        status: 'Completed',
+        remarks: 'Rev33 Browser Draft A Remarks',
+      };
+      parsed.drafts = [draftAObj, ...(parsed.drafts || []).filter((d) => d.id !== draftAId)];
+      parsed.transactions = [committedTxA, ...(parsed.transactions || []).filter((t) => t.transactionRef !== txRefA)];
+      window.localStorage.setItem(domainKey, JSON.stringify(parsed));
+      const recA = {
+        idempotencyKey: idemKeyA,
+        ownerScope: scope,
+        activeDraftId: draftAId,
+        payloadSignature: 'rev33-sig-a',
+        status: 'cleanup_pending',
+        txRef: txRefA,
+        updatedAt: '2026-12-10T08:00:01.000Z',
+      };
+      window.sessionStorage.setItem(`sohojkor_alltax_submission_v1_${scope}`, JSON.stringify(recA));
+      window.sessionStorage.setItem(`sohojkor_alltax_submission_v1_${scope}__draft__${draftAId}`, JSON.stringify(recA));
+      return { draftAId, draftBId, txRefA, txCountBefore: parsed.transactions.length };
+    });
+    // Navigate explicitly to Draft B while Draft A has cleanup_pending -> Draft B must open on editable heads step and NOT be deleted
+    await page.goto(`${baseUrl}/all-taxes?draftId=${encodeURIComponent(rev33Seed.draftBId)}`, { waitUntil: 'networkidle' });
+    await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '4400', 'Rev33: Draft B must remain editable on heads step while Draft A has pending cleanup');
+    assert.equal(await page.locator('#receipt-modal').count(), 0, 'Rev33: Draft B must not display Draft A receipt modal');
+    const afterDraftBVisit = await page.evaluate((s) => {
+      const parsed = JSON.parse(window.localStorage.getItem('sohojkor_domain_acct_882349102384') || '{}');
+      return {
+        draftIds: (parsed.drafts || []).map((d) => d.id),
+        txCount: (parsed.transactions || []).length,
+        pendingA: Boolean(window.sessionStorage.getItem(`sohojkor_alltax_submission_v1_acct_882349102384__draft__${s.draftAId}`)),
+      };
+    }, rev33Seed);
+    assert.ok(afterDraftBVisit.draftIds.includes(rev33Seed.draftBId), 'Rev33: Visiting Draft B must NOT delete Draft B');
+    assert.ok(afterDraftBVisit.draftIds.includes(rev33Seed.draftAId), 'Rev33: Visiting Draft B must leave Draft A pending its own recovery');
+    assert.equal(afterDraftBVisit.pendingA, true, 'Rev33: Visiting Draft B must preserve Draft A cleanup_pending marker');
+    assert.equal(afterDraftBVisit.txCount, rev33Seed.txCountBefore, 'Rev33: Visiting Draft B must create 0 duplicate transactions');
+
+    // Now navigate to Draft A (/all-taxes?draftId=draftAId) -> Draft A reconciles its pending commit once, shows receipt SOHO-2026-993301, and deletes ONLY Draft A
+    await page.goto(`${baseUrl}/all-taxes?draftId=${encodeURIComponent(rev33Seed.draftAId)}`, { waitUntil: 'networkidle' });
+    await page.locator('#receipt-modal').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#receipt-modal').innerText(), new RegExp(rev33Seed.txRefA));
+    await page.keyboard.press('Escape');
+    await page.locator('#receipt-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    const afterDraftARecovery = await page.evaluate((s) => {
+      const parsed = JSON.parse(window.localStorage.getItem('sohojkor_domain_acct_882349102384') || '{}');
+      return {
+        draftIds: (parsed.drafts || []).map((d) => d.id),
+        txCount: (parsed.transactions || []).length,
+        pendingA: Boolean(window.sessionStorage.getItem(`sohojkor_alltax_submission_v1_acct_882349102384__draft__${s.draftAId}`)),
+      };
+    }, rev33Seed);
+    assert.equal(afterDraftARecovery.draftIds.includes(rev33Seed.draftAId), false, 'Rev33: Recovering Draft A must delete Draft A');
+    assert.equal(afterDraftARecovery.draftIds.includes(rev33Seed.draftBId), true, 'Rev33: Recovering Draft A must keep Draft B intact');
+    assert.equal(afterDraftARecovery.pendingA, false, 'Rev33: Recovering Draft A must clear Draft A cleanup_pending marker');
+    assert.equal(afterDraftARecovery.txCount, rev33Seed.txCountBefore, 'Rev33: Recovering Draft A must create 0 duplicate transactions');
+    await page.evaluate((s) => {
+      const domainKey = 'sohojkor_domain_acct_882349102384';
+      const parsed = JSON.parse(window.localStorage.getItem(domainKey) || '{}');
+      parsed.transactions = (parsed.transactions || []).filter((t) => t.transactionRef !== s.txRefA);
+      window.localStorage.setItem(domainKey, JSON.stringify(parsed));
+    }, rev33Seed);
+    consumerProofs['Rev33-draft-ab-recovery-safety'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified Draft A (${rev33Seed.draftAId}) post-commit cleanup_pending never marks Draft B (${rev33Seed.draftBId}) paid or deletes Draft B on /all-taxes?draftId=${rev33Seed.draftBId}, and recovering Draft A reconciles ${rev33Seed.txRefA} once and deletes ONLY Draft A` };
+
     // Rev23 Package B (US-169-T03): Live mounted connected /history error state -> Retry fail-closed rejection of foreign user2 record -> Retry authorized user1 recovery
     await withConnectedBrowserPage(
       page,

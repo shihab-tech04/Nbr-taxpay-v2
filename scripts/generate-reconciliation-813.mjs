@@ -120,6 +120,7 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'F-031-T02': ['F-031-T02'],
   'F-031-T03': ['F-031-T03'],
   'F-039-T03': ['F-039-T03'],
+  'F-075-T01': ['Rev23-draft-isolation', 'Rev33-draft-ab-recovery-safety'],
   'F-140-T03': ['F-140-T03'],
   'F-153-T02': ['F-153-T02'],
   'F-153-T03': ['F-153-T03'],
@@ -146,6 +147,8 @@ export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
   'F-031-T02': 'B04-all-tax-walkin',
   'F-031-T03': 'B06-history-receipts',
   'F-039-T03': 'B06-history-receipts',
+  'Rev23-draft-isolation': 'B07-beneficiaries-drafts-corrections',
+  'Rev33-draft-ab-recovery-safety': 'B07-beneficiaries-drafts-corrections',
   'F-140-T03': 'B10-home2-guidance-mobile-backdrop',
   'F-153-T02': 'B03-travel-other-tax-walkin',
   'F-153-T03': 'B03-travel-other-tax-walkin',
@@ -294,14 +297,17 @@ export const REQUIRED_PDF_OBSERVED_CLAUSES = {
   ],
 };
 
-export function classifyClauseCondition({ isDocRow, hasRequiredProof, type, condition, expectedResult }) {
+const UI_ROUTE_OR_STATE_CLAUSE_RE =
+  /\b(click|back|edit|review|draft|resume|pay again|retry|reload|dialog|modal|popup|tab|banner|filter|sort|paginate|scroll|focus|keyboard|escape|viewport|mobile|desktop|navigate|open|reopen|screen|view|page|route|redirect|button|field|input|table|row|column|card|badge|alert|error|notice|toast|header|footer|rail|menu|drawer|sheet|slider|step|stage|render|display|show|hide|visible|disabled|mask|reveal|toggle|select|checkbox|radio|dropdown|combobox|search|lookup|login|logout|otp|language|bangla|english|theme|dark|light)\b/i;
+
+export function classifyClauseCondition({ isDocRow, hasRequiredProof, type, condition, expectedResult, routeOrState }) {
   if (isDocRow) return 'DOCUMENT_INTERACTIVE';
   const combined = `${condition} ${expectedResult}`;
-  if (
-    hasRequiredProof ||
-    type === 'RECOVERY' ||
-    /\b(click|back|edit|review|draft|resume|pay again|retry|reload|dialog|modal|popup|tab|banner|filter|sort|paginate|scroll|focus|keyboard|escape|viewport|mobile|desktop|navigate|open|reopen)\b/i.test(combined)
-  ) {
+  const routeText = String(routeOrState || '').trim();
+  const hasExplicitRouteOrUiClause =
+    UI_ROUTE_OR_STATE_CLAUSE_RE.test(combined) ||
+    (routeText.length > 0 && (/^\//.test(routeText) || UI_ROUTE_OR_STATE_CLAUSE_RE.test(routeText)));
+  if (hasRequiredProof || type === 'RECOVERY' || hasExplicitRouteOrUiClause) {
     return 'MOUNTED_INTERACTIVE_UI';
   }
   return 'DOMAIN_ONLY';
@@ -729,6 +735,7 @@ export function buildReconciliation813Report(inputs) {
       type: rec.type,
       condition,
       expectedResult,
+      routeOrState: rec.routeOrState,
     });
 
     let disposition = 'FRONTEND_OPEN';
@@ -739,10 +746,32 @@ export function buildReconciliation813Report(inputs) {
       const reasons = [];
       const hasDirectAssertion = rec.evidenceResolutionMode === 'DIRECT_REQUIREMENT_ASSERTION' && rec.directRequirementAssertionStatus === 'PASS';
       if (!hasDirectAssertion) reasons.push(`direct_assertion=${rec.evidenceResolutionMode}:${rec.directRequirementAssertionStatus}`);
+      if (!rec.matchedBehavior || !String(rec.matchedBehavior).trim()) {
+        reasons.push('missing_matched_behavior');
+      }
       if (!unitTestFile || !unitTestName) {
         reasons.push('missing_unit_observation');
       } else if (!unitTestName.includes(id)) {
         reasons.push(`unit_observation_clause_mismatch(${id})`);
+      }
+      const executedTestName = rec.executedEvidence?.unitTestResults?.[0]?.testName
+        ? String(rec.executedEvidence.unitTestResults[0].testName).trim()
+        : '';
+      const assertionKey = rec.assertion?.assertionKey ? String(rec.assertion.assertionKey).trim() : executedTestName;
+      if (!assertionKey || (unitTestName && assertionKey !== unitTestName) || !assertionKey.includes(id)) {
+        reasons.push(`assertion_key_clause_mismatch(${id})`);
+      }
+      const specificAssertion = rec.specificAssertion ? String(rec.specificAssertion).trim() : '';
+      const expectedBehaviorText = rec.expectedBehavior ? String(rec.expectedBehavior).trim() : '';
+      const rationale = rec.assertion?.rationale !== undefined
+        ? String(rec.assertion.rationale).trim()
+        : expectedBehaviorText;
+      if (
+        rationale.length < 15 ||
+        !specificAssertion.startsWith('DIRECT_REQUIREMENT_ASSERTION:') ||
+        (condition && !specificAssertion.includes(condition))
+      ) {
+        reasons.push('missing_clause_rationale');
       }
       if (unitTestFailedInTap) reasons.push('unit_test_failed_in_tap');
       if (unitTestSkippedInTap) reasons.push('unit_test_skipped_in_tap');
@@ -751,18 +780,16 @@ export function buildReconciliation813Report(inputs) {
       if (!rec.role || !String(rec.role).trim()) reasons.push('missing_actor_role');
       if (mappedScenarios.length === 0) reasons.push('missing_browser_scenario_mapping');
       if (mappedScenarios.some((s) => s.status !== 'PASS' || (s.consoleErrors ?? 0) > 0)) reasons.push('browser_scenario_not_clean_pass');
-      if (clauseClassification === 'MOUNTED_INTERACTIVE_UI') {
-        for (const s of mappedScenarios) {
-          if (!Array.isArray(s.observedAssertions) || s.observedAssertions.length === 0) {
-            reasons.push(`missing_browser_observed_assertions(${s.scenarioId})`);
-          } else {
-            const requiredAssertions = REQUIRED_SCENARIO_OBSERVED_ASSERTIONS[s.scenarioId];
-            const missingAssertions = Array.isArray(requiredAssertions)
-              ? requiredAssertions.filter((token) => !s.observedAssertions.includes(token))
-              : ['UNKNOWN_SCENARIO'];
-            if (missingAssertions.length > 0) {
-              reasons.push(`unmatched_browser_observed_assertions(${s.scenarioId}:missing=${missingAssertions.join(',')})`);
-            }
+      for (const s of mappedScenarios) {
+        if (!Array.isArray(s.observedAssertions) || s.observedAssertions.length === 0) {
+          reasons.push(`missing_browser_observed_assertions(${s.scenarioId})`);
+        } else {
+          const requiredAssertions = REQUIRED_SCENARIO_OBSERVED_ASSERTIONS[s.scenarioId];
+          const missingAssertions = Array.isArray(requiredAssertions)
+            ? requiredAssertions.filter((token) => !s.observedAssertions.includes(token))
+            : ['UNKNOWN_SCENARIO'];
+          if (missingAssertions.length > 0) {
+            reasons.push(`unmatched_browser_observed_assertions(${s.scenarioId}:missing=${missingAssertions.join(',')})`);
           }
         }
       }
@@ -771,6 +798,9 @@ export function buildReconciliation813Report(inputs) {
           if (p.status !== 'PASS') {
             reasons.push(`required_consumer_proof_not_pass(${p.key}:${p.status})`);
             continue;
+          }
+          if (!p.detail || String(p.detail).trim().length < 12) {
+            reasons.push(`required_consumer_proof_missing_detail(${p.key})`);
           }
           const proofScenario = p.scenarioId ? browserScenarioMap.get(p.scenarioId) : null;
           if (!p.scenarioId || !proofScenario || proofScenario.status !== 'PASS' || (proofScenario.consoleErrors ?? 0) > 0) {
