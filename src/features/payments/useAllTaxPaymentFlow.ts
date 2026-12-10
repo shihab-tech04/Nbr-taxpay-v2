@@ -90,7 +90,7 @@ export function useAllTaxPaymentFlow() {
   useEffect(() => {
     if (isAuthenticated || activeScope !== 'walkin') return;
     const isEmptyTaxpayer = step === 'taxpayer' && headRows.length === 0 && selectedTaxpayers.length === 0 && !searchQuery && !remarks && !payerState.payerName && !payerState.payerPhone && !payerState.payerEmail && !payerState.nbrNoticeRef && !payerState.guestPayerTin;
-    if (step === 'success' || isEmptyTaxpayer) { clearGuestAllTaxRecovery(); return; }
+    if (step === 'success' || isEmptyTaxpayer) { try { clearGuestAllTaxRecovery(); } catch { /* handled during explicit submit cleanup */ } return; }
     writeGuestAllTaxRecovery(activeScope, {
       step: step === 'entry' ? 'taxpayer' : step, selectedTaxpayers, selectedTaxpayerTin, searchQuery, rows: headRows,
       payerName: payerState.payerName, payerPhone: payerState.payerPhone, payerEmail: payerState.payerEmail,

@@ -55,11 +55,25 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   const [completedTx, setCompletedTx] = useState<PaymentTransaction | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const submitLockRef = useRef(false);
-  const submissionKeyRef = useRef<string | null>(null);
+  const submissionKeyMetaRef = useRef<{
+    key: string;
+    ownerScope: string;
+    walkInSessionId?: string;
+    payloadSignature: string;
+  } | null>(null);
+  const committedAttemptRef = useRef<{
+    key: string;
+    ownerScope: string;
+    walkInSessionId?: string;
+    payloadSignature: string;
+    tx: PaymentTransaction;
+  } | null>(null);
+  const attemptEpochRef = useRef(0);
 
   const payloadSignature = JSON.stringify({
     activeScope,
     isAuthenticated,
+    activeDraftId: activeDraftId ?? '',
     payerTin: payerAndRecipients.payerTin,
     beneficiaryTin: payerAndRecipients.beneficiaryTin ?? '',
     receiptMobile,
@@ -71,12 +85,16 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
     rows: headRows.map((r) => [r.taxpayerTin, r.headId, r.assessmentYear, r.amountInput]),
   });
   useEffect(() => {
-    submissionKeyRef.current = null;
+    attemptEpochRef.current += 1;
+    submissionKeyMetaRef.current = null;
+    committedAttemptRef.current = null;
   }, [payloadSignature]);
 
   const resetChannel = () => {
+    attemptEpochRef.current += 1;
     submitLockRef.current = false;
-    submissionKeyRef.current = null;
+    submissionKeyMetaRef.current = null;
+    committedAttemptRef.current = null;
     setIsSubmitting(false);
     setCompletedTx(null);
     setShowReceipt(false);
@@ -89,7 +107,9 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
   };
 
   const resetChannelFeedback = () => {
-    submissionKeyRef.current = null;
+    attemptEpochRef.current += 1;
+    submissionKeyMetaRef.current = null;
+    committedAttemptRef.current = null;
     setAcknowledged(false);
     setAckError('');
     setChannelError('');
@@ -110,29 +130,58 @@ export function useAllTaxChannelSubmit(params: UseAllTaxChannelSubmitParams) {
     const cleanItems = stripDraftItemFlags(check.items, { clearRemarks: true });
     const nextTotal = calculateItemsTotal(cleanItems);
     const parentCategory = deriveParentCategory(cleanItems);
-    if (!submissionKeyRef.current) submissionKeyRef.current = nextAllTaxIdempotencyKey();
-    const idempotencyKey = submissionKeyRef.current;
     const walkInSessionId = activeScope === 'walkin' ? getActiveWalkInSessionId() : undefined;
+    const matchesContext = (meta: { ownerScope: string; walkInSessionId?: string; payloadSignature: string } | null) =>
+      Boolean(meta && meta.ownerScope === activeScope && meta.walkInSessionId === walkInSessionId && meta.payloadSignature === payloadSignature);
+    if (!matchesContext(committedAttemptRef.current)) committedAttemptRef.current = null;
+    if (!matchesContext(submissionKeyMetaRef.current)) {
+      attemptEpochRef.current += 1;
+      submissionKeyMetaRef.current = { key: nextAllTaxIdempotencyKey(), ownerScope: activeScope, walkInSessionId, payloadSignature };
+    }
+    const startedEpoch = attemptEpochRef.current;
+    const idempotencyKey = submissionKeyMetaRef.current!.key;
     setChannelError(''); setAckError(''); setSubmitError(''); setIsSubmitting(true);
     executePaymentAttempt({
       lockRef: submitLockRef,
       fallbackError: isBn ? 'পেমেন্ট জমা ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Payment submission failed. Please try again.',
-      run: () => addTransaction({
-        idempotencyKey,
-        ...(walkInSessionId ? { walkInSessionId } : {}),
-        taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
-        originMode: isAuthenticated ? 'signed_in' : 'walk_in',
-        beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
-        receiptMobile: receiptMobile.trim() || undefined,
-        receiptEmail: receiptEmail.trim() || undefined,
-        nbrNoticeReference: nbrNoticeRef.trim() || undefined,
-        remarks: remarks.length > 0 ? remarks : undefined,
-        category: parentCategory, items: cleanItems, totalAmount: nextTotal,
-        paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
-        status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
-      }),
-      onSuccess: (tx) => { submissionKeyRef.current = null; if (activeDraftId && deleteDraft) deleteDraft(activeDraftId); clearGuestAllTaxRecovery(); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
-      onError: (msg) => { setIsSubmitting(false); setSubmitError(msg); },
+      fallbackPostCommitError: isBn ? 'পেমেন্ট সংরক্ষিত হয়েছে, তবে পরবর্তী পরিষ্কার সম্পন্ন হয়নি।' : 'Your payment was recorded, but post-payment cleanup failed.',
+      run: () => {
+        if (committedAttemptRef.current && matchesContext(committedAttemptRef.current)) return committedAttemptRef.current.tx;
+        const tx = addTransaction({
+          idempotencyKey,
+          ...(walkInSessionId ? { walkInSessionId } : {}),
+          taxpayerTin: payerAndRecipients.payerTin, taxpayerName: payerAndRecipients.payerName, ownerScope: activeScope,
+          originMode: isAuthenticated ? 'signed_in' : 'walk_in',
+          beneficiaryTin: payerAndRecipients.beneficiaryTin, beneficiaryName: payerAndRecipients.beneficiaryName,
+          receiptMobile: receiptMobile.trim() || undefined,
+          receiptEmail: receiptEmail.trim() || undefined,
+          nbrNoticeReference: nbrNoticeRef.trim() || undefined,
+          remarks: remarks.length > 0 ? remarks : undefined,
+          category: parentCategory, items: cleanItems, totalAmount: nextTotal,
+          paymentChannelMode: channelMode as PaymentChannelMode, paymentChannel: paymentChannel as ActivePaymentChannel,
+          status: resolveSubmittedTxStatus(nextTotal, channelMode as PaymentChannelMode, paymentChannel as ActivePaymentChannel),
+        });
+        committedAttemptRef.current = { key: idempotencyKey, ownerScope: activeScope, walkInSessionId, payloadSignature, tx };
+        return tx;
+      },
+      onSuccess: (tx) => {
+        if (activeDraftId && deleteDraft) deleteDraft(activeDraftId);
+        clearGuestAllTaxRecovery();
+        if (attemptEpochRef.current !== startedEpoch) return;
+        submissionKeyMetaRef.current = null; committedAttemptRef.current = null; submitLockRef.current = false;
+        setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success');
+      },
+      onPostCommitError: (tx) => {
+        if (attemptEpochRef.current !== startedEpoch) return;
+        setIsSubmitting(false); setCompletedTx(tx);
+        setSubmitError(isBn
+          ? `পেমেন্ট ${tx.transactionRef} সংরক্ষিত হয়েছে, কিন্তু সেশন বা খসড়া পরিষ্কার করা যায়নি। দ্বিগুণ পেমেন্ট ছাড়া সম্পন্ন করতে আবার নিশ্চিত করুন।`
+          : `Payment ${tx.transactionRef} was recorded, but post-payment cleanup failed. Retry Confirm to finish without a duplicate payment.`);
+      },
+      onError: (msg) => {
+        if (attemptEpochRef.current !== startedEpoch) return;
+        setIsSubmitting(false); setSubmitError(msg);
+      },
     });
   };
 

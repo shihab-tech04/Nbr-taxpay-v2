@@ -207,6 +207,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         durationMs: 0,
         consoleErrors: 0,
         detail: 'Skipped by explicit --only filter (not a release-gate pass)',
+        observedAssertions: [],
       });
       return;
     }
@@ -219,13 +220,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         durationMs: 0,
         consoleErrors: 0,
         detail: `Unreached: prerequisite checkpoint(s) did not pass (${missingDeps.join(', ')})`,
+        observedAssertions: [],
       });
       return;
     }
     const startedAt = Date.now();
     const errBaseline = errors.length;
     try {
-      const detail = await fn();
+      const outcome = await fn();
+      const detail = typeof outcome === 'string' ? outcome : outcome.detail;
+      const observedAssertions = Array.isArray(outcome?.observedAssertions) ? outcome.observedAssertions : [];
+      if (observedAssertions.length === 0) {
+        throw new Error(`Scenario ${id} must record non-empty observedAssertions`);
+      }
       const newErrs = errors.slice(errBaseline);
       if (newErrs.length > 0) {
         throw new Error(`Console/page errors during ${id}: ${newErrs.join(' | ')}`);
@@ -233,7 +240,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       scenarioStatusById.set(id, 'PASS');
       const dur = Date.now() - startedAt;
       console.log(`[SCENARIO] PASS ${id} (${dur}ms)`);
-      scenarioEvidence.push({ id, status: 'PASS', durationMs: dur, consoleErrors: 0, detail });
+      scenarioEvidence.push({ id, status: 'PASS', durationMs: dur, consoleErrors: 0, detail, observedAssertions });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       const dur = Date.now() - startedAt;
@@ -252,6 +259,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         durationMs: dur,
         consoleErrors: errors.length - errBaseline,
         detail: msg,
+        observedAssertions: [],
         ...(screenshotPath ? { screenshotPath } : {}),
       });
       if (!firstFailure) firstFailure = err;
@@ -426,7 +434,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('payment-certificates-section').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-testid="payment-certificates-section"] tbody tr').count(), 0);
     assert.equal(await page.getByText('882349102384', { exact: false }).count(), 0);
-    return 'Verified form/TIN/date harness, payment-access EN/BN state copy across 320/390px, and signed-out profile/certificates isolation';
+    return {
+      detail: 'Verified form/TIN/date harness, payment-access EN/BN state copy across 320/390px, and signed-out profile/certificates isolation',
+      observedAssertions: ['form_tin_date_harness', 'payment_access_en_bn_320_390', 'signed_out_profile_and_certificates_isolation'],
+    };
     });
 
     await runScenario('B02-gift-tax-walkin', async () => {
@@ -574,7 +585,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await assertFocusRestored(page, sampleCertBtn, 'walk-in Gift View sample certificate');
     assert.match(await walkinGiftResult.innerText(), new RegExp(walkinGiftRef));
     consumerProofs['M16-gift-tax-modal'] = { status: 'PASS', scenarioId: 'B02-gift-tax-walkin', detail: 'Verified walk-in Gift Tax progressive modal stages, valuation, T20 table, reload recovery, and sample certificate' };
-    return 'Verified walk-in Gift Tax access, Stage 1-3, Payment Channel, sample certificate, and reload recovery';
+    return {
+      detail: 'Verified walk-in Gift Tax access, Stage 1-3, Payment Channel, sample certificate, and reload recovery',
+      observedAssertions: ['gift_access_walkin_roundtrip', 'gift_zero_tax_and_slab_calculation', 'gift_t20_payer_table_geometry', 'gift_sample_cert_and_reload_recovery'],
+    };
     });
 
     await runScenario('B03-travel-other-tax-walkin', async () => {
@@ -1029,7 +1043,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(zeroWalkinText, /Not Issued \(Zero-Tax Assessment\)/);
     assert.doesNotMatch(zeroWalkinText, /NBR-CHL-/);
     consumerProofs['M16-travel-tax-modal'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Other Tax chooser, Travel Tax V1 EN/BN progressive modal stages, Land/Water ports, OTC, Zero-Tax, and reload recovery' };
-    return 'Verified Other Tax chooser, Travel Tax V1 EN/BN stage contract, Land/Water ports, OTC/Zero-Tax, and reload recovery';
+    return {
+      detail: 'Verified Other Tax chooser, Travel Tax V1 EN/BN stage contract, Land/Water ports, OTC/Zero-Tax, and reload recovery',
+      observedAssertions: ['other_tax_chooser_navigation', 'travel_medical_guidance_focus_return', 'travel_foreign_back_correction', 'travel_edit_remove_recalc_and_otc_zero_tax'],
+    };
     });
 
     await runScenario('B04-all-tax-walkin', async () => {
@@ -1329,8 +1346,41 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /Nagad/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
-    await page.getByRole('button', { name: /Confirm & Pay/i }).click();
+    // Rev29 Step 2: Mounted Chromium post-write guest recovery cleanup failure -> retry reconciles same committed tx (0 duplicates, recovery cleared)
+    const preGuestCleanupStats = await readScopedLedgerStats(page, 'walkin');
+    await page.evaluate(() => {
+      const proto = Object.getPrototypeOf(window.sessionStorage);
+      const origRemove = proto.removeItem;
+      let tripped = false;
+      proto.removeItem = function patchedRemove(k) {
+        if (!tripped && String(k) === 'sohojkor_guest_alltax_recovery_v1') {
+          tripped = true;
+          proto.removeItem = origRemove;
+          throw new Error('Simulated guest recovery cleanup error');
+        }
+        return origRemove.apply(this, arguments);
+      };
+    });
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    const postCleanupAlert = page.getByTestId('payment-submit-error');
+    await postCleanupAlert.filter({ hasText: /was recorded, but post-payment cleanup failed/i }).waitFor({ state: 'visible' });
+    const postCleanupAlertText = await postCleanupAlert.innerText();
+    assert.doesNotMatch(postCleanupAlertText, /Payment submission failed/i, 'Post-commit cleanup failure must never report Payment submission failed');
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('walkin-payment-result').count(), 0);
+    const midGuestCleanupStats = await readScopedLedgerStats(page, 'walkin');
+    assert.equal(midGuestCleanupStats.txCount, preGuestCleanupStats.txCount + 1, 'Post-write cleanup throw must leave single committed guest tx');
+    await page.getByTestId('confirm-channel-payment-btn').click();
     await walkinResult.waitFor({ state: 'visible' });
+    const afterRetryGuestStats = await readScopedLedgerStats(page, 'walkin');
+    assert.equal(afterRetryGuestStats.txCount, preGuestCleanupStats.txCount + 1, 'Retrying after guest post-commit cleanup failure must create 0 duplicate transactions');
+    assert.equal(await page.evaluate(() => window.sessionStorage.getItem('sohojkor_guest_alltax_recovery_v1')), null, 'Retry must finish clearing guest recovery state');
+    consumerProofs['Rev29-guest-cleanup-recovery'] = {
+      status: 'PASS',
+      scenarioId: 'B04-all-tax-walkin',
+      verifiedClauses: ['post_write_cleanup_recovery_no_duplicate', 'recoverable_notice_without_false_failure', 'guest_recovery_cleared_on_retry'],
+      detail: 'Verified guest walk-in Confirm post-write sessionStorage.removeItem failure keeps committed tx once, shows recoverable notice without false payment-failure wording, and retry completes cleanly with 0 duplicates and cleared recovery',
+    };
     const guestClaimResultText = await walkinResult.innerText();
     guestClaimRefMatch = guestClaimResultText.match(/SOHO-2026-\d+/);
     const guestClaimChallanMatch = guestClaimResultText.match(/NBR-CHL-\d{4}-\d+/);
@@ -1427,7 +1477,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     });
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     await page.getByTestId('profile-auth-gate').waitFor({ state: 'visible' });
-    return 'Verified walk-in All Tax stages, guest claim seed, walk-in Gift recovery, and forged-user profile gate';
+    return {
+      detail: 'Verified walk-in All Tax stages, guest claim seed, post-write guest cleanup recovery, walk-in Gift recovery, and forged-user profile gate',
+      observedAssertions: ['alltax_tin_lookup_retry', 'alltax_return_exclusivity_before_submit', 'alltax_back_forward_retains_guest_context', 'guest_post_write_cleanup_retry_no_duplicate', 'guest_return_reload_and_verify_dialog_lookup'],
+    };
     });
 
     await runScenario('B05-auth-otp-notices', async () => {
@@ -1560,7 +1613,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
-    return 'Verified User1 Auth/OTP, unknown TIN guard, returnTo redirect, and FirstLoginNoticeDialog PR #1195 actions';
+    return {
+      detail: 'Verified User1 Auth/OTP, unknown TIN guard, returnTo redirect, and FirstLoginNoticeDialog PR #1195 actions',
+      observedAssertions: ['login_unknown_tin_fail_closed', 'otp_resend_and_return_to_redirect', 'first_login_notice_sequential_and_received_actions'],
+    };
     });
 
     await runScenario('B06-history-receipts', async () => {
@@ -1957,11 +2013,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('radio', { name: /Pay Now/i }).click();
     await page.getByRole('radio', { name: /bKash/i }).click();
     await page.getByTestId('channel-acknowledgement-checkbox').click();
-    // Simulate 1-shot storage interrupt on Confirm & Pay, confirm error alert + zero tx increment, then retry seamlessly
-    const f178PreCount = await page.evaluate(() => {
+    // Simulate (1) 1-shot pre-write storage interrupt, then (2) 1-shot post-commit draft deletion failure, then clean retry with 0 duplicate transactions
+    const f178PreStats = await page.evaluate(() => {
       const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
-      return raw ? JSON.parse(raw).transactions.length : 0;
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        txCount: Array.isArray(parsed.transactions) ? parsed.transactions.length : 0,
+        draftCount: Array.isArray(parsed.drafts) ? parsed.drafts.length : 0,
+      };
     });
+    const f178PreCount = f178PreStats.txCount;
     await page.evaluate(() => {
       const proto = Object.getPrototypeOf(window.localStorage);
       const origSet = proto.setItem;
@@ -1982,15 +2043,48 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       return raw ? JSON.parse(raw).transactions.length : 0;
     });
     assert.equal(f178DuringErrCount, f178PreCount, 'Interrupted submit must not write partial transaction');
+    // Post-write cleanup failure: allow addTransaction (drafts unchanged) then throw ONCE on deleteDraft (drafts shrunk)
+    await page.evaluate((expectedDraftCount) => {
+      const proto = Object.getPrototypeOf(window.localStorage);
+      const origSet = proto.setItem;
+      let tripped = false;
+      proto.setItem = function patchedPostCommitSetItem(k, v) {
+        if (!tripped && String(k).includes('sohojkor_domain_acct_')) {
+          const parsed = JSON.parse(v);
+          if (Array.isArray(parsed.drafts) && parsed.drafts.length < expectedDraftCount) {
+            tripped = true;
+            proto.setItem = origSet;
+            throw new Error('Simulated post-commit draft cleanup failure');
+          }
+        }
+        return origSet.apply(this, arguments);
+      };
+    }, f178PreStats.draftCount);
+    await page.getByTestId('confirm-channel-payment-btn').click();
+    const postDraftFailAlert = page.getByTestId('payment-submit-error');
+    await postDraftFailAlert.filter({ hasText: /was recorded, but post-payment cleanup failed/i }).waitFor({ state: 'visible' });
+    const postDraftFailAlertText = await postDraftFailAlert.innerText();
+    assert.doesNotMatch(postDraftFailAlertText, /Payment submission failed/i, 'Post-commit cleanup failure must never display Payment submission failed');
+    await page.getByTestId('all-tax-channel-step').waitFor({ state: 'visible' });
+    const f178PostCommitMidStats = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return { txCount: parsed.transactions.length, draftCount: parsed.drafts.length };
+    });
+    assert.equal(f178PostCommitMidStats.txCount, f178PreCount + 1, 'Post-commit draft cleanup failure must preserve single committed tx');
+    assert.equal(f178PostCommitMidStats.draftCount, f178PreStats.draftCount, 'Failed deleteDraft must leave draft until cleanup retry succeeds');
+    // Retry Confirm after post-commit cleanup failure -> completes receipt with 0 duplicates and finishes draft cleanup
     await page.getByTestId('confirm-channel-payment-btn').click();
     const f178OrigReceipt = page.locator('#receipt-modal');
     await f178OrigReceipt.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
     assert.equal(await f178OrigReceipt.getByTestId('receipt-payment-remarks').textContent(), f178EditedRemarks);
-    const f178PostRetryCount = await page.evaluate(() => {
+    const f178PostRetryStats = await page.evaluate(() => {
       const raw = window.localStorage.getItem('sohojkor_domain_acct_882349102384');
-      return raw ? JSON.parse(raw).transactions.length : 0;
+      const parsed = raw ? JSON.parse(raw) : {};
+      return { txCount: parsed.transactions.length, draftCount: parsed.drafts.length };
     });
-    assert.equal(f178PostRetryCount, f178PreCount + 1, 'Retry after interrupted submit must create exactly one transaction');
+    assert.equal(f178PostRetryStats.txCount, f178PreCount + 1, 'Retry after interrupted submit and post-commit cleanup fail must create exactly one transaction');
+    assert.equal(f178PostRetryStats.draftCount, f178PreStats.draftCount - 1, 'Retry after post-commit failure must delete resumed draft');
     const f178OrigModalText = await f178OrigReceipt.innerText();
     const f178OrigRef = (f178OrigModalText.match(/SOHO-\d{4}-[A-Z0-9]+/) || [])[0];
     const f178OrigChallan = (f178OrigModalText.match(/NBR-CHL-\d+-[A-Z0-9-]+/) || [])[0];
@@ -2036,7 +2130,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     consumerProofs['F-178-T03'] = {
       status: 'PASS',
       scenarioId: 'B06-history-receipts',
-      detail: `Verified Back/Edit/Review remarks (${f178OrigRef}), Save Draft & owner-scoped Resume exact recovery, interrupted retry (0 duplicates), and Pay Again copy-only remarks (${f178CopyRef}) leaving original paid challan (${f178OrigChallan}) immutable`,
+      verifiedClauses: [
+        'back_edit_review',
+        'save_draft_resume',
+        'pre_write_interrupt_retry_no_duplicate',
+        'post_write_cleanup_recovery_no_duplicate',
+        'pay_again_copy_only_original_immutable',
+      ],
+      detail: `Verified Back/Edit/Review remarks (${f178OrigRef}), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (${f178CopyRef}) leaving original paid challan (${f178OrigChallan}) immutable`,
     };
 
     // F-031-T03 Part 2 (on THAT SAME saved guest Tax with Return transaction): after verified sign-in, claim THAT SAME transaction, confirm unchanged identity/allocation/amount/challan, reload /history, and confirm exactly 1 row (assigned ONCE ONLY)
@@ -2075,7 +2176,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       scenarioId: 'B06-history-receipts',
       detail: `Verified single saved guest Tax with Return (${sameGuestRef} / ${guestClaimChallan}, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload`,
     };
-    return 'Verified User1 History table, filters, date bounds, Receipt actions, Save Payee, and end-to-end F-031-T03 guest Return claim continuity';
+    return {
+      detail: 'Verified User1 History table, filters, date bounds, Receipt actions, Save Payee, F-178-T03 cleanup recovery, and end-to-end F-031-T03 guest Return claim continuity',
+      observedAssertions: ['history_filters_and_date_bounds', 'pay_again_copy_and_original_immutability', 'f178_t03_draft_resume_pre_and_post_write_recovery', 'f031_t03_guest_return_claim_continuity'],
+    };
     }, { requires: ['B04-all-tax-walkin', 'B05-auth-otp-notices'] });
 
     await runScenario('B07-beneficiaries-drafts-corrections', async () => {
@@ -2950,7 +3054,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.locator('#receipt-modal').waitFor({ state: 'detached', timeout: 3000 });
     await assertFocusRestored(page, firstReceivedDetailsBtn, 'History Received first row Details button');
     await page.getByTestId('unsolicited-reports-followup').waitFor({ state: 'visible' });
-    return 'Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows';
+    return {
+      detail: 'Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows',
+      observedAssertions: ['beneficiaries_list_crud_and_timeline', 'drafts_save_conflict_delete_isolation', 'corrections_and_unsolicited_report_lifecycle', 'signed_in_travel_and_gift_submission'],
+    };
     }, { requires: ['B06-history-receipts'] });
 
     await runScenario('B08-ledger-profile-certificates', async () => {
@@ -3011,8 +3118,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.keyboard.press('Escape');
     await page.getByTestId('payment-lifecycle-details').waitFor({ state: 'hidden', timeout: 3000 });
     await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
-    await page.getByText(/Unsolicited Payment Reported/i).first().waitFor({ state: 'visible' });
-    await page.getByTestId('notifications-list').getByRole('button', { name: /View Details/i }).first().click();
+    const unsolicitedCard = page.locator('[data-testid="notifications-list"] article', { hasText: /Unsolicited Payment Reported/i }).first();
+    await unsolicitedCard.waitFor({ state: 'visible' });
+    await unsolicitedCard.getByRole('button', { name: /View Details/i }).click();
     await page.waitForURL('**/history?tab=received&ref=SOHO-2026-66201');
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
@@ -3207,7 +3315,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByText(/Downloaded CERT-/i).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await payCertDialog.waitFor({ state: 'hidden', timeout: 3000 });
-    return 'Verified Financial Ledger, Guest Claim linkage, 24-Field Profile masking/reveal, and A4 Unicode PDF certificates';
+    return {
+      detail: 'Verified Financial Ledger, Guest Claim linkage, 24-Field Profile masking/reveal, and A4 Unicode PDF certificates',
+      observedAssertions: ['ledger_financial_and_event_details', 'forged_and_duplicate_claim_rejected', 'notifications_filters_and_corrupt_retry', 'profile_24_fields_mask_reveal_reload', 'certificates_unicode_a4_pdf'],
+    };
     }, { requires: ['B04-all-tax-walkin', 'B07-beneficiaries-drafts-corrections'] });
 
     await runScenario('B09-account-isolation-notice-deferral', async () => {
@@ -3416,7 +3527,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('option', { name: /^25$/ }).click();
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
-    return 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention';
+    return {
+      detail: 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention',
+      observedAssertions: ['multi_account_tin_and_history_isolation', 'notice_deferral_across_nested_modals', 'multi_beneficiary_allocation_privacy_across_recipients', 'acknowledged_notice_retention_on_relogin'],
+    };
     }, { requires: ['B05-auth-otp-notices'] });
 
     await runScenario('B10-home2-guidance-mobile-backdrop', async () => {
@@ -3671,14 +3785,55 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/guides?guide=bad-guide-id`, { waitUntil: 'networkidle' });
     await page.getByTestId('invalid-guide-notice').waitFor({ state: 'visible' });
     await page.getByTestId('user-guide-detail-all-tax-payments').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('user-guide-detail-all-tax-payments').innerText(), /Updated 2026-11-29.*v2026\.11-r1/);
+    await page.getByTestId('invalid-guide-notice').getByRole('button', { name: /View Default Guide/i }).click();
+    await page.getByTestId('invalid-guide-notice').waitFor({ state: 'detached', timeout: 3000 });
+    assert.match(await page.getByTestId('user-guide-detail-all-tax-payments').innerText(), /Updated 2026-11-29.*v2026\.11-r1/);
+    await page.getByTestId('guide-nav-gift-tax').click();
+    await page.getByTestId('user-guide-detail-gift-tax').waitFor({ state: 'visible' });
+    assert.match(await page.getByTestId('user-guide-detail-gift-tax').innerText(), /Updated 2026-11-29.*v2026\.11-r1/);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.match(await page.getByTestId('user-guide-detail-gift-tax').innerText(), /Updated 2026-11-29.*v2026\.11-r1/);
+    consumerProofs['US-140-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B10-home2-guidance-mobile-backdrop',
+      verifiedClauses: [
+        'invalid_guide_notice_recovery_preserves_published_version_and_date',
+        'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
+      ],
+      detail: 'Verified guest /guides?guide=bad-guide-id -> View Default Guide -> Gift Tax guide navigation preserves published 2026-11-29 v2026.11-r1 metadata locally (Office CMS conflict/publish remains external)',
+    };
 
+    // F-140-T03: Full guest FAQ sequence: no-match search -> empty state -> Reset -> full catalogue restored -> expand/collapse -> guest service link navigation
     await page.goto(`${baseUrl}/faq`, { waitUntil: 'networkidle' });
+    const faqSearchInput = page.getByLabel(/Search FAQ & Glossary/i);
+    await faqSearchInput.fill('nonexistent-faq-query-rev29');
+    await page.getByText(/No matching FAQ or glossary terms/i).waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-testid="faq-item-faq-guest-access"]').count(), 0, 'F-140-T03: unmatched search must filter out catalogue items');
+    await page.getByTestId('faq-reset-btn').click();
+    assert.equal(await faqSearchInput.inputValue(), '', 'F-140-T03: Reset must clear search input');
+    await page.getByText(/No matching FAQ or glossary terms/i).waitFor({ state: 'detached', timeout: 3000 });
     const firstFaqBtn = page.locator('[data-testid="faq-item-faq-guest-access"] button').first();
+    await firstFaqBtn.waitFor({ state: 'visible' });
     assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'true');
     await firstFaqBtn.click();
     assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'false');
     await firstFaqBtn.click();
     assert.equal(await firstFaqBtn.getAttribute('aria-expanded'), 'true');
+    await page.locator('#faq-panel-faq-guest-access a[href*="/all-taxes"]').click();
+    await page.waitForURL('**/all-taxes');
+    await page.getByTestId('payment-access-step').waitFor({ state: 'visible' });
+    consumerProofs['F-140-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B10-home2-guidance-mobile-backdrop',
+      verifiedClauses: [
+        'guest_faq_no_match_search_empty_state',
+        'guest_faq_reset_restores_full_catalogue',
+        'guest_faq_recovered_item_expand_collapse',
+        'guest_faq_service_link_navigation',
+      ],
+      detail: 'Verified guest /faq no-match search -> Reset -> restored catalogue -> expand/collapse toggle -> guest service navigation to /all-taxes without sign-in',
+    };
 
     await page.goto(`${baseUrl}/security`, { waitUntil: 'networkidle' });
     await page.getByTestId('legal-document-security').waitFor({ state: 'visible' });
@@ -3821,7 +3976,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         assert.equal(mainCount, 1, `${modalRoute} (${vp.width}px) must expose exactly one <main> landmark`);
       }
     }
-    return 'Verified Public Guidance, Home2 V1 parity, VerifyRecordDialog, mobile pagination, and inert Home2 modal backdrop';
+    return {
+      detail: 'Verified Public Guidance (F-140-T03, US-140-T03), Home2 V1 parity, VerifyRecordDialog, mobile pagination, and inert Home2 modal backdrop',
+      observedAssertions: ['home2_v1_branding_and_help_threshold', 'verify_record_dialog_reset_and_return_to', 'us140_t03_guest_guide_metadata_recovery', 'f140_t03_guest_faq_search_reset_expand_nav', 'mobile_unified_tables_and_inert_backdrop'],
+    };
     }, { requires: ['B09-account-isolation-notice-deferral'] });
 
     await runScenario('B11-a03-other-tax-otp-v1-delta', async () => {
@@ -3951,7 +4109,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await mobileGiftDisclosure.count(), 0);
     assert.equal(await mobileGiftAy.count(), 1);
     assert.equal((await mobileGiftAy.innerText()).trim(), '2027-28');
-    return 'Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks';
+    return {
+      detail: 'Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks',
+      observedAssertions: ['other_tax_entry_and_otp_isolation', 'v1_pr1196_gift_and_mobile_disclosure_parity', 'disconnected_demo_runtime_isolation'],
+    };
     });
 
     await runScenario('A01-tokens-contrast', async () => {
@@ -4002,7 +4163,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         },
         { timeout: 3000 }
       );
-      return 'Verified canonical #2C5EAD/#1E4484/#1B427D/#5CA8D8/#3A7CA5 tokens and V1 left-rail workspace';
+      return {
+        detail: 'Verified canonical #2C5EAD/#1E4484/#1B427D/#5CA8D8/#3A7CA5 tokens and V1 left-rail workspace',
+        observedAssertions: ['css_token_contrast_palette', 'hover_color_and_poppins_noto_fonts', 'left_rail_single_main_landmark'],
+      };
     });
 
     await runScenario('A02-A06-inner-shell-320-1280', async () => {
@@ -4169,7 +4333,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.equal(await resizePassportInput.inputValue(), 'TEST123456', 'Form input must survive mobile->desktop breakpoint switch');
 
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
-      return 'Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, resize preservation, focus return, EN/BN/Light/Dark & strict typography';
+      return {
+        detail: 'Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, resize preservation, focus return, EN/BN/Light/Dark & strict typography',
+        observedAssertions: ['desktop_rail_and_mobile_dock_geometry', 'menu_dialog_escape_focus_return_no_inert', 'breakpoint_resize_preserves_input', 'strict_sub14_typography_audit_320_1280'],
+      };
     });
 
     await runScenario('A10-Home2-copy-A06', async () => {
@@ -4523,7 +4690,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       );
       consumerProofs['US-029-T01'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication' };
 
-      return 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance';
+      return {
+        detail: 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance',
+        observedAssertions: ['home2_copy_and_hero_geometry_en_bn', 'us034_t02_decoded_banners_and_reduced_motion', 'us029_t01_cms_logo_live_broadcast_recovery'],
+      };
     });
 
     await runScenario('DS-phase1-design-system-closure', async () => {
@@ -4857,7 +5027,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         }, prevDomainRaw);
       }
 
-      return 'Verified 1300px AppPageContainer parity, same-row desktop toolbars, zero desktop table overflow, EN/BN typography, Light/Dark tokens, and Frequent Heads (5-cap, ranking, 240px cards, 22-grapheme ellipsis+tooltip, keyboard nav, hidden scrollbar, outside controls)';
+      return {
+        detail: 'Verified 1300px AppPageContainer parity, same-row desktop toolbars, zero desktop table overflow, EN/BN typography, Light/Dark tokens, and Frequent Heads (5-cap, ranking, 240px cards, 22-grapheme ellipsis+tooltip, keyboard nav, hidden scrollbar, outside controls)',
+        observedAssertions: ['app_page_container_1300px_parity', 'same_row_table_toolbars_and_zero_desktop_overflow', 'frequent_heads_5cap_ranking_keyboard_and_tooltip'],
+      };
     });
 
     if (firstFailure) throw firstFailure;

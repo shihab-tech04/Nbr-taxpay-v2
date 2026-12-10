@@ -3699,3 +3699,95 @@ test('Rev28 Travel Tax: handleRemoveConfirmed opens entry form on last edited pa
   assert.equal(multiRemoved.editingId, null);
   assert.equal(multiRemoved.entryOpen, false, 'Removing one edited passenger while others remain must close the form cleanly');
 });
+
+test('Rev29 Step 1D: useTravelTaxFlow handles post-commit deleteDraft storage failure via onPostCommitError without false failure or duplicate tx', () => {
+  const prevWindow = globalThis.window;
+  const localMap = new Map<string, string>();
+  const sessionMap = new Map<string, string>();
+  const seed = getSeedForScope('acct_882349102384');
+  const draftRes = saveDraftInDomain(seed, buildTravelDraftPayload({
+    passengers: [{ id: 'p-post', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }],
+    details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2099-01-01' },
+    receiptMobile: '01712345678',
+    stage: 3,
+  }), 'acct_882349102384');
+  assert.ok(draftRes.ok && draftRes.saved);
+  localMap.set('sohojkor_auth', 'true');
+  localMap.set('sohojkor_user', JSON.stringify({
+    tin: '882349102384',
+    name: 'Md. Rafiqul Islam',
+    circle: 'Circle-112 (Company)',
+    zone: 'Tax Zone-05, Dhaka',
+    email: 'rafiqul.islam@example.com',
+    phone: '+8801712345678',
+    registeredDate: '2021-07-15',
+    taxpayerType: 'Individual',
+  }));
+  localMap.set('sohojkor_domain_acct_882349102384', JSON.stringify(draftRes.next));
+  let domainWrites = 0;
+  const prevCustomEvent = globalThis.CustomEvent;
+  if (typeof globalThis.CustomEvent === 'undefined') {
+    (globalThis as unknown as { CustomEvent: unknown }).CustomEvent = class {
+      type: string;
+      detail: unknown;
+      constructor(type: string, init?: { detail?: unknown }) {
+        this.type = type;
+        this.detail = init?.detail;
+      }
+    };
+  }
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      dispatchEvent: () => true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      localStorage: {
+        getItem: (k: string) => localMap.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          if (k === 'sohojkor_domain_acct_882349102384') {
+            domainWrites += 1;
+            if (domainWrites >= 2 && JSON.parse(v).transactions.length > draftRes.next.transactions.length) {
+              throw new Error('Simulated deleteDraft QuotaExceededError');
+            }
+          }
+          localMap.set(k, v);
+        },
+        removeItem: (k: string) => { localMap.delete(k); },
+      },
+      sessionStorage: {
+        getItem: (k: string) => sessionMap.get(k) ?? null,
+        setItem: (k: string, v: string) => { sessionMap.set(k, v); },
+        removeItem: (k: string) => { sessionMap.delete(k); },
+      },
+    },
+  });
+  try {
+    const flow = runTravelFlowSteps([
+      (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+      (f) => {
+        f.setDraft({
+          id: 'p-post', passportType: 'BD', passportNumber: 'TEST123456', nationality: '',
+          passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', bdChecked: true, medicalAssessment: false,
+        });
+      },
+      (f) => { f.handleConfirmPassenger(); },
+      (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
+      (f) => { f.handleProceedFromPreview(); },
+      (f) => { f.setChannelMode('NOW'); },
+      (f) => { f.setPaymentChannel('bKash'); },
+      (f) => { f.setAcknowledged(true); },
+      (f) => { f.handleConfirmChannelPayment(); },
+    ], { pathname: '/travel-tax', state: { draftId: draftRes.saved.id } });
+    assert.equal(flow.channelError, '', 'Unexpected channelError');
+    assert.equal(flow.ackError, '', 'Unexpected ackError');
+    assert.equal(flow.submitError, '', 'Post-commit deleteDraft throw must route to onPostCommitError and never set submitError');
+    assert.equal(flow.step, 'success');
+    assert.ok(flow.completedTx?.transactionRef);
+    const persisted = JSON.parse(localMap.get('sohojkor_domain_acct_882349102384') ?? '{}') as { transactions?: unknown[] };
+    assert.equal(persisted.transactions?.length, draftRes.next.transactions.length + 1);
+  } finally {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+    Object.defineProperty(globalThis, 'CustomEvent', { configurable: true, value: prevCustomEvent });
+  }
+});

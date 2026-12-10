@@ -4,7 +4,7 @@ import type { DomainStateContextValue } from './domainContextTypes';
 import { createExperimentalBeneficiary, createExperimentalSupportTicket, createExperimentalUnverifiedInquiry } from './mockLedgerAdapter';
 import { resolveAccountStorageScope } from './accountSession';
 import { isRestrictedOperationAllowed } from './previewPolicy';
-import { getDomainStorageRevision, hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, type ScopedDomainData } from './scopedDomainStorage';
+import { getDomainStorageRevision, hasCorruptScopedDomainStorage, readScopedDomainData, subscribeScopedDomainSync, writeScopedDomainData, writeScopedDomainDataStrict, type ScopedDomainData } from './scopedDomainStorage';
 import { claimWalkInTransactionWithResult, type WalkInClaimResult } from './walkInClaim';
 import { markAllScopedNotificationsRead, markScopedNotificationRead, reconcileScopedNotifications, toggleScopedNotificationRead } from './domainNotifications';
 import { persistIdempotentTransaction } from './domainIdempotency';
@@ -31,30 +31,31 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const notificationsError = useMemo(() => (slice.scope === activeScope ? slice.corruptStorage : hasCorruptScopedDomainStorage(activeScope)), [activeScope, slice]);
 
   const updateScoped = useCallback((updater: (current: ScopedDomainData) => ScopedDomainData) => {
-    setSlice((prev) => {
-      const base = prev.scope === activeScope ? prev.data : readScopedDomainData(activeScope);
-      const data = updater(base);
-      writeScopedDomainData(activeScope, data);
-      const nextSlice = { scope: activeScope, data, corruptStorage: false, storageRevision: getDomainStorageRevision() };
-      sliceRef.current = nextSlice;
-      return nextSlice;
-    });
+    const base = sliceRef.current.scope === activeScope ? sliceRef.current.data : readScopedDomainData(activeScope);
+    const data = updater(base);
+    writeScopedDomainData(activeScope, data);
+    const nextSlice = { scope: activeScope, data, corruptStorage: false, storageRevision: getDomainStorageRevision() };
+    sliceRef.current = nextSlice;
+    setSlice(nextSlice);
   }, [activeScope]);
 
   const retryLoadNotifications = useCallback(() => {
     const recovered = readScopedDomainData(activeScope);
     if (hasCorruptScopedDomainStorage(activeScope)) writeScopedDomainData(activeScope, recovered);
-    setSlice({ scope: activeScope, data: recovered, corruptStorage: false, storageRevision: getDomainStorageRevision() });
+    const nextSlice = { scope: activeScope, data: recovered, corruptStorage: false, storageRevision: getDomainStorageRevision() };
+    sliceRef.current = nextSlice;
+    setSlice(nextSlice);
   }, [activeScope]);
 
   const createBeneficiaryList = useCallback((name: string): BeneficiaryList | null => {
     if (!isAuthenticated || !isRestrictedOperationAllowed('beneficiary_write')) return null;
-    const precheck = createListInDomain(currentData, name);
+    const latest = sliceRef.current.scope === activeScope ? sliceRef.current.data : currentData;
+    const precheck = createListInDomain(latest, name);
     if (!precheck.created) return null;
     let saved: BeneficiaryList | null = precheck.created;
     updateScoped((curr) => { const res = createListInDomain(curr, name, precheck.created!); saved = res.created; return res.next; });
     return saved;
-  }, [currentData, isAuthenticated, updateScoped]);
+  }, [activeScope, currentData, isAuthenticated, updateScoped]);
 
   const renameBeneficiaryList = useCallback((listId: string, name: string) => {
     if (!isAuthenticated || !isRestrictedOperationAllowed('beneficiary_write')) return;
@@ -105,7 +106,7 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const claimWalkInTransactionDetailed = useCallback((txOrRef: PaymentTransaction | string, targetTin: string): WalkInClaimResult => {
     if (!isRestrictedOperationAllowed('payment_submit')) return { ok: false, reason: 'invalid_account' };
     const res = claimWalkInTransactionWithResult(txOrRef, targetTin);
-    if (res.ok && activeScope === `acct_${targetTin}`) { setSlice({ scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false, storageRevision: getDomainStorageRevision() }); notifyDashboardRefresh(); }
+    if (res.ok && activeScope === `acct_${targetTin}`) { const nextSlice = { scope: activeScope, data: readScopedDomainData(activeScope), corruptStorage: false, storageRevision: getDomainStorageRevision() }; sliceRef.current = nextSlice; setSlice(nextSlice); notifyDashboardRefresh(); }
     return res;
   }, [activeScope]);
 
@@ -133,8 +134,14 @@ export const DomainStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [activeScope, isAuthenticated]);
 
   const deleteDraft = useCallback((id: string) => {
-    if (isRestrictedOperationAllowed('draft_write')) updateScoped((curr) => ({ ...curr, drafts: curr.drafts.filter((item) => item.id !== id) }));
-  }, [updateScoped]);
+    if (!isRestrictedOperationAllowed('draft_write')) return;
+    const base = sliceRef.current.scope === activeScope ? sliceRef.current.data : readScopedDomainData(activeScope);
+    const nextData = { ...base, drafts: base.drafts.filter((item) => item.id !== id) };
+    writeScopedDomainDataStrict(activeScope, nextData);
+    const nextSlice = { scope: activeScope, data: nextData, corruptStorage: false, storageRevision: getDomainStorageRevision() };
+    sliceRef.current = nextSlice;
+    setSlice(nextSlice);
+  }, [activeScope]);
 
   const addCorrection = useCallback((cData: Omit<CorrectionRequest, 'id' | 'createdAt' | 'status'>): CorrectionRequest | null => {
     if (!isRestrictedOperationAllowed('correction_write') || !isAuthenticated) return null;

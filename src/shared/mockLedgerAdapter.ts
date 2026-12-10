@@ -92,7 +92,7 @@ export function createExperimentalCorrection(
     id: `cor-${Date.now()}-${nextAdapterSeq()}`,
     ticketNumber: data.ticketNumber ?? `CORR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     status: 'Submitted',
-    createdAt: new Date().toISOString().split('T')[0],
+    createdAt: new Date().toISOString(),
   };
 }
 

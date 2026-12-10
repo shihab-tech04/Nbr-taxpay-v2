@@ -120,6 +120,7 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'F-031-T02': ['F-031-T02'],
   'F-031-T03': ['F-031-T03'],
   'F-039-T03': ['F-039-T03'],
+  'F-140-T03': ['F-140-T03'],
   'F-153-T02': ['F-153-T02'],
   'F-153-T03': ['F-153-T03'],
   'F-178-T01': ['F-178-T01', 'F-178-T01-guest'],
@@ -127,6 +128,7 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'US-008-T01': ['US-008-T01'],
   'US-029-T01': ['US-029-T01'],
   'US-034-T02': ['US-034-T02'],
+  'US-140-T03': ['US-140-T03'],
   'US-146-T01': ['US-146-T01'],
   'US-146-T03': ['US-146-T03'],
   'US-150-T03': ['US-150-T03'],
@@ -144,6 +146,7 @@ export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
   'F-031-T02': 'B04-all-tax-walkin',
   'F-031-T03': 'B06-history-receipts',
   'F-039-T03': 'B06-history-receipts',
+  'F-140-T03': 'B10-home2-guidance-mobile-backdrop',
   'F-153-T02': 'B03-travel-other-tax-walkin',
   'F-153-T03': 'B03-travel-other-tax-walkin',
   'F-178-T01-guest': 'B04-all-tax-walkin',
@@ -152,6 +155,7 @@ export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
   'US-008-T01': 'B07-beneficiaries-drafts-corrections',
   'US-029-T01': 'A10-Home2-copy-A06',
   'US-034-T02': 'A10-Home2-copy-A06',
+  'US-140-T03': 'B10-home2-guidance-mobile-backdrop',
   'US-146-T01': 'B03-travel-other-tax-walkin',
   'US-146-T03': 'B03-travel-other-tax-walkin',
   'US-150-T03': 'B03-travel-other-tax-walkin',
@@ -175,17 +179,41 @@ export function classifyClauseCondition({ isDocRow, hasRequiredProof, type, cond
   return 'DOMAIN_ONLY';
 }
 
+function missingRequiredClauses(proof, requiredTokens) {
+  const verified = new Set(Array.isArray(proof?.verifiedClauses) ? proof.verifiedClauses : []);
+  return requiredTokens.filter((token) => !verified.has(token));
+}
+
 const CLAUSE_OBSERVATION_RULES = {
-  'F-178-T03': ({ namedConsumerProofs }) => {
-    const p = namedConsumerProofs.find((item) => item.key === 'F-178-T03');
-    const detail = String(p?.detail || '');
-    const missingClauses = [];
-    if (!/back.*edit.*review|back\/edit\/review/i.test(detail)) missingClauses.push('Back/Edit/Review');
-    if (!/draft.*resume|resume.*draft/i.test(detail)) missingClauses.push('Save Draft/Resume');
-    if (!/retry/i.test(detail) || !/(0|zero|no)\s+duplicat/i.test(detail)) missingClauses.push('interrupted retry no-duplicate');
-    if (!/pay again/i.test(detail) || !/(immutable|unchanged)/i.test(detail)) missingClauses.push('Pay Again copy-only remarks & immutable original');
-    return missingClauses;
-  },
+  'F-178-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-178-T03'),
+      [
+        'back_edit_review',
+        'save_draft_resume',
+        'pre_write_interrupt_retry_no_duplicate',
+        'post_write_cleanup_recovery_no_duplicate',
+        'pay_again_copy_only_original_immutable',
+      ]
+    ),
+  'F-140-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-140-T03'),
+      [
+        'guest_faq_no_match_search_empty_state',
+        'guest_faq_reset_restores_full_catalogue',
+        'guest_faq_recovered_item_expand_collapse',
+        'guest_faq_service_link_navigation',
+      ]
+    ),
+  'US-140-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'US-140-T03'),
+      [
+        'invalid_guide_notice_recovery_preserves_published_version_and_date',
+        'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
+      ]
+    ),
 };
 
 // Explicit curated composite external clauses grounded in frozen acceptance.csv (zero keyword-only regex inference; zero excluded-actor attribution).
@@ -488,6 +516,7 @@ export function buildReconciliation813Report(inputs) {
         scenarioId: sid,
         status: s?.status || 'UNVERIFIED',
         consoleErrors: s?.consoleErrors ?? null,
+        observedAssertions: Array.isArray(s?.observedAssertions) ? s.observedAssertions : [],
       };
     });
 
@@ -496,15 +525,28 @@ export function buildReconciliation813Report(inputs) {
     const namedConsumerProofs = requiredProofKeys.map((key) => {
       const p = consumerProofs[key];
       return p
-        ? { key, status: p.status || 'UNVERIFIED', scenarioId: p.scenarioId || null, detail: p.detail || '' }
-        : { key, status: 'MISSING', scenarioId: null, detail: 'Required named consumer proof missing from browser evidence.' };
+        ? {
+            key,
+            status: p.status || 'UNVERIFIED',
+            scenarioId: p.scenarioId || null,
+            verifiedClauses: Array.isArray(p.verifiedClauses) ? p.verifiedClauses : [],
+            detail: p.detail || '',
+          }
+        : { key, status: 'MISSING', scenarioId: null, verifiedClauses: [], detail: 'Required named consumer proof missing from browser evidence.' };
     });
 
     const combinedText = `${condition} ${expectedResult}`;
     const isDocRow = isDocumentSubset60 || /certificate|receipt|pdf|print|challan/i.test(`${rec.domain} ${combinedText}`);
     const pdfPrintChecks = isDocRow
       ? ['P01-en-multipage-pdf', 'P01-bn-multipage-glyphs-pdf', 'P02-isolated-print-afterprint-focus', 'P03-export-error-retry', 'P05-rendered-pdf-raster-inspection']
-          .map((cid) => ({ checkId: cid, status: pdfCheckMap.get(cid)?.status || 'UNVERIFIED' }))
+          .map((cid) => {
+            const pdfItem = pdfCheckMap.get(cid);
+            return {
+              checkId: cid,
+              status: pdfItem?.status || 'UNVERIFIED',
+              observedClauses: Array.isArray(pdfItem?.observedClauses) ? pdfItem.observedClauses : [],
+            };
+          })
       : [];
 
     const viewportMatrixChecks = [
@@ -577,6 +619,13 @@ export function buildReconciliation813Report(inputs) {
       if (!rec.role || !String(rec.role).trim()) reasons.push('missing_actor_role');
       if (mappedScenarios.length === 0) reasons.push('missing_browser_scenario_mapping');
       if (mappedScenarios.some((s) => s.status !== 'PASS' || (s.consoleErrors ?? 0) > 0)) reasons.push('browser_scenario_not_clean_pass');
+      if (clauseClassification === 'MOUNTED_INTERACTIVE_UI') {
+        for (const s of mappedScenarios) {
+          if (!Array.isArray(s.observedAssertions) || s.observedAssertions.length === 0) {
+            reasons.push(`missing_browser_observed_assertions(${s.scenarioId})`);
+          }
+        }
+      }
       if (requiredProofKeys.length > 0) {
         for (const p of namedConsumerProofs) {
           if (p.status !== 'PASS') {
@@ -600,8 +649,15 @@ export function buildReconciliation813Report(inputs) {
           reasons.push(`missing_clause_observation(${missingClauses.join(',')})`);
         }
       }
-      if (isDocRow && (pdfPrintChecks.length === 0 || pdfPrintChecks.some((p) => p.status !== 'PASS'))) {
-        reasons.push('pdf_print_check_not_pass');
+      if (isDocRow) {
+        if (pdfPrintChecks.length === 0 || pdfPrintChecks.some((p) => p.status !== 'PASS')) {
+          reasons.push('pdf_print_check_not_pass');
+        }
+        for (const p of pdfPrintChecks) {
+          if (!Array.isArray(p.observedClauses) || p.observedClauses.length === 0) {
+            reasons.push(`missing_pdf_observed_clauses(${p.checkId})`);
+          }
+        }
       }
       if (viewportMatrixChecks.length === 0 || viewportMatrixChecks.some((v) => v.status !== 'PASS')) {
         reasons.push('viewport_matrix_check_not_pass');

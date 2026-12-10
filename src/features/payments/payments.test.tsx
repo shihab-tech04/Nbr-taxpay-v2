@@ -5387,5 +5387,371 @@ test('F-080-T03: Closing and reopening session resumes exact draft items for com
   }
 });
 
+test('Rev29 Step 1A: executePaymentAttempt isolates pre-commit errors from post-commit cleanup errors and unlocks cleanly', async () => {
+  const { executePaymentAttempt } = await import('../../components/payments/paymentSubmission');
+  const lockRef = { current: false };
+  let preErr = '';
+  let postErr = '';
+  let postTxRef = '';
+
+  const preResult = executePaymentAttempt({
+    lockRef,
+    fallbackError: 'Fallback pre',
+    run: () => {
+      throw new Error('Storage write aborted');
+    },
+    onSuccess: () => {},
+    onError: (msg) => {
+      preErr = msg;
+    },
+    onPostCommitError: () => {
+      postErr = 'SHOULD_NOT_FIRE';
+    },
+  });
+  assert.equal(preResult, false);
+  assert.equal(preErr, 'Storage write aborted');
+  assert.equal(postErr, '');
+  assert.equal(lockRef.current, false);
+
+  preErr = '';
+  const postResult = executePaymentAttempt({
+    lockRef,
+    fallbackError: 'Fallback pre',
+    fallbackPostCommitError: 'Fallback post',
+    run: () => ({ ...INITIAL_TRANSACTIONS[0], transactionRef: 'SOHO-REV29-POST' }),
+    onSuccess: () => {
+      throw new Error('sessionStorage.removeItem blocked');
+    },
+    onError: (msg) => {
+      preErr = `SHOULD_NOT_FIRE:${msg}`;
+    },
+    onPostCommitError: (tx, msg) => {
+      postTxRef = tx.transactionRef;
+      postErr = msg;
+    },
+  });
+  assert.equal(postResult, true);
+  assert.equal(preErr, '');
+  assert.equal(postTxRef, 'SOHO-REV29-POST');
+  assert.equal(postErr, 'sessionStorage.removeItem blocked');
+  assert.equal(lockRef.current, false);
+});
+
+test('Rev29 Step 1B: DomainStateContext.updateScoped runs outside React state updaters, preserves synchronous return values, and leaves state intact on storage throw', async () => {
+  const { useApp } = await import('../../shared/AppContext');
+  const { lookupTinIdentity } = await import('../../shared/accountSession');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const localStorageRef = (globalThis as unknown as { window: { localStorage: Storage } }).window.localStorage;
+    const identity = lookupTinIdentity('882349102384')!;
+    localStorageRef.setItem('sohojkor_auth', 'true');
+    localStorageRef.setItem('sohojkor_user', JSON.stringify(identity.profile));
+    const origSetItem = localStorageRef.setItem;
+    let setCalls = 0;
+    let throwNextDomainWrite = false;
+    localStorageRef.setItem = (k: string, v: string) => {
+      if (k.startsWith('sohojkor_domain_')) {
+        if (throwNextDomainWrite) throw new Error('Simulated QuotaExceededError');
+        setCalls += 1;
+      }
+      origSetItem(k, v);
+    };
+
+    let ranProbe = false;
+    let deletedListOk = false;
+    let listCreatedId = '';
+    const Probe: React.FC = () => {
+      const app = useApp();
+      if (!ranProbe) {
+        ranProbe = true;
+        const calls0 = setCalls;
+        deletedListOk = app.deleteBeneficiaryList('list-friends');
+        assert.equal(deletedListOk, true, 'deleteBeneficiaryList must return synchronous true result');
+        assert.equal(setCalls, calls0 + 1, 'updateScoped must write localStorage once synchronously outside React state updater');
+
+        const calls1 = setCalls;
+        const created = app.createBeneficiaryList('Rev29 Synchronous List');
+        assert.ok(created && created.id, 'createBeneficiaryList must return created list synchronously');
+        listCreatedId = created.id;
+        assert.equal(setCalls, calls1 + 1, 'createBeneficiaryList must write localStorage once synchronously outside React state updater');
+
+        const saved = app.saveDraft({
+          title: 'Rev29 Guard Draft',
+          category: 'advance_tax',
+          items: [INITIAL_ALL_TAX_ITEMS[0]],
+        });
+        assert.equal(saved.ok, true);
+        const targetDraftId = saved.saved!.id;
+        const storedBefore = JSON.parse(localStorageRef.getItem('sohojkor_domain_acct_882349102384')!);
+        assert.equal(storedBefore.drafts.some((d: { id: string }) => d.id === targetDraftId), true);
+
+        throwNextDomainWrite = true;
+        assert.throws(() => app.deleteDraft(targetDraftId), /Simulated QuotaExceededError/);
+        throwNextDomainWrite = false;
+        const storedAfterFail = JSON.parse(localStorageRef.getItem('sohojkor_domain_acct_882349102384')!);
+        assert.equal(
+          storedAfterFail.drafts.some((d: { id: string }) => d.id === targetDraftId),
+          true,
+          'Failed storage write during deleteDraft must leave draft intact'
+        );
+
+        app.deleteDraft(targetDraftId);
+        const storedAfterRetry = JSON.parse(localStorageRef.getItem('sohojkor_domain_acct_882349102384')!);
+        assert.equal(
+          storedAfterRetry.drafts.some((d: { id: string }) => d.id === targetDraftId),
+          false,
+          'Retry deleteDraft after clearing storage failure removes draft'
+        );
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(
+      <AppProvider>
+        <Probe />
+      </AppProvider>
+    );
+    assert.equal(ranProbe, true);
+    assert.equal(deletedListOk, true);
+    assert.ok(listCreatedId);
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('Rev29 Step 1C: useAllTaxChannelSubmit handles pre-write fail, post-write cleanup fail, retry without duplicate, owner/session isolation, and Pay Again fresh key', async () => {
+  const { useAllTaxChannelSubmit } = await import('./useAllTaxChannelSubmit');
+  const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
+  const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
+  const { writeGuestAllTaxRecovery, readGuestAllTaxRecovery } = await import('../../shared/guestSessionRecovery');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const returnHead = findEligibleAllTaxHead('125')!;
+    const headRow = createHeadRow({
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      head: returnHead,
+      amountInput: '5000',
+    });
+
+    // Part 1: Guest Walk-In pre-write fail -> retry -> post-write sessionStorage.removeItem throw -> retry without duplicate
+    rotateWalkInSessionId();
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'channel',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384',
+      rows: [headRow],
+      channelMode: 'NOW',
+      paymentChannel: 'bKash',
+    });
+
+    let guestDomain = readScopedDomainData('walkin', { isPreview: false });
+    const observedKeys: string[] = [];
+    let addTxAttempts = 0;
+    let failNextPreWrite = true;
+    const guestSteps: string[] = ['channel'];
+
+    const sessionStore = (globalThis as unknown as { window: { sessionStorage: Storage } }).window.sessionStorage;
+    const origSessionRemove = sessionStore.removeItem;
+    let failGuestRemove = true;
+    sessionStore.removeItem = (k: string) => {
+      if (failGuestRemove && k.includes('sohojkor_guest_alltax_recovery_v1')) {
+        throw new Error('sessionStorage cleanup unavailable');
+      }
+      origSessionRemove(k);
+    };
+
+    const guestAddTransaction = (txData: Parameters<typeof persistIdempotentTransaction>[0]['txData']): PaymentTransaction => {
+      addTxAttempts += 1;
+      observedKeys.push(txData.idempotencyKey ?? '');
+      if (failNextPreWrite) {
+        failNextPreWrite = false;
+        throw new Error('Simulated pre-write disk full');
+      }
+      const res = persistIdempotentTransaction({
+        txData,
+        activeScope: 'walkin',
+        isAuthenticated: false,
+        currentData: guestDomain,
+        inFlightMap: new Map(),
+      });
+      if (res.nextData) guestDomain = res.nextData;
+      return res.tx;
+    };
+
+    let guestIdx = 0;
+    let latestGuest!: ReturnType<typeof useAllTaxChannelSubmit>;
+    let guestRefBeforeRetry = '';
+    const GuestProbe: React.FC = () => {
+      const hook = useAllTaxChannelSubmit({
+        isBn: false,
+        activeScope: 'walkin',
+        isAuthenticated: false,
+        initialChannelMode: 'NOW',
+        initialPaymentChannel: 'bKash',
+        headRows: [headRow],
+        payerAndRecipients: { payerTin: '882349102384', payerName: 'Md. Rafiqul Islam' },
+        receiptMobile: '01712345678',
+        receiptEmail: '',
+        nbrNoticeRef: '',
+        remarks: 'Guest Rev29 Note',
+        addTransaction: guestAddTransaction,
+        setStep: (next) => { guestSteps.push(next); },
+        setRowErrors: () => {},
+        setFormBannerError: () => {},
+      });
+      latestGuest = hook;
+      if (guestIdx === 0) {
+        guestIdx += 1;
+        hook.setAcknowledged(true);
+      } else if (guestIdx === 1) {
+        guestIdx += 1;
+        hook.handleConfirmPayment(); // Pre-write failure
+      } else if (guestIdx === 2) {
+        guestIdx += 1;
+        assert.equal(hook.submitError, 'Simulated pre-write disk full');
+        assert.equal(guestDomain.transactions.length, 0);
+        hook.handleConfirmPayment(); // Write succeeds, post-commit cleanup throws!
+      } else if (guestIdx === 3) {
+        guestIdx += 1;
+        assert.equal(guestDomain.transactions.length, 1, 'Commit must succeed cleanly before cleanup failure');
+        assert.equal(guestSteps[guestSteps.length - 1], 'channel', 'Cleanup failure must not transition prematurely to success');
+        assert.match(hook.submitError, /was recorded, but post-payment cleanup failed/i);
+        assert.doesNotMatch(hook.submitError, /Payment submission failed/i);
+        guestRefBeforeRetry = hook.completedTx?.transactionRef ?? '';
+        assert.ok(guestRefBeforeRetry);
+        failGuestRemove = false;
+        hook.handleConfirmPayment(); // Retry post-commit cleanup -> no duplicate tx!
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(<GuestProbe />);
+    assert.equal(addTxAttempts, 2, 'Retry after post-commit cleanup failure must NOT re-run addTransaction');
+    assert.equal(observedKeys[0], observedKeys[1], 'Pre-write retry must reuse the exact same idempotencyKey');
+    assert.equal(guestDomain.transactions.length, 1, 'Walk-in ledger must contain exactly 1 transaction');
+    assert.equal(guestSteps[guestSteps.length - 1], 'success');
+    assert.equal(latestGuest.submitError, '');
+    assert.equal(latestGuest.completedTx?.transactionRef, guestRefBeforeRetry);
+    assert.equal(readGuestAllTaxRecovery('walkin'), null, 'Guest recovery must be cleared once cleanup retry succeeds');
+
+    // Part 2: Signed-in deleteDraft failure -> owner switch mints fresh key -> retry original completes -> Pay Again mints fresh key
+    let scopeState = 'acct_882349102384';
+    const domainByScope: Record<string, ReturnType<typeof getSeedForScope>> = {
+      acct_882349102384: {
+        ...getSeedForScope('acct_882349102384'),
+        transactions: [],
+        drafts: [{ id: 'draft-rev29', title: 'Draft', category: 'tax_with_return', updatedAt: '2026-11-28', items: [INITIAL_ALL_TAX_ITEMS[0]] }],
+      },
+      acct_112233445566: {
+        ...getSeedForScope('acct_112233445566'),
+        transactions: [],
+        drafts: [],
+      },
+    };
+    const signedKeys: Array<{ scope: string; key: string }> = [];
+    let failDeleteDraft = true;
+    const signedSteps: string[] = ['channel'];
+    let signedIdx = 0;
+    let firstSignedRef = '';
+    let latestSigned!: ReturnType<typeof useAllTaxChannelSubmit>;
+
+    const SignedProbe: React.FC = () => {
+      const hook = useAllTaxChannelSubmit({
+        isBn: false,
+        activeScope: scopeState,
+        isAuthenticated: true,
+        initialChannelMode: 'NOW',
+        initialPaymentChannel: 'Nagad',
+        headRows: [headRow],
+        payerAndRecipients: { payerTin: scopeState.replace('acct_', ''), payerName: 'Taxpayer' },
+        receiptMobile: '01712345678',
+        receiptEmail: '',
+        nbrNoticeRef: '',
+        remarks: 'Signed Rev29 Note',
+        activeDraftId: scopeState === 'acct_882349102384' ? 'draft-rev29' : undefined,
+        addTransaction: (txData) => {
+          signedKeys.push({ scope: scopeState, key: txData.idempotencyKey ?? '' });
+          const res = persistIdempotentTransaction({
+            txData,
+            activeScope: scopeState,
+            isAuthenticated: true,
+            currentData: domainByScope[scopeState],
+            inFlightMap: new Map(),
+          });
+          if (res.nextData) domainByScope[scopeState] = res.nextData;
+          return res.tx;
+        },
+        deleteDraft: (id) => {
+          if (failDeleteDraft) throw new Error('Draft cleanup blocked');
+          domainByScope[scopeState] = {
+            ...domainByScope[scopeState],
+            drafts: domainByScope[scopeState].drafts.filter((d) => d.id !== id),
+          };
+        },
+        setStep: (next) => { signedSteps.push(next); },
+        setRowErrors: () => {},
+        setFormBannerError: () => {},
+      });
+      latestSigned = hook;
+      if (signedIdx === 0) {
+        signedIdx += 1;
+        hook.setAcknowledged(true);
+      } else if (signedIdx === 1) {
+        signedIdx += 1;
+        hook.handleConfirmPayment(); // Commits tx1 for acct_882349102384, deleteDraft throws
+      } else if (signedIdx === 2) {
+        signedIdx += 1;
+        firstSignedRef = hook.completedTx?.transactionRef ?? '';
+        assert.equal(domainByScope.acct_882349102384.transactions.length, 1);
+        assert.equal(domainByScope.acct_882349102384.drafts.length, 1, 'Failed deleteDraft leaves draft present until retry');
+        failDeleteDraft = false;
+        hook.handleConfirmPayment(); // Retry succeeds & reconciles without duplicate tx
+      } else if (signedIdx === 3) {
+        signedIdx += 1;
+        assert.equal(signedSteps[signedSteps.length - 1], 'success');
+        assert.equal(domainByScope.acct_882349102384.transactions.length, 1);
+        assert.equal(domainByScope.acct_882349102384.drafts.length, 0);
+        // Simulate Pay Again genuine new payment via resetChannel + re-confirm
+        hook.resetChannel();
+      } else if (signedIdx === 4) {
+        signedIdx += 1;
+        hook.setChannelMode('NOW');
+        hook.setPaymentChannel('bKash');
+        hook.setAcknowledged(true);
+      } else if (signedIdx === 5) {
+        signedIdx += 1;
+        hook.handleConfirmPayment();
+      } else if (signedIdx === 6) {
+        signedIdx += 1;
+        assert.equal(domainByScope.acct_882349102384.transactions.length, 2, 'Pay Again after resetChannel must mint a fresh key and create a 2nd tx');
+        assert.notEqual(hook.completedTx?.transactionRef, firstSignedRef);
+        // Switch owner scope and ensure fresh key & zero cross-owner leak
+        scopeState = 'acct_112233445566';
+        hook.resetChannel();
+      } else if (signedIdx === 7) {
+        signedIdx += 1;
+        hook.setChannelMode('NOW');
+        hook.setPaymentChannel('Nagad');
+        hook.setAcknowledged(true);
+      } else if (signedIdx === 8) {
+        signedIdx += 1;
+        hook.handleConfirmPayment();
+      }
+      return null;
+    };
+
+    renderPaymentsWithProviders(<SignedProbe />);
+    assert.equal(domainByScope.acct_112233445566.transactions.length, 1);
+    assert.equal(signedKeys.length, 3);
+    assert.notEqual(signedKeys[0].key, signedKeys[1].key, 'Pay Again copy must get fresh idempotencyKey');
+    assert.notEqual(signedKeys[0].key, signedKeys[2].key, 'Owner switch must get fresh idempotencyKey');
+    assert.ok(latestSigned.completedTx?.transactionRef);
+  } finally {
+    restoreWindow();
+  }
+});
+
+
 
 

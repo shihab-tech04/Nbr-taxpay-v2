@@ -120,10 +120,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
   const recordCheck = async (id, fn) => {
     const start = Date.now();
     try {
-      const detail = await fn();
-      checks.push({ id, status: 'PASS', durationMs: Date.now() - start, detail });
+      const outcome = await fn();
+      const detail = typeof outcome === 'string' ? outcome : outcome.detail;
+      const observedClauses = Array.isArray(outcome?.observedClauses) ? outcome.observedClauses : [];
+      if (observedClauses.length === 0) {
+        throw new Error(`PDF check ${id} must record non-empty observedClauses`);
+      }
+      checks.push({ id, status: 'PASS', durationMs: Date.now() - start, detail, observedClauses });
     } catch (err) {
-      checks.push({ id, status: 'FAIL', durationMs: Date.now() - start, detail: err?.message || String(err) });
+      checks.push({ id, status: 'FAIL', durationMs: Date.now() - start, detail: err?.message || String(err), observedClauses: [] });
       throw err;
     }
   };
@@ -180,7 +185,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       assert.ok(recvMeta.pageCount >= 1);
       await page.keyboard.press('Escape');
       await modal.waitFor({ state: 'detached', timeout: 5000 });
-      return `Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF ${recvMeta.bytes}B, 1..N A4 page)`;
+      return {
+        detail: `Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF ${recvMeta.bytes}B, 1..N A4 page)`,
+        observedClauses: [
+          'notification_view_cert_print_excluded',
+          'recipient_scope_payer_tin_masked',
+          'recipient_history_modal_restrictions',
+          'recipient_download_a4_pdf',
+        ],
+      };
     });
 
     await seedMultipagePdfTransaction(page);
@@ -212,7 +225,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       enMeta = inspectPdfBuffer(fs.readFileSync(enPdfPath), true);
       assert.ok(enMeta.pageCount >= 2, `Expected multipage EN PDF (>=2 pages), got ${enMeta.pageCount}`);
       assert.ok(enMeta.imageCount >= 2, `Expected >=2 rendered page images in EN PDF, got ${enMeta.imageCount}`);
-      return `EN multipage PDF (${filename}): ${enMeta.pageCount} A4 pages, ${enMeta.imageCount} image streams, ${enMeta.bytes}B`;
+      return {
+        detail: `EN multipage PDF (${filename}): ${enMeta.pageCount} A4 pages, ${enMeta.imageCount} image streams, ${enMeta.bytes}B`,
+        observedClauses: [
+          'en_multipage_a4_pdf_pages_gt_1',
+          'allocation_lines_14_preserved',
+          'multiline_en_bn_remarks_preserved',
+          'a4_mediabox_and_image_streams_verified',
+        ],
+      };
     });
 
     await recordCheck('P02-isolated-print-afterprint-focus', async () => {
@@ -272,7 +293,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       assert.equal(/MuiDialog-root|receipt-modal|<nav|<header/i.test(result.html), false, 'Print document must not contain modal/app chrome');
       assert.equal(result.iframesRemaining, 0, 'afterprint must clean up temporary print iframe');
       assert.equal(result.focusReturnedToPrintBtn, true, 'afterprint must restore focus to the Print trigger');
-      return `Verified isolated A4 print (${result.imgCount} pages), zero chrome leakage, afterprint cleanup & focus restoration`;
+      return {
+        detail: `Verified isolated A4 print (${result.imgCount} pages), zero chrome leakage, afterprint cleanup & focus restoration`,
+        observedClauses: [
+          'isolated_print_iframe_once',
+          'a4_portrait_12mm_css',
+          'zero_modal_or_nav_chrome_leakage',
+          'afterprint_iframe_cleanup_and_focus_restored',
+        ],
+      };
     });
 
     await recordCheck('P03-export-error-retry', async () => {
@@ -304,7 +333,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       await errBanner.waitFor({ state: 'detached', timeout: 5000 });
       await page.keyboard.press('Escape');
       await modal.waitFor({ state: 'detached', timeout: 5000 });
-      return `Verified Download PDF failure alert + Retry recovery (${retryMeta.bytes}B, ${retryMeta.pageCount} pages)`;
+      return {
+        detail: `Verified Download PDF failure alert + Retry recovery (${retryMeta.bytes}B, ${retryMeta.pageCount} pages)`,
+        observedClauses: [
+          'canvas_export_failure_alert_rendered',
+          'retry_button_en_verified',
+          'retry_download_recovers_valid_pdf',
+          'error_banner_cleared_after_retry',
+        ],
+      };
     });
 
     let bnMeta;
@@ -362,7 +399,15 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       await page.keyboard.press('Escape');
       await modal.waitFor({ state: 'detached', timeout: 5000 });
       await page.getByTestId('rail-lang-switch').click();
-      return `BN multipage PDF: ${bnMeta.pageCount} A4 pages, ${bnMeta.imageCount} image streams, ${bnMeta.bytes}B, NotoSansBengali=${bnDom.bnFontReady}`;
+      return {
+        detail: `BN multipage PDF: ${bnMeta.pageCount} A4 pages, ${bnMeta.imageCount} image streams, ${bnMeta.bytes}B, NotoSansBengali=${bnDom.bnFontReady}`,
+        observedClauses: [
+          'bn_multipage_a4_pdf_pages_gt_1',
+          'noto_sans_bengali_font_ready',
+          'bn_remarks_and_total_formatted',
+          'bn_retry_label_verified',
+        ],
+      };
     });
 
     await recordCheck('P05-rendered-pdf-raster-inspection', async () => {
@@ -409,7 +454,14 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       };
       const enStats = await inspectRasterPages('en', enPdfPath, enMeta.pageCount);
       const bnStats = await inspectRasterPages('bn', bnPdfPath, bnMeta.pageCount);
-      return `Ghostscript ${gsVersion} rasterized EN[${enStats.join(', ')}] + BN[${bnStats.join(', ')}] cleanly`;
+      return {
+        detail: `Ghostscript ${gsVersion} rasterized EN[${enStats.join(', ')}] + BN[${bnStats.join(', ')}] cleanly`,
+        observedClauses: [
+          'ghostscript_en_raster_pages_nonblank',
+          'ghostscript_bn_raster_pages_nonblank',
+          'raster_dimensions_150dpi_a4_verified',
+        ],
+      };
     });
 
     assert.deepEqual(errors, [], `Unexpected console/page errors: ${errors.join(' | ')}`);

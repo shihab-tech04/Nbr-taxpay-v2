@@ -668,6 +668,26 @@ function buildSyntheticM20Inputs() {
     }
   }
 
+  const syntheticVerifiedClausesByKey: Record<string, string[]> = {
+    'F-178-T03': [
+      'back_edit_review',
+      'save_draft_resume',
+      'pre_write_interrupt_retry_no_duplicate',
+      'post_write_cleanup_recovery_no_duplicate',
+      'pay_again_copy_only_original_immutable',
+    ],
+    'F-140-T03': [
+      'guest_faq_no_match_search_empty_state',
+      'guest_faq_reset_restores_full_catalogue',
+      'guest_faq_recovered_item_expand_collapse',
+      'guest_faq_service_link_navigation',
+    ],
+    'US-140-T03': [
+      'invalid_guide_notice_recovery_preserves_published_version_and_date',
+      'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
+    ],
+  };
+
   const allProofKeys = new Set<string>(Object.keys(BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY));
   for (const keys of Object.values(REQUIRED_CONSUMER_PROOFS_BY_ID)) {
     for (const k of keys) allProofKeys.add(k);
@@ -678,8 +698,9 @@ function buildSyntheticM20Inputs() {
       {
         status: 'PASS',
         scenarioId: BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY[k] || 'B06-history-receipts',
+        verifiedClauses: syntheticVerifiedClausesByKey[k] ?? ['synthetic_verified_clause'],
         detail: k === 'F-178-T03'
-          ? 'Verified Back/Edit/Review remarks, Save Draft & owner-scoped Resume recovery, interrupted retry (0 duplicates), and Pay Again copy-only remarks leaving original immutable'
+          ? 'Verified Back/Edit/Review remarks, Save Draft & owner-scoped Resume recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks leaving original immutable'
           : 'synthetic pass',
       },
     ])
@@ -687,7 +708,12 @@ function buildSyntheticM20Inputs() {
   const browser = {
     sourceSha: SYNTHETIC_SHA,
     sourceDigest: SYNTHETIC_DIGEST,
-    scenarios: Array.from(scenarioIds).map((id) => ({ id, status: 'PASS', consoleErrors: 0 })),
+    scenarios: Array.from(scenarioIds).map((id) => ({
+      id,
+      status: 'PASS',
+      consoleErrors: 0,
+      observedAssertions: [`synthetic_observed_${id}`],
+    })),
     consumerProofs,
   };
   const pdf = {
@@ -700,7 +726,11 @@ function buildSyntheticM20Inputs() {
       'P03-export-error-retry',
       'P01-bn-multipage-glyphs-pdf',
       'P05-rendered-pdf-raster-inspection',
-    ].map((id) => ({ id, status: 'PASS' })),
+    ].map((id) => ({
+      id,
+      status: 'PASS',
+      observedClauses: [`synthetic_pdf_clause_${id}`],
+    })),
   };
   const viewport = {
     sourceSha: SYNTHETIC_SHA,
@@ -845,6 +875,7 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   genericF178T03Proof.browser.consumerProofs['F-178-T03'] = {
     status: 'PASS',
     scenarioId: 'B04-all-tax-walkin',
+    verifiedClauses: [],
     detail: 'generic payment submission flow only',
   };
   const genericF178T03Report = buildReconciliation813Report(genericF178T03Proof);
@@ -852,7 +883,7 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f178Generic);
   assert.equal(f178Generic.disposition, 'FRONTEND_OPEN');
   assert.match(f178Generic.openReason ?? '', /required_consumer_proof_scenario_mismatch\(F-178-T03:expected=B06-history-receipts,got=B04-all-tax-walkin\)/);
-  assert.match(f178Generic.openReason ?? '', /missing_clause_observation\(.*Back\/Edit\/Review.*Save Draft\/Resume/);
+  assert.match(f178Generic.openReason ?? '', /missing_clause_observation\(.*back_edit_review.*save_draft_resume/);
 
   const missingRouteInput = buildSyntheticM20Inputs();
   const targetRoute = missingRouteInput.manifest.uiAcceptanceRecords.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
@@ -862,4 +893,45 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f178MissingRoute);
   assert.equal(f178MissingRoute.disposition, 'FRONTEND_OPEN');
   assert.match(f178MissingRoute.openReason ?? '', /missing_route_or_state/);
+
+  // 8. Rev29 negative checks:
+  // (a) Absent executed observedAssertions / observedClauses despite all broad status=PASS forces FRONTEND_OPEN
+  const emptyObsInput = buildSyntheticM20Inputs();
+  emptyObsInput.browser.scenarios = emptyObsInput.browser.scenarios.map((s) => ({
+    ...s,
+    observedAssertions: s.id === 'B04-all-tax-walkin' ? [] : s.observedAssertions,
+  }));
+  emptyObsInput.pdf.checks = emptyObsInput.pdf.checks.map((c) => ({
+    ...c,
+    observedClauses: c.id === 'P01-en-multipage-pdf' ? [] : c.observedClauses,
+  }));
+  const emptyObsReport = buildReconciliation813Report(emptyObsInput);
+  const b04MountedRow = emptyObsReport.records.find(
+    (r: { clauseClassification: string; localEvidence: { browserScenarios: Array<{ scenarioId: string }> } }) =>
+      r.clauseClassification === 'MOUNTED_INTERACTIVE_UI' &&
+      r.localEvidence.browserScenarios.some((s) => s.scenarioId === 'B04-all-tax-walkin')
+  );
+  assert.ok(b04MountedRow);
+  assert.equal(b04MountedRow.disposition, 'FRONTEND_OPEN');
+  assert.match(b04MountedRow.openReason ?? '', /missing_browser_observed_assertions\(B04-all-tax-walkin\)/);
+  const docRowMissingPdfObs = emptyObsReport.records.find(
+    (r: { clauseClassification: string }) => r.clauseClassification === 'DOCUMENT_INTERACTIVE'
+  );
+  assert.ok(docRowMissingPdfObs);
+  assert.equal(docRowMissingPdfObs.disposition, 'FRONTEND_OPEN');
+  assert.match(docRowMissingPdfObs.openReason ?? '', /missing_pdf_observed_clauses\(P01-en-multipage-pdf\)/);
+
+  // (b) Narrative prose in consumerProofs.detail without structured verifiedClauses forces FRONTEND_OPEN
+  const proseOnlyInput = buildSyntheticM20Inputs();
+  proseOnlyInput.browser.consumerProofs['F-178-T03'] = {
+    status: 'PASS',
+    scenarioId: 'B06-history-receipts',
+    verifiedClauses: [],
+    detail: 'Verified Back/Edit/Review remarks, Save Draft & Resume, retry with 0 duplicates, and Pay Again immutable original',
+  };
+  const proseOnlyReport = buildReconciliation813Report(proseOnlyInput);
+  const f178ProseOnly = proseOnlyReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T03');
+  assert.ok(f178ProseOnly);
+  assert.equal(f178ProseOnly.disposition, 'FRONTEND_OPEN');
+  assert.match(f178ProseOnly.openReason ?? '', /missing_clause_observation\(.*post_write_cleanup_recovery_no_duplicate/);
 });

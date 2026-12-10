@@ -132,6 +132,7 @@ export function useTravelTaxFlow() {
       lockRef: submitLockRef,
       run: () => addTransaction(buildTravelTransactionPayload({ breakdownItems: check.breakdown.items, totalAmount: check.breakdown.totalAmount, details, channelMode: isZero ? undefined : (channelMode as PaymentChannelMode), channel: isZero ? 'Zero-Tax' : channel, mobileNormalized: check.normalizedMobile, isAuthenticated, userTin: user.tin, userName: user.name, activeScope })),
       onSuccess: (tx) => { if (draftState.activeDraftId) deleteDraft(draftState.activeDraftId); writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
+      onPostCommitError: (tx) => { writeCompletedTravelRecovery(activeScope, tx.transactionRef); setIsSubmitting(false); setCompletedTx(tx); setShowReceipt(isAuthenticated && tx.status === 'Completed'); setStep('success'); },
       onError: (errMsg) => { setIsSubmitting(false); setSubmitError(errMsg); },
       fallbackError: msg.preSubmitFailed,
     });

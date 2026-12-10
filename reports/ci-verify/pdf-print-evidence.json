@@ -1,44 +1,79 @@
 {
-  "sourceSha": "003708bd06e5673298ed45e9fbce4b0c095808c6",
-  "sourceDigest": "003708bd06e5673298ed45e9fbce4b0c095808c610dd068aef0dd9a966f4d3c3",
-  "generatedAt": "2026-12-09T18:16:31.376Z",
+  "sourceSha": "552624f0d9cdc6dd439d3391894f2d5479a0c936",
+  "sourceDigest": "552624f0d9cdc6dd439d3391894f2d5479a0c936b7121e01dec9acc72d576cab",
+  "generatedAt": "2026-12-10T02:54:23.573Z",
   "totalConsoleErrors": 0,
   "checks": [
     {
       "id": "P04-notification-restrictions",
       "status": "PASS",
-      "durationMs": 4721,
-      "detail": "Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF 198044B, 1..N A4 page)"
+      "durationMs": 5010,
+      "detail": "Verified recipient isolation & strict notification restrictions (SOHO-2026-66201 PDF 198044B, 1..N A4 page)",
+      "observedClauses": [
+        "notification_view_cert_print_excluded",
+        "recipient_scope_payer_tin_masked",
+        "recipient_history_modal_restrictions",
+        "recipient_download_a4_pdf"
+      ]
     },
     {
       "id": "P01-en-multipage-pdf",
       "status": "PASS",
-      "durationMs": 6387,
-      "detail": "EN multipage PDF (Payment-certificate-CERT-SOHO-2026-PDFMULTI.pdf): 3 A4 pages, 3 image streams, 740118B"
+      "durationMs": 6628,
+      "detail": "EN multipage PDF (Payment-certificate-CERT-SOHO-2026-PDFMULTI.pdf): 3 A4 pages, 3 image streams, 740118B",
+      "observedClauses": [
+        "en_multipage_a4_pdf_pages_gt_1",
+        "allocation_lines_14_preserved",
+        "multiline_en_bn_remarks_preserved",
+        "a4_mediabox_and_image_streams_verified"
+      ]
     },
     {
       "id": "P02-isolated-print-afterprint-focus",
       "status": "PASS",
-      "durationMs": 1349,
-      "detail": "Verified isolated A4 print (3 pages), zero chrome leakage, afterprint cleanup & focus restoration"
+      "durationMs": 1459,
+      "detail": "Verified isolated A4 print (3 pages), zero chrome leakage, afterprint cleanup & focus restoration",
+      "observedClauses": [
+        "isolated_print_iframe_once",
+        "a4_portrait_12mm_css",
+        "zero_modal_or_nav_chrome_leakage",
+        "afterprint_iframe_cleanup_and_focus_restored"
+      ]
     },
     {
       "id": "P03-export-error-retry",
       "status": "PASS",
-      "durationMs": 6333,
-      "detail": "Verified Download PDF failure alert + Retry recovery (740118B, 3 pages)"
+      "durationMs": 6090,
+      "detail": "Verified Download PDF failure alert + Retry recovery (740118B, 3 pages)",
+      "observedClauses": [
+        "canvas_export_failure_alert_rendered",
+        "retry_button_en_verified",
+        "retry_download_recovers_valid_pdf",
+        "error_banner_cleared_after_retry"
+      ]
     },
     {
       "id": "P01-bn-multipage-glyphs-pdf",
       "status": "PASS",
-      "durationMs": 7743,
-      "detail": "BN multipage PDF: 3 A4 pages, 3 image streams, 806246B, NotoSansBengali=true"
+      "durationMs": 7969,
+      "detail": "BN multipage PDF: 3 A4 pages, 3 image streams, 806246B, NotoSansBengali=true",
+      "observedClauses": [
+        "bn_multipage_a4_pdf_pages_gt_1",
+        "noto_sans_bengali_font_ready",
+        "bn_remarks_and_total_formatted",
+        "bn_retry_label_verified"
+      ]
     },
     {
       "id": "P05-rendered-pdf-raster-inspection",
       "status": "PASS",
-      "durationMs": 2262,
-      "detail": "Ghostscript 9.55.0 rasterized EN[en-page-1.png:1240x1754(ink=261913), en-page-2.png:1240x1754(ink=173442), en-page-3.png:1240x1754(ink=197938)] + BN[bn-page-1.png:1240x1754(ink=230369), bn-page-2.png:1240x1754(ink=145014), bn-page-3.png:1240x1754(ink=167431)] cleanly"
+      "durationMs": 1837,
+      "detail": "Ghostscript 9.55.0 rasterized EN[en-page-1.png:1240x1754(ink=261913), en-page-2.png:1240x1754(ink=173442), en-page-3.png:1240x1754(ink=197938)] + BN[bn-page-1.png:1240x1754(ink=230369), bn-page-2.png:1240x1754(ink=145014), bn-page-3.png:1240x1754(ink=167431)] cleanly",
+      "observedClauses": [
+        "ghostscript_en_raster_pages_nonblank",
+        "ghostscript_bn_raster_pages_nonblank",
+        "raster_dimensions_150dpi_a4_verified"
+      ]
     }
   ]
 }

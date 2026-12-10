@@ -434,10 +434,30 @@ test('US-140-T02: Public content integrity enforces published approved version m
 });
 
 test('US-140-T03: Recovering from guide edit conflict retains last published guide version and last-updated date', () => {
-  const firstRender = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=gift-tax', 'en');
-  const secondRender = renderWithProviders(React.createElement(PublicGuidesView), '/guides?guide=gift-tax', 'en');
-  assert.match(firstRender, new RegExp(CONTENT_LAST_UPDATED));
-  assert.match(secondRender, new RegExp(CONTENT_LAST_UPDATED));
+  assert.deepEqual(validatePublicContentIntegrity(), []);
+  assert.equal(isInvalidGuideParam('conflicting-draft-slug'), true);
+  assert.equal(resolveInitialGuideId('conflicting-draft-slug', null), 'all-tax-payments');
+
+  const conflictRecoveryHtml = renderWithProviders(
+    React.createElement(PublicGuidesView),
+    '/guides?guide=conflicting-draft-slug',
+    'en'
+  );
+  assert.match(conflictRecoveryHtml, /data-testid="invalid-guide-notice"/);
+  assert.match(conflictRecoveryHtml, /user-guide-detail-all-tax-payments/);
+  assert.match(conflictRecoveryHtml, new RegExp(CONTENT_LAST_UPDATED));
+  assert.match(conflictRecoveryHtml, new RegExp(`v${CONTENT_VERSION.replace('.', '\\.')}`));
+  assert.doesNotMatch(conflictRecoveryHtml, /draft-cms|unpublished-preview|wip-cms/i);
+
+  const recoveredTargetHtml = renderWithProviders(
+    React.createElement(PublicGuidesView),
+    '/guides?guide=gift-tax',
+    'en'
+  );
+  assert.doesNotMatch(recoveredTargetHtml, /data-testid="invalid-guide-notice"/);
+  assert.match(recoveredTargetHtml, /user-guide-detail-gift-tax/);
+  assert.match(recoveredTargetHtml, new RegExp(CONTENT_LAST_UPDATED));
+  assert.match(recoveredTargetHtml, new RegExp(`v${CONTENT_VERSION.replace('.', '\\.')}`));
   assert.equal(CONTENT_VERSION, '2026.11-r1');
 });
 
