@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Plus } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAlert } from '../../../design-system/feedback';
+import { AppIdentityCard, maskTinForDisplay } from '../../../design-system/forms';
 import { AppSegmentedTabs } from '../../../design-system/navigation';
-import { maskTinForDisplay } from '../../../shared/tinDisplay';
 import { TravelMedicalGuidanceSection } from './TravelMedicalGuidanceSection';
 import { TravelPassportFields } from './TravelPassportFields';
 import type { ConfirmedPassenger, DraftPassengerInput, TravelPassengerErrors } from '../travelTaxTypes';
@@ -59,16 +59,21 @@ export const TravelPassengerStep: React.FC<TravelPassengerStepProps> = ({
         </AppButton>
       </div>
 
-      <div data-testid="travel-taxpayer-context" className="px-3.5 py-2.5 rounded-xl bg-citizen-surface-subtle border border-citizen-border text-sm flex flex-wrap items-center justify-between gap-2">
-        <span className="font-normal text-citizen-text">
-          {isAuthenticated
+      <AppIdentityCard
+        testId="travel-taxpayer-context"
+        identityDomain="travel-tax"
+        tone={isAuthenticated ? 'primary' : 'neutral'}
+        title={
+          isAuthenticated
             ? (isBn ? `লগইনকৃত করদাতা: ${taxpayerName || 'Taxpayer'}` : `Logged-in taxpayer: ${taxpayerName || 'Taxpayer'}`)
-            : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / walk-in entry (login optional)')}
-        </span>
-        <span className="font-mono text-citizen-primary">
-          {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ভ্রমণ কর পেমেন্ট' : 'Travel tax payment')}
-        </span>
-      </div>
+            : (isBn ? 'অতিথি / ওয়াক-ইন ভ্রমণ কর এন্ট্রি (লগইন বাধ্যতামূলক নয়)' : 'Guest / walk-in entry (login optional)')
+        }
+        actions={
+          <span className="font-mono text-citizen-primary">
+            {isAuthenticated && taxpayerTin ? `TIN: ${maskTinForDisplay(taxpayerTin)}` : (isBn ? 'ভ্রমণ কর পেমেন্ট' : 'Travel tax payment')}
+          </span>
+        }
+      />
 
       {routeSeedError && <AppAlert severity="error" data-testid="travel-route-state-error">{routeSeedError}</AppAlert>}
       {needsRevalCount > 0 && (

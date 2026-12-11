@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../../design-system/buttons';
-import { maskTinForDisplay } from '../../../design-system/forms';
+import { AppIdentityCard, maskTinForDisplay } from '../../../design-system/forms';
 import { maskSelectedPartyName } from '../../../shared/tinDisplay';
 import { resolveGiftAssessmentYear } from '../giftTaxDate';
 import { canUndoGiftPartyRemoval, formatGiftTaka, getRelationshipLabel } from '../giftTaxLogic';
@@ -112,10 +112,15 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
           </div>
         </div>
         {donor ? (
-          <div className="p-3 rounded-xl bg-citizen-surface border border-citizen-border border-l-[3px] border-l-citizen-primary" data-testid="gift-rail-donor-card">
-            <div className="text-sm font-normal text-citizen-text break-words" data-testid="gift-masked-name-donor">{maskSelectedPartyName(donor.name)}</div>
-            <div className="text-sm tabular-nums text-citizen-muted">{maskTinForDisplay(donor.tin)}</div>
-          </div>
+          <AppIdentityCard
+            testId="gift-rail-donor-card"
+            identityDomain="gift-tax"
+            accentBorder="primary"
+            className="rounded-xl"
+            title={maskSelectedPartyName(donor.name)}
+            titleTestId="gift-masked-name-donor"
+            identifierTag={maskTinForDisplay(donor.tin)}
+          />
         ) : (
           <div className="p-3 rounded-xl border border-dashed border-citizen-border bg-citizen-surface text-sm text-citizen-muted">{isBn ? 'এখনো দাতা যোগ করা হয়নি' : 'No Donor added yet'}</div>
         )}
@@ -135,11 +140,16 @@ export const GiftTaxRightRailExtras: React.FC<GiftTaxRightRailExtrasProps> = ({
           </div>
         </div>
         {donee ? (
-          <div className="p-3 rounded-xl bg-citizen-surface border border-citizen-border border-l-[3px] border-l-citizen-gift" data-testid="gift-rail-donee-card">
-            <div className="text-sm font-normal text-citizen-text break-words" data-testid="gift-masked-name-donee">{maskSelectedPartyName(donee.name)}</div>
-            <div className="text-sm tabular-nums text-citizen-muted">{maskTinForDisplay(donee.tin)}</div>
-            {(relationship || relationshipTag) && <div className="text-sm text-citizen-gift-dark mt-1 break-words">{relText}</div>}
-          </div>
+          <AppIdentityCard
+            testId="gift-rail-donee-card"
+            identityDomain="gift-tax"
+            accentBorder="gift"
+            className="rounded-xl"
+            title={maskSelectedPartyName(donee.name)}
+            titleTestId="gift-masked-name-donee"
+            identifierTag={maskTinForDisplay(donee.tin)}
+            metaLines={relationship || relationshipTag ? [<span key="rel" className="text-citizen-gift-dark">{relText}</span>] : undefined}
+          />
         ) : (
           <div className="p-3 rounded-xl border border-dashed border-citizen-border bg-citizen-surface text-sm text-citizen-muted">{isBn ? 'এখনো গ্রহীতা যোগ করা হয়নি' : 'No Donee added yet'}</div>
         )}

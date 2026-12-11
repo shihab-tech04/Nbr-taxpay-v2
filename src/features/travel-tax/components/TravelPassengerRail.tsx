@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Edit3, Trash2, Users } from 'lucide-react';
 import { AppIconButton } from '../../../design-system/buttons';
+import { AppIdentityCard } from '../../../design-system/forms';
 import { AppConfirmDialog } from '../../../design-system/modals';
 import type { ConfirmedPassenger } from '../travelTaxTypes';
 
@@ -45,45 +46,39 @@ export const TravelPassengerRail: React.FC<TravelPassengerRailProps> = ({
 
         <div className="space-y-2">
           {confirmedPassengers.map((p, idx) => (
-            <div
+            <AppIdentityCard
               key={p.id}
-              className="p-3 rounded-[10px] bg-citizen-surface border border-citizen-border flex items-start justify-between gap-2 text-sm"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="font-normal text-citizen-text break-words">
-                  #{idx + 1} {p.passengerName}
-                </div>
-                <div className="font-mono text-citizen-muted">
-                  {p.passportType} · {p.passportMasked}
-                </div>
-                <div className="font-mono text-citizen-muted">
+              testId={`travel-rail-passenger-${idx}`}
+              identityDomain="travel-tax"
+              title={`#${idx + 1} ${p.passengerName}`}
+              identifierTag={`${p.passportType} · ${p.passportMasked}`}
+              metaLines={[
+                <span key="dob" className="font-mono">
                   DOB: {p.dob}
                   {p.nationality ? ` · ${p.nationality}` : ''}
-                </div>
-                {p.needsRevalidation && (
-                  <div className="text-citizen-status-warning font-normal">
-                    {isBn ? 'পাসপোর্ট পুনঃযাচাই প্রয়োজন' : 'Revalidate Passport'}
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <AppIconButton
-                  size="small"
-                  aria-label={isBn ? `${p.passengerName} সম্পাদনা` : `Edit passenger ${p.passengerName}`}
-                  onClick={() => onEditConfirmed(p.id)}
-                >
-                  <Edit3 size={15} />
-                </AppIconButton>
-                <AppIconButton
-                  size="small"
-                  intent="destructive"
-                  aria-label={isBn ? `${p.passengerName} সরান` : `Remove passenger ${p.passengerName}`}
-                  onClick={() => setPendingRemove(p)}
-                >
-                  <Trash2 size={15} />
-                </AppIconButton>
-              </div>
-            </div>
+                </span>,
+              ]}
+              warningText={p.needsRevalidation ? (isBn ? 'পাসপোর্ট পুনঃযাচাই প্রয়োজন' : 'Revalidate Passport') : undefined}
+              actions={(
+                <>
+                  <AppIconButton
+                    size="small"
+                    aria-label={isBn ? `${p.passengerName} সম্পাদনা` : `Edit passenger ${p.passengerName}`}
+                    onClick={() => onEditConfirmed(p.id)}
+                  >
+                    <Edit3 size={15} />
+                  </AppIconButton>
+                  <AppIconButton
+                    size="small"
+                    intent="destructive"
+                    aria-label={isBn ? `${p.passengerName} সরান` : `Remove passenger ${p.passengerName}`}
+                    onClick={() => setPendingRemove(p)}
+                  >
+                    <Trash2 size={15} />
+                  </AppIconButton>
+                </>
+              )}
+            />
           ))}
         </div>
       </div>

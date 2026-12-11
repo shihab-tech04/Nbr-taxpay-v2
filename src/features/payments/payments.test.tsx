@@ -736,6 +736,8 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
     <AllTaxTaxpayerStep isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" automaticScope="own" beneficiaries={INITIAL_BENEFICIARIES} selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]} onChangeSelectedTaxpayers={() => {}} onRequestRemoveTaxpayer={() => {}} onManageBeneficiaries={() => {}} onNext={() => {}} />
   );
   assert.match(signedInTaxpayerHtml, /alltax-own-taxpayer-card/);
+  assert.match(signedInTaxpayerHtml, /data-identity-card="canonical"/);
+  assert.match(signedInTaxpayerHtml, /data-identity-domain="all-tax"/);
   assert.match(signedInTaxpayerHtml, /alltax-saved-beneficiaries-card/);
   assert.match(signedInTaxpayerHtml, /alltax-manage-beneficiary-btn/);
   assert.match(signedInTaxpayerHtml, /facilitation-select-all-beneficiaries/);
@@ -846,6 +848,8 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
   assert.match(stage1Html, /Check Passport/);
   assert.match(stage1Html, /Stage 1: Passenger information/);
   assert.match(stage1Html, /travel-taxpayer-context/);
+  assert.match(stage1Html, /data-identity-card="canonical"/);
+  assert.match(stage1Html, /data-identity-domain="travel-tax"/);
   assert.match(stage1Html, /Guest \/ walk-in entry/);
   assert.match(stage1Html, /Travel tax payment/);
   assert.doesNotMatch(stage1Html, /Canonical Travel Tax Flow|ক্যানোনিকাল/);

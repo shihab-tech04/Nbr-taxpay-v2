@@ -144,6 +144,8 @@ test('F-041, F-042, F-144, F-147..F-149: Guest/Signed-in access, BD lookup/unkno
 
   const guestHtml = renderTravelWith(<AppProvider><TravelTaxView /></AppProvider>, 'light', 'en', [{ pathname: '/travel-tax', state: { walkInConfirmed: true } }]);
   assert.match(guestHtml, /Guest \/ walk-in entry/);
+  assert.match(guestHtml, /data-identity-card="canonical"/);
+  assert.match(guestHtml, /data-identity-domain="travel-tax"/);
   assert.match(guestHtml, /progressive-modal-summary-rail/);
   assert.match(guestHtml, /No confirmed passengers added yet/);
   assert.doesNotMatch(guestHtml, /mobile-summary-disclosure|progressive-modal-mobile-footer/);

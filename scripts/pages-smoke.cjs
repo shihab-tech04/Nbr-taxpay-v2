@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 
 function loadPlaywrightChromium() {
   try {
@@ -211,8 +212,20 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_domain_walkin')), null);
     assert.equal(await page.evaluate(() => localStorage.getItem('sohojkor_domain_acct_882349102384')), null);
+    const distRoot = path.join(process.cwd(), 'dist');
+    assert.equal(fs.existsSync(path.join(distRoot, 'assets', 'aistudio')), false, 'dist/assets/aistudio must never leak into built bundle');
+    const leakedTxt = [];
+    const scanDist = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) scanDist(abs);
+        else if (/\.txt$/i.test(entry.name) && /aistudio|Master_Rev|Prompt/i.test(entry.name)) leakedTxt.push(abs);
+      }
+    };
+    if (fs.existsSync(distRoot)) scanDist(distRoot);
+    assert.deepEqual(leakedTxt, [], `Found leaked prompt .txt files in dist: ${leakedTxt.join(', ')}`);
     assert.deepEqual(errors, []);
-    console.log('Compiled Pages homepage, navigation, preview-policy, public guidance/legal, profile auth gate, isolated certificates, mobile Navbar 320/390px, and route smoke PASS');
+    console.log('Compiled Pages homepage, navigation, preview-policy, public guidance/legal, profile auth gate, isolated certificates, mobile Navbar 320/390px, zero prompt leak, and route smoke PASS');
   } finally {
     await browser.close();
   }

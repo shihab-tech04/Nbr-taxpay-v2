@@ -76,7 +76,7 @@ export function HomeDesktopLayout({
 
       <HomeFooter c={c} variant="desktop" onAction={onAction} />
 
-      <aside aria-label={c.nav.help} className="home2-v2-type fixed right-6 bottom-6 z-30">
+      <aside data-testid="home2-floating-help" aria-label={c.nav.help} className="home2-v2-type fixed right-6 bottom-6 z-30">
         <HomeHelpMenu c={c} variant="desktop" onAction={onAction} />
       </aside>
     </div>

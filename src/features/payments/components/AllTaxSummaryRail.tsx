@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, Users } from 'lucide-react';
 import { AppIconButton } from '../../../design-system/buttons';
-import { maskTinForDisplay } from '../../../design-system/forms';
+import { AppIdentityCard, maskTinForDisplay } from '../../../design-system/forms';
 import type { AllTaxHeadRow, SelectedTaxpayerEntry } from '../allTaxRowLogic';
 import { parseRowValidatedAmount } from '../allTaxRowLogic';
 
@@ -54,24 +54,20 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
         {selectedTaxpayers.map((tp) => {
           const rows = headRows.filter((r) => r.taxpayerTin === tp.tin);
           const subtotal = rows.reduce((sum, r) => sum + (parseRowValidatedAmount(r) ?? 0), 0);
+          const subtotalLine = showFinancialSubtotals && rows.length > 0 ? (
+            <span className="tabular-nums text-citizen-text">
+              {rows.length} {isBn ? 'টি খাত' : 'head(s)'} · ৳ {subtotal.toLocaleString()}
+            </span>
+          ) : null;
           return (
-            <div
+            <AppIdentityCard
               key={tp.tin}
-              data-testid={`alltax-rail-tp-${tp.tin}`}
-              className="p-3 rounded-[10px] bg-citizen-surface border border-citizen-border flex items-start justify-between gap-2.5"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-sm font-normal text-citizen-text break-words">{tp.name}</div>
-                <div className="text-sm font-mono text-citizen-muted">
-                  {maskTinForDisplay(tp.tin)}
-                </div>
-                {showFinancialSubtotals && rows.length > 0 && (
-                  <div className="text-sm font-normal tabular-nums text-citizen-text pt-0.5">
-                    {rows.length} {isBn ? 'টি খাত' : 'head(s)'} · ৳ {subtotal.toLocaleString()}
-                  </div>
-                )}
-              </div>
-              {canRemoveTaxpayer && (
+              testId={`alltax-rail-tp-${tp.tin}`}
+              identityDomain="all-tax"
+              title={tp.name}
+              identifierTag={maskTinForDisplay(tp.tin)}
+              metaLines={subtotalLine ? [subtotalLine] : undefined}
+              actions={canRemoveTaxpayer ? (
                 <AppIconButton
                   size="small"
                   intent="destructive"
@@ -82,8 +78,8 @@ export const AllTaxSummaryRail: React.FC<AllTaxSummaryRailProps> = ({
                 >
                   <Trash2 size={16} />
                 </AppIconButton>
-              )}
-            </div>
+              ) : undefined}
+            />
           );
         })}
       </div>

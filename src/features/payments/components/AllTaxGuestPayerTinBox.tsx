@@ -4,7 +4,7 @@ import { CheckCircle2, X } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAlert } from '../../../design-system/feedback';
 import {
-  AppTinLookupField, AppTinResultCard, maskTinForDisplay, sanitizeTinResultForDisplay,
+  AppIdentityCard, AppTinLookupField, AppTinResultCard, maskTinForDisplay, sanitizeTinResultForDisplay,
 } from '../../../design-system/forms';
 import { buildSuggestedTinList, resolveTinDirectoryLookup } from '../../../shared/taxpayerDirectory';
 import type { GiftPartyRecord } from '../../../types/tax';
@@ -105,34 +105,32 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
       )}
 
       {confirmedGuestPayer && (
-        <div
-          data-testid="alltax-guest-payer-confirmed"
+        <AppIdentityCard
+          testId="alltax-guest-payer-confirmed"
+          identityDomain="guest-payer"
+          tone="success"
           role="status"
-          className="p-3 rounded-lg bg-citizen-status-success-bg border border-citizen-border flex flex-wrap items-center justify-between gap-2 text-sm"
-        >
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-base font-normal text-citizen-status-success">
-              <CheckCircle2 size={15} />
-              <span>{confirmedGuestPayer.name} ({maskTinForDisplay(confirmedGuestPayer.tin)})</span>
-            </div>
-            <p className="text-sm text-citizen-muted m-0">
-              {isBn
-                ? 'বর্তমান নমুনা টিআইএন তালিকায় মিলেছে। অ্যাকাউন্টের মালিকানা যাচাই করা হয়নি।'
-                : 'Matched sample TIN lookup. Account ownership is not verified.'}
-            </p>
-          </div>
-          <AppButton
-            data-testid="alltax-clear-guest-payer-btn"
-            actionType="secondary"
-            surface="ghost"
-            size="medium"
-            startIcon={<X size={14} />}
-            onClick={() => { onConfirmGuestPayer(null); onChangeGuestPayerTin(''); setLookupResult(null); setLookupError(''); }}
-            sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
-          >
-            {isBn ? 'মুছুন' : 'Clear'}
-          </AppButton>
-        </div>
+          titleIcon={<CheckCircle2 size={15} aria-hidden="true" />}
+          title={`${confirmedGuestPayer.name} (${maskTinForDisplay(confirmedGuestPayer.tin)})`}
+          metaLines={[
+            isBn
+              ? 'বর্তমান নমুনা টিআইএন তালিকায় মিলেছে। অ্যাকাউন্টের মালিকানা যাচাই করা হয়নি।'
+              : 'Matched sample TIN lookup. Account ownership is not verified.',
+          ]}
+          actions={(
+            <AppButton
+              data-testid="alltax-clear-guest-payer-btn"
+              actionType="secondary"
+              surface="ghost"
+              size="medium"
+              startIcon={<X size={14} />}
+              onClick={() => { onConfirmGuestPayer(null); onChangeGuestPayerTin(''); setLookupResult(null); setLookupError(''); }}
+              sx={{ minHeight: 44, px: 1.5, py: 0.5 }}
+            >
+              {isBn ? 'মুছুন' : 'Clear'}
+            </AppButton>
+          )}
+        />
       )}
     </div>
   );

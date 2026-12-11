@@ -1359,3 +1359,136 @@ test('F-123-T03: Closing modal overlay keeps underlying workspace landmark and f
   assert.match(closedModalHtml, /value="882349102384"/);
 });
 
+test('Rev35-UI Step 2A: DashboardView matched account states (User1 populated, User2 alternate populated, User30 empty, Guest isolated) in EN & BN render single regions with zero duplicate tables', async () => {
+  const { DashboardView } = await import('./DashboardView');
+  const { AUTHORIZED_DIRECTORY_RECORDS } = await import('../../shared/taxpayerAccountsDirectory');
+  const { maskTinForDisplay } = await import('../../design-system/forms');
+  const user1 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user1')!.profile;
+  const user2 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user2')!.profile;
+  const user30 = AUTHORIZED_DIRECTORY_RECORDS.find((r) => r.userId === 'user30')!.profile;
+  const escapedMask2 = maskTinForDisplay(user2.tin).replace(/\*/g, '\\*');
+  const escapedMask30 = maskTinForDisplay(user30.tin).replace(/\*/g, '\\*');
+
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (k: string) => store.get(k) ?? null,
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k: string) => { store.delete(k); },
+    setItem: (k: string, v: string) => { store.set(k, v); },
+  };
+  const prevLocal = (globalThis as { localStorage?: Storage }).localStorage;
+  const prevWin = (globalThis as { window?: unknown }).window;
+  (globalThis as { localStorage?: Storage }).localStorage = mockStorage;
+  (globalThis as { window?: unknown }).window = { localStorage: mockStorage, dispatchEvent: () => true };
+
+  try {
+    for (const lang of ['en', 'bn'] as const) {
+      // Guest / signed-out state stays isolated
+      store.clear();
+      const guestHtml = renderUi(<AppProvider><DashboardView /></AppProvider>, '/dashboard', lang);
+      assert.doesNotMatch(guestHtml, /882\*\*\*\*\*\*\*\*\*/);
+      assert.doesNotMatch(guestHtml, /data-testid="taxpayer-overview-bento"/);
+
+      // User1 & User2 matched populated states (isolated owners, strictly 1 table each)
+      for (const [label, profile, maskPattern] of [
+        ['User1', user1, '882\\*\\*\\*\\*\\*\\*\\*\\*\\*'],
+        ['User2', user2, escapedMask2],
+      ] as const) {
+        store.clear();
+        store.set('sohojkor_auth', 'true');
+        store.set('sohojkor_user', JSON.stringify(profile));
+        const html = renderUi(<AppProvider><DashboardView /></AppProvider>, '/dashboard', lang);
+        assert.match(html, /data-testid="dashboard-greeting"/);
+        assert.match(html, new RegExp(maskPattern));
+        assert.match(html, /data-testid="taxpayer-overview-bento"[^>]*data-dashboard-empty="false"/);
+        assert.equal((html.match(/data-testid="taxpayer-overview-bento"/g) ?? []).length, 1);
+        assert.equal((html.match(/class="taxpay-bento-summary"/g) ?? []).length, 1);
+        assert.equal((html.match(/data-testid="dashboard-source-indicator"/g) ?? []).length, 1);
+        assert.equal((html.match(/data-testid="dashboard-payment-analytics"/g) ?? []).length, 1);
+        assert.equal((html.match(/data-testid="dashboard-tax-journey"/g) ?? []).length, 1);
+        assert.equal((html.match(/id="dashboard-correction-requests"/g) ?? []).length, 1);
+        assert.equal((html.match(/<table\b/g) ?? []).length, 1, `${label} Dashboard (${lang}) must render strictly 1 table (RecentPaymentsTable), zero duplicate tables`);
+      }
+
+      // User30 clean empty account state (no fabricated rows or foreign User1 data)
+      store.clear();
+      store.set('sohojkor_auth', 'true');
+      store.set('sohojkor_user', JSON.stringify(user30));
+      const user30Html = renderUi(<AppProvider><DashboardView /></AppProvider>, '/dashboard', lang);
+      assert.match(user30Html, /data-testid="dashboard-greeting"/);
+      assert.match(user30Html, new RegExp(escapedMask30));
+      assert.match(user30Html, /data-testid="taxpayer-overview-bento"[^>]*data-dashboard-empty="true"/);
+      assert.doesNotMatch(user30Html, /SOHO-2026-98124|NBR-CHL-2026-881920|Md\. Rafiqul Islam/);
+      assert.match(user30Html, lang === 'bn' ? /আমার পেমেন্ট \(0\)/ : /My Payments \(0\)/);
+      assert.match(user30Html, lang === 'bn' ? /এই করবর্ষে কোনো পেমেন্ট কার্যক্রম পাওয়া যায়নি।/ : /No payment activities found for this scope\./);
+      assert.equal((user30Html.match(/data-testid="dashboard-unified-table"/g) ?? []).length, 1);
+      assert.equal((user30Html.match(/<table\b/g) ?? []).length, 1, `Empty User30 Dashboard (${lang}) must render strictly 1 empty table (zero duplicate tables)`);
+    }
+  } finally {
+    if (prevLocal === undefined) delete (globalThis as { localStorage?: Storage }).localStorage;
+    else (globalThis as { localStorage?: Storage }).localStorage = prevLocal;
+    if (prevWin === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWin;
+  }
+});
+
+test('Rev36-UI Step 2B: Connected dashboard snapshot isolates partial receivedStatus error while preserving ready payer totals and unavailable collection states', async () => {
+  const partialSnap = await loadV1ConnectedDashboardSnapshot({
+    config: resolveV1BackendConfig({
+      VITE_SUPABASE_URL: 'https://demo.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_token',
+    }),
+    accessToken: 'tok-user5-partial',
+    fetchImpl: async (url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) {
+        return new Response(JSON.stringify({ id: 'auth-u5', app_metadata: { taxpayer_tin: '882349102405' } }), { status: 200 });
+      }
+      if (target.includes('sim_my_taxpayer_profile')) return new Response(JSON.stringify('user5'), { status: 200 });
+      if (target.includes('sim_my_payment_history')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { p_view?: string };
+        if (body.p_view === 'beneficiary') {
+          return new Response('Beneficiary stream temporary outage', { status: 503 });
+        }
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'p-partial-1',
+              transactionId: 'SIM-PARTIAL-1',
+              payer: 'user5',
+              state: 'SIMULATED',
+              createdAt: '2026-04-19T10:00:00Z',
+              totalMinor: 550000,
+              simulationOnly: true,
+              allocations: [{ id: 'a-p1', lineNo: 1, beneficiary: 'user5', category: 'ADVANCE_TAX', assessmentYear: '2026-27', amountMinor: 550000 }],
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      return new Response('[]', { status: 200 });
+    },
+  });
+  assert.equal(partialSnap.status, 'ready');
+  if (partialSnap.status === 'ready') {
+    assert.equal(partialSnap.payerStatus, 'ready');
+    assert.equal(partialSnap.receivedStatus, 'error');
+    assert.equal(partialSnap.transactions.length, 1);
+    assert.equal(partialSnap.receivedEntries.length, 0);
+    assert.equal(partialSnap.correctionsStatus, 'unavailable');
+    assert.match(partialSnap.partialError ?? '', /503|Beneficiary/i);
+    const metrics = computeDashboardMetricsForYear({
+      activeScope: 'v1_user5',
+      userTin: partialSnap.profileTin ?? '',
+      selfAlias: partialSnap.profileId,
+      transactions: partialSnap.transactions,
+      receivedEntries: partialSnap.receivedEntries,
+      selectedYear: '2026-2027',
+    });
+    assert.equal(metrics.totalPaid, 5500);
+    assert.equal(metrics.receivedTotal, 0);
+  }
+});
+

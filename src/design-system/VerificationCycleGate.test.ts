@@ -693,6 +693,11 @@ function buildSyntheticM20Inputs() {
       'invalid_guide_notice_recovery_preserves_published_version_and_date',
       'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
     ],
+    'F-023-T03': [
+      'back_to_recipient_choice_keeps_original_selected',
+      'same_onetime_tin_reentered_cleanly',
+      'original_completed_payment_reopened_immutable',
+    ],
   };
 
   const allProofKeys = new Set<string>(Object.keys(BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY));
@@ -1094,4 +1099,18 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f075ProseRev33);
   assert.equal(f075ProseRev33.disposition, 'FRONTEND_OPEN');
   assert.match(f075ProseRev33.openReason ?? '', /missing_clause_observation\(.*draft_b_unmarked_and_retained_while_draft_a_cleanup_pending/);
+
+  // 11. Rev35-UI negative check: F-023-T03 missing structured clause observation forces FRONTEND_OPEN
+  const missingF023ClauseInput = buildSyntheticM20Inputs();
+  missingF023ClauseInput.browser.consumerProofs['F-023-T03'] = {
+    status: 'PASS',
+    scenarioId: 'B06-history-receipts',
+    verifiedClauses: ['back_to_recipient_choice_keeps_original_selected', 'original_completed_payment_reopened_immutable'],
+    detail: 'Pay Again cloned payment without re-entering removed one-time TIN cleanly',
+  };
+  const missingF023ClauseReport = buildReconciliation813Report(missingF023ClauseInput);
+  const f023MissingClause = missingF023ClauseReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-023-T03');
+  assert.ok(f023MissingClause);
+  assert.equal(f023MissingClause.disposition, 'FRONTEND_OPEN');
+  assert.match(f023MissingClause.openReason ?? '', /missing_clause_observation\(same_onetime_tin_reentered_cleanly\)/);
 });

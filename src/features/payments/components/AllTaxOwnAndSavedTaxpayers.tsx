@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, RotateCcw, Settings2, UserCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
-import { AppSearchField, AppSelectField, maskTinForDisplay } from '../../../design-system/forms';
+import { AppIdentityCard, AppSearchField, AppSelectField, maskTinForDisplay } from '../../../design-system/forms';
 import { AppCheckbox } from '../../../design-system/selection';
 import { filterBeneficiariesByCriteria, formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
 import type { Beneficiary, BeneficiaryList } from '../../../types/tax';
@@ -52,32 +52,25 @@ export const AllTaxOwnAndSavedTaxpayers: React.FC<AllTaxOwnAndSavedTaxpayersProp
 
   return (
     <div className="space-y-5">
-      <div
-        data-testid="alltax-own-taxpayer-card"
-        className={`p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          isSelfSelected
-            ? 'bg-citizen-primary-light border-citizen-primary'
-            : 'bg-citizen-surface border-citizen-border'
-        }`}
-      >
-        <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2 text-sm font-normal text-citizen-primary-dark">
-            <UserCheck size={16} />
-            <span>{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>
-          </div>
-          <div className="text-base font-normal text-citizen-text break-words">{userName}</div>
-          <div className="text-sm font-mono text-citizen-muted">
-            TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}
-          </div>
-        </div>
-        <AppCheckbox
-          size="medium"
-          data-testid="alltax-own-taxpayer-checkbox"
-          checked={isSelfSelected}
-          onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
-          label={<span className="text-sm font-normal">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
-        />
-      </div>
+      <AppIdentityCard
+        testId="alltax-own-taxpayer-card"
+        identityDomain="all-tax"
+        tone={isSelfSelected ? 'primary' : 'neutral'}
+        className={isSelfSelected ? 'transition-colors border-citizen-primary' : 'transition-colors'}
+        titleIcon={<UserCheck size={16} className="text-citizen-primary-dark shrink-0" aria-hidden="true" />}
+        title={<span className="text-citizen-primary-dark">{isBn ? 'আপনার নিজের করদাতা প্রোফাইল' : 'Own Taxpayer Profile'}</span>}
+        metaLines={[
+          <span key="name" className="text-base text-citizen-text break-words">{userName}</span>,
+          <span key="tin" className="font-mono text-citizen-muted">TIN: {maskTinForDisplay(userTin)} · {userCircle} · {userTaxpayerType}</span>,
+        ]}
+        actions={
+          <AppCheckbox
+            size="medium" data-testid="alltax-own-taxpayer-checkbox" checked={isSelfSelected}
+            onChange={(_, checked) => (checked ? onAddSelf() : onRequestRemoveTaxpayer(userTin))}
+            label={<span className="text-sm font-normal">{isBn ? 'নিজের জন্য পরিশোধ করুন' : 'Select own taxpayer'}</span>}
+          />
+        }
+      />
 
       <div data-testid="alltax-saved-beneficiaries-card" className="pt-4 border-t border-citizen-border space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

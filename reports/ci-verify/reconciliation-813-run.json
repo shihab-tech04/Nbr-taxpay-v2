@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.1.0",
   "reportKind": "M20_PER_ID_813_RECONCILIATION",
-  "generatedAt": "2026-12-11T05:07:58.412Z",
-  "sourceSha": "48074efcb25a1473a166452ca2fb8da80c503b73",
+  "generatedAt": "2026-12-11T09:02:22.763Z",
+  "sourceSha": "0000000000000000000000000000000000000000",
   "sourceShaNote": "Local 40-hex prefix of canonical sourceDigest (not a fabricated Git commit SHA).",
-  "sourceDigest": "48074efcb25a1473a166452ca2fb8da80c503b730ff47dded3b28cd1d17f7a5c",
+  "sourceDigest": "c82cd4ffb79a9e820f70f11cf2ca5bd22fc8923230c633ecaf17692feb169d00",
   "overallReleaseClassification": "PARTIAL",
   "summary": {
     "totalCitizenUiIds": 813,
@@ -2764,7 +2764,7 @@
             "status": "PASS",
             "scenarioId": "B07-beneficiaries-drafts-corrections",
             "verifiedClauses": [],
-            "detail": "Verified before/after full immutability of SOHO-2026-68056 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-798667) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+            "detail": "Verified before/after full immutability of SOHO-2026-60266 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-416190) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
           }
         ],
         "pdfPrintChecks": [],
@@ -3944,6 +3944,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -4071,6 +4072,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -4148,6 +4150,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -5881,6 +5884,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -12607,6 +12611,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -12691,6 +12696,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -12775,6 +12781,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -12854,6 +12861,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -12938,6 +12946,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13017,6 +13026,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13320,6 +13330,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13397,6 +13408,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13474,6 +13486,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13799,6 +13812,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -13927,6 +13941,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14002,6 +14017,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14080,6 +14096,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14158,6 +14175,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14236,6 +14254,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14560,6 +14579,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14638,6 +14658,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14718,6 +14739,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14862,6 +14884,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -14940,6 +14963,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -15431,6 +15455,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -15509,6 +15534,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -15587,6 +15613,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -16278,6 +16305,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -17715,6 +17743,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -17842,6 +17871,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -17916,6 +17946,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -35942,8 +35973,12 @@
             "key": "F-023-T03",
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
-            "verifiedClauses": [],
-            "detail": "Verified Pay Again cloned lines, Back to Stage 1 one-time TIN add/remove roundtrip, AY reconfirm, and immutable original SOHO-2026-98124 preserved at 25,000"
+            "verifiedClauses": [
+              "back_to_recipient_choice_keeps_original_selected",
+              "same_onetime_tin_reentered_cleanly",
+              "original_completed_payment_reopened_immutable"
+            ],
+            "detail": "Verified Pay Again cloned lines, Back to Stage 1 keeps original 882********* selected through one-time TIN 445566778899 add/remove/re-entry roundtrip, AY reconfirm, and reopened original SOHO-2026-98124 remains immutable at 25,000 / NBR-CHL-2026-881920"
           }
         ],
         "pdfPrintChecks": [],
@@ -37618,7 +37653,7 @@
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
             "verifiedClauses": [],
-            "detail": "Verified single saved guest Tax with Return (SOHO-2026-52448 / NBR-CHL-2026-967492, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+            "detail": "Verified single saved guest Tax with Return (SOHO-2026-32955 / NBR-CHL-2026-106278, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
           }
         ],
         "pdfPrintChecks": [],
@@ -45863,6 +45898,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -45990,6 +46026,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -46067,6 +46104,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -48367,7 +48405,7 @@
               "draft_b_unmarked_and_retained_while_draft_a_cleanup_pending",
               "draft_a_recovery_reconciles_once_and_deletes_only_draft_a"
             ],
-            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796965005361-0001-6yza) paid or deletes Draft B on /all-taxes?draftId=dr-1796965005361-0001-6yza, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
+            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796978635244-0001-ks7m) paid or deletes Draft B on /all-taxes?draftId=dr-1796978635244-0001-ks7m, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
           }
         ],
         "pdfPrintChecks": [],
@@ -49626,6 +49664,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -49842,6 +49881,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -49920,6 +49960,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -49998,6 +50039,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50076,6 +50118,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50154,6 +50197,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50232,6 +50276,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50310,6 +50355,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50388,6 +50434,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50466,6 +50513,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50544,6 +50592,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50622,6 +50671,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50700,6 +50750,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -50847,6 +50898,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -51132,6 +51184,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -51212,6 +51265,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -51291,6 +51345,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -51370,6 +51425,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -53979,6 +54035,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54113,6 +54170,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54197,6 +54255,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54276,6 +54335,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54355,6 +54415,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54434,6 +54495,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54513,6 +54575,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54592,6 +54655,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -54671,6 +54735,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -55434,6 +55499,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -55918,6 +55984,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -56002,6 +56069,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -56086,6 +56154,7 @@
             "consoleErrors": 0,
             "observedAssertions": [
               "multi_account_tin_and_history_isolation",
+              "mounted_dashboard_parity_and_connected_lifecycle",
               "notice_deferral_across_nested_modals",
               "multi_beneficiary_allocation_privacy_across_recipients",
               "acknowledged_notice_retention_on_relogin"
@@ -66084,7 +66153,7 @@
               "post_write_cleanup_recovery_no_duplicate",
               "pay_again_copy_only_original_immutable"
             ],
-            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-96046), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-85978) leaving original paid challan (NBR-CHL-2026-861755) immutable"
+            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-37848), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-66548) leaving original paid challan (NBR-CHL-2026-765563) immutable"
           }
         ],
         "pdfPrintChecks": [

@@ -3367,3 +3367,87 @@ test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search
     assert.doesNotMatch(desktopHtml, /min-h-28/, 'Desktop AllTaxPaymentsCard must not retain bloated min-h-28 gap above chips');
   }
 });
+
+test('Rev35-UI Step 2B: HomeFooter regular nav links and MobileQuickLinks labels use >=14px typography, single-row desktop nav layout, and Home2 floating Help clearance anchor', async () => {
+  const { HomeFooter, MobileQuickLinks } = await import('./components/HomeFooter');
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const desktopHtml = renderHomeWithTheme(
+      <HomeDesktopLayout
+        c={c}
+        language={lang}
+        onToggleLang={() => {}}
+        onAction={() => {}}
+        onSearch={() => {}}
+        signedIn={false}
+        sliderPaused
+      />
+    );
+    assert.match(desktopHtml, /data-testid="home2-footer-nav"/);
+    assert.match(desktopHtml, /data-testid="home2-floating-help"/);
+    assert.match(desktopHtml, /data-testid="home2-footer-report"/);
+    assert.match(desktopHtml, /xl:flex-nowrap/);
+    assert.match(desktopHtml, /lg:pr-\[152px\]/);
+
+    const footerHtml = renderHomeWithTheme(<HomeFooter c={c} variant="desktop" onAction={() => {}} />);
+    assert.match(footerHtml, /font-size:\s*14px/);
+    assert.doesNotMatch(footerHtml, /font-size:\s*13px/);
+
+    const quickLinksHtml = renderHomeWithTheme(<MobileQuickLinks c={c} onAction={() => {}} />);
+    assert.equal((quickLinksHtml.match(/text-\[14px\]/g) ?? []).length, 4);
+    assert.doesNotMatch(quickLinksHtml, /text-\[13\.5px\]/);
+  }
+});
+
+test('Rev36-UI Step 3A: Signed-in HomeHeader renders Dashboard CTA cleanly (desktop & mobile EN/BN) and multi-resource CMS remount recovers missed banner + logo publications', async () => {
+  const { HomeHeader } = await import('./components/HomeHeader');
+  const {
+    consumeMissedCmsPublication,
+    getCmsPublicationSubscriberCount,
+    publishCmsPublicationEvent,
+    resetCmsPublicationEventsForTest,
+  } = await import('./services/cmsPublicationEvents');
+
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    for (const variant of ['desktop', 'mobile'] as const) {
+      const signedInHeaderHtml = renderHomeWithTheme(
+        <HomeHeader
+          c={c}
+          variant={variant}
+          signedIn
+          onToggleLang={() => {}}
+          onAction={() => {}}
+        />
+      );
+      assert.match(signedInHeaderHtml, new RegExp(c.dashboard));
+      assert.doesNotMatch(signedInHeaderHtml, new RegExp(`>${c.login}<`));
+
+      const guestHeaderHtml = renderHomeWithTheme(
+        <HomeHeader
+          c={c}
+          variant={variant}
+          signedIn={false}
+          onToggleLang={() => {}}
+          onAction={() => {}}
+        />
+      );
+      assert.match(guestHeaderHtml, new RegExp(c.login));
+    }
+  }
+
+  assert.deepEqual(resolveHomeActionTarget('login', true), {
+    kind: 'navigate',
+    path: '/dashboard',
+    contract: 'taxpayer_home',
+  });
+
+  resetCmsPublicationEventsForTest();
+  assert.equal(getCmsPublicationSubscriberCount(), 0);
+  publishCmsPublicationEvent({ resource: 'banners', version: 41, eventId: 'rev36-missed-banner-41' }, { broadcast: false });
+  publishCmsPublicationEvent({ resource: 'logos', version: 42, eventId: 'rev36-missed-logo-42' }, { broadcast: false });
+  assert.equal(consumeMissedCmsPublication('banners'), true);
+  assert.equal(consumeMissedCmsPublication('logos'), true);
+  assert.equal(consumeMissedCmsPublication('banners'), false);
+  assert.equal(consumeMissedCmsPublication('logos'), false);
+});

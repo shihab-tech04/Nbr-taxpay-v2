@@ -29,11 +29,11 @@
   {
     "id": "home2-footer-compact",
     "viewport": "all",
-    "selector": "[data-testid=\"home2-root\"] :is(footer[role=\"contentinfo\"] :is(nav a, nav button, p), [data-testid=\"home2-mobile-quick-links\"] :is(a, button) > span)",
+    "selector": "[data-testid=\"home2-root\"] footer[role=\"contentinfo\"] p",
     "minPx": 11.5,
-    "maxPx": 13.5,
+    "maxPx": 12,
     "v1Reference": "HomeFooter.tsx & taxpay-responsive-typography.css (bb26faf2)",
-    "rationale": "Frozen V1 Home2 footer links (13px/13.5px), MobileQuickLinks labels (13.5px), tagline/copyright (12px desktop / 11.5px mobile)."
+    "rationale": "Frozen V1 Home2 footer tagline/copyright metadata (12px desktop / 11.5px mobile); footer nav links and MobileQuickLinks labels enforce >= 14px."
   },
   {
     "id": "home2-mobile-bottom-nav",

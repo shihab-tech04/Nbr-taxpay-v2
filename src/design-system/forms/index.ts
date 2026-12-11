@@ -25,6 +25,13 @@ export { AppTinLookupField } from './AppTinLookupField';
 export type { AppTinLookupFieldProps } from './AppTinLookupField';
 export { AppTinResultCard } from './AppTinResultCard';
 export type { AppTinResultCardProps } from './AppTinResultCard';
+export { AppIdentityCard } from './AppIdentityCard';
+export type {
+  AppIdentityCardAccent,
+  AppIdentityCardDomain,
+  AppIdentityCardProps,
+  AppIdentityCardTone,
+} from './AppIdentityCard';
 export {
   DEFAULT_TIN_LENGTH,
   filterMatchingTinSuggestions,

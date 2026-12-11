@@ -322,12 +322,44 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           ).map((el) => {
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);
+            const labelEl = el.querySelector('span');
             return {
               h: Math.round(r.height),
               pl: Math.round(parseFloat(cs.paddingLeft) || 0),
               pt: Math.round(parseFloat(cs.paddingTop) || 0),
+              labelPx: labelEl ? parseFloat(getComputedStyle(labelEl).fontSize) : 0,
             };
           });
+          const footerNavItems = Array.from(
+            document.querySelectorAll('[data-testid="home2-footer-nav"] a, [data-testid="home2-footer-nav"] button')
+          ).map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              top: Math.round(r.top),
+              bottom: Math.round(r.bottom),
+              left: Math.round(r.left),
+              right: Math.round(r.right),
+              fontSize: parseFloat(getComputedStyle(el).fontSize),
+            };
+          });
+          const helpFloat = document.querySelector('[data-testid="home2-floating-help"]')?.getBoundingClientRect();
+          const footerNavRect = document.querySelector('[data-testid="home2-footer-nav"]')?.getBoundingClientRect();
+          const prevScrollY = window.scrollY;
+          window.scrollTo(0, document.body.scrollHeight);
+          await new Promise((r) => requestAnimationFrame(r));
+          const helpFloatAtBottom = document.querySelector('[data-testid="home2-floating-help"]')?.getBoundingClientRect();
+          const footerNavAtBottom = document.querySelector('[data-testid="home2-footer-nav"]')?.getBoundingClientRect();
+          window.scrollTo(0, prevScrollY);
+          const horizontalEncroach = Boolean(helpFloat && footerNavRect && footerNavRect.right > helpFloat.left - 8);
+          const scrolledOverlap = Boolean(
+            helpFloatAtBottom &&
+            footerNavAtBottom &&
+            footerNavAtBottom.right > helpFloatAtBottom.left - 8 &&
+            footerNavAtBottom.left < helpFloatAtBottom.right &&
+            footerNavAtBottom.bottom > helpFloatAtBottom.top &&
+            footerNavAtBottom.top < helpFloatAtBottom.bottom
+          );
+          const footerNavHelpOverlap = horizontalEncroach || scrolledOverlap;
           return {
             tier: root?.getAttribute('data-layout-tier') || '',
             overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -341,13 +373,27 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
             copyToChips: copy && chips ? Math.round(chips.getBoundingClientRect().top - copy.getBoundingClientRect().bottom) : null,
             firstRowBottom: allTaxCard ? Math.round(allTaxCard.getBoundingClientRect().bottom) : null,
             quickLinks,
+            footerNavItems,
+            footerNavHelpOverlap,
+            payBtnVisible: Boolean(document.querySelector('[data-testid="home2-pay"]')?.getBoundingClientRect().height),
           };
         });
 
-      for (const width of [375, 430, 431, 768, 900, 959, 960, 1280]) {
-        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+      const assertDesktopFooterSingleRow = (m, label) => {
+        assert.equal(m.footerNavItems.length, 5, `${label}: expected 5 footer nav links`);
+        const tops = m.footerNavItems.map((item) => item.top);
+        const topSpread = Math.max(...tops) - Math.min(...tops);
+        assert.ok(topSpread <= 4, `${label}: footer nav links must remain on a single row (topSpread=${topSpread}, tops=${JSON.stringify(tops)})`);
+        for (const [idx, item] of m.footerNavItems.entries()) {
+          assert.ok(item.fontSize >= 14, `${label}: footer link[${idx}] fontSize expected >=14px, got ${item.fontSize}`);
+        }
+        assert.equal(m.footerNavHelpOverlap, false, `${label}: footer nav must keep clear separation from floating Help button`);
+      };
+
+      for (const width of [375, 430, 431, 768, 900, 959, 960, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: width === 1920 ? 1080 : viewportHeightFor(width) });
         const m = await inspectHome2Tier();
-        assert.equal(m.overflow, 0, `Home2 Rev34 overflow at ${width}px`);
+        assert.equal(m.overflow, 0, `Home2 Rev34/35 overflow at ${width}px`);
         assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
         assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
         if (width <= 959) {
@@ -355,6 +401,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           for (const [idx, ql] of m.quickLinks.entries()) {
             assert.ok(ql.h >= 44, `MobileQuickLinks row[${idx}] height expected >=44px at ${width}px, got ${ql.h}`);
             assert.ok(ql.pl >= 14 && ql.pt >= 12, `MobileQuickLinks row[${idx}] padding expected >=14/12px at ${width}px, got ${ql.pl}/${ql.pt}`);
+            assert.ok(ql.labelPx >= 14, `MobileQuickLinks row[${idx}] label fontSize expected >=14px at ${width}px, got ${ql.labelPx}`);
           }
         }
         if (width <= 430) {
@@ -377,17 +424,44 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           assert.ok(m.heroH > 0 && m.heroH <= 350, `1280px EN hero height expected <=350px, got ${m.heroH}`);
           assert.ok(m.firstRowBottom !== null && m.firstRowBottom <= 860, `1280px EN first bento row bottom expected <=860px, got ${m.firstRowBottom}`);
         }
+        if (width >= 1280) {
+          assertDesktopFooterSingleRow(m, `EN ${width}px`);
+        }
       }
 
-      // Verify BN tablet (768px) & compact desktop (1280px) parity, then restore EN
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await page.getByTestId('home-desktop-lang-switch').click();
-      const bn1280 = await inspectHome2Tier();
-      assert.equal(bn1280.overflow, 0, 'Home2 BN 1280px overflow');
-      assert.equal(bn1280.helpCards, 1, 'Home2 BN 1280px single HelpCard');
-      assert.ok(bn1280.copyToChips !== null && bn1280.copyToChips <= 18, `1280px BN copy-to-chips gap expected <=18px, got ${bn1280.copyToChips}`);
-      assert.ok(bn1280.heroH > 0 && bn1280.heroH <= 350, `1280px BN hero height expected <=350px, got ${bn1280.heroH}`);
-      assert.ok(bn1280.firstRowBottom !== null && bn1280.firstRowBottom <= 860, `1280px BN first bento row bottom expected <=860px, got ${bn1280.firstRowBottom}`);
+      // Short-height desktop (1280x680) and phone (375x600) checks in EN
+      for (const shortVp of [{ width: 1280, height: 680 }, { width: 375, height: 600 }]) {
+        await page.setViewportSize(shortVp);
+        const sm = await inspectHome2Tier();
+        assert.equal(sm.overflow, 0, `Short-height EN ${shortVp.width}x${shortVp.height} overflow`);
+        assert.equal(sm.helpCards, 1, `Short-height EN ${shortVp.width}x${shortVp.height} single HelpCard`);
+        assert.equal(sm.payBtnVisible, true, `Short-height EN ${shortVp.width}x${shortVp.height} Pay button visible`);
+      }
+
+      // Verify BN desktop (1280/1440/1920 single-row footer + Help clearance), short-height & tablet (768px) parity, then restore EN
+      for (const bnVp of [{ width: 1280, height: 900 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 1280, height: 680 }]) {
+        await page.setViewportSize(bnVp);
+        if (bnVp.width === 1280 && bnVp.height === 900) {
+          await page.getByTestId('home-desktop-lang-switch').click();
+        }
+        const bn = await inspectHome2Tier();
+        assert.equal(bn.overflow, 0, `Home2 BN ${bnVp.width}x${bnVp.height} overflow`);
+        assert.equal(bn.helpCards, 1, `Home2 BN ${bnVp.width}x${bnVp.height} single HelpCard`);
+        if (bnVp.height >= 900) {
+          assertDesktopFooterSingleRow(bn, `BN ${bnVp.width}px`);
+        }
+        if (bnVp.width === 1280 && bnVp.height === 900) {
+          assert.ok(bn.copyToChips !== null && bn.copyToChips <= 18, `1280px BN copy-to-chips gap expected <=18px, got ${bn.copyToChips}`);
+          assert.ok(bn.heroH > 0 && bn.heroH <= 350, `1280px BN hero height expected <=350px, got ${bn.heroH}`);
+          assert.ok(bn.firstRowBottom !== null && bn.firstRowBottom <= 860, `1280px BN first bento row bottom expected <=860px, got ${bn.firstRowBottom}`);
+        }
+      }
+
+      await page.setViewportSize({ width: 375, height: 600 });
+      const bnShortPhone = await inspectHome2Tier();
+      assert.equal(bnShortPhone.overflow, 0, 'Home2 BN 375x600 overflow');
+      assert.equal(bnShortPhone.helpCards, 1, 'Home2 BN 375x600 single HelpCard');
+      assert.equal(bnShortPhone.payBtnVisible, true, 'Home2 BN 375x600 Pay button visible');
 
       await page.setViewportSize({ width: 768, height: 900 });
       const bn768 = await inspectHome2Tier();
@@ -398,7 +472,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       assert.equal(bn768.helpCards, 1, 'Home2 BN 768px single HelpCard');
 
       await page.getByTestId('home-mobile-lang-switch').click();
-      return `Verified Home2 across all ${VIEWPORTS_14.length} viewports + Rev34 tablet (431-959px) & compact desktop (1280x900) EN/BN parity + 650px/651px modal boundary`;
+      return `Verified Home2 across all ${VIEWPORTS_14.length} viewports + Rev35 14px single-row footer/Help clearance (1280/1440/1920 EN/BN) + short-height (1280x680, 375x600) + tablet (431-959px) parity`;
     });
 
     await loginAndDismissNotices(page, baseUrl);

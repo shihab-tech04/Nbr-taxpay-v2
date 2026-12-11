@@ -357,6 +357,15 @@ const CLAUSE_OBSERVATION_RULES = {
         'guide_navigation_retains_published_metadata_2026_11_29_v2026_11_r1',
       ]
     ),
+  'F-023-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-023-T03'),
+      [
+        'back_to_recipient_choice_keeps_original_selected',
+        'same_onetime_tin_reentered_cleanly',
+        'original_completed_payment_reopened_immutable',
+      ]
+    ),
 };
 
 // Explicit curated composite external clauses grounded in frozen acceptance.csv (zero keyword-only regex inference; zero excluded-actor attribution).

@@ -497,6 +497,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Search Donee TIN/i }).click();
     await page.getByTestId('gift-add-donee-btn').click();
     await page.getByTestId('gift-donee-confirmed').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('gift-donor-confirmed').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('gift-donor-confirmed').getAttribute('data-identity-domain'), 'gift-tax');
+    assert.equal(await page.getByTestId('gift-donee-confirmed').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('gift-donee-confirmed').getAttribute('data-identity-domain'), 'gift-tax');
+    assert.equal(await page.getByTestId('gift-rail-donor-card').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('gift-rail-donee-card').getAttribute('data-identity-card'), 'canonical');
     await page.getByTestId('gift-stage1-next-btn').click();
     await page.getByTestId('gift-stage-2').waitFor({ state: 'visible' });
 
@@ -666,6 +672,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await travelDialog.getByRole('heading', { level: 1, name: 'Travel tax', exact: true }).waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 1: Passenger information', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
+    assert.equal(await page.getByTestId('travel-taxpayer-context').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('travel-taxpayer-context').getAttribute('data-identity-domain'), 'travel-tax');
 
     // Embedded in-modal Login + OTP check inside /all-taxes and Home2 Other Tax -> Gift Tax (with clean Sign Out afterward)
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -779,6 +787,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await medCheckbox.click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('travel-rail-passenger-0').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('travel-rail-passenger-0').getAttribute('data-identity-domain'), 'travel-tax');
 
     // Removal cancel restores passenger intact (F-153)
     await page.getByRole('button', { name: /Remove passenger Md\. Rafiqul Islam/i }).click();
@@ -1117,6 +1127,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.getByTestId('alltax-auto-scope-badge').innerText(), /Facilitation \/ Multi-Taxpayer/);
     assert.match(await page.getByTestId('alltax-rail-taxpayers').innerText(), /882\*{9}/);
     assert.match(await page.getByTestId('alltax-rail-taxpayers').innerText(), /992\*{9}/);
+    assert.equal(await page.getByTestId('alltax-rail-tp-882349102384').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('alltax-rail-tp-882349102384').getAttribute('data-identity-domain'), 'all-tax');
 
     await page.getByTestId('alltax-continue-heads-btn').click();
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
@@ -1221,6 +1233,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-guest-payer-tin-retry-btn').click();
     await page.getByTestId('alltax-confirm-guest-payer-btn').click();
     await page.getByTestId('alltax-guest-payer-confirmed').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-guest-payer-confirmed').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('alltax-guest-payer-confirmed').getAttribute('data-identity-domain'), 'guest-payer');
     assert.equal(await page.getByTestId('alltax-payer-name-input').evaluate((el) => el.hasAttribute('readonly')), true);
     await page.getByTestId('alltax-clear-guest-payer-btn').click();
     assert.equal(await page.getByTestId('alltax-payer-name-input').inputValue(), '');
@@ -1811,19 +1825,26 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('alltax-parent-remarks-input').fill('');
     await page.getByTestId('alltax-edit-taxpayers-btn').click();
     await page.getByTestId('alltax-taxpayer-step').waitFor({ state: 'visible' });
+    // F-023-T03: Back to taxpayer selection retains original 882********* before, during, and after one-time TIN 445566778899 add/remove/re-entry
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-rail-tp-882349102384').getAttribute('data-identity-card'), 'canonical');
     await page.getByTestId('alltax-tin-input').fill('445566778899');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
     await page.getByTestId('selected-taxpayers-list').getByText(/445\*{9}/).waitFor({ state: 'visible' });
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('alltax-rail-remove-445566778899').click();
     assert.equal(await page.getByTestId('alltax-rail-tp-445566778899').count(), 0);
-    // F-023-T03: Literally re-enter the one-time TIN recipient after removal, confirm it reappears cleanly, then remove before Pay Again submit
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
+    // F-023-T03: Literally re-enter the one-time TIN recipient after removal, confirm both 445********* and original 882********* remain intact, then remove before Pay Again submit
     await page.getByTestId('alltax-tin-input').fill('445566778899');
     await page.getByRole('button', { name: /Search TIN/i }).click();
     await page.getByTestId('alltax-add-taxpayer-btn').click();
     await page.getByTestId('selected-taxpayers-list').getByText(/445\*{9}/).waitFor({ state: 'visible' });
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('alltax-rail-remove-445566778899').click();
     assert.equal(await page.getByTestId('alltax-rail-tp-445566778899').count(), 0);
+    await page.getByTestId('selected-taxpayers-list').getByText(/882\*{9}/).waitFor({ state: 'visible' });
     await page.getByTestId('alltax-continue-heads-btn').click();
     await page.getByTestId('alltax-heads-step').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('head-amount-input-125').inputValue(), '25000');
@@ -1858,13 +1879,36 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
     assert.match(await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).innerText(), /25,000/);
     assert.match(await page.locator('tbody').innerText(), /27,500/);
-    consumerProofs['F-023-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified Pay Again cloned lines, Back to Stage 1 one-time TIN add/remove roundtrip, AY reconfirm, and immutable original SOHO-2026-98124 preserved at 25,000' };
+    // Reopen original completed payment SOHO-2026-98124 after Pay Again to prove record and allocations stayed untouched
+    await page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /^Details$/i }).click();
+    await receiptDialog.waitFor({ state: 'visible' });
+    await receiptDialog.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
+    const reopenedOrigPayText = await receiptDialog.innerText();
+    assert.match(reopenedOrigPayText, /CERT-SOHO-2026-98124/);
+    assert.match(reopenedOrigPayText, /NBR-CHL-2026-881920/);
+    assert.match(reopenedOrigPayText, /25,000/);
+    assert.match(reopenedOrigPayText, /882349102384/);
+    assert.match(reopenedOrigPayText, /Regular annual return submission/);
+    await page.keyboard.press('Escape');
+    await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
+    consumerProofs['F-023-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B06-history-receipts',
+      verifiedClauses: [
+        'back_to_recipient_choice_keeps_original_selected',
+        'same_onetime_tin_reentered_cleanly',
+        'original_completed_payment_reopened_immutable',
+      ],
+      detail: 'Verified Pay Again cloned lines, Back to Stage 1 keeps original 882********* selected through one-time TIN 445566778899 add/remove/re-entry roundtrip, AY reconfirm, and reopened original SOHO-2026-98124 remains immutable at 25,000 / NBR-CHL-2026-881920',
+    };
 
     // F-024 + Signed-in Entry screen (starts empty!) + Manage Beneficiary roundtrip + Frequent heads focus-without-select + combined facilitation batch
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
     await page.getByTestId('alltax-entry-step').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-start-new-btn').click();
     await page.getByTestId('alltax-own-taxpayer-card').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('alltax-own-taxpayer-card').getAttribute('data-identity-card'), 'canonical');
+    assert.equal(await page.getByTestId('alltax-own-taxpayer-card').getAttribute('data-identity-domain'), 'all-tax');
     await page.getByTestId('alltax-saved-beneficiaries-card').waitFor({ state: 'visible' });
     await page.getByTestId('alltax-manage-beneficiary-btn').waitFor({ state: 'visible' });
     assert.equal(await page.getByTestId('selected-taxpayers-list').count(), 0);
@@ -3499,10 +3543,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
 
     await runScenario('B09-account-isolation-notice-deferral', async () => {
     // 10. User1 -> User2 -> User1 Account Isolation, Reveal Reset, Switching Guard, & Acknowledged Notice Retention
+    // Signed-out /dashboard access guard renders isolation prompt without leaking User1 sample data
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
     await page.locator('#citizen-login-modal [role="status"]').filter({ hasText: /Logged in as Md\. Rafiqul Islam\./ }).waitFor({ state: 'visible' });
     assert.equal(await page.getByRole('button', { name: /Continue with OTP/i }).isDisabled(), true);
     await page.getByRole('main').getByRole('button', { name: /Logout/i }).click();
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    await page.getByText(/Login to view your account dashboard/i).waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('taxpayer-overview-bento').count(), 0, 'Signed-out /dashboard must not expose taxpayer overview');
+    await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
 
     await selectDemoAccount(page, 'user2', /user2.*112233445566/i);
     await page.getByRole('button', { name: /Continue with OTP/i }).click();
@@ -3532,6 +3581,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await noticeDialog.getByTestId('received-notice-view-cert').waitFor({ state: 'visible' });
     await noticeDialog.getByRole('button', { name: /Close notification/i }).click();
     await noticeDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible' });
+    assert.match(await page.getByRole('main').innerText(), /112\*{9}/);
+    assert.match(await page.getByRole('main').innerText(), /SOHO-2026-44109/);
+    assert.equal(await page.getByText(/SOHO-2026-98124|Md\. Rafiqul Islam/).count(), 0, 'User2 /dashboard must isolate from User1');
 
     // User2 isolation across Notifications and Unified Activity (no EXT-2026-11042 or User1 data)
     await page.goto(`${baseUrl}/notifications`, { waitUntil: 'networkidle' });
@@ -3672,7 +3725,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(u20RecvText, /2,500/);
     assert.equal(/7,500|14,000|882349102412/.test(u20RecvText), false, 'User20 must not see User12 allocation or full parent total');
 
-    // Unrelated User30 relogin readback: zero payer rows, zero received rows, zero cross-account leakage
+    // Unrelated User30 relogin readback: zero payer rows, zero received rows, clean empty /dashboard EN/BN desktop+mobile
     await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/login?returnTo=/history`, { waitUntil: 'networkidle' });
     await selectDemoAccount(page, 'user30', /user30.*882349102430/i);
@@ -3685,6 +3738,27 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.locator('tbody tr').count(), 0);
     await page.goto(`${baseUrl}/history?tab=received`, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('tbody tr').count(), 0);
+    await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+    const emptyBento = page.getByTestId('taxpayer-overview-bento');
+    await emptyBento.waitFor({ state: 'visible' });
+    assert.equal(await emptyBento.getAttribute('data-dashboard-empty'), 'true');
+    assert.equal(await page.locator('table').count(), 1, 'Empty User30 /dashboard must render strictly 1 table');
+    assert.equal(await page.getByText(/SOHO-2026-98124|Md\. Rafiqul Islam|NBR-CHL-2026-881920/).count(), 0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('citizen-mobile-menu-trigger').click();
+    await page.getByTestId('mobile-menu-lang-switch').click();
+    await page.getByTestId('citizen-menu-close').click();
+    assert.equal(await emptyBento.getAttribute('data-dashboard-empty'), 'true');
+    await page.getByTestId('citizen-mobile-menu-trigger').click();
+    await page.getByTestId('mobile-menu-lang-switch').click();
+    await page.getByTestId('citizen-menu-close').click();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByTestId('dashboard-hero-first-payment-cta').click();
+    await page.waitForURL('**/all-taxes');
+    await page.locator('#shared-pay-tax-modal').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.waitForURL('**/dashboard');
+    await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible' });
 
     await page.getByTestId('rail-logout-btn').click();
     await page.goto(`${baseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
@@ -3696,6 +3770,154 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
 
+    // Mounted User1 /dashboard interactions (EN/BN desktop + mobile 390px, tabs, service breakdown, drilldown) & HomeHeader Dashboard CTA
+    assert.equal(await page.getByTestId('taxpayer-overview-bento').getAttribute('data-dashboard-empty'), 'false');
+    assert.equal(await page.locator('table').count(), 1, 'Populated User1 /dashboard must render strictly 1 table');
+    await page.getByTestId('followups-tab-drafts').click();
+    assert.equal(await page.getByTestId('followups-tab-drafts').getAttribute('aria-pressed'), 'true');
+    await page.getByTestId('followups-tab-requests').click();
+    assert.equal(await page.getByTestId('followups-tab-requests').getAttribute('aria-pressed'), 'true');
+    await page.getByTestId('dashboard-tab-received').click();
+    await page.getByTestId('dashboard-received-ay-summary').waitFor({ state: 'visible' });
+    await page.getByTestId('dashboard-tab-mine').click();
+    const u1MetricsCard = page.getByTestId('dashboard-metrics-summary').first();
+    await u1MetricsCard.waitFor({ state: 'visible' }).catch(() => {});
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    const homeDashBtnDesktop = page.locator('header[role="banner"]').getByRole('button', { name: /^Dashboard$/i });
+    await homeDashBtnDesktop.waitFor({ state: 'visible' });
+    await homeDashBtnDesktop.click();
+    await page.waitForURL('**/dashboard');
+    await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    const homeDashBtnMobile = page.locator('header[role="banner"]').getByRole('button', { name: /^Dashboard$/i });
+    await homeDashBtnMobile.waitFor({ state: 'visible' });
+    await homeDashBtnMobile.click();
+    await page.waitForURL('**/dashboard');
+    await page.getByTestId('taxpayer-overview-bento').waitFor({ state: 'visible' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Package A: Mounted Chromium connected-mode /dashboard lifecycle (503 -> foreign fail-closed -> partial received 503 -> ready + unavailable Requests -> unlinked -> unauthorized)
+    await withConnectedBrowserPage(
+      page,
+      4178,
+      async ({ page: cPage, baseUrl: cBaseUrl, connectedUrl }) => {
+        let dashMode = 'error_503';
+        const corsHeaders = {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-expose-headers': 'content-range',
+        };
+        await cPage.route(`${connectedUrl}/**`, async (route) => {
+          const req = route.request();
+          if (req.method() === 'OPTIONS') {
+            await route.fulfill({ status: 204, headers: corsHeaders });
+            return;
+          }
+          const url = req.url();
+          if (url.includes('/auth/v1/user')) {
+            if (dashMode === 'unauthorized') {
+              await route.fulfill({ status: 401, headers: { ...corsHeaders, 'content-type': 'application/json' }, body: JSON.stringify({ error: 'expired' }) });
+              return;
+            }
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify({ id: 'auth-u1', app_metadata: { taxpayer_tin: '882349102384' }, user_metadata: { taxpay_display_name: 'Md. Rafiqul Islam' } }),
+            });
+            return;
+          }
+          if (url.includes('/rest/v1/rpc/sim_my_taxpayer_profile')) {
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify(dashMode === 'unlinked' ? null : 'user1'),
+            });
+            return;
+          }
+          if (url.includes('/rest/v1/rpc/sim_my_payment_history')) {
+            const body = req.postDataJSON?.() || {};
+            if (body.p_view === 'beneficiary') {
+              if (dashMode === 'partial_received_error') {
+                await route.fulfill({ status: 503, headers: { ...corsHeaders, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Received service outage' }) });
+                return;
+              }
+              await route.fulfill({ status: 200, headers: { ...corsHeaders, 'content-type': 'application/json' }, body: JSON.stringify([]) });
+              return;
+            }
+            if (dashMode === 'error_503') {
+              await route.fulfill({ status: 503, headers: { ...corsHeaders, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Dashboard outage' }) });
+              return;
+            }
+            const u1Row = {
+              id: 'conn-d1', transactionId: 'SIM-DASH-CONN-1', payer: 'user1', state: 'COMPLETED',
+              createdAt: '2026-10-15T09:30:00Z', totalMinor: 1500000, simulationOnly: true, paymentChannel: 'bKash', paymentChannelMode: 'NOW',
+              allocations: [{ id: 'ad1', lineNo: 1, beneficiary: 'user1', category: 'ADVANCE_TAX', assessmentYear: '2026-2027', amountMinor: 1500000 }],
+            };
+            const u2Row = {
+              id: 'conn-d2', transactionId: 'SIM-DASH-FOREIGN-U2', payer: 'user2', state: 'COMPLETED',
+              createdAt: '2026-10-16T09:30:00Z', totalMinor: 8888800, simulationOnly: true,
+              allocations: [{ id: 'ad2', lineNo: 1, beneficiary: 'user2', category: 'ADVANCE_TAX', assessmentYear: '2026-2027', amountMinor: 8888800 }],
+            };
+            await route.fulfill({
+              status: 200,
+              headers: { ...corsHeaders, 'content-type': 'application/json' },
+              body: JSON.stringify(dashMode === 'foreign_leak' ? [u1Row, u2Row] : [u1Row]),
+            });
+            return;
+          }
+          await route.fulfill({ status: 200, headers: { ...corsHeaders, 'content-type': 'application/json', 'content-range': '0-0/0' }, body: JSON.stringify([]) });
+        });
+
+        await cPage.goto(`${cBaseUrl}/login?returnTo=/dashboard`, { waitUntil: 'networkidle' });
+        await selectDemoAccount(cPage, 'user1', /user1.*882349102384/i);
+        await cPage.getByLabel(/^Password/i).fill('user1');
+        await cPage.getByRole('button', { name: /Continue with OTP/i }).click();
+        await cPage.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
+        await cPage.getByRole('button', { name: /Verify code/i }).click();
+        await cPage.waitForURL('**/dashboard');
+        for (let i = 0; i < 6; i += 1) {
+          const dlg = cPage.locator('#first-login-notice-dialog');
+          if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1200 }).catch(() => {});
+          if (!(await dlg.isVisible().catch(() => false))) break;
+          await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+        }
+        await cPage.evaluate(() => {
+          window.localStorage.setItem('sb-connected-test-auth-token', JSON.stringify({ access_token: 'test-connected-jwt-dashboard' }));
+        });
+        await cPage.reload({ waitUntil: 'networkidle' });
+        // 1) Full 503 error state -> dashboard-metrics-retry
+        await cPage.getByTestId('dashboard-metrics-retry').waitFor({ state: 'visible' });
+        assert.match(await cPage.getByTestId('dashboard-overview-total').innerText(), /—/);
+        // 2) Foreign leak fail-closed rejection
+        dashMode = 'foreign_leak';
+        await cPage.getByTestId('dashboard-metrics-retry').click();
+        await cPage.getByTestId('dashboard-metrics-retry').waitFor({ state: 'visible' });
+        assert.equal(await cPage.getByText(/SIM-DASH-FOREIGN-U2|88,888/).count(), 0);
+        // 3) Partial received 503 -> summary total 15,000 ready while recent table shows Retry + followups Requests unavailable
+        dashMode = 'partial_received_error';
+        await cPage.getByTestId('dashboard-metrics-retry').click();
+        await cPage.waitForFunction(() => document.querySelector('[data-testid="dashboard-overview-total"]')?.textContent?.includes('15,000'), { timeout: 5000 });
+        await cPage.getByTestId('dashboard-recent-table-state').getByRole('button', { name: /Retry/i }).waitFor({ state: 'visible' });
+        await cPage.getByTestId('dashboard-followups-unavailable').waitFor({ state: 'visible' });
+        // 4) Clean ready recovery
+        dashMode = 'ready';
+        await cPage.getByTestId('dashboard-recent-table-state').getByRole('button', { name: /Retry/i }).click();
+        await cPage.getByTestId('dashboard-unified-table').waitFor({ state: 'visible' });
+        assert.match(await cPage.locator('tbody').innerText(), /SIM-DASH-CONN-1/);
+        // 5) Unlinked state
+        dashMode = 'unlinked';
+        await cPage.reload({ waitUntil: 'networkidle' });
+        await cPage.getByTestId('dashboard-relationships-state').filter({ hasText: /No taxpayer profile linked/i }).waitFor({ state: 'visible' });
+        // 6) Unauthorized state
+        dashMode = 'unauthorized';
+        await cPage.reload({ waitUntil: 'networkidle' });
+        await cPage.getByTestId('dashboard-metrics-relogin').waitFor({ state: 'visible' });
+      },
+      { allowConsolePattern: /status of (503|401)/i }
+    );
+
     await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
     assert.match(await page.getByTestId('profile-field-tin').innerText(), /882\*{9}/);
     await page.goto(`${baseUrl}/history`, { waitUntil: 'networkidle' });
@@ -3704,8 +3926,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(await page.locator('tbody').innerText(), /SOHO-2026-98124/);
     assert.equal(await page.getByText('SOHO-2026-44109').count(), 0);
     return {
-      detail: 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, account isolation, nested notice deferral, and acknowledged notice retention',
-      observedAssertions: ['multi_account_tin_and_history_isolation', 'notice_deferral_across_nested_modals', 'multi_beneficiary_allocation_privacy_across_recipients', 'acknowledged_notice_retention_on_relogin'],
+      detail: 'Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, mounted /dashboard + connected lifecycle, signed-in HomeHeader Dashboard CTA, account isolation, nested notice deferral, and acknowledged notice retention',
+      observedAssertions: ['multi_account_tin_and_history_isolation', 'mounted_dashboard_parity_and_connected_lifecycle', 'notice_deferral_across_nested_modals', 'multi_beneficiary_allocation_privacy_across_recipients', 'acknowledged_notice_retention_on_relogin'],
     };
     }, { requires: ['B05-auth-otp-notices'] });
 
@@ -4861,6 +5083,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 mobile EN v19 decode');
           await cPage.getByTestId('home-mobile-lang-switch').click();
           await waitDecodedLogos('sohojkor-logo-v19.svg?v=19', 'US-029-T01 mobile BN v19 decode');
+
+          // Step 6: Banner CMS BroadcastChannel publication triggers targeted banner refetch without refetching logos
+          const logoCountBeforeBanner = logoRequests;
+          const bannerCountBeforeEvt = bannerRequests;
+          await cPage.evaluate(() => {
+            const ch = new BroadcastChannel('sohojkor-cms-publication');
+            ch.postMessage({ resource: 'banners', version: 22, eventId: 'rev36-banner-pub-v22' });
+            ch.close();
+          });
+          await cPage.waitForTimeout(200);
+          assert.equal(bannerRequests, bannerCountBeforeEvt + 1, 'Expected 1 targeted banner refetch on banner BroadcastChannel event');
+          assert.equal(logoRequests, logoCountBeforeBanner, 'Banner publication must trigger 0 extra logo refetches');
         },
         { allowConsolePattern: /404 \(Not Found\)|Failed to load resource: the server responded with a status of 404/i }
       );

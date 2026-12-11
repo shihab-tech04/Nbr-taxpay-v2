@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAlert } from '../../../design-system/feedback';
-import { AppAutocomplete, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
+import { AppAutocomplete, AppIdentityCard, AppTextField, AppTinLookupField, AppTinResultCard, sanitizeTinResultForDisplay } from '../../../design-system/forms';
 import { countTrimmedUnicodeChars, MAX_BENEFICIARY_LABEL_CHARS } from '../../../shared/beneficiaryUtils';
 import { maskSelectedPartyName, maskTinForDisplay } from '../../../shared/tinDisplay';
 import { GIFT_SUGGESTED_TINS, canUndoGiftPartyRemoval, getGroupedGiftRelationshipOptions, isGiftRelationshipValid } from '../giftTaxLogic';
@@ -102,19 +102,21 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         </div>
 
         {donorConfirmedHidden && p.donor ? (
-          <div className="p-3.5 rounded-xl bg-citizen-primary-light border border-citizen-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donor-confirmed">
-            <div className="min-w-0">
-              <div className="font-normal text-citizen-text break-words" data-testid="gift-confirmed-name-donor">{maskSelectedPartyName(p.donor.name)}</div>
-              <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donor.tin)}</div>
-            </div>
-            {p.ownDonorLocked && p.onChangeDeclaredRole ? (
+          <AppIdentityCard
+            testId="gift-donor-confirmed"
+            identityDomain="gift-tax"
+            tone="primary"
+            title={maskSelectedPartyName(p.donor.name)}
+            titleTestId="gift-confirmed-name-donor"
+            identifierTag={maskTinForDisplay(p.donor.tin)}
+            actions={p.ownDonorLocked && p.onChangeDeclaredRole ? (
               <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onChangeDeclaredRole?.('facilitator')} data-testid="gift-change-role-donor-btn">
                 {isBn ? 'ভূমিকা পরিবর্তন করুন' : 'Change role'}
               </AppButton>
             ) : (
               <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donor')} data-testid="gift-edit-donor-btn">{isBn ? 'দাতা সম্পাদনা' : 'Edit Donor'}</AppButton>
             )}
-          </div>
+          />
         ) : (
           <>
             {p.editingDonor && (
@@ -140,13 +142,15 @@ export const GiftTaxPartiesStep: React.FC<GiftTaxPartiesStepProps> = (p) => {
         </div>
 
         {doneeConfirmedHidden && p.donee ? (
-          <div className="p-3.5 rounded-xl bg-citizen-gift-light border border-citizen-gift-border flex flex-wrap items-center justify-between gap-3 text-sm" data-testid="gift-donee-confirmed">
-            <div className="min-w-0">
-              <div className="font-normal text-citizen-text break-words" data-testid="gift-confirmed-name-donee">{maskSelectedPartyName(p.donee.name)}</div>
-              <div className="font-mono text-citizen-muted">{maskTinForDisplay(p.donee.tin)}</div>
-            </div>
-            <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donee')} data-testid="gift-edit-donee-btn">{isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'}</AppButton>
-          </div>
+          <AppIdentityCard
+            testId="gift-donee-confirmed"
+            identityDomain="gift-tax"
+            tone="gift"
+            title={maskSelectedPartyName(p.donee.name)}
+            titleTestId="gift-confirmed-name-donee"
+            identifierTag={maskTinForDisplay(p.donee.tin)}
+            actions={<AppButton actionType="secondary" surface="outlined" size="small" onClick={() => p.onEditParty('donee')} data-testid="gift-edit-donee-btn">{isBn ? 'গ্রহীতা সম্পাদনা' : 'Edit Donee'}</AppButton>}
+          />
         ) : (
           <>
             {p.editingDonee && (

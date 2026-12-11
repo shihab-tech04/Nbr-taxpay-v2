@@ -13,6 +13,7 @@ import { getTheme } from '../theme';
 import {
   AppAutocomplete,
   AppCurrencyField,
+  AppIdentityCard,
   AppNumberField,
   AppPasswordField,
   AppSearchField,
@@ -659,4 +660,206 @@ test('P1/P2 resolveTinDirectoryLookup and TIN lookup cards render single semanti
     }
   }
 });
+
+test('Rev35-UI / Rev36-UI Step 2A: AppIdentityCard unifies selected/confirmed identity presentation across All Tax, Own Profile, Guest Payer, Gift Tax, and Travel Tax (EN & BN)', async () => {
+  const { AllTaxSummaryRail } = await import('../../features/payments/components/AllTaxSummaryRail');
+  const { AllTaxOwnAndSavedTaxpayers } = await import('../../features/payments/components/AllTaxOwnAndSavedTaxpayers');
+  const { AllTaxGuestPayerTinBox } = await import('../../features/payments/components/AllTaxGuestPayerTinBox');
+  const { GiftTaxPartiesStep } = await import('../../features/gift-tax/components/GiftTaxPartiesStep');
+  const { GiftTaxRightRailExtras } = await import('../../features/gift-tax/components/GiftTaxRightRailExtras');
+  const { TravelPassengerRail } = await import('../../features/travel-tax/components/TravelPassengerRail');
+  const { TravelPassengerStep } = await import('../../features/travel-tax/components/TravelPassengerStep');
+
+  for (const lang of ['en', 'bn'] as const) {
+    await i18n.changeLanguage(lang);
+
+    const primitiveHtml = renderWithProviders(
+      <AppIdentityCard
+        testId="canonical-identity-demo"
+        identityDomain="all-tax"
+        tone="primary"
+        titleIcon={<span data-testid="demo-title-icon">*</span>}
+        title="Md. Rafiqul Islam"
+        identifierTag="882*********"
+        metaLines={['Own Account']}
+        footer={<span>Extra footer</span>}
+      />,
+      'light',
+      lang
+    );
+    assert.match(primitiveHtml, /data-testid="canonical-identity-demo"/);
+    assert.match(primitiveHtml, /data-identity-card="canonical"/);
+    assert.match(primitiveHtml, /data-identity-domain="all-tax"/);
+    assert.match(primitiveHtml, /flex items-center gap-1\.5/);
+    assert.match(primitiveHtml, /data-testid="demo-title-icon"/);
+    assert.match(primitiveHtml, /882\*\*\*\*\*\*\*\*\*/);
+    assert.match(primitiveHtml, /Extra footer/);
+
+    const ownProfileHtml = renderWithProviders(
+      <AllTaxOwnAndSavedTaxpayers
+        userTin="882349102384"
+        userName="Md. Rafiqul Islam"
+        userCircle="Circle 04"
+        userTaxpayerType="Individual"
+        beneficiaries={[]}
+        selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]}
+        onAddSelf={() => {}}
+        onToggleBeneficiary={() => {}}
+        onToggleAllBeneficiaries={() => {}}
+        onRequestRemoveTaxpayer={() => {}}
+        onManageBeneficiaries={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.match(ownProfileHtml, /data-testid="alltax-own-taxpayer-card"/);
+    assert.match(ownProfileHtml, /data-identity-card="canonical"/);
+    assert.match(ownProfileHtml, /data-identity-domain="all-tax"/);
+    assert.match(ownProfileHtml, /882\*\*\*\*\*\*\*\*\*/);
+    assert.doesNotMatch(ownProfileHtml, /882349102384/);
+    assert.match(ownProfileHtml, /flex items-center gap-1\.5/);
+
+    const allTaxRailHtml = renderWithProviders(
+      <AllTaxSummaryRail
+        selectedTaxpayers={[{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'self' }]}
+        headRows={[]}
+        automaticScope="own"
+        canRemoveTaxpayer
+        onRequestRemoveTaxpayer={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.match(allTaxRailHtml, /data-identity-card="canonical"/);
+    assert.match(allTaxRailHtml, /data-identity-domain="all-tax"/);
+    assert.match(allTaxRailHtml, /882\*\*\*\*\*\*\*\*\*/);
+    assert.doesNotMatch(allTaxRailHtml.replace(/<[^>]+>/g, ' '), /882349102384/);
+
+    const guestPayerHtml = renderWithProviders(
+      <AllTaxGuestPayerTinBox
+        guestPayerTin=""
+        confirmedGuestPayer={{ tin: '991234567890', name: 'Tasnim Chowdhury' }}
+        onChangeGuestPayerTin={() => {}}
+        onConfirmGuestPayer={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.match(guestPayerHtml, /data-testid="alltax-guest-payer-confirmed"/);
+    assert.match(guestPayerHtml, /data-identity-card="canonical"/);
+    assert.match(guestPayerHtml, /data-identity-domain="guest-payer"/);
+    assert.match(guestPayerHtml, /991\*\*\*\*\*\*\*\*\*/);
+    assert.doesNotMatch(guestPayerHtml, /991234567890/);
+
+    const giftPartiesHtml = renderWithProviders(
+      <GiftTaxPartiesStep
+        donor={{ tin: '882349102384', name: 'Md. Rafiqul Islam' }}
+        donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
+        donorTinInput=""
+        doneeTinInput=""
+        donorLookupResult={null}
+        doneeLookupResult={null}
+        donorLookupError=""
+        doneeLookupError=""
+        relationship="Mother"
+        relationshipTag=""
+        undoParty={null}
+        errors={{}}
+        onChangeDonorTin={() => {}}
+        onChangeDoneeTin={() => {}}
+        onSearchDonor={() => {}}
+        onSearchDonee={() => {}}
+        onAddDonor={() => {}}
+        onAddDonee={() => {}}
+        onEditParty={() => {}}
+        onRemoveParty={() => {}}
+        onUndoRemove={() => {}}
+        onSelectRelationship={() => {}}
+        onChangeRelationshipTag={() => {}}
+        onNext={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.equal((giftPartiesHtml.match(/data-identity-card="canonical"/g) ?? []).length, 2);
+    assert.match(giftPartiesHtml, /data-identity-domain="gift-tax"/);
+    assert.match(giftPartiesHtml, /M\*\* R\*\*\*\*\*\* I\*\*\*\*/);
+    assert.doesNotMatch(giftPartiesHtml, /882349102384|992384102938/);
+
+    const giftRailHtml = renderWithProviders(
+      <GiftTaxRightRailExtras
+        donor={{ tin: '882349102384', name: 'Md. Rafiqul Islam' }}
+        donee={{ tin: '992384102938', name: 'Mrs. Fatema Begum' }}
+        relationship="Mother"
+        relationshipTag=""
+        giftDate="2026-04-12"
+        assessmentYear="2026-2027"
+        undoParty={null}
+        onEditParty={() => {}}
+        onRemoveParty={() => {}}
+        onUndoRemove={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.equal((giftRailHtml.match(/data-identity-card="canonical"/g) ?? []).length, 2);
+    assert.match(giftRailHtml, /data-identity-domain="gift-tax"/);
+
+    const travelContextHtml = renderWithProviders(
+      <TravelPassengerStep
+        confirmedPassengers={[]}
+        draft={{ id: 'd1', passportType: 'BD', passportNumber: '', passengerName: '', dob: '', nationality: '', bdChecked: false, medicalAssessment: false }}
+        entryOpen={false}
+        editingId={null}
+        errors={{}}
+        isAuthenticated
+        taxpayerName="Md. Rafiqul Islam"
+        taxpayerTin="882349102384"
+        onChangeDraft={() => {}}
+        onCheckBdPassport={() => {}}
+        onConfirmPassenger={() => {}}
+        onOpenAddAnother={() => {}}
+        onCancelEntry={() => {}}
+        onSaveDraft={() => {}}
+        onProceed={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.match(travelContextHtml, /data-testid="travel-taxpayer-context"/);
+    assert.match(travelContextHtml, /data-identity-card="canonical"/);
+    assert.match(travelContextHtml, /data-identity-domain="travel-tax"/);
+    assert.match(travelContextHtml, /882\*\*\*\*\*\*\*\*\*/);
+    assert.doesNotMatch(travelContextHtml, /882349102384/);
+
+    const travelRailHtml = renderWithProviders(
+      <TravelPassengerRail
+        confirmedPassengers={[
+          {
+            id: 'p-1',
+            passengerName: 'Farhana Karim',
+            passportType: 'BD',
+            passportNumber: 'A12345678',
+            passportMasked: 'A****5678',
+            nationality: 'Bangladesh',
+            dob: '1992-05-10',
+            needsRevalidation: true,
+          },
+        ]}
+        onEditConfirmed={() => {}}
+        onRemoveConfirmed={() => {}}
+      />,
+      'light',
+      lang
+    );
+    assert.match(travelRailHtml, /data-testid="travel-rail-passenger-0"/);
+    assert.match(travelRailHtml, /data-identity-card="canonical"/);
+    assert.match(travelRailHtml, /data-identity-domain="travel-tax"/);
+    assert.match(travelRailHtml, /Farhana Karim/);
+    assert.match(travelRailHtml, /BD · A\*\*\*\*5678/);
+    assert.match(travelRailHtml, lang === 'bn' ? /পাসপোর্ট পুনঃযাচাই প্রয়োজন/ : /Revalidate Passport/);
+  }
+  await i18n.changeLanguage('en');
+});
+
 

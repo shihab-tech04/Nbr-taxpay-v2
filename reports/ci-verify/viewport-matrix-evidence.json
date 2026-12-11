@@ -1,7 +1,7 @@
 {
-  "sourceSha": "48074efcb25a1473a166452ca2fb8da80c503b73",
-  "sourceDigest": "48074efcb25a1473a166452ca2fb8da80c503b730ff47dded3b28cd1d17f7a5c",
-  "generatedAt": "2026-12-11T04:52:24.452Z",
+  "sourceSha": "0000000000000000000000000000000000000000",
+  "sourceDigest": "c82cd4ffb79a9e820f70f11cf2ca5bd22fc8923230c633ecaf17692feb169d00",
+  "generatedAt": "2026-12-11T08:55:08.787Z",
   "viewportsCovered": [
     320,
     360,
@@ -23,43 +23,43 @@
     {
       "id": "M01-home2-14-viewports-and-650-651-help-boundary",
       "status": "PASS",
-      "durationMs": 6161,
-      "detail": "Verified Home2 across all 14 viewports + Rev34 tablet (431-959px) & compact desktop (1280x900) EN/BN parity + 650px/651px modal boundary"
+      "durationMs": 12908,
+      "detail": "Verified Home2 across all 14 viewports + Rev35 14px single-row footer/Help clearance (1280/1440/1920 EN/BN) + short-height (1280x680, 375x600) + tablet (431-959px) parity"
     },
     {
       "id": "M02-history-14-viewports-table-scroll-and-pagination",
       "status": "PASS",
-      "durationMs": 12044,
+      "durationMs": 8728,
       "detail": "Verified /history & /ledger across all 14 viewports + desktop [901..1536..1920], M17 4px/2px geometry, mobile containment, and pagination"
     },
     {
       "id": "M03-keyboard-focus-nested-dialogs-and-650-651-sheet-safe-area",
       "status": "PASS",
-      "durationMs": 10721,
+      "durationMs": 9482,
       "detail": "Verified keyboard Tab/Escape focus containment, nested modal LIFO stack, 650/651 sheet boundary & safe-area layout"
     },
     {
       "id": "M04-en-bn-light-dark-200pct-zoom-and-reload-recovery",
       "status": "PASS",
-      "durationMs": 49103,
+      "durationMs": 43755,
       "detail": "Verified EN/BN, Light/Dark, 200% zoom reflow, and reload recovery across core routes"
     },
     {
       "id": "M05-dashboard-profile-beneficiaries-matrix",
       "status": "PASS",
-      "durationMs": 24428,
+      "durationMs": 28353,
       "detail": "Verified /dashboard, /profile (24 fields), /beneficiaries, /drafts, /corrections, /certificates (#payment-certificate-dialog T24) & /legal across breakpoints, M17 table geometry (incl T02 SSR_RECONCILED), Dark+BN & dialog geometry"
     },
     {
       "id": "M06-payment-forms-previews-dropdowns-matrix",
       "status": "PASS",
-      "durationMs": 14274,
+      "durationMs": 14816,
       "detail": "Verified AllTax/Gift/Travel modal geometries, Stage 3/4 preview tables (T13-T19, T21, T25), multiline preview wrapping & dropdown listbox bounds"
     },
     {
       "id": "M07-loading-error-empty-states-matrix",
       "status": "PASS",
-      "durationMs": 36208,
+      "durationMs": 31265,
       "detail": "Verified Home2 lookup error dialogs, secondary unlinked profile banner, and empty /history, /beneficiaries & /notifications states across 320px/1280px"
     }
   ],
