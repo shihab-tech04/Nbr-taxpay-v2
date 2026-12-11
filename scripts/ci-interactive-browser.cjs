@@ -5356,6 +5356,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       const nodeCrypto = require('node:crypto');
       const { createServer: createViteServer } = await import('vite');
       const rtJoinedSockets = new Set();
+      const rtJoinTokens = [];
+      let rtRejectNextJoin = false;
+      let rtRejectedJoins = 0;
       let rtLogoRequests = 0;
       let rtBannerRequests = 0;
       let rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v18.jpg', version: 18 };
@@ -5459,8 +5462,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
             try {
               const msg = JSON.parse(rawPayload.toString('utf8'));
               if (msg.event === 'phx_join' && msg.topic === 'realtime:sohojkor-cms-publication') {
-                rtJoinedSockets.add(socket);
-                sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
+                rtJoinTokens.push(msg.payload?.access_token ?? null);
+                if (rtRejectNextJoin) {
+                  rtRejectedJoins += 1;
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'error', response: { reason: 'unauthorized' } }, ref: msg.ref }));
+                } else {
+                  rtJoinedSockets.add(socket);
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
+                }
               } else if (msg.event === 'phx_leave') {
                 rtJoinedSockets.delete(socket);
               } else if (msg.event === 'heartbeat') {
@@ -5488,20 +5497,28 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       const rtAppUrl = 'http://127.0.0.1:4178';
       const ctxA = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
       const ctxB = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+      const ctxC = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
       const rtErrors = [];
       const devA = await ctxA.newPage();
       const devB = await ctxB.newPage();
-      for (const [label, p] of [['devA', devA], ['devB', devB]]) {
+      const devC = await ctxC.newPage();
+      for (const [label, p] of [['devA', devA], ['devB', devB], ['devC', devC]]) {
         p.on('pageerror', (e) => rtErrors.push(`${label}: ${e.message}`));
         p.on('console', (m) => { if (m.type() === 'error') rtErrors.push(`${label}: ${m.text()}`); });
       }
       try {
-        await Promise.all([devA.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' }), devB.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' })]);
+        await devA.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' });
+        const dA = Date.now() + 5000;
+        while (rtJoinedSockets.size < 1 && Date.now() < dA) await new Promise((r) => setTimeout(r, 50));
+        const sockA = [...rtJoinedSockets][0];
+        await devB.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' });
+        const dB = Date.now() + 5000;
+        while (rtJoinedSockets.size < 2 && Date.now() < dB) await new Promise((r) => setTimeout(r, 50));
+        const sockB = [...rtJoinedSockets].find((s) => s !== sockA);
         await devA.evaluate(() => { window.__rev39Mount = 'device-a'; });
         await devB.evaluate(() => { window.__rev39Mount = 'device-b'; });
-        const deadline = Date.now() + 5000;
-        while (rtJoinedSockets.size < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
         assert.equal(rtJoinedSockets.size, 2, `Rev39 M18: Expected 2 isolated devices joined to Realtime topic, got ${rtJoinedSockets.size}`);
+        assert.deepEqual(rtJoinTokens, ['sb_publishable_local_rt_test_key_0001', 'sb_publishable_local_rt_test_key_0001']);
         assert.equal(rtLogoRequests, 2, `Rev39 M18: Expected 2 initial logo fetches (1 per device), got ${rtLogoRequests}`);
         assert.equal(rtBannerRequests, 2, `Rev39 M18: Expected 2 initial banner fetches (1 per device), got ${rtBannerRequests}`);
 
@@ -5534,8 +5551,6 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         }, { timeout: 6000 })));
         assert.equal(rtBannerRequests, 4, `Rev39 M18: Banner broadcast push must trigger 1 banner refetch per device (4 total), got ${rtBannerRequests}`);
         assert.equal(rtLogoRequests, 4, `Rev39 M18: Banner push must trigger 0 logo refetches, got ${rtLogoRequests}`);
-        assert.equal(await devA.evaluate(() => window.__rev39Mount), 'device-a');
-        assert.equal(await devB.evaluate(() => window.__rev39Mount), 'device-b');
 
         // Duplicate v23 + stale v22 -> 0 extra fetches on either device
         const staleFrame = JSON.stringify({
@@ -5546,10 +5561,64 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         for (const s of rtJoinedSockets) { sendWsText(s, bannerBroadcastFrame); sendWsText(s, staleFrame); }
         await new Promise((r) => setTimeout(r, 250));
         assert.equal(rtBannerRequests, 4, `Rev39 M18: Duplicate/stale Realtime pushes must trigger 0 extra fetches, got ${rtBannerRequests}`);
+
+        // Reconnect Recovery: Drop Device B socket, commit banner v24 while Device B is offline -> Device B reconnects & recovers v24 without reload
+        rtJoinedSockets.delete(sockB);
+        sockB.destroy();
+        await new Promise((r) => setTimeout(r, 120));
+        rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v24', heading_en: 'Reconnect Recovered Hero v24' }];
+        const v24Frame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'broadcast',
+          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 24, eventId: 'rev39-banner-24' } },
+        });
+        sendWsText(sockA, v24Frame);
+        await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
+          const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
+          return Boolean(h1 && (h1.textContent || '').includes('Reconnect Recovered Hero v24'));
+        }, { timeout: 6000 })));
+        assert.equal(await devA.evaluate(() => window.__rev39Mount), 'device-a');
+        assert.equal(await devB.evaluate(() => window.__rev39Mount), 'device-b');
+
+        // Cross-format timestamp postgres_changes (no numeric version) followed by integer broadcast v26 -> both accepted without watermark poisoning
+        rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v25-ts', heading_en: 'Timestamp Commit Hero v25' }];
+        const tsPgFrame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_site_banners', type: 'UPDATE', commit_timestamp: '2026-12-11T17:00:00Z', record: { id: 'intro-v25-ts' } } },
+        });
+        for (const s of rtJoinedSockets) sendWsText(s, tsPgFrame);
+        await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
+          const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
+          return Boolean(h1 && (h1.textContent || '').includes('Timestamp Commit Hero v25'));
+        }, { timeout: 6000 })));
+
+        rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v26', heading_en: 'Post-Timestamp Integer Hero v26' }];
+        const v26Frame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'broadcast',
+          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 26, eventId: 'rev39-banner-26' } },
+        });
+        for (const s of rtJoinedSockets) sendWsText(s, v26Frame);
+        await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
+          const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
+          return Boolean(h1 && (h1.textContent || '').includes('Post-Timestamp Integer Hero v26'));
+        }, { timeout: 6000 })));
+
+        // Authorization fail-closed: Device C receives phx_reply status:error -> stops cleanly with 0 reconnect loops & 0 phantom refetches
+        rtRejectNextJoin = true;
+        const bannersBeforeC = rtBannerRequests;
+        const logosBeforeC = rtLogoRequests;
+        await devC.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' });
+        await new Promise((r) => setTimeout(r, 1800));
+        assert.equal(rtRejectedJoins, 1, `Rev39 M18: Unauthorized Device C must fail closed after 1 rejected join without reconnect loops, got ${rtRejectedJoins}`);
+        assert.equal(rtBannerRequests, bannersBeforeC + 1, `Rev39 M18: Unauthorized Device C must only make initial banner fetch (0 polling/reconnect fetches)`);
+        assert.equal(rtLogoRequests, logosBeforeC + 1, `Rev39 M18: Unauthorized Device C must only make initial logo fetch (0 polling/reconnect fetches)`);
         assert.deepEqual(rtErrors, [], `Rev39 M18 cross-session Realtime errors: ${rtErrors.join(' | ')}`);
       } finally {
         await ctxA.close();
         await ctxB.close();
+        await ctxC.close();
         await rtViteServer.close();
         for (const s of rtJoinedSockets) s.destroy();
         await new Promise((resolve) => rtBackendServer.close(resolve));
@@ -5558,12 +5627,14 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         status: 'PASS',
         scenarioId: 'A10-Home2-copy-A06',
         verifiedClauses: [
-          'two_isolated_browser_contexts_joined_phoenix_v1_realtime',
+          'two_isolated_browser_contexts_joined_phoenix_v1_realtime_with_access_token',
           'postgres_changes_logo_push_updates_both_devices_without_reload_or_banner_refetch',
           'broadcast_banner_push_updates_both_devices_without_reload_or_logo_refetch',
-          'duplicate_and_stale_realtime_pushes_deduplicated_zero_console_errors',
+          'post_drop_reconnect_recovers_missed_publication_without_reload',
+          'timestamp_and_integer_versions_isolated_without_watermark_poisoning',
+          'unauthorized_phx_reply_fails_closed_zero_reconnect_loops_zero_console_errors',
         ],
-        detail: 'Verified Citizen cross-session Supabase Realtime client across two isolated BrowserContexts (Device A & Device B) receiving live postgres_changes (logos) and broadcast (banners) without reload, remount, or polling; remote Office->SQL publisher remains Lane E external gate',
+        detail: 'Verified Citizen cross-session Supabase Realtime client across isolated BrowserContexts (Device A, Device B, unauthorized Device C) proving access_token join, live postgres_changes (logos) & broadcast (banners), post-drop reconnect catch-up, timestamp/integer watermark isolation, deduplication, and fail-closed authorization with zero polling; remote Office->SQL publisher remains Lane E external gate',
       };
 
       return {
