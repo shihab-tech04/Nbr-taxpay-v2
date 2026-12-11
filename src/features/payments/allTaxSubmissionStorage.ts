@@ -6,10 +6,13 @@ import { readDurableScopedDomainData } from '../../shared/scopedDomainStorage';
 import type { PaymentDraft, PaymentTransaction } from '../../types/tax';
 
 const ALLTAX_SUBMISSION_PREFIX = 'sohojkor_alltax_submission_v1_';
+export interface AllTaxStaleSubmissionCleanupIntent {
+  activeScope: string; activeDraftId?: string; idempotencyKey?: string; updatedAt?: string;
+  walkInSessionId?: string; clearGuestSubmissionFields?: boolean; guestSubmissionKey?: string; guestCompletedTransactionRef?: string;
+}
 export interface AllTaxSubmissionAttemptRecord {
-  idempotencyKey: string; ownerScope: string; walkInSessionId?: string;
-  activeDraftId?: string; payloadSignature: string;
-  status: 'in_flight' | 'cleanup_pending'; txRef?: string; updatedAt: string;
+  idempotencyKey: string; ownerScope: string; walkInSessionId?: string; activeDraftId?: string;
+  payloadSignature: string; status: 'in_flight' | 'cleanup_pending'; txRef?: string; updatedAt: string;
 }
 function getSessionStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.sessionStorage : null; } catch { return null; }
@@ -33,35 +36,36 @@ export function doesIdempotencyKeyMatchDraft(idempotencyKey: string | undefined,
   return Boolean(idempotencyKey && (activeDraftId ? getDraftIdFromAllTaxIdempotencyKey(idempotencyKey) === activeDraftId : isNoDraftAllTaxIdempotencyKey(idempotencyKey)));
 }
 
-function parseRecordAtKey(storage: Storage, key: string, activeScope: string): AllTaxSubmissionAttemptRecord | null {
+function parseRecordAtKey(storage: Storage, key: string, activeScope: string, readOnly = false): AllTaxSubmissionAttemptRecord | null {
   try {
     const raw = storage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AllTaxSubmissionAttemptRecord>;
     const validShape = Boolean(parsed && typeof parsed === 'object' && typeof parsed.idempotencyKey === 'string' && parsed.idempotencyKey.trim() && parsed.ownerScope === activeScope && typeof parsed.payloadSignature === 'string' && parsed.payloadSignature.trim() && (parsed.status === 'in_flight' || parsed.status === 'cleanup_pending') && doesIdempotencyKeyMatchDraft(parsed.idempotencyKey, parsed.activeDraftId));
-    if (!validShape) { try { storage.removeItem(key); } catch { /* ignore */ } return null; }
+    if (!validShape) { if (!readOnly) { try { storage.removeItem(key); } catch { /* ignore */ } } return null; }
     if (activeScope === 'walkin' && (!parsed.walkInSessionId || parsed.walkInSessionId !== getActiveWalkInSessionId())) return null;
     return parsed as AllTaxSubmissionAttemptRecord;
-  } catch { try { storage.removeItem(key); } catch { /* ignore */ } return null; }
+  } catch { if (!readOnly) { try { storage.removeItem(key); } catch { /* ignore */ } } return null; }
 }
 
-export function readAllTaxSubmissionRecord(activeScope: string, options?: { activeDraftId?: string; requireNoDraft?: boolean }): AllTaxSubmissionAttemptRecord | null {
+export function readAllTaxSubmissionRecord(activeScope: string, options?: { activeDraftId?: string; requireNoDraft?: boolean; readOnly?: boolean }): AllTaxSubmissionAttemptRecord | null {
   const storage = activeScope ? getSessionStorage() : null;
   if (!storage) return null;
+  const ro = Boolean(options?.readOnly);
   if (options?.activeDraftId) {
-    const draftRec = parseRecordAtKey(storage, getDraftStorageKey(activeScope, options.activeDraftId), activeScope);
+    const draftRec = parseRecordAtKey(storage, getDraftStorageKey(activeScope, options.activeDraftId), activeScope, ro);
     if (draftRec && draftRec.activeDraftId === options.activeDraftId) return draftRec;
-    const primary = parseRecordAtKey(storage, getStorageKey(activeScope), activeScope);
+    const primary = parseRecordAtKey(storage, getStorageKey(activeScope), activeScope, ro);
     return primary && primary.activeDraftId === options.activeDraftId ? primary : null;
   }
-  const primary = parseRecordAtKey(storage, getStorageKey(activeScope), activeScope);
+  const primary = parseRecordAtKey(storage, getStorageKey(activeScope), activeScope, ro);
   if (options?.requireNoDraft) return primary && !primary.activeDraftId ? primary : null;
   if (primary) return primary;
   const draftPrefix = `${ALLTAX_SUBMISSION_PREFIX}${activeScope}__draft__`;
   try {
     for (let i = 0; i < storage.length; i += 1) {
       const k = storage.key(i);
-      const rec = k && k.startsWith(draftPrefix) ? parseRecordAtKey(storage, k, activeScope) : null;
+      const rec = k && k.startsWith(draftPrefix) ? parseRecordAtKey(storage, k, activeScope, ro) : null;
       if (rec) return rec;
     }
   } catch { /* ignore */ }
@@ -130,7 +134,7 @@ export function findCommittedAllTaxTransaction(params: {
     const byKey = findTransactionByIdempotencyKey(pool, idempotencyKey, activeScope, walkInSid);
     if (byKey && isAllTaxInScope(byKey)) return byKey;
   }
-  const draftStillUndeleted = Boolean(activeDraftId && (drafts ? drafts.some((d) => d.id === activeDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') : readAllTaxSubmissionRecord(activeScope, { activeDraftId })?.activeDraftId === activeDraftId));
+  const draftStillUndeleted = Boolean(activeDraftId && (drafts ? drafts.some((d) => d.id === activeDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') : readAllTaxSubmissionRecord(activeScope, { activeDraftId, readOnly: true })?.activeDraftId === activeDraftId));
   return activeDraftId && draftStillUndeleted ? (pool.find((tx) => isAllTaxInScope(tx)) ?? null) : null;
 }
 
@@ -139,38 +143,36 @@ export function resolveInitialAllTaxPendingCommit(params: {
   guestRecovered: GuestAllTaxRecovery | null; drafts: readonly PaymentDraft[]; transactions: readonly PaymentTransaction[]; isBn: boolean;
 }) {
   const { activeScope, isAuthenticated, resolvedDraft, explicitDraftRequest, hasExplicitNewSeed, guestRecovered, drafts, transactions, isBn } = params;
-  const empty = { completedTx: null as PaymentTransaction | null, submissionKey: undefined as string | undefined, cleanupDraftId: undefined as string | undefined, pendingCleanup: false, channelMode: undefined as PaymentChannelMode | undefined, paymentChannel: undefined as ActivePaymentChannel | undefined, submitError: '' };
+  const empty = { completedTx: null as PaymentTransaction | null, submissionKey: undefined as string | undefined, cleanupDraftId: undefined as string | undefined, pendingCleanup: false, channelMode: undefined as PaymentChannelMode | undefined, paymentChannel: undefined as ActivePaymentChannel | undefined, submitError: '', staleCleanup: null as AllTaxStaleSubmissionCleanupIntent | null };
   if (hasExplicitNewSeed && !resolvedDraft) return empty;
   if (!isAuthenticated) {
     if (activeScope !== 'walkin') return empty;
-    const subRec = readAllTaxSubmissionRecord(activeScope, { requireNoDraft: true });
+    const subRec = readAllTaxSubmissionRecord(activeScope, { requireNoDraft: true, readOnly: true });
     const candidateKey = guestRecovered?.submissionKey || subRec?.idempotencyKey;
     const expectedTxRef = guestRecovered?.completedTransactionRef || subRec?.txRef;
     const committedTx = candidateKey && isNoDraftAllTaxIdempotencyKey(candidateKey) ? findCommittedAllTaxTransaction({ activeScope, walkInSessionId: guestRecovered?.walkInSessionId ?? subRec?.walkInSessionId, idempotencyKey: candidateKey, expectedTxRef, drafts, transactions }) : null;
     if (!committedTx) {
-      if (subRec) clearAllTaxSubmissionRecord(activeScope, { idempotencyKey: subRec.idempotencyKey });
-      if (guestRecovered?.submissionKey || guestRecovered?.cleanupPending || guestRecovered?.completedTransactionRef) patchGuestAllTaxRecoverySubmission(activeScope, { submissionKey: undefined, completedTransactionRef: undefined, cleanupPending: false });
-      return empty;
+      const hasGuestSub = Boolean(guestRecovered?.submissionKey || guestRecovered?.cleanupPending || guestRecovered?.completedTransactionRef);
+      return { ...empty, staleCleanup: subRec || hasGuestSub ? { activeScope, idempotencyKey: subRec?.idempotencyKey, updatedAt: subRec?.updatedAt, walkInSessionId: guestRecovered?.walkInSessionId ?? subRec?.walkInSessionId, clearGuestSubmissionFields: hasGuestSub, guestSubmissionKey: guestRecovered?.submissionKey, guestCompletedTransactionRef: guestRecovered?.completedTransactionRef } : null };
     }
-    return guestRecovered || subRec ? { completedTx: committedTx, submissionKey: committedTx.idempotencyKey ?? candidateKey, cleanupDraftId: undefined, pendingCleanup: true, channelMode: (committedTx.paymentChannelMode ?? 'NOW') as PaymentChannelMode, paymentChannel: (committedTx.paymentChannel ?? 'bKash') as ActivePaymentChannel, submitError: buildAllTaxPostCommitErrorMessage(committedTx.transactionRef, isBn) } : empty;
+    return guestRecovered || subRec ? { completedTx: committedTx, submissionKey: committedTx.idempotencyKey ?? candidateKey, cleanupDraftId: undefined, pendingCleanup: true, channelMode: (committedTx.paymentChannelMode ?? 'NOW') as PaymentChannelMode, paymentChannel: (committedTx.paymentChannel ?? 'bKash') as ActivePaymentChannel, submitError: buildAllTaxPostCommitErrorMessage(committedTx.transactionRef, isBn), staleCleanup: null } : empty;
   }
   const targetDraftId = resolvedDraft?.id;
   if (!targetDraftId) {
     if (!explicitDraftRequest) {
-      const anyRec = readAllTaxSubmissionRecord(activeScope);
-      if (anyRec?.activeDraftId && !drafts.some((d) => d.id === anyRec.activeDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax')) clearAllTaxSubmissionRecord(activeScope, { activeDraftId: anyRec.activeDraftId, idempotencyKey: anyRec.idempotencyKey });
+      const anyRec = readAllTaxSubmissionRecord(activeScope, { readOnly: true });
+      if (anyRec?.activeDraftId && !drafts.some((d) => d.id === anyRec.activeDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax')) return { ...empty, staleCleanup: { activeScope, activeDraftId: anyRec.activeDraftId, idempotencyKey: anyRec.idempotencyKey, updatedAt: anyRec.updatedAt } };
     }
     return empty;
   }
-  const subRec = readAllTaxSubmissionRecord(activeScope, { activeDraftId: targetDraftId });
+  const subRec = readAllTaxSubmissionRecord(activeScope, { activeDraftId: targetDraftId, readOnly: true });
   const candidateKey = subRec && doesIdempotencyKeyMatchDraft(subRec.idempotencyKey, targetDraftId) ? subRec.idempotencyKey : undefined;
   const committedTx = findCommittedAllTaxTransaction({ activeScope, idempotencyKey: candidateKey, activeDraftId: targetDraftId, expectedTxRef: subRec?.txRef, drafts, transactions });
   const draftExists = drafts.some((d) => d.id === targetDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax');
   if (!committedTx || !draftExists || getDraftIdFromAllTaxIdempotencyKey(committedTx.idempotencyKey) !== targetDraftId) {
-    if (subRec && !committedTx) clearAllTaxSubmissionRecord(activeScope, { activeDraftId: targetDraftId, idempotencyKey: subRec.idempotencyKey });
-    return empty;
+    return { ...empty, staleCleanup: subRec && !committedTx ? { activeScope, activeDraftId: targetDraftId, idempotencyKey: subRec.idempotencyKey, updatedAt: subRec.updatedAt } : null };
   }
-  return { completedTx: committedTx, submissionKey: committedTx.idempotencyKey ?? candidateKey, cleanupDraftId: targetDraftId, pendingCleanup: true, channelMode: (committedTx.paymentChannelMode ?? 'NOW') as PaymentChannelMode, paymentChannel: (committedTx.paymentChannel ?? 'bKash') as ActivePaymentChannel, submitError: buildAllTaxPostCommitErrorMessage(committedTx.transactionRef, isBn) };
+  return { completedTx: committedTx, submissionKey: committedTx.idempotencyKey ?? candidateKey, cleanupDraftId: targetDraftId, pendingCleanup: true, channelMode: (committedTx.paymentChannelMode ?? 'NOW') as PaymentChannelMode, paymentChannel: (committedTx.paymentChannel ?? 'bKash') as ActivePaymentChannel, submitError: buildAllTaxPostCommitErrorMessage(committedTx.transactionRef, isBn), staleCleanup: null };
 }
 
 export function tryCompleteAllTaxPostCommitCleanup(params: {

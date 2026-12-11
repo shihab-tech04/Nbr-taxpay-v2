@@ -18,6 +18,7 @@ import { draftItemsToHeadRows, extractValidItemsFromRows, groupItemsByTaxpayer, 
 import { buildPendingTaxpayerRemoval, validateHeadRowsForProceed, type PendingTaxpayerRemoval } from './allTaxRowValidation';
 import { calculateItemsTotal, reconcileItemsWithTaxpayers, resolveAllTaxPayerAndRecipients, stripDraftItemFlags, validateResumedOrReusedSeed } from './allTaxSeedLogic';
 import { resolveInitialAllTaxPendingCommit } from './allTaxSubmissionStorage';
+import { executeStaleAllTaxSubmissionCleanup } from './allTaxStaleCleanup';
 import { useAllTaxChannelSubmit } from './useAllTaxChannelSubmit';
 import { useAllTaxHeadActions } from './useAllTaxHeadActions';
 import { useAllTaxPayerState } from './useAllTaxPayerState';
@@ -26,14 +27,14 @@ export function useAllTaxPaymentFlow() {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate(); const location = useLocation(); const [searchParams] = useSearchParams();
-  const { user, isAuthenticated, activeScope, beneficiaries, beneficiaryLists, addBeneficiary, drafts, transactions, addTransaction, saveDraft, deleteDraft } = useApp();
+  const { user, isAuthenticated, activeScope, beneficiaries, beneficiaryLists, addBeneficiary, drafts, transactions, addTransaction, saveDraft, deleteDraft, notificationsError } = useApp();
 
   const [init] = useState(() => resolveInitialAllTaxState({
-    routeState: (location.state ?? null) as AllTaxRouteState | null,
-    draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), beneficiaryIdParam: searchParams.get('beneficiaryId'),
+    routeState: (location.state ?? null) as AllTaxRouteState | null, draftIdParam: searchParams.get('draftId'), reuseRefParam: searchParams.get('reuseRef'), beneficiaryIdParam: searchParams.get('beneficiaryId'),
     drafts, transactions, beneficiaries, activeScope, isAuthenticated, userTin: user.tin, userName: user.name, isBn, consumeRoundtrip: false,
   }));
-  useEffect(() => { if (init.fromRoundtripSnapshot) clearAllTaxRoundtripSnapshot(); }, [init.fromRoundtripSnapshot]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (init.fromRoundtripSnapshot) clearAllTaxRoundtripSnapshot(); init.staleSubmissionCleanups.forEach((intent) => executeStaleAllTaxSubmissionCleanup(intent, { activeScope, drafts, transactions, transactionSourceAvailable: !notificationsError })); }, []);
 
   const [step, setStep] = useState<AllTaxStep>(init.initialStep);
   const entry = usePaymentEntryController({
@@ -124,6 +125,7 @@ export function useAllTaxPaymentFlow() {
 
   const resumeOwnedDraft = (draft: PaymentDraft) => {
     const pending = resolveInitialAllTaxPendingCommit({ activeScope, isAuthenticated, resolvedDraft: draft, explicitDraftRequest: true, guestRecovered: null, drafts, transactions, isBn });
+    if (pending.staleCleanup) executeStaleAllTaxSubmissionCleanup(pending.staleCleanup, { activeScope, drafts, transactions, transactionSourceAvailable: !notificationsError });
     clearAllTaxRoundtripSnapshot(); channel.resetChannel({ preserveCleanupPending: true }); payerState.resetPayerState();
     if (draft.receiptEmail) payerState.setPayerEmail(draft.receiptEmail);
     const seed = validateResumedOrReusedSeed({ draft, activeScope, isAuthenticated, userTin: user.tin });

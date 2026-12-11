@@ -57,6 +57,7 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
   } = useHomeNavigation(isBackgroundBackdrop);
 
   const isDesktop = useMediaQuery('(min-width: 960px)', true);
+  const isTablet = useMediaQuery('(min-width: 431px) and (max-width: 959px)', false);
   const c = homeCopy[language];
 
   useEffect(() => {
@@ -72,6 +73,7 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
       data-testid="home2-root"
       data-design="uploaded-mobile-bento"
       data-viewport={isDesktop ? 'desktop' : 'mobile'}
+      data-layout-tier={isDesktop ? 'desktop' : isTablet ? 'tablet' : 'mobile'}
       className="home2-import-root"
       lang={language}
     >
@@ -85,6 +87,7 @@ export const HomePage: React.FC<{ isBackgroundBackdrop?: boolean }> = ({
           signedIn={signedIn}
           sliderPaused={sliderPaused || isBackgroundBackdrop}
           isBackgroundBackdrop={isBackgroundBackdrop}
+          isTablet={isTablet}
         />
       </div>
 

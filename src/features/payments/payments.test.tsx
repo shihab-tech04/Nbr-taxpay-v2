@@ -6038,6 +6038,7 @@ test('Rev33 Step 1 Safety: All Tax Draft A post-commit cleanup failure never mar
     doesIdempotencyKeyMatchDraft,
   } = await import('./allTaxSubmissionStorage');
   const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const { executeStaleAllTaxSubmissionCleanup } = await import('./allTaxStaleCleanup');
   const { persistIdempotentTransaction } = await import('../../shared/domainIdempotency');
   const { getSeedForScope } = await import('../../shared/scopedDomainSeeds');
   const {
@@ -6327,10 +6328,25 @@ test('Rev33 Step 1 Safety: All Tax Draft A post-commit cleanup failure never mar
         });
         assert.equal(initStaleDraftB.initialCompletedTx, null, 'Stale submission record with missing tx must not trigger recovery');
         assert.equal(initStaleDraftB.initialPendingCleanup, false);
+        assert.equal(initStaleDraftB.staleSubmissionCleanups.length, 1, 'Initializer must emit stale cleanup intent without mutating storage');
+        assert.ok(
+          readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftBId, readOnly: true }),
+          'resolveInitialAllTaxState must stay strictly read-only during render'
+        );
         assert.equal(
-          readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftBId }),
+          executeStaleAllTaxSubmissionCleanup(initStaleDraftB.staleSubmissionCleanups[0], {
+            activeScope: ownerScope,
+            drafts: signedDomain.drafts,
+            transactions: signedDomain.transactions,
+            transactionSourceAvailable: true,
+          }),
+          true,
+          'Committed cleanup executor must clear the exact matching stale record'
+        );
+        assert.equal(
+          readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftBId, readOnly: true }),
           null,
-          'Stale submission record must be cleaned up on resolution'
+          'Stale submission record must be cleared after committed cleanup'
         );
 
         // 8. Now reload/resume Draft A (or bare reload with no route params) once storage has recovered -> recovers Draft A once and deletes ONLY Draft A
@@ -6413,6 +6429,275 @@ test('Rev33 Step 1 Safety: All Tax Draft A post-commit cleanup failure never mar
     assert.equal(new Set(keys).size, 3, 'All 3 transactions must have unique idempotencyKeys');
     const refs = signedDomain.transactions.map((t) => t.transactionRef);
     assert.equal(new Set(refs).size, 3, 'All 3 transactions must have unique transactionRefs');
+  } finally {
+    restoreWindow();
+  }
+});
+
+test('Rev34 All Tax render-purity and post-commit stale cleanup: double/abandoned initializer never mutates storage, newer journal record is retained, and unavailable transaction source fails closed', async () => {
+  const { resolveInitialAllTaxState } = await import('./allTaxFlowUtils');
+  const { readAllTaxSubmissionRecord, writeAllTaxSubmissionRecord } = await import('./allTaxSubmissionStorage');
+  const { executeStaleAllTaxSubmissionCleanup } = await import('./allTaxStaleCleanup');
+  const { readGuestAllTaxRecovery, writeGuestAllTaxRecovery } = await import('../../shared/guestSessionRecovery');
+  const { getActiveWalkInSessionId, rotateWalkInSessionId } = await import('../../shared/accountSession');
+  const { writeScopedDomainData } = await import('../../shared/scopedDomainStorage');
+  const restoreWindow = installPaymentStorageMock();
+  try {
+    const ownerScope = 'acct_882349102384';
+    const draftAId = 'draft-rev34-a';
+    const draftBId = 'draft-rev34-b';
+    const makeDraft = (id: string) => ({
+      id,
+      title: `Other Tax - ${id}`,
+      category: 'other_tax' as const,
+      beneficiaryTin: '882349102384',
+      items: [
+        {
+          headId: 'pen-162',
+          headCode: '162',
+          headNameEn: 'Penalty for non-filing of return',
+          headNameBn: 'রিটার্ন দাখিল না করার জরিমানা',
+          category: 'other_tax' as const,
+          assessmentYear: '2026-2027',
+          amount: 4400,
+          taxpayerTin: '882349102384',
+          taxpayerName: 'Md. Rafiqul Islam',
+        },
+      ],
+      updatedAt: '2026-12-11T08:00:00.000Z',
+      revision: 1,
+    });
+    const drafts = [makeDraft(draftAId), makeDraft(draftBId)];
+    writeScopedDomainData(ownerScope, {
+      beneficiaryLists: [],
+      beneficiaries: [],
+      transactions: [],
+      drafts,
+      corrections: [],
+      supportTickets: [],
+      notifications: [],
+      unverifiedInquiries: [],
+      unsolicitedReports: [],
+    });
+
+    // Seed stale cleanup_pending record for Draft A (no matching committed tx)
+    const staleKey1 = `alltax-draft:${draftAId}:stale-attempt-1`;
+    writeAllTaxSubmissionRecord(ownerScope, {
+      idempotencyKey: staleKey1,
+      activeDraftId: draftAId,
+      payloadSignature: 'sig-1',
+      status: 'cleanup_pending',
+      txRef: 'TX-MISSING-001',
+    });
+    const seededRec1 = readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true });
+    assert.ok(seededRec1, 'Seeded stale record must exist before render');
+
+    // 1. Double initializer invocation / abandoned render (StrictMode simulation) MUST NOT mutate sessionStorage
+    const origSetItem = window.sessionStorage.setItem.bind(window.sessionStorage);
+    const origRemoveItem = window.sessionStorage.removeItem.bind(window.sessionStorage);
+    let renderStorageMutations = 0;
+    window.sessionStorage.setItem = ((k: string, v: string) => {
+      renderStorageMutations += 1;
+      origSetItem(k, v);
+    }) as Storage['setItem'];
+    window.sessionStorage.removeItem = ((k: string) => {
+      renderStorageMutations += 1;
+      origRemoveItem(k);
+    }) as Storage['removeItem'];
+
+    const initPass1 = resolveInitialAllTaxState({
+      routeState: {},
+      drafts,
+      transactions: [],
+      beneficiaries: [],
+      activeScope: ownerScope,
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    const initPass2 = resolveInitialAllTaxState({
+      routeState: {},
+      drafts,
+      transactions: [],
+      beneficiaries: [],
+      activeScope: ownerScope,
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    window.sessionStorage.setItem = origSetItem;
+    window.sessionStorage.removeItem = origRemoveItem;
+
+    assert.equal(renderStorageMutations, 0, 'Double render initializer must perform zero sessionStorage writes or removals');
+    assert.equal(initPass1.staleSubmissionCleanups.length, 1);
+    assert.equal(initPass2.staleSubmissionCleanups.length, 1);
+    assert.equal(
+      readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true })?.idempotencyKey,
+      staleKey1,
+      'Abandoned render must leave stored submission record completely untouched'
+    );
+
+    // 2. Temporarily unavailable transaction source MUST fail closed and retain the record
+    const skippedUnavailable = executeStaleAllTaxSubmissionCleanup(initPass2.staleSubmissionCleanups[0], {
+      activeScope: ownerScope,
+      drafts,
+      transactions: [],
+      transactionSourceAvailable: false,
+    });
+    assert.equal(skippedUnavailable, false, 'Cleanup must fail closed when transaction source is unavailable');
+    assert.equal(
+      readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true })?.idempotencyKey,
+      staleKey1,
+      'Record must remain intact when transaction source is temporarily unavailable'
+    );
+
+    // 3. Corrupt durable storage MUST also fail closed and retain the record
+    const { readAppStorage, writeAppStorage } = await import('../../shared/storageAdapter');
+    const durableStorageKey = `sohojkor_domain_${ownerScope}`;
+    const originalDurableRaw = readAppStorage(durableStorageKey);
+    assert.ok(originalDurableRaw, 'Durable storage key for ownerScope must exist');
+    writeAppStorage(durableStorageKey, '{corrupt-json');
+    const skippedCorrupt = executeStaleAllTaxSubmissionCleanup(initPass2.staleSubmissionCleanups[0], {
+      activeScope: ownerScope,
+      drafts,
+      transactions: [],
+      transactionSourceAvailable: true,
+    });
+    writeAppStorage(durableStorageKey, originalDurableRaw);
+    assert.equal(skippedCorrupt, false, 'Cleanup must fail closed when durable storage is corrupt/unreadable');
+    assert.equal(
+      readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true })?.idempotencyKey,
+      staleKey1
+    );
+
+    // 4. Newer journal record written between render and effect commit MUST be preserved (identity revalidation)
+    const newerKey2 = `alltax-draft:${draftAId}:newer-attempt-2`;
+    writeAllTaxSubmissionRecord(ownerScope, {
+      idempotencyKey: newerKey2,
+      activeDraftId: draftAId,
+      payloadSignature: 'sig-2',
+      status: 'cleanup_pending',
+      txRef: 'TX-REAL-NEW-002',
+    });
+    const skippedNewer = executeStaleAllTaxSubmissionCleanup(initPass2.staleSubmissionCleanups[0], {
+      activeScope: ownerScope,
+      drafts,
+      transactions: [],
+      transactionSourceAvailable: true,
+    });
+    assert.equal(skippedNewer, false, 'Stale intent from earlier render must NOT delete a newer journal record');
+    assert.equal(
+      readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true })?.idempotencyKey,
+      newerKey2,
+      'Newer journal record written between render and commit must remain intact'
+    );
+
+    // 5. Committed transaction arriving before cleanup runs MUST fail closed and retain the record for recovery
+    const initForNewer = resolveInitialAllTaxState({
+      routeState: { draftId: draftAId },
+      drafts,
+      transactions: [],
+      beneficiaries: [],
+      activeScope: ownerScope,
+      isAuthenticated: true,
+      userTin: '882349102384',
+      userName: 'Md. Rafiqul Islam',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(initForNewer.staleSubmissionCleanups.length, 1);
+    const lateCommittedTx = {
+      id: 'tx-late-1',
+      transactionRef: 'TX-REAL-NEW-002',
+      challanNumber: 'CHL-NEW-002',
+      bankRef: 'BNK-NEW-002',
+      idempotencyKey: newerKey2,
+      ownerScope,
+      originMode: 'signed_in' as const,
+      category: 'other_tax' as const,
+      taxpayerTin: '882349102384',
+      taxpayerName: 'Md. Rafiqul Islam',
+      totalAmount: 4400,
+      status: 'Completed' as const,
+      paymentChannelMode: 'NOW' as const,
+      paymentChannel: 'bKash' as const,
+      createdAt: '2026-12-11T08:05:00.000Z',
+      items: drafts[0].items,
+    };
+    const skippedCommitted = executeStaleAllTaxSubmissionCleanup(initForNewer.staleSubmissionCleanups[0], {
+      activeScope: ownerScope,
+      drafts,
+      transactions: [lateCommittedTx],
+      transactionSourceAvailable: true,
+    });
+    assert.equal(skippedCommitted, false, 'Cleanup must fail closed if matching committed transaction is present');
+    assert.equal(
+      readAllTaxSubmissionRecord(ownerScope, { activeDraftId: draftAId, readOnly: true })?.idempotencyKey,
+      newerKey2
+    );
+
+    // 6. Guest walk-in stale cleanup stays read-only during render and preserves newer guest attempt on commit
+    rotateWalkInSessionId();
+    const walkInSid = getActiveWalkInSessionId();
+    const guestStaleKey = 'alltax-guest-stale-1';
+    writeGuestAllTaxRecovery('walkin', {
+      step: 'channel',
+      selectedTaxpayers: [{ tin: '882349102384', name: 'Md. Rafiqul Islam', source: 'one_time' }],
+      selectedTaxpayerTin: '882349102384',
+      searchQuery: '',
+      rows: [],
+      payerName: 'Guest Payer',
+      payerPhone: '01711111111',
+      payerEmail: '',
+      nbrNoticeRef: '',
+      guestPayerTin: '',
+      confirmedGuestPayer: null,
+      remarks: '',
+      channelMode: 'NOW',
+      paymentChannel: 'bKash',
+      submissionKey: guestStaleKey,
+      completedTransactionRef: 'TX-GUEST-MISSING',
+      cleanupPending: true,
+    });
+    writeAllTaxSubmissionRecord('walkin', {
+      idempotencyKey: guestStaleKey,
+      walkInSessionId: walkInSid,
+      payloadSignature: 'guest-sig-1',
+      status: 'cleanup_pending',
+      txRef: 'TX-GUEST-MISSING',
+    });
+
+    const guestInit = resolveInitialAllTaxState({
+      routeState: {},
+      drafts: [],
+      transactions: [],
+      beneficiaries: [],
+      activeScope: 'walkin',
+      isAuthenticated: false,
+      userTin: '',
+      userName: '',
+      isBn: false,
+      consumeRoundtrip: false,
+    });
+    assert.equal(guestInit.initialPendingCleanup, false);
+    assert.equal(guestInit.staleSubmissionCleanups.length, 1);
+    assert.equal(readGuestAllTaxRecovery('walkin')?.submissionKey, guestStaleKey, 'Guest recovery must not be mutated during render');
+    assert.equal(
+      executeStaleAllTaxSubmissionCleanup(guestInit.staleSubmissionCleanups[0], {
+        activeScope: 'walkin',
+        drafts: [],
+        transactions: [],
+        transactionSourceAvailable: true,
+      }),
+      true
+    );
+    assert.equal(readAllTaxSubmissionRecord('walkin', { requireNoDraft: true, readOnly: true }), null);
+    assert.equal(readGuestAllTaxRecovery('walkin')?.submissionKey, undefined);
+    assert.equal(readGuestAllTaxRecovery('walkin')?.cleanupPending, false);
   } finally {
     restoreWindow();
   }

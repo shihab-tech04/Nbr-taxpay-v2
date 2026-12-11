@@ -1,16 +1,11 @@
 import type { ActivePaymentChannel, PaymentChannelMode } from '../../components/payments/paymentChannels';
 import { readGuestAllTaxRecovery } from '../../shared/guestSessionRecovery';
 import type { Beneficiary, PaymentDraft, PaymentTransaction, TaxHeadCategory } from '../../types/tax';
-import {
-  consumeAllTaxRoundtripSnapshot,
-  readAllTaxRoundtripSnapshot,
-  reconcileRoundtripWithBeneficiaries,
-  type AllTaxRoundtripStep,
-} from '../../shared/allTaxBeneficiaryRoundtrip';
+import { consumeAllTaxRoundtripSnapshot, readAllTaxRoundtripSnapshot, reconcileRoundtripWithBeneficiaries, type AllTaxRoundtripStep } from '../../shared/allTaxBeneficiaryRoundtrip';
 import { deriveAutomaticPaymentScope } from './allTaxLogic';
 import { draftItemsToHeadRows, type AllTaxHeadRow, type SelectedTaxpayerEntry } from './allTaxRowLogic';
 import { reconcileItemsWithTaxpayers, validateResumedOrReusedSeed } from './allTaxSeedLogic';
-import { clearAllTaxSubmissionRecord, findCommittedAllTaxTransaction, readAllTaxSubmissionRecord, resolveInitialAllTaxPendingCommit } from './allTaxSubmissionStorage';
+import { findCommittedAllTaxTransaction, readAllTaxSubmissionRecord, resolveInitialAllTaxPendingCommit, type AllTaxStaleSubmissionCleanupIntent } from './allTaxSubmissionStorage';
 
 export interface AllTaxRouteState {
   draftId?: string; reuseTxRef?: string; beneficiaryId?: string;
@@ -108,10 +103,12 @@ export function resolveInitialAllTaxState(params: {
       initialCompletedTx: null as PaymentTransaction | null, initialSubmissionKey: undefined as string | undefined,
       initialPendingCleanup: false, initialAcknowledged: false, initialSubmitError: '',
       fromRoundtripSnapshot: true, hasValidSeed: false, hasSeedError: false, hasRecovery: false, isPayAgain: false,
+      staleSubmissionCleanups: [] as AllTaxStaleSubmissionCleanupIntent[],
     };
   }
 
-  const pendingSub = !hasInlinePayload && !draftId && !reuseTxRef && !beneficiaryId && isAuthenticated ? readAllTaxSubmissionRecord(activeScope) : null;
+  const staleSubmissionCleanups: AllTaxStaleSubmissionCleanupIntent[] = [];
+  const pendingSub = !hasInlinePayload && !draftId && !reuseTxRef && !beneficiaryId && isAuthenticated ? readAllTaxSubmissionRecord(activeScope, { readOnly: true }) : null;
   let autoRecoverDraftId = '';
   if (pendingSub?.status === 'cleanup_pending' && pendingSub.activeDraftId) {
     const hasCommitted = Boolean(
@@ -119,7 +116,7 @@ export function resolveInitialAllTaxState(params: {
       findCommittedAllTaxTransaction({ activeScope, idempotencyKey: pendingSub.idempotencyKey, activeDraftId: pendingSub.activeDraftId, expectedTxRef: pendingSub.txRef, drafts, transactions })
     );
     if (hasCommitted) autoRecoverDraftId = pendingSub.activeDraftId;
-    else clearAllTaxSubmissionRecord(activeScope, { activeDraftId: pendingSub.activeDraftId, idempotencyKey: pendingSub.idempotencyKey });
+    else staleSubmissionCleanups.push({ activeScope, activeDraftId: pendingSub.activeDraftId, idempotencyKey: pendingSub.idempotencyKey, updatedAt: pendingSub.updatedAt });
   }
   const targetDraftId = draftId || autoRecoverDraftId;
   const resolvedDraft = !hasInlinePayload && targetDraftId && isAuthenticated ? drafts.find((d) => d.id === targetDraftId && d.category !== 'travel_tax' && d.category !== 'gift_tax') ?? null : null;
@@ -150,6 +147,7 @@ export function resolveInitialAllTaxState(params: {
       initialCompletedTx: pendingCommit.completedTx, initialSubmissionKey: pendingCommit.submissionKey,
       initialPendingCleanup: pendingCommit.pendingCleanup, initialAcknowledged: pendingCommit.pendingCleanup, initialSubmitError: pendingCommit.submitError,
       fromRoundtripSnapshot: false, hasValidSeed: false, hasSeedError: false, hasRecovery: true, isPayAgain: false,
+      staleSubmissionCleanups: pendingCommit.staleCleanup ? [...staleSubmissionCleanups, pendingCommit.staleCleanup] : staleSubmissionCleanups,
     };
   }
 
@@ -159,7 +157,8 @@ export function resolveInitialAllTaxState(params: {
         hasExplicitNewSeed: Boolean(reuseTxRef || beneficiaryId || hasInlinePayload),
         guestRecovered: null, drafts, transactions, isBn,
       })
-    : { completedTx: null, submissionKey: undefined, cleanupDraftId: undefined, pendingCleanup: false, channelMode: undefined, paymentChannel: undefined, submitError: '' };
+    : { completedTx: null, submissionKey: undefined, cleanupDraftId: undefined, pendingCleanup: false, channelMode: undefined, paymentChannel: undefined, submitError: '', staleCleanup: null };
+  if (pendingCommit.staleCleanup) staleSubmissionCleanups.push(pendingCommit.staleCleanup);
   const seedValidation = validateResumedOrReusedSeed({ draft: resolvedDraft ?? undefined, reuseTx: resolvedTx ?? undefined, activeScope, isAuthenticated, userTin });
   const initialTaxpayers = buildTaxpayersFromSeed(isAuthenticated, userTin, userName, { resolvedBeneficiary, resolvedDraft, resolvedTx, beneficiaries });
   const initialReconciled = reconcileItemsWithTaxpayers(seedValidation.items, initialTaxpayers, deriveAutomaticPaymentScope({ isAuthenticated, userTin, selectedTaxpayers: initialTaxpayers }));
@@ -190,6 +189,6 @@ export function resolveInitialAllTaxState(params: {
     initialBanner, initialStep: (pendingCommit.pendingCleanup ? 'channel' : hasValidSeed ? 'heads' : isAuthenticated ? 'entry' : 'taxpayer') as AllTaxStep,
     initialCompletedTx: pendingCommit.completedTx, initialSubmissionKey: pendingCommit.submissionKey,
     initialPendingCleanup: pendingCommit.pendingCleanup, initialAcknowledged: pendingCommit.pendingCleanup, initialSubmitError: pendingCommit.submitError,
-    fromRoundtripSnapshot: false, hasValidSeed, hasSeedError: Boolean(initialBanner), hasRecovery: pendingCommit.pendingCleanup, isPayAgain,
+    fromRoundtripSnapshot: false, hasValidSeed, hasSeedError: Boolean(initialBanner), hasRecovery: pendingCommit.pendingCleanup, isPayAgain, staleSubmissionCleanups,
   };
 }

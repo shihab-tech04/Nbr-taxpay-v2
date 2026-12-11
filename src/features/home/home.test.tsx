@@ -3310,8 +3310,58 @@ test('F-031-T03 guest lookup: signed-out evaluateRecordLookup reopens matching w
   );
 });
 
+test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search+Guide, 6-col bento, single HelpCard, and compact desktop AllTax chips', () => {
+  for (const lang of ['en', 'bn'] as const) {
+    const c = homeCopy[lang];
+    const tabletHtml = renderHomeWithTheme(
+      <HomeMobileLayout
+        c={c}
+        language={lang}
+        onToggleLang={() => {}}
+        onAction={() => {}}
+        onSearch={() => {}}
+        signedIn={false}
+        sliderPaused
+        isTablet
+      />
+    );
+    assert.match(tabletHtml, /data-testid="home2-tablet-shell"/);
+    assert.match(tabletHtml, /data-testid="home2-tablet-search-guide"/);
+    assert.match(tabletHtml, /data-grid-variant="tablet-6col"/);
+    assert.equal((tabletHtml.match(/data-testid="home2-help-card"/g) ?? []).length, 1, `Tablet ${lang} must render exactly one HelpCard`);
+    assert.equal((tabletHtml.match(/data-testid="home2-reference"/g) ?? []).length, 1, `Tablet ${lang} must render exactly one Search input`);
+    assert.doesNotMatch(tabletHtml, /max-w-\[430px\]/, `Tablet ${lang} layout must not trap width at 430px`);
 
+    const phoneHtml = renderHomeWithTheme(
+      <HomeMobileLayout
+        c={c}
+        language={lang}
+        onToggleLang={() => {}}
+        onAction={() => {}}
+        onSearch={() => {}}
+        signedIn={false}
+        sliderPaused
+        isTablet={false}
+      />
+    );
+    assert.match(phoneHtml, /data-testid="home2-mobile-shell"/);
+    assert.match(phoneHtml, /data-grid-variant="mobile-2col"/);
+    assert.match(phoneHtml, /max-w-\[430px\]/, `Phone ${lang} layout must preserve <=430px max width`);
+    assert.equal((phoneHtml.match(/data-testid="home2-help-card"/g) ?? []).length, 1, `Phone ${lang} must render exactly one HelpCard`);
 
-
-
-
+    const desktopHtml = renderHomeWithTheme(
+      <HomeDesktopLayout
+        c={c}
+        language={lang}
+        onToggleLang={() => {}}
+        onAction={() => {}}
+        onSearch={() => {}}
+        signedIn={false}
+        sliderPaused
+      />
+    );
+    assert.match(desktopHtml, /data-testid="home2-all-payments-copy"/);
+    assert.match(desktopHtml, /data-testid="home2-all-payments-chips"/);
+    assert.doesNotMatch(desktopHtml, /min-h-28/, 'Desktop AllTaxPaymentsCard must not retain bloated min-h-28 gap above chips');
+  }
+});

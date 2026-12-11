@@ -168,4 +168,5 @@ export interface HomeViewProps {
   signedIn: boolean;
   sliderPaused: boolean;
   isBackgroundBackdrop?: boolean;
+  isTablet?: boolean;
 }

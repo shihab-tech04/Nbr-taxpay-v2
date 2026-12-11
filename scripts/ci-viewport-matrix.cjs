@@ -304,7 +304,82 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           await helpPanel.waitFor({ state: 'hidden', timeout: 3000 });
         }
       }
-      return `Verified Home2 across all ${VIEWPORTS_14.length} viewports + 650px/651px modal boundary`;
+
+      // Rev34 V1 Rev18 Home2 tablet (431-959px) & compact desktop (1280x900) parity across EN & BN
+      const inspectHome2Tier = async () =>
+        page.evaluate(async () => {
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const root = document.querySelector('[data-testid="home2-root"]');
+          const shell = document.querySelector('[data-testid="home2-tablet-shell"]') || document.querySelector('[data-testid="home2-mobile-shell"]');
+          const grid = document.querySelector('[data-testid="home2-service-grid"]');
+          const sg = document.querySelector('[data-testid="home2-tablet-search-guide"]');
+          const hero = document.querySelector('[data-testid="home2-desktop-hero"]');
+          const copy = document.querySelector('[data-testid="home2-all-payments-copy"]');
+          const chips = document.querySelector('[data-testid="home2-all-payments-chips"]');
+          const allTaxCard = copy?.closest('div.flex.flex-col');
+          return {
+            tier: root?.getAttribute('data-layout-tier') || '',
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            shellW: shell ? Math.round(shell.getBoundingClientRect().width) : 0,
+            gridVariant: grid?.getAttribute('data-grid-variant') || '',
+            gridCols: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+            searchGuideCols: sg ? getComputedStyle(sg).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+            helpCards: document.querySelectorAll('[data-testid="home2-help-card"]').length,
+            searchInputs: document.querySelectorAll('[data-testid="home2-reference"]').length,
+            heroH: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
+            copyToChips: copy && chips ? Math.round(chips.getBoundingClientRect().top - copy.getBoundingClientRect().bottom) : null,
+            firstRowBottom: allTaxCard ? Math.round(allTaxCard.getBoundingClientRect().bottom) : null,
+          };
+        });
+
+      for (const width of [375, 430, 431, 768, 900, 959, 960, 1280]) {
+        await page.setViewportSize({ width, height: viewportHeightFor(width) });
+        const m = await inspectHome2Tier();
+        assert.equal(m.overflow, 0, `Home2 Rev34 overflow at ${width}px`);
+        assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
+        assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
+        if (width <= 430) {
+          assert.equal(m.tier, 'mobile', `Expected mobile tier at ${width}px`);
+          assert.ok(m.shellW <= 430, `Mobile shell must stay <=430px at ${width}px`);
+          assert.equal(m.gridCols, 2, `Expected 2-col mobile grid at ${width}px`);
+        } else if (width <= 959) {
+          assert.equal(m.tier, 'tablet', `Expected tablet tier at ${width}px`);
+          assert.ok(m.shellW >= width - 2, `Tablet shell must fill viewport width at ${width}px (got ${m.shellW})`);
+          assert.equal(m.gridVariant, 'tablet-6col', `Expected tablet-6col grid at ${width}px`);
+          assert.equal(m.gridCols, 6, `Expected 6-col tablet bento at ${width}px`);
+          if (width >= 600) {
+            assert.equal(m.searchGuideCols, 2, `Expected 2-col Search+Guide row at ${width}px`);
+          }
+        } else {
+          assert.equal(m.tier, 'desktop', `Expected desktop tier at ${width}px`);
+        }
+        if (width === 1280) {
+          assert.ok(m.copyToChips !== null && m.copyToChips <= 18, `1280px EN AllTax copy-to-chips gap expected <=18px, got ${m.copyToChips}`);
+          assert.ok(m.heroH > 0 && m.heroH <= 350, `1280px EN hero height expected <=350px, got ${m.heroH}`);
+          assert.ok(m.firstRowBottom !== null && m.firstRowBottom <= 860, `1280px EN first bento row bottom expected <=860px, got ${m.firstRowBottom}`);
+        }
+      }
+
+      // Verify BN tablet (768px) & compact desktop (1280px) parity, then restore EN
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.getByTestId('home-desktop-lang-switch').click();
+      const bn1280 = await inspectHome2Tier();
+      assert.equal(bn1280.overflow, 0, 'Home2 BN 1280px overflow');
+      assert.equal(bn1280.helpCards, 1, 'Home2 BN 1280px single HelpCard');
+      assert.ok(bn1280.copyToChips !== null && bn1280.copyToChips <= 18, `1280px BN copy-to-chips gap expected <=18px, got ${bn1280.copyToChips}`);
+      assert.ok(bn1280.heroH > 0 && bn1280.heroH <= 350, `1280px BN hero height expected <=350px, got ${bn1280.heroH}`);
+      assert.ok(bn1280.firstRowBottom !== null && bn1280.firstRowBottom <= 860, `1280px BN first bento row bottom expected <=860px, got ${bn1280.firstRowBottom}`);
+
+      await page.setViewportSize({ width: 768, height: 900 });
+      const bn768 = await inspectHome2Tier();
+      assert.equal(bn768.tier, 'tablet', 'Home2 BN 768px tablet tier');
+      assert.equal(bn768.overflow, 0, 'Home2 BN 768px overflow');
+      assert.equal(bn768.gridCols, 6, 'Home2 BN 768px 6-col bento');
+      assert.equal(bn768.searchGuideCols, 2, 'Home2 BN 768px 2-col Search+Guide');
+      assert.equal(bn768.helpCards, 1, 'Home2 BN 768px single HelpCard');
+
+      await page.getByTestId('home-mobile-lang-switch').click();
+      return `Verified Home2 across all ${VIEWPORTS_14.length} viewports + Rev34 tablet (431-959px) & compact desktop (1280x900) EN/BN parity + 650px/651px modal boundary`;
     });
 
     await loginAndDismissNotices(page, baseUrl);

@@ -34,17 +34,17 @@ export function PaymentRecordSearch({
 
   return (
     <div
-      className={`home2-v2-type relative overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee] ${
-        isMobile ? 'p-5' : 'p-6'
+      className={`home2-v2-type relative flex flex-1 flex-col justify-between overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee] ${
+        isMobile ? 'p-5' : 'p-5'
       }`}
     >
       <LineArt
         name="search"
         accent="#cad8ef"
-        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-16'}`}
+        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-14'}`}
       />
       <div
-        className={`relative ${isMobile ? 'pr-16' : 'pr-20'}`}
+        className={`relative ${isMobile ? 'pr-16' : 'pr-16'}`}
         data-testid="home2-record-heading"
       >
         <h2
@@ -56,13 +56,13 @@ export function PaymentRecordSearch({
         </h2>
         <p
           className={`leading-snug text-[#3e4b62] ${
-            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1.5 text-[13px]'
+            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1 text-[13px]'
           }`}
         >
           {c.find.body}
         </p>
       </div>
-      <div className={`relative ${isMobile ? 'mt-4' : 'mt-5'}`}>
+      <div className={`relative ${isMobile ? 'mt-4' : 'mt-3.5'}`}>
         <form onSubmit={submit} noValidate role="search">
           <label htmlFor={id} className="sr-only">
             {c.find.title}

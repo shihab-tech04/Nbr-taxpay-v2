@@ -84,7 +84,7 @@ export function Slider2({
                   slides.length > 1 &&
                   i === (carousel.activeIndex + 1) % slides.length
                 }
-                mobileMaxWidth={959}
+                mobileMaxWidth={639}
                 onVisibleReady={() => carousel.setVisibleImageReady(true)}
               />
             </div>

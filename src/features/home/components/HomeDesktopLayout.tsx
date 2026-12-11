@@ -46,7 +46,7 @@ export function HomeDesktopLayout({
       <CenterTag
         id={isBackgroundBackdrop ? undefined : 'main-content'}
         tabIndex={isBackgroundBackdrop ? undefined : -1}
-        className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-5 pb-14 focus:outline-none"
+        className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-4 pb-10 focus:outline-none"
       >
         <section
           aria-label={c.heroTitle}
@@ -56,7 +56,7 @@ export function HomeDesktopLayout({
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
           </HomeTile>
 
-          <div className="home2-v2-type flex flex-col gap-4">
+          <div className="home2-v2-type flex flex-col gap-3">
             <HomeTile delay={80}>
               <PaymentRecordSearch c={c} variant="desktop" onSearch={onSearch} />
             </HomeTile>

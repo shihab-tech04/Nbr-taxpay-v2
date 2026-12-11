@@ -19,34 +19,42 @@ export function HomeServiceGrid({
   variant,
   signedIn,
   onAction,
+  isTablet = false,
+  showHelpCard = true,
 }: {
   c: HomeCopy;
   variant: 'desktop' | 'mobile';
   signedIn: boolean;
   onAction: (action: HomeAction) => void;
+  isTablet?: boolean;
+  showHelpCard?: boolean;
 }) {
   const f = c.features;
   const open = (action: HomeAction) => () => onAction(action);
 
   if (variant === 'mobile') {
     const mobileTiles = [
-      { delay: 260, art: 'certificate' as const, action: 'certificates' as const, title: f.certs.title, body: f.certs.short, tone: 'bg-[#cecfeb]', bgColor: HOME_COLORS.bentoCertificates, accent: '#b0b1dc' },
-      { delay: 300, art: 'edit' as const, action: 'corrections' as const, title: f.corrections.title, body: f.corrections.short, tone: 'bg-[#e3d2d4]', bgColor: HOME_COLORS.bentoCorrections, accent: '#cfb5b9' },
-      { delay: 340, art: 'repeat' as const, action: 'again' as const, title: f.again.title, body: f.again.short, tone: 'bg-[#cce4eb]', bgColor: HOME_COLORS.bentoPayAgainMobile, accent: '#acd0dc' },
-      { delay: 380, art: 'folder' as const, action: 'drafts' as const, title: f.drafts.title, body: f.drafts.short, tone: 'bg-[#d5e6d4]', bgColor: HOME_COLORS.bentoDrafts, accent: '#bad4b9' },
+      { delay: 260, art: 'certificate' as const, action: 'certificates' as const, title: f.certs.title, body: f.certs.short, tone: 'bg-[#cecfeb]', bgColor: HOME_COLORS.bentoCertificates, accent: '#b0b1dc', tabletSpan: 'col-span-3' },
+      { delay: 300, art: 'edit' as const, action: 'corrections' as const, title: f.corrections.title, body: f.corrections.short, tone: 'bg-[#e3d2d4]', bgColor: HOME_COLORS.bentoCorrections, accent: '#cfb5b9', tabletSpan: 'col-span-3' },
+      { delay: 340, art: 'repeat' as const, action: 'again' as const, title: f.again.title, body: f.again.short, tone: 'bg-[#cce4eb]', bgColor: HOME_COLORS.bentoPayAgainMobile, accent: '#acd0dc', tabletSpan: 'col-span-3 min-[600px]:col-span-2' },
+      { delay: 380, art: 'folder' as const, action: 'drafts' as const, title: f.drafts.title, body: f.drafts.short, tone: 'bg-[#d5e6d4]', bgColor: HOME_COLORS.bentoDrafts, accent: '#bad4b9', tabletSpan: 'col-span-3 min-[600px]:col-span-2' },
     ];
     return (
       <>
-        <HomeTile delay={140} className="px-1 pt-4 pb-1">
+        <HomeTile delay={140} className="px-1 pt-3 pb-1">
           <h2 id="features-title" className="text-[22px] leading-tight font-bold tracking-[-0.025em]">
             {c.section.title}
           </h2>
         </HomeTile>
-        <div data-testid="home2-service-grid" className="grid grid-cols-2 gap-3">
-          <HomeTile delay={180} className="col-span-2">
+        <div
+          data-testid="home2-service-grid"
+          data-grid-variant={isTablet ? 'tablet-6col' : 'mobile-2col'}
+          className={isTablet ? 'grid grid-cols-6 gap-3' : 'grid grid-cols-2 gap-3'}
+        >
+          <HomeTile delay={180} className={isTablet ? 'col-span-6' : 'col-span-2'}>
             <AllTaxPaymentsCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
-          <HomeTile delay={220} className="row-span-2">
+          <HomeTile delay={220} className={isTablet ? 'col-span-3 row-span-2' : 'row-span-2'}>
             <PaymentHistoryCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
           {mobileTiles.map((tile) => (
@@ -60,12 +68,21 @@ export function HomeServiceGrid({
               tone={tile.tone}
               bgColor={tile.bgColor}
               accent={tile.accent}
+              className={isTablet ? tile.tabletSpan : undefined}
             />
           ))}
-          <MobileSecurityTile delay={420} title={f.secure.title} body={f.secure.body} onClick={open('security')} />
-          <HomeTile delay={460} className="col-span-2">
-            <HelpCard c={c} variant="mobile" onAction={onAction} />
-          </HomeTile>
+          <MobileSecurityTile
+            delay={420}
+            title={f.secure.title}
+            body={f.secure.body}
+            onClick={open('security')}
+            className={isTablet ? 'col-span-6 min-[600px]:col-span-2' : 'col-span-2'}
+          />
+          {showHelpCard && (
+            <HomeTile delay={460} className={isTablet ? 'col-span-6' : 'col-span-2'}>
+              <HelpCard c={c} variant="mobile" onAction={onAction} />
+            </HomeTile>
+          )}
         </div>
       </>
     );
@@ -82,8 +99,8 @@ export function HomeServiceGrid({
   ];
 
   return (
-    <section className="home2-v2-type mt-12" aria-labelledby="features-title">
-      <HomeTile delay={200} className="mb-5 flex items-center justify-between gap-6">
+    <section className="home2-v2-type mt-7" aria-labelledby="features-title">
+      <HomeTile delay={200} className="mb-3.5 flex items-center justify-between gap-6">
         <h2
           id="features-title"
           className="min-w-0 text-[28px] leading-tight font-bold tracking-[-0.025em]"
@@ -124,7 +141,7 @@ export function HomeServiceGrid({
         </AppButton>
       </HomeTile>
 
-      <div data-testid="home2-service-grid" className="grid grid-cols-12 grid-rows-[repeat(2,minmax(150px,auto))_minmax(112px,auto)] gap-4">
+      <div data-testid="home2-service-grid" className="grid grid-cols-12 grid-rows-[repeat(2,minmax(136px,auto))_minmax(108px,auto)] gap-3.5">
         <HomeTile delay={240} className="col-span-6 row-span-2">
           <AllTaxPaymentsCard c={c} variant="desktop" onAction={onAction} />
         </HomeTile>

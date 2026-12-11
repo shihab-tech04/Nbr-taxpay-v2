@@ -19,16 +19,16 @@ export function HelpCard({
   return (
     <div
       data-testid="home2-help-card"
-      className={`relative overflow-hidden rounded-[20px] bg-[#cce4eb] ring-1 ring-black/[0.05] ${
-        isMobile ? 'p-5' : 'flex flex-1 flex-col justify-between gap-5 p-6'
+      className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-[20px] bg-[#cce4eb] ring-1 ring-black/[0.05] ${
+        isMobile ? 'gap-4 p-5' : 'gap-3.5 p-5'
       }`}
     >
       <LineArt
         name="guide"
         accent="#acd0dc"
-        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-16'}`}
+        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-14'}`}
       />
-      <div className={`relative ${isMobile ? 'pr-16' : 'pr-20'}`}>
+      <div className="relative pr-16">
         <h3
           className={`leading-tight font-bold tracking-[-0.015em] ${
             isMobile ? 'text-[16px]' : 'text-[18px]'
@@ -38,13 +38,13 @@ export function HelpCard({
         </h3>
         <p
           className={`leading-snug text-[#3e4b62] ${
-            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1.5 text-[13px]'
+            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1 text-[13px]'
           }`}
         >
           {c.help.body}
         </p>
       </div>
-      <div className={`relative grid grid-cols-2 gap-2 ${isMobile ? 'mt-4' : ''}`}>
+      <div className="relative grid grid-cols-2 gap-2">
         <AppButton
           actionType="secondary"
           palette="home"

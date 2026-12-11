@@ -75,26 +75,26 @@ export function PaymentHistoryCard({
     <AppCardButton
       data-testid="home2-payment-history-card"
       onClick={() => onAction('history')}
-      className={`home2-press group relative flex h-full w-full flex-col overflow-hidden bg-[#e3ddd4] p-6 text-left ${surface} ${desktopHover}`}
+      className={`home2-press group relative flex h-full w-full flex-col overflow-hidden bg-[#e3ddd4] p-5 text-left ${surface} ${desktopHover}`}
       sx={{
         flexDirection: 'column',
         width: '100%',
         height: '100%',
         borderRadius: '20px',
         bgcolor: HOME_COLORS.bentoHistory,
-        p: 3,
+        p: 2.5,
       }}
     >
       <LineArt
         name="receipts"
         accent="#cfc6b9"
-        className="absolute top-5 right-5 size-16 text-[#162d53]"
+        className="absolute top-4 right-4 size-14 text-[#162d53]"
       />
-      <div className="relative pr-20">
+      <div className="relative pr-16">
         <h3 className="text-[18px] leading-tight font-bold tracking-[-0.015em]">{f.title}</h3>
-        <p className="mt-1.5 text-[13px] leading-snug text-[#3e4b62]">{f.body}</p>
+        <p className="mt-1 text-[13px] leading-snug text-[#3e4b62]">{f.body}</p>
       </div>
-      <div className="relative mt-auto w-full space-y-1.5 pt-5">
+      <div className="relative mt-auto w-full space-y-1.5 pt-3">
         <div data-testid="home2-history-list-header" className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
           {f.listHeader}
         </div>

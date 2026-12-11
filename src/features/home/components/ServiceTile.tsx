@@ -18,6 +18,7 @@ export interface ServiceTileProps {
   bgColor: string;
   accent: string;
   delay: number;
+  className?: string;
 }
 
 export function DesktopMiniTile({
@@ -34,24 +35,24 @@ export function DesktopMiniTile({
     <HomeTile delay={delay} className="col-span-3">
       <AppCardButton
         onClick={onClick}
-        className={`home2-press group relative flex h-full w-full flex-col overflow-hidden p-5 text-left ${surface} ${tone} ${desktopHover}`}
+        className={`home2-press group relative flex h-full w-full flex-col overflow-hidden p-4 text-left ${surface} ${tone} ${desktopHover}`}
         sx={{
           flexDirection: 'column',
           width: '100%',
           height: '100%',
           borderRadius: '20px',
           bgcolor: bgColor,
-          p: 2.5,
+          p: 2.25,
         }}
       >
         <div className="flex w-full items-start justify-between">
-          <LineArt name={art} accent={accent} className="-mt-1 -ml-1 size-14 text-[#162d53]" />
+          <LineArt name={art} accent={accent} className="-mt-1 -ml-1 size-12 text-[#162d53]" />
           <ArrowUpRight
             className="size-4 text-[#5d697e] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0f1d34]"
             aria-hidden="true"
           />
         </div>
-        <h3 className="mt-auto pt-3 text-[16px] leading-tight font-bold tracking-[-0.015em]">
+        <h3 className="mt-auto pt-2 text-[16px] leading-tight font-bold tracking-[-0.015em]">
           {title}
         </h3>
         <p className="mt-1 text-[12.5px] leading-snug text-[#3e4b62]">{body}</p>
@@ -74,16 +75,16 @@ export function DesktopWideTile({
     <HomeTile delay={delay} className="col-span-4">
       <AppCardButton
         onClick={onClick}
-        className={`home2-press group relative flex h-full w-full items-center gap-4 overflow-hidden py-5 pr-5 pl-6 text-left ${surface} ${desktopHover} ${tone}`}
+        className={`home2-press group relative flex h-full w-full items-center gap-4 overflow-hidden py-4 pr-5 pl-5 text-left ${surface} ${desktopHover} ${tone}`}
         sx={{
           alignItems: 'center',
           width: '100%',
           height: '100%',
           borderRadius: '20px',
           bgcolor: bgColor,
-          py: 2.5,
+          py: 2,
           pr: 2.5,
-          pl: 3,
+          pl: 2.5,
           gap: 2,
         }}
       >
@@ -97,7 +98,7 @@ export function DesktopWideTile({
           </h3>
           <p className="mt-1 text-[12.5px] leading-snug text-[#3e4b62]">{body}</p>
         </div>
-        <LineArt name={art} accent={accent} className="size-[68px] shrink-0 text-[#162d53]" />
+        <LineArt name={art} accent={accent} className="size-[64px] shrink-0 text-[#162d53]" />
       </AppCardButton>
     </HomeTile>
   );
@@ -112,9 +113,10 @@ export function MobileMiniTile({
   bgColor,
   accent,
   delay,
+  className,
 }: ServiceTileProps) {
   return (
-    <HomeTile delay={delay}>
+    <HomeTile delay={delay} className={className}>
       <AppCardButton
         onClick={onClick}
         className={`home2-press relative flex h-full w-full flex-col overflow-hidden p-4 text-left ${surface} ${tone}`}
@@ -143,20 +145,23 @@ export function MobileSecurityTile({
   body,
   onClick,
   delay,
+  className = 'col-span-2',
 }: {
   title: string;
   body: string;
   onClick: () => void;
   delay: number;
+  className?: string;
 }) {
   return (
-    <HomeTile delay={delay} className="col-span-2">
+    <HomeTile delay={delay} className={className}>
       <AppCardButton
         onClick={onClick}
-        className={`home2-press relative flex w-full items-center gap-3 overflow-hidden bg-[#cad8ef] p-4 text-left ${surface}`}
+        className={`home2-press relative flex h-full w-full items-center gap-3 overflow-hidden bg-[#cad8ef] p-4 text-left ${surface}`}
         sx={{
           alignItems: 'center',
           width: '100%',
+          height: '100%',
           borderRadius: '20px',
           bgcolor: HOME_COLORS.bentoSecurity,
           p: 2,
