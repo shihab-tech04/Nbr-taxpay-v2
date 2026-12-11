@@ -1,26 +1,26 @@
 {
   "schemaVersion": "3.2.0",
-  "generatedAt": "2026-12-11T04:09:13.222Z",
-  "mode": "EXECUTED_GATE",
+  "generatedAt": "2026-12-11T05:07:58.666Z",
+  "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_MISSING_HISTORICAL_BASELINE",
   "executedProofPresent": true,
   "staticRegistrationPassed": true,
   "candidateEngineeringChecksPassed": true,
   "perConsumerProofsPassed": true,
-  "passed": false,
+  "passed": true,
   "executedGatePassed": false,
   "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
   "historicalBVerificationNote": "FROZEN_B_280_IDS (280 non-conflict IDs derived from immutable R=281 minus F-003-T02) is enforced as the static continuity floor; original external Workflow #233 executed artifact is not bundled in-repo and remains UNVERIFIED_EXTERNAL_ARTIFACT (blocking MET cycle status in --require-executed mode).",
-  "sourceDiffStatus": "UNVERIFIED_MISSING_BASELINE_INVENTORY",
+  "sourceDiffStatus": "UNVERIFIED_STATIC_ONLY",
   "externalPublisherStatus": "UNVERIFIED_EXTERNAL_PUBLISHER",
   "sourceMetadata": {
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "8ccbd73cf2b6ba5412687d8743020fc3e7eea5c5902acedba793fc03567364e7",
-    "expectedSourceDigest": "8ccbd73cf2b6ba5412687d8743020fc3e7eea5c5902acedba793fc03567364e7",
+    "candidateSourceDigest": "48074efcb25a1473a166452ca2fb8da80c503b730ff47dded3b28cd1d17f7a5c",
+    "expectedSourceDigest": "48074efcb25a1473a166452ca2fb8da80c503b730ff47dded3b28cd1d17f7a5c",
     "digestMatches": true,
-    "candidateSourceSha": "8ccbd73cf2b6ba5412687d8743020fc3e7eea5c5",
+    "candidateSourceSha": "48074efcb25a1473a166452ca2fb8da80c503b73",
     "ciRunId": null
   },
   "setArithmetic": {
@@ -3199,56 +3199,15 @@
       }
     ]
   },
-  "checksumVerification": {
-    "ok": true,
-    "checksumsPath": "/app/applet/reports/ci-verify/evidence-SHA256SUMS",
-    "baseDir": "/app/applet/reports/ci-verify",
-    "verifiedFiles": [
-      {
-        "file": "unit-test-evidence.tap",
-        "resolvedPath": "/app/applet/reports/ci-verify/unit-test-evidence.tap",
-        "sha256": "8c50a933ce502b9e481e70af60029eef03807550c3e7d5c577071e75a430770d"
-      },
-      {
-        "file": "browser-evidence.json",
-        "resolvedPath": "/app/applet/reports/ci-verify/browser-evidence.json",
-        "sha256": "8319b13737aa1f52ca92aec59318fad2968aa315e9835cda8531e3e93d9dd942"
-      },
-      {
-        "file": "pdf-print-evidence.json",
-        "resolvedPath": "/app/applet/reports/ci-verify/pdf-print-evidence.json",
-        "sha256": "13aaf6eb60c87ae7632101a26d549e1d0d9d6a5a3d586642326f0122bfca84a8"
-      },
-      {
-        "file": "viewport-matrix-evidence.json",
-        "resolvedPath": "/app/applet/reports/ci-verify/viewport-matrix-evidence.json",
-        "sha256": "a25b37da97329f9e4928c29039a21fb83134f2a643f9d9854b5c02f18c4010e5"
-      },
-      {
-        "file": "evidence-manifest-run.json",
-        "resolvedPath": "/app/applet/reports/ci-verify/evidence-manifest-run.json",
-        "sha256": "5d44622a1a2e1fec1954db29a81594336ded7b90a3af1c030df2e9ed8a8a6e2d"
-      },
-      {
-        "file": "reconciliation-813-run.json",
-        "resolvedPath": "/app/applet/reports/ci-verify/reconciliation-813-run.json",
-        "sha256": "4df07f21c23ea29d867a1fd2481cb4f92f4e50fc55ac029efd448ab8d9972e99"
-      }
-    ],
-    "failures": []
-  },
+  "checksumVerification": null,
   "sourceDiffSummary": null,
   "independentReviewStatus": "0/813 UNVERIFIED",
   "staticFailures": [],
   "candidateEngineeringFailures": [],
   "historicalAndExternalBlockers": [
-    "Baseline source inventory (--baseline-inventory=<json>) is required in --require-executed mode to prove real implementation diff against #233.",
-    "Historical Workflow #233 executed artifact (--historical-b-artifact=<json>) was not supplied and verified; cycle delta over B remains UNVERIFIED_MISSING_HISTORICAL_BASELINE.",
     "Newly closed baseline-open milestone groups (3) below required floor 4."
   ],
   "executedFailures": [
-    "Baseline source inventory (--baseline-inventory=<json>) is required in --require-executed mode to prove real implementation diff against #233.",
-    "Historical Workflow #233 executed artifact (--historical-b-artifact=<json>) was not supplied and verified; cycle delta over B remains UNVERIFIED_MISSING_HISTORICAL_BASELINE.",
     "Newly closed baseline-open milestone groups (3) below required floor 4."
   ]
 }

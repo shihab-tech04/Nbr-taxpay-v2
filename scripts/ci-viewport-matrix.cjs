@@ -317,6 +317,17 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           const copy = document.querySelector('[data-testid="home2-all-payments-copy"]');
           const chips = document.querySelector('[data-testid="home2-all-payments-chips"]');
           const allTaxCard = copy?.closest('div.flex.flex-col');
+          const quickLinks = Array.from(
+            document.querySelectorAll('[data-testid="home2-mobile-quick-links"] button, [data-testid="home2-mobile-quick-links"] a')
+          ).map((el) => {
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return {
+              h: Math.round(r.height),
+              pl: Math.round(parseFloat(cs.paddingLeft) || 0),
+              pt: Math.round(parseFloat(cs.paddingTop) || 0),
+            };
+          });
           return {
             tier: root?.getAttribute('data-layout-tier') || '',
             overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -329,6 +340,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
             heroH: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
             copyToChips: copy && chips ? Math.round(chips.getBoundingClientRect().top - copy.getBoundingClientRect().bottom) : null,
             firstRowBottom: allTaxCard ? Math.round(allTaxCard.getBoundingClientRect().bottom) : null,
+            quickLinks,
           };
         });
 
@@ -338,6 +350,13 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(m.overflow, 0, `Home2 Rev34 overflow at ${width}px`);
         assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
         assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
+        if (width <= 959) {
+          assert.equal(m.quickLinks.length, 4, `MobileQuickLinks must render 4 rows at ${width}px`);
+          for (const [idx, ql] of m.quickLinks.entries()) {
+            assert.ok(ql.h >= 44, `MobileQuickLinks row[${idx}] height expected >=44px at ${width}px, got ${ql.h}`);
+            assert.ok(ql.pl >= 14 && ql.pt >= 12, `MobileQuickLinks row[${idx}] padding expected >=14/12px at ${width}px, got ${ql.pl}/${ql.pt}`);
+          }
+        }
         if (width <= 430) {
           assert.equal(m.tier, 'mobile', `Expected mobile tier at ${width}px`);
           assert.ok(m.shellW <= 430, `Mobile shell must stay <=430px at ${width}px`);

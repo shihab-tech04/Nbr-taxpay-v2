@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AppButton, AppCardButton } from '../../../design-system/buttons';
 import { NBR_PUBLICATIONS_URL } from '../model/routeContract';
+import { HOME_COLORS } from '../model/home.colors';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { CitizenFooterBrand } from '../../../components/shell/CitizenFooterPrimitives';
 import { HomeTile } from './HomeBrand';
@@ -62,11 +63,11 @@ export function MobileQuickLinks({
               href={NBR_PUBLICATIONS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F4F6FA] ${divider}`}
+              className={`flex min-h-[48px] w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-[#F4F6FA] active:bg-[#F4F6FA] ${divider}`}
             >
-              <l.icon className="size-[18px] text-[#5D697E]" aria-hidden="true" />
+              <l.icon className="size-[18px] shrink-0 text-[#5D697E]" aria-hidden="true" />
               <span className="flex-1 text-[13.5px] font-normal text-[#0F1D34]">{l.label}</span>
-              <ArrowUpRight className="size-4 text-[#5D697E]/70" aria-hidden="true" />
+              <ArrowUpRight className="size-4 shrink-0 text-[#5D697E]/70" aria-hidden="true" />
             </a>
           );
         }
@@ -74,11 +75,24 @@ export function MobileQuickLinks({
           <AppCardButton
             key={l.action}
             onClick={() => onAction(l.action)}
-            className={`w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F4F6FA] ${divider}`}
+            className="w-full text-left transition"
+            sx={{
+              width: '100%',
+              minHeight: 48,
+              alignItems: 'center',
+              gap: 1.5,
+              px: 2,
+              py: 1.75,
+              borderRadius: 0,
+              textAlign: 'left',
+              borderTop: i ? `1px solid ${HOME_COLORS.border}` : 'none',
+              '&:hover': { bgcolor: HOME_COLORS.surfaceLight },
+              '&:active': { bgcolor: HOME_COLORS.surfaceLight },
+            }}
           >
-            <l.icon className="size-[18px] text-[#5D697E]" aria-hidden="true" />
+            <l.icon className="size-[18px] shrink-0 text-[#5D697E]" aria-hidden="true" />
             <span className="flex-1 text-[13.5px] font-normal text-[#0F1D34]">{l.label}</span>
-            <ChevronRight className="size-4 text-[#5D697E]/70" aria-hidden="true" />
+            <ChevronRight className="size-4 shrink-0 text-[#5D697E]/70" aria-hidden="true" />
           </AppCardButton>
         );
       })}

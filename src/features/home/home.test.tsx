@@ -3327,6 +3327,7 @@ test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search
     );
     assert.match(tabletHtml, /data-testid="home2-tablet-shell"/);
     assert.match(tabletHtml, /data-testid="home2-tablet-search-guide"/);
+    assert.match(tabletHtml, /data-testid="home2-mobile-quick-links"/);
     assert.match(tabletHtml, /data-grid-variant="tablet-6col"/);
     assert.equal((tabletHtml.match(/data-testid="home2-help-card"/g) ?? []).length, 1, `Tablet ${lang} must render exactly one HelpCard`);
     assert.equal((tabletHtml.match(/data-testid="home2-reference"/g) ?? []).length, 1, `Tablet ${lang} must render exactly one Search input`);
@@ -3345,6 +3346,7 @@ test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search
       />
     );
     assert.match(phoneHtml, /data-testid="home2-mobile-shell"/);
+    assert.match(phoneHtml, /data-testid="home2-mobile-quick-links"/);
     assert.match(phoneHtml, /data-grid-variant="mobile-2col"/);
     assert.match(phoneHtml, /max-w-\[430px\]/, `Phone ${lang} layout must preserve <=430px max width`);
     assert.equal((phoneHtml.match(/data-testid="home2-help-card"/g) ?? []).length, 1, `Phone ${lang} must render exactly one HelpCard`);
