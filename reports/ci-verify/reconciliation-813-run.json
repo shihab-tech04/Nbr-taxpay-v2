@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.1.0",
   "reportKind": "M20_PER_ID_813_RECONCILIATION",
-  "generatedAt": "2026-12-11T09:02:22.763Z",
+  "generatedAt": "2026-12-11T11:22:40.624Z",
   "sourceSha": "0000000000000000000000000000000000000000",
   "sourceShaNote": "Local 40-hex prefix of canonical sourceDigest (not a fabricated Git commit SHA).",
-  "sourceDigest": "c82cd4ffb79a9e820f70f11cf2ca5bd22fc8923230c633ecaf17692feb169d00",
+  "sourceDigest": "87f94f878d7c5caf29c12e7284bb3a97063fcf6558c7c17509000d4d87ccafd0",
   "overallReleaseClassification": "PARTIAL",
   "summary": {
     "totalCitizenUiIds": 813,
@@ -21,7 +21,7 @@
       "FRONTEND_OPEN": 0,
       "EXTERNAL_ONLY": 3
     },
-    "compositeRowsWithExternalPortion": 68,
+    "compositeRowsWithExternalPortion": 69,
     "documentSubset60Count": 60,
     "independentReviewVerified": 0,
     "independentReviewTotal": 813,
@@ -953,7 +953,7 @@
       "viewport": "320..1920px (14 viewports) & A4 Portrait (595.28x841.89pt)",
       "localEvidence": {
         "evidenceResolutionMode": "DIRECT_REQUIREMENT_ASSERTION",
-        "observationMode": "UNIT_4TZ_BROWSER_AND_PDF_PRINT",
+        "observationMode": "UNIT_4TZ_AND_NAMED_BROWSER_PROOF",
         "unitTestFile": "src/features/payments/payments.test.tsx",
         "unitTestName": "US-001-T01: Guest Tax with Return completes payment, emits confirmation & Payment Certificate, and opens same payment in verified account history",
         "unitTestStatus": "PASS",
@@ -977,6 +977,17 @@
             ]
           },
           {
+            "scenarioId": "B06-history-receipts",
+            "status": "PASS",
+            "consoleErrors": 0,
+            "observedAssertions": [
+              "history_filters_and_date_bounds",
+              "pay_again_copy_and_original_immutability",
+              "f178_t03_draft_resume_pre_and_post_write_recovery",
+              "f031_t03_guest_return_claim_continuity"
+            ]
+          },
+          {
             "scenarioId": "B08-ledger-profile-certificates",
             "status": "PASS",
             "consoleErrors": 0,
@@ -989,8 +1000,23 @@
             ]
           }
         ],
-        "requiredConsumerProofKeys": [],
-        "namedConsumerProofs": [],
+        "requiredConsumerProofKeys": [
+          "US-001-T01"
+        ],
+        "namedConsumerProofs": [
+          {
+            "key": "US-001-T01",
+            "status": "PASS",
+            "scenarioId": "B06-history-receipts",
+            "verifiedClauses": [
+              "public_home_to_guest_return_confirmation",
+              "original_certificate_verified_on_confirmation",
+              "verified_matching_account_login_and_same_history_record",
+              "verified_account_opens_exact_original_certificate"
+            ],
+            "detail": "Verified end-to-end mounted journey from public home (/) -> guest Tax with Return confirmation (SOHO-2026-65918 / NBR-CHL-2026-477568, 5,000, AY 2026-2027) -> original Combined Payment Certificate -> verified matching User1 (882349102384) login -> same transaction in /history reopening exact original Combined Payment Certificate with Print & Download PDF"
+          }
+        ],
         "pdfPrintChecks": [
           {
             "checkId": "P01-en-multipage-pdf",
@@ -1055,8 +1081,13 @@
         ]
       },
       "disposition": "FRONTEND_PASS",
-      "fullCompositeStatus": "LOCAL_FRONTEND_PASS_INDEPENDENT_UNVERIFIED",
-      "externalPortion": null,
+      "fullCompositeStatus": "UNVERIFIED_EXTERNAL_PENDING",
+      "externalPortion": {
+        "owner": "Backend / Supabase SQL, RPC & RLS Owner (outside Citizen frontend freeze)",
+        "category": "backend_sql_rpc_rls",
+        "unresolvedExternalClause": "Hosted server-side OTP authentication and authoritative backend claim persistence into live history (local mounted public-home -> guest confirmation -> original certificate -> verified matching login -> same history record & certificate verified).",
+        "requiredExternalProof": "Connected staging guest Tax with Return payment claimed via live server OTP login and persisted in backend history."
+      },
       "independentReviewStatus": "UNVERIFIED"
     },
     {
@@ -2764,7 +2795,7 @@
             "status": "PASS",
             "scenarioId": "B07-beneficiaries-drafts-corrections",
             "verifiedClauses": [],
-            "detail": "Verified before/after full immutability of SOHO-2026-60266 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-416190) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+            "detail": "Verified before/after full immutability of SOHO-2026-25668 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-968555) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
           }
         ],
         "pdfPrintChecks": [],
@@ -35199,7 +35230,12 @@
             "key": "F-020-T03",
             "status": "PASS",
             "scenarioId": "B04-all-tax-walkin",
-            "verifiedClauses": [],
+            "verifiedClauses": [
+              "transient_lookup_single_alert",
+              "input_preserved_on_failure",
+              "no_phantom_profile_or_autosaved_contact",
+              "retry_recovers_lookup_cleanly"
+            ],
             "detail": "Verified transient TIN lookup failure with single role=\"alert\", input preservation, zero phantom selection, zero auto-saved contact, and Retry recovery"
           }
         ],
@@ -35725,7 +35761,11 @@
             "key": "F-022-T03",
             "status": "PASS",
             "scenarioId": "B04-all-tax-walkin",
-            "verifiedClauses": [],
+            "verifiedClauses": [
+              "back_to_heads_preserves_allocations_and_remarks",
+              "forward_to_preview_preserves_recipient_and_selection_context",
+              "confirmed_guest_payer_and_contact_retained"
+            ],
             "detail": "Verified Stage 3 -> Stage 2 Back and forward retains exact recipient, selection context, allocations, remarks, confirmed guest payer, phone, and email"
           }
         ],
@@ -37579,8 +37619,13 @@
             "key": "F-031-T02",
             "status": "PASS",
             "scenarioId": "B04-all-tax-walkin",
-            "verifiedClauses": [],
-            "detail": "Verified Tax with Return blocks second AY (add-ay-125 absent), rejects same-taxpayer second head and Select All Matching additions before submission while preserving active allocation 5000"
+            "verifiedClauses": [
+              "second_ay_blocked_before_submit",
+              "second_head_rejected_before_submit",
+              "select_all_matching_blocked_for_return_taxpayer",
+              "no_premature_financial_submission"
+            ],
+            "detail": "Verified Tax with Return blocks second AY (add-ay-125 absent), rejects same-taxpayer second head and Select All Matching additions before submission while preserving active allocation 5000 with 0 premature submissions"
           }
         ],
         "pdfPrintChecks": [],
@@ -37652,8 +37697,13 @@
             "key": "F-031-T03",
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
-            "verifiedClauses": [],
-            "detail": "Verified single saved guest Tax with Return (SOHO-2026-32955 / NBR-CHL-2026-106278, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+            "verifiedClauses": [
+              "post_confirmation_reload_no_duplicate",
+              "wrong_mobile_rejected_fail_closed",
+              "reopened_by_saved_reference_and_verified_mobile",
+              "verified_signin_claim_single_immutable_history_row"
+            ],
+            "detail": "Verified single saved guest Tax with Return (SOHO-2026-65918 / NBR-CHL-2026-477568, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
           }
         ],
         "pdfPrintChecks": [],
@@ -39676,7 +39726,11 @@
             "key": "F-039-T03",
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
-            "verifiedClauses": [],
+            "verifiedClauses": [
+              "manage_beneficiary_roundtrip_retains_saved_recipients",
+              "new_lookup_failure_and_retry_isolated",
+              "cancelled_lookup_preserves_existing_lines_and_total"
+            ],
             "detail": "Verified signed-in TIN lookup retry, Manage Beneficiary roundtrip, and abandoned/cancelled new lookup retry preserving both taxpayers and 10,000 allocation"
           }
         ],
@@ -48405,7 +48459,7 @@
               "draft_b_unmarked_and_retained_while_draft_a_cleanup_pending",
               "draft_a_recovery_reconciles_once_and_deletes_only_draft_a"
             ],
-            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796978635244-0001-ks7m) paid or deletes Draft B on /all-taxes?draftId=dr-1796978635244-0001-ks7m, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
+            "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1796987751118-0001-baia) paid or deletes Draft B on /all-taxes?draftId=dr-1796987751118-0001-baia, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
           }
         ],
         "pdfPrintChecks": [],
@@ -65928,15 +65982,25 @@
             "key": "F-178-T01",
             "status": "PASS",
             "scenarioId": "B06-history-receipts",
-            "verifiedClauses": [],
+            "verifiedClauses": [
+              "signed_in_return_multiline_en_bn_gt20_review_submit_reopen",
+              "signed_in_return_optional_blank_omitted",
+              "signed_in_other_tax_multiline_en_bn_gt20_review_submit_reopen",
+              "no_20char_error_or_silent_truncation"
+            ],
             "detail": "Verified all 4 remarks quadrants: Guest Return (multiline + blank), Guest Other Tax (multiline), Signed-in Return (blank + multiline EN/BN >20 chars), and Signed-in Other Tax (multiline EN/BN >20 chars) in reopened original documents"
           },
           {
             "key": "F-178-T01-guest",
             "status": "PASS",
             "scenarioId": "B04-all-tax-walkin",
-            "verifiedClauses": [],
-            "detail": "Verified walk-in guest Tax with Return (multiline EN/BN + blank omission) and Guest Other Tax (multiline EN/BN >20 chars) remarks preservation on certificate"
+            "verifiedClauses": [
+              "guest_return_multiline_en_bn_gt20_review_submit_reopen",
+              "guest_return_optional_blank_omitted",
+              "guest_other_tax_multiline_en_bn_gt20_review_submit_reopen",
+              "no_20char_error_or_silent_truncation"
+            ],
+            "detail": "Verified walk-in guest Tax with Return (multiline EN/BN >20 chars reopened via SOHO-2026-48593 + blank omission) and Guest Other Tax (multiline EN/BN >20 chars reopened via SOHO-2026-74569) with exact full text and zero 20-char error or truncation"
           }
         ],
         "pdfPrintChecks": [
@@ -66153,7 +66217,7 @@
               "post_write_cleanup_recovery_no_duplicate",
               "pay_again_copy_only_original_immutable"
             ],
-            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-37848), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-66548) leaving original paid challan (NBR-CHL-2026-765563) immutable"
+            "detail": "Verified Back/Edit/Review remarks (SOHO-2026-68367), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-21636) leaving original paid challan (NBR-CHL-2026-948701) immutable"
           }
         ],
         "pdfPrintChecks": [

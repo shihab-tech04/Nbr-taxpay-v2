@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-11T11:24:39.909Z",
+  "sourceDigest": "87f94f878d7c5caf29c12e7284bb3a97063fcf6558c7c17509000d4d87ccafd0",
+  "archivePath": "reports/clean-export/sohojkor-v2-clean-source.zip",
+  "archiveBytes": 20629277,
+  "archiveSha256": "875554a9eca8d0a00ced0d060e41cd6c0e81a1bce0c3898fff78094888c231fb",
+  "crcCheckPassed": true,
+  "totalArchivedFiles": 601,
+  "publicEntriesCount": 10,
+  "publicEntries": [
+    "public/.nojekyll",
+    "public/branding/korbritto-brand-locked.svg",
+    "public/branding/nbr-original-ws01.png",
+    "public/branding/published/banner-advance.png",
+    "public/branding/published/banner-intro.jpg",
+    "public/branding/published/banner-return.png",
+    "public/branding/published/banner-travel.png",
+    "public/branding/published/banner-withholding.png",
+    "public/branding/published/sohojkor-logo-v18.jpg",
+    "public/favicon.svg"
+  ],
+  "forbiddenPublicLeaks": 0,
+  "forbiddenWorkspaceOrSecretLeaks": 0,
+  "bunLockVerified": true,
+  "bunLockBytes": 90227,
+  "bunLockSha256": "38c726ecdac0be1fd827449530b2542be07e02bcf2b7e2d4df6e310c7555369c",
+  "evidenceArtifactsVerified": {
+    "reports/ci-verify/unit-test-evidence.tap": {
+      "bytes": 1302256,
+      "sha256": "7a0e2c793fc0bf0933283e147c238ed8a6d14ea6a5f4b1d27691bff70fa76c0f"
+    },
+    "reports/ci-verify/browser-evidence.json": {
+      "bytes": 21550,
+      "sha256": "c9d080accd6f20c4708463788b24578545efc10737adaa05858e55fa7202a52e"
+    },
+    "reports/ci-verify/pdf-print-evidence.json": {
+      "bytes": 2927,
+      "sha256": "1605bc6eb9e170a5b6dbd4344b91d79df03087de58bcdaa15c02d34d03df2f81"
+    },
+    "reports/ci-verify/viewport-matrix-evidence.json": {
+      "bytes": 12569,
+      "sha256": "b88528589437e64dcd2f2bccb7e52632f37171ff41c83bec0806cb275658f496"
+    },
+    "reports/ci-verify/evidence-manifest-run.json": {
+      "bytes": 3787858,
+      "sha256": "8e62813042223b6b59060ba3ec40bb8fae0d491fd82e70a78dc18c5aa417af20"
+    },
+    "reports/ci-verify/cycle-gate-report.json": {
+      "bytes": 136630,
+      "sha256": "0bc97405e147570581bf6f22ea0ef706e0c3434c18d866fb4e37ef7d9dd21fb6"
+    },
+    "reports/ci-verify/reconciliation-813-run.json": {
+      "bytes": 2785183,
+      "sha256": "da53959d4c9e4ee8116c69473ce57700f3c49f14433f96ac8b73988c12150aba"
+    },
+    "reports/ci-verify/evidence-SHA256SUMS": {
+      "bytes": 639,
+      "sha256": "42c02215f4b91ac46f87451bda5aa92a318a485025d841e90495445c1379be61"
+    }
+  }
+}

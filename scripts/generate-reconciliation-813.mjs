@@ -126,6 +126,7 @@ export const REQUIRED_CONSUMER_PROOFS_BY_ID = {
   'F-153-T03': ['F-153-T03'],
   'F-178-T01': ['F-178-T01', 'F-178-T01-guest'],
   'F-178-T03': ['F-178-T03'],
+  'US-001-T01': ['US-001-T01'],
   'US-008-T01': ['US-008-T01'],
   'US-029-T01': ['US-029-T01'],
   'US-034-T02': ['US-034-T02'],
@@ -155,6 +156,7 @@ export const EXPECTED_CONSUMER_PROOF_SCENARIO_BY_KEY = {
   'F-178-T01-guest': 'B04-all-tax-walkin',
   'F-178-T01': 'B06-history-receipts',
   'F-178-T03': 'B06-history-receipts',
+  'US-001-T01': 'B06-history-receipts',
   'US-008-T01': 'B07-beneficiaries-drafts-corrections',
   'US-029-T01': 'A10-Home2-copy-A06',
   'US-034-T02': 'A10-Home2-copy-A06',
@@ -366,6 +368,84 @@ const CLAUSE_OBSERVATION_RULES = {
         'original_completed_payment_reopened_immutable',
       ]
     ),
+  'US-001-T01': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'US-001-T01'),
+      [
+        'public_home_to_guest_return_confirmation',
+        'original_certificate_verified_on_confirmation',
+        'verified_matching_account_login_and_same_history_record',
+        'verified_account_opens_exact_original_certificate',
+      ]
+    ),
+  'F-178-T01': ({ namedConsumerProofs }) => [
+    ...missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-178-T01-guest'),
+      [
+        'guest_return_multiline_en_bn_gt20_review_submit_reopen',
+        'guest_return_optional_blank_omitted',
+        'guest_other_tax_multiline_en_bn_gt20_review_submit_reopen',
+        'no_20char_error_or_silent_truncation',
+      ]
+    ),
+    ...missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-178-T01'),
+      [
+        'signed_in_return_multiline_en_bn_gt20_review_submit_reopen',
+        'signed_in_return_optional_blank_omitted',
+        'signed_in_other_tax_multiline_en_bn_gt20_review_submit_reopen',
+        'no_20char_error_or_silent_truncation',
+      ]
+    ),
+  ],
+  'F-020-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-020-T03'),
+      [
+        'transient_lookup_single_alert',
+        'input_preserved_on_failure',
+        'no_phantom_profile_or_autosaved_contact',
+        'retry_recovers_lookup_cleanly',
+      ]
+    ),
+  'F-022-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-022-T03'),
+      [
+        'back_to_heads_preserves_allocations_and_remarks',
+        'forward_to_preview_preserves_recipient_and_selection_context',
+        'confirmed_guest_payer_and_contact_retained',
+      ]
+    ),
+  'F-031-T02': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-031-T02'),
+      [
+        'second_ay_blocked_before_submit',
+        'second_head_rejected_before_submit',
+        'select_all_matching_blocked_for_return_taxpayer',
+        'no_premature_financial_submission',
+      ]
+    ),
+  'F-031-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-031-T03'),
+      [
+        'post_confirmation_reload_no_duplicate',
+        'wrong_mobile_rejected_fail_closed',
+        'reopened_by_saved_reference_and_verified_mobile',
+        'verified_signin_claim_single_immutable_history_row',
+      ]
+    ),
+  'F-039-T03': ({ namedConsumerProofs }) =>
+    missingRequiredClauses(
+      namedConsumerProofs.find((item) => item.key === 'F-039-T03'),
+      [
+        'manage_beneficiary_roundtrip_retains_saved_recipients',
+        'new_lookup_failure_and_retry_isolated',
+        'cancelled_lookup_preserves_existing_lines_and_total',
+      ]
+    ),
 };
 
 // Explicit curated composite external clauses grounded in frozen acceptance.csv (zero keyword-only regex inference; zero excluded-actor attribution).
@@ -431,6 +511,7 @@ export const CURATED_COMPOSITE_EXTERNAL_CLAUSES = {
   'F-169-T01': { owner: OWNER_OFFICE_REVIEW, category: 'office_case_review', unresolvedExternalClause: 'Office receipt of walk-in correction case after verified taxpayer login.', requiredExternalProof: 'Connected post-login walk-in correction case received by Office.' },
 
   // Backend / Supabase SQL, RPC, RLS & Cross-Database Mirror Parity
+  'US-001-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Hosted server-side OTP authentication and authoritative backend claim persistence into live history (local mounted public-home -> guest confirmation -> original certificate -> verified matching login -> same history record & certificate verified).', requiredExternalProof: 'Connected staging guest Tax with Return payment claimed via live server OTP login and persisted in backend history.' },
   'US-059-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Live database-backed Notifications & Activity events sourced from Supabase RPCs.', requiredExternalProof: 'Connected Supabase query verifying database-backed notification/activity events.' },
   'US-071-T01': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Cross-database comparison of completed payment reference and total in Taxpayer SQL and Office SQL.', requiredExternalProof: 'Executed SQL reconciliation across Taxpayer DB, Office mirror, and both UIs.' },
   'US-071-T02': { owner: OWNER_BACKEND_SQL, category: 'backend_sql_rpc_rls', unresolvedExternalClause: 'Server-side mirror rejection of duplicate or altered Office reference during retry.', requiredExternalProof: 'Backend mirror idempotency test rejecting duplicate/altered Office reference.' },

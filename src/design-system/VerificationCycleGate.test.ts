@@ -698,6 +698,52 @@ function buildSyntheticM20Inputs() {
       'same_onetime_tin_reentered_cleanly',
       'original_completed_payment_reopened_immutable',
     ],
+    'US-001-T01': [
+      'public_home_to_guest_return_confirmation',
+      'original_certificate_verified_on_confirmation',
+      'verified_matching_account_login_and_same_history_record',
+      'verified_account_opens_exact_original_certificate',
+    ],
+    'F-178-T01-guest': [
+      'guest_return_multiline_en_bn_gt20_review_submit_reopen',
+      'guest_return_optional_blank_omitted',
+      'guest_other_tax_multiline_en_bn_gt20_review_submit_reopen',
+      'no_20char_error_or_silent_truncation',
+    ],
+    'F-178-T01': [
+      'signed_in_return_multiline_en_bn_gt20_review_submit_reopen',
+      'signed_in_return_optional_blank_omitted',
+      'signed_in_other_tax_multiline_en_bn_gt20_review_submit_reopen',
+      'no_20char_error_or_silent_truncation',
+    ],
+    'F-020-T03': [
+      'transient_lookup_single_alert',
+      'input_preserved_on_failure',
+      'no_phantom_profile_or_autosaved_contact',
+      'retry_recovers_lookup_cleanly',
+    ],
+    'F-022-T03': [
+      'back_to_heads_preserves_allocations_and_remarks',
+      'forward_to_preview_preserves_recipient_and_selection_context',
+      'confirmed_guest_payer_and_contact_retained',
+    ],
+    'F-031-T02': [
+      'second_ay_blocked_before_submit',
+      'second_head_rejected_before_submit',
+      'select_all_matching_blocked_for_return_taxpayer',
+      'no_premature_financial_submission',
+    ],
+    'F-031-T03': [
+      'post_confirmation_reload_no_duplicate',
+      'wrong_mobile_rejected_fail_closed',
+      'reopened_by_saved_reference_and_verified_mobile',
+      'verified_signin_claim_single_immutable_history_row',
+    ],
+    'F-039-T03': [
+      'manage_beneficiary_roundtrip_retains_saved_recipients',
+      'new_lookup_failure_and_retry_isolated',
+      'cancelled_lookup_preserves_existing_lines_and_total',
+    ],
   };
 
   const allProofKeys = new Set<string>(Object.keys(BROWSER_CONSUMER_PROOF_SCENARIO_BY_KEY));
@@ -1113,4 +1159,40 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f023MissingClause);
   assert.equal(f023MissingClause.disposition, 'FRONTEND_OPEN');
   assert.match(f023MissingClause.openReason ?? '', /missing_clause_observation\(same_onetime_tin_reentered_cleanly\)/);
+
+  // 12. Rev37-UI semantic closure negative checks:
+  // (a) US-001-T01 separates mounted local journey (FRONTEND_PASS) from hosted server OTP/claim persistence (UNVERIFIED_EXTERNAL_PENDING)
+  const us001Ok = okReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'US-001-T01');
+  assert.ok(us001Ok);
+  assert.equal(us001Ok.disposition, 'FRONTEND_PASS');
+  assert.equal(us001Ok.fullCompositeStatus, 'UNVERIFIED_EXTERNAL_PENDING');
+  assert.ok(us001Ok.externalPortion?.owner);
+
+  // (b) US-001-T01 missing mounted history-certificate clause forces FRONTEND_OPEN
+  const missingUs001Input = buildSyntheticM20Inputs();
+  missingUs001Input.browser.consumerProofs['US-001-T01'] = {
+    status: 'PASS',
+    scenarioId: 'B06-history-receipts',
+    verifiedClauses: ['public_home_to_guest_return_confirmation', 'original_certificate_verified_on_confirmation'],
+    detail: 'Incomplete guest journey without verified account history certificate reopen',
+  };
+  const missingUs001Report = buildReconciliation813Report(missingUs001Input);
+  const us001Incomplete = missingUs001Report.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'US-001-T01');
+  assert.ok(us001Incomplete);
+  assert.equal(us001Incomplete.disposition, 'FRONTEND_OPEN');
+  assert.match(us001Incomplete.openReason ?? '', /missing_clause_observation\(.*verified_matching_account_login_and_same_history_record/);
+
+  // (c) F-178-T01 missing Guest Other Tax reopen quadrant forces FRONTEND_OPEN
+  const missingF178QuadrantInput = buildSyntheticM20Inputs();
+  missingF178QuadrantInput.browser.consumerProofs['F-178-T01-guest'] = {
+    status: 'PASS',
+    scenarioId: 'B04-all-tax-walkin',
+    verifiedClauses: ['guest_return_multiline_en_bn_gt20_review_submit_reopen', 'guest_return_optional_blank_omitted', 'no_20char_error_or_silent_truncation'],
+    detail: 'Missing Guest Other Tax multiline reopen proof',
+  };
+  const missingF178QuadrantReport = buildReconciliation813Report(missingF178QuadrantInput);
+  const f178Incomplete = missingF178QuadrantReport.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'F-178-T01');
+  assert.ok(f178Incomplete);
+  assert.equal(f178Incomplete.disposition, 'FRONTEND_OPEN');
+  assert.match(f178Incomplete.openReason ?? '', /missing_clause_observation\(guest_other_tax_multiline_en_bn_gt20_review_submit_reopen\)/);
 });

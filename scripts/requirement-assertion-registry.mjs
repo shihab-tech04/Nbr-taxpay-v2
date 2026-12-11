@@ -6560,9 +6560,10 @@ export const EXPLICIT_DIRECT_REQUIREMENT_ENTRIES = [
     "matchedBehavior": "walkin-return-claim-combined-certificate",
     "browserScenarios": [
       "B04-all-tax-walkin",
+      "B06-history-receipts",
       "B08-ledger-profile-certificates"
     ],
-    "rationale": "Dedicated flat assertion in src/features/payments/payments.test.tsx directly exercises US-001-T01 (undefined): US-001-T01: Guest Tax with Return completes payment, emits confirmation & Payment Certificate, and opens same payment in verified account history"
+    "rationale": "Dedicated flat assertion in src/features/payments/payments.test.tsx paired with mounted B04+B06 Chromium proof exercises US-001-T01 (SUCCESS): public home -> guest Tax with Return confirmation & Combined Payment Certificate -> verified matching User1 login -> exact same history record & reopened certificate"
   },
   {
     "acceptanceId": "US-001-T03",
