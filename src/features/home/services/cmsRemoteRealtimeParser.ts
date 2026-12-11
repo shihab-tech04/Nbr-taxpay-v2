@@ -101,3 +101,43 @@ export function parseJoinReplyStatus(raw: unknown, expectedRef: string | null): 
   const status = cleanString(asRecord(frame.payload)?.status);
   return status === 'ok' || status === 'error' ? status : null;
 }
+
+const AUTH_REASON_RE = /unauthori[sz]ed|forbidden|invalid.*token|jwt|api.?key|permission|denied/i;
+
+export function parseChannelControlStatus(raw: unknown): 'auth_error' | 'channel_error' | null {
+  const frame = parseRealtimeFrame(raw);
+  if (!frame || cleanString(frame.topic) !== CMS_REALTIME_TOPIC) return null;
+  const event = cleanString(frame.event);
+  if (event !== 'phx_error' && event !== 'phx_close' && event !== 'phx_reply') return null;
+  const payload = asRecord(frame.payload);
+  if (event === 'phx_reply' && cleanString(payload?.status) !== 'error') return null;
+  const nested = asRecord(payload?.response);
+  const reason = [payload?.reason, nested?.reason, payload?.message, payload?.error]
+    .map((v) => cleanString(v) ?? '')
+    .join(' ');
+  if (AUTH_REASON_RE.test(reason)) return 'auth_error';
+  return event === 'phx_error' || event === 'phx_close' ? 'channel_error' : null;
+}
+
+export const buildCmsJoinFrame = (publishableKey: string, ref: string): string =>
+  JSON.stringify({
+    topic: CMS_REALTIME_TOPIC,
+    event: 'phx_join',
+    payload: {
+      access_token: publishableKey,
+      config: {
+        broadcast: { self: false, ack: false },
+        postgres_changes: [
+          { event: '*', schema: 'public', table: 'taxpay_site_banners' },
+          { event: '*', schema: 'public', table: 'taxpay_site_logo' },
+        ],
+      },
+    },
+    ref,
+  });
+
+export const buildCmsHeartbeatFrame = (ref: string): string =>
+  JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref });
+
+export const buildCmsLeaveFrame = (ref: string): string =>
+  JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_leave', payload: {}, ref });

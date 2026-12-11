@@ -5359,6 +5359,9 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       const rtJoinTokens = [];
       let rtRejectNextJoin = false;
       let rtRejectedJoins = 0;
+      let rtDropNextInitialHandshake = false;
+      let rtDroppedInitialHandshakes = 0;
+      let rtInjectPreAuthOnce = false;
       let rtLogoRequests = 0;
       let rtBannerRequests = 0;
       let rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v18.jpg', version: 18 };
@@ -5466,6 +5469,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
                 if (rtRejectNextJoin) {
                   rtRejectedJoins += 1;
                   sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'error', response: { reason: 'unauthorized' } }, ref: msg.ref }));
+                } else if (rtDropNextInitialHandshake) {
+                  rtDropNextInitialHandshake = false;
+                  rtDroppedInitialHandshakes += 1;
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'broadcast', payload: { event: 'cms_publication', payload: { resource: 'banners', version: 999, eventId: 'forged-pre-auth-999' } } }));
+                  setTimeout(() => { socket.destroy(); }, 30);
+                } else if (rtInjectPreAuthOnce) {
+                  rtInjectPreAuthOnce = false;
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'broadcast', payload: { event: 'cms_publication', payload: { resource: 'banners', version: 998, eventId: 'forged-pre-auth-998' } } }));
+                  setTimeout(() => {
+                    rtJoinedSockets.add(socket);
+                    sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
+                  }, 120);
                 } else {
                   rtJoinedSockets.add(socket);
                   sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
@@ -5498,11 +5513,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       const ctxA = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
       const ctxB = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
       const ctxC = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+      const ctxD = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
       const rtErrors = [];
       const devA = await ctxA.newPage();
       const devB = await ctxB.newPage();
       const devC = await ctxC.newPage();
-      for (const [label, p] of [['devA', devA], ['devB', devB], ['devC', devC]]) {
+      const devD = await ctxD.newPage();
+      for (const [label, p] of [['devA', devA], ['devB', devB], ['devC', devC], ['devD', devD]]) {
         p.on('pageerror', (e) => rtErrors.push(`${label}: ${e.message}`));
         p.on('console', (m) => { if (m.type() === 'error') rtErrors.push(`${label}: ${m.text()}`); });
       }
@@ -5614,11 +5631,40 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         assert.equal(rtRejectedJoins, 1, `Rev39 M18: Unauthorized Device C must fail closed after 1 rejected join without reconnect loops, got ${rtRejectedJoins}`);
         assert.equal(rtBannerRequests, bannersBeforeC + 1, `Rev39 M18: Unauthorized Device C must only make initial banner fetch (0 polling/reconnect fetches)`);
         assert.equal(rtLogoRequests, logosBeforeC + 1, `Rev39 M18: Unauthorized Device C must only make initial logo fetch (0 polling/reconnect fetches)`);
+
+        // Pre-authorization frame rejection + Initial connection failure recovery on isolated Device D:
+        rtRejectNextJoin = false;
+        rtDropNextInitialHandshake = true;
+        rtInjectPreAuthOnce = true;
+        const bannersBeforeD = rtBannerRequests;
+        await devD.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' });
+        await devD.evaluate(() => { window.__rev39Mount = 'device-d'; });
+        const dDropDeadline = Date.now() + 5000;
+        while (rtDroppedInitialHandshakes < 1 && Date.now() < dDropDeadline) await new Promise((r) => setTimeout(r, 40));
+        assert.equal(rtDroppedInitialHandshakes, 1, 'Rev39 M18: Expected Device D initial handshake failure to be simulated');
+        // Forged pre-auth v999 must NOT trigger a refetch; commit v27 while Device D initial socket is offline retrying
+        await new Promise((r) => setTimeout(r, 150));
+        assert.equal(rtBannerRequests, bannersBeforeD + 1, 'Rev39 M18: Forged pre-authorization frame must trigger 0 refetches on Device D');
+        rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v27', heading_en: 'Initial Outage Recovered Hero v27' }];
+        rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v18.jpg', version: 27 };
+        await devD.waitForFunction(() => {
+          const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
+          const logoEl = [...document.querySelectorAll('[data-testid="home2-sohojkor-logo"]')].find((n) => n.getBoundingClientRect().width > 0);
+          return Boolean(
+            h1 &&
+              (h1.textContent || '').includes('Initial Outage Recovered Hero v27') &&
+              logoEl &&
+              (logoEl.getAttribute('src') || '').includes('sohojkor-logo-v18.jpg?v=27')
+          );
+        }, { timeout: 8000 });
+        assert.equal(await devD.evaluate(() => window.__rev39Mount), 'device-d');
+        assert.equal(rtBannerRequests, bannersBeforeD + 2, 'Rev39 M18: Device D must issue only 1 initial fetch + 1 post-failure recovery fetch (pre-auth frames dropped)');
         assert.deepEqual(rtErrors, [], `Rev39 M18 cross-session Realtime errors: ${rtErrors.join(' | ')}`);
       } finally {
         await ctxA.close();
         await ctxB.close();
         await ctxC.close();
+        await ctxD.close();
         await rtViteServer.close();
         for (const s of rtJoinedSockets) s.destroy();
         await new Promise((resolve) => rtBackendServer.close(resolve));
@@ -5633,8 +5679,10 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           'post_drop_reconnect_recovers_missed_publication_without_reload',
           'timestamp_and_integer_versions_isolated_without_watermark_poisoning',
           'unauthorized_phx_reply_fails_closed_zero_reconnect_loops_zero_console_errors',
+          'pre_authorization_frames_dropped_without_watermark_poisoning',
+          'initial_connection_failure_recovers_missed_publications',
         ],
-        detail: 'Verified Citizen cross-session Supabase Realtime client across isolated BrowserContexts (Device A, Device B, unauthorized Device C) proving access_token join, live postgres_changes (logos) & broadcast (banners), post-drop reconnect catch-up, timestamp/integer watermark isolation, deduplication, and fail-closed authorization with zero polling; remote Office->SQL publisher remains Lane E external gate',
+        detail: 'Verified Citizen cross-session Supabase Realtime client across isolated BrowserContexts (Device A, Device B, unauthorized Device C, initial-outage/pre-auth Device D) proving access_token join, pre-authorization frame rejection, live postgres_changes (logos) & broadcast (banners), initial connection failure & post-drop reconnect catch-up, timestamp/integer watermark isolation, deduplication, and fail-closed authorization with zero polling; remote Office->SQL publisher remains Lane E external gate',
       };
 
       return {

@@ -2,21 +2,19 @@ import { readPublicBackendConfig, type PublicBackendConfig } from '../../../conf
 import { brandingReadsAllowed } from './brandingCmsHealth';
 import {
   asRecord,
+  buildCmsHeartbeatFrame,
+  buildCmsJoinFrame,
+  buildCmsLeaveFrame,
   buildSupabaseCmsRealtimeUrl,
   CMS_REALTIME_BROADCAST_EVENT,
   CMS_REALTIME_TOPIC,
+  parseChannelControlStatus,
   parseJoinReplyStatus,
   parseSupabaseRealtimeCmsMessage,
   type ParsedRemoteCmsEvent,
 } from './cmsRemoteRealtimeParser';
 
-export {
-  buildSupabaseCmsRealtimeUrl,
-  CMS_REALTIME_BROADCAST_EVENT,
-  CMS_REALTIME_TOPIC,
-  parseSupabaseRealtimeCmsMessage,
-  type ParsedRemoteCmsEvent,
-};
+export { buildSupabaseCmsRealtimeUrl, CMS_REALTIME_BROADCAST_EVENT, CMS_REALTIME_TOPIC, parseSupabaseRealtimeCmsMessage, type ParsedRemoteCmsEvent };
 
 export interface RealtimeSocketLike {
   readyState: number;
@@ -27,7 +25,6 @@ export interface RealtimeSocketLike {
   send(data: string): void;
   close(code?: number, reason?: string): void;
 }
-
 export type RealtimeSocketFactory = (url: string) => RealtimeSocketLike;
 
 const HEARTBEAT_DELAY_MS = 25_000;
@@ -42,7 +39,7 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
 let msgRefSeq = 0;
 let activeJoinRef: string | null = null;
-let hasJoinedOnce = false;
+let hasJoinedCurrentSocket = false;
 let needsReconnectRecovery = false;
 let authRejected = false;
 let shouldKeepAlive = false;
@@ -57,21 +54,8 @@ function clearTimers(): void {
   if (reconnectTimer !== null) { clearTimeout(reconnectTimer); reconnectTimer = null; }
 }
 
-function scheduleHeartbeat(socket: RealtimeSocketLike): void {
-  if (heartbeatTimer !== null) clearTimeout(heartbeatTimer);
-  heartbeatTimer = setTimeout(() => {
-    if (!shouldKeepAlive || activeSocket !== socket || socket.readyState !== 1) return;
-    try {
-      socket.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++msgRefSeq) }));
-      scheduleHeartbeat(socket);
-    } catch { /* socket close handler will reconcile */ }
-  }, HEARTBEAT_DELAY_MS);
-}
-
-function failClosedAuth(socket: RealtimeSocketLike): void {
-  authRejected = true;
-  shouldKeepAlive = false;
-  needsReconnectRecovery = false;
+function teardownSocket(socket: RealtimeSocketLike, code: number, reason: string, sendLeave = false): void {
+  hasJoinedCurrentSocket = false;
   activeJoinRef = null;
   clearTimers();
   if (activeSocket === socket) activeSocket = null;
@@ -79,7 +63,38 @@ function failClosedAuth(socket: RealtimeSocketLike): void {
   socket.onmessage = null;
   socket.onerror = null;
   socket.onclose = null;
-  try { socket.close(1008, 'join-rejected'); } catch { /* ignore */ }
+  try {
+    if (sendLeave && socket.readyState === 1) socket.send(buildCmsLeaveFrame(String(++msgRefSeq)));
+    socket.close(code, reason);
+  } catch { /* ignore */ }
+}
+
+function scheduleHeartbeat(socket: RealtimeSocketLike): void {
+  if (heartbeatTimer !== null) clearTimeout(heartbeatTimer);
+  heartbeatTimer = setTimeout(() => {
+    if (!shouldKeepAlive || activeSocket !== socket || socket.readyState !== 1) return;
+    try { socket.send(buildCmsHeartbeatFrame(String(++msgRefSeq))); scheduleHeartbeat(socket); } catch { /* wait on close */ }
+  }, HEARTBEAT_DELAY_MS);
+}
+
+function scheduleReconnect(): void {
+  if (!shouldKeepAlive || authRejected || !brandingReadsAllowed() || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS || reconnectTimer !== null) return;
+  const delay = Math.min(activeReconnectDelayMs * 2 ** reconnectAttempts, MAX_RECONNECT_DELAY_MS);
+  reconnectAttempts += 1;
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; connectSocket(); }, delay);
+}
+
+function failClosedAuth(socket: RealtimeSocketLike): void {
+  authRejected = true;
+  shouldKeepAlive = false;
+  needsReconnectRecovery = false;
+  teardownSocket(socket, 1008, 'join-rejected');
+}
+
+function failChannelAndReconnect(socket: RealtimeSocketLike): void {
+  needsReconnectRecovery = true;
+  teardownSocket(socket, 1011, 'channel-retry');
+  scheduleReconnect();
 }
 
 function connectSocket(): void {
@@ -91,42 +106,29 @@ function connectSocket(): void {
     activeSocketFactory ?? (typeof WebSocket !== 'undefined' ? (url: string) => new WebSocket(url) as unknown as RealtimeSocketLike : null);
   if (!factory) return;
   let socket: RealtimeSocketLike;
-  try { socket = factory(wsUrl); } catch { return; }
+  try { socket = factory(wsUrl); } catch { needsReconnectRecovery = true; scheduleReconnect(); return; }
+  hasJoinedCurrentSocket = false;
   activeSocket = socket;
 
   socket.onopen = () => {
     if (activeSocket !== socket || !shouldKeepAlive) return;
-    const joinRef = String(++msgRefSeq);
-    activeJoinRef = joinRef;
-    try {
-      socket.send(JSON.stringify({
-        topic: CMS_REALTIME_TOPIC,
-        event: 'phx_join',
-        payload: {
-          access_token: config.publishableKey,
-          config: {
-            broadcast: { self: false, ack: false },
-            postgres_changes: [
-              { event: '*', schema: 'public', table: 'taxpay_site_banners' },
-              { event: '*', schema: 'public', table: 'taxpay_site_logo' },
-            ],
-          },
-        },
-        ref: joinRef,
-      }));
-      scheduleHeartbeat(socket);
-    } catch { /* ignore send errors on abrupt close */ }
+    activeJoinRef = String(++msgRefSeq);
+    try { socket.send(buildCmsJoinFrame(config.publishableKey, activeJoinRef)); scheduleHeartbeat(socket); } catch { failChannelAndReconnect(socket); }
   };
   socket.onmessage = (msg: { data: unknown }) => {
     if (activeSocket !== socket) return;
     const reply = parseJoinReplyStatus(msg.data, activeJoinRef);
     if (reply === 'ok') {
+      hasJoinedCurrentSocket = true;
       reconnectAttempts = 0;
       if (needsReconnectRecovery) { needsReconnectRecovery = false; activeReconnectHandler?.(); }
-      hasJoinedOnce = true;
       return;
     }
     if (reply === 'error') { failClosedAuth(socket); return; }
+    const ctrl = parseChannelControlStatus(msg.data);
+    if (ctrl === 'auth_error') { failClosedAuth(socket); return; }
+    if (ctrl === 'channel_error') { failChannelAndReconnect(socket); return; }
+    if (!hasJoinedCurrentSocket) return;
     const parsed = parseSupabaseRealtimeCmsMessage(msg.data);
     if (parsed && activeHandler) activeHandler(parsed);
   };
@@ -134,6 +136,7 @@ function connectSocket(): void {
   socket.onclose = (ev?: unknown) => {
     const closeCode = typeof asRecord(ev)?.code === 'number' ? (asRecord(ev)?.code as number) : null;
     if (activeSocket === socket) { activeSocket = null; activeJoinRef = null; }
+    hasJoinedCurrentSocket = false;
     clearTimers();
     if (closeCode !== null && AUTH_REJECT_CLOSE_CODES.has(closeCode)) {
       authRejected = true;
@@ -141,11 +144,8 @@ function connectSocket(): void {
       needsReconnectRecovery = false;
       return;
     }
-    if (hasJoinedOnce) needsReconnectRecovery = true;
-    if (!shouldKeepAlive || authRejected || !brandingReadsAllowed() || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return;
-    const delay = Math.min(activeReconnectDelayMs * 2 ** reconnectAttempts, MAX_RECONNECT_DELAY_MS);
-    reconnectAttempts += 1;
-    reconnectTimer = setTimeout(() => { reconnectTimer = null; connectSocket(); }, delay);
+    needsReconnectRecovery = true;
+    scheduleReconnect();
   };
 }
 
@@ -167,22 +167,10 @@ export function startCmsRemoteRealtimeTransport(
 export function stopCmsRemoteRealtimeTransport(): void {
   shouldKeepAlive = false;
   authRejected = false;
-  hasJoinedOnce = false;
   needsReconnectRecovery = false;
   reconnectAttempts = 0;
-  activeJoinRef = null;
-  clearTimers();
-  const socket = activeSocket;
-  activeSocket = null;
-  if (!socket) return;
-  socket.onopen = null;
-  socket.onmessage = null;
-  socket.onerror = null;
-  socket.onclose = null;
-  try {
-    if (socket.readyState === 1) socket.send(JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_leave', payload: {}, ref: String(++msgRefSeq) }));
-    socket.close(1000, 'no-subscribers');
-  } catch { /* ignore */ }
+  if (activeSocket) teardownSocket(activeSocket, 1000, 'no-subscribers', true);
+  else { hasJoinedCurrentSocket = false; activeJoinRef = null; clearTimers(); }
 }
 
 export const isCmsRemoteRealtimeActive = (): boolean => activeSocket !== null;

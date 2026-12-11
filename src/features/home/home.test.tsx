@@ -3645,13 +3645,28 @@ test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime su
 
   (createdSocket as FakeSocket).onopen?.();
   assert.equal(sentFrames.length, 1);
-  const joinFrame = JSON.parse(sentFrames[0]) as { topic: string; event: string; payload: { config: { postgres_changes: Array<{ table: string }> } } };
+  const joinFrame = JSON.parse(sentFrames[0]) as { topic: string; event: string; ref: string; payload: { config: { postgres_changes: Array<{ table: string }> } } };
   assert.equal(joinFrame.topic, CMS_REALTIME_TOPIC);
   assert.equal(joinFrame.event, 'phx_join');
   assert.deepEqual(
     joinFrame.payload.config.postgres_changes.map((c) => c.table),
     ['taxpay_site_banners', 'taxpay_site_logo']
   );
+
+  // Pre-authorization frames sent BEFORE phx_reply ok must be ignored fail-closed
+  (createdSocket as FakeSocket).onmessage?.({
+    data: JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'broadcast',
+      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 99, eventId: 'pre-auth-ignored' } },
+    }),
+  });
+  assert.deepEqual(receivedBanner, []);
+
+  // Authorize socket via phx_reply status:'ok' -> subsequent events arrive cleanly
+  (createdSocket as FakeSocket).onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: joinFrame.ref }),
+  });
 
   (createdSocket as FakeSocket).onmessage?.({
     data: JSON.stringify({
@@ -3689,6 +3704,7 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
     shouldAcceptCmsPublicationEvent,
   } = await import('./services/cmsPublicationEvents');
   const {
+    CMS_REALTIME_BROADCAST_EVENT,
     CMS_REALTIME_TOPIC,
     isCmsRemoteRealtimeActive,
     isCmsRemoteRealtimeAuthRejected,
@@ -3715,9 +3731,10 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
     VITE_CMS_REALTIME_ENABLED: 'true',
   });
 
-  // 2. phx_join access_token + post-drop reconnect recovery (0 reconnect fires on initial join, 1 after drop + rejoin)
+  // 2. Pre-authorization drop + phx_join access_token + post-drop reconnect recovery
   const sockets: FakeSocket[] = [];
   const frames: Array<{ topic: string; event: string; payload: Record<string, unknown>; ref: string }> = [];
+  const dispatchedVersions: Array<string | number> = [];
   let reconnectCalls = 0;
   const factory = () => {
     const sock: FakeSocket = {
@@ -3734,7 +3751,7 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   };
 
   assert.equal(
-    startCmsRemoteRealtimeTransport(() => undefined, {
+    startCmsRemoteRealtimeTransport((evt) => { dispatchedVersions.push(evt.version); }, {
       config: enabledCfg,
       socketFactory: factory,
       onReconnect: () => { reconnectCalls += 1; },
@@ -3747,11 +3764,29 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   assert.equal(frames[0].event, 'phx_join');
   assert.equal(frames[0].payload.access_token, 'sb_publishable_auth_test_12345');
 
-  // Initial join ok -> 0 reconnect recovery triggers
+  // Pre-authorization frame arrives BEFORE phx_reply ok -> must be dropped and NOT trigger activeHandler
+  sockets[0].onmessage?.({
+    data: JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'broadcast',
+      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 999, eventId: 'forged-pre-auth' } },
+    }),
+  });
+  assert.deepEqual(dispatchedVersions, []);
+
+  // Initial join ok -> 0 reconnect recovery triggers, authorized events accepted
   sockets[0].onmessage?.({
     data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: frames[0].ref }),
   });
   assert.equal(reconnectCalls, 0);
+  sockets[0].onmessage?.({
+    data: JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'broadcast',
+      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 22, eventId: 'auth-ok-22' } },
+    }),
+  });
+  assert.deepEqual(dispatchedVersions, [22]);
 
   // Unexpected network drop -> automatic setTimeout reconnect -> rejoin ok -> exactly 1 reconnect recovery trigger
   sockets[0].onclose?.({ code: 1006 });
@@ -3765,7 +3800,46 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   });
   assert.equal(reconnectCalls, 1);
 
-  // 3. Authorization rejection via phx_reply status: 'error' fails closed with 0 reconnect loops
+  // 3. Initial connection failure recovery (drop BEFORE first phx_reply ok + synchronous factory throw)
+  resetCmsRemoteRealtimeForTest();
+  sockets.length = 0;
+  frames.length = 0;
+  reconnectCalls = 0;
+  let throwFirstAttempt = true;
+  const flakyFactory = () => {
+    if (throwFirstAttempt) {
+      throwFirstAttempt = false;
+      throw new Error('transient-socket-init-error');
+    }
+    return factory();
+  };
+  assert.equal(
+    startCmsRemoteRealtimeTransport(() => undefined, {
+      config: enabledCfg,
+      socketFactory: flakyFactory,
+      onReconnect: () => { reconnectCalls += 1; },
+      reconnectDelayMs: 15,
+    }),
+    true
+  );
+  // Attempt 0 threw before socket created; Attempt 1 created socket, then dropped BEFORE phx_reply ok
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(sockets.length, 1);
+  sockets[0].onopen?.();
+  sockets[0].onclose?.({ code: 1006 });
+  assert.equal(reconnectCalls, 0);
+  // Attempt 2 connects and completes initial join -> triggers recovery handler for publications missed during initial outage
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(sockets.length, 2);
+  sockets[1].onopen?.();
+  const lateJoinFrame = frames.find((f, idx) => idx > 0 && f.event === 'phx_join');
+  assert.ok(lateJoinFrame);
+  sockets[1].onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: lateJoinFrame.ref }),
+  });
+  assert.equal(reconnectCalls, 1);
+
+  // 4. Authorization rejection via phx_reply status: 'error' fails closed with 0 reconnect loops
   resetCmsRemoteRealtimeForTest();
   sockets.length = 0;
   frames.length = 0;
@@ -3783,7 +3857,7 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(sockets.length, 1);
 
-  // 4. Authorization rejection via close code 4003 also fails closed without reconnect loop
+  // 5. Authorization rejection via close code 4003 & phx_error forbidden also fail closed without reconnect loop
   resetCmsRemoteRealtimeForTest();
   sockets.length = 0;
   frames.length = 0;
@@ -3793,6 +3867,21 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   );
   sockets[0].onopen?.();
   sockets[0].onclose?.({ code: 4003 });
+  assert.equal(isCmsRemoteRealtimeAuthRejected(), true);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(sockets.length, 1);
+
+  resetCmsRemoteRealtimeForTest();
+  sockets.length = 0;
+  frames.length = 0;
+  assert.equal(
+    startCmsRemoteRealtimeTransport(() => undefined, { config: enabledCfg, socketFactory: factory, reconnectDelayMs: 15 }),
+    true
+  );
+  sockets[0].onopen?.();
+  sockets[0].onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_error', payload: { reason: 'forbidden_token' } }),
+  });
   assert.equal(isCmsRemoteRealtimeAuthRejected(), true);
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(sockets.length, 1);
