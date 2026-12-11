@@ -783,7 +783,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('medical-referral-guidance').waitFor({ state: 'hidden', timeout: 3000 });
     await assertFocusRestored(page, openMedBtn, 'US-153-T03 open-medical-guidance-btn after Escape');
     assert.equal(await page.getByLabel(/Passenger Name/i).inputValue(), 'Md. Rafiqul Islam');
-    consumerProofs['US-153-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Medical Guidance open/close (button + Escape) preserves entered passenger inputs and restores focus to open-medical-guidance-btn' };
+    consumerProofs['US-153-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'medical_guidance_return_button_restores_focus_and_inputs',
+        'medical_guidance_escape_restores_focus_and_inputs',
+      ],
+      detail: 'Verified Medical Guidance open/close (button + Escape) preserves entered passenger inputs and restores focus to open-medical-guidance-btn',
+    };
     await medCheckbox.click();
     await page.getByRole('button', { name: /Confirm Passenger/i }).click();
     await page.getByTestId('confirmed-passengers-list').waitFor({ state: 'visible' });
@@ -853,8 +861,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(afterCancelList, /••••1122/);
     assert.match(afterCancelList, /United States/);
     assert.doesNotMatch(afterCancelList, /Unsaved Edited Name/);
-    consumerProofs['US-150-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified editing a confirmed passenger and clicking Cancel preserves original passenger data without applying unsaved edits' };
-    consumerProofs['F-153-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified both removal Cancel and edit Cancel restore prior valid passenger fields intact' };
+    consumerProofs['US-150-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'edit_confirmed_passenger_cancel_discards_unsaved_name',
+        'confirmed_passenger_original_name_mask_nationality_preserved',
+      ],
+      detail: 'Verified editing a confirmed passenger and clicking Cancel preserves original passenger data without applying unsaved edits',
+    };
+    consumerProofs['F-153-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'remove_passenger_cancel_retains_confirmed_list',
+        'edit_passenger_cancel_restores_prior_fields_intact',
+      ],
+      detail: 'Verified both removal Cancel and edit Cancel restore prior valid passenger fields intact',
+    };
 
     await page.getByRole('button', { name: /Add Another Passenger/i }).click();
     const bdTab = page.getByRole('tab', { name: /Bangladeshi/i });
@@ -946,8 +970,24 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-calculated-breakdown').innerText(), /2,000/, 'US-156-T03: Removing 3rd passenger must live-recalculate total back to 2,000');
-    consumerProofs['US-156-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation' };
-    consumerProofs['F-153-T02'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified removing 3rd passenger leaves remaining 2 confirmed passengers intact and live-recalculates total from 2,500 back to 2,000 without stale total' };
+    consumerProofs['US-156-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'stage1_stage2_add_child_recalculates_2000_to_2500',
+        'stage1_stage2_remove_child_recalculates_2500_to_2000',
+      ],
+      detail: 'Verified Stage 1 <-> Stage 2 passenger add/remove live age-band recalculation (2,000 -> 2,500 -> 2,000) and Stage 3 edit destination recalculation',
+    };
+    consumerProofs['F-153-T02'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'remove_third_passenger_leaves_two_confirmed_intact',
+        'live_recalc_total_2500_to_2000_no_stale_total',
+      ],
+      detail: 'Verified removing 3rd passenger leaves remaining 2 confirmed passengers intact and live-recalculates total from 2,500 back to 2,000 without stale total',
+    };
 
     // Rev25 Package 3 (US-146-T01 / US-146-T03): Back from Stage 2 to Stage 1 identity step -> literally correct foreign passenger nationality & passport and verify updated values flow into Stage 3 Preview
     await page.getByTestId('travel-stage-2').getByRole('button', { name: /Passengers/i }).click();
@@ -965,8 +1005,25 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.doesNotMatch(afterForeignFixList, /••••1122/);
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
-    consumerProofs['US-146-T01'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified foreign passenger required field validation (nationality, passport with digit, name, DOB) and retention across Stage 1 <-> Stage 2 navigation' };
-    consumerProofs['US-146-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Back from Stage 2 to Stage 1 identity step literally corrects foreign nationality (United States -> Canada) and passport (US991122 -> CA445566) and carries updated values into Stage 3 Preview' };
+    consumerProofs['US-146-T01'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'foreign_passport_digit_and_dob_age_validation',
+        'foreign_nationality_excludes_bangladesh',
+        'foreign_passenger_retained_across_stage1_stage2',
+      ],
+      detail: 'Verified foreign passenger required field validation (nationality, passport with digit, name, DOB) and retention across Stage 1 <-> Stage 2 navigation',
+    };
+    consumerProofs['US-146-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'back_stage2_to_stage1_edits_foreign_nationality_and_passport',
+        'updated_foreign_canada_ca445566_carried_to_stage3_preview',
+      ],
+      detail: 'Verified Back from Stage 2 to Stage 1 identity step literally corrects foreign nationality (United States -> Canada) and passport (US991122 -> CA445566) and carries updated values into Stage 3 Preview',
+    };
 
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
@@ -1016,7 +1073,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(stage3AfterBack, /Kolkata Express, India/, 'US-152-T03: Back from channel must preserve edited destination');
     assert.match(stage3AfterBack, /Benapole/, 'US-152-T03: Back from channel must preserve port');
     assert.match(await page.getByTestId('travel-preview-total').innerText(), /2,000/, 'US-152-T03: Back from channel must preserve calculated total');
-    consumerProofs['US-152-T03'] = { status: 'PASS', scenarioId: 'B03-travel-other-tax-walkin', detail: 'Verified Back from Payment Channel to Stage 3 Preview preserves passenger confirmations, edited destination, port, mobile, and 2,000 total' };
+    consumerProofs['US-152-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B03-travel-other-tax-walkin',
+      verifiedClauses: [
+        'back_from_channel_preserves_individual_confirmations',
+        'back_from_channel_preserves_mobile_destination_port_and_2000_total',
+      ],
+      detail: 'Verified Back from Payment Channel to Stage 3 Preview preserves passenger confirmations, edited destination, port, mobile, and 2,000 total',
+    };
 
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
@@ -1853,7 +1918,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.match(reloadedCertText, /25,000/);
     await page.keyboard.press('Escape');
     await receiptDialog.waitFor({ state: 'detached', timeout: 3000 });
-    consumerProofs['US-173-T03'] = { status: 'PASS', scenarioId: 'B06-history-receipts', detail: 'Verified reload on /history retrieves exact existing immutable document (CERT-SOHO-2026-98124 / NBR-CHL-2026-881920 / 25,000) without creating duplicates' };
+    consumerProofs['US-173-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B06-history-receipts',
+      verifiedClauses: [
+        'history_reload_row_count_unchanged_no_duplicates',
+        'reloaded_receipt_modal_matches_cert_challan_and_25000_amount',
+      ],
+      detail: 'Verified reload on /history retrieves exact existing immutable document (CERT-SOHO-2026-98124 / NBR-CHL-2026-881920 / 25,000) without creating duplicates',
+    };
 
     await page.getByTestId('history-tab-received').click();
     await page.getByTestId('received-payments-section').waitFor({ state: 'visible' });
@@ -2777,7 +2850,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const updatedCorrRow = page.locator('tbody tr').filter({ hasText: submittedCorrTicket }).first();
     await updatedCorrRow.waitFor({ state: 'visible' });
     assert.match(await updatedCorrRow.innerText(), /Under Review/);
-    consumerProofs['US-008-T01'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: `Verified before/after full immutability of ${targetOriginalTxRef} (/history row + reopened ReceiptModal exact match), mounted Correction submission (${submittedCorrTicket}) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications` };
+    consumerProofs['US-008-T01'] = {
+      status: 'PASS',
+      scenarioId: 'B07-beneficiaries-drafts-corrections',
+      verifiedClauses: [
+        'correction_validation_error_and_evidence_backed_submit',
+        'linked_correction_detail_dialog_and_reload_persistence',
+        'original_history_row_and_receipt_modal_exact_immutable',
+        'ticket_notification_status_transition_submitted_to_under_review',
+      ],
+      detail: `Verified before/after full immutability of ${targetOriginalTxRef} (/history row + reopened ReceiptModal exact match), mounted Correction submission (${submittedCorrTicket}) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications`,
+    };
 
     // Rev23 Package A (Draft isolation): Save 2 distinct drafts (tax_with_return + advance_tax) -> Delete Draft A -> verify sibling Draft B survives reload & resumes with exact values
     await page.goto(`${baseUrl}/all-taxes`, { waitUntil: 'networkidle' });
@@ -2828,7 +2911,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     assert.equal(await page.getByTestId('head-amount-input-121').inputValue(), '4400', 'Sibling Draft B must resume with exact amount 4400');
     assert.equal(await page.getByTestId('alltax-parent-remarks-input').inputValue(), 'Rev23 Draft B Sibling Kept', 'Sibling Draft B must resume with exact remarks');
     assert.match(await page.getByTestId('alltax-stage2-grouped-summary').innerText(), /Advance Tax/i);
-    consumerProofs['Rev23-draft-isolation'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: 'Verified Save Draft -> Delete Draft A (tax with return) -> sibling Draft B (advance tax) survives reload & resumes with exact amount (4400) and remarks' };
+    consumerProofs['Rev23-draft-isolation'] = {
+      status: 'PASS',
+      scenarioId: 'B07-beneficiaries-drafts-corrections',
+      verifiedClauses: [
+        'save_two_distinct_drafts_and_cancel_delete_preserves_count',
+        'delete_draft_a_persists_across_reload_and_sibling_draft_b_resumes_4400',
+      ],
+      detail: 'Verified Save Draft -> Delete Draft A (tax with return) -> sibling Draft B (advance tax) survives reload & resumes with exact amount (4400) and remarks',
+    };
 
     // Rev33 Step 1 Browser Proof: Draft A post-commit cleanup_pending never marks Draft B paid or deletes Draft B on /all-taxes?draftId=draftB, and recovering Draft A deletes ONLY Draft A
     const rev33Seed = await page.evaluate(() => {
@@ -3095,7 +3186,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       },
       { allowConsolePattern: /status of 503/i }
     );
-    consumerProofs['US-169-T03'] = { status: 'PASS', scenarioId: 'B07-beneficiaries-drafts-corrections', detail: 'Verified live mounted ConnectedSourceStateView 503 error -> Retry fail-closed rejection of foreign user2 record -> Retry recovery of authorized user1 payment SIM-USER1-CONN-9001 (15,000)' };
+    consumerProofs['US-169-T03'] = {
+      status: 'PASS',
+      scenarioId: 'B07-beneficiaries-drafts-corrections',
+      verifiedClauses: [
+        'connected_503_error_renders_zero_fallback_rows',
+        'retry_rejects_foreign_user2_record_fail_closed',
+        'retry_recovers_authorized_user1_record_and_receipt',
+      ],
+      detail: 'Verified live mounted ConnectedSourceStateView 503 error -> Retry fail-closed rejection of foreign user2 record -> Retry recovery of authorized user1 payment SIM-USER1-CONN-9001 (15,000)',
+    };
 
     // 8B. Signed-in User1 Travel Tax: authenticated TIN context, Water free-text Draft Save/Resume, multi-passenger breakdown & Pay Again passport revalidation
     await page.goto(`${baseUrl}/travel-tax`, { waitUntil: 'networkidle' });
@@ -4002,16 +4102,21 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         await cPage.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
         await cPage.getByRole('button', { name: /Verify code/i }).click();
         await cPage.waitForURL('**/dashboard');
-        for (let i = 0; i < 6; i += 1) {
-          const dlg = cPage.locator('#first-login-notice-dialog');
-          if (i === 0) await dlg.waitFor({ state: 'visible', timeout: 1200 }).catch(() => {});
-          if (!(await dlg.isVisible().catch(() => false))) break;
-          await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
-        }
+        const dismissFirstLoginNotices = async () => {
+          for (let i = 0; i < 6; i += 1) {
+            const dlg = cPage.locator('#first-login-notice-dialog');
+            await dlg.waitFor({ state: 'visible', timeout: i === 0 ? 2500 : 400 }).catch(() => {});
+            if (!(await dlg.isVisible().catch(() => false))) break;
+            await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
+            await cPage.waitForTimeout(150);
+          }
+        };
+        await dismissFirstLoginNotices();
         await cPage.evaluate(() => {
           window.localStorage.setItem('sb-connected-test-auth-token', JSON.stringify({ access_token: 'test-connected-jwt-dashboard' }));
         });
         await cPage.reload({ waitUntil: 'networkidle' });
+        await dismissFirstLoginNotices();
         // 1) Full 503 error state -> dashboard-metrics-retry
         await cPage.getByTestId('dashboard-metrics-retry').waitFor({ state: 'visible' });
         assert.match(await cPage.getByTestId('dashboard-overview-total').innerText(), /—/);
@@ -5025,7 +5130,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       await page.locator('[data-testid="home2-other"]:visible').first().click();
       await page.locator('[data-testid="payment-access-step"], [data-testid="other-tax-chooser"]').first().waitFor({ state: 'visible' });
       await page.keyboard.press('Escape');
-      consumerProofs['US-034-T02'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified Home2 object-fit: cover + decoded active banner imagery (complete && naturalWidth > 0 + visible rect), zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression' };
+      consumerProofs['US-034-T02'] = {
+        status: 'PASS',
+        scenarioId: 'A10-Home2-copy-A06',
+        verifiedClauses: [
+          'decoded_cover_banners_and_zero_range_controls_1280_320_en_bn',
+          'active_slide_switch_with_stationary_left_copy',
+          'both_hero_ctas_ge44px_and_real_navigation',
+          'prefers_reduced_motion_disables_slide_transitions',
+        ],
+        detail: 'Verified Home2 object-fit: cover + decoded active banner imagery (complete && naturalWidth > 0 + visible rect), zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression',
+      };
 
       // Rev25 Package 2 (US-029-T01): Real image bytes + controlled broken published URL -> fallback decode -> live BroadcastChannel recovery to valid v18 JPEG & v19 SVG without remount/reload, 0 banner refetches, deduplication, and desktop/mobile EN/BN decode verification
       const nodeFs = require('node:fs');
@@ -5223,7 +5338,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         },
         { allowConsolePattern: /404 \(Not Found\)|Failed to load resource: the server responded with a status of 404/i }
       );
-      consumerProofs['US-029-T01'] = { status: 'PASS', scenarioId: 'A10-Home2-copy-A06', detail: 'Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication' };
+      consumerProofs['US-029-T01'] = {
+        status: 'PASS',
+        scenarioId: 'A10-Home2-copy-A06',
+        verifiedClauses: [
+          'broken_v17_404_fallback_svg_decoded_header_footer',
+          'live_broadcast_recovery_v18_jpeg_and_v19_svg_without_remount',
+          'zero_banner_refetches_and_duplicate_stale_dedup',
+          'desktop_mobile_en_bn_and_reload_decoded_logos',
+        ],
+        detail: 'Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication',
+      };
 
       return {
         detail: 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance',

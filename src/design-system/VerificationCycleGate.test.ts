@@ -739,10 +739,74 @@ function buildSyntheticM20Inputs() {
       'reopened_by_saved_reference_and_verified_mobile',
       'verified_signin_claim_single_immutable_history_row',
     ],
+    'Rev23-draft-isolation': [
+      'save_two_distinct_drafts_and_cancel_delete_preserves_count',
+      'delete_draft_a_persists_across_reload_and_sibling_draft_b_resumes_4400',
+    ],
     'F-039-T03': [
       'manage_beneficiary_roundtrip_retains_saved_recipients',
       'new_lookup_failure_and_retry_isolated',
       'cancelled_lookup_preserves_existing_lines_and_total',
+    ],
+    'F-153-T02': [
+      'remove_third_passenger_leaves_two_confirmed_intact',
+      'live_recalc_total_2500_to_2000_no_stale_total',
+    ],
+    'F-153-T03': [
+      'remove_passenger_cancel_retains_confirmed_list',
+      'edit_passenger_cancel_restores_prior_fields_intact',
+    ],
+    'US-008-T01': [
+      'correction_validation_error_and_evidence_backed_submit',
+      'linked_correction_detail_dialog_and_reload_persistence',
+      'original_history_row_and_receipt_modal_exact_immutable',
+      'ticket_notification_status_transition_submitted_to_under_review',
+    ],
+    'US-029-T01': [
+      'broken_v17_404_fallback_svg_decoded_header_footer',
+      'live_broadcast_recovery_v18_jpeg_and_v19_svg_without_remount',
+      'zero_banner_refetches_and_duplicate_stale_dedup',
+      'desktop_mobile_en_bn_and_reload_decoded_logos',
+    ],
+    'US-034-T02': [
+      'decoded_cover_banners_and_zero_range_controls_1280_320_en_bn',
+      'active_slide_switch_with_stationary_left_copy',
+      'both_hero_ctas_ge44px_and_real_navigation',
+      'prefers_reduced_motion_disables_slide_transitions',
+    ],
+    'US-146-T01': [
+      'foreign_passport_digit_and_dob_age_validation',
+      'foreign_nationality_excludes_bangladesh',
+      'foreign_passenger_retained_across_stage1_stage2',
+    ],
+    'US-146-T03': [
+      'back_stage2_to_stage1_edits_foreign_nationality_and_passport',
+      'updated_foreign_canada_ca445566_carried_to_stage3_preview',
+    ],
+    'US-150-T03': [
+      'edit_confirmed_passenger_cancel_discards_unsaved_name',
+      'confirmed_passenger_original_name_mask_nationality_preserved',
+    ],
+    'US-152-T03': [
+      'back_from_channel_preserves_individual_confirmations',
+      'back_from_channel_preserves_mobile_destination_port_and_2000_total',
+    ],
+    'US-153-T03': [
+      'medical_guidance_return_button_restores_focus_and_inputs',
+      'medical_guidance_escape_restores_focus_and_inputs',
+    ],
+    'US-156-T03': [
+      'stage1_stage2_add_child_recalculates_2000_to_2500',
+      'stage1_stage2_remove_child_recalculates_2500_to_2000',
+    ],
+    'US-169-T03': [
+      'connected_503_error_renders_zero_fallback_rows',
+      'retry_rejects_foreign_user2_record_fail_closed',
+      'retry_recovers_authorized_user1_record_and_receipt',
+    ],
+    'US-173-T03': [
+      'history_reload_row_count_unchanged_no_duplicates',
+      'reloaded_receipt_modal_matches_cert_challan_and_25000_amount',
     ],
   };
 
@@ -1195,4 +1259,45 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
   assert.ok(f178Incomplete);
   assert.equal(f178Incomplete.disposition, 'FRONTEND_OPEN');
   assert.match(f178Incomplete.openReason ?? '', /missing_clause_observation\(guest_other_tax_multiline_en_bn_gt20_review_submit_reopen\)/);
+
+  // 13. Rev38-UI A2/C02/C04 full 1,396-row reconciliation & 25/25 structured consumer clause enforcement
+  assert.equal(okReport.summary.fullRegister1396.totalAcceptanceIds, 1396);
+  assert.equal(okReport.summary.fullRegister1396.fullCsvSetEqualityVerified, true);
+  assert.equal(okReport.summary.fullRegister1396.citizenUi813, 813);
+  assert.equal(okReport.summary.fullRegister1396.deferredSqlApi363, 363);
+  assert.equal(okReport.summary.fullRegister1396.excludedOfficeOnly180, 180);
+  assert.equal(okReport.summary.fullRegister1396.deferredProposal40, 40);
+  assert.equal(okReport.summary.fullRegister1396.sqlApiConnectedUnverified, 363);
+  assert.equal(okReport.summary.fullRegister1396.structuredClauseRuleRows, 25);
+  assert.equal(okReport.summary.fullRegister1396.requiredConsumerProofRows, 25);
+  assert.equal(okReport.nonUiAcceptanceQueue.deferredSqlApi363.length, 363);
+  assert.equal(okReport.nonUiAcceptanceQueue.excludedOfficeOnly180.length, 180);
+  assert.equal(okReport.nonUiAcceptanceQueue.deferredProposal40.length, 40);
+  assert.equal(okReport.crosswalks.consumerCrosswalkC04.rawHtmlButtonInputSelectTextareaBypassesOutsideDs, 0);
+
+  // (a) Missing structured clause on newly hardened proof US-169-T03 forces FRONTEND_OPEN
+  const missingUs169ClauseInput = buildSyntheticM20Inputs();
+  missingUs169ClauseInput.browser.consumerProofs['US-169-T03'] = {
+    status: 'PASS',
+    scenarioId: 'B07-beneficiaries-drafts-corrections',
+    verifiedClauses: ['connected_503_error_renders_zero_fallback_rows', 'retry_recovers_authorized_user1_record_and_receipt'],
+    detail: 'Missing foreign user2 fail-closed rejection clause',
+  };
+  const missingUs169Report = buildReconciliation813Report(missingUs169ClauseInput);
+  const us169Incomplete = missingUs169Report.records.find((r: { acceptanceId: string }) => r.acceptanceId === 'US-169-T03');
+  assert.ok(us169Incomplete);
+  assert.equal(us169Incomplete.disposition, 'FRONTEND_OPEN');
+  assert.match(us169Incomplete.openReason ?? '', /missing_clause_observation\(retry_rejects_foreign_user2_record_fail_closed\)/);
+
+  // (b) Dropping a DEFERRED_SQL_API_ONLY row from acceptance.csv fails closed on 1,396-row denominator check
+  const droppedSqlRowInput = buildSyntheticM20Inputs();
+  const csvLines = droppedSqlRowInput.acceptanceCsvText.split('\n');
+  const firstSqlIdx = csvLines.findIndex((l) => l.includes('DEFERRED_SQL_API_ONLY'));
+  assert.ok(firstSqlIdx > 0);
+  csvLines.splice(firstSqlIdx, 1);
+  droppedSqlRowInput.acceptanceCsvText = csvLines.join('\n');
+  assert.throws(
+    () => buildReconciliation813Report(droppedSqlRowInput),
+    /Frozen acceptance\.csv denominator mismatch/
+  );
 });
