@@ -3681,3 +3681,124 @@ test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime su
   resetCmsPublicationEventsForTest();
 });
 
+test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-closed, reconnect recovery, and timestamp-vs-integer watermark isolation', async () => {
+  const { readPublicBackendConfig } = await import('../../config/publicBackend');
+  const { resetBrandingHealthForTest } = await import('./services/brandingCmsHealth');
+  const {
+    resetCmsPublicationEventsForTest,
+    shouldAcceptCmsPublicationEvent,
+  } = await import('./services/cmsPublicationEvents');
+  const {
+    CMS_REALTIME_TOPIC,
+    isCmsRemoteRealtimeActive,
+    isCmsRemoteRealtimeAuthRejected,
+    resetCmsRemoteRealtimeForTest,
+    startCmsRemoteRealtimeTransport,
+  } = await import('./services/cmsRemoteRealtimeTransport');
+  type FakeSocket = ReturnType<NonNullable<NonNullable<Parameters<typeof startCmsRemoteRealtimeTransport>[1]>['socketFactory']>>;
+
+  resetBrandingHealthForTest();
+  resetCmsPublicationEventsForTest();
+  resetCmsRemoteRealtimeForTest();
+
+  // 1. Cross-format timestamp vs integer watermark isolation (prevents timestamp poisoning)
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: '2026-12-11T17:00:00Z' }), true);
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: '2026-12-11T16:59:00Z' }), false);
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: 21 }), true);
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: 20 }), false);
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: 21 }), false);
+  assert.equal(shouldAcceptCmsPublicationEvent({ resource: 'banners', version: '2026-12-11T17:05:00Z' }), true);
+
+  const enabledCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_auth_test_12345',
+    VITE_CMS_REALTIME_ENABLED: 'true',
+  });
+
+  // 2. phx_join access_token + post-drop reconnect recovery (0 reconnect fires on initial join, 1 after drop + rejoin)
+  const sockets: FakeSocket[] = [];
+  const frames: Array<{ topic: string; event: string; payload: Record<string, unknown>; ref: string }> = [];
+  let reconnectCalls = 0;
+  const factory = () => {
+    const sock: FakeSocket = {
+      readyState: 1,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+      send(data: string) { frames.push(JSON.parse(data) as { topic: string; event: string; payload: Record<string, unknown>; ref: string }); },
+      close() { sock.readyState = 3; },
+    };
+    sockets.push(sock);
+    return sock;
+  };
+
+  assert.equal(
+    startCmsRemoteRealtimeTransport(() => undefined, {
+      config: enabledCfg,
+      socketFactory: factory,
+      onReconnect: () => { reconnectCalls += 1; },
+      reconnectDelayMs: 15,
+    }),
+    true
+  );
+  assert.equal(sockets.length, 1);
+  sockets[0].onopen?.();
+  assert.equal(frames[0].event, 'phx_join');
+  assert.equal(frames[0].payload.access_token, 'sb_publishable_auth_test_12345');
+
+  // Initial join ok -> 0 reconnect recovery triggers
+  sockets[0].onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: frames[0].ref }),
+  });
+  assert.equal(reconnectCalls, 0);
+
+  // Unexpected network drop -> automatic setTimeout reconnect -> rejoin ok -> exactly 1 reconnect recovery trigger
+  sockets[0].onclose?.({ code: 1006 });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(sockets.length, 2);
+  sockets[1].onopen?.();
+  const rejoinFrame = frames.find((f, idx) => idx > 0 && f.event === 'phx_join');
+  assert.ok(rejoinFrame);
+  sockets[1].onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: rejoinFrame.ref }),
+  });
+  assert.equal(reconnectCalls, 1);
+
+  // 3. Authorization rejection via phx_reply status: 'error' fails closed with 0 reconnect loops
+  resetCmsRemoteRealtimeForTest();
+  sockets.length = 0;
+  frames.length = 0;
+  assert.equal(
+    startCmsRemoteRealtimeTransport(() => undefined, { config: enabledCfg, socketFactory: factory, reconnectDelayMs: 15 }),
+    true
+  );
+  sockets[0].onopen?.();
+  sockets[0].onmessage?.({
+    data: JSON.stringify({ topic: CMS_REALTIME_TOPIC, event: 'phx_reply', payload: { status: 'error', response: { reason: 'unauthorized' } }, ref: frames[0].ref }),
+  });
+  assert.equal(isCmsRemoteRealtimeAuthRejected(), true);
+  assert.equal(isCmsRemoteRealtimeActive(), false);
+  assert.equal(startCmsRemoteRealtimeTransport(() => undefined, { config: enabledCfg, socketFactory: factory }), false);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(sockets.length, 1);
+
+  // 4. Authorization rejection via close code 4003 also fails closed without reconnect loop
+  resetCmsRemoteRealtimeForTest();
+  sockets.length = 0;
+  frames.length = 0;
+  assert.equal(
+    startCmsRemoteRealtimeTransport(() => undefined, { config: enabledCfg, socketFactory: factory, reconnectDelayMs: 15 }),
+    true
+  );
+  sockets[0].onopen?.();
+  sockets[0].onclose?.({ code: 4003 });
+  assert.equal(isCmsRemoteRealtimeAuthRejected(), true);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(sockets.length, 1);
+
+  resetCmsRemoteRealtimeForTest();
+  resetCmsPublicationEventsForTest();
+});
+
+

@@ -10,30 +10,32 @@ export const MAX_SEEN_CMS_EVENT_IDS = 200;
 
 interface ResourceWatermark {
   lastNumericVersion: number | null;
+  lastTimestampVersion: number | null;
   lastVersionKey: string | null;
   seenEventIds: Set<string>;
 }
 
 const listenersByResource: Record<CmsPublicationResource, Set<PublicationListener>> = { banners: new Set(), logos: new Set() };
-const watermarks: Record<CmsPublicationResource, ResourceWatermark> = {
-  banners: { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() },
-  logos: { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() },
-};
+const createWatermark = (): ResourceWatermark => ({ lastNumericVersion: null, lastTimestampVersion: null, lastVersionKey: null, seenEventIds: new Set() });
+const watermarks: Record<CmsPublicationResource, ResourceWatermark> = { banners: createWatermark(), logos: createWatermark() };
 const pendingWhileUnmounted: Record<CmsPublicationResource, boolean> = { banners: false, logos: false };
 let activeChannel: BroadcastChannel | null = null;
 let storageHandler: ((event: StorageEvent) => void) | null = null;
 
-function isCmsPublicationResource(value: unknown): value is CmsPublicationResource {
-  return value === 'banners' || value === 'logos';
-}
+const isCmsPublicationResource = (value: unknown): value is CmsPublicationResource => value === 'banners' || value === 'logos';
 
-function parseNumericVersion(version: string | number): number | null {
+function parseStrictNumericVersion(version: string | number): number | null {
   if (typeof version === 'number') return Number.isFinite(version) ? version : null;
   const trimmed = version.trim();
-  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseTimestampVersion(version: string | number): number | null {
+  if (typeof version !== 'string') return null;
+  const trimmed = version.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
   const parsedDate = Date.parse(trimmed);
   return Number.isFinite(parsedDate) ? parsedDate : null;
 }
@@ -61,9 +63,12 @@ export function shouldAcceptCmsPublicationEvent(event: CmsPublicationEvent): boo
   if (event.eventId && wm.seenEventIds.has(event.eventId)) return false;
   const versionKey = String(event.version);
   if (wm.lastVersionKey !== null && wm.lastVersionKey === versionKey) return false;
-  const numeric = parseNumericVersion(event.version);
+  const numeric = parseStrictNumericVersion(event.version);
   if (numeric !== null && wm.lastNumericVersion !== null && numeric <= wm.lastNumericVersion) return false;
+  const ts = numeric === null ? parseTimestampVersion(event.version) : null;
+  if (ts !== null && wm.lastTimestampVersion !== null && ts <= wm.lastTimestampVersion) return false;
   if (numeric !== null) wm.lastNumericVersion = numeric;
+  if (ts !== null) wm.lastTimestampVersion = ts;
   wm.lastVersionKey = versionKey;
   if (event.eventId) {
     if (wm.seenEventIds.size >= MAX_SEEN_CMS_EVENT_IDS) {
@@ -84,17 +89,19 @@ function dispatchValidatedEvent(raw: unknown): boolean {
   return true;
 }
 
-function totalSubscriberCount(): number {
-  return listenersByResource.banners.size + listenersByResource.logos.size;
+function dispatchReconnectRecovery(): void {
+  for (const resource of ['banners', 'logos'] as const) {
+    const listeners = listenersByResource[resource];
+    if (listeners.size === 0) continue;
+    const evt: CmsPublicationEvent = { resource, version: 'reconnect', source: 'supabase-realtime-reconnect' };
+    for (const listener of [...listeners]) listener(evt);
+  }
 }
 
-export function getCmsResourceStorageKey(resource: CmsPublicationResource): string {
-  return `${CMS_PUBLICATION_STORAGE_KEY}_${resource}`;
-}
-
-function isRelevantStorageKey(key: string | null): boolean {
-  return key === CMS_PUBLICATION_STORAGE_KEY || key === getCmsResourceStorageKey('banners') || key === getCmsResourceStorageKey('logos');
-}
+const totalSubscriberCount = (): number => listenersByResource.banners.size + listenersByResource.logos.size;
+export const getCmsResourceStorageKey = (resource: CmsPublicationResource): string => `${CMS_PUBLICATION_STORAGE_KEY}_${resource}`;
+const isRelevantStorageKey = (key: string | null): boolean =>
+  key === CMS_PUBLICATION_STORAGE_KEY || key === getCmsResourceStorageKey('banners') || key === getCmsResourceStorageKey('logos');
 
 function ensureCrossTabTransport(): void {
   if (!activeChannel && typeof BroadcastChannel !== 'undefined') {
@@ -110,7 +117,7 @@ function ensureCrossTabTransport(): void {
     };
     window.addEventListener('storage', storageHandler);
   }
-  startCmsRemoteRealtimeTransport((remoteEvent) => { dispatchValidatedEvent(remoteEvent); });
+  startCmsRemoteRealtimeTransport((remoteEvent) => { dispatchValidatedEvent(remoteEvent); }, { onReconnect: dispatchReconnectRecovery });
 }
 
 function teardownCrossTabTransportIfUnused(): void {
@@ -126,10 +133,7 @@ function teardownCrossTabTransportIfUnused(): void {
   stopCmsRemoteRealtimeTransport();
 }
 
-export function subscribeCmsPublicationEvent(
-  resource: CmsPublicationResource,
-  listener: PublicationListener
-): () => void {
+export function subscribeCmsPublicationEvent(resource: CmsPublicationResource, listener: PublicationListener): () => void {
   listenersByResource[resource].add(listener);
   ensureCrossTabTransport();
   return () => {
@@ -172,15 +176,14 @@ export function consumeMissedCmsPublication(resource: CmsPublicationResource): b
   return missed;
 }
 
-export function getCmsPublicationSubscriberCount(resource?: CmsPublicationResource): number {
-  return resource ? listenersByResource[resource].size : totalSubscriberCount();
-}
+export const getCmsPublicationSubscriberCount = (resource?: CmsPublicationResource): number =>
+  (resource ? listenersByResource[resource].size : totalSubscriberCount());
 
 export function resetCmsPublicationEventsForTest(): void {
   listenersByResource.banners.clear();
   listenersByResource.logos.clear();
-  watermarks.banners = { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() };
-  watermarks.logos = { lastNumericVersion: null, lastVersionKey: null, seenEventIds: new Set() };
+  watermarks.banners = createWatermark();
+  watermarks.logos = createWatermark();
   pendingWhileUnmounted.banners = false;
   pendingWhileUnmounted.logos = false;
   teardownCrossTabTransportIfUnused();
