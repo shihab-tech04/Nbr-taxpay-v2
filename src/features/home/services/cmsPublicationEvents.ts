@@ -1,13 +1,7 @@
+import { resetCmsRemoteRealtimeForTest, startCmsRemoteRealtimeTransport, stopCmsRemoteRealtimeTransport } from './cmsRemoteRealtimeTransport';
+
 export type CmsPublicationResource = 'banners' | 'logos';
-
-export interface CmsPublicationEvent {
-  resource: CmsPublicationResource;
-  version: string | number;
-  eventId?: string;
-  publishedAt?: string;
-  source?: string;
-}
-
+export interface CmsPublicationEvent { resource: CmsPublicationResource; version: string | number; eventId?: string; publishedAt?: string; source?: string; }
 type PublicationListener = (event: CmsPublicationEvent) => void;
 
 export const CMS_PUBLICATION_CHANNEL_NAME = 'sohojkor-cms-publication';
@@ -116,6 +110,7 @@ function ensureCrossTabTransport(): void {
     };
     window.addEventListener('storage', storageHandler);
   }
+  startCmsRemoteRealtimeTransport((remoteEvent) => { dispatchValidatedEvent(remoteEvent); });
 }
 
 function teardownCrossTabTransportIfUnused(): void {
@@ -128,6 +123,7 @@ function teardownCrossTabTransportIfUnused(): void {
     window.removeEventListener('storage', storageHandler);
     storageHandler = null;
   }
+  stopCmsRemoteRealtimeTransport();
 }
 
 export function subscribeCmsPublicationEvent(
@@ -188,4 +184,5 @@ export function resetCmsPublicationEventsForTest(): void {
   pendingWhileUnmounted.banners = false;
   pendingWhileUnmounted.logos = false;
   teardownCrossTabTransportIfUnused();
+  resetCmsRemoteRealtimeForTest();
 }

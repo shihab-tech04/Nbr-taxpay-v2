@@ -3451,3 +3451,233 @@ test('Rev36-UI Step 3A: Signed-in HomeHeader renders Dashboard CTA cleanly (desk
   assert.equal(consumeMissedCmsPublication('banners'), false);
   assert.equal(consumeMissedCmsPublication('logos'), false);
 });
+
+test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime subscriber handles postgres_changes & broadcast without polling and tears down cleanly', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { readPublicBackendConfig } = await import('../../config/publicBackend');
+  const { resetBrandingHealthForTest } = await import('./services/brandingCmsHealth');
+  const {
+    resetCmsPublicationEventsForTest,
+    subscribeCmsPublicationEvent,
+  } = await import('./services/cmsPublicationEvents');
+  const {
+    buildSupabaseCmsRealtimeUrl,
+    CMS_REALTIME_BROADCAST_EVENT,
+    CMS_REALTIME_TOPIC,
+    isCmsRemoteRealtimeActive,
+    parseSupabaseRealtimeCmsMessage,
+    resetCmsRemoteRealtimeForTest,
+    startCmsRemoteRealtimeTransport,
+    stopCmsRemoteRealtimeTransport,
+  } = await import('./services/cmsRemoteRealtimeTransport');
+  type FakeSocket = ReturnType<NonNullable<NonNullable<Parameters<typeof startCmsRemoteRealtimeTransport>[1]>['socketFactory']>>;
+
+  // Strict zero-polling & zero-focus/visibility/online invariant on remote Realtime transport
+  const rtSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/home/services/cmsRemoteRealtimeTransport.ts'),
+    'utf8'
+  );
+  assert.doesNotMatch(
+    rtSrc,
+    /setInterval|cmsFallbackPollMs|visibilitychange|['"]focus['"]|['"]online['"]/,
+    'cmsRemoteRealtimeTransport.ts must never poll via setInterval or listen to focus/visibility/online'
+  );
+
+  // Fail-closed config checks: default disabled, VITE_SUPABASE_DISABLED, secret key, insecure remote http
+  const defaultCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_key_12345',
+  });
+  assert.equal(defaultCfg.cmsRealtimeEnabled, false);
+  assert.equal(buildSupabaseCmsRealtimeUrl(defaultCfg), null);
+
+  const disabledCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_key_12345',
+    VITE_SUPABASE_DISABLED: 'true',
+    VITE_CMS_REALTIME_ENABLED: 'true',
+  });
+  assert.equal(disabledCfg.cmsRealtimeEnabled, false);
+  assert.equal(buildSupabaseCmsRealtimeUrl(disabledCfg), null);
+
+  const secretKeyCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_forbidden_key_12345',
+    VITE_CMS_REALTIME_ENABLED: 'true',
+  });
+  assert.equal(secretKeyCfg.cmsRealtimeEnabled, false);
+  assert.equal(buildSupabaseCmsRealtimeUrl(secretKeyCfg), null);
+
+  const insecureRemoteCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'http://evil.example.com',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_key_12345',
+    VITE_CMS_REALTIME_ENABLED: 'true',
+  });
+  assert.equal(buildSupabaseCmsRealtimeUrl(insecureRemoteCfg), null);
+
+  const enabledCfg = readPublicBackendConfig({
+    VITE_SUPABASE_URL: 'https://demo.supabase.co/',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_key_12345',
+    VITE_CMS_REALTIME_ENABLED: 'true',
+  });
+  assert.equal(enabledCfg.cmsRealtimeEnabled, true);
+  assert.equal(
+    buildSupabaseCmsRealtimeUrl(enabledCfg),
+    'wss://demo.supabase.co/realtime/v1/websocket?apikey=sb_publishable_demo_key_12345&vsn=1.0.0'
+  );
+
+  // Parser checks: postgres_changes (banners & logos), broadcast, and fail-closed rejection
+  const pgLogo = parseSupabaseRealtimeCmsMessage(
+    JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'postgres_changes',
+      payload: {
+        data: {
+          schema: 'public',
+          table: 'taxpay_site_logo',
+          type: 'UPDATE',
+          commit_timestamp: '2026-12-11T15:00:00Z',
+          record: { id: 'primary', version: 20, image_path: 'logos/sohojkor-logo-v19.svg' },
+        },
+      },
+    })
+  );
+  assert.deepEqual(pgLogo, {
+    resource: 'logos',
+    version: 20,
+    eventId: 'pg:taxpay_site_logo:UPDATE:primary:20',
+    publishedAt: '2026-12-11T15:00:00Z',
+    source: 'supabase-realtime-postgres',
+  });
+
+  const pgBanner = parseSupabaseRealtimeCmsMessage({
+    topic: CMS_REALTIME_TOPIC,
+    event: 'postgres_changes',
+    payload: {
+      data: {
+        schema: 'public',
+        table: 'taxpay_site_banners',
+        type: 'UPDATE',
+        commit_timestamp: '2026-12-11T15:05:00Z',
+        record: { id: 'intro-1', updated_at: '2026-12-11T15:05:00Z' },
+      },
+    },
+  });
+  assert.equal(pgBanner?.resource, 'banners');
+  assert.equal(pgBanner?.version, '2026-12-11T15:05:00Z');
+
+  const broadcastBanner = parseSupabaseRealtimeCmsMessage(
+    JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'broadcast',
+      payload: {
+        event: CMS_REALTIME_BROADCAST_EVENT,
+        payload: { resource: 'banners', version: 23, eventId: 'office-pub-23' },
+      },
+    })
+  );
+  assert.deepEqual(broadcastBanner, {
+    resource: 'banners',
+    version: 23,
+    eventId: 'office-pub-23',
+    publishedAt: undefined,
+    source: 'supabase-realtime-broadcast',
+  });
+
+  // Malformed / wrong topic / non-CMS table / non-public schema rejected fail-closed
+  assert.equal(parseSupabaseRealtimeCmsMessage('{not-json'), null);
+  assert.equal(parseSupabaseRealtimeCmsMessage({ topic: 'realtime:other', event: 'broadcast', payload: {} }), null);
+  assert.equal(
+    parseSupabaseRealtimeCmsMessage({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'payment_transactions', type: 'INSERT', commit_timestamp: '2026-12-11T15:00:00Z', record: { id: 'tx-1' } } },
+    }),
+    null
+  );
+  assert.equal(
+    parseSupabaseRealtimeCmsMessage({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'postgres_changes',
+      payload: { data: { schema: 'private', table: 'taxpay_site_logo', type: 'UPDATE', record: { version: 21 } } },
+    }),
+    null
+  );
+
+  // Full socket lifecycle with fake WebSocket: phx_join, live dispatch, deduplication, and phx_leave teardown
+  resetBrandingHealthForTest();
+  resetCmsPublicationEventsForTest();
+  resetCmsRemoteRealtimeForTest();
+
+  const sentFrames: string[] = [];
+  let closeCalled = 0;
+  let createdSocket: FakeSocket | null = null;
+  const fakeFactory = () => {
+    const sock: FakeSocket = {
+      readyState: 1,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+      send(data: string) { sentFrames.push(data); },
+      close() { closeCalled += 1; sock.readyState = 3; },
+    };
+    createdSocket = sock;
+    return sock;
+  };
+
+  const receivedLogo: Array<string | number> = [];
+  const receivedBanner: Array<string | number> = [];
+  const unsubLogo = subscribeCmsPublicationEvent('logos', (e) => receivedLogo.push(e.version));
+  const unsubBanner = subscribeCmsPublicationEvent('banners', (e) => receivedBanner.push(e.version));
+
+  const started = startCmsRemoteRealtimeTransport(
+    (evt) => {
+      if (evt.resource === 'logos') receivedLogo.push(`rt:${evt.version}`);
+      else receivedBanner.push(`rt:${evt.version}`);
+    },
+    { config: enabledCfg, socketFactory: fakeFactory }
+  );
+  assert.equal(started, true);
+  assert.equal(isCmsRemoteRealtimeActive(), true);
+  assert.ok(createdSocket);
+
+  (createdSocket as FakeSocket).onopen?.();
+  assert.equal(sentFrames.length, 1);
+  const joinFrame = JSON.parse(sentFrames[0]) as { topic: string; event: string; payload: { config: { postgres_changes: Array<{ table: string }> } } };
+  assert.equal(joinFrame.topic, CMS_REALTIME_TOPIC);
+  assert.equal(joinFrame.event, 'phx_join');
+  assert.deepEqual(
+    joinFrame.payload.config.postgres_changes.map((c) => c.table),
+    ['taxpay_site_banners', 'taxpay_site_logo']
+  );
+
+  (createdSocket as FakeSocket).onmessage?.({
+    data: JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'taxpay_site_logo', type: 'UPDATE', record: { id: 'primary', version: 20 } } },
+    }),
+  });
+  (createdSocket as FakeSocket).onmessage?.({
+    data: JSON.stringify({
+      topic: CMS_REALTIME_TOPIC,
+      event: 'broadcast',
+      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 23, eventId: 'b-23' } },
+    }),
+  });
+  assert.deepEqual(receivedLogo, ['rt:20']);
+  assert.deepEqual(receivedBanner, ['rt:23']);
+
+  stopCmsRemoteRealtimeTransport();
+  assert.equal(isCmsRemoteRealtimeActive(), false);
+  assert.equal(closeCalled, 1);
+  assert.equal(JSON.parse(sentFrames[sentFrames.length - 1]).event, 'phx_leave');
+
+  unsubLogo();
+  unsubBanner();
+  resetCmsRemoteRealtimeForTest();
+  resetCmsPublicationEventsForTest();
+});
+

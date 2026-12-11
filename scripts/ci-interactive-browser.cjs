@@ -5350,9 +5350,225 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         detail: 'Verified real image bytes + broken v17 (404) -> fallback SVG decode -> live BroadcastChannel recovery to v18 JPEG & v19 SVG without remount/reload (complete && naturalWidth > 0 + visible rect) across header & footer, desktop & mobile, EN & BN, 0 banner refetches, and duplicate/stale deduplication',
       };
 
+      // Rev39 M18 Client Transport: Two completely isolated Chromium BrowserContexts (Device A & Device B, zero shared localStorage/BroadcastChannel)
+      // receiving live authoritative Supabase Realtime Phoenix v1 postgres_changes (logos) & broadcast (banners) without reload/polling
+      const http = require('node:http');
+      const nodeCrypto = require('node:crypto');
+      const { createServer: createViteServer } = await import('vite');
+      const rtJoinedSockets = new Set();
+      let rtLogoRequests = 0;
+      let rtBannerRequests = 0;
+      let rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v18.jpg', version: 18 };
+      let rtBannerRows = [
+        {
+          id: 'intro-v22',
+          service_code: null,
+          heading_en: 'Initial Connected Hero v22',
+          heading_bn: 'প্রাথমিক হিরো ২২',
+          mobile_heading_en: 'Initial Connected Hero v22',
+          mobile_heading_bn: 'প্রাথমিক হিরো ২২',
+          description_en: 'Initial published banner description',
+          description_bn: 'প্রাথমিক প্রকাশিত ব্যানার বিবরণ',
+          mobile_description_en: 'Initial published banner',
+          mobile_description_bn: 'প্রাথমিক ব্যানার',
+          action_en: 'Pay Income Tax',
+          action_bn: 'আয়কর পরিশোধ করুন',
+          desktop_image_path: 'banner-intro.jpg',
+          mobile_image_path: 'banner-intro.jpg',
+          background_color: '#1E4484',
+          heading_color: '#FFFFFF',
+          body_color: '#E2E8F0',
+          outline_color: '#FFFFFF',
+          sort_order: 1,
+          published: true,
+        },
+      ];
+      const sendWsText = (sock, text) => {
+        const payload = Buffer.from(text, 'utf8');
+        let header;
+        if (payload.length < 126) header = Buffer.from([0x81, payload.length]);
+        else {
+          header = Buffer.alloc(4);
+          header[0] = 0x81;
+          header[1] = 126;
+          header.writeUInt16BE(payload.length, 2);
+        }
+        sock.write(Buffer.concat([header, payload]));
+      };
+      const rtCors = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'GET, OPTIONS',
+      };
+      const rtBackendServer = http.createServer((req, res) => {
+        if (req.method === 'OPTIONS') { res.writeHead(204, rtCors); res.end(); return; }
+        const reqUrl = req.url || '';
+        if (reqUrl.includes('/rest/v1/taxpay_site_logo')) {
+          rtLogoRequests += 1;
+          res.writeHead(200, { ...rtCors, 'content-type': 'application/json' });
+          res.end(JSON.stringify([rtLogoRow]));
+          return;
+        }
+        if (reqUrl.includes('/rest/v1/taxpay_site_banners')) {
+          rtBannerRequests += 1;
+          res.writeHead(200, { ...rtCors, 'content-type': 'application/json' });
+          res.end(JSON.stringify(rtBannerRows));
+          return;
+        }
+        if (reqUrl.includes('/storage/v1/object/public/taxpay-branding/logos/sohojkor-logo-v18.jpg')) {
+          res.writeHead(200, { ...rtCors, 'content-type': 'image/jpeg' });
+          res.end(logoJpgBytes);
+          return;
+        }
+        if (reqUrl.includes('/storage/v1/object/public/taxpay-branding/logos/sohojkor-logo-v19.svg')) {
+          res.writeHead(200, { ...rtCors, 'content-type': 'image/svg+xml' });
+          res.end(logoSvgBytes);
+          return;
+        }
+        if (reqUrl.includes('/storage/v1/object/public/taxpay-banners/')) {
+          res.writeHead(200, { ...rtCors, 'content-type': 'image/jpeg' });
+          res.end(nodeFs.readFileSync(nodePath.join(repoRoot, 'public/branding/published/banner-intro.jpg')));
+          return;
+        }
+        res.writeHead(404, { ...rtCors, 'content-type': 'text/plain' });
+        res.end('Not found');
+      });
+      rtBackendServer.on('upgrade', (req, socket) => {
+        const wsKey = req.headers['sec-websocket-key'];
+        if (!wsKey || !(req.url || '').includes('/realtime/v1/websocket')) { socket.destroy(); return; }
+        const accept = nodeCrypto.createHash('sha1').update(`${wsKey}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
+        socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+        let buf = Buffer.alloc(0);
+        socket.on('data', (chunk) => {
+          buf = Buffer.concat([buf, chunk]);
+          while (buf.length >= 2) {
+            const opcode = buf[0] & 0x0f;
+            const masked = (buf[1] & 0x80) !== 0;
+            let len = buf[1] & 0x7f;
+            let offset = 2;
+            if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); offset = 4; }
+            else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); offset = 10; }
+            const maskLen = masked ? 4 : 0;
+            if (buf.length < offset + maskLen + len) return;
+            const mask = masked ? buf.subarray(offset, offset + 4) : null;
+            const rawPayload = Buffer.from(buf.subarray(offset + maskLen, offset + maskLen + len));
+            buf = buf.subarray(offset + maskLen + len);
+            if (opcode === 0x08) { rtJoinedSockets.delete(socket); socket.end(); return; }
+            if (opcode !== 0x01) continue;
+            if (mask) for (let i = 0; i < rawPayload.length; i += 1) rawPayload[i] ^= mask[i & 3];
+            try {
+              const msg = JSON.parse(rawPayload.toString('utf8'));
+              if (msg.event === 'phx_join' && msg.topic === 'realtime:sohojkor-cms-publication') {
+                rtJoinedSockets.add(socket);
+                sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
+              } else if (msg.event === 'phx_leave') {
+                rtJoinedSockets.delete(socket);
+              } else if (msg.event === 'heartbeat') {
+                sendWsText(socket, JSON.stringify({ topic: 'phoenix', event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
+              }
+            } catch { /* ignore */ }
+          }
+        });
+        socket.on('close', () => { rtJoinedSockets.delete(socket); });
+        socket.on('error', () => { rtJoinedSockets.delete(socket); });
+      });
+      await new Promise((resolve) => rtBackendServer.listen(0, '127.0.0.1', resolve));
+      const rtBackendPort = rtBackendServer.address().port;
+      const rtBackendUrl = `http://127.0.0.1:${rtBackendPort}`;
+      const rtViteServer = await createViteServer({
+        cacheDir: 'node_modules/.vite-connected-rt-4178',
+        server: { host: '127.0.0.1', port: 4178, strictPort: true, hmr: false, watch: null },
+        define: {
+          'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(rtBackendUrl),
+          'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify('sb_publishable_local_rt_test_key_0001'),
+          'import.meta.env.VITE_CMS_REALTIME_ENABLED': JSON.stringify('true'),
+        },
+      });
+      await rtViteServer.listen();
+      const rtAppUrl = 'http://127.0.0.1:4178';
+      const ctxA = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+      const ctxB = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+      const rtErrors = [];
+      const devA = await ctxA.newPage();
+      const devB = await ctxB.newPage();
+      for (const [label, p] of [['devA', devA], ['devB', devB]]) {
+        p.on('pageerror', (e) => rtErrors.push(`${label}: ${e.message}`));
+        p.on('console', (m) => { if (m.type() === 'error') rtErrors.push(`${label}: ${m.text()}`); });
+      }
+      try {
+        await Promise.all([devA.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' }), devB.goto(`${rtAppUrl}/`, { waitUntil: 'networkidle' })]);
+        await devA.evaluate(() => { window.__rev39Mount = 'device-a'; });
+        await devB.evaluate(() => { window.__rev39Mount = 'device-b'; });
+        const deadline = Date.now() + 5000;
+        while (rtJoinedSockets.size < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+        assert.equal(rtJoinedSockets.size, 2, `Rev39 M18: Expected 2 isolated devices joined to Realtime topic, got ${rtJoinedSockets.size}`);
+        assert.equal(rtLogoRequests, 2, `Rev39 M18: Expected 2 initial logo fetches (1 per device), got ${rtLogoRequests}`);
+        assert.equal(rtBannerRequests, 2, `Rev39 M18: Expected 2 initial banner fetches (1 per device), got ${rtBannerRequests}`);
+
+        // Server pushes postgres_changes for taxpay_site_logo v20 -> BOTH isolated devices update live without reload or banner refetch
+        rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v19.svg', version: 20 };
+        const logoPgFrame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_site_logo', type: 'UPDATE', commit_timestamp: '2026-12-11T15:10:00Z', record: rtLogoRow } },
+        });
+        for (const s of rtJoinedSockets) sendWsText(s, logoPgFrame);
+        await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
+          const el = [...document.querySelectorAll('[data-testid="home2-sohojkor-logo"]')].find((n) => n.getBoundingClientRect().width > 0);
+          return Boolean(el && (el.getAttribute('src') || '').includes('sohojkor-logo-v19.svg?v=20') && el.complete && el.naturalWidth > 0);
+        }, { timeout: 6000 })));
+        assert.equal(rtLogoRequests, 4, `Rev39 M18: Logo postgres_changes push must trigger 1 logo refetch per device (4 total), got ${rtLogoRequests}`);
+        assert.equal(rtBannerRequests, 2, `Rev39 M18: Logo push must trigger 0 banner refetches, got ${rtBannerRequests}`);
+
+        // Server pushes broadcast for banners v23 -> BOTH isolated devices update Hero heading live without reload or logo refetch
+        rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v23', heading_en: 'Authoritative Cross-Session Banner v23' }];
+        const bannerBroadcastFrame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'broadcast',
+          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 23, eventId: 'rev39-banner-23' } },
+        });
+        for (const s of rtJoinedSockets) sendWsText(s, bannerBroadcastFrame);
+        await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
+          const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
+          return Boolean(h1 && (h1.textContent || '').includes('Authoritative Cross-Session Banner v23'));
+        }, { timeout: 6000 })));
+        assert.equal(rtBannerRequests, 4, `Rev39 M18: Banner broadcast push must trigger 1 banner refetch per device (4 total), got ${rtBannerRequests}`);
+        assert.equal(rtLogoRequests, 4, `Rev39 M18: Banner push must trigger 0 logo refetches, got ${rtLogoRequests}`);
+        assert.equal(await devA.evaluate(() => window.__rev39Mount), 'device-a');
+        assert.equal(await devB.evaluate(() => window.__rev39Mount), 'device-b');
+
+        // Duplicate v23 + stale v22 -> 0 extra fetches on either device
+        const staleFrame = JSON.stringify({
+          topic: 'realtime:sohojkor-cms-publication',
+          event: 'broadcast',
+          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 22, eventId: 'rev39-banner-22-stale' } },
+        });
+        for (const s of rtJoinedSockets) { sendWsText(s, bannerBroadcastFrame); sendWsText(s, staleFrame); }
+        await new Promise((r) => setTimeout(r, 250));
+        assert.equal(rtBannerRequests, 4, `Rev39 M18: Duplicate/stale Realtime pushes must trigger 0 extra fetches, got ${rtBannerRequests}`);
+        assert.deepEqual(rtErrors, [], `Rev39 M18 cross-session Realtime errors: ${rtErrors.join(' | ')}`);
+      } finally {
+        await ctxA.close();
+        await ctxB.close();
+        await rtViteServer.close();
+        for (const s of rtJoinedSockets) s.destroy();
+        await new Promise((resolve) => rtBackendServer.close(resolve));
+      }
+      consumerProofs['M18-cms-realtime-client'] = {
+        status: 'PASS',
+        scenarioId: 'A10-Home2-copy-A06',
+        verifiedClauses: [
+          'two_isolated_browser_contexts_joined_phoenix_v1_realtime',
+          'postgres_changes_logo_push_updates_both_devices_without_reload_or_banner_refetch',
+          'broadcast_banner_push_updates_both_devices_without_reload_or_logo_refetch',
+          'duplicate_and_stale_realtime_pushes_deduplicated_zero_console_errors',
+        ],
+        detail: 'Verified Citizen cross-session Supabase Realtime client across two isolated BrowserContexts (Device A & Device B) receiving live postgres_changes (logos) and broadcast (banners) without reload, remount, or polling; remote Office->SQL publisher remains Lane E external gate',
+      };
+
       return {
-        detail: 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, slide switching, CTAs, and reduced-motion compliance',
-        observedAssertions: ['home2_copy_and_hero_geometry_en_bn', 'us034_t02_decoded_banners_and_reduced_motion', 'us029_t01_cms_logo_live_broadcast_recovery'],
+        detail: 'Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, two-device isolated WebSocket Realtime push, slide switching, CTAs, and reduced-motion compliance',
+        observedAssertions: ['home2_copy_and_hero_geometry_en_bn', 'us034_t02_decoded_banners_and_reduced_motion', 'us029_t01_cms_logo_live_broadcast_recovery', 'm18_two_device_realtime_cms_client_push'],
       };
     });
 

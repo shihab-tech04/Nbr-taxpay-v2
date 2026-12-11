@@ -9,6 +9,7 @@ export interface PublicBackendEnvInput {
   VITE_SUPABASE_PUBLISHABLE_KEY?: unknown;
   VITE_SUPABASE_ANON_KEY?: unknown;
   VITE_SUPABASE_DISABLED?: unknown;
+  VITE_CMS_REALTIME_ENABLED?: unknown;
   BASE_URL?: unknown;
   DEV?: unknown;
 }
@@ -20,6 +21,7 @@ export interface PublicBackendConfig {
   readonly isDev: boolean;
   readonly baseUrl: string;
   readonly configured: boolean;
+  readonly cmsRealtimeEnabled: boolean;
   readonly keySource: 'publishable' | 'anon_fallback' | 'none';
   readonly databasePurpose: string;
 }
@@ -80,6 +82,10 @@ export function readPublicBackendConfig(
     cleanString(processEnv.VITE_SUPABASE_DISABLED);
   const disabled = disabledRaw.toLowerCase() === 'true';
 
+  const realtimeRaw =
+    cleanString(viteEnv.VITE_CMS_REALTIME_ENABLED) ||
+    cleanString(processEnv.VITE_CMS_REALTIME_ENABLED);
+
   const safePublishable = isRejectedSecretKey(rawPublishable) ? '' : rawPublishable;
   const safeAnon = isRejectedSecretKey(rawAnon) ? '' : rawAnon;
 
@@ -94,6 +100,7 @@ export function readPublicBackendConfig(
   const publishableKey = disabled ? '' : chosenKey;
   const baseUrl = cleanString(viteEnv.BASE_URL) || '/';
   const isDev = viteEnv.DEV === true;
+  const configured = !disabled && Boolean(url && publishableKey);
 
   return Object.freeze({
     url,
@@ -101,7 +108,8 @@ export function readPublicBackendConfig(
     disabled,
     isDev,
     baseUrl,
-    configured: !disabled && Boolean(url && publishableKey),
+    configured,
+    cmsRealtimeEnabled: configured && realtimeRaw.toLowerCase() === 'true',
     keySource: disabled ? 'none' : keySource,
     databasePurpose: 'Private payment planning drafts; not ACS/eLedger/payment settlement',
   });
