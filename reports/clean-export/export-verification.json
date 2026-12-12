@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-11T19:10:45.523Z",
+  "generatedAt": "2026-12-11T20:02:23.657Z",
   "sourceDigest": "467db56114cfd66ba854e3b19b1e23965c6e7dad4d1c2f34867da3881c7becae",
   "archivePath": "reports/clean-export/sohojkor-v2-clean-source.zip",
   "archiveBytes": 20699654,
-  "archiveSha256": "05f1ceaa17be03f82c41a0e0afe41222d6f7e26b507bc5f93fcb7ac68a3495d2",
+  "archiveSha256": "11d84818599a87e6d98639137983ef76664c4b43bfb08216d71a9c0af202c071",
   "crcCheckPassed": true,
   "totalArchivedFiles": 603,
   "publicEntriesCount": 10,
