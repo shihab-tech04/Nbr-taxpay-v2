@@ -5351,12 +5351,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       };
 
       // Rev39 M18 Client Transport: Two completely isolated Chromium BrowserContexts (Device A & Device B, zero shared localStorage/BroadcastChannel)
-      // receiving live authoritative Supabase Realtime Phoenix v1 postgres_changes (logos) & broadcast (banners) without reload/polling
+      // receiving simulated hosted publication-notice contract via Phoenix v1 postgres_changes without reload/polling
       const http = require('node:http');
       const nodeCrypto = require('node:crypto');
       const { createServer: createViteServer } = await import('vite');
       const rtJoinedSockets = new Set();
       const rtJoinTokens = [];
+      const rtJoinSubscriptions = [];
       let rtRejectNextJoin = false;
       let rtRejectedJoins = 0;
       let rtDropNextInitialHandshake = false;
@@ -5466,17 +5467,18 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
               const msg = JSON.parse(rawPayload.toString('utf8'));
               if (msg.event === 'phx_join' && msg.topic === 'realtime:sohojkor-cms-publication') {
                 rtJoinTokens.push(msg.payload?.access_token ?? null);
+                rtJoinSubscriptions.push(msg.payload?.config?.postgres_changes ?? null);
                 if (rtRejectNextJoin) {
                   rtRejectedJoins += 1;
                   sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'error', response: { reason: 'unauthorized' } }, ref: msg.ref }));
                 } else if (rtDropNextInitialHandshake) {
                   rtDropNextInitialHandshake = false;
                   rtDroppedInitialHandshakes += 1;
-                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'broadcast', payload: { event: 'cms_publication', payload: { resource: 'banners', version: 999, eventId: 'forged-pre-auth-999' } } }));
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'postgres_changes', payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 999 } } } }));
                   setTimeout(() => { socket.destroy(); }, 30);
                 } else if (rtInjectPreAuthOnce) {
                   rtInjectPreAuthOnce = false;
-                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'broadcast', payload: { event: 'cms_publication', payload: { resource: 'banners', version: 998, eventId: 'forged-pre-auth-998' } } }));
+                  sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'postgres_changes', payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 998 } } } }));
                   setTimeout(() => {
                     rtJoinedSockets.add(socket);
                     sendWsText(socket, JSON.stringify({ topic: msg.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: msg.ref }));
@@ -5536,15 +5538,16 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         await devB.evaluate(() => { window.__rev39Mount = 'device-b'; });
         assert.equal(rtJoinedSockets.size, 2, `Rev39 M18: Expected 2 isolated devices joined to Realtime topic, got ${rtJoinedSockets.size}`);
         assert.deepEqual(rtJoinTokens, ['sb_publishable_local_rt_test_key_0001', 'sb_publishable_local_rt_test_key_0001']);
+        assert.deepEqual(rtJoinSubscriptions, Array.from({ length: 2 }, () => [{ event: '*', schema: 'public', table: 'taxpay_cms_publication_notices' }]));
         assert.equal(rtLogoRequests, 2, `Rev39 M18: Expected 2 initial logo fetches (1 per device), got ${rtLogoRequests}`);
         assert.equal(rtBannerRequests, 2, `Rev39 M18: Expected 2 initial banner fetches (1 per device), got ${rtBannerRequests}`);
 
-        // Server pushes postgres_changes for taxpay_site_logo v20 -> BOTH isolated devices update live without reload or banner refetch
+        // Server pushes publication notice for logo revision 1 (content version 20) -> BOTH isolated devices update live without reload or banner refetch
         rtLogoRow = { id: 'primary', image_path: 'logos/sohojkor-logo-v19.svg', version: 20 };
         const logoPgFrame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
           event: 'postgres_changes',
-          payload: { data: { schema: 'public', table: 'taxpay_site_logo', type: 'UPDATE', commit_timestamp: '2026-12-11T15:10:00Z', record: rtLogoRow } },
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', commit_timestamp: '2026-12-11T15:10:00Z', record: { resource: 'logo', revision: 1 } } },
         });
         for (const s of rtJoinedSockets) sendWsText(s, logoPgFrame);
         await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
@@ -5554,26 +5557,31 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         assert.equal(rtLogoRequests, 4, `Rev39 M18: Logo postgres_changes push must trigger 1 logo refetch per device (4 total), got ${rtLogoRequests}`);
         assert.equal(rtBannerRequests, 2, `Rev39 M18: Logo push must trigger 0 banner refetches, got ${rtBannerRequests}`);
 
-        // Server pushes broadcast for banners v23 -> BOTH isolated devices update Hero heading live without reload or logo refetch
+        const forgedBroadcast = JSON.stringify({ topic: 'realtime:sohojkor-cms-publication', event: 'broadcast', payload: { event: 'cms_publication', payload: { resource: 'banners', version: 999, source: 'supabase-realtime-publication-notice' } } });
+        for (const s of rtJoinedSockets) sendWsText(s, forgedBroadcast);
+        await new Promise((r) => setTimeout(r, 250));
+        assert.equal(rtBannerRequests, 2, 'Public broadcast must not trigger authoritative CMS refetch');
+
+        // Server pushes publication notice for banners v23 -> BOTH isolated devices update Hero heading live without reload or logo refetch
         rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v23', heading_en: 'Authoritative Cross-Session Banner v23' }];
         const bannerBroadcastFrame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
-          event: 'broadcast',
-          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 23, eventId: 'rev39-banner-23' } },
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 23 } } },
         });
         for (const s of rtJoinedSockets) sendWsText(s, bannerBroadcastFrame);
         await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
           const h1 = document.querySelector('[data-testid="home2-desktop-hero"] .home2-slider2__copy h1');
           return Boolean(h1 && (h1.textContent || '').includes('Authoritative Cross-Session Banner v23'));
         }, { timeout: 6000 })));
-        assert.equal(rtBannerRequests, 4, `Rev39 M18: Banner broadcast push must trigger 1 banner refetch per device (4 total), got ${rtBannerRequests}`);
+        assert.equal(rtBannerRequests, 4, `Rev39 M18: Banner publication notice push must trigger 1 banner refetch per device (4 total), got ${rtBannerRequests}`);
         assert.equal(rtLogoRequests, 4, `Rev39 M18: Banner push must trigger 0 logo refetches, got ${rtLogoRequests}`);
 
         // Duplicate v23 + stale v22 -> 0 extra fetches on either device
         const staleFrame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
-          event: 'broadcast',
-          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 22, eventId: 'rev39-banner-22-stale' } },
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 22 } } },
         });
         for (const s of rtJoinedSockets) { sendWsText(s, bannerBroadcastFrame); sendWsText(s, staleFrame); }
         await new Promise((r) => setTimeout(r, 250));
@@ -5586,8 +5594,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v24', heading_en: 'Reconnect Recovered Hero v24' }];
         const v24Frame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
-          event: 'broadcast',
-          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 24, eventId: 'rev39-banner-24' } },
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 24 } } },
         });
         sendWsText(sockA, v24Frame);
         await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
@@ -5597,12 +5605,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         assert.equal(await devA.evaluate(() => window.__rev39Mount), 'device-a');
         assert.equal(await devB.evaluate(() => window.__rev39Mount), 'device-b');
 
-        // Cross-format timestamp postgres_changes (no numeric version) followed by integer broadcast v26 -> both accepted without watermark poisoning
+        // String revision with commit timestamp followed by numeric revision v26 -> both accepted without watermark poisoning
         rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v25-ts', heading_en: 'Timestamp Commit Hero v25' }];
         const tsPgFrame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
           event: 'postgres_changes',
-          payload: { data: { schema: 'public', table: 'taxpay_site_banners', type: 'UPDATE', commit_timestamp: '2026-12-11T17:00:00Z', record: { id: 'intro-v25-ts' } } },
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', commit_timestamp: '2026-12-11T17:00:00Z', record: { resource: 'banner', revision: '25' } } },
         });
         for (const s of rtJoinedSockets) sendWsText(s, tsPgFrame);
         await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
@@ -5613,8 +5621,8 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         rtBannerRows = [{ ...rtBannerRows[0], id: 'intro-v26', heading_en: 'Post-Timestamp Integer Hero v26' }];
         const v26Frame = JSON.stringify({
           topic: 'realtime:sohojkor-cms-publication',
-          event: 'broadcast',
-          payload: { event: 'cms_publication', payload: { resource: 'banners', version: 26, eventId: 'rev39-banner-26' } },
+          event: 'postgres_changes',
+          payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 26 } } },
         });
         for (const s of rtJoinedSockets) sendWsText(s, v26Frame);
         await Promise.all([devA, devB].map((p) => p.waitForFunction(() => {
@@ -5675,14 +5683,15 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         verifiedClauses: [
           'two_isolated_browser_contexts_joined_phoenix_v1_realtime_with_access_token',
           'postgres_changes_logo_push_updates_both_devices_without_reload_or_banner_refetch',
-          'broadcast_banner_push_updates_both_devices_without_reload_or_logo_refetch',
+          'postgres_changes_banner_notice_updates_both_devices_without_reload_or_logo_refetch',
+          'public_broadcast_does_not_invalidate_authoritative_publication',
           'post_drop_reconnect_recovers_missed_publication_without_reload',
-          'timestamp_and_integer_versions_isolated_without_watermark_poisoning',
+          'commit_timestamp_and_string_integer_revisions_do_not_poison_authoritative_watermark',
           'unauthorized_phx_reply_fails_closed_zero_reconnect_loops_zero_console_errors',
           'pre_authorization_frames_dropped_without_watermark_poisoning',
           'initial_connection_failure_recovers_missed_publications',
         ],
-        detail: 'Verified Citizen cross-session Supabase Realtime client across isolated BrowserContexts (Device A, Device B, unauthorized Device C, initial-outage/pre-auth Device D) proving access_token join, pre-authorization frame rejection, live postgres_changes (logos) & broadcast (banners), initial connection failure & post-drop reconnect catch-up, timestamp/integer watermark isolation, deduplication, and fail-closed authorization with zero polling; remote Office->SQL publisher remains Lane E external gate',
+        detail: 'Verified Citizen cross-session Supabase Realtime client across isolated BrowserContexts (Device A, Device B, unauthorized Device C, initial-outage/pre-auth Device D) proving access_token join, pre-authorization frame rejection, simulated authoritative notice postgres_changes (logos and banners), rejection of public broadcast, initial connection failure & post-drop reconnect catch-up, commit timestamp/string/integer revision handling, deduplication, and fail-closed authorization with zero polling; remote Office->SQL publisher remains Lane E external gate',
       };
 
       return {

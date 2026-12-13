@@ -18,6 +18,7 @@ interface ResourceWatermark {
 const listenersByResource: Record<CmsPublicationResource, Set<PublicationListener>> = { banners: new Set(), logos: new Set() };
 const createWatermark = (): ResourceWatermark => ({ lastNumericVersion: null, lastTimestampVersion: null, lastVersionKey: null, seenEventIds: new Set() });
 const watermarks: Record<CmsPublicationResource, ResourceWatermark> = { banners: createWatermark(), logos: createWatermark() };
+const remoteRevisions: Record<CmsPublicationResource, number | null> = { banners: null, logos: null };
 const pendingWhileUnmounted: Record<CmsPublicationResource, boolean> = { banners: false, logos: false };
 let activeChannel: BroadcastChannel | null = null;
 let storageHandler: ((event: StorageEvent) => void) | null = null;
@@ -80,9 +81,15 @@ export function shouldAcceptCmsPublicationEvent(event: CmsPublicationEvent): boo
   return true;
 }
 
-function dispatchValidatedEvent(raw: unknown): boolean {
+function dispatchValidatedEvent(raw: unknown, authoritative = false): boolean {
   const event = normalizeCmsPublicationEvent(raw);
-  if (!event || !shouldAcceptCmsPublicationEvent(event)) return false;
+  if (!event) return false;
+  if (authoritative) {
+    const revision = event.version;
+    const previous = remoteRevisions[event.resource];
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 || (previous !== null && revision <= previous)) return false;
+    remoteRevisions[event.resource] = revision;
+  } else if (!shouldAcceptCmsPublicationEvent(event)) return false;
   const listeners = listenersByResource[event.resource];
   if (listeners.size === 0) pendingWhileUnmounted[event.resource] = true;
   for (const listener of [...listeners]) listener(event);
@@ -117,7 +124,7 @@ function ensureCrossTabTransport(): void {
     };
     window.addEventListener('storage', storageHandler);
   }
-  startCmsRemoteRealtimeTransport((remoteEvent) => { dispatchValidatedEvent(remoteEvent); }, { onReconnect: dispatchReconnectRecovery });
+  startCmsRemoteRealtimeTransport((remoteEvent) => { dispatchValidatedEvent(remoteEvent, true); }, { onReconnect: dispatchReconnectRecovery });
 }
 
 function teardownCrossTabTransportIfUnused(): void {
@@ -184,6 +191,7 @@ export function resetCmsPublicationEventsForTest(): void {
   listenersByResource.logos.clear();
   watermarks.banners = createWatermark();
   watermarks.logos = createWatermark();
+  remoteRevisions.banners = remoteRevisions.logos = null;
   pendingWhileUnmounted.banners = false;
   pendingWhileUnmounted.logos = false;
   teardownCrossTabTransportIfUnused();

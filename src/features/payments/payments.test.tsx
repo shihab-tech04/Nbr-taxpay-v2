@@ -2260,10 +2260,19 @@ test('A13 & V1 #1186: persistIdempotentTransaction syncs to shared disconnectedD
       paymentChannel: 'bKash' as const,
       items: [{ headId: head125.id, headCode: head125.code, headNameEn: head125.nameEn, headNameBn: head125.nameBn, assessmentYear: '2026-2027', amount: 1200, taxpayerTin: '882349102384' }],
     };
-    const seededFail = persistIdempotentTransaction({
-      txData: failedRecoveryTxData,
-      activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
-    });
+    const previousRandom = Math.random;
+    const occupiedSuffix = Number(r1.tx.transactionRef.split('-').at(-1));
+    // Force the previously observed collision without weakening the repository's uniqueness guard.
+    const seededFail = (() => {
+      Math.random = () => (occupiedSuffix - 10000 + 0.5) / 90000;
+      try {
+        return persistIdempotentTransaction({
+          txData: failedRecoveryTxData,
+          activeScope: scope1, isAuthenticated: true, currentData: readScopedDomainData(scope1), inFlightMap: inFlight,
+        });
+      } finally { Math.random = previousRandom; }
+    })();
+    assert.notEqual(seededFail.tx.transactionRef, r1.tx.transactionRef);
     const brokenRepo = JSON.parse(store.get(DEMO_REPOSITORY_KEY)!);
     brokenRepo.transactions = brokenRepo.transactions.map((t: { idempotencyKey: string }) =>
       t.idempotencyKey === 'idem-a13-failed-recovery' ? { ...t, status: 'FAILED', completedAt: null } : t
