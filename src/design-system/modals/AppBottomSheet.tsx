@@ -1,11 +1,17 @@
 import React, { useEffect, useId, useRef } from 'react';
-import { Drawer } from '@mui/material';
+import { Drawer, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { MODAL_TOKENS } from '../theme';
 import { DirtyCloseAlertDialog } from './DirtyCloseAlertDialog';
 import { ModalHeaderBar } from './ModalHeaderBar';
 import { ModalProgressBar, type ModalProgressBarProps } from './ModalProgressBar';
-import { hasModalActions, MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import {
+  getMobileSheetTransitionDuration,
+  hasModalActions,
+  MOBILE_SHEET_PAPER_SX,
+  MOBILE_SHEET_TRANSITION_EASING,
+  MODAL_SURFACE_CLASSES,
+} from './modalSurfaceClasses';
 import { hasBlockingSubOverlay, useDirtyCloseGuard, useIsModalBackdrop, useModalFocusRestore } from './useModalHooks';
 
 export type ModalActionsProp = React.ReactNode | ((ctx: { requestClose: () => void }) => React.ReactNode);
@@ -32,7 +38,6 @@ export interface AppBottomSheetProps {
   showClose?: boolean;
   closeLabel?: string;
   headerActions?: React.ReactNode;
-  fullHeightMobile?: boolean;
   progressBar?: ModalProgressBarProps;
   focusStepKey?: string;
   id?: string;
@@ -46,11 +51,13 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
   open, onClose, title, subtitle, children, actions, className = '', contentClassName = 'p-4 sm:p-6',
   headerVariant = 'default', disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false,
   isDirty = false, confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel,
-  showClose = true, closeLabel, headerActions, fullHeightMobile = false, progressBar, focusStepKey, id,
+  showClose = true, closeLabel, headerActions, progressBar, focusStepKey, id,
   manageFocusRestore = true, inheritedStack, onTransitionExited: externalOnTransitionExited, previewLockBody = false,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true });
+  const sheetTransitionDuration = getMobileSheetTransitionDuration(prefersReducedMotion);
   const resolvedBackLabel = backLabel ?? (isBn ? 'পেছনে যান' : 'Go back');
   const resolvedCloseLabel = closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close sheet');
   const generatedId = useId();
@@ -95,10 +102,19 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
         disableRestoreFocus
         disableEnforceFocus={!isTopmost || showDiscardPrompt}
         disablePortal={disablePortal}
+        transitionDuration={sheetTransitionDuration}
         aria-labelledby={title ? titleId : undefined}
         sx={stackIndex > 0 ? { zIndex: modalZIndex } : undefined}
         slotProps={{
-          backdrop: stackIndex > 0 ? { invisible: true } : undefined,
+          backdrop: {
+            ...(stackIndex > 0 ? { invisible: true } : {}),
+            appear: !prefersReducedMotion,
+            transitionDuration: sheetTransitionDuration,
+          },
+          transition: {
+            appear: !prefersReducedMotion,
+            easing: MOBILE_SHEET_TRANSITION_EASING,
+          },
           paper: {
             ...(id ? { id } : {}),
             role: 'dialog',
@@ -106,9 +122,9 @@ export const AppBottomSheet: React.FC<AppBottomSheetProps> = ({
             'aria-labelledby': title ? titleId : undefined,
             'data-modal-topmost': isTopmost && !showDiscardPrompt ? 'true' : 'false',
             'data-modal-stack-index': String(stackIndex),
-            className: `w-full max-w-none m-0 bg-citizen-surface border-t border-x border-citizen-border border-b-0 flex flex-col overflow-hidden ${
-              fullHeightMobile ? 'h-[calc(100dvh-12px-env(safe-area-inset-top))] max-h-[calc(100dvh-12px-env(safe-area-inset-top))]' : 'max-h-[calc(100dvh-12px-env(safe-area-inset-top))]'
-            } ${className}`,
+            'data-modal-sheet': 'true',
+            className: `w-full max-w-none m-0 bg-citizen-surface border-t border-citizen-border border-x-0 border-b-0 flex flex-col overflow-hidden ${className}`,
+            sx: MOBILE_SHEET_PAPER_SX,
             style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
           } as Record<string, unknown>,
         }}

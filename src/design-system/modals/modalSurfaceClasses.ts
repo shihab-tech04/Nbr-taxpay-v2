@@ -18,6 +18,33 @@ export const MODAL_SURFACE_CLASSES = {
     'taxpay-modal-footer-row px-3 sm:px-4 py-3 bg-citizen-surface-subtle border-t border-citizen-border shrink-0',
 } as const;
 
+export const MOBILE_SHEET_MEDIA_QUERY = '(max-width:650px)';
+
+export const MOBILE_SHEET_TRANSITION_EASING = {
+  enter: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  exit: 'cubic-bezier(0.4, 0, 1, 1)',
+} as const;
+
+export function getMobileSheetTransitionDuration(prefersReducedMotion: boolean): number | { enter: number; exit: number } {
+  return prefersReducedMotion ? 0 : { enter: 320, exit: 240 };
+}
+
+export const MOBILE_SHEET_PAPER_SX = {
+  m: 0,
+  width: '100% !important',
+  maxWidth: '100% !important',
+  height: 'auto !important',
+  maxHeight: 'min(88dvh, calc(100dvh - 56px - env(safe-area-inset-top))) !important',
+  borderTopLeftRadius: 'var(--taxpay-radius-sheet-top, 18px)',
+  borderTopRightRadius: 'var(--taxpay-radius-sheet-top, 18px)',
+  borderBottomLeftRadius: 0,
+  borderBottomRightRadius: 0,
+  borderLeft: 0,
+  borderRight: 0,
+  borderBottom: 0,
+  willChange: 'transform',
+} as const;
+
 export function hasModalActions(node: React.ReactNode): boolean {
   if (node === null || node === undefined || typeof node === 'boolean') return false;
   if (Array.isArray(node)) return node.some((item) => hasModalActions(item));

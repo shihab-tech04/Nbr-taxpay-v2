@@ -238,6 +238,7 @@
     inset: 0;
     z-index: 0;
     background: rgb(13 25 46 / 55%);
+    animation: taxpayBackdropFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .home2-import-root .public-help-panel {
     position: fixed;
@@ -247,13 +248,23 @@
     width: 100%;
     max-width: 100%;
     height: auto;
-    max-height: calc(100dvh - 12px - env(safe-area-inset-top));
+    max-height: min(88dvh, calc(100dvh - 56px - env(safe-area-inset-top)));
     margin: 0;
     border: 1px solid #dfe5ee;
+    border-left: 0;
+    border-right: 0;
     border-bottom: 0;
     border-radius: 18px 18px 0 0;
     background: #ffffff;
     box-shadow: 0 22px 48px -20px rgba(15, 29, 52, 0.42);
+    animation: taxpaySheetSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home2-import-root .public-help-widget .public-help-backdrop,
+    .home2-import-root .public-help-panel {
+      animation: none;
+    }
   }
   .home2-import-root .public-help-panel header {
     flex: 0 0 auto;

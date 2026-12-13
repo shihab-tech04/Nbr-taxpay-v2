@@ -79,7 +79,6 @@ const TravelTaxFlowContent: React.FC = () => {
         disclosureTitle={isBn ? 'পেমেন্টের হিসাব' : 'Payment calculation'}
         disclosureTotalText={summaryData.disclosureTotalText}
         disclosureContent={<div className="p-3.5">{calculationNode}</div>}
-        fullHeightMobile={isStage1}
         onClose={flow.goDashboard}
         onBack={canBack ? handleModalBack : undefined}
         backLabel={flow.entry.backLabel}

@@ -502,5 +502,21 @@ test('Unified Modal System: 0-action omits footer, 1+ action single-row footer, 
   assert.match(disclosureHtml, /max-h-\[42dvh\]/);
   assert.doesNotMatch(disclosureHtml, /<details[^>]*\bopen(?:=|\s|>)/);
   assert.match(singleActionDialog, /taxpay-modal-footer-row/);
+
+  const {
+    getMobileSheetTransitionDuration,
+    MOBILE_SHEET_MEDIA_QUERY,
+    MOBILE_SHEET_PAPER_SX,
+    MOBILE_SHEET_TRANSITION_EASING,
+  } = await import('./modalSurfaceClasses');
+  assert.equal(MOBILE_SHEET_MEDIA_QUERY, '(max-width:650px)');
+  assert.deepEqual(getMobileSheetTransitionDuration(false), { enter: 320, exit: 240 });
+  assert.equal(getMobileSheetTransitionDuration(true), 0);
+  assert.match(MOBILE_SHEET_TRANSITION_EASING.enter, /cubic-bezier/);
+  assert.equal(MOBILE_SHEET_PAPER_SX.maxWidth, '100% !important');
+  assert.equal(MOBILE_SHEET_PAPER_SX.height, 'auto !important');
+  assert.equal(MOBILE_SHEET_PAPER_SX.borderBottomLeftRadius, 0);
+  assert.equal(MOBILE_SHEET_PAPER_SX.borderBottomRightRadius, 0);
+  assert.match(zeroSheet, /data-modal-sheet="true"/);
 });
 

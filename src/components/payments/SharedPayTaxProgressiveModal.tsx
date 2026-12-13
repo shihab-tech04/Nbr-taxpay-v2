@@ -53,7 +53,6 @@ export interface SharedPayTaxProgressiveModalProps {
   splitGridClass?: string;
   hideLineItemsWhenCustom?: boolean;
   footerActions?: React.ReactNode;
-  fullHeightMobile?: boolean;
   previewLockBody?: boolean;
   children: React.ReactNode;
 }
@@ -66,7 +65,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
   showSummaryRail = true, desktopRailMode, mobileSummaryMode, disclosureKey, disclosureTitle, disclosureTotalText,
   disclosureContent, splitGridClass = 'lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)]',
-  hideLineItemsWhenCustom = false, footerActions, fullHeightMobile = false, previewLockBody = PUBLIC_PREVIEW, children,
+  hideLineItemsWhenCustom = false, footerActions, previewLockBody = PUBLIC_PREVIEW, children,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -108,7 +107,7 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   return (
     <AppDialog
       open={open} onClose={onClose} onBack={onBack} disablePortal={disablePortal} maxWidth={false}
-      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet fullHeightMobile={fullHeightMobile}
+      fullWidth focusStepKey={stepIndicator} responsiveBottomSheet
       headerVariant="v1" progressBar={progressBar} previewLockBody={previewLockBody}
       contentClassName={showRail || isEmbedded ? 'p-0' : 'p-5 sm:p-6'}
       actions={footerActions}

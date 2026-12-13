@@ -6,7 +6,7 @@ import { AppBottomSheet, type ModalActionsProp } from './AppBottomSheet';
 import { DirtyCloseAlertDialog } from './DirtyCloseAlertDialog';
 import { ModalHeaderBar } from './ModalHeaderBar';
 import { ModalProgressBar, type ModalProgressBarProps } from './ModalProgressBar';
-import { hasModalActions, MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
+import { hasModalActions, MOBILE_SHEET_MEDIA_QUERY, MOBILE_SHEET_PAPER_SX, MODAL_SURFACE_CLASSES } from './modalSurfaceClasses';
 import { hasBlockingSubOverlay, useDirtyCloseGuard, useIsModalBackdrop, useModalFocusRestore } from './useModalHooks';
 
 export type AppDialogModalSize = keyof typeof MODAL_TOKENS.widths;
@@ -25,7 +25,6 @@ export interface AppDialogProps {
   contentClassName?: string;
   headerVariant?: 'default' | 'v1';
   progressBar?: ModalProgressBarProps;
-  fullHeightMobile?: boolean;
   disablePortal?: boolean;
   disableEscapeKeyDown?: boolean;
   disableBackdropClick?: boolean;
@@ -47,10 +46,10 @@ export interface AppDialogProps {
 
 export const AppDialog: React.FC<AppDialogProps> = ({
   open, onClose, title, subtitle, children, actions, maxWidth = 'sm', modalSize, fullWidth = true, className = '',
-  contentClassName = 'p-6', headerVariant = 'default', progressBar, fullHeightMobile = false,
+  contentClassName = 'p-6', headerVariant = 'default', progressBar,
   disablePortal = false, disableEscapeKeyDown = false, disableBackdropClick = false, isDirty = false,
   confirmCloseMessage, onSaveDraft, dirtyCancelLabel, onBack, backLabel, showClose = true,
-  closeLabel, dividers = false, responsiveBottomSheet = false, headerActions, focusStepKey, id,
+  closeLabel, dividers = false, responsiveBottomSheet = true, headerActions, focusStepKey, id,
   previewLockBody = false,
 }) => {
   const { i18n } = useTranslation();
@@ -59,7 +58,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
   const resolvedCloseLabel = closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close dialog');
   const generatedId = useId();
   const titleId = id ? `${id}-title` : `dialog-title-${generatedId}`;
-  const isMobileViewport = useMediaQuery('(max-width:650px)', { noSsr: true });
+  const isMobileViewport = useMediaQuery(MOBILE_SHEET_MEDIA_QUERY, { noSsr: true });
   const inBackdrop = useIsModalBackdrop();
   const activeOpen = open && !inBackdrop;
   const useSheet = responsiveBottomSheet && isMobileViewport;
@@ -91,7 +90,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
         disablePortal={disablePortal} disableEscapeKeyDown={disableEscapeKeyDown} disableBackdropClick={disableBackdropClick}
         isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
         onBack={onBack} backLabel={resolvedBackLabel} showClose={showClose} closeLabel={resolvedCloseLabel}
-        headerActions={headerActions} fullHeightMobile={fullHeightMobile} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
+        headerActions={headerActions} progressBar={progressBar} focusStepKey={focusStepKey} id={id}
         previewLockBody={previewLockBody} onTransitionExited={handleTransitionExited} manageFocusRestore={false}
         inheritedStack={{ stackIndex, isTopmost, modalZIndex }}
       >
@@ -102,17 +101,15 @@ export const AppDialog: React.FC<AppDialogProps> = ({
 
   const effectiveMaxWidth = modalSize ? false : maxWidth;
   const mobileSheetSx = responsiveBottomSheet ? {
-    '@media (max-width:650px)': {
-      m: 0, width: '100% !important', maxWidth: '100% !important', borderRadius: '18px 18px 0 0',
-      borderBottom: 0, maxHeight: 'calc(100dvh - 12px - env(safe-area-inset-top))',
-      height: fullHeightMobile ? 'calc(100dvh - 12px - env(safe-area-inset-top))' : 'auto',
+    [`@media ${MOBILE_SHEET_MEDIA_QUERY}`]: {
+      ...MOBILE_SHEET_PAPER_SX,
       paddingBottom: 'env(safe-area-inset-bottom, 0px)',
     },
   } : undefined;
   const paperSx = modalSize || mobileSheetSx ? { ...(modalSize ? { maxWidth: `${MODAL_TOKENS.widths[modalSize]}px` } : {}), ...mobileSheetSx } : undefined;
   const dialogSx = {
     ...(stackIndex > 0 ? { zIndex: modalZIndex } : {}),
-    ...(responsiveBottomSheet ? { '@media (max-width:650px)': { '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 } } } : {}),
+    ...(responsiveBottomSheet ? { [`@media ${MOBILE_SHEET_MEDIA_QUERY}`]: { '& .MuiDialog-container': { alignItems: 'flex-end', justifyContent: 'center', padding: 0 } } } : {}),
   };
 
   return (

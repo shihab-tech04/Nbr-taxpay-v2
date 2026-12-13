@@ -1,3 +1,15 @@
+## Unified Mobile Bottom-Sheet Modals & Slide Animations (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `18b0d8380d875f1921d84217f0a6f17106512dd008b122b537f6977a191e4c59`)
+
+- **Change**: Standardized all mobile/small-device (`<= 650px`) modals as edge-to-edge, bottom-anchored sheets with rounded top corners (`18px 18px 0 0`), content-hugging height capped at `min(88dvh, calc(100dvh - 56px - env(safe-area-inset-top)))` so the dimmed backdrop remains visible above, and smooth slide-up/down (`320ms` enter `cubic-bezier(0.22, 1, 0.36, 1)`, `240ms` exit `cubic-bezier(0.4, 0, 1, 1)`) + backdrop fade animations (`appear: true`, honoring `prefers-reduced-motion: reduce`):
+  - Shared tokens & helpers added to `src/design-system/modals/modalSurfaceClasses.ts` (`MOBILE_SHEET_MEDIA_QUERY`, `MOBILE_SHEET_TRANSITION_EASING`, `getMobileSheetTransitionDuration`, `MOBILE_SHEET_PAPER_SX`).
+  - Updated `AppBottomSheet.tsx`, `AppDialog.tsx` (`responsiveBottomSheet = true` by default), `DirtyCloseAlertDialog.tsx` (mobile `<Drawer anchor="bottom">` with `role="alertdialog"`), `src/index.css` (`CitizenMenuDialog` flush mobile bottom sheet + keyframes), and `src/features/home/home2.css` (`HelpChatDialog` mobile slide-up + backdrop fade).
+- **Rule 5 Dead-Code Cleanup**:
+  - Removed now-unused `fullHeightMobile` prop from `TravelTaxView.tsx`, `SharedPayTaxProgressiveModal.tsx`, `AppDialog.tsx`, and `AppBottomSheet.tsx`.
+  - Removed uploaded reference attachment `public/assets/aistudio/image_d9e54d1c.png`, empty `public/assets/`, and temporary `.playwright-cli/` verification artifacts.
+- **Verification**: Extended `src/design-system/modals/modals.test.tsx`; verified `123/123` unit tests (`modals.test.tsx`, `paymentEntry.test.tsx`, `buttons.test.tsx`, `home.test.tsx`), live headless Chromium visual inspection across `/login`, `/all-taxes`, and `/travel-tax` at `650x940` and `390x844` (`0` console errors), full `ci-viewport-matrix.cjs` (`14` viewports, `7/7` checks, `0` overflow, `0` errors), `npm run preflight` (`0` violations across `531` TS / `502` impl files `<= 200` lines), `compile_applet`, and `lint_applet`.
+
+---
+
 ## Modal Guide Button Removal & Rule 5 Dead-Code Cleanup (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `910ae117c09148dc7c8ee2ca368a2a9f8ab4146b0970f7e7917974a7e2939c86`)
 
 - **Change**: Removed the `"Guide"` button (`ContextualGuideLink`) from all payment modals (`src/components/payments/SharedPayTaxProgressiveModal.tsx`, `AllTaxPaymentsView.tsx`, `TravelTaxView.tsx`, `GiftTaxView.tsx`) and the login modal (`src/features/account/LoginView.tsx`), while retaining `ContextualGuideLink` on non-modal pages (`BeneficiariesHeader`, `CorrectionsView`, `HistoryHeaderBar`, `TaxCreditCertificatesView`, `DraftsView`).

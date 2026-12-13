@@ -901,6 +901,16 @@ body {
   background-color: var(--citizen-surface-hover);
 }
 
+@keyframes taxpayBackdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes taxpaySheetSlideUp {
+  from { transform: translate3d(0, 100%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
 /* Services & menu Dialog (Mobile overlay) */
 .citizen-overlay {
   position: fixed;
@@ -911,6 +921,7 @@ body {
   align-items: flex-end;
   justify-content: center;
   padding: 12px;
+  animation: taxpayBackdropFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .citizen-dialog {
@@ -924,6 +935,30 @@ body {
   color: var(--citizen-text);
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
   box-shadow: 0 10px 25px rgba(5, 5, 5, 0.14);
+  animation: taxpaySheetSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+@media (max-width: 650px) {
+  .citizen-overlay {
+    padding: 0;
+  }
+
+  .citizen-dialog {
+    max-width: 100%;
+    max-height: min(88dvh, calc(100dvh - 56px - env(safe-area-inset-top)));
+    border-radius: var(--taxpay-radius-sheet-top, 18px) var(--taxpay-radius-sheet-top, 18px) 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citizen-overlay,
+  .citizen-dialog {
+    animation: none;
+  }
 }
 
 .citizen-dialog__title {
