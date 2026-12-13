@@ -415,17 +415,26 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         await dialog.getByTestId('payment-access-step').waitFor({ state: 'visible' });
         const expectedAccessServiceBn = route === '/gift-tax' ? 'দানকর' : route === '/travel-tax' ? 'ভ্রমণ কর' : 'সকল কর প্রদান';
         const expectedAccessServiceEn = route === '/gift-tax' ? 'Gift Tax' : route === '/travel-tax' ? 'Travel Tax' : 'All Tax Payments';
+        assert.equal(await dialog.getByTestId('progressive-lang-switch').count(), 0, `${route} modal must not render an in-modal language switch button`);
+        assert.equal(await dialog.locator('[data-testid^="contextual-guide-link-"]').count(), 0, `${route} modal must not render an in-modal Guide button`);
         for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
           await page.setViewportSize(vp);
-          const langBtn = page.getByTestId('progressive-lang-switch');
-          await langBtn.click();
+          await dialog.getByRole('heading', { level: 1, name: 'Login to your sohojkor account', exact: true }).waitFor({ state: 'visible' });
+          await dialog.getByText(`Account or Walk-in Access · ${expectedAccessServiceEn}`, { exact: true }).waitFor({ state: 'visible' });
+          await assertMobileNavbar(page, `${route}-modal-en-${vp.width}`);
+        }
+        await page.goto(`${baseUrl}${route}?lang=bn`, { waitUntil: 'networkidle' });
+        await dialog.waitFor({ state: 'visible' });
+        assert.equal(await dialog.getByTestId('progressive-lang-switch').count(), 0, `${route} BN modal must not render an in-modal language switch button`);
+        for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+          await page.setViewportSize(vp);
           await dialog.getByRole('heading', { level: 1, name: 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন', exact: true }).waitFor({ state: 'visible' });
           await dialog.getByText(`অ্যাকাউন্ট বা ওয়াক-ইন প্রবেশ · ${expectedAccessServiceBn}`, { exact: true }).waitFor({ state: 'visible' });
           await assertMobileNavbar(page, `${route}-modal-bn-${vp.width}`);
-          await langBtn.click();
-          await dialog.getByRole('heading', { level: 1, name: 'Login to your sohojkor account', exact: true }).waitFor({ state: 'visible' });
-          await dialog.getByText(`Account or Walk-in Access · ${expectedAccessServiceEn}`, { exact: true }).waitFor({ state: 'visible' });
         }
+        await page.goto(`${baseUrl}${route}?lang=en`, { waitUntil: 'networkidle' });
+        await dialog.waitFor({ state: 'visible' });
+        await dialog.getByRole('heading', { level: 1, name: 'Login to your sohojkor account', exact: true }).waitFor({ state: 'visible' });
         const dismissBtn = dialog.getByRole('button', { name: /Close|Cancel|বন্ধ করুন|বাতিল/i }).first();
         await dismissBtn.click();
         await dialog.waitFor({ state: 'hidden', timeout: 3000 });
@@ -665,10 +674,17 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 1, name: 'Travel tax', exact: true }).waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 1: Passenger information', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Stage 1 modal must not render an in-modal language switcher');
+    // Verify BN Stage 1 headings via external language preference (?lang=bn) then return to EN
+    await page.goto(`${baseUrl}/travel-tax?lang=bn`, { waitUntil: 'networkidle' });
+    await travelDialog.getByTestId('payment-access-walkin-btn').click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Stage 1 BN modal must not render an in-modal language switcher');
     await travelDialog.getByRole('heading', { level: 1, name: 'ভ্রমণ কর', exact: true }).waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ১: যাত্রীর তথ্য', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
+    await page.goto(`${baseUrl}/travel-tax?lang=en`, { waitUntil: 'networkidle' });
+    await travelDialog.getByTestId('payment-access-walkin-btn').click();
+    await page.getByTestId('travel-stage-1').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 1, name: 'Travel tax', exact: true }).waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 1: Passenger information', exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-taxpayer-context').innerText(), /Guest \/ Walk-In Entry/i);
@@ -913,10 +929,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Proceed to Travel Details/i }).click();
     await page.getByTestId('travel-stage-2').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Travel details', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'ভ্রমণের তথ্য', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'Travel details', exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Stage 2 modal must not render an in-modal language switcher');
     await page.getByTestId('travel-port-zone-notice').waitFor({ state: 'visible' });
 
     const landPortCombo = page.getByRole('combobox', { name: /Land Port/i });
@@ -1028,10 +1041,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Proceed to Preview/i }).click();
     await page.getByTestId('travel-stage-3').waitFor({ state: 'visible' });
     await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'ধাপ ৩: চূড়ান্ত পর্যালোচনা', exact: true }).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByRole('heading', { level: 2, name: 'Stage 3: Final preview', exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Stage 3 modal must not render an in-modal language switcher');
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Elena Vance/);
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /Canada/);
     assert.match(await page.getByTestId('travel-stage-3').innerText(), /CA445566|••••5566/);
@@ -1054,10 +1064,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     await page.getByRole('button', { name: /Proceed to Payment Channel/i }).click();
     await page.getByTestId('travel-tax-channel-step').waitFor({ state: 'visible' });
     await travelDialog.getByText(/Payment channel ·/).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByText(/পেমেন্ট মাধ্যম ·/).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByText(/Payment channel ·/).waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Payment Channel modal must not render an in-modal language switcher');
     // F-158: Initially unselected channel/method + review summary + Back preserves individual confirmations
     await page.getByTestId('channel-method-prompt').waitFor({ state: 'visible' });
     assert.match(await page.getByTestId('travel-channel-review-summary').innerText(), /01712345678/);
@@ -1092,10 +1099,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     const walkinTravelResult = page.getByTestId('walkin-payment-result');
     await walkinTravelResult.waitFor({ state: 'visible' });
     await travelDialog.getByText(/Complete ·/).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByText(/সম্পন্ন ·/).waitFor({ state: 'visible' });
-    await page.getByTestId('progressive-lang-switch').click();
-    await travelDialog.getByText(/Complete ·/).waitFor({ state: 'visible' });
+    assert.equal(await travelDialog.getByTestId('progressive-lang-switch').count(), 0, 'Travel Tax Result modal must not render an in-modal language switcher');
     const recoveredRefMatch = (await walkinTravelResult.innerText()).match(/SOHO-2026-\d+/);
     assert.ok(recoveredRefMatch, 'Completed walk-in Travel Tax should display transactionRef');
     // Completed Travel Tax result recovery across page reload uses only immutable transactionRef + active session, never restores unfinished form

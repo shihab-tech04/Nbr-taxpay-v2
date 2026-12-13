@@ -107,7 +107,6 @@ const GiftTaxFlowContent: React.FC = () => {
         isDirty={!gateActive && flow.isDirty}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={accessActive ? undefined : <Gift className="text-citizen-gift" size={20} />}
-        helpGuideId="gift-tax"
         title={modalTitle}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : flow.isAuthenticated ? (isBn ? 'দানকর' : 'Gift tax') : (isBn ? 'ওয়াক-ইন পেমেন্ট' : 'Walk-in payment')}
         stepIndicator={stepLabel}

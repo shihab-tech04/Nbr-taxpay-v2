@@ -100,7 +100,7 @@ const AllTaxFlowContent: React.FC = () => {
         showSummaryTotal={railCfg.showSummaryTotal} hideLineItemsWhenCustom footerActions={footerActions}
         onClose={flow.goDashboard} onBack={canBack ? handleModalBack : undefined} backLabel={flow.entry.backLabel}
         isDirty={isDirty} onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined} dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
-        icon={accessActive ? undefined : <Landmark className="text-citizen-primary" size={20} />} helpGuideId="all-tax-payments"
+        icon={accessActive ? undefined : <Landmark className="text-citizen-primary" size={20} />}
         title={accessActive ? flow.entry.accessCopy.modalTitle : (isBn ? 'সকল কর প্রদান (Pay Tax)' : 'All Tax Payments (সকল কর প্রদান)')}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : (isBn ? 'করদাতার তথ্য, খাত নির্বাচন ও চূড়ান্ত প্রিভিউ' : 'Taxpayer Information, Payment Head & Final Preview')}
         stepIndicator={stepLabel} summaryTitle={railCfg.summaryTitle} summaryLines={summaryLines}

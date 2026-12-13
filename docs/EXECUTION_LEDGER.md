@@ -1,3 +1,25 @@
+## Modal Guide Button Removal & Rule 5 Dead-Code Cleanup (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `910ae117c09148dc7c8ee2ca368a2a9f8ab4146b0970f7e7917974a7e2939c86`)
+
+- **Change**: Removed the `"Guide"` button (`ContextualGuideLink`) from all payment modals (`src/components/payments/SharedPayTaxProgressiveModal.tsx`, `AllTaxPaymentsView.tsx`, `TravelTaxView.tsx`, `GiftTaxView.tsx`) and the login modal (`src/features/account/LoginView.tsx`), while retaining `ContextualGuideLink` on non-modal pages (`BeneficiariesHeader`, `CorrectionsView`, `HistoryHeaderBar`, `TaxCreditCertificatesView`, `DraftsView`).
+- **Rule 5 Dead-Code Cleanup**:
+  - Removed now-unused `helpGuideId` prop, `UserGuideId` import, `ContextualGuideLink` import, and `headerActions` wiring from `src/components/payments/SharedPayTaxProgressiveModal.tsx` and its three view callers.
+  - Removed unused `ContextualGuideLink` import and wrapper from `src/features/account/LoginView.tsx`.
+  - Removed temporary `.playwright-cli/` verification artifacts and confirmed `public/assets/` absent.
+- **Verification**: Updated `src/components/payments/paymentEntry.test.tsx` and `scripts/ci-interactive-browser.cjs` (`B01-forms-access-i18n-isolation`) to assert zero `contextual-guide-link-*` elements inside modals; verified `257/257` affected unit tests, live headless Chromium visual inspection across `/all-taxes`, `/travel-tax` (desktop `1440x900` + mobile `390x844`), and `/login` (`0` console errors), `B01` interactive browser check (`PASS`), `npm run preflight` (`0` violations across `531` TS / `502` impl files `<= 200` lines), `compile_applet`, and `lint_applet`.
+
+---
+
+## Modal Language Switcher Removal & Rule 5 Dead-Code Cleanup (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `d6cf3e8c71adf6cb741d0cd9b3b6b5e36731c90efb6781a4ddfb6960910954f6`)
+
+- **Change**: Removed the in-modal language switcher (`data-testid="progressive-lang-switch"`) from `src/components/payments/SharedPayTaxProgressiveModal.tsx` (`headerActions` simplified to render `ContextualGuideLink` only when `helpGuideId` is provided). Global language switchers in headers, desktop reference rail, and mobile navigation menu remain intact.
+- **Rule 5 Dead-Code Cleanup**:
+  - Removed now-unused `useOptionalPreferences` export from `src/shared/PreferencesContext.tsx` (zero remaining references across `src/` and `scripts/`).
+  - Removed unused `AppButton` import, `useOptionalPreferences` import, `prefs` binding, and `handleToggleLanguage` handler from `src/components/payments/SharedPayTaxProgressiveModal.tsx`.
+  - Removed re-materialized `public/assets/` and temporary `.playwright-cli/` verification artifacts.
+- **Verification**: Updated `src/components/payments/paymentEntry.test.tsx` and `scripts/ci-interactive-browser.cjs` (`B01-forms-access-i18n-isolation`, `B03-travel-other-tax-walkin`) to assert `progressive-lang-switch` count is `0` inside `#shared-pay-tax-modal` while preserving EN/BN modal copy verification via external language preference (`?lang=bn` / `?lang=en`). Verified `paymentEntry.test.tsx`, `travelTax.test.tsx`, `modals.test.tsx`, `buttons.test.tsx`, live headless Chromium visual inspection (desktop `1440x900` + mobile `390x844`, `0` console errors), `B01` & `B03` interactive browser suites (`PASS`, `0` console errors), `npm run preflight` (`0` violations across `531` TS / `502` impl files `<= 200` lines), `compile_applet`, and `lint_applet`.
+
+---
+
 ## Phase 2 of 2 — Gemini Master — Revision 39-UI Connected Build Realtime Enablement & M18/M19/M20 Honest Closure Boundary (`Checkpoint: 12 December 2026` · Anchored on `467db56114cfd66ba854e3b19b1e23965c6e7dad4d1c2f34867da3881c7becae` -> Canonical `sourceDigest`: `04d6a15c6d207faeb341037e06b15319de9bce512eaa8a42baf63f8449a2c8ee`)
 
 **Ownership, Honesty & Freeze Boundaries (Genuine External Constraints Disclosed)**: Executed strictly **Lane U (Citizen Frontend + Citizen Pages CI Workflow)** under `GEMINI.md` Rules 1–5.

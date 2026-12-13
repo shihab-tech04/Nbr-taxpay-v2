@@ -1,12 +1,8 @@
 import React, { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppButton } from '../../design-system/buttons';
 import { AppDialog } from '../../design-system/modals';
 import { registerPaymentModalActivity } from '../../shared/paymentModalActivity';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
-import { useOptionalPreferences } from '../../shared/PreferencesContext';
-import type { UserGuideId } from '../../shared/publicContent';
-import { ContextualGuideLink } from '../ContextualGuideLink';
 import { ProgressiveSummaryRail } from './ProgressiveSummaryRail';
 import type { ProgressiveAccentTone, ProgressiveSummaryLine } from './SharedPayTaxSummaryBody';
 import { formatTakaAmount } from './transactionDisplayUtils';
@@ -43,7 +39,6 @@ export interface SharedPayTaxProgressiveModalProps {
   summaryPendingTotalText?: string;
   summaryFooterNote?: string;
   summaryCustomContent?: React.ReactNode;
-  helpGuideId?: UserGuideId;
   modalVariant?: ProgressiveModalVariant;
   accentTone?: ProgressiveAccentTone;
   progressCurrent?: number;
@@ -67,21 +62,15 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
   open, onClose, onBack, backLabel, closeLabel, disablePortal = true, isDirty = false, confirmCloseMessage,
   onSaveDraft, dirtyCancelLabel, icon, title, subtitle, stepIndicator, summaryTitle, summaryMetaBadges = [],
   summaryLines, summaryEmptyText, summaryTotalLabel, summaryTotalAmount, summaryTotalValidated = true, showSummaryTotal = true,
-  summaryPendingTotalText, summaryFooterNote, summaryCustomContent, helpGuideId,
+  summaryPendingTotalText, summaryFooterNote, summaryCustomContent,
   modalVariant = 'embedded', accentTone = 'pay', progressCurrent, progressTotal,
   showSummaryRail = true, desktopRailMode, mobileSummaryMode, disclosureKey, disclosureTitle, disclosureTotalText,
   disclosureContent, splitGridClass = 'lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,0.95fr)]',
   hideLineItemsWhenCustom = false, footerActions, fullHeightMobile = false, previewLockBody = PUBLIC_PREVIEW, children,
 }) => {
   const { i18n } = useTranslation();
-  const prefs = useOptionalPreferences();
   const isBn = i18n.language === 'bn';
   useLayoutEffect(() => (open ? registerPaymentModalActivity() : undefined), [open]);
-  const handleToggleLanguage = () => {
-    const next = isBn ? 'en' : 'bn';
-    if (prefs) prefs.setLanguage(next);
-    else void i18n.changeLanguage(next);
-  };
 
   const isEmbedded = modalVariant === 'embedded';
   const resolvedDesktopRail: DesktopRailMode =
@@ -126,20 +115,6 @@ export const SharedPayTaxProgressiveModal: React.FC<SharedPayTaxProgressiveModal
       backLabel={backLabel ?? (isBn ? 'পেছনে যান' : 'Back')} closeLabel={closeLabel ?? (isBn ? 'বন্ধ করুন' : 'Close')}
       isDirty={isDirty} confirmCloseMessage={confirmCloseMessage} onSaveDraft={onSaveDraft} dirtyCancelLabel={dirtyCancelLabel}
       id="shared-pay-tax-modal" className={geometryClass}
-      headerActions={
-        <div className="inline-flex items-center gap-2">
-          {helpGuideId && <ContextualGuideLink guide={helpGuideId} />}
-          <AppButton
-            type="button" actionType="secondary" geometry="compact" size="medium"
-            title={isBn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'}
-            aria-label={isBn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — Bangla'}
-            data-testid="progressive-lang-switch" onClick={handleToggleLanguage}
-            sx={{ minHeight: 44, minWidth: 44, px: 2, py: 1, borderRadius: '8px', fontSize: '0.875rem' }}
-          >
-            {isBn ? 'EN' : 'বাংলা'}
-          </AppButton>
-        </div>
-      }
       title={<h1 className="flex items-start gap-2 min-w-0 max-w-full text-base sm:text-lg font-semibold text-citizen-text m-0">{icon && <span className="shrink-0 mt-0.5 inline-flex">{icon}</span>}<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span></h1>}
       subtitle={stepIndicator ? `${stepIndicator} · ${subtitle}` : subtitle}
     >

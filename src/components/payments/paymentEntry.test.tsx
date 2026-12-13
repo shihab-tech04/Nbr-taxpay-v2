@@ -246,7 +246,9 @@ test('A03 previewLockBody disables modal body and footer controls while keeping 
   const beforeFieldset = html.slice(0, firstFieldsetIdx);
   assert.match(beforeFieldset, /aria-label="Back to Other Tax"/);
   assert.match(beforeFieldset, /aria-label="Close"/);
-  assert.match(beforeFieldset, /data-testid="progressive-lang-switch"/);
+  assert.doesNotMatch(html, /data-testid="progressive-lang-switch"/);
+  assert.doesNotMatch(html, /Switch Language|ভাষা পরিবর্তন/);
+  assert.doesNotMatch(html, /data-testid="contextual-guide-link-/);
   const bodyFieldsetMatch = html.match(/<fieldset disabled=""[^>]*aria-label="Read-only prototype screen"[^>]*>[\s\S]*?<\/fieldset>/);
   assert.ok(bodyFieldsetMatch, 'Expected Read-only prototype screen fieldset');
   assert.match(bodyFieldsetMatch[0], /aria-label="Passport"/);

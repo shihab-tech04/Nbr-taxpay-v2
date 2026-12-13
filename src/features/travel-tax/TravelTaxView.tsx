@@ -87,7 +87,6 @@ const TravelTaxFlowContent: React.FC = () => {
         onSaveDraft={flow.isAuthenticated ? flow.handleSaveDraft : undefined}
         dirtyCancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         icon={accessActive ? undefined : <Ship className="text-[#087992]" size={20} />}
-        helpGuideId="travel-tax"
         title={accessActive ? flow.entry.accessCopy.modalTitle : (isBn ? 'ভ্রমণ কর' : 'Travel tax')}
         subtitle={accessActive ? flow.entry.accessCopy.modalSubtitle : t('travelTaxModalSubtitle')}
         stepIndicator={stepLabel}

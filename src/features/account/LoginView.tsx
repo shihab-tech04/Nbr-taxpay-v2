@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { ArrowRight, LogOut, UserCheck } from 'lucide-react';
-import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import { AppButton } from '../../design-system/buttons';
 import { AppAlert } from '../../design-system/feedback';
@@ -135,13 +134,10 @@ export const LoginView: React.FC = () => {
           />
         )}
 
-        <div className="pt-3 border-t border-citizen-border space-y-2 text-center text-sm text-citizen-muted">
+        <div className="pt-3 border-t border-citizen-border text-center text-sm text-citizen-muted">
           <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>
             {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
           </AppButton>
-          <div className="flex justify-center pt-1">
-            <ContextualGuideLink guide="guest-signed-in" labelEn="Guest & Login Guide" labelBn="অতিথি ও লগইন নির্দেশিকা" />
-          </div>
         </div>
       </div>
     </AppDialog>
