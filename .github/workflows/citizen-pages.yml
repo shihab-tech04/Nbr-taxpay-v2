@@ -169,6 +169,7 @@ jobs:
           VITE_SUPABASE_DISABLED: 'false'
           VITE_SUPABASE_URL: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SOHOJKOR_PUBLIC_SUPABASE_KEY }}
+          VITE_CMS_REALTIME_ENABLED: 'true'
         run: |
           set -euo pipefail
           test "$VITE_SUPABASE_URL" = 'https://gmuhitmaynfhipcvbvkh.supabase.co'
@@ -176,6 +177,7 @@ jobs:
           bun run build --base=/Nbr-taxpay-v2/
           grep -RFq -- "$VITE_SUPABASE_URL" dist/assets
           grep -RFq -- "$VITE_SUPABASE_PUBLISHABLE_KEY" dist/assets
+          grep -REq -- 'VITE_CMS_REALTIME_ENABLED:["`'\'']true["`'\'']' dist/assets
           rm -rf dist/assets/aistudio
           touch dist/.nojekyll
           test -f dist/.nojekyll
@@ -374,8 +376,8 @@ jobs:
             if (!response.ok) throw new Error('Live asset HTTP ' + response.status);
             assets.push(await response.text());
           }
-          if (!assets.some(v => v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_URL) && v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_KEY))) throw new Error('Deployed entry asset lacks verified public backend configuration');
-          console.log('Live compiled entry asset has the verified V1 public backend configuration');
+          if (!assets.some(v => v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_URL) && v.includes(process.env.SOHOJKOR_PUBLIC_SUPABASE_KEY) && /VITE_CMS_REALTIME_ENABLED:["`']true["`']/.test(v))) throw new Error('Deployed entry asset lacks verified public backend & realtime configuration');
+          console.log('Live compiled entry asset has the verified V1 public backend & CMS realtime configuration');
           NODE
               exit 0
             fi

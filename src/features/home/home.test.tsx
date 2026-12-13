@@ -3886,6 +3886,23 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(sockets.length, 1);
 
+  // 6. Connected Pages workflow enables VITE_CMS_REALTIME_ENABLED without exposing VITE_* to disconnected unit tests
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const workflowSrc = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/citizen-pages.yml'), 'utf8');
+  const unitTestIdx = workflowSrc.indexOf('Run unit and interaction tests across timezones');
+  const buildPagesIdx = workflowSrc.indexOf('Build Pages assets');
+  const installBrowserIdx = workflowSrc.indexOf('Install isolated browser verifier');
+  const deployCheckIdx = workflowSrc.indexOf('Check deployed version and built HTML');
+  assert.ok(unitTestIdx > 0 && buildPagesIdx > unitTestIdx && installBrowserIdx > buildPagesIdx && deployCheckIdx > installBrowserIdx);
+  const unitTestBlock = workflowSrc.slice(unitTestIdx, buildPagesIdx);
+  const buildPagesBlock = workflowSrc.slice(buildPagesIdx, installBrowserIdx);
+  const deployCheckBlock = workflowSrc.slice(deployCheckIdx);
+  assert.doesNotMatch(unitTestBlock, /VITE_CMS_REALTIME_ENABLED|VITE_SUPABASE_URL/);
+  assert.match(buildPagesBlock, /VITE_CMS_REALTIME_ENABLED:\s*['"]true['"]/);
+  assert.match(buildPagesBlock, /VITE_CMS_REALTIME_ENABLED.*dist\/assets/);
+  assert.match(deployCheckBlock, /VITE_CMS_REALTIME_ENABLED/);
+
   resetCmsRemoteRealtimeForTest();
   resetCmsPublicationEventsForTest();
 });
