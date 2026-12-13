@@ -1,3 +1,21 @@
+## Full Suite G Evidence, Smoke & Clean Export Closure (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `18b0d8380d875f1921d84217f0a6f17106512dd008b122b537f6977a191e4c59`)
+
+- **Scope**: Brought the entire locked Suite G verification package (`reports/ci-verify/*`), production GitHub Pages & connected Realtime build smoke checks, clean source archive (`reports/clean-export/*`), and handoff documentation (`docs/NEXT_TASK.md`) to 100% parity with canonical `sourceDigest`: `18b0d8380d875f1921d84217f0a6f17106512dd008b122b537f6977a191e4c59` after the three modal UX refinements (no in-modal language switcher, no in-modal `"Guide"` button, unified animated mobile bottom-sheet modals).
+- **Rule 5 Dead-Code Audit**: Confirmed zero remaining dead symbols (`progressive-lang-switch`, `useOptionalPreferences`, modal `ContextualGuideLink` / `helpGuideId`, `fullHeightMobile`, `responsiveBottomSheet={false}`) and confirmed `public/assets/` removed; `0` additional code files deleted.
+- **Full Suite G Verification (`--source-sha=0000000000000000000000000000000000000000`)**:
+  - `reports/ci-verify/unit-test-evidence.tap` (`66c4b6db49af475c409f623757c118a3308ba47aa0d355bd8eabf97d32879833`): `4,236/4,236` PASS across 4 timezones (`UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York` × `29` test files), `0` FAIL, `0` skipped.
+  - `reports/ci-verify/browser-evidence.json` (`c4c6e8eb91d7d00c948fe0d3920d024587f38a0411718b4841550ca4fe364f04`): `15/15` scenarios PASS (`B01–B11`, `A01`, `A02–A06`, `A10`, `DS-phase1`), `33/33` `consumerProofs` PASS, `0` console errors.
+  - `reports/ci-verify/pdf-print-evidence.json` (`7409bc192a7dd2e34bbb1b25b7a4a085e4039c35ac3f309044818673150ecd68`): `6/6` checks PASS.
+  - `reports/ci-verify/viewport-matrix-evidence.json` (`8adb77e4145cac505055eb5449c135044a0aa3563050005ca391542f7a43c4b2`): `14` viewports, `7/7` checks PASS, `0` overflow, `0` errors.
+  - `reports/ci-verify/evidence-manifest-run.json` (`cb03079417e87ea071ca985180206c8b9cc3776348527b1b1674a0c0423b0c9a`): `RELEASE_EVIDENCE_GATE: PASS` (`813/813` mapped UI records PASS, `810/810` direct PASS, `staleReasons: []`).
+  - `reports/ci-verify/cycle-gate-report.json` (`9ee308ee22f76381a8e97feb8a190592081ffbd5552b6fc3a9c1d0024c4d821f`): `candidateEngineeringChecksPassed: true`, `perConsumerProofsPassed: true`, `20/21` `C0`, `["M15","M16","M17"]` closed, honest external blockers preserved (`C0-M18-06: UNVERIFIED_EXTERNAL_PUBLISHER`, `#233` artifact/inventory absent, `0/813 UNVERIFIED` independent review).
+  - `reports/ci-verify/reconciliation-813-run.json` (`b054c5a4bff2d0e3b5df380f55d6f31da0d9c3779230035d210dad0d64c7d74b`): `810 FRONTEND_PASS`, `0 FRONTEND_OPEN`, `3 EXTERNAL_ONLY`, `69` composite external, `60/60` doc subset, `c04RawBypasses: 0`.
+  - `reports/ci-verify/evidence-SHA256SUMS` (`adac112e037cbb26d6fae454bacd34870089202ea55b90bba041d0a28e79e19f`): `sha256sum -c` `7/7 OK`.
+  - Production Pages build (`--base=/Nbr-taxpay-v2/`) + `scripts/pages-smoke.cjs` + connected `VITE_CMS_REALTIME_ENABLED=true` build check: PASS (`0` prompt leaks; `dist/` cleaned).
+  - Clean source archive refreshed (`reports/clean-export/sohojkor-v2-clean-source.zip` + `export-verification.json`); `npm run preflight`, `compile_applet`, and `lint_applet` PASSED (`0` violations).
+
+---
+
 ## Unified Mobile Bottom-Sheet Modals & Slide Animations (`Checkpoint: 12 December 2026` · Canonical `sourceDigest`: `18b0d8380d875f1921d84217f0a6f17106512dd008b122b537f6977a191e4c59`)
 
 - **Change**: Standardized all mobile/small-device (`<= 650px`) modals as edge-to-edge, bottom-anchored sheets with rounded top corners (`18px 18px 0 0`), content-hugging height capped at `min(88dvh, calc(100dvh - 56px - env(safe-area-inset-top)))` so the dimmed backdrop remains visible above, and smooth slide-up/down (`320ms` enter `cubic-bezier(0.22, 1, 0.36, 1)`, `240ms` exit `cubic-bezier(0.4, 0, 1, 1)`) + backdrop fade animations (`appear: true`, honoring `prefers-reduced-motion: reduce`):
