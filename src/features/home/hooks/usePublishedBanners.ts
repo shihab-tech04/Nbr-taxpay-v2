@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readPublicBackendConfig } from '../../../config/publicBackend';
 import { buildPublishedBackupSlides } from '../model/home.slides';
 import type { BannerCmsConnectionState, BannerLoadStatus, BannerSlide } from '../model/home.types';
@@ -169,22 +169,25 @@ export function usePublishedBanners() {
   const [snapshot, setSnapshot] = useState<PublishedBannerSnapshot>(
     () => bannerSnapshot ?? buildDefaultBannerSnapshot()
   );
+  const mountedRef = useRef(true);
 
   const retryLoad = useCallback(() => {
-    void readPublishedBannersSnapshot({ explicit: true }).then((next) => setSnapshot(next));
+    void readPublishedBannersSnapshot({ explicit: true }).then((next) => {
+      if (mountedRef.current) setSnapshot(next);
+    });
   }, []);
 
   useEffect(() => {
-    if (!isBannerCmsConfigured()) return;
-    let mounted = true;
-    const onSnapshot = (next: PublishedBannerSnapshot) => { if (mounted) setSnapshot(next); };
+    mountedRef.current = true;
+    if (!isBannerCmsConfigured()) return () => { mountedRef.current = false; };
+    const onSnapshot = (next: PublishedBannerSnapshot) => { if (mountedRef.current) setSnapshot(next); };
     bannerConsumers.add(onSnapshot);
     attachSharedBannerSubscription();
     if (consumeMissedCmsPublication('banners')) void readPublishedBannersSnapshot({ explicit: true });
     else if (initialBannerAttempted && bannerSnapshot) setSnapshot(bannerSnapshot);
     else void readPublishedBannersSnapshot({ explicit: false });
     return () => {
-      mounted = false;
+      mountedRef.current = false;
       bannerConsumers.delete(onSnapshot);
       detachSharedBannerSubscriptionIfUnused();
     };

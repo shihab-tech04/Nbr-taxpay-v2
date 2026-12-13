@@ -89,16 +89,25 @@ export function useMobileInputFocused(): boolean {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    let rafId: number | null = null;
     const isInput = (target: EventTarget | null) =>
       target instanceof HTMLElement && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 
-    const onFocusIn = (event: FocusEvent) => setFocused(isInput(event.target));
+    const onFocusIn = (event: FocusEvent) => {
+      if (rafId !== null) { window.cancelAnimationFrame(rafId); rafId = null; }
+      setFocused(isInput(event.target));
+    };
     const onFocusOut = () => {
-      window.requestAnimationFrame(() => setFocused(isInput(document.activeElement)));
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setFocused(isInput(document.activeElement));
+      });
     };
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
     };
@@ -119,7 +128,7 @@ export function useModalDialogFocusTrap(
   useEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
-    dialog?.querySelector<HTMLElement>('button, a')?.focus();
+    dialog?.querySelector<HTMLElement>('button:not([disabled]), a[href], input:not([disabled])')?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTopmost || isSubOverlayBlocked?.()) return;
@@ -129,9 +138,17 @@ export function useModalDialogFocusTrap(
         return;
       }
       if (event.key !== 'Tab' || !dialog) return;
-      const focusables = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
-        .filter((el) => el.offsetParent !== null);
+      const focusables = [
+        ...dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ),
+      ].filter((el) => el.offsetParent !== null);
       if (!focusables.length) return;
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? focusables[focusables.length - 1] : focusables[0]).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === focusables[0]) {
         event.preventDefault();
         focusables[focusables.length - 1].focus();

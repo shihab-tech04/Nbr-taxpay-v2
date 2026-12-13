@@ -67,7 +67,8 @@ export const TaxHeadLawInfo: React.FC<Props> = (props) => {
 
   useEffect(() => () => {
     if (timer.current !== undefined) window.clearTimeout(timer.current);
-    if (activeLawInfo?.id === id) activeLawInfo = null;
+    if (activeLawInfo?.id === id) { activeLawInfo = null; hoverDismissed = false; }
+    if (typeof window !== 'undefined') window.removeEventListener('pointermove', resumeHover, true);
   }, [id]);
 
   useLayoutEffect(() => {

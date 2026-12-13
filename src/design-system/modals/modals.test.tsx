@@ -520,3 +520,34 @@ test('Unified Modal System: 0-action omits footer, 1+ action single-row footer, 
   assert.match(zeroSheet, /data-modal-sheet="true"/);
 });
 
+test('Rev40 Batch 01 & 03: HelpChatDialog stack/sub-overlay/focus safety, shell rAF cleanup, confirm unmount guard, law tooltip cleanup, and banner mounted guard', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+
+  const helpBehavior = read('src/features/home/hooks/useHelpChatBehavior.ts');
+  assert.match(helpBehavior, /useModalFocusRestore\(open,\s*\{\s*enabled:\s*mobile,\s*modalId:\s*'public-help-panel'/);
+  assert.match(helpBehavior, /hasBlockingSubOverlay\(document\)/);
+  assert.match(helpBehavior, /suppressFocusRestore/);
+  assert.doesNotMatch(helpBehavior, /document\.body\.style\.overflow\s*=\s*'hidden'/);
+
+  const helpDialog = read('src/features/home/components/dialogs/HelpChatDialog.tsx');
+  assert.match(helpDialog, /data-modal-topmost=\{isTopmost \? 'true' : 'false'\}/);
+  assert.match(helpDialog, /suppressFocusRestore\(\)/);
+
+  const shellMedia = read('src/components/shell/useShellMediaQuery.ts');
+  assert.match(shellMedia, /window\.cancelAnimationFrame\(rafId\)/);
+  assert.match(shellMedia, /!dialog\.contains\(document\.activeElement\)/);
+
+  const confirmDlg = read('src/design-system/modals/AppConfirmDialog.tsx');
+  assert.match(confirmDlg, /mountedRef\.current/);
+
+  const lawInfo = read('src/components/payments/TaxHeadLawInfo.tsx');
+  assert.match(lawInfo, /removeEventListener\('pointermove',\s*resumeHover,\s*true\)/);
+
+  const bannersHook = read('src/features/home/hooks/usePublishedBanners.ts');
+  assert.match(bannersHook, /if \(mountedRef\.current\) setSnapshot\(next\)/);
+
+  const idCard = read('src/design-system/forms/AppIdentityCard.tsx');
+  assert.doesNotMatch(idCard, /key=\{index\}/);
+});

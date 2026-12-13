@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Info } from 'lucide-react';
 import { AppDialog } from './AppDialog';
@@ -37,6 +37,12 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
   const isDestructive = intent === 'destructive';
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -55,12 +61,13 @@ export const AppConfirmDialog: React.FC<AppConfirmDialogProps> = ({
       await Promise.resolve(onConfirm());
       onClose();
     } catch (err) {
+      if (!mountedRef.current) return;
       const msg = err instanceof Error && err.message
         ? err.message
         : (isBn ? 'অনুরোধটি সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' : 'Unable to complete the action. Please try again.');
       setErrorMessage(msg);
     } finally {
-      setSubmitting(false);
+      if (mountedRef.current) setSubmitting(false);
     }
   };
 

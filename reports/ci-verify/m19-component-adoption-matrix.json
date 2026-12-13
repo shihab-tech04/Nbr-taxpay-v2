@@ -1,0 +1,2177 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-13T18:12:08.003Z",
+  "sourceDigest": "f53fd2ffc03166eb69369ec51c760ebfcd0329f5567c21f084076cc170d99428",
+  "m19Status": "PARTIAL_EXTERNAL_CATALOGUE_PENDING",
+  "uc01To125Reconciliation": {
+    "status": "EXTERNAL_ARCHIVE_ABSENT",
+    "claimedCount": "0/125",
+    "inventedIds": 0,
+    "authoritativeReason": "Canonical UC01–UC125 master catalogue ID-level definitions are not present in this repository archive or Master v4 §21. Zero synthetic UC IDs were invented; M19 cannot be claimed 125/125 until the authoritative UC01–UC125 archive is supplied externally."
+  },
+  "adoptionSummary": {
+    "ds01To25Count": 25,
+    "fi01To16Count": 16,
+    "uw01To16Count": 16,
+    "t01To25Count": 25,
+    "t02Disposition": "SSR_RECONCILED (retained without restoring duplicate dashboard table pending external PO disposition)",
+    "totalDocumentedEntries": 82,
+    "rawFormControlBypassesOutsideDs": 0,
+    "approvedPrintDocumentTableExceptions": [
+      "src/components/certificates/CertificateAllocations.tsx",
+      "src/features/gift-tax/components/GiftTaxSampleDocument.tsx"
+    ]
+  },
+  "entries": [
+    {
+      "canonicalId": "DS01",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Theme & design-token composition (palette, typography, spacing/shape, states, component overrides)",
+      "implementationPath": "src/design-system/theme.ts",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/design-system/theme.ts",
+        "src/index.css"
+      ],
+      "consumerCount": 3,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/design-system/VerificationCycleGate.test.ts",
+        "src/design-system/buttons/buttons.test.tsx",
+        "src/design-system/dates/dates.test.tsx",
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/design-system/selection/selection.test.tsx",
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceAccountProfileAuth.test.tsx",
+        "src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx",
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx",
+        "src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx",
+        "src/features/acceptance/acceptancePaymentsAndPreview.test.tsx",
+        "src/features/acceptance/acceptanceTravelTax.test.tsx",
+        "src/features/account/account.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx",
+        "src/features/certificates/certificates.test.tsx",
+        "src/features/corrections/corrections.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx",
+        "src/features/gift-tax/giftTax.test.tsx",
+        "src/features/history/history.test.tsx",
+        "src/features/home/home.test.tsx",
+        "src/features/payments/payments.test.tsx",
+        "src/features/profile/profile.test.tsx",
+        "src/features/support/supportGuidance.test.tsx",
+        "src/features/travel-tax/travelTax.test.tsx",
+        "src/shared/notifications.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS02",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical action buttons (AppButton, AppIconButton, AppCardButton)",
+      "implementationPath": "src/design-system/buttons/AppButton.tsx",
+      "actualConsumerPaths": [
+        "src/components/AppErrorBoundary.tsx",
+        "src/components/ConnectedSourceStateView.tsx",
+        "src/components/ReceiptModalActions.tsx",
+        "src/components/account/FirstLoginNoticeDialog.tsx",
+        "src/components/account/ReceivedNoticeCertificateView.tsx",
+        "src/components/account/ReceivedNoticeListCard.tsx",
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/certificates/CertificateExportErrorAlert.tsx",
+        "src/components/certificates/CertificatePaper.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/DraftConflictBanner.tsx",
+        "src/components/payments/PaymentAccessStep.tsx",
+        "src/components/payments/PaymentChoiceCard.tsx",
+        "src/components/payments/PaymentFiltersBar.tsx",
+        "src/components/payments/SharedPaymentChannelV1.tsx",
+        "src/components/payments/SharedPaymentResultV1.tsx",
+        "src/components/payments/TaxHeadLawInfo.tsx",
+        "src/components/payments/unifiedPaymentColumns.tsx",
+        "src/components/shell/CitizenHeaderControls.tsx",
+        "src/components/shell/CitizenMenuDialog.tsx",
+        "src/components/shell/CitizenMobileBottomNav.tsx",
+        "src/components/shell/CitizenMobileHeader.tsx",
+        "src/components/shell/PublicHomeHeader.tsx",
+        "src/components/shell/TaxpayerReferenceRail.tsx",
+        "src/design-system/dates/AppDateRangeFilter.tsx",
+        "src/design-system/feedback/AppStateView.tsx",
+        "src/design-system/forms/AppPasswordField.tsx",
+        "src/design-system/forms/AppSearchField.tsx",
+        "src/design-system/forms/AppTinInput.tsx",
+        "src/design-system/forms/AppTinLookupField.tsx",
+        "src/design-system/forms/AppTinPlainField.tsx",
+        "src/design-system/forms/AppTinResultCard.tsx",
+        "src/design-system/modals/AppConfirmDialog.tsx",
+        "src/design-system/modals/DirtyCloseAlertDialog.tsx",
+        "src/design-system/modals/DirtyCloseBanner.tsx",
+        "src/design-system/modals/ModalHeaderBar.tsx",
+        "src/design-system/tables/AppTablePagination.tsx",
+        "src/features/account/LoginCredentialsPanel.tsx",
+        "src/features/account/LoginOtpStep.tsx",
+        "src/features/account/LoginView.tsx",
+        "src/features/beneficiaries/components/BeneficiariesHeader.tsx",
+        "src/features/beneficiaries/components/BeneficiariesTable.tsx",
+        "src/features/beneficiaries/components/BeneficiariesToolbar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryBulkBar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/beneficiaries/components/BeneficiaryFormDialog.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListActionPanels.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListManager.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineFilters.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineHeader.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/dashboard/DashboardView.tsx",
+        "src/features/dashboard/components/AccountServiceRecordsOverview.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/dashboard/components/DashboardCorrectionSummary.tsx",
+        "src/features/dashboard/components/DashboardGlanceHero.tsx",
+        "src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx",
+        "src/features/dashboard/components/DashboardRecentFallbackCard.tsx",
+        "src/features/dashboard/components/DashboardRecipientRelationshipsCard.tsx",
+        "src/features/dashboard/components/DashboardRecipientsSection.tsx",
+        "src/features/dashboard/components/DashboardRelationshipAdvancedPanel.tsx",
+        "src/features/dashboard/components/DashboardSummaryCards.tsx",
+        "src/features/dashboard/components/DashboardTaxJourneySection.tsx",
+        "src/features/dashboard/components/DashboardTopBeneficiariesCard.tsx",
+        "src/features/dashboard/components/RecentPaymentsTable.tsx",
+        "src/features/dashboard/components/accountServiceColumns.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/gift-tax/components/GiftTaxModalFooter.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPayerStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+        "src/features/gift-tax/components/GiftTaxRightRailExtras.tsx",
+        "src/features/gift-tax/components/GiftTaxRoleExemptionControls.tsx",
+        "src/features/gift-tax/components/GiftTaxSampleDocument.tsx",
+        "src/features/gift-tax/components/GiftTaxValuationStep.tsx",
+        "src/features/history/FinancialLedgerTable.tsx",
+        "src/features/history/HistoryBanners.tsx",
+        "src/features/history/HistoryHeaderBar.tsx",
+        "src/features/history/HistoryLedgerDetailDialog.tsx",
+        "src/features/history/HistoryLedgerStateNotices.tsx",
+        "src/features/history/HistoryLedgerTable.tsx",
+        "src/features/history/HistoryLedgerToolbar.tsx",
+        "src/features/history/HistoryTabsBar.tsx",
+        "src/features/history/LedgerSourceToggle.tsx",
+        "src/features/history/UnifiedActivitySection.tsx",
+        "src/features/home/components/AllTaxPaymentsCard.tsx",
+        "src/features/home/components/BannerContent.tsx",
+        "src/features/home/components/BannerControls.tsx",
+        "src/features/home/components/HelpCard.tsx",
+        "src/features/home/components/HomeFooter.tsx",
+        "src/features/home/components/HomeHelpMenu.tsx",
+        "src/features/home/components/HomeMobileNavigation.tsx",
+        "src/features/home/components/HomeServiceGrid.tsx",
+        "src/features/home/components/PaymentHistoryCard.tsx",
+        "src/features/home/components/PaymentRecordSearch.tsx",
+        "src/features/home/components/ServiceTile.tsx",
+        "src/features/home/components/dialogs/HelpChatDialog.tsx",
+        "src/features/home/components/dialogs/LookupOutcomeView.tsx",
+        "src/features/home/components/dialogs/OtherTaxDialog.tsx",
+        "src/features/home/components/dialogs/RecordLookupDialog.tsx",
+        "src/features/home/components/dialogs/VerifyRecordDialog.tsx",
+        "src/features/notifications/NotificationItemCard.tsx",
+        "src/features/notifications/NotificationsFiltersBar.tsx",
+        "src/features/notifications/NotificationsView.tsx",
+        "src/features/payments/components/AllTaxBatchToolbar.tsx",
+        "src/features/payments/components/AllTaxEntryStep.tsx",
+        "src/features/payments/components/AllTaxFrequentShortcuts.tsx",
+        "src/features/payments/components/AllTaxGroupedSummary.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxHeadGroupAccordion.tsx",
+        "src/features/payments/components/AllTaxHeadRowEditor.tsx",
+        "src/features/payments/components/AllTaxHeadsStep.tsx",
+        "src/features/payments/components/AllTaxModalFooter.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/payments/components/AllTaxPreviewStep.tsx",
+        "src/features/payments/components/AllTaxPreviewTable.tsx",
+        "src/features/payments/components/AllTaxSummaryRail.tsx",
+        "src/features/payments/components/AllTaxTaxpayerChips.tsx",
+        "src/features/payments/components/AllTaxTaxpayerStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/payments/components/SuggestedAmountInfo.tsx",
+        "src/features/profile/ProfileView.tsx",
+        "src/features/profile/components/MaskedProfileValue.tsx",
+        "src/features/profile/components/ProfileCertificateDialog.tsx",
+        "src/features/profile/components/ProfileSummaryCard.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/PublicLegalView.tsx",
+        "src/features/support/PublicNotFoundView.tsx",
+        "src/features/support/PublicResourcesView.tsx",
+        "src/features/support/SupportView.tsx",
+        "src/features/support/components/PublicGuidanceNav.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/support/components/SupportFaqList.tsx",
+        "src/features/support/components/UserGuideDetailPanel.tsx",
+        "src/features/support/components/UserGuidesWorkspace.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelMedicalGuidanceSection.tsx",
+        "src/features/travel-tax/components/TravelPassengerRail.tsx",
+        "src/features/travel-tax/components/TravelPassengerStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx",
+        "src/features/travel-tax/components/TravelPassportSuggestionsPopper.tsx",
+        "src/features/travel-tax/components/TravelTaxModalFooter.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 147,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/buttons/buttons.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS03",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical text, numeric, currency, password, search, select & textarea inputs",
+      "implementationPath": "src/design-system/forms/AppTextField.tsx",
+      "actualConsumerPaths": [
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/PaymentFiltersAdvancedPanel.tsx",
+        "src/components/payments/PaymentFiltersBar.tsx",
+        "src/components/payments/PaymentRemarksField.tsx",
+        "src/design-system/tables/AppTablePagination.tsx",
+        "src/features/account/LoginCredentialsPanel.tsx",
+        "src/features/account/LoginOtpStep.tsx",
+        "src/features/account/UserIdComboboxField.tsx",
+        "src/features/beneficiaries/components/BeneficiariesToolbar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListActionPanels.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineFilters.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/dashboard/components/DashboardMetrics.tsx",
+        "src/features/dashboard/components/DashboardRelationshipAdvancedPanel.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPayerFieldsSection.tsx",
+        "src/features/gift-tax/components/GiftTaxValuationStep.tsx",
+        "src/features/history/HistoryLedgerToolbar.tsx",
+        "src/features/history/UnifiedActivitySection.tsx",
+        "src/features/home/components/PaymentRecordSearch.tsx",
+        "src/features/home/components/dialogs/HelpChatDialog.tsx",
+        "src/features/home/components/dialogs/VerifyRecordDialog.tsx",
+        "src/features/notifications/NotificationsFiltersBar.tsx",
+        "src/features/payments/components/AllTaxAssessmentYearField.tsx",
+        "src/features/payments/components/AllTaxHeadRowEditor.tsx",
+        "src/features/payments/components/AllTaxHeadsStep.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/payments/components/AllTaxPreviewStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/support/components/SupportFaqList.tsx",
+        "src/features/support/components/SupportTicketForm.tsx",
+        "src/features/support/components/UserGuidesWorkspace.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 42,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS04",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical selection controls (AppCheckbox, AppRadioGroup, AppRadioCard, AppSwitch)",
+      "implementationPath": "src/design-system/selection/AppCheckbox.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/SharedPaymentChannelV1.tsx",
+        "src/features/account/LoginCredentialsPanel.tsx",
+        "src/features/beneficiaries/components/BeneficiariesTable.tsx",
+        "src/features/gift-tax/components/GiftTaxRoleExemptionControls.tsx",
+        "src/features/payments/components/AllTaxAssessmentYearField.tsx",
+        "src/features/payments/components/AllTaxHeadGroupAccordion.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelMedicalGuidanceSection.tsx",
+        "src/features/travel-tax/components/TravelPassengerBreakdownTable.tsx"
+      ],
+      "consumerCount": 11,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/selection/selection.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS05",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical searchable autocomplete with modal-safe popper z-index",
+      "implementationPath": "src/design-system/forms/AppAutocomplete.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/components/BeneficiaryBulkBar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListActionPanels.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListManager.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS06",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical TIN segmented input, lookup field & identity result card",
+      "implementationPath": "src/design-system/forms/AppTinLookupField.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx"
+      ],
+      "consumerCount": 4,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS07",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical timezone-safe date field, picker & inclusive date range filter",
+      "implementationPath": "src/design-system/dates/AppDateField.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/components/payments/PaymentFiltersAdvancedPanel.tsx",
+        "src/design-system/forms/index.ts",
+        "src/features/beneficiaries/components/BeneficiaryTimelineFilters.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/gift-tax/components/GiftTaxValuationStep.tsx",
+        "src/features/history/HistoryLedgerToolbar.tsx",
+        "src/features/notifications/NotificationsFiltersBar.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx"
+      ],
+      "consumerCount": 10,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/design-system/dates/dates.test.tsx",
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceAccountProfileAuth.test.tsx",
+        "src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx",
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx",
+        "src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx",
+        "src/features/acceptance/acceptancePaymentsAndPreview.test.tsx",
+        "src/features/acceptance/acceptanceTravelTax.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx",
+        "src/features/corrections/corrections.test.tsx",
+        "src/features/gift-tax/giftTax.test.tsx",
+        "src/features/history/history.test.tsx",
+        "src/features/payments/payments.test.tsx",
+        "src/features/travel-tax/travelTax.test.tsx",
+        "src/shared/notifications.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS08",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical data table, toolbar, pagination, mobile cards & ledger shell",
+      "implementationPath": "src/design-system/tables/AppTable.tsx",
+      "actualConsumerPaths": [
+        "src/components/ReceiptModal.tsx",
+        "src/components/payments/UnifiedPaymentTable.tsx",
+        "src/features/beneficiaries/components/BeneficiariesTable.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewTable.tsx",
+        "src/features/history/FinancialLedgerTable.tsx",
+        "src/features/history/HistoryLedgerTable.tsx",
+        "src/features/history/UnifiedActivitySection.tsx",
+        "src/features/payments/components/AllTaxPreviewStep.tsx",
+        "src/features/payments/components/AllTaxPreviewTable.tsx",
+        "src/features/support/PublicLegalView.tsx",
+        "src/features/travel-tax/components/TravelPassengerBreakdownTable.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 18,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS09",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical modal & mobile bottom-sheet system (AppDialog, AppBottomSheet, AppConfirmDialog, DirtyCloseAlertDialog)",
+      "implementationPath": "src/design-system/modals/AppDialog.tsx",
+      "actualConsumerPaths": [
+        "src/components/ReceiptModal.tsx",
+        "src/components/account/FirstLoginNoticeDialog.tsx",
+        "src/components/account/ReceivedPaymentNoticeModal.tsx",
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/certificates/PaymentCertificateDialog.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/SharedPayTaxProgressiveModal.tsx",
+        "src/features/account/LoginView.tsx",
+        "src/features/beneficiaries/components/BeneficiaryBulkBar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryDialogs.tsx",
+        "src/features/beneficiaries/components/BeneficiaryFormDialog.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListManager.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx",
+        "src/features/corrections/components/CorrectionDetailDialog.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/gift-tax/components/GiftTaxSampleDialog.tsx",
+        "src/features/history/HistoryLedgerDetailDialog.tsx",
+        "src/features/home/components/dialogs/HomeDialogShell.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/profile/components/ProfileCertificateDialog.tsx",
+        "src/features/support/SupportView.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/travel-tax/components/TravelMedicalGuidanceSection.tsx",
+        "src/features/travel-tax/components/TravelPassengerRail.tsx"
+      ],
+      "consumerCount": 26,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Desktop centered dialog; <=650px edge-to-edge bottom sheet (18px top radius, max 88dvh, 320ms/240ms slide + reduced-motion support)",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS10",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Shared feedback, alert, skeleton, empty/error state & toast primitives",
+      "implementationPath": "src/design-system/feedback/AppAlert.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/components/AppErrorBoundary.tsx",
+        "src/components/ConnectedSourceStateView.tsx",
+        "src/components/ReceiptModal.tsx",
+        "src/components/account/ReceivedNoticeCertificateView.tsx",
+        "src/components/account/ReceivedPaymentNoticeModal.tsx",
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/certificates/CertificateExportErrorAlert.tsx",
+        "src/components/certificates/PaymentCertificateDialog.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/DraftConflictBanner.tsx",
+        "src/components/payments/PaymentAccessStep.tsx",
+        "src/components/payments/ReceivedPaymentsRegister.tsx",
+        "src/components/payments/SharedPaymentChannelV1.tsx",
+        "src/design-system/modals/AppConfirmDialog.tsx",
+        "src/design-system/tables/AppTable.tsx",
+        "src/design-system/tables/AppTableMobileCards.tsx",
+        "src/features/account/LoginView.tsx",
+        "src/features/beneficiaries/components/BeneficiaryDialogs.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/dashboard/DashboardView.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/dashboard/components/RecentPaymentsTable.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/gift-tax/components/GiftTaxModalBody.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+        "src/features/gift-tax/components/GiftTaxRoleExemptionControls.tsx",
+        "src/features/history/HistoryBanners.tsx",
+        "src/features/history/HistoryLedgerStateNotices.tsx",
+        "src/features/history/HistoryView.tsx",
+        "src/features/notifications/NotificationsView.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxHeadsStep.tsx",
+        "src/features/payments/components/AllTaxTaxpayerStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/profile/ProfileView.tsx",
+        "src/features/profile/components/ProfileCertificateDialog.tsx",
+        "src/features/profile/components/ProfileSummaryCard.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/PublicNotFoundView.tsx",
+        "src/features/support/SupportView.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/support/components/SupportFaqList.tsx",
+        "src/features/support/components/UserGuidesWorkspace.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelMedicalGuidanceSection.tsx",
+        "src/features/travel-tax/components/TravelPassengerStep.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 52,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/feedback/feedback.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS11",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Shared navigation, segmented tabs, page container & page header shell",
+      "implementationPath": "src/design-system/navigation/AppSegmentedTabs.tsx",
+      "actualConsumerPaths": [
+        "src/design-system/layout/AppPageContainer.tsx",
+        "src/design-system/layout/AppPageHeader.tsx",
+        "src/design-system/layout/index.ts",
+        "src/features/beneficiaries/BeneficiariesView.tsx",
+        "src/features/beneficiaries/components/BeneficiariesHeader.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/dashboard/DashboardView.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/history/HistoryHeaderBar.tsx",
+        "src/features/history/HistoryView.tsx",
+        "src/features/notifications/NotificationsView.tsx",
+        "src/features/profile/ProfileView.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/PublicGuidesView.tsx",
+        "src/features/support/PublicLegalView.tsx",
+        "src/features/support/PublicNotFoundView.tsx",
+        "src/features/support/PublicResourcesView.tsx",
+        "src/features/support/SupportView.tsx",
+        "src/features/support/components/PublicGuidanceNav.tsx",
+        "src/features/travel-tax/components/TravelPassengerStep.tsx"
+      ],
+      "consumerCount": 21,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/feedback/feedback.test.tsx",
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS12",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Taxpayer selection workspace & shared identity card rail",
+      "implementationPath": "src/features/payments/components/AllTaxTaxpayerStep.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxRightRailExtras.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/payments/components/AllTaxSummaryRail.tsx",
+        "src/features/payments/components/AllTaxTaxpayerStep.tsx",
+        "src/features/travel-tax/components/TravelPassengerRail.tsx",
+        "src/features/travel-tax/components/TravelPassengerStep.tsx"
+      ],
+      "consumerCount": 9,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS13",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Payment head & allocation editor with statutory law info tooltip",
+      "implementationPath": "src/features/payments/components/AllTaxHeadsStep.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/TaxHeadLawInfo.tsx",
+        "src/features/history/FinancialLedgerTable.tsx",
+        "src/features/history/HistoryLedgerDetailDialog.tsx",
+        "src/features/history/HistoryLedgerTable.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/payments/components/AllTaxHeadsStep.tsx",
+        "src/features/payments/components/TaxHeadLawTooltip.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS14",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Shared payment progressive modal, channel & result steps",
+      "implementationPath": "src/components/payments/SharedPayTaxProgressiveModal.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/SharedPayTaxProgressiveModal.tsx",
+        "src/components/payments/SharedPaymentChannelStep.tsx",
+        "src/components/payments/SharedPaymentResultStep.tsx",
+        "src/features/gift-tax/GiftTaxView.tsx",
+        "src/features/gift-tax/components/GiftTaxModalBody.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/payments/allTaxViewConfig.ts",
+        "src/features/payments/components/AllTaxChannelStep.tsx",
+        "src/features/payments/components/AllTaxResultStep.tsx",
+        "src/features/travel-tax/TravelTaxView.tsx"
+      ],
+      "consumerCount": 10,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/gift-tax/giftTax.test.tsx",
+        "src/features/payments/payments.test.tsx",
+        "src/features/travel-tax/travelTax.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS15",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Receipt & combined payment certificate projection, isolated print & PDF export",
+      "implementationPath": "src/components/certificates/PaymentCertificateDialog.tsx",
+      "actualConsumerPaths": [
+        "src/components/ReceiptModal.tsx",
+        "src/components/account/ReceivedNoticeCertificateView.tsx",
+        "src/components/certificates/CertificatePaper.tsx",
+        "src/components/certificates/PaymentCertificateDialog.tsx",
+        "src/features/beneficiaries/components/BeneficiaryDialogs.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/dashboard/DashboardView.tsx",
+        "src/features/history/HistoryView.tsx",
+        "src/features/home/components/HomeDialogs.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/travel-tax/TravelTaxView.tsx",
+        "src/shared/certificateA4Pages.ts"
+      ],
+      "consumerCount": 12,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/acceptance/acceptanceTravelTax.test.tsx",
+        "src/features/certificates/certificates.test.tsx",
+        "src/features/gift-tax/giftTax.test.tsx",
+        "src/features/history/history.test.tsx",
+        "src/features/payments/payments.test.tsx",
+        "src/features/travel-tax/travelTax.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS16",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Session, preferences, domain state & V1 read adapter layers",
+      "implementationPath": "src/shared/AppContext.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/shell/CitizenMenuDialog.tsx",
+        "src/components/shell/CitizenMobileHeader.tsx",
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/components/shell/PublicHomeHeader.tsx",
+        "src/components/shell/TaxpayerReferenceRail.tsx",
+        "src/features/account/useLoginOtpFlow.ts",
+        "src/features/beneficiaries/BeneficiariesView.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/dashboard/DashboardView.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/dashboard/components/DashboardCorrectionSummary.tsx",
+        "src/features/dashboard/components/DashboardGlanceHero.tsx",
+        "src/features/dashboard/components/DashboardMetrics.tsx",
+        "src/features/dashboard/components/DashboardRecipientsSection.tsx",
+        "src/features/dashboard/components/DashboardSummaryCards.tsx",
+        "src/features/dashboard/components/DashboardTaxJourneySection.tsx",
+        "src/features/dashboard/components/DashboardTopBeneficiariesCard.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/gift-tax/GiftTaxView.tsx",
+        "src/features/gift-tax/useGiftTaxFlow.ts",
+        "src/features/history/HistoryView.tsx",
+        "src/features/home/components/dialogs/VerifyRecordDialog.tsx",
+        "src/features/home/hooks/useHomeNavigation.ts",
+        "src/features/notifications/NotificationsView.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx",
+        "src/features/payments/useAllTaxPaymentFlow.ts",
+        "src/features/profile/ProfileView.tsx",
+        "src/features/support/SupportView.tsx",
+        "src/features/travel-tax/TravelTaxView.tsx",
+        "src/features/travel-tax/useTravelTaxFlow.ts"
+      ],
+      "consumerCount": 34,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/dashboard/dashboardShellParity.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS17",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Semantic palette & dark/light theme tokens",
+      "implementationPath": "src/design-system/theme/palette.ts",
+      "actualConsumerPaths": [
+        "src/design-system/theme/createAppTheme.ts"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/VerificationCycleGate.test.ts"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS18",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Canonical typography scale & bilingual Noto Sans Bengali font stack",
+      "implementationPath": "src/design-system/theme/typography.ts",
+      "actualConsumerPaths": [
+        "src/design-system/theme.ts",
+        "src/design-system/theme/createAppTheme.ts"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/VerificationCycleGate.test.ts",
+        "src/design-system/buttons/buttons.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS19",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Spacing, border radius & modal z-index hierarchy tokens",
+      "implementationPath": "src/design-system/theme/spacingAndShape.ts",
+      "actualConsumerPaths": [
+        "src/design-system/dates/AppDatePicker.tsx",
+        "src/design-system/feedback/AppToast.tsx",
+        "src/design-system/forms/AppAutocomplete.tsx",
+        "src/design-system/forms/AppTinSuggestionsPopper.tsx",
+        "src/design-system/modals/AppBottomSheet.tsx",
+        "src/design-system/modals/AppDialog.tsx",
+        "src/design-system/modals/DirtyCloseAlertDialog.tsx",
+        "src/design-system/modals/modalSubOverlay.ts",
+        "src/design-system/theme.ts",
+        "src/features/account/UserIdComboboxField.tsx",
+        "src/features/travel-tax/components/TravelPassportSuggestionsPopper.tsx"
+      ],
+      "consumerCount": 11,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/buttons/buttons.test.tsx",
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS20",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Modal focus-restore, LIFO stack, ref-counted scroll lock & dirty-close guard hooks",
+      "implementationPath": "src/design-system/modals/useModalHooks.ts",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenMenuDialog.tsx",
+        "src/features/home/hooks/useHelpChatBehavior.ts"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS21",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Modal header bar, progress indicator & mobile summary disclosure",
+      "implementationPath": "src/design-system/modals/ModalHeaderBar.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/ProgressiveMobileDisclosure.tsx",
+        "src/components/payments/ProgressiveSummaryRail.tsx",
+        "src/design-system/modals/AppBottomSheet.tsx",
+        "src/design-system/modals/AppDialog.tsx",
+        "src/design-system/modals/AppDrawer.tsx",
+        "src/design-system/modals/ModalHeaderBar.tsx",
+        "src/design-system/modals/ModalProgressBar.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS22",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Citizen brand lockup, header & public/account shell navigation chrome",
+      "implementationPath": "src/components/shell/CitizenBrandPrimitives.tsx",
+      "actualConsumerPaths": [
+        "src/components/Navbar.tsx",
+        "src/components/shell/CitizenMenuDialog.tsx",
+        "src/components/shell/CitizenMobileHeader.tsx",
+        "src/components/shell/PublicHomeHeader.tsx",
+        "src/components/shell/useShellMediaQuery.ts"
+      ],
+      "consumerCount": 5,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/dashboard/dashboardShellParity.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS23",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Connected backend source state view (loading, error, unlinked, unauthorized, unavailable)",
+      "implementationPath": "src/components/ConnectedSourceStateView.tsx",
+      "actualConsumerPaths": [
+        "src/components/ConnectedSourceStateView.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/history/HistoryView.tsx",
+        "src/features/notifications/NotificationsView.tsx"
+      ],
+      "consumerCount": 5,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/certificates/certificates.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS24",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Contextual non-modal user guide link primitive",
+      "implementationPath": "src/components/ContextualGuideLink.tsx",
+      "actualConsumerPaths": [
+        "src/components/ContextualGuideLink.tsx",
+        "src/features/beneficiaries/components/BeneficiariesHeader.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/drafts/DraftsView.tsx",
+        "src/features/history/HistoryHeaderBar.tsx"
+      ],
+      "consumerCount": 6,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "DS25",
+      "group": "DS01-DS25",
+      "approvedDefinition": "Unified payment & preview table primitives with mobile card fallback",
+      "implementationPath": "src/components/payments/UnifiedPaymentTable.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/ReceivedPaymentsRegister.tsx",
+        "src/components/payments/UnifiedPaymentTable.tsx",
+        "src/design-system/tables/AppUnifiedPreviewTable.tsx",
+        "src/design-system/tables/index.ts",
+        "src/features/dashboard/components/RecentPaymentsTable.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPreviewTable.tsx",
+        "src/features/history/HistoryView.tsx",
+        "src/features/payments/components/AllTaxPreviewStep.tsx",
+        "src/features/payments/components/AllTaxPreviewTable.tsx",
+        "src/features/support/PublicLegalView.tsx",
+        "src/features/travel-tax/components/TravelPassengerBreakdownTable.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 13,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/history/history.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI01",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Standard text input field with preview capability guard",
+      "implementationPath": "src/design-system/forms/AppTextField.tsx",
+      "actualConsumerPaths": [
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/features/account/UserIdComboboxField.tsx",
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListActionPanels.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxPayerFieldsSection.tsx",
+        "src/features/gift-tax/components/GiftTaxValuationStep.tsx",
+        "src/features/home/components/dialogs/HelpChatDialog.tsx",
+        "src/features/home/components/dialogs/VerifyRecordDialog.tsx",
+        "src/features/payments/components/AllTaxPreviewStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/support/components/SupportTicketForm.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx",
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 17,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI02",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Numeric input field with integer/decimal sanitization",
+      "implementationPath": "src/design-system/forms/AppNumberField.tsx",
+      "actualConsumerPaths": [
+        "src/features/account/LoginOtpStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI03",
+      "group": "FI01-FI16",
+      "approvedDefinition": "BDT currency input field with tabular numeric precision",
+      "implementationPath": "src/design-system/forms/AppCurrencyField.tsx",
+      "actualConsumerPaths": [
+        "src/features/payments/components/AllTaxHeadRowEditor.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI04",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Password input field with accessible show/hide toggle",
+      "implementationPath": "src/design-system/forms/AppPasswordField.tsx",
+      "actualConsumerPaths": [
+        "src/features/account/LoginCredentialsPanel.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI05",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Search input field with clear action & live filtering",
+      "implementationPath": "src/design-system/forms/AppSearchField.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/PaymentFiltersBar.tsx",
+        "src/features/beneficiaries/components/BeneficiariesToolbar.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/history/HistoryLedgerToolbar.tsx",
+        "src/features/home/components/PaymentRecordSearch.tsx",
+        "src/features/payments/components/AllTaxHeadsStep.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/components/SupportFaqList.tsx",
+        "src/features/support/components/UserGuidesWorkspace.tsx"
+      ],
+      "consumerCount": 11,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI06",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Select dropdown field with modal-safe menu z-index",
+      "implementationPath": "src/design-system/forms/AppSelectField.tsx",
+      "actualConsumerPaths": [
+        "src/components/beneficiaries/SaveBeneficiaryFromTxModal.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/PaymentFiltersAdvancedPanel.tsx",
+        "src/design-system/tables/AppTablePagination.tsx",
+        "src/features/beneficiaries/components/BeneficiariesToolbar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/beneficiaries/components/BeneficiaryTimelineFilters.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+        "src/features/dashboard/components/DashboardMetrics.tsx",
+        "src/features/dashboard/components/DashboardRelationshipAdvancedPanel.tsx",
+        "src/features/history/HistoryLedgerToolbar.tsx",
+        "src/features/history/UnifiedActivitySection.tsx",
+        "src/features/notifications/NotificationsFiltersBar.tsx",
+        "src/features/payments/components/AllTaxAssessmentYearField.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/support/PublicFaqGlossaryView.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/support/components/SupportFaqList.tsx",
+        "src/features/support/components/SupportTicketForm.tsx",
+        "src/features/support/components/UserGuidesWorkspace.tsx"
+      ],
+      "consumerCount": 22,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI07",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Multiline textarea with UTF-16/Unicode character counter support",
+      "implementationPath": "src/design-system/forms/AppTextArea.tsx",
+      "actualConsumerPaths": [
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/PaymentRemarksField.tsx",
+        "src/features/corrections/components/UnverifiedInquiryDialog.tsx",
+        "src/features/support/components/PublicIncidentReportDialog.tsx",
+        "src/features/support/components/SupportTicketForm.tsx"
+      ],
+      "consumerCount": 6,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI08",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Searchable autocomplete combobox with keyboard & popper positioning",
+      "implementationPath": "src/design-system/forms/AppAutocomplete.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/components/BeneficiaryBulkBar.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListActionPanels.tsx",
+        "src/features/beneficiaries/components/BeneficiaryListManager.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI09",
+      "group": "FI01-FI16",
+      "approvedDefinition": "12-digit TIN segmented input with paste, caret restore & single accessible field",
+      "implementationPath": "src/design-system/forms/AppTinInput.tsx",
+      "actualConsumerPaths": [],
+      "consumerCount": 0,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI10",
+      "group": "FI01-FI16",
+      "approvedDefinition": "TIN lookup composite field with suggestions & fail-closed validation",
+      "implementationPath": "src/design-system/forms/AppTinLookupField.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx"
+      ],
+      "consumerCount": 4,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI11",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Confirmed TIN lookup result summary card",
+      "implementationPath": "src/design-system/forms/AppTinResultCard.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/components/BeneficiaryForm.tsx",
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxTinLookupCard.tsx"
+      ],
+      "consumerCount": 4,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI12",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Canonical taxpayer/party identity card across All Tax, Travel & Gift flows",
+      "implementationPath": "src/design-system/forms/AppIdentityCard.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxPartiesStep.tsx",
+        "src/features/gift-tax/components/GiftTaxRightRailExtras.tsx",
+        "src/features/payments/components/AllTaxGuestPayerTinBox.tsx",
+        "src/features/payments/components/AllTaxOwnAndSavedTaxpayers.tsx",
+        "src/features/payments/components/AllTaxSummaryRail.tsx",
+        "src/features/travel-tax/components/TravelPassengerRail.tsx",
+        "src/features/travel-tax/components/TravelPassengerStep.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI13",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Timezone-safe YYYY-MM-DD date input field",
+      "implementationPath": "src/design-system/dates/AppDateField.tsx",
+      "actualConsumerPaths": [
+        "src/design-system/forms/index.ts",
+        "src/features/history/HistoryLedgerToolbar.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/dates/dates.test.tsx",
+        "src/design-system/forms/forms.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI14",
+      "group": "FI01-FI16",
+      "approvedDefinition": "MUI date picker with modal-safe popper z-index & Dhaka calendar safety",
+      "implementationPath": "src/design-system/dates/AppDatePicker.tsx",
+      "actualConsumerPaths": [
+        "src/design-system/forms/index.ts",
+        "src/features/gift-tax/components/GiftTaxValuationStep.tsx",
+        "src/features/travel-tax/components/TravelDetailsStep.tsx",
+        "src/features/travel-tax/components/TravelPassportFields.tsx"
+      ],
+      "consumerCount": 4,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/dates/dates.test.tsx",
+        "src/design-system/forms/forms.test.tsx",
+        "src/design-system/modals/modals.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI15",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Inclusive local-day date range filter with reversed-range guard",
+      "implementationPath": "src/design-system/dates/AppDateRangeFilter.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/PaymentFiltersAdvancedPanel.tsx",
+        "src/design-system/forms/index.ts",
+        "src/features/beneficiaries/components/BeneficiaryTimelineFilters.tsx",
+        "src/features/corrections/CorrectionsView.tsx",
+        "src/features/notifications/NotificationsFiltersBar.tsx"
+      ],
+      "consumerCount": 5,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/dates/dates.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "FI16",
+      "group": "FI01-FI16",
+      "approvedDefinition": "Searchable 30-account approved User ID / TIN login combobox",
+      "implementationPath": "src/features/account/UserIdComboboxField.tsx",
+      "actualConsumerPaths": [
+        "src/features/account/LoginCredentialsPanel.tsx",
+        "src/features/account/UserIdComboboxField.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/forms/forms.test.tsx",
+        "src/features/account/account.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW01",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Public Homepage 2 Slider2 hero carousel & fixed-left CTA workspace",
+      "implementationPath": "src/features/home/HomePage.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/home/HomePage.tsx",
+        "src/features/home/components/HomeDesktopLayout.tsx",
+        "src/features/home/components/HomeMobileLayout.tsx",
+        "src/features/home/index.ts"
+      ],
+      "consumerCount": 6,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/VerificationCycleGate.test.ts",
+        "src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx",
+        "src/features/home/home.test.tsx",
+        "src/features/support/supportGuidance.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW02",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Public Home dialogs (Other Tax access/chooser, Verify Record, Record Lookup, Help Chat)",
+      "implementationPath": "src/features/home/components/HomeDialogs.tsx",
+      "actualConsumerPaths": [
+        "src/features/home/HomePage.tsx",
+        "src/features/home/components/HomeDialogs.tsx",
+        "src/features/home/components/dialogs/HelpChatDialog.tsx",
+        "src/features/home/components/dialogs/VerifyRecordDialog.tsx"
+      ],
+      "consumerCount": 4,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/buttons/buttons.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW03",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Login credentials + 6-digit OTP auto-submit/fallback modal workflow",
+      "implementationPath": "src/features/account/LoginView.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/PaymentAccessStep.tsx",
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/account/LoginCredentialsPanel.tsx",
+        "src/features/account/LoginOtpStep.tsx",
+        "src/features/account/LoginView.tsx"
+      ],
+      "consumerCount": 5,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/acceptance/acceptanceAccountProfileAuth.test.tsx",
+        "src/features/account/account.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW04",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Authenticated citizen shell (desktop rail, mobile bottom dock, menu dialog)",
+      "implementationPath": "src/components/shell/CitizenMenuDialog.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenMenuDialog.tsx",
+        "src/components/shell/CitizenMobileBottomNav.tsx",
+        "src/components/shell/CitizenMobileHeader.tsx",
+        "src/components/shell/CitizenShellLayout.tsx",
+        "src/components/shell/PublicHomeHeader.tsx",
+        "src/components/shell/TaxpayerReferenceRail.tsx"
+      ],
+      "consumerCount": 6,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/modals/modals.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW05",
+      "group": "UW01-UW16",
+      "approvedDefinition": "All Tax Payments progressive modal workspace (Return, Advance, Demand, Source, Others)",
+      "implementationPath": "src/features/payments/AllTaxPaymentsView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/components/payments/paymentEntry.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW06",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Travel Tax 4-stage progressive modal workspace (Passengers, Details, Preview, Channel)",
+      "implementationPath": "src/features/travel-tax/TravelTaxView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/travel-tax/TravelTaxView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/travel-tax/travelTax.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW07",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Gift Tax progressive modal workspace (Donor/Donee, Calculation, Payer, Preview, Channel)",
+      "implementationPath": "src/features/gift-tax/GiftTaxView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/gift-tax/GiftTaxView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/gift-tax/giftTax.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW08",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Taxpayer dashboard workspace (summary metrics, recent payments, tax ledger)",
+      "implementationPath": "src/features/dashboard/DashboardView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/dashboard/DashboardView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW09",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Payment History, Received Payments & Unified Activity tabbed workspace",
+      "implementationPath": "src/features/history/HistoryView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/history/HistoryView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/acceptance/acceptanceHistoryLedgerReports.test.tsx",
+        "src/features/history/history.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW10",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Beneficiaries & Lists CRUD, bulk actions & payment timeline workspace",
+      "implementationPath": "src/features/beneficiaries/BeneficiariesView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/beneficiaries/BeneficiariesView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/acceptance/acceptanceBeneficiariesAndTin.test.tsx",
+        "src/features/beneficiaries/beneficiaries.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW11",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Saved Drafts workspace with owner-scoped resume, conflict & delete isolation",
+      "implementationPath": "src/features/drafts/DraftsView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/drafts/DraftsView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptancePaymentsAndPreview.test.tsx",
+        "src/features/gift-tax/giftTax.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW12",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Challan Corrections, Unverified Inquiries & Unsolicited Payment Reports workspace",
+      "implementationPath": "src/features/corrections/CorrectionsView.tsx",
+      "actualConsumerPaths": [
+        "src/components/ReceiptModal.tsx",
+        "src/components/account/ReceivedPaymentNoticeModal.tsx",
+        "src/components/corrections/CorrectionRequestModal.tsx",
+        "src/components/history/UnsolicitedReportDialog.tsx",
+        "src/components/payments/ReceivedPaymentsRegister.tsx",
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/corrections/CorrectionsView.tsx"
+      ],
+      "consumerCount": 7,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/corrections/corrections.test.tsx",
+        "src/features/history/history.test.tsx",
+        "src/features/home/home.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW13",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Combined Payment Certificates & separated Tax Credit Certificates workspace",
+      "implementationPath": "src/features/certificates/TaxCreditCertificatesView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/certificates/TaxCreditCertificatesView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/certificates/certificates.test.tsx",
+        "src/features/payments/payments.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW14",
+      "group": "UW01-UW16",
+      "approvedDefinition": "24-field masked Profile, Settings & First-Login Notices workspace",
+      "implementationPath": "src/features/profile/ProfileView.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx",
+        "src/components/account/FirstLoginNoticeDialog.tsx",
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/profile/ProfileView.tsx",
+        "src/features/profile/index.ts"
+      ],
+      "consumerCount": 5,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/acceptance/acceptanceAccountProfileAuth.test.tsx",
+        "src/features/account/account.test.tsx",
+        "src/features/home/home.test.tsx",
+        "src/features/profile/profile.test.tsx",
+        "src/shared/notifications.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW15",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Account-isolated Notifications center with read/kind/date filters & retry",
+      "implementationPath": "src/features/notifications/NotificationsView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/notifications/NotificationsView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/features/acceptance/acceptanceDashboardNoticesCertificates.test.tsx",
+        "src/features/account/account.test.tsx",
+        "src/features/home/home.test.tsx",
+        "src/shared/notifications.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "UW16",
+      "group": "UW01-UW16",
+      "approvedDefinition": "Public Guides, FAQ, Legal Disclosures & Support Incident Reporting workspace",
+      "implementationPath": "src/features/support/SupportView.tsx",
+      "actualConsumerPaths": [
+        "src/components/shell/CitizenRouteSwitch.tsx",
+        "src/features/support/PublicLegalView.tsx",
+        "src/features/support/SupportView.tsx"
+      ],
+      "consumerCount": 3,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/acceptance/acceptanceHomeNavigationGuidance.test.tsx",
+        "src/features/home/home.test.tsx",
+        "src/features/support/supportGuidance.test.tsx"
+      ],
+      "remainingDefects": "None locally (external UC01–UC125 archive & independent human sign-off pending)"
+    },
+    {
+      "canonicalId": "T01",
+      "group": "T01-T25",
+      "approvedDefinition": "Dashboard Recent Payments Table",
+      "implementationPath": "src/features/dashboard/components/RecentPaymentsTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/dashboard/DashboardView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T02",
+      "group": "T01-T25",
+      "approvedDefinition": "Dashboard Account Service Records (test-only SSR reconciled; duplicate dashboard table not restored pending PO disposition)",
+      "implementationPath": "src/features/dashboard/components/DashboardAccountServiceRecords.tsx",
+      "actualConsumerPaths": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "SSR-verified test-only consumer; not restored to live /dashboard per V1 PR #1198 / Milestone 01 disposition",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx",
+        "src/features/dashboard/dashboardShellParity.test.tsx"
+      ],
+      "remainingDefects": "Awaiting formal external Product Owner disposition on permanent T02 retirement vs restoration"
+    },
+    {
+      "canonicalId": "T03",
+      "group": "T01-T25",
+      "approvedDefinition": "History My Payments Table",
+      "implementationPath": "src/features/history/HistoryView.tsx",
+      "actualConsumerPaths": [
+        "src/components/payments/UnifiedPaymentTable.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T04",
+      "group": "T01-T25",
+      "approvedDefinition": "History Received Payments Register Table",
+      "implementationPath": "src/components/payments/ReceivedPaymentsRegister.tsx",
+      "actualConsumerPaths": [
+        "src/features/history/HistoryView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T05",
+      "group": "T01-T25",
+      "approvedDefinition": "Tax Ledger Financial Summary Table (6-col)",
+      "implementationPath": "src/features/history/FinancialLedgerTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/history/HistoryLedgerSection.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T06",
+      "group": "T01-T25",
+      "approvedDefinition": "Tax Ledger Event Lifecycle Table (10/12-col)",
+      "implementationPath": "src/features/history/HistoryLedgerTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/history/HistoryLedgerSection.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T07",
+      "group": "T01-T25",
+      "approvedDefinition": "History Unified Activity Table",
+      "implementationPath": "src/features/history/UnifiedActivitySection.tsx",
+      "actualConsumerPaths": [
+        "src/features/history/HistoryView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T08",
+      "group": "T01-T25",
+      "approvedDefinition": "Beneficiaries Directory Table",
+      "implementationPath": "src/features/beneficiaries/components/BeneficiariesTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/BeneficiariesView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T09",
+      "group": "T01-T25",
+      "approvedDefinition": "Beneficiary Payment Timeline Table",
+      "implementationPath": "src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx",
+      "actualConsumerPaths": [
+        "src/features/beneficiaries/BeneficiariesView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T10",
+      "group": "T01-T25",
+      "approvedDefinition": "Saved Drafts Register Table",
+      "implementationPath": "src/features/drafts/DraftsView.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T11",
+      "group": "T01-T25",
+      "approvedDefinition": "Challan Corrections Register Table",
+      "implementationPath": "src/features/corrections/CorrectionsView.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T12",
+      "group": "T01-T25",
+      "approvedDefinition": "Payment Certificates Register Table",
+      "implementationPath": "src/features/certificates/TaxCreditCertificatesView.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T13",
+      "group": "T01-T25",
+      "approvedDefinition": "All Tax Stage 3 Allocations Preview Table",
+      "implementationPath": "src/features/payments/components/AllTaxPreviewTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/payments/components/AllTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T14",
+      "group": "T01-T25",
+      "approvedDefinition": "All Tax Stage 3 Remarks KV Preview Table",
+      "implementationPath": "src/features/payments/components/AllTaxPreviewStep.tsx",
+      "actualConsumerPaths": [
+        "src/features/payments/AllTaxPaymentsView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T15",
+      "group": "T01-T25",
+      "approvedDefinition": "Travel Tax Stage 3 Journey Details Table",
+      "implementationPath": "src/features/travel-tax/components/TravelTaxPreviewStep.tsx",
+      "actualConsumerPaths": [
+        "src/features/travel-tax/TravelTaxView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T16",
+      "group": "T01-T25",
+      "approvedDefinition": "Travel Tax Stage 3 Passenger Breakdown Table",
+      "implementationPath": "src/features/travel-tax/components/TravelPassengerBreakdownTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T17",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Stage 4 Parties Preview Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxPreviewTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T18",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Stage 4 Gift Info Preview Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxPreviewTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T19",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Stage 4 Tax Calculation Preview Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxPreviewTable.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxPreviewStep.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T20",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Stage 4 Payer Contact Preview Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/GiftTaxView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T21",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Stage 4 Remarks Preview Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxPreviewStep.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/GiftTaxView.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T22",
+      "group": "T01-T25",
+      "approvedDefinition": "Public Legal Statutory Disclosures Table",
+      "implementationPath": "src/features/support/PublicLegalView.tsx",
+      "actualConsumerPaths": [
+        "src/App.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T23",
+      "group": "T01-T25",
+      "approvedDefinition": "ReceiptModal Allocation & Summary Table (approved print/document exception)",
+      "implementationPath": "src/components/ReceiptModal.tsx",
+      "actualConsumerPaths": [
+        "src/features/history/HistoryView.tsx",
+        "src/features/payments/AllTaxPaymentsView.tsx"
+      ],
+      "consumerCount": 2,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T24",
+      "group": "T01-T25",
+      "approvedDefinition": "Combined Payment Certificate Allocations Table (approved print/document exception)",
+      "implementationPath": "src/components/certificates/CertificateAllocations.tsx",
+      "actualConsumerPaths": [
+        "src/components/certificates/CertificatePaper.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    },
+    {
+      "canonicalId": "T25",
+      "group": "T01-T25",
+      "approvedDefinition": "Gift Tax Sample Document Breakdown Table",
+      "implementationPath": "src/features/gift-tax/components/GiftTaxSampleDocument.tsx",
+      "actualConsumerPaths": [
+        "src/features/gift-tax/components/GiftTaxSampleDialog.tsx"
+      ],
+      "consumerCount": 1,
+      "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
+      "responsiveBehavior": "Verified in 14-viewport matrix (320px–1920px) with AppTable horizontal scroll & mobile cards",
+      "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",
+      "enBnBehavior": "Full EN/BN parity via react-i18next & Noto Sans Bengali / Inter typography",
+      "testCoverage": [
+        "src/design-system/tables/tables.test.tsx"
+      ],
+      "remainingDefects": "None locally"
+    }
+  ]
+}

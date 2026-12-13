@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { hasBlockingSubOverlay, useModalFocusRestore } from '../../../design-system/modals/useModalHooks';
 import type { GuideEntry } from '../model/publicHelpGuideContent';
 
 export function useHelpChatBehavior({
@@ -16,6 +17,17 @@ export function useHelpChatBehavior({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const panelRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const fallbackFocusRef = useRef<HTMLElement | null>(null);
+  const suppressFocusRestoreRef = useRef(false);
+
+  const { handleTransitionExited, clearSavedFocus, isTopmost } = useModalFocusRestore(open, {
+    enabled: mobile,
+    modalId: 'public-help-panel',
+  });
+
+  useEffect(() => {
+    if (!open && mobile) handleTransitionExited();
+  }, [open, mobile, handleTransitionExited]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -47,17 +59,26 @@ export function useHelpChatBehavior({
     setLoadAttempt((n) => n + 1);
   };
 
+  const suppressFocusRestore = useCallback(() => {
+    suppressFocusRestoreRef.current = true;
+    fallbackFocusRef.current = null;
+    clearSavedFocus();
+  }, [clearSavedFocus]);
+
   useEffect(() => {
-    if (!open || !mobile || typeof document === 'undefined') return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
+    if (!open || typeof document === 'undefined') return;
+    suppressFocusRestoreRef.current = false;
+    if (!triggerRef?.current && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      fallbackFocusRef.current = document.activeElement;
+    }
+    panelRef.current?.focus({ preventScroll: true });
+    if (!mobile) return;
 
     const trap = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || !panelRef.current) return;
+      if (event.key !== 'Tab' || !panelRef.current || !isTopmost) return;
       const candidates = Array.from(
         panelRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
       ).filter((el) => el.getClientRects().length > 0);
       if (candidates.length === 0) {
@@ -66,6 +87,11 @@ export function useHelpChatBehavior({
       }
       const first = candidates[0];
       const last = candidates[candidates.length - 1];
+      if (!panelRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
       if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
         event.preventDefault();
         last.focus();
@@ -76,15 +102,17 @@ export function useHelpChatBehavior({
     };
 
     document.addEventListener('keydown', trap);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', trap);
-    };
-  }, [open, mobile]);
+    return () => document.removeEventListener('keydown', trap);
+  }, [open, mobile, isTopmost, triggerRef]);
 
   useEffect(() => {
     if (!open && wasOpenRef.current) {
-      triggerRef?.current?.focus();
+      if (!suppressFocusRestoreRef.current) {
+        const target = triggerRef?.current ?? fallbackFocusRef.current;
+        if (target && target.isConnected) target.focus({ preventScroll: true });
+      }
+      fallbackFocusRef.current = null;
+      suppressFocusRestoreRef.current = false;
     }
     wasOpenRef.current = open;
   }, [open, triggerRef]);
@@ -92,16 +120,15 @@ export function useHelpChatBehavior({
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented || !isTopmost || hasBlockingSubOverlay(document)) return;
+      event.preventDefault();
+      onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, isTopmost]);
 
-  return { mobile, guideEntries, guideLoadError, retryGuides, panelRef };
+  return { mobile, guideEntries, guideLoadError, retryGuides, panelRef, isTopmost, suppressFocusRestore };
 }
 
 function normalizeHelpText(value: string): string {

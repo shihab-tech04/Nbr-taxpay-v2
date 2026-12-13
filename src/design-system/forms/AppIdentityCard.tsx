@@ -80,7 +80,10 @@ export const AppIdentityCard: React.FC<AppIdentityCardProps> = ({
             </div>
           )}
           {validMeta.map((line, index) => (
-            <div key={index} className="text-sm font-normal text-citizen-muted break-words">
+            <div
+              key={`${typeof line === 'string' || typeof line === 'number' ? line : 'meta'}-${index}`}
+              className="text-sm font-normal text-citizen-muted break-words"
+            >
               {line}
             </div>
           ))}

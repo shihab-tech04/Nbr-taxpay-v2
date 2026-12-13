@@ -30,7 +30,7 @@ export function HelpChatDialog({
   const lastRef = useRef<HTMLDivElement | null>(null);
   const msgSeqRef = useRef(0);
 
-  const { mobile, guideEntries, guideLoadError, retryGuides, panelRef } = useHelpChatBehavior({ open, onClose, triggerRef });
+  const { mobile, guideEntries, guideLoadError, retryGuides, panelRef, isTopmost, suppressFocusRestore } = useHelpChatBehavior({ open, onClose, triggerRef });
   const selectedGuide = guideEntries.find((entry) => entry.id === selectedTopic);
 
   useEffect(() => {
@@ -58,13 +58,9 @@ export function HelpChatDialog({
     >
       <div className="public-help-backdrop" aria-hidden="true" onClick={onClose} />
       <section
-        ref={panelRef}
-        tabIndex={-1}
-        id="public-help-panel"
-        className="public-help-panel"
-        role="dialog"
-        aria-modal={mobile}
-        aria-labelledby="public-help-title"
+        ref={panelRef} tabIndex={-1} id="public-help-panel" className="public-help-panel"
+        role="dialog" aria-modal={mobile} aria-labelledby="public-help-title"
+        data-modal-topmost={isTopmost ? 'true' : 'false'}
       >
         <header>
           <div>
@@ -183,6 +179,7 @@ export function HelpChatDialog({
           className="public-help-more"
           startIcon={<BookOpen size={15} aria-hidden="true" />}
           onClick={() => {
+            suppressFocusRestore();
             onClose();
             onNavigate(selectedTopic ? `/support?contract=user_guide&category=${encodeURIComponent(selectedTopic)}` : '/support?contract=user_guide');
           }}
