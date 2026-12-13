@@ -10,10 +10,7 @@ export interface ParsedRemoteCmsEvent {
 
 export const CMS_REALTIME_TOPIC = 'realtime:sohojkor-cms-publication';
 export const CMS_REALTIME_BROADCAST_EVENT = 'cms_publication';
-const TABLE_TO_RESOURCE: Record<string, 'banners' | 'logos'> = {
-  taxpay_site_banners: 'banners',
-  taxpay_site_logo: 'logos',
-};
+const CMS_NOTICE_TABLE = 'taxpay_cms_publication_notices';
 
 export const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
@@ -44,53 +41,31 @@ export function buildSupabaseCmsRealtimeUrl(config: PublicBackendConfig = readPu
 
 function parsePostgresChangePayload(payload: Record<string, unknown>): ParsedRemoteCmsEvent | null {
   const data = asRecord(payload.data) ?? payload;
-  const schema = cleanString(data.schema);
-  if (schema && schema !== 'public') return null;
-  const table = cleanString(data.table);
-  const resource = table ? TABLE_TO_RESOURCE[table] : undefined;
-  if (!resource) return null;
-  const record = asRecord(data.record) ?? asRecord(data.old_record);
-  const rawVer = record?.version;
-  const numVer = typeof rawVer === 'number' && Number.isFinite(rawVer) ? rawVer : null;
-  const commitTs = cleanString(data.commit_timestamp) ?? cleanString(record?.updated_at) ?? cleanString(record?.published_at);
-  const version: string | number | undefined = numVer ?? cleanString(rawVer) ?? commitTs;
-  if (version === undefined) return null;
-  const eventType = cleanString(data.type) ?? cleanString(data.eventType) ?? 'CHANGE';
+  if (cleanString(data.schema) !== 'public' || cleanString(data.table) !== CMS_NOTICE_TABLE) return null;
+  const eventType = cleanString(data.type) ?? cleanString(data.eventType);
+  if (eventType !== 'UPDATE' && eventType !== 'INSERT') return null;
+  const record = asRecord(data.record);
+  const resource = record?.resource === 'banner' ? 'banners' : record?.resource === 'logo' ? 'logos' : null;
+  const raw = record?.revision;
+  const version = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!resource || !Number.isSafeInteger(version) || version < 0) return null;
   return {
     resource,
     version,
-    eventId: `pg:${table}:${eventType}:${cleanString(record?.id) ?? 'primary'}:${String(version)}`,
-    publishedAt: commitTs,
-    source: 'supabase-realtime-postgres',
+    eventId: `pg:${CMS_NOTICE_TABLE}:${resource}:${version}`,
+    publishedAt: cleanString(data.commit_timestamp),
+    source: 'supabase-realtime-publication-notice',
   };
 }
 
 export function parseSupabaseRealtimeCmsMessage(raw: unknown): ParsedRemoteCmsEvent | null {
   const frame = parseRealtimeFrame(raw);
-  if (!frame) return null;
-  const topic = cleanString(frame.topic);
-  if (topic && topic !== CMS_REALTIME_TOPIC) return null;
+  if (!frame || cleanString(frame.topic) !== CMS_REALTIME_TOPIC) return null;
   const eventName = cleanString(frame.event);
   const payload = asRecord(frame.payload);
-  if (!eventName || !payload) return null;
-  if (eventName === 'broadcast') {
-    if (cleanString(payload.event) !== CMS_REALTIME_BROADCAST_EVENT) return null;
-    const inner = asRecord(payload.payload);
-    const resource = inner?.resource === 'banners' || inner?.resource === 'logos' ? inner.resource : null;
-    const rawVer = inner?.version;
-    if (!resource || !((typeof rawVer === 'number' && Number.isFinite(rawVer)) || cleanString(rawVer))) return null;
-    return {
-      resource,
-      version: typeof rawVer === 'string' ? rawVer.trim() : (rawVer as number),
-      eventId: cleanString(inner?.eventId),
-      publishedAt: cleanString(inner?.publishedAt),
-      source: cleanString(inner?.source) ?? 'supabase-realtime-broadcast',
-    };
-  }
-  if (eventName === 'postgres_changes' || eventName === 'INSERT' || eventName === 'UPDATE' || eventName === 'DELETE') {
-    return parsePostgresChangePayload(payload);
-  }
-  return null;
+  if (!payload || (eventName !== 'postgres_changes' && eventName !== 'INSERT' && eventName !== 'UPDATE')) return null;
+  // Public broadcast payloads and raw CMS row updates are not authoritative publications.
+  return parsePostgresChangePayload(payload);
 }
 
 export function parseJoinReplyStatus(raw: unknown, expectedRef: string | null): 'ok' | 'error' | null {
@@ -128,8 +103,7 @@ export const buildCmsJoinFrame = (publishableKey: string, ref: string): string =
       config: {
         broadcast: { self: false, ack: false },
         postgres_changes: [
-          { event: '*', schema: 'public', table: 'taxpay_site_banners' },
-          { event: '*', schema: 'public', table: 'taxpay_site_logo' },
+          { event: '*', schema: 'public', table: CMS_NOTICE_TABLE },
         ],
       },
     },

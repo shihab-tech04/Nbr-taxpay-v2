@@ -3527,63 +3527,42 @@ test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime su
     'wss://demo.supabase.co/realtime/v1/websocket?apikey=sb_publishable_demo_key_12345&vsn=1.0.0'
   );
 
-  // Parser checks: postgres_changes (banners & logos), broadcast, and fail-closed rejection
-  const pgLogo = parseSupabaseRealtimeCmsMessage(
-    JSON.stringify({
-      topic: CMS_REALTIME_TOPIC,
-      event: 'postgres_changes',
-      payload: {
-        data: {
-          schema: 'public',
-          table: 'taxpay_site_logo',
-          type: 'UPDATE',
-          commit_timestamp: '2026-12-11T15:00:00Z',
-          record: { id: 'primary', version: 20, image_path: 'logos/sohojkor-logo-v19.svg' },
-        },
-      },
-    })
-  );
+  // Authoritative notice payloads match the hosted table contract; raw rows and public broadcasts cannot invalidate it.
+  const pgLogo = parseSupabaseRealtimeCmsMessage(JSON.stringify({
+    topic: CMS_REALTIME_TOPIC, event: 'postgres_changes', payload: { data: {
+      schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE',
+      commit_timestamp: '2026-12-11T15:00:00Z', record: { resource: 'logo', revision: 20 },
+    } },
+  }));
   assert.deepEqual(pgLogo, {
-    resource: 'logos',
-    version: 20,
-    eventId: 'pg:taxpay_site_logo:UPDATE:primary:20',
-    publishedAt: '2026-12-11T15:00:00Z',
-    source: 'supabase-realtime-postgres',
+    resource: 'logos', version: 20, eventId: 'pg:taxpay_cms_publication_notices:logos:20',
+    publishedAt: '2026-12-11T15:00:00Z', source: 'supabase-realtime-publication-notice',
   });
-
   const pgBanner = parseSupabaseRealtimeCmsMessage({
-    topic: CMS_REALTIME_TOPIC,
-    event: 'postgres_changes',
-    payload: {
-      data: {
-        schema: 'public',
-        table: 'taxpay_site_banners',
-        type: 'UPDATE',
-        commit_timestamp: '2026-12-11T15:05:00Z',
-        record: { id: 'intro-1', updated_at: '2026-12-11T15:05:00Z' },
-      },
-    },
+    topic: CMS_REALTIME_TOPIC, event: 'postgres_changes', payload: { data: {
+      schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE',
+      record: { resource: 'banner', revision: '1' },
+    } },
   });
   assert.equal(pgBanner?.resource, 'banners');
-  assert.equal(pgBanner?.version, '2026-12-11T15:05:00Z');
-
-  const broadcastBanner = parseSupabaseRealtimeCmsMessage(
-    JSON.stringify({
-      topic: CMS_REALTIME_TOPIC,
-      event: 'broadcast',
-      payload: {
-        event: CMS_REALTIME_BROADCAST_EVENT,
-        payload: { resource: 'banners', version: 23, eventId: 'office-pub-23' },
-      },
-    })
-  );
-  assert.deepEqual(broadcastBanner, {
-    resource: 'banners',
-    version: 23,
-    eventId: 'office-pub-23',
-    publishedAt: undefined,
-    source: 'supabase-realtime-broadcast',
-  });
+  assert.equal(pgBanner?.version, 1);
+  assert.equal(parseSupabaseRealtimeCmsMessage({
+    topic: CMS_REALTIME_TOPIC, event: 'broadcast', payload: {
+      event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 999, source: 'supabase-realtime-publication-notice' },
+    },
+  }), null);
+  assert.equal(parseSupabaseRealtimeCmsMessage({
+    topic: CMS_REALTIME_TOPIC, event: 'postgres_changes', payload: { data: {
+      schema: 'public', table: 'taxpay_site_banners', type: 'UPDATE', record: { id: 'intro', version: 999 },
+    } },
+  }), null);
+  for (const revision of [-1, 'invalid', 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(parseSupabaseRealtimeCmsMessage({
+      topic: CMS_REALTIME_TOPIC, event: 'postgres_changes', payload: { data: {
+        schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision },
+      } },
+    }), null);
+  }
 
   // Malformed / wrong topic / non-CMS table / non-public schema rejected fail-closed
   assert.equal(parseSupabaseRealtimeCmsMessage('{not-json'), null);
@@ -3650,15 +3629,15 @@ test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime su
   assert.equal(joinFrame.event, 'phx_join');
   assert.deepEqual(
     joinFrame.payload.config.postgres_changes.map((c) => c.table),
-    ['taxpay_site_banners', 'taxpay_site_logo']
+    ['taxpay_cms_publication_notices']
   );
 
   // Pre-authorization frames sent BEFORE phx_reply ok must be ignored fail-closed
   (createdSocket as FakeSocket).onmessage?.({
     data: JSON.stringify({
       topic: CMS_REALTIME_TOPIC,
-      event: 'broadcast',
-      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 99, eventId: 'pre-auth-ignored' } },
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 99 } } },
     }),
   });
   assert.deepEqual(receivedBanner, []);
@@ -3672,14 +3651,14 @@ test('Rev39 M18 Client Transport: fail-closed cross-session Supabase Realtime su
     data: JSON.stringify({
       topic: CMS_REALTIME_TOPIC,
       event: 'postgres_changes',
-      payload: { data: { schema: 'public', table: 'taxpay_site_logo', type: 'UPDATE', record: { id: 'primary', version: 20 } } },
+      payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'logo', revision: 20 } } },
     }),
   });
   (createdSocket as FakeSocket).onmessage?.({
     data: JSON.stringify({
       topic: CMS_REALTIME_TOPIC,
-      event: 'broadcast',
-      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 23, eventId: 'b-23' } },
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 23 } } },
     }),
   });
   assert.deepEqual(receivedLogo, ['rt:20']);
@@ -3704,7 +3683,6 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
     shouldAcceptCmsPublicationEvent,
   } = await import('./services/cmsPublicationEvents');
   const {
-    CMS_REALTIME_BROADCAST_EVENT,
     CMS_REALTIME_TOPIC,
     isCmsRemoteRealtimeActive,
     isCmsRemoteRealtimeAuthRejected,
@@ -3768,8 +3746,8 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   sockets[0].onmessage?.({
     data: JSON.stringify({
       topic: CMS_REALTIME_TOPIC,
-      event: 'broadcast',
-      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 999, eventId: 'forged-pre-auth' } },
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 999 } } },
     }),
   });
   assert.deepEqual(dispatchedVersions, []);
@@ -3782,8 +3760,8 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   sockets[0].onmessage?.({
     data: JSON.stringify({
       topic: CMS_REALTIME_TOPIC,
-      event: 'broadcast',
-      payload: { event: CMS_REALTIME_BROADCAST_EVENT, payload: { resource: 'banners', version: 22, eventId: 'auth-ok-22' } },
+      event: 'postgres_changes',
+      payload: { data: { schema: 'public', table: 'taxpay_cms_publication_notices', type: 'UPDATE', record: { resource: 'banner', revision: 22 } } },
     }),
   });
   assert.deepEqual(dispatchedVersions, [22]);

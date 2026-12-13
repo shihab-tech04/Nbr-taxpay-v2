@@ -95,6 +95,9 @@ jobs:
           if-no-files-found: error
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -266,6 +269,8 @@ jobs:
             reports/
           if-no-files-found: ignore
       - name: Enforce mandatory exact-head A12 release evidence gate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test -f "$RUNNER_TEMP/unit-test-evidence.tap"
@@ -280,10 +285,21 @@ jobs:
             --verify-release-gate="$RUNNER_TEMP/evidence-manifest-run.json" \
             --source-sha="$GITHUB_SHA" \
             --source-digest="$source_digest"
+          historical_archive="$RUNNER_TEMP/workflow-233-evidence.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16000400853/zip" > "$historical_archive"
+          printf '%s  %s\n' '80611107a337a1d0ee9a12390e261bbf0967b8a17d236c52e807560f82d1865e' "$historical_archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/historical-233"
+          unzip -q "$historical_archive" -d "$RUNNER_TEMP/historical-233"
+          (cd "$RUNNER_TEMP/historical-233/_temp" && sha256sum -c evidence-SHA256SUMS)
+          historical_manifest="$RUNNER_TEMP/historical-233/_temp/evidence-manifest-run.json"
+          baseline_inventory="$RUNNER_TEMP/historical-233/baseline-inventory.json"
+          node --input-type=module -e 'import fs from "node:fs"; import { validateHistoricalBaselineArtifact } from "./scripts/verify-cycle-progress.mjs"; const historical = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!validateHistoricalBaselineArtifact(historical)) throw new Error("Invalid historical baseline"); if (historical.summary.executedRunMetadata.ciRun !== "47678061795" || historical.sourceDigestInventory.length !== 566) throw new Error("Historical provenance mismatch"); fs.writeFileSync(process.argv[2], JSON.stringify(historical.sourceDigestInventory, null, 2) + "\n");' "$historical_manifest" "$baseline_inventory"
           node scripts/verify-cycle-progress.mjs \
             --require-executed \
             --evidence-manifest="$RUNNER_TEMP/evidence-manifest-run.json" \
             --checksums="$RUNNER_TEMP/evidence-SHA256SUMS" \
+            --historical-b-artifact="$historical_manifest" \
+            --baseline-inventory="$baseline_inventory" \
             --no-write
       - uses: actions/upload-artifact@v4
         with:

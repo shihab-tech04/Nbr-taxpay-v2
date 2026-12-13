@@ -8,6 +8,8 @@ import {
   type PersistTransactionHooks,
 } from './disconnectedSyncRecovery';
 import { createExperimentalTransaction } from './mockLedgerAdapter';
+import { isExplicitDisconnectedDemoMode, loadDemoRepositoryStore } from './disconnectedDemoValidation';
+import { isRestrictedOperationAllowed } from './previewPolicy';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 import {
   readDurableScopedDomainData,
@@ -106,10 +108,17 @@ export function prepareIdempotentTransaction(params: {
   }
   const inFlightMatch = cacheKey ? inFlightMap.get(cacheKey) ?? null : null;
   if (inFlightMatch) return { tx: inFlightMatch, alreadyPersisted: false, source: 'in_flight' };
+  const reservedReferences = new Set([
+    ...persistedTransactions.map((tx) => tx.transactionRef),
+    ...Array.from(inFlightMap.values(), (tx) => tx.transactionRef),
+  ]);
+  if (isExplicitDisconnectedDemoMode() && isRestrictedOperationAllowed('payment_submit') && typeof window !== 'undefined' && window.localStorage) {
+    for (const tx of loadDemoRepositoryStore(window.localStorage).transactions) reservedReferences.add(tx.reference);
+  }
   const created = createExperimentalTransaction({
     ...txData, ...(cleanKey ? { idempotencyKey: cleanKey } : {}), ownerScope, walkInSessionId,
     originMode: txData.originMode ?? (isAuthenticated ? 'signed_in' : 'walk_in'),
-  });
+  }, reservedReferences);
   if (cacheKey) inFlightMap.set(cacheKey, created);
   return { tx: created, alreadyPersisted: false, source: 'new' };
 }
