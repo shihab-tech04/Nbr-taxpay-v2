@@ -1,13 +1,13 @@
 {
   "sourceSha": "0000000000000000000000000000000000000000",
-  "sourceDigest": "467db56114cfd66ba854e3b19b1e23965c6e7dad4d1c2f34867da3881c7becae",
-  "generatedAt": "2026-12-11T19:04:28.981Z",
+  "sourceDigest": "04d6a15c6d207faeb341037e06b15319de9bce512eaa8a42baf63f8449a2c8ee",
+  "generatedAt": "2026-12-13T01:11:16.417Z",
   "totalConsoleErrors": 0,
   "scenarios": [
     {
       "id": "B01-forms-access-i18n-isolation",
       "status": "PASS",
-      "durationMs": 26277,
+      "durationMs": 28451,
       "consoleErrors": 0,
       "detail": "Verified form/TIN/date harness, payment-access EN/BN state copy across 320/390px, and signed-out profile/certificates isolation",
       "observedAssertions": [
@@ -19,7 +19,7 @@
     {
       "id": "B02-gift-tax-walkin",
       "status": "PASS",
-      "durationMs": 9606,
+      "durationMs": 10545,
       "consoleErrors": 0,
       "detail": "Verified walk-in Gift Tax access, Stage 1-3, Payment Channel, sample certificate, and reload recovery",
       "observedAssertions": [
@@ -32,7 +32,7 @@
     {
       "id": "B03-travel-other-tax-walkin",
       "status": "PASS",
-      "durationMs": 37371,
+      "durationMs": 41968,
       "consoleErrors": 0,
       "detail": "Verified Other Tax chooser, Travel Tax V1 EN/BN stage contract, Land/Water ports, OTC/Zero-Tax, and reload recovery",
       "observedAssertions": [
@@ -45,7 +45,7 @@
     {
       "id": "B04-all-tax-walkin",
       "status": "PASS",
-      "durationMs": 39170,
+      "durationMs": 43712,
       "consoleErrors": 0,
       "detail": "Verified walk-in All Tax stages, guest claim seed, post-write guest cleanup recovery, walk-in Gift recovery, and forged-user profile gate",
       "observedAssertions": [
@@ -59,7 +59,7 @@
     {
       "id": "B05-auth-otp-notices",
       "status": "PASS",
-      "durationMs": 8319,
+      "durationMs": 9413,
       "consoleErrors": 0,
       "detail": "Verified User1 Auth/OTP, unknown TIN guard, returnTo redirect, and FirstLoginNoticeDialog PR #1195 actions",
       "observedAssertions": [
@@ -71,7 +71,7 @@
     {
       "id": "B06-history-receipts",
       "status": "PASS",
-      "durationMs": 46223,
+      "durationMs": 50522,
       "consoleErrors": 0,
       "detail": "Verified User1 History table, filters, date bounds, Receipt actions, Save Payee, F-178-T03 cleanup recovery, and end-to-end US-001-T01 / F-031-T03 guest Return claim continuity",
       "observedAssertions": [
@@ -84,7 +84,7 @@
     {
       "id": "B07-beneficiaries-drafts-corrections",
       "status": "PASS",
-      "durationMs": 94514,
+      "durationMs": 105963,
       "consoleErrors": 0,
       "detail": "Verified Beneficiaries CRUD/lists, Drafts Save/Resume, Corrections/Unsolicited reports, and signed-in Travel/Gift flows",
       "observedAssertions": [
@@ -98,7 +98,7 @@
     {
       "id": "B08-ledger-profile-certificates",
       "status": "PASS",
-      "durationMs": 28998,
+      "durationMs": 32420,
       "consoleErrors": 0,
       "detail": "Verified Financial Ledger, Guest Claim linkage, 24-Field Profile masking/reveal, and A4 Unicode PDF certificates",
       "observedAssertions": [
@@ -112,7 +112,7 @@
     {
       "id": "B09-account-isolation-notice-deferral",
       "status": "PASS",
-      "durationMs": 121010,
+      "durationMs": 113493,
       "consoleErrors": 0,
       "detail": "Verified User1/User2/User4/User5/User12/User20/User30 multi-taxpayer payment readback, mounted /dashboard + connected lifecycle, signed-in HomeHeader Dashboard CTA, account isolation, nested notice deferral, and acknowledged notice retention",
       "observedAssertions": [
@@ -126,7 +126,7 @@
     {
       "id": "B10-home2-guidance-mobile-backdrop",
       "status": "PASS",
-      "durationMs": 59282,
+      "durationMs": 59948,
       "consoleErrors": 0,
       "detail": "Verified Public Guidance (F-140-T03, US-140-T03), Home2 V1 parity, VerifyRecordDialog, mobile pagination, and inert Home2 modal backdrop",
       "observedAssertions": [
@@ -140,7 +140,7 @@
     {
       "id": "B11-a03-other-tax-otp-v1-delta",
       "status": "PASS",
-      "durationMs": 11134,
+      "durationMs": 11735,
       "consoleErrors": 0,
       "detail": "Verified harness, 6 payment journeys, OTP isolation, V1 PR #1196 delta parity, and disconnected demo runtime checks",
       "observedAssertions": [
@@ -152,7 +152,7 @@
     {
       "id": "A01-tokens-contrast",
       "status": "PASS",
-      "durationMs": 3047,
+      "durationMs": 3117,
       "consoleErrors": 0,
       "detail": "Verified canonical #2C5EAD/#1E4484/#1B427D/#5CA8D8/#3A7CA5 tokens and V1 left-rail workspace",
       "observedAssertions": [
@@ -164,7 +164,7 @@
     {
       "id": "A02-A06-inner-shell-320-1280",
       "status": "PASS",
-      "durationMs": 54694,
+      "durationMs": 53735,
       "consoleErrors": 0,
       "detail": "Verified V1 left rail (901-1536px), mobile header/dock/dialog (320-900px), PublicHomeHeader, modal origins, resize preservation, focus return, EN/BN/Light/Dark & strict typography",
       "observedAssertions": [
@@ -177,7 +177,7 @@
     {
       "id": "A10-Home2-copy-A06",
       "status": "PASS",
-      "durationMs": 29601,
+      "durationMs": 35318,
       "consoleErrors": 0,
       "detail": "Verified EN/BN sentence-case Home2 cards, desktop/mobile strict typography, decoded banner imagery, real-byte CMS logo broken->fallback->valid live recovery, two-device isolated WebSocket Realtime push, slide switching, CTAs, and reduced-motion compliance",
       "observedAssertions": [
@@ -190,7 +190,7 @@
     {
       "id": "DS-phase1-design-system-closure",
       "status": "PASS",
-      "durationMs": 25529,
+      "durationMs": 25757,
       "consoleErrors": 0,
       "detail": "Verified 1300px AppPageContainer parity, same-row desktop toolbars, zero desktop table overflow, EN/BN typography, Light/Dark tokens, and Frequent Heads (5-cap, ranking, 240px cards, 22-grapheme ellipsis+tooltip, keyboard nav, hidden scrollbar, outside controls)",
       "observedAssertions": [
@@ -345,7 +345,7 @@
         "guest_other_tax_multiline_en_bn_gt20_review_submit_reopen",
         "no_20char_error_or_silent_truncation"
       ],
-      "detail": "Verified walk-in guest Tax with Return (multiline EN/BN >20 chars reopened via SOHO-2026-23485 + blank omission) and Guest Other Tax (multiline EN/BN >20 chars reopened via SOHO-2026-22377) with exact full text and zero 20-char error or truncation"
+      "detail": "Verified walk-in guest Tax with Return (multiline EN/BN >20 chars reopened via SOHO-2026-12670 + blank omission) and Guest Other Tax (multiline EN/BN >20 chars reopened via SOHO-2026-88958) with exact full text and zero 20-char error or truncation"
     },
     "US-173-T03": {
       "status": "PASS",
@@ -397,7 +397,7 @@
         "post_write_cleanup_recovery_no_duplicate",
         "pay_again_copy_only_original_immutable"
       ],
-      "detail": "Verified Back/Edit/Review remarks (SOHO-2026-17160), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-32731) leaving original paid challan (NBR-CHL-2026-415489) immutable"
+      "detail": "Verified Back/Edit/Review remarks (SOHO-2026-89445), Save Draft & owner-scoped Resume exact recovery, pre-write & post-write cleanup retry (0 duplicates), and Pay Again copy-only remarks (SOHO-2026-34579) leaving original paid challan (NBR-CHL-2026-116205) immutable"
     },
     "US-001-T01": {
       "status": "PASS",
@@ -408,7 +408,7 @@
         "verified_matching_account_login_and_same_history_record",
         "verified_account_opens_exact_original_certificate"
       ],
-      "detail": "Verified end-to-end mounted journey from public home (/) -> guest Tax with Return confirmation (SOHO-2026-56054 / NBR-CHL-2026-287769, 5,000, AY 2026-2027) -> original Combined Payment Certificate -> verified matching User1 (882349102384) login -> same transaction in /history reopening exact original Combined Payment Certificate with Print & Download PDF"
+      "detail": "Verified end-to-end mounted journey from public home (/) -> guest Tax with Return confirmation (SOHO-2026-10118 / NBR-CHL-2026-786941, 5,000, AY 2026-2027) -> original Combined Payment Certificate -> verified matching User1 (882349102384) login -> same transaction in /history reopening exact original Combined Payment Certificate with Print & Download PDF"
     },
     "F-031-T03": {
       "status": "PASS",
@@ -419,7 +419,7 @@
         "reopened_by_saved_reference_and_verified_mobile",
         "verified_signin_claim_single_immutable_history_row"
       ],
-      "detail": "Verified single saved guest Tax with Return (SOHO-2026-56054 / NBR-CHL-2026-287769, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
+      "detail": "Verified single saved guest Tax with Return (SOHO-2026-10118 / NBR-CHL-2026-786941, 5,000, AY 2026-2027, Md. Rafiqul Islam): guest confirmation -> reload interrupt (0 duplicates) -> reopen by saved reference + verified mobile (wrong mobile rejected) -> verified sign-in claim -> unchanged identity/challan/allocation/amount -> exact 1 row after reload"
     },
     "US-008-T01": {
       "status": "PASS",
@@ -430,7 +430,7 @@
         "original_history_row_and_receipt_modal_exact_immutable",
         "ticket_notification_status_transition_submitted_to_under_review"
       ],
-      "detail": "Verified before/after full immutability of SOHO-2026-31133 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-903126) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
+      "detail": "Verified before/after full immutability of SOHO-2026-35641 (/history row + reopened ReceiptModal exact match), mounted Correction submission (CORR-2026-456152) with validation error retry & evidence ref BANK-SLIP-2026-88, CorrectionDetailDialog, and ticket-specific notification card status transition (Submitted -> Under Review) on /notifications"
     },
     "Rev23-draft-isolation": {
       "status": "PASS",
@@ -448,7 +448,7 @@
         "draft_b_unmarked_and_retained_while_draft_a_cleanup_pending",
         "draft_a_recovery_reconciles_once_and_deletes_only_draft_a"
       ],
-      "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1797015486057-0001-7m0i) paid or deletes Draft B on /all-taxes?draftId=dr-1797015486057-0001-7m0i, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
+      "detail": "Verified Draft A (draft-rev33-browser-a) post-commit cleanup_pending never marks Draft B (dr-1797123886652-0001-wy9b) paid or deletes Draft B on /all-taxes?draftId=dr-1797123886652-0001-wy9b, and recovering Draft A reconciles SOHO-2026-993301 once and deletes ONLY Draft A"
     },
     "US-169-T03": {
       "status": "PASS",
