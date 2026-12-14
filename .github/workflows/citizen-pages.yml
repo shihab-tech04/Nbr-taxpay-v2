@@ -95,6 +95,9 @@ jobs:
           if-no-files-found: error
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -266,6 +269,8 @@ jobs:
             reports/
           if-no-files-found: ignore
       - name: Enforce mandatory exact-head A12 release evidence gate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test -f "$RUNNER_TEMP/unit-test-evidence.tap"
@@ -275,6 +280,45 @@ jobs:
           test -f "$RUNNER_TEMP/evidence-manifest-run.json"
           test -f "$RUNNER_TEMP/evidence-SHA256SUMS"
           (cd "$RUNNER_TEMP" && sha256sum -c evidence-SHA256SUMS)
+          hist_zip="$RUNNER_TEMP/workflow-233-evidence.zip"
+          hist_dir="$RUNNER_TEMP/historical-233"
+          expected_hist_zip_sha="80611107a337a1d0ee9a12390e261bbf0967b8a17d236c52e807560f82d1865e"
+          curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/16000400853/zip" \
+            -o "$hist_zip"
+          printf '%s  %s\n' "$expected_hist_zip_sha" "$hist_zip" | sha256sum -c -
+          rm -rf "$hist_dir"
+          mkdir -p "$hist_dir"
+          unzip -q "$hist_zip" -d "$hist_dir"
+          (cd "$hist_dir/_temp" && sha256sum -c evidence-SHA256SUMS)
+          historical_manifest="$hist_dir/_temp/evidence-manifest-run.json"
+          baseline_inventory="$hist_dir/baseline-inventory.json"
+          HIST_MANIFEST="$historical_manifest" BASELINE_INVENTORY="$baseline_inventory" node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateHistoricalBaselineArtifact } from './scripts/verify-cycle-progress.mjs';
+          const historical = JSON.parse(fs.readFileSync(process.env.HIST_MANIFEST, 'utf8'));
+          if (!validateHistoricalBaselineArtifact(historical)) {
+            throw new Error('Historical Workflow #233 artifact failed provenance and frozen 280-ID validation.');
+          }
+          if (historical?.summary?.executedRunMetadata?.ciRun !== '47678061795') {
+            throw new Error(`Unexpected historical #233 ciRun: ${historical?.summary?.executedRunMetadata?.ciRun}`);
+          }
+          if (!Array.isArray(historical?.sourceDigestInventory) || historical.sourceDigestInventory.length !== 566) {
+            throw new Error(`Unexpected historical #233 sourceDigestInventory length: ${historical?.sourceDigestInventory?.length}`);
+          }
+          fs.writeFileSync(
+            process.env.BASELINE_INVENTORY,
+            JSON.stringify({
+              sourceSha: historical.summary.sourceSha,
+              sourceDigest: historical.summary.sourceDigest,
+              ciRun: historical.summary.executedRunMetadata.ciRun,
+              sourceDigestInventory: historical.sourceDigestInventory,
+            }, null, 2) + '\n',
+            'utf8'
+          );
+          NODE
           source_digest=$(node -e 'import("./scripts/generate-evidence-manifest.mjs").then((m) => process.stdout.write(m.computeSourceDigest(process.cwd())))')
           node scripts/generate-evidence-manifest.mjs \
             --verify-release-gate="$RUNNER_TEMP/evidence-manifest-run.json" \
@@ -284,6 +328,8 @@ jobs:
             --require-executed \
             --evidence-manifest="$RUNNER_TEMP/evidence-manifest-run.json" \
             --checksums="$RUNNER_TEMP/evidence-SHA256SUMS" \
+            --historical-b-artifact="$historical_manifest" \
+            --baseline-inventory="$baseline_inventory" \
             --no-write
       - uses: actions/upload-artifact@v4
         with:

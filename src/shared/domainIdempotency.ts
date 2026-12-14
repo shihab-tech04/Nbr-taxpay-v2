@@ -7,7 +7,9 @@ import {
   rollbackPartialCrossStoreWrite,
   type PersistTransactionHooks,
 } from './disconnectedSyncRecovery';
+import { isExplicitDisconnectedDemoMode, loadDemoRepositoryStore } from './disconnectedDemoValidation';
 import { createExperimentalTransaction } from './mockLedgerAdapter';
+import { isRestrictedOperationAllowed } from './previewPolicy';
 import type { ScopedDomainData } from './scopedDomainSeeds';
 import {
   readDurableScopedDomainData,
@@ -106,10 +108,23 @@ export function prepareIdempotentTransaction(params: {
   }
   const inFlightMatch = cacheKey ? inFlightMap.get(cacheKey) ?? null : null;
   if (inFlightMatch) return { tx: inFlightMatch, alreadyPersisted: false, source: 'in_flight' };
-  const created = createExperimentalTransaction({
-    ...txData, ...(cleanKey ? { idempotencyKey: cleanKey } : {}), ownerScope, walkInSessionId,
-    originMode: txData.originMode ?? (isAuthenticated ? 'signed_in' : 'walk_in'),
-  });
+  const reservedReferences = new Set<string>();
+  for (const tx of persistedTransactions) if (tx.transactionRef) reservedReferences.add(tx.transactionRef);
+  for (const tx of inFlightMap.values()) if (tx.transactionRef) reservedReferences.add(tx.transactionRef);
+  if (isExplicitDisconnectedDemoMode() && isRestrictedOperationAllowed('payment_submit') && typeof window !== 'undefined' && window.localStorage) {
+    try {
+      for (const tx of loadDemoRepositoryStore(window.localStorage).transactions) {
+        if (tx.reference) reservedReferences.add(tx.reference);
+      }
+    } catch { /* ignore unreadable demo repo */ }
+  }
+  const created = createExperimentalTransaction(
+    {
+      ...txData, ...(cleanKey ? { idempotencyKey: cleanKey } : {}), ownerScope, walkInSessionId,
+      originMode: txData.originMode ?? (isAuthenticated ? 'signed_in' : 'walk_in'),
+    },
+    reservedReferences
+  );
   if (cacheKey) inFlightMap.set(cacheKey, created);
   return { tx: created, alreadyPersisted: false, source: 'new' };
 }

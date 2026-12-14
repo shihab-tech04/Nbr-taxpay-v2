@@ -38,11 +38,22 @@ export function createExperimentalBeneficiary(
   };
 }
 
+export function allocateExperimentalPaymentReference(reserved: ReadonlySet<string>): string {
+  const start = Math.floor(10000 + Math.random() * 90000);
+  for (let offset = 0; offset < 90000; offset += 1) {
+    const suffix = 10000 + ((start - 10000 + offset) % 90000);
+    const candidate = `SOHO-2026-${suffix}`;
+    if (!reserved.has(candidate)) return candidate;
+  }
+  return `SOHO-2026-${Date.now().toString().slice(-6)}-${nextAdapterSeq()}`;
+}
+
 export function createExperimentalTransaction(
   txData: Omit<
     PaymentTransaction,
     'id' | 'createdAt' | 'transactionRef' | 'challanNumber' | 'bankRef'
-  >
+  >,
+  reservedReferences: ReadonlySet<string> = new Set()
 ): PaymentTransaction {
   if (txData.giftDate !== undefined && !isValidYmd(txData.giftDate)) {
     throw new Error(`Invalid giftDate "${String(txData.giftDate)}"; expected valid YYYY-MM-DD.`);
@@ -64,7 +75,7 @@ export function createExperimentalTransaction(
     travelDetails: safeTravelDetails,
     walkInSessionId: isWalkIn ? txData.walkInSessionId ?? getActiveWalkInSessionId() : txData.walkInSessionId,
     id: `tx-${Date.now()}-${nextAdapterSeq()}`,
-    transactionRef: `SOHO-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+    transactionRef: allocateExperimentalPaymentReference(reservedReferences),
     challanNumber: isZeroTax || isPending ? '' : `NBR-CHL-2026-${Math.floor(100000 + Math.random() * 900000)}`,
     bankRef: isZeroTax || isPending
       ? ''
