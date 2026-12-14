@@ -1,5 +1,5 @@
 export const HOME_COLORS = {
-  background: '#F4F6FA',
+  background: '#F5F7FB',
   textPrimary: '#0F1D34',
   textSecondary: '#3E4B62',
   textMuted: '#5D697E',
@@ -11,15 +11,15 @@ export const HOME_COLORS = {
   surfaceLight: '#F8FAFD',
   softAccentBg: '#E6EDF8',
   errorText: '#D0353B',
-  bentoAllTax: '#A5BCE1',
-  bentoHistory: '#E3DDD4',
-  bentoCertificates: '#CECFEB',
-  bentoCorrections: '#E3D2D4',
-  bentoPayAgainDesktop: '#E3DDD4',
-  bentoPayAgainMobile: '#CCE4EB',
-  bentoDrafts: '#D5E6D4',
-  bentoSecurity: '#CAD8EF',
-  bentoHelp: '#CCE4EB',
+  bentoAllTax: '#D3E0F4',
+  bentoHistory: '#ECE5D8',
+  bentoCertificates: '#E4E1F2',
+  bentoCorrections: '#EFE2E4',
+  bentoPayAgainDesktop: '#ECE5D8',
+  bentoPayAgainMobile: '#ECE5D8',
+  bentoDrafts: '#E2EEE2',
+  bentoSecurity: '#E3EBF6',
+  bentoHelp: '#DFEDF0',
 } as const;
 
 export const SLIDER2_FALLBACK_THEMES: Record<string, readonly [string, string, string, string]> = {

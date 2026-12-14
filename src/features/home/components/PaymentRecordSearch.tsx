@@ -34,35 +34,20 @@ export function PaymentRecordSearch({
 
   return (
     <div
-      className={`home2-v2-type relative flex flex-1 flex-col justify-between overflow-hidden rounded-[20px] bg-white ring-1 ring-[#dfe5ee] ${
-        isMobile ? 'p-5' : 'p-5'
+      className={`home2-v2-type flex flex-1 flex-col rounded-[22px] bg-white ring-1 ring-[#dfe5ee] ${
+        isMobile ? 'justify-between p-4 sm:p-5' : 'justify-center gap-4 px-5 py-5'
       }`}
     >
-      <LineArt
-        name="search"
-        accent="#cad8ef"
-        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-14'}`}
-      />
       <div
-        className={`relative ${isMobile ? 'pr-16' : 'pr-16'}`}
+        className={`flex justify-between gap-3 ${isMobile ? 'items-start' : 'items-center'}`}
         data-testid="home2-record-heading"
       >
-        <h2
-          className={`leading-tight font-bold tracking-[-0.015em] ${
-            isMobile ? 'text-[17px]' : 'text-[18px]'
-          }`}
-        >
+        <h2 className={`text-[18px] leading-snug font-bold tracking-[-0.015em] text-[#0f1d34] ${isMobile ? 'pt-0.5' : ''}`}>
           {c.find.title}
         </h2>
-        <p
-          className={`leading-snug text-[#3e4b62] ${
-            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1 text-[13px]'
-          }`}
-        >
-          {c.find.body}
-        </p>
+        <LineArt name="search" accent="#cad8ef" className="size-11 shrink-0 text-[#162d53]" />
       </div>
-      <div className={`relative ${isMobile ? 'mt-4' : 'mt-3.5'}`}>
+      <div className={isMobile ? 'mt-3' : undefined}>
         <form onSubmit={submit} noValidate role="search">
           <label htmlFor={id} className="sr-only">
             {c.find.title}
@@ -95,9 +80,7 @@ export function PaymentRecordSearch({
               </AppIconButton>
             }
             slotProps={{
-              input: {
-                className: 'h-[52px]',
-              },
+              input: { className: 'h-[52px]' },
               htmlInput: {
                 maxLength: 120,
                 autoComplete: 'off',
@@ -139,7 +122,7 @@ export function PaymentRecordSearch({
                 fontSize: '14px',
                 color: '#0F1D34',
                 '&::placeholder': {
-                  color: '#9AA1B4',
+                  color: '#7C879B',
                   opacity: 1,
                 },
               },
@@ -147,7 +130,7 @@ export function PaymentRecordSearch({
           />
           <div aria-live="polite">
             {state.status === 'error' && (
-              <p id={`${id}-error`} className="mt-2 pl-1 text-sm font-medium text-[#d0353b]">
+              <p id={`${id}-error`} className="mt-2 pl-1 text-[14px] font-medium text-[#d0353b]">
                 {c.find.emptyError}
               </p>
             )}

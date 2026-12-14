@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, Bell, BookOpen, CircleHelp, CreditCard, FileCheck2,
-  Globe2, Home, List, LogOut, Receipt, RotateCcw, Route, Settings2,
+  Globe2, Home, List, LogOut, Receipt, RotateCcw, Route,
   ShieldAlert, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -42,7 +42,6 @@ function menuIcon(id: string) {
     case 'notifications': return Bell;
     case 'beneficiaries': return UsersRound;
     case 'profile': return UserRound;
-    case 'settings': return Settings2;
     case 'head-catalogue': return List;
     case 'incident': return ShieldAlert;
     default: return CircleHelp;

@@ -92,7 +92,6 @@ export const MOBILE_TAXPAYER_MENU_SERVICE_LINKS: readonly MobileMenuNavOption[] 
 export const MOBILE_TAXPAYER_MENU_ACCOUNT_LINKS: readonly MobileMenuNavOption[] = [
   { id: 'beneficiaries', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
   { id: 'profile', path: '/profile', en: 'Profile', bn: 'প্রোফাইল' },
-  { id: 'settings', path: '/account-settings', en: 'Profile settings', bn: 'প্রোফাইল সেটিংস' },
 ] as const;
 
 /** Exact V1 Guest public mobile menu sections (N15-N16). */
@@ -114,7 +113,6 @@ const MOBILE_BENEFICIARIES_PATHS = new Set(['/beneficiaries']);
 const MOBILE_MORE_PATHS = new Set([
   '/ledger',
   '/profile',
-  '/account-settings',
   '/notifications',
   '/services',
   '/manage-authorization',
@@ -165,7 +163,7 @@ export function isMobileDockSlotActive(
 }
 
 export function isRailLinkActive(
-  id: TaxpayerRailLinkId | 'profile' | 'settings',
+  id: TaxpayerRailLinkId | 'profile',
   pathname: string,
   search = ''
 ): boolean {
@@ -175,11 +173,7 @@ export function isRailLinkActive(
   if (id === 'beneficiaries') return pathname === '/beneficiaries';
   if (id === 'certificates') return pathname === '/certificates';
   if (id === 'notifications') return pathname === '/notifications';
-  const section = new URLSearchParams(search).get('section');
-  if (id === 'settings') {
-    return pathname === '/account-settings' || (pathname === '/profile' && section === 'settings');
-  }
-  return pathname === '/profile' && section !== 'settings';
+  return pathname === '/profile';
 }
 
 const HONORIFIC_RE = /^(?:md\.?|mr\.?|mrs\.?|ms\.?|dr\.?|prof\.?|eng\.?)$/i;

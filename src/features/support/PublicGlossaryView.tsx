@@ -37,7 +37,7 @@ export const PublicGlossaryView: React.FC = () => {
         }
       />
 
-      <div className="rounded-xl border border-citizen-border bg-white p-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
+      <div className="rounded-xl border border-citizen-border bg-citizen-surface p-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
         <AppSearchField
           publicCapability="public_help_question"
           label={tr('Search glossary', 'শব্দকোষে খুঁজুন')}
@@ -70,10 +70,10 @@ export const PublicGlossaryView: React.FC = () => {
       ) : (
         <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {terms.map((entry) => (
-            <div key={entry.id} className="rounded-xl border border-citizen-border bg-white p-4 space-y-2">
+            <div key={entry.id} className="rounded-xl border border-citizen-border bg-citizen-surface p-4 space-y-2">
               <dt className="text-sm font-semibold text-citizen-text flex items-baseline justify-between gap-2">
                 <span>{pickText(entry.term, isBn)}</span>
-                {entry.abbr && <span className="font-mono text-xs text-citizen-primary shrink-0">{entry.abbr}</span>}
+                {entry.abbr && <span className="font-mono text-sm text-citizen-primary shrink-0">{entry.abbr}</span>}
               </dt>
               <dd className="text-sm text-citizen-muted leading-relaxed">{pickText(entry.definition, isBn)}</dd>
               {entry.relatedPath && (

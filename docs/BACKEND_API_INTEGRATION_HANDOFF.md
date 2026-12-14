@@ -1,6 +1,6 @@
 # Remaining Backend API Integration Handoff (Rev40 Batch 05)
 
-- **Canonical `sourceDigest`**: `4d84c94009e31ed2e500d5e609e2957e60955202777de67364473d6872fd8dfc`
+- **Canonical `sourceDigest`**: `0b6a0003b37db55f83a50c808091c134b5bdce32bb25da37850c37ddb9aae04b`
 - **Total Covered Rows**: **432** (**363** `DEFERRED_SQL_API_ONLY` + **69** composite rows verified at the frontend boundary).
 - **Honesty Guarantee**: Zero mock success responses added; backend SQL, RPC, Edge Functions, RLS, and Office systems remain frozen under `GEMINI.md` Rule 1.
 

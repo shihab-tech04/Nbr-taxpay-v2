@@ -553,5 +553,21 @@ test('F-143-T03: Reloading public guides retains consistent published version an
   void i18n.changeLanguage('en');
 });
 
+test('B04: CitizenRouteSwitch renders PublicNotFoundView on unknown routes instead of silently redirecting home', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { Route, Routes } = await import('react-router-dom');
+  const switchSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/shell/CitizenRouteSwitch.tsx'), 'utf8');
+  assert.match(switchSrc, /<Route\s+path="\*"\s+element=\{<PublicNotFoundView\s*\/>\}\s*\/>/);
+  assert.doesNotMatch(switchSrc, /AccountSettingsView/);
+  const html = renderWithProviders(
+    React.createElement(Routes, null, React.createElement(Route, { path: '*', element: React.createElement(PublicNotFoundView) })),
+    '/totally-unknown-citizen-path-xyz',
+    'en',
+    'light'
+  );
+  assert.match(html, /data-testid="route-not-found"/);
+});
+
 
 

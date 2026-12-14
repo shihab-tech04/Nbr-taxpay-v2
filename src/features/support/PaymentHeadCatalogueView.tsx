@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowLeft } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download } from 'lucide-react';
+import { downloadCsvFile, escapeCsvCell } from '../../components/payments/paymentFilterLogic';
 import { AppButton } from '../../design-system/buttons';
 import { AppSearchField, AppSelectField } from '../../design-system/forms';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
@@ -43,6 +44,12 @@ export const PaymentHeadCatalogueView: React.FC = () => {
     });
   }, [group, search]);
 
+  const handleDownloadCsv = () => {
+    const headers = ['ID', tr('Original source group', 'মূল খাতের ধরন'), tr('Payment head', 'পেমেন্ট খাত'), 'Bangla', tr('Source code', 'খাত কোড')];
+    const rows = filtered.map((h) => [h.id, h.category, h.nameEn, h.nameBn, h.code].map(escapeCsvCell).join(','));
+    downloadCsvFile('Sohojkor_source_payment_heads.csv', [headers.map(escapeCsvCell).join(','), ...rows].join('\n'));
+  };
+
   const columns: AppColumn<TaxHeadItem>[] = [
     {
       key: 'name',
@@ -52,7 +59,7 @@ export const PaymentHeadCatalogueView: React.FC = () => {
       cell: (h) => (
         <div>
           <div className="font-medium text-citizen-text">{isBn ? h.nameBn : h.nameEn}</div>
-          <div className="text-xs text-citizen-muted">{isBn ? h.nameEn : h.nameBn}</div>
+          <div className="text-sm text-citizen-muted">{isBn ? h.nameEn : h.nameBn}</div>
         </div>
       ),
     },
@@ -74,7 +81,7 @@ export const PaymentHeadCatalogueView: React.FC = () => {
       key: 'status',
       header: tr('Review status', 'যাচাই অবস্থা'),
       cell: () => (
-        <span className="text-xs text-citizen-muted">
+        <span className="text-sm text-citizen-muted">
           {tr('Reference catalogue entry', 'রেফারেন্স তালিকাভুক্ত')}
         </span>
       ),
@@ -109,7 +116,7 @@ export const PaymentHeadCatalogueView: React.FC = () => {
         </p>
       </div>
 
-      <div className="rounded-xl border border-citizen-border bg-white p-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
+      <div className="rounded-xl border border-citizen-border bg-citizen-surface p-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-end">
         <AppSearchField
           publicCapability="public_help_question"
           label={tr('Search source heads', 'পেমেন্ট খাত খুঁজুন')}
@@ -131,6 +138,11 @@ export const PaymentHeadCatalogueView: React.FC = () => {
       <AppTable
         title={tr('Source payment heads', 'পেমেন্ট খাতসমূহ')}
         subtitle={tr(`${filtered.length} records`, `${filtered.length}টি রেকর্ড`)}
+        toolbarActions={
+          <AppButton actionType="secondary" surface="outlined" size="small" disabled={filtered.length === 0} startIcon={<Download size={15} />} onClick={handleDownloadCsv}>
+            {tr('Download source heads CSV', 'কর খাতের তালিকা CSV ডাউনলোড')}
+          </AppButton>
+        }
         columns={columns}
         data={pagedData}
         keyExtractor={(h) => h.id}

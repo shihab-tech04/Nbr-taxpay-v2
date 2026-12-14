@@ -116,6 +116,8 @@ export interface HomeCopy {
       badge: string;
       body: string;
       chips: readonly [string, string, string];
+      stepPrefix: string;
+      stepNumbers: readonly [string, string, string];
       steps: readonly [string, string, string];
     };
     history: {

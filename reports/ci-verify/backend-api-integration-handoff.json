@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-14T02:22:15.414Z",
-  "sourceDigest": "4d84c94009e31ed2e500d5e609e2957e60955202777de67364473d6872fd8dfc",
+  "generatedAt": "2026-12-14T20:16:03.186Z",
+  "sourceDigest": "0b6a0003b37db55f83a50c808091c134b5bdce32bb25da37850c37ddb9aae04b",
   "honestyPolicy": "Zero mock success responses created; all 363 deferred SQL/API rows and 69 composite external portions remain explicitly UNVERIFIED_EXTERNAL_PENDING.",
   "summary": {
     "deferredSqlApiCount": 363,

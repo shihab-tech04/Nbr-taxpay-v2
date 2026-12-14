@@ -2,87 +2,176 @@ import React from 'react';
 import {
   CircleHelp,
   House,
+  LayoutDashboard,
+  LogIn,
+  Menu,
+  Plus,
   ShieldAlert,
-  Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { AppCardButton } from '../../../design-system/buttons';
-import { HOME_COLORS } from '../model/home.colors';
+import { AppButton, AppCardButton, AppIconButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
-import { HomeHelpMenu } from './HomeHelpMenu';
+import { resolvePublicCompactHomeAction } from '../../../components/shell/mobileNavScrollState';
 
-function MobileNavItem({
-  icon: Icon,
-  label,
-  active,
-  onClick,
-}: {
-  icon: LucideIcon;
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <AppCardButton
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      sx={{
-        minWidth: 56,
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 0.5,
-        borderRadius: '8px',
-        px: 0.75,
-        py: 0.5,
-        fontSize: '10.5px',
-        fontWeight: 400,
-        color: active ? HOME_COLORS.accentText : HOME_COLORS.textMuted,
-        textAlign: 'center',
-      }}
-    >
-      <span
-        className="grid h-7 w-11 place-items-center rounded-full"
-        style={active ? { backgroundColor: HOME_COLORS.softAccentBg } : undefined}
-      >
-        <Icon className="size-[19px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
-      </span>
-      {label}
-    </AppCardButton>
-  );
-}
+export type PublicBottomNavKey = 'home' | 'guide' | 'report' | null;
+
+const PUBLIC_MOBILE_ICON_SIZE = 20;
+const PUBLIC_MOBILE_ICON_STROKE = 2;
+
+const CORNER_BASE_SX = {
+  position: 'fixed' as const,
+  pointerEvents: 'auto' as const,
+  width: 48,
+  minWidth: 48,
+  height: 48,
+  minHeight: 48,
+  p: 0,
+  borderRadius: '15px',
+};
 
 export function HomeMobileNavigation({
   c,
   onAction,
-  isTablet = false,
+  signedIn = false,
+  compact = false,
+  menuOpen = false,
+  onOpenMenu,
+  onResetCompact,
+  activeKey = 'home',
 }: {
   c: HomeCopy;
   onAction: (action: HomeAction) => void;
   isTablet?: boolean;
+  signedIn?: boolean;
+  compact?: boolean;
+  menuOpen?: boolean;
+  onOpenMenu?: () => void;
+  onResetCompact?: () => void;
+  activeKey?: PublicBottomNavKey;
 }) {
+  const isBn = c.langSwitch !== 'বাংলা';
+  const payLabel = isBn ? 'কর পরিশোধ' : 'Pay tax';
+
+  if (menuOpen) return null;
+
+  if (compact) {
+    const handleHome = () => {
+      onResetCompact?.();
+      if (resolvePublicCompactHomeAction(activeKey) === 'scroll-top') {
+        const prefersReduced =
+          typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      } else {
+        onAction('home');
+      }
+    };
+
+    return (
+      <nav
+        aria-label={isBn ? 'সংক্ষিপ্ত নেভিগেশন' : 'Compact navigation'}
+        data-home2-view="chrome"
+        data-testid="public-mobile-compact-nav"
+        className="home2-v2-type public-mobile-corners"
+      >
+        {signedIn && onOpenMenu && (
+          <AppIconButton
+            onClick={onOpenMenu}
+            aria-label={isBn ? 'মেনু খুলুন' : 'Open menu'}
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            data-mobile-dock-more="true"
+            className="public-mobile-corner public-mobile-corner--top-left"
+            sx={{ ...CORNER_BASE_SX, border: '1px solid #dce4f0', bgcolor: 'rgba(255, 255, 255, 0.96)', color: '#334155' }}
+          >
+            <Menu size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+          </AppIconButton>
+        )}
+        <AppIconButton
+          onClick={() => onAction('login')}
+          aria-label={signedIn ? c.dashboard : c.login}
+          data-testid={signedIn ? 'home2-dashboard-link' : 'home2-compact-login'}
+          className="public-mobile-corner public-mobile-corner--top-right public-mobile-corner--accent"
+          sx={{ ...CORNER_BASE_SX, border: '1px solid #dce4f0', bgcolor: 'rgba(255, 255, 255, 0.96)', color: '#2c5ead' }}
+        >
+          {signedIn ? (
+            <LayoutDashboard size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+          ) : (
+            <LogIn size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+          )}
+        </AppIconButton>
+        <AppIconButton
+          onClick={handleHome}
+          aria-label={c.nav.home}
+          aria-current={activeKey === 'home' ? 'page' : undefined}
+          className="public-mobile-corner public-mobile-corner--bottom-left public-mobile-corner--accent"
+          sx={{ ...CORNER_BASE_SX, border: '1px solid #dce4f0', bgcolor: 'rgba(255, 255, 255, 0.96)', color: '#2c5ead' }}
+        >
+          <House size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+        </AppIconButton>
+        <AppIconButton
+          onClick={() => onAction('pay')}
+          aria-label={isBn ? 'কর পরিশোধ করুন' : 'Pay tax'}
+          data-mobile-dock-pay="true"
+          className="public-mobile-corner public-mobile-corner--bottom-right public-mobile-corner--pay"
+          sx={{ ...CORNER_BASE_SX, border: '1px solid #24549d', bgcolor: '#2c5ead', color: '#ffffff' }}
+        >
+          <Plus size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={2.15} aria-hidden="true" />
+        </AppIconButton>
+      </nav>
+    );
+  }
+
+  const tabs: readonly { key: Exclude<PublicBottomNavKey, null>; icon: LucideIcon; label: string; action: HomeAction }[] = [
+    { key: 'home', icon: House, label: c.nav.home, action: 'home' },
+    { key: 'guide', icon: CircleHelp, label: c.nav.guideShort, action: 'guide' },
+    { key: 'report', icon: ShieldAlert, label: c.nav.report, action: 'report' },
+  ];
+
   return (
     <nav
-      aria-label={c.nav.home}
-      className={`home2-v2-type fixed inset-x-0 bottom-0 z-30 mx-auto border-t border-[#dfe5ee] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl ${
-        isTablet ? 'w-full' : 'max-w-[430px]'
-      }`}
+      aria-label={isBn ? 'মোবাইল প্রধান নেভিগেশন' : 'Mobile primary navigation'}
+      data-home2-view="chrome"
+      data-testid="public-unified-bottom-nav"
+      className="home2-v2-type public-mobile-dock"
     >
-      <div className={`flex min-h-[58px] items-center justify-around ${isTablet ? 'mx-auto max-w-[720px]' : ''}`}>
-        <MobileNavItem icon={House} label={c.nav.home} active onClick={() => onAction('home')} />
-        <MobileNavItem icon={Wallet} label={c.payTax} onClick={() => onAction('pay')} />
-        <MobileNavItem
-          icon={CircleHelp}
-          label={c.nav.guideShort}
-          onClick={() => onAction('guide')}
-        />
-        <MobileNavItem
-          icon={ShieldAlert}
-          label={c.nav.report}
-          onClick={() => onAction('report')}
-        />
-        <HomeHelpMenu c={c} variant="mobile" onAction={onAction} />
+      <div className="public-mobile-dock__pill">
+        {tabs.map((tab, index) => {
+          const active = activeKey === tab.key;
+          const Icon = tab.icon;
+          return (
+            <React.Fragment key={tab.key}>
+              {index > 0 && <span aria-hidden="true" className="public-mobile-dock__divider" />}
+              <AppCardButton
+                onClick={() => onAction(tab.action)}
+                aria-current={active ? 'page' : undefined}
+                className={`public-mobile-dock__tab${active ? ' public-mobile-dock__tab--active' : ''}`}
+                sx={{
+                  minWidth: 0, height: 50, minHeight: 50, flex: '1 1 0', display: 'inline-flex', flexDirection: 'column',
+                  alignItems: 'center', justifyContent: 'center', gap: '2px', p: '4px 6px', borderRadius: '14px',
+                  fontSize: '14px', lineHeight: '16px', fontWeight: 500, textAlign: 'center',
+                  color: active ? '#2c5ead' : '#334155', bgcolor: active ? '#eaf2ff' : 'transparent',
+                }}
+              >
+                <Icon size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+                <span className="public-mobile-dock__label">{tab.label}</span>
+              </AppCardButton>
+            </React.Fragment>
+          );
+        })}
       </div>
+      <AppButton
+        actionType="primary"
+        geometry="compact"
+        size="small"
+        onClick={() => onAction('pay')}
+        aria-label={isBn ? 'কর পরিশোধ করুন' : 'Pay tax'}
+        className="public-mobile-dock__pay"
+        data-mobile-dock-pay="true"
+        sx={{ minWidth: 64, height: 60, minHeight: 60, px: 1.5, py: 0, borderRadius: '20px', fontSize: '14px', lineHeight: '18px', fontWeight: 500, textTransform: 'none' }}
+      >
+        <Plus size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={2.15} aria-hidden="true" />
+        <span>{payLabel}</span>
+      </AppButton>
     </nav>
   );
 }

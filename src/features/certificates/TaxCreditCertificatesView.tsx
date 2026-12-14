@@ -133,7 +133,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
       />
       {isAuthenticated && <TaxpayerActivityTabsBar effectiveTab="certificates" isBn={isBn} onSwitchTab={handleTabSwitch} />}
 
-      <section data-testid="tax-credit-certificates-section" aria-labelledby="issued-tax-credit-title" className="rounded-xl border border-citizen-border bg-white p-4 sm:p-6 space-y-2">
+      <section data-testid="tax-credit-certificates-section" aria-labelledby="issued-tax-credit-title" className="rounded-xl border border-citizen-border bg-citizen-surface p-4 sm:p-6 space-y-2">
         <h2 id="issued-tax-credit-title" className="text-base font-semibold text-citizen-text">{isBn ? 'ইস্যুকৃত কর ক্রেডিট সনদপত্র' : 'Issued tax credit certificates'}</h2>
         <p className="text-sm text-citizen-muted" role="status">
           {isBn
@@ -144,7 +144,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
       <section data-testid="payment-certificates-section" className="space-y-3">
         <h2 className="text-base font-semibold text-citizen-text">{isBn ? 'রসিদ ও পেমেন্ট রেকর্ড' : 'Receipts & payment records'}</h2>
-        <div className="rounded-xl border border-citizen-border bg-white p-4 sm:p-5 space-y-3">
+        <div className="rounded-xl border border-citizen-border bg-citizen-surface p-4 sm:p-5 space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label={isBn ? 'সারসংক্ষেপ বাছুন' : 'Choose a summary'}>
             {SUMMARY_OPTIONS.map((option) => (
               <AppButton key={option.id} actionType="secondary" surface={selectedSummary === option.id ? 'soft' : 'outlined'} size="small" aria-pressed={selectedSummary === option.id} onClick={() => setSelectedSummary(option.id)}>

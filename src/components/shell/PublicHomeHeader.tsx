@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Globe2, LayoutDashboard, LogOut, Settings2, UserRound,
+  ArrowRight, Globe2, LayoutDashboard, LogOut, UserRound,
 } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { usePreferences } from '../../shared/PreferencesContext';
@@ -149,10 +149,6 @@ export const PublicHomeHeader: React.FC = () => {
                     <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-profile" className="public-home-profile-menu__item" onClick={() => go('/profile')} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
                       <UserRound size={17} aria-hidden="true" className="shrink-0" />
                       <span>{bn ? 'প্রোফাইল' : 'Profile'}</span>
-                    </AppButton>
-                    <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-settings" className="public-home-profile-menu__item" onClick={() => go('/account-settings')} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
-                      <Settings2 size={17} aria-hidden="true" className="shrink-0" />
-                      <span>{bn ? 'প্রোফাইল সেটিংস' : 'Profile settings'}</span>
                     </AppButton>
                     <div className="public-home-profile-menu__divider" aria-hidden="true" />
                     <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-logout" className="public-home-profile-menu__item public-home-profile-menu__item--danger" disabled={signingOut} onClick={handleLogout} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>

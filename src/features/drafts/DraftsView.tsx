@@ -4,12 +4,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Play, Trash2 } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
+import { downloadCsvFile } from '../../components/payments/paymentFilterLogic';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
-import { AppConfirmDialog, AppDialog } from '../../design-system/modals';
 import { AppAlert, AppToast } from '../../design-system/feedback';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import type { PaymentDraft } from '../../types/tax';
+import { DraftDetailDialogs } from './DraftDetailDialogs';
+import { DraftsToolbar } from './DraftsToolbar';
+import { buildDraftsCsv, collectDraftAssessmentYears, collectDraftServices, filterDrafts, getDraftCategoryLabel } from './draftsFilterLogic';
 
 export const DraftsView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -20,6 +23,16 @@ export const DraftsView: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<PaymentDraft | null>(null);
   const [dismissedDraftParam, setDismissedDraftParam] = useState<string>('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState('all');
+  const [serviceFilter, setServiceFilter] = useState('all');
+
+  const availableYears = useMemo(() => collectDraftAssessmentYears(drafts), [drafts]);
+  const availableServices = useMemo(() => collectDraftServices(drafts), [drafts]);
+  const filteredDrafts = useMemo(
+    () => filterDrafts(drafts, { search, yearFilter, serviceFilter, isBn }),
+    [drafts, isBn, search, serviceFilter, yearFilter]
+  );
 
   const linkedDraftId = searchParams.get('draftId')?.trim() || '';
   const linkedDraft = useMemo(
@@ -33,6 +46,12 @@ export const DraftsView: React.FC = () => {
     navigate(targetRoute, { state: { draftId: d.id } });
   };
 
+  const handleExportCsv = () => {
+    if (!filteredDrafts.length) return;
+    downloadCsvFile('saved-payment-drafts.csv', buildDraftsCsv(filteredDrafts, isBn));
+    setToastMsg(isBn ? `${filteredDrafts.length}টি খসড়া CSV ডাউনলোড হয়েছে` : `Downloaded ${filteredDrafts.length} draft(s) to CSV`);
+  };
+
   const columns: AppColumn<PaymentDraft>[] = [
     {
       key: 'title',
@@ -42,7 +61,7 @@ export const DraftsView: React.FC = () => {
       cell: (d) => (
         <div>
           <div className="font-normal text-citizen-text">{d.title}</div>
-          <div className="text-sm text-citizen-primary capitalize">{d.category.replace(/_/g, ' ')}</div>
+          <div className="text-sm text-citizen-primary">{getDraftCategoryLabel(d.category, isBn)}</div>
         </div>
       ),
     },
@@ -91,9 +110,11 @@ export const DraftsView: React.FC = () => {
     },
   ];
 
-  const { sortState, handleSort, pagination, handlePageChange, handleRowsPerPageChange, pagedData, totalRows } = useTableState(drafts, {
-    columns, initialSort: { columnKey: 'updatedAt', direction: 'desc' }, initialRowsPerPage: 5,
+  const { sortState, handleSort, pagination, handlePageChange, handleRowsPerPageChange, pagedData, totalRows } = useTableState(filteredDrafts, {
+    columns, initialSort: { columnKey: 'updatedAt', direction: 'desc' }, initialRowsPerPage: 10,
   });
+
+  const hasFilters = Boolean(search.trim()) || yearFilter !== 'all' || serviceFilter !== 'all';
 
   return (
     <AppPageContainer>
@@ -113,71 +134,37 @@ export const DraftsView: React.FC = () => {
         )}
 
         <AppTable
-          title={t('drafts')}
-          subtitle={isBn ? `${drafts.length}টি সংরক্ষিত খসড়া` : `${drafts.length} saved draft(s)`}
-          columns={columns} data={pagedData} keyExtractor={(d) => d.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সংরক্ষিত খসড়া পাওয়া যায়নি।' : 'No saved payment drafts found.'}
+          columns={columns} data={pagedData} keyExtractor={(d) => d.id} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows}
+          emptyMessage={hasFilters ? (isBn ? 'এই ফিল্টারে কোনো সংরক্ষিত খসড়া পাওয়া যায়নি।' : 'No saved drafts match these filters.') : (isBn ? 'কোনো সংরক্ষিত পেমেন্ট খসড়া পাওয়া যায়নি।' : 'No saved payment drafts found.')}
+          toolbarSlot={
+            <DraftsToolbar
+              title={t('drafts')}
+              subtitle={isBn ? `${filteredDrafts.length} / ${drafts.length}টি সংরক্ষিত খসড়া` : `${filteredDrafts.length} of ${drafts.length} saved draft(s)`}
+              search={search}
+              yearFilter={yearFilter}
+              serviceFilter={serviceFilter}
+              availableYears={availableYears}
+              availableServices={availableServices}
+              totalRows={drafts.length}
+              filteredCount={filteredDrafts.length}
+              onChangeSearch={setSearch}
+              onChangeYear={setYearFilter}
+              onChangeService={setServiceFilter}
+              onResetFilters={() => { setSearch(''); setYearFilter('all'); setServiceFilter('all'); }}
+              onExportCsv={handleExportCsv}
+            />
+          }
         />
 
-      <AppDialog
-        open={Boolean(linkedDraft && linkedDraftId !== dismissedDraftParam)}
-        onClose={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}
-        title={linkedDraft?.title ?? t('drafts')}
-        subtitle={linkedDraft ? `${linkedDraft.category.replace(/_/g, ' ')} · ${linkedDraft.updatedAt}` : undefined}
-        maxWidth="sm"
-        headerVariant="v1"
-        responsiveBottomSheet
-        id="draft-detail-dialog"
-        actions={
-          <>
-            <AppButton actionType="secondary" geometry="action" size="small" onClick={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}>{t('close')}</AppButton>
-            {linkedDraft && linkedDraft.category !== 'gift_tax' && (
-              <AppButton actionType="primary" geometry="action" size="small" previewRestricted startIcon={<Play size={14} />} onClick={() => resumeDraft(linkedDraft)} sx={{ flex: '1 1 0' }}>
-                {isBn ? 'চালিয়ে যান' : 'Continue'}
-              </AppButton>
-            )}
-          </>
-        }
-      >
-        {linkedDraft && (
-          <div className="space-y-3 text-sm">
-            <div className="p-3 rounded-xl bg-citizen-surface-subtle border border-citizen-border space-y-1">
-              <div><span className="font-normal text-citizen-text">ID:</span> <span className="font-mono">{linkedDraft.id}</span></div>
-              <div><span className="font-normal text-citizen-text">{isBn ? 'সর্বশেষ হালনাগাদ:' : 'Updated:'}</span> <span className="font-mono">{linkedDraft.updatedAt}</span></div>
-              {linkedDraft.items.map((item, idx) => (
-                <div key={`${item.headId}-${idx}`} className="flex justify-between gap-2 pt-1 border-t border-citizen-border">
-                  <span>[{item.headCode}] {isBn ? item.headNameBn : item.headNameEn} ({item.assessmentYear})</span>
-                  <span className="font-normal tabular-nums text-citizen-text whitespace-nowrap">৳ {item.amount.toLocaleString()}</span>
-                </div>
-              ))}
-              {Boolean(linkedDraft.remarks) && (
-                <div className="pt-1 border-t border-citizen-border font-sans">
-                  <span className="font-normal text-citizen-text">{isBn ? 'মন্তব্য / রেফারেন্স:' : 'Remarks / Reference:'}</span>
-                  <p data-testid="draft-detail-remarks" className="whitespace-pre-wrap break-words m-0 mt-0.5">{linkedDraft.remarks}</p>
-                </div>
-              )}
-              {linkedDraft.travelDraft && (
-                <div className="pt-1 border-t border-citizen-border">
-                  {linkedDraft.travelDraft.travelMode} · {linkedDraft.travelDraft.departurePort || '—'} → {linkedDraft.travelDraft.destination || '—'} ({linkedDraft.travelDraft.passengers.length} {isBn ? 'জন' : 'passenger(s)'})
-                </div>
-              )}
-              {linkedDraft.giftDraft && (
-                <div className="pt-1 border-t border-citizen-border space-y-0.5">
-                  <div>{isBn ? 'পক্ষে (দাতা):' : 'On Behalf Of (Donor):'} {linkedDraft.giftDraft.donor?.name ?? '—'} → {isBn ? 'মাধ্যমে (গ্রহীতা):' : 'Through (Donee):'} {linkedDraft.giftDraft.donee?.name ?? '—'} ({linkedDraft.giftDraft.relationshipTag || linkedDraft.giftDraft.donee?.relationshipTag || linkedDraft.giftDraft.relationship || linkedDraft.giftDraft.donee?.relationship || '—'})</div>
-                  {linkedDraft.giftDraft.giftDate && <div>{t('giftDate')}: {linkedDraft.giftDraft.giftDate}</div>}
-                  {linkedDraft.giftDraft.remarks && <div>{t('giftRemarksOptional')}: {linkedDraft.giftDraft.remarks}</div>}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </AppDialog>
-
-      <AppConfirmDialog
-        open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} intent="destructive"
-        title={isBn ? 'খসড়া মুছে ফেলবেন?' : 'Delete Draft?'}
-        message={isBn ? `আপনি কি নিশ্চিতভাবে "${deleteTarget?.title ?? ''}" খসড়াটি মুছে ফেলতে চান?` : `Delete saved draft "${deleteTarget?.title ?? ''}"? This cannot be undone.`}
-        confirmLabel={t('delete')}
-        onConfirm={() => { if (deleteTarget && isRestrictedOperationAllowed('draft_write')) { deleteDraft(deleteTarget.id); setToastMsg(isBn ? 'খসড়া মুছে ফেলা হয়েছে' : 'Draft deleted'); } }}
+      <DraftDetailDialogs
+        linkedDraft={linkedDraft}
+        linkedDraftId={linkedDraftId}
+        dismissedDraftParam={dismissedDraftParam}
+        deleteTarget={deleteTarget}
+        onCloseDetail={() => { setDismissedDraftParam(linkedDraftId); setSearchParams({}); }}
+        onResumeDraft={resumeDraft}
+        onCloseDelete={() => setDeleteTarget(null)}
+        onConfirmDelete={(draft) => { deleteDraft(draft.id); setToastMsg(isBn ? 'খসড়া মুছে ফেলা হয়েছে' : 'Draft deleted'); }}
       />
       <AppToast open={Boolean(toastMsg)} onClose={() => setToastMsg(null)} message={toastMsg} severity="success" />
     </AppPageContainer>

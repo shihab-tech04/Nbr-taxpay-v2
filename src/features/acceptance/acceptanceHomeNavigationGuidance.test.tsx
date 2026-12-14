@@ -203,8 +203,9 @@ test('ACC-SHELL-01: Responsive citizen shell, mobile bottom dock, inert modal ba
   );
 
   for (const spec of CASES) {
-    assert.match(mobileEn, /home2-help-trigger/, spec.id);
-    assert.match(mobileBn, /home2-help-trigger/, spec.id);
+    assert.match(mobileEn, /public-unified-bottom-nav/, spec.id);
+    assert.match(mobileBn, /public-unified-bottom-nav/, spec.id);
+    assert.match(mobileEn, /home2-card-chat-action/, spec.id);
     assert.equal((innerShell.match(/<main\b/g) ?? []).length, 1, `${spec.id}: single <main> landmark enforced`);
     assert.match(innerShell, /data-testid="navbar-brand-link"/, spec.id);
     assert.match(innerShell, /data-testid="footer-brand-link"/, spec.id);

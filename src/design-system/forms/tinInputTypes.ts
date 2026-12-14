@@ -66,6 +66,7 @@ export interface AppTinLookupFieldProps extends SharedTinProps {
   searchLabel?: string;
   onSearch: () => void;
   canSearch: boolean;
+  resultShown?: boolean;
   loading?: boolean;
   statusNode?: React.ReactNode;
   suggestedTins?: readonly string[];

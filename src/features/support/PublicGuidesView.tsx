@@ -32,7 +32,7 @@ export const PublicGuidesView: React.FC = () => {
       />
       <UserGuidesWorkspace isBn={isBn} syncUrlParam />
 
-      <section className="rounded-xl border border-citizen-border bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <section className="rounded-xl border border-citizen-border bg-citizen-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
         <div className="space-y-0.5">
           <p className="font-medium text-citizen-text">
             {isBn ? `এনবিআর হেল্পলাইন: ${VERIFIED_NBR_HELPLINE}` : `Official NBR helpline: ${VERIFIED_NBR_HELPLINE}`}

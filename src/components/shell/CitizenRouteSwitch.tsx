@@ -24,7 +24,7 @@ import { ReceiptLookupView } from '../../features/support/ReceiptLookupView';
 import { PublicResourcesView } from '../../features/support/PublicResourcesView';
 import { PublicLegalView } from '../../features/support/PublicLegalView';
 import { ProfileView } from '../../features/profile';
-import { AccountSettingsView } from '../../features/profile/AccountSettingsView';
+import { PublicNotFoundView } from '../../features/support/PublicNotFoundView';
 import { TaxCreditCertificatesView } from '../../features/certificates/TaxCreditCertificatesView';
 import { NotificationsView } from '../../features/notifications/NotificationsView';
 
@@ -59,7 +59,7 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/dashboard" element={previewView(<DashboardView />)} />
     <Route path="/secure-workspace" element={previewView(<DashboardView />)} />
     <Route path="/profile" element={previewView(<ProfileView />)} />
-    <Route path="/account-settings" element={previewView(<AccountSettingsView />)} />
+    <Route path="/account-settings" element={<Navigate to="/profile" replace />} />
     <Route path="/manage-authorization" element={previewView(<ManageAuthorizationView />)} />
     <Route path="/services" element={<PaymentServicesView />} />
     <Route path="/all-taxes" element={<AllTaxPaymentsView />} />
@@ -86,7 +86,7 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/terms" element={<PublicLegalView slug="terms" />} />
     <Route path="/security" element={<PublicLegalView slug="security" />} />
     <Route path="/taxpayer_home" element={previewView(<DashboardView />)} />
-    <Route path="/account_settings" element={<Navigate to="/account-settings" replace />} />
+    <Route path="/account_settings" element={<Navigate to="/profile" replace />} />
     <Route path="/head_catalogue" element={<Navigate to="/head-catalogue" replace />} />
     <Route path="/manage_authorization" element={<Navigate to="/manage-authorization" replace />} />
     <Route path="/secure_workspace" element={<Navigate to="/dashboard" replace />} />
@@ -97,6 +97,6 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/account_profile" element={<Navigate to="/profile" replace />} />
     <Route path="/guestwh" element={<Navigate to="/all-taxes" replace />} />
     <Route path="/taxpayer_login" element={<Navigate to="/login" replace />} />
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="*" element={<PublicNotFoundView />} />
   </Routes>
 );

@@ -165,7 +165,7 @@ test('Shell parity (NAV-01..NAV-35): formatAccountShortName, V1 left rail, mobil
   assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-certificates"/);
   assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-notifications"/);
   assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-profile"/);
-  assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-link-settings"/);
+  assert.doesNotMatch(taxpayerMenuHtml, /data-testid="mobile-menu-link-settings"/);
   assert.match(taxpayerMenuHtml, /data-testid="mobile-menu-logout"/);
 
   const guestMenuHtml = renderUi(

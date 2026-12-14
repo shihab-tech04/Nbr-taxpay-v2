@@ -12,7 +12,6 @@ export const PRIVATE_WORKSPACE_ROUTES = new Set([
   '/certificates',
   '/notifications',
   '/profile',
-  '/account-settings',
   '/drafts',
   '/corrections',
   '/services',
@@ -23,7 +22,8 @@ export const PRIVATE_WORKSPACE_ROUTES = new Set([
 
 const LEGACY_PATH_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   '/taxpayer_home': '/dashboard',
-  '/account_settings': '/account-settings',
+  '/account-settings': '/profile',
+  '/account_settings': '/profile',
   '/head_catalogue': '/head-catalogue',
   '/manage_authorization': '/manage-authorization',
   '/secure_workspace': '/dashboard',
@@ -55,7 +55,7 @@ const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   notifications: '/notifications',
   payment_notifications: '/notifications',
   account_profile: '/profile',
-  account_settings: '/account-settings',
+  account_settings: '/profile',
   drafts: '/dashboard',
   corrections: '/corrections',
   taxpayer_login: '/login',

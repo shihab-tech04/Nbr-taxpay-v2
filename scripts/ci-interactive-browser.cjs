@@ -4270,13 +4270,13 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
     });
     assert.equal(metrics960.otherInHero, true, 'Other Tax must be rendered beside Pay Income Tax inside hero (#1166)');
     assert.equal(metrics960.sideBySideOk, true, 'Pay Income Tax and Other Tax must sit side-by-side inside hero bounds');
-    assert.equal(metrics960.cardGuideH, 40);
-    assert.equal(metrics960.cardChatH, 40);
+    assert.equal(metrics960.cardGuideH, 44);
+    assert.equal(metrics960.cardChatH, 44);
     assert.equal(metrics960.cardGuideOverflow, false);
     assert.equal(metrics960.cardChatOverflow, false);
     assert.equal(metrics960.heroHeading, 'Pay and Manage Your Taxes Digitally');
     assert.match(metrics960.bodyText, /New to paying online\?/);
-    assert.match(metrics960.bodyText, /Payment certificate/);
+    assert.match(metrics960.bodyText, /Tax certificates/);
     assert.equal(metrics960.overflow, 0);
 
     // Help card Read the guide & Chat with us keyboard activation (#1166)
@@ -4349,7 +4349,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       });
       assert.equal(mobileMetrics.otherInHero, true, `Expected Other Tax inside mobile hero at ${width}px`);
       assert.equal(mobileMetrics.overflow, 0, `Unexpected horizontal overflow at ${width}px`);
-      assert.equal(mobileMetrics.payText, 'Pay Income Tax', `Expected R07 EN hero CTA at ${width}px`);
+      assert.equal(mobileMetrics.payText, 'Pay income tax', `Expected R07 EN hero CTA at ${width}px`);
       assert.equal(mobileMetrics.otherText, 'Other Tax', `Expected Other Tax preserved at ${width}px`);
       assert.equal(mobileMetrics.payOverflow, false, `Pay Income Tax CTA clipped/overflowed at ${width}px`);
       assert.equal(mobileMetrics.otherOverflow, false, `Other Tax CTA clipped/overflowed at ${width}px`);

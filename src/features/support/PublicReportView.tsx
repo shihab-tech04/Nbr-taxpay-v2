@@ -97,7 +97,7 @@ export const PublicReportView: React.FC = () => {
         )}
       />
 
-      <section className="rounded-2xl border border-citizen-border bg-white p-5 sm:p-6 space-y-4">
+      <section className="rounded-2xl border border-citizen-border bg-citizen-surface p-5 sm:p-6 space-y-4">
         {submitMessage && <AppAlert severity="warning">{submitMessage}</AppAlert>}
 
         {ack ? (
@@ -107,7 +107,7 @@ export const PublicReportView: React.FC = () => {
               {tr('Save this reference for follow-up.', 'আপনার রেফারেন্স নম্বরটি সংরক্ষণ করুন।')}
             </p>
             <p className="font-mono text-base font-semibold text-citizen-text">{ack.trackingReference}</p>
-            <p className="text-xs text-citizen-muted">
+            <p className="text-sm text-citizen-muted">
               {tr('Submitting a report does not verify or settle a payment.', 'রিপোর্ট জমা হওয়া মানে পেমেন্ট যাচাই বা নিষ্পত্তি হওয়া নয়।')}
             </p>
             <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetForm}>
@@ -160,7 +160,7 @@ export const PublicReportView: React.FC = () => {
         )}
       </section>
 
-      <section className="rounded-2xl border border-citizen-border bg-white p-5 sm:p-6 space-y-4" aria-labelledby="track-report-title">
+      <section className="rounded-2xl border border-citizen-border bg-citizen-surface p-5 sm:p-6 space-y-4" aria-labelledby="track-report-title">
         <h2 id="track-report-title" className="text-base font-semibold text-citizen-text">
           {tr('Track a report', 'রিপোর্টের অবস্থা দেখুন')}
         </h2>

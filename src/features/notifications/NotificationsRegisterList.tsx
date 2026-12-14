@@ -66,14 +66,14 @@ export const NotificationsRegisterList: React.FC<NotificationsRegisterListProps>
           key={group.key}
           aria-label={group.title}
           data-testid={`notifications-register-${group.key}`}
-          className="rounded-xl border border-citizen-border bg-white p-4 sm:p-5 space-y-3"
+          className="rounded-xl border border-citizen-border bg-citizen-surface p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-citizen-border pb-2.5">
             <div>
               <h2 className="text-base font-semibold text-citizen-text">{group.title}</h2>
-              <p className="text-xs text-citizen-muted">{group.desc}</p>
+              <p className="text-sm text-citizen-muted">{group.desc}</p>
             </div>
-            <span className="text-xs font-medium text-citizen-muted tabular-nums">{group.items.length}</span>
+            <span className="text-sm font-medium text-citizen-muted tabular-nums">{group.items.length}</span>
           </div>
           {group.items.length === 0 ? (
             <p className="text-sm text-citizen-muted py-1">{group.empty}</p>

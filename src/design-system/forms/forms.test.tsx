@@ -34,6 +34,7 @@ import {
   parsePastedIdentifierDigits,
   replaceDigitAtFullLength,
   resolveTinPasteUpdate,
+  resolveTinSearchActionState,
   sanitizeCurrencyInput,
   sanitizeDigits,
   sanitizeIdentifierDigits,
@@ -860,6 +861,33 @@ test('Rev35-UI / Rev36-UI Step 2A: AppIdentityCard unifies selected/confirmed id
     assert.match(travelRailHtml, lang === 'bn' ? /পাসপোর্ট পুনঃযাচাই প্রয়োজন/ : /Revalidate Passport/);
   }
   await i18n.changeLanguage('en');
+});
+
+test('AppTinLookupField enforces V1 3-state action button (disabled | search | clear)', () => {
+  assert.equal(resolveTinSearchActionState({ canSearch: false, locked: false, resultShown: false }), 'disabled');
+  assert.equal(resolveTinSearchActionState({ canSearch: true, locked: true, resultShown: true }), 'disabled');
+  assert.equal(resolveTinSearchActionState({ canSearch: true, locked: false, resultShown: false }), 'search');
+  assert.equal(resolveTinSearchActionState({ canSearch: true, locked: false, resultShown: true }), 'clear');
+
+  for (const lang of ['en', 'bn'] as const) {
+    const clearHtml = renderWithProviders(
+      <AppTinLookupField
+        id="tin-clear-state"
+        value="012345678901"
+        onChange={() => {}}
+        onClear={() => {}}
+        onSearch={() => {}}
+        canSearch
+        resultShown
+        publicCapability="public_help_question"
+      />,
+      'light',
+      lang
+    );
+    assert.match(clearHtml, /data-testid="tin-lookup-clear-btn"/);
+    assert.match(clearHtml, new RegExp(lang === 'bn' ? 'মুছুন' : 'Clear'));
+    assert.doesNotMatch(clearHtml, new RegExp(lang === 'bn' ? '>খুঁজুন<' : '>Search<'));
+  }
 });
 
 

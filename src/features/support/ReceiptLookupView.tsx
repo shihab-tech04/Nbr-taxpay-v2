@@ -60,7 +60,7 @@ export const ReceiptLookupView: React.FC = () => {
         subtitle={tr('Find a payment record by its reference.', 'রেফারেন্স দিয়ে পেমেন্ট রেকর্ড খুঁজুন।')}
       />
 
-      <section className="rounded-2xl border border-citizen-border bg-white p-5 sm:p-6 space-y-4">
+      <section className="rounded-2xl border border-citizen-border bg-citizen-surface p-5 sm:p-6 space-y-4">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" role="search" noValidate>
           <AppTextField
             publicCapability="experimental_record_search"
@@ -106,13 +106,13 @@ export const ReceiptLookupView: React.FC = () => {
 
         {outcome && outcome.kind === 'matched_sample' && (
           <div className="rounded-xl border border-citizen-border bg-citizen-surface-subtle p-4 space-y-2.5" data-testid="receipt-lookup-match" role="status">
-            <div className="inline-block rounded-md bg-citizen-status-warning-bg px-2.5 py-1 text-xs font-semibold text-citizen-status-warning">
+            <div className="inline-block rounded-md bg-citizen-status-warning-bg px-2.5 py-1 text-sm font-semibold text-citizen-status-warning">
               {tr('Local session preview record', 'লোকাল সেশন প্রিভিউ রেকর্ড')}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-sm font-semibold text-citizen-text">{outcome.transaction.transactionRef}</p>
-                <p className="text-xs text-citizen-muted">
+                <p className="text-sm text-citizen-muted">
                   {formatChallanDisplay(outcome.transaction.challanNumber, isZeroTaxRecord(outcome.transaction), isBn, outcome.transaction.status)} · ৳ {outcome.transaction.totalAmount.toLocaleString()}
                 </p>
               </div>

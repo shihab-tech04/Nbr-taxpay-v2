@@ -63,7 +63,7 @@ export const BeneficiariesTable: React.FC<BeneficiariesTableProps> = ({
             <div className="flex flex-wrap items-center gap-2 text-sm text-citizen-muted">
               <span className="font-mono text-citizen-primary">{maskTinForRow(b.tin)}</span>
               {finalTag && (
-                <span className="inline-block px-1.5 py-0.5 rounded bg-citizen-surface-subtle text-xs text-citizen-muted">
+                <span className="inline-block px-1.5 py-0.5 rounded bg-citizen-surface-subtle text-sm text-citizen-muted">
                   {finalTag}
                 </span>
               )}

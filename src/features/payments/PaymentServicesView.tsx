@@ -63,7 +63,7 @@ export const PaymentServicesView: React.FC = () => {
           <article
             key={id}
             data-payment-service={id}
-            className="rounded-2xl border border-citizen-border bg-white p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-sm hover:border-citizen-primary/40 transition-colors cursor-pointer"
+            className="rounded-2xl border border-citizen-border bg-citizen-surface p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-sm hover:border-citizen-primary/40 transition-colors cursor-pointer"
             onClick={() => navigate(route)}
           >
             <div className="space-y-3">
@@ -78,7 +78,7 @@ export const PaymentServicesView: React.FC = () => {
               <h2 className="text-lg font-semibold text-citizen-text">{tr(en, bn)}</h2>
               <p className="text-sm text-citizen-muted leading-relaxed">{tr(detailEn, detailBn)}</p>
               {'separateEn' in rest && (
-                <p className="text-xs text-citizen-muted/90 leading-relaxed pt-1 border-t border-citizen-border">
+                <p className="text-sm text-citizen-muted/90 leading-relaxed pt-1 border-t border-citizen-border">
                   {tr(rest.separateEn, rest.separateBn)}
                 </p>
               )}

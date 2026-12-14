@@ -25,6 +25,14 @@ import { CorrectionRequestModal } from '../../components/corrections/CorrectionR
 import { DashboardCorrectionSummary } from '../dashboard/components/DashboardCorrectionSummary';
 import { matchesHistorySearch } from '../../components/payments/paymentFilterLogic';
 import { buildMyPaymentRows } from '../../components/payments/unifiedPaymentTableLogic';
+import {
+  buildPaymentStatusHistory,
+  canonicalPaymentStatusLabel,
+  matchLinkedCasesForTransaction,
+  resolveCaseLifecycleStatus,
+  resolvePaymentLifecycleStatus,
+} from '../../shared/paymentStatusLifecycle';
+import { CorrectionDetailDialog } from './components/CorrectionDetailDialog';
 import { CorrectionsView } from './CorrectionsView';
 
 function renderWithProviders(node: React.ReactElement): string {
@@ -1309,6 +1317,35 @@ test('F-169-T03: Recovering interrupted correction submission with existing case
     assert.equal(recovered.created?.id, first.created.id);
     assert.equal(recovered.created?.ticketNumber, first.created.ticketNumber);
   }
+});
+
+test('B09: paymentStatusLifecycle and CorrectionDetailDialog project canonical statuses and StatusHistoryTimeline in EN/BN', () => {
+  assert.equal(resolveCaseLifecycleStatus({ status: 'Submitted' }), 'REQUESTED_FOR_CORRECTION');
+  assert.equal(resolveCaseLifecycleStatus({ status: 'Approved' }), 'CORRECTION_APPROVED');
+  assert.equal(resolveCaseLifecycleStatus({ status: 'Rejected' }), 'CORRECTION_REJECTED');
+  assert.equal(resolveCaseLifecycleStatus({ ticketNumber: 'URP-2026-1', status: 'Under Review' }), 'REPORTED');
+  assert.equal(resolvePaymentLifecycleStatus([{ status: 'Approved', createdAt: '2026-04-02T00:00:00Z' }]), 'CORRECTION_APPROVED');
+  assert.equal(canonicalPaymentStatusLabel('REQUESTED_FOR_CORRECTION', 'bn'), 'সংশোধনের আবেদন');
+
+  const tx = INITIAL_TRANSACTIONS[0];
+  const matched = matchLinkedCasesForTransaction(INITIAL_CORRECTIONS, {
+    paymentId: tx.id,
+    reference: tx.transactionRef,
+  });
+  const history = buildPaymentStatusHistory({
+    paymentRecordedAt: tx.createdAt,
+    paymentReference: tx.transactionRef,
+    cases: matched,
+  }, 'en');
+  assert.ok(history.length >= 1);
+  assert.equal(history[0].status, 'RECORDED');
+
+  const detailHtml = renderWithProviders(
+    <CorrectionDetailDialog correction={INITIAL_CORRECTIONS[0]} disablePortal onClose={() => {}} />
+  );
+  assert.match(detailHtml, /data-testid="correction-detail-status-badge"/);
+  assert.match(detailHtml, /data-testid="correction-detail-timeline"/);
+  assert.match(detailHtml, /Status timeline/);
 });
 
 

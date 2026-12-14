@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { HOME_COLORS } from '../model/home.colors';
 import type { HomeAction, HomeCopy } from '../model/home.types';
@@ -9,42 +9,28 @@ export function HelpCard({
   c,
   variant = 'desktop',
   onAction,
+  isTablet = false,
 }: {
   c: HomeCopy;
   variant?: 'desktop' | 'mobile';
   onAction: (action: HomeAction) => void;
+  isTablet?: boolean;
 }) {
   const isMobile = variant === 'mobile';
+  const paddingClass = isMobile && !isTablet ? 'gap-3.5 p-4' : isMobile ? 'flex-1 justify-between gap-3.5 p-5' : 'flex-1 justify-center gap-4 px-5 py-5';
 
   return (
     <div
       data-testid="home2-help-card"
-      className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-[20px] bg-[#cce4eb] ring-1 ring-black/[0.05] ${
-        isMobile ? 'gap-4 p-5' : 'gap-3.5 p-5'
-      }`}
+      className={`flex flex-col rounded-[22px] bg-[#dfedf0] ring-1 ring-black/[0.04] ${paddingClass}`}
     >
-      <LineArt
-        name="guide"
-        accent="#acd0dc"
-        className={`absolute top-4 right-4 text-[#162d53] ${isMobile ? 'size-14' : 'size-14'}`}
-      />
-      <div className="relative pr-16">
-        <h3
-          className={`leading-tight font-bold tracking-[-0.015em] ${
-            isMobile ? 'text-[16px]' : 'text-[18px]'
-          }`}
-        >
+      <div className={`flex justify-between gap-3 ${isMobile ? 'items-start' : 'items-center'}`}>
+        <h3 className={`text-[18px] leading-snug font-bold tracking-[-0.015em] text-[#0f1d34] ${isMobile ? 'pt-0.5' : ''}`}>
           {c.help.title}
         </h3>
-        <p
-          className={`leading-snug text-[#3e4b62] ${
-            isMobile ? 'mt-1 text-[12.5px]' : 'mt-1 text-[13px]'
-          }`}
-        >
-          {c.help.body}
-        </p>
+        <LineArt name="guide" accent="#bfd9e0" className="size-11 shrink-0 text-[#162d53]" />
       </div>
-      <div className="relative grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <AppButton
           actionType="secondary"
           palette="home"
@@ -52,23 +38,21 @@ export function HelpCard({
           size="medium"
           data-testid="home2-card-guide-action"
           onClick={() => onAction('guide')}
-          endIcon={<ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
           className="home2-press"
           sx={{
             minWidth: 0,
-            minHeight: 40,
-            height: 40,
-            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
-            borderRadius: '8px',
+            minHeight: 44,
+            height: 44,
+            px: isMobile ? 1.25 : 1.5,
+            borderRadius: '12px',
             bgcolor: '#ffffff',
             color: HOME_COLORS.textPrimary,
-            fontSize: '13px',
-            fontWeight: 400,
+            fontSize: '14px',
+            fontWeight: 600,
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
-            boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-endIcon': { ml: '4px', mr: 0 },
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
+            boxShadow: '0 1px 2px rgba(15,29,52,0.04), inset 0 0 0 1px rgba(0,0,0,0.04)',
+            '&:hover': { bgcolor: '#f7fafc' },
           }}
         >
           {c.help.guide}
@@ -80,26 +64,26 @@ export function HelpCard({
           size="medium"
           data-testid="home2-card-chat-action"
           onClick={() => onAction('help')}
-          startIcon={<MessageCircle className="size-4 shrink-0" aria-hidden="true" />}
+          startIcon={<MessageCircle className="size-4 shrink-0 text-[#162d53]" aria-hidden="true" />}
           className="home2-press"
           sx={{
             minWidth: 0,
-            minHeight: 40,
-            height: 40,
-            px: isMobile ? 1 : { xs: 1, xl: 1.5 },
-            borderRadius: '8px',
-            bgcolor: 'rgba(255,255,255,0.5)',
+            minHeight: 44,
+            height: 44,
+            px: isMobile ? 1.25 : 1.5,
+            borderRadius: '12px',
+            bgcolor: '#ffffff',
             color: HOME_COLORS.textPrimary,
-            fontSize: '13px',
-            fontWeight: 400,
+            fontSize: '14px',
+            fontWeight: 600,
             lineHeight: 1.25,
             whiteSpace: 'nowrap',
-            boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.05)',
-            '& .MuiButton-startIcon': { mr: '4px', ml: 0 },
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.85)' },
+            boxShadow: '0 1px 2px rgba(15,29,52,0.04), inset 0 0 0 1px rgba(0,0,0,0.04)',
+            '& .MuiButton-startIcon': { mr: '6px', ml: 0 },
+            '&:hover': { bgcolor: '#f7fafc' },
           }}
         >
-          {c.help.chat}
+          <span className="truncate">{c.help.chat}</span>
         </AppButton>
       </div>
     </div>

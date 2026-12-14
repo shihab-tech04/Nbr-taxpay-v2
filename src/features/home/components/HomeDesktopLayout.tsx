@@ -20,7 +20,7 @@ export function HomeDesktopLayout({
 }: HomeViewProps) {
   const CenterTag = isBackgroundBackdrop ? 'div' : 'main';
   return (
-    <div className="flex min-h-screen flex-col bg-[#f4f6fa]">
+    <div className="flex min-h-screen flex-col bg-[#f5f7fb]">
       {!isBackgroundBackdrop && (
         <a
           className="home2-skip-link"
@@ -46,18 +46,18 @@ export function HomeDesktopLayout({
       <CenterTag
         id={isBackgroundBackdrop ? undefined : 'main-content'}
         tabIndex={isBackgroundBackdrop ? undefined : -1}
-        className="mx-auto w-full max-w-[1240px] flex-1 px-8 pt-4 pb-10 focus:outline-none"
+        className="mx-auto w-full max-w-[1240px] flex-1 px-6 pt-5 pb-10 xl:px-8 focus:outline-none"
       >
         <section
           aria-label={c.heroTitle}
-          className="grid grid-cols-[minmax(0,1fr)_clamp(320px,30vw,372px)] gap-3"
+          className="grid grid-cols-[minmax(0,1fr)_clamp(340px,31vw,388px)] gap-4"
         >
           <HomeTile>
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
           </HomeTile>
 
-          <div className="home2-v2-type flex flex-col gap-3">
-            <HomeTile delay={80}>
+          <div className="home2-v2-type flex flex-col gap-4">
+            <HomeTile delay={80} className="flex flex-1 flex-col">
               <PaymentRecordSearch c={c} variant="desktop" onSearch={onSearch} />
             </HomeTile>
             <HomeTile delay={140} className="flex flex-1 flex-col">

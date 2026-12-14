@@ -147,8 +147,10 @@ export const BeneficiaryForm: React.FC<BeneficiaryFormProps> = ({
           searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'}
           value={tin}
           onChange={(next) => { onChangeTin(next); setLookupSearched(false); }}
+          onClear={() => { onChangeTin(''); setLookupSearched(false); }}
           onSearch={() => setLookupSearched(true)}
           canSearch={tinValid}
+          resultShown={Boolean(matchedDisplay || (lookupSearched && tinValid))}
           suggestedTins={buildSuggestedTinList([])}
           submitOnEnter
           required

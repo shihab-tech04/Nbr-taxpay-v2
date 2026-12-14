@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, Bell, BookOpen, ChevronDown, CirclePlus, CircleUserRound,
-  FileCheck2, Gift, Home, LogOut, Plane, Settings2, UsersRound,
+  FileCheck2, Gift, Home, LogOut, Plane, UsersRound,
 } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { usePreferences } from '../../shared/PreferencesContext';
@@ -125,11 +125,6 @@ export const TaxpayerReferenceRail: React.FC = () => {
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-link-profile" className="taxpayer-reference-bottom-btn" aria-current={isRailLinkActive('profile', location.pathname, location.search) ? 'page' : undefined} onClick={() => navigate('/profile')} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
           <CircleUserRound size={17} aria-hidden="true" className="shrink-0" />
           <span className="truncate">{bn ? 'প্রোফাইল' : 'Profile'}</span>
-        </AppButton>
-
-        <AppButton actionType="secondary" surface="outlined" data-testid="rail-link-settings" className="taxpayer-reference-bottom-btn" aria-current={isRailLinkActive('settings', location.pathname, location.search) ? 'page' : undefined} onClick={() => navigate('/account-settings')} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
-          <Settings2 size={17} aria-hidden="true" className="shrink-0" />
-          <span className="truncate">{bn ? 'প্রোফাইল সেটিংস' : 'Profile settings'}</span>
         </AppButton>
 
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-lang-switch" className="taxpayer-reference-bottom-btn taxpayer-reference-bottom-btn--lang" title={bn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'} aria-label={bn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — বাংলা'} onClick={() => setLanguage(bn ? 'en' : 'bn')} sx={{ justifyContent: 'space-between', width: '100%', minWidth: 0, minHeight: 44 }}>

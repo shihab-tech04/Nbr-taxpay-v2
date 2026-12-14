@@ -66,8 +66,10 @@ export const AllTaxGuestPayerTinBox: React.FC<AllTaxGuestPayerTinBoxProps> = ({
         required={false}
         value={guestPayerTin}
         onChange={(v) => { onChangeGuestPayerTin(v); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); }}
+        onClear={() => { onChangeGuestPayerTin(''); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); }}
         onSearch={handleSearch}
         canSearch={guestPayerTin.trim().length === 12}
+        resultShown={Boolean(lookupResult || lookupError || confirmedGuestPayer)}
         suggestedTins={buildSuggestedTinList([])}
         submitOnEnter
         error={Boolean(errorText || (lookupError && !lookupUnavailable))}

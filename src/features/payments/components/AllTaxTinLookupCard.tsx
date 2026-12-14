@@ -95,7 +95,9 @@ export const AllTaxTinLookupCard: React.FC<AllTaxTinLookupCardProps> = ({
       <AppTinLookupField
         id="alltax-tin-lookup" segmented label={t('taxpayerTin')} searchLabel={isBn ? 'টিআইএন খুঁজুন' : 'Search TIN'}
         value={manualTin} onChange={(v) => { setManualTin(v); setLookupResult(null); setLookupError(''); setLookupUnavailable(false); setSaveErrors({}); }}
+        onClear={clearLookup}
         onSearch={handleSearchTin} canSearch={manualTin.length === 12}
+        resultShown={Boolean(lookupResult || lookupError)}
         suggestedTins={buildSuggestedTinList(isAuthenticated ? beneficiaries : [])}
         submitOnEnter error={Boolean(lookupError && !lookupUnavailable)} helperText={(!lookupUnavailable && lookupError) || t('tinHelperText')} inputTestId="alltax-tin-input"
       />

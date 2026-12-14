@@ -315,14 +315,13 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           const sg = document.querySelector('[data-testid="home2-tablet-search-guide"]');
           const hero = document.querySelector('[data-testid="home2-desktop-hero"]');
           const copy = document.querySelector('[data-testid="home2-all-payments-copy"]');
-          const chips = document.querySelector('[data-testid="home2-all-payments-chips"]');
-          const allTaxCard = copy?.closest('div.flex.flex-col');
+          const allTaxCard = copy?.closest('button, a');
           const quickLinks = Array.from(
             document.querySelectorAll('[data-testid="home2-mobile-quick-links"] button, [data-testid="home2-mobile-quick-links"] a')
           ).map((el) => {
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);
-            const labelEl = el.querySelector('span');
+            const labelEl = el.querySelector('span:nth-of-type(2)');
             return {
               h: Math.round(r.height),
               pl: Math.round(parseFloat(cs.paddingLeft) || 0),
@@ -370,7 +369,6 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
             helpCards: document.querySelectorAll('[data-testid="home2-help-card"]').length,
             searchInputs: document.querySelectorAll('[data-testid="home2-reference"]').length,
             heroH: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
-            copyToChips: copy && chips ? Math.round(chips.getBoundingClientRect().top - copy.getBoundingClientRect().bottom) : null,
             firstRowBottom: allTaxCard ? Math.round(allTaxCard.getBoundingClientRect().bottom) : null,
             quickLinks,
             footerNavItems,
@@ -380,7 +378,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         });
 
       const assertDesktopFooterSingleRow = (m, label) => {
-        assert.equal(m.footerNavItems.length, 5, `${label}: expected 5 footer nav links`);
+        assert.equal(m.footerNavItems.length, 3, `${label}: expected 3 V1 PUBLIC_FOOTER_LINKS items`);
         const tops = m.footerNavItems.map((item) => item.top);
         const topSpread = Math.max(...tops) - Math.min(...tops);
         assert.ok(topSpread <= 4, `${label}: footer nav links must remain on a single row (topSpread=${topSpread}, tops=${JSON.stringify(tops)})`);
@@ -397,17 +395,17 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
         assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
         if (width <= 959) {
-          assert.equal(m.quickLinks.length, 4, `MobileQuickLinks must render 4 rows at ${width}px`);
+          assert.equal(m.quickLinks.length, 3, `MobileQuickLinks must render 3 V1 rows at ${width}px`);
           for (const [idx, ql] of m.quickLinks.entries()) {
             assert.ok(ql.h >= 44, `MobileQuickLinks row[${idx}] height expected >=44px at ${width}px, got ${ql.h}`);
-            assert.ok(ql.pl >= 14 && ql.pt >= 12, `MobileQuickLinks row[${idx}] padding expected >=14/12px at ${width}px, got ${ql.pl}/${ql.pt}`);
+            assert.ok(ql.pl >= 14 && ql.pt >= 10, `MobileQuickLinks row[${idx}] padding expected >=14/10px at ${width}px, got ${ql.pl}/${ql.pt}`);
             assert.ok(ql.labelPx >= 14, `MobileQuickLinks row[${idx}] label fontSize expected >=14px at ${width}px, got ${ql.labelPx}`);
           }
         }
         if (width <= 430) {
           assert.equal(m.tier, 'mobile', `Expected mobile tier at ${width}px`);
           assert.ok(m.shellW <= 430, `Mobile shell must stay <=430px at ${width}px`);
-          assert.equal(m.gridCols, 2, `Expected 2-col mobile grid at ${width}px`);
+          assert.equal(m.gridCols, 1, `Expected 1-col V1 mobile grid at ${width}px`);
         } else if (width <= 959) {
           assert.equal(m.tier, 'tablet', `Expected tablet tier at ${width}px`);
           assert.ok(m.shellW >= width - 2, `Tablet shell must fill viewport width at ${width}px (got ${m.shellW})`);
@@ -420,7 +418,6 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           assert.equal(m.tier, 'desktop', `Expected desktop tier at ${width}px`);
         }
         if (width === 1280) {
-          assert.ok(m.copyToChips !== null && m.copyToChips <= 18, `1280px EN AllTax copy-to-chips gap expected <=18px, got ${m.copyToChips}`);
           assert.ok(m.heroH > 0 && m.heroH <= 350, `1280px EN hero height expected <=350px, got ${m.heroH}`);
           assert.ok(m.firstRowBottom !== null && m.firstRowBottom <= 860, `1280px EN first bento row bottom expected <=860px, got ${m.firstRowBottom}`);
         }
@@ -451,7 +448,6 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           assertDesktopFooterSingleRow(bn, `BN ${bnVp.width}px`);
         }
         if (bnVp.width === 1280 && bnVp.height === 900) {
-          assert.ok(bn.copyToChips !== null && bn.copyToChips <= 18, `1280px BN copy-to-chips gap expected <=18px, got ${bn.copyToChips}`);
           assert.ok(bn.heroH > 0 && bn.heroH <= 350, `1280px BN hero height expected <=350px, got ${bn.heroH}`);
           assert.ok(bn.firstRowBottom !== null && bn.firstRowBottom <= 860, `1280px BN first bento row bottom expected <=860px, got ${bn.firstRowBottom}`);
         }

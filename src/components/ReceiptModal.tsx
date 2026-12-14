@@ -14,6 +14,7 @@ import { useOptionalDomainState } from '../shared/DomainStateContext';
 import { useOptionalSession } from '../shared/SessionContext';
 import { maskTinForDisplay } from '../shared/tinDisplay';
 import { findActiveReportForRef } from '../shared/unsolicitedReportsLogic';
+import { ReceiptLifecycleSection } from './ReceiptLifecycleSection';
 import { ReceiptModalActions } from './ReceiptModalActions';
 import { buildReceiptLineColumns, buildRecipientReportEntry, hasVisibleReceiptModalActions, isScopedRecipientTransaction, resolveReceiptModalHeading } from './receiptModalUtils';
 import { SaveBeneficiaryFromTxModal } from './beneficiaries/SaveBeneficiaryFromTxModal';
@@ -65,9 +66,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       ? (sessionTin === propTin ? sessionTin : '')
       : (sessionTin ?? propTin);
   const recipientScopeValid = !recipientViewMode || isScopedRecipientTransaction(transaction, focusedRecipient, {
-    isAuthenticated: effectiveAuth,
-    activeRecipientTin: resolvedRecipientTin,
-    activeScope: domainState?.activeScope,
+    isAuthenticated: effectiveAuth, activeRecipientTin: resolvedRecipientTin, activeScope: domainState?.activeScope,
   });
   const cert = recipientScopeValid ? buildPaymentCertificateRecord(transaction, effectiveAuth) : null;
   const zeroTax = isZeroTaxRecord(transaction);
@@ -186,6 +185,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <span>{zeroTax ? (isBn ? 'শূন্য-কর মূল্যায়ন বিবরণী: কোনো আর্থিক নিষ্পত্তি, সরকারি চালান বা কর ক্রেডিট ইস্যু করা হয়নি।' : 'Zero-tax assessment summary only. No financial settlement, official challan, or tax credit has been issued.') : isPending ? (isBn ? 'কাউন্টারে জমা (OTC) এখনও অপেক্ষমাণ। ব্যাংক কাউন্টার থেকে নিশ্চিত না হওয়া পর্যন্ত এটি সম্পন্ন পেমেন্ট বা সরকারি চালান নয়।' : 'Over-the-Counter (OTC) deposit is Pending confirmation. This deposit slip is NOT a completed payment receipt or official challan.') : (isBn ? 'এটি কেবল একটি নমুনা রসিদ। কোনো পেমেন্ট বা সরকারি চালান ইস্যু করা হয়নি।' : 'Illustrative receipt only. No payment or official challan has been issued.')}</span>
               </div>
               </>}
+              <ReceiptLifecycleSection transaction={transaction} language={isBn ? 'bn' : 'en'} />
             </>
           )}
         </div>

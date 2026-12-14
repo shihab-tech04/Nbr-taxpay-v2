@@ -38,6 +38,12 @@ import { resolveInitialAllTaxState } from '../payments/allTaxFlowUtils';
 import { AllTaxPreviewStep } from '../payments/components/AllTaxPreviewStep';
 import { AllTaxRemarksCard } from '../payments/components/AllTaxRemarksCard';
 import { DraftsView } from '../drafts/DraftsView';
+import {
+  buildDraftsCsv,
+  collectDraftAssessmentYears,
+  collectDraftServices,
+  filterDrafts,
+} from '../drafts/draftsFilterLogic';
 import { buildPaymentCertificateRecord } from '../../shared/certificateUtils';
 import {
   applyPaymentRemarksInput,
@@ -666,7 +672,32 @@ test('ACC-PAY-06: Saved Draft lifecycle, revision conflicts, guest session recov
           <DraftsView />
         </AppProvider>
       );
-      assert.match(draftsHtml, /Saved Payment Drafts|Resume|কোনো সংরক্ষিত খসড়া/i, spec.id);
+      assert.match(draftsHtml, /Saved Payment Drafts|Saved payment drafts|কোনো সংরক্ষিত খসড়া/i, spec.id);
+      assert.match(draftsHtml, /data-testid="drafts-toolbar"/, spec.id);
+      assert.match(draftsHtml, /data-testid="drafts-export-csv-btn"/, spec.id);
     }
   }
+
+  const sampleDrafts = [
+    {
+      id: 'd1',
+      title: 'Income draft',
+      category: 'tax_with_return' as const,
+      updatedAt: '2026-04-01',
+      items: [{ headId: 'h1', headCode: '1111', headNameEn: 'Tax with return', headNameBn: 'রিটার্নের সাথে কর', assessmentYear: '2025-2026', amount: 5000 }],
+    },
+    {
+      id: 'd2',
+      title: 'Travel draft',
+      category: 'travel_tax' as const,
+      updatedAt: '2026-04-02',
+      items: [],
+      travelDraft: { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-05-01', passengers: [] },
+    },
+  ];
+  assert.deepEqual(collectDraftAssessmentYears(sampleDrafts), ['2025-2026']);
+  assert.deepEqual(collectDraftServices(sampleDrafts), ['tax_with_return', 'travel_tax']);
+  assert.equal(filterDrafts(sampleDrafts, { search: 'benapole', yearFilter: 'all', serviceFilter: 'all', isBn: false }).length, 1);
+  assert.equal(filterDrafts(sampleDrafts, { search: '', yearFilter: '2025-2026', serviceFilter: 'tax_with_return', isBn: false }).length, 1);
+  assert.match(buildDraftsCsv(sampleDrafts, false), /Draft ID,Draft Title,Service/);
 });

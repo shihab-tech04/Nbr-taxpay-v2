@@ -68,22 +68,22 @@ function renderHomeWithTheme(node: React.ReactElement): string {
 }
 
 test('Home 2 design tokens and layout metrics match approved specification', () => {
-  assert.equal(HOME_COLORS.background, '#F4F6FA');
+  assert.equal(HOME_COLORS.background, '#F5F7FB');
   assert.equal(HOME_COLORS.textPrimary, '#0F1D34');
   assert.equal(HOME_COLORS.textSecondary, '#3E4B62');
   assert.equal(HOME_COLORS.textMuted, '#5D697E');
   assert.equal(HOME_COLORS.border, '#DFE5EE');
   assert.equal(HOME_COLORS.primaryHeroButton, '#2F55A4');
   assert.equal(HOME_COLORS.primaryHeroHover, '#1F3C7A');
-  assert.equal(HOME_COLORS.bentoAllTax, '#A5BCE1');
-  assert.equal(HOME_COLORS.bentoHistory, '#E3DDD4');
-  assert.equal(HOME_COLORS.bentoCertificates, '#CECFEB');
-  assert.equal(HOME_COLORS.bentoCorrections, '#E3D2D4');
-  assert.equal(HOME_COLORS.bentoPayAgainDesktop, '#E3DDD4');
-  assert.equal(HOME_COLORS.bentoPayAgainMobile, '#CCE4EB');
-  assert.equal(HOME_COLORS.bentoDrafts, '#D5E6D4');
-  assert.equal(HOME_COLORS.bentoSecurity, '#CAD8EF');
-  assert.equal(HOME_COLORS.bentoHelp, '#CCE4EB');
+  assert.equal(HOME_COLORS.bentoAllTax, '#D3E0F4');
+  assert.equal(HOME_COLORS.bentoHistory, '#ECE5D8');
+  assert.equal(HOME_COLORS.bentoCertificates, '#E4E1F2');
+  assert.equal(HOME_COLORS.bentoCorrections, '#EFE2E4');
+  assert.equal(HOME_COLORS.bentoPayAgainDesktop, '#ECE5D8');
+  assert.equal(HOME_COLORS.bentoPayAgainMobile, '#ECE5D8');
+  assert.equal(HOME_COLORS.bentoDrafts, '#E2EEE2');
+  assert.equal(HOME_COLORS.bentoSecurity, '#E3EBF6');
+  assert.equal(HOME_COLORS.bentoHelp, '#DFEDF0');
 
   assert.equal(HOME_LAYOUT.desktopBreakpointPx, 960);
   assert.equal(HOME_LAYOUT.desktopHeaderHeightPx, 64);
@@ -540,7 +540,8 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
     );
     assert.match(mobileHtml, new RegExp(c.dashboard));
     assert.match(mobileHtml, new RegExp(c.nav.guideShort));
-    assert.match(mobileHtml, /home2-help-trigger/);
+    assert.match(mobileHtml, /public-unified-bottom-nav/);
+    assert.match(mobileHtml, /home2-card-chat-action/);
     assert.doesNotMatch(mobileHtml, /Home 3/i);
     assert.doesNotMatch(mobileHtml, /Original Home/i);
     assert.doesNotMatch(mobileHtml, /মূল পাতা/);
@@ -826,9 +827,10 @@ test('3dfa4c28: PaymentHistoryCard renders V1 informational rows without Downloa
         React.createElement(PaymentHistoryCard, { c, variant, onAction: () => {} })
       );
       const normalizedCardText = cardHtml.replace(/&amp;/g, '&');
-      assert.ok(normalizedCardText.includes(c.features.history.listHeader));
+      assert.match(cardHtml, /data-testid="home2-history-record-info"/);
+      assert.equal((cardHtml.match(/data-testid="home2-history-record-row"/g) ?? []).length, 2);
       assert.ok(normalizedCardText.includes(c.features.history.items[0].title));
-      assert.ok(normalizedCardText.includes(c.features.history.items[2].title));
+      assert.ok(normalizedCardText.includes(c.features.history.items[1].title));
       assert.doesNotMatch(cardHtml, /lucide-download/);
     }
   }
@@ -857,19 +859,21 @@ test('3dfa4c28: PaymentHistoryCard renders V1 informational rows without Downloa
 test('Execution 07 (V1 #1159): Homepage bilingual certificate terminology matches approved copy without layout changes', () => {
   assert.equal(homeCopy.en.links.status, 'Payment status & details');
   assert.equal(homeCopy.en.links.receipts, 'Payment records & corrections');
-  assert.equal(homeCopy.en.features.all.steps[2], 'Review payment details');
+  assert.equal(homeCopy.en.features.all.steps[2], 'Review details');
   assert.match(homeCopy.en.find.noRecordHint, /all your payments/);
-  assert.match(homeCopy.en.features.history.body, /payment certificates/);
-  assert.equal(homeCopy.en.features.history.items[2].title, 'Payment certificates');
-  assert.match(homeCopy.en.features.secure.body, /payment record lookup/);
+  assert.equal(homeCopy.en.features.history.body, 'Every payment. One place.');
+  assert.equal(homeCopy.en.features.history.items[0].title, 'Payment activity');
+  assert.equal(homeCopy.en.features.history.items[1].title, 'Tax ledger');
+  assert.equal(homeCopy.en.features.certs.title, 'Tax certificates');
 
   assert.equal(homeCopy.bn.links.status, 'পেমেন্টের অবস্থা ও তথ্য');
   assert.equal(homeCopy.bn.links.receipts, 'পেমেন্ট রেকর্ড ও সংশোধন');
-  assert.equal(homeCopy.bn.features.all.steps[2], 'পেমেন্টের তথ্য দেখুন');
+  assert.equal(homeCopy.bn.features.all.steps[2], 'তথ্য যাচাই');
   assert.match(homeCopy.bn.find.noRecordHint, /সব পেমেন্ট/);
-  assert.match(homeCopy.bn.features.history.body, /পেমেন্ট সনদ/);
-  assert.equal(homeCopy.bn.features.history.items[2].title, 'পেমেন্ট সনদ');
-  assert.match(homeCopy.bn.features.secure.body, /পেমেন্ট রেকর্ড অনুসন্ধান/);
+  assert.equal(homeCopy.bn.features.history.body, 'সব পেমেন্ট এক জায়গায়।');
+  assert.equal(homeCopy.bn.features.history.items[0].title, 'পেমেন্ট কার্যক্রম');
+  assert.equal(homeCopy.bn.features.history.items[1].title, 'কর লেজার');
+  assert.equal(homeCopy.bn.features.certs.title, 'কর সনদ');
 });
 
 test('PR #1171: Home 2 header/footer logos, inner Navbar/Footer brand links, and AppErrorBoundary all anchor to Homepage 2', async () => {
@@ -1036,7 +1040,7 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
   assert.deepEqual(normalizeLegacyCitizenLocation('/home-3', '?fromHome3=1'), { pathname: '/', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/officer_home', ''), { pathname: '/', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=taxpayer_home&lang=en'), { pathname: '/dashboard', search: '?lang=en', changed: true });
-  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=account_settings'), { pathname: '/account-settings', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=account_settings'), { pathname: '/profile', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/dashboard', ''), { pathname: '/dashboard', search: '', changed: false });
 
   assert.equal(resolveContextualReturnPath({ returnPath: '/guides' }, '/dashboard'), '/guides');
@@ -1451,7 +1455,7 @@ test('F-001-T02: Public Home 2 invalid or restricted record lookup never leaks p
         sliderPaused: true,
       })
     );
-    assert.match(guestDesktop, /Log in to your dashboard/);
+    assert.match(guestDesktop, /Log in/);
     assert.doesNotMatch(guestDesktop, /882349102384|NBR-CHL-2026|SOHO-2026-98124|BeneficiariesView/);
     assert.equal(isRestrictedOperationAllowed('beneficiary_write', true), false);
     assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);
@@ -2513,7 +2517,8 @@ test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service gri
       onAction: () => {},
     })
   );
-  assert.match(mobileNavHtml, /home2-help-trigger/);
+  assert.match(mobileNavHtml, /public-unified-bottom-nav/);
+  assert.match(mobileNavHtml, /data-mobile-dock-pay="true"/);
 
   const helpMenuHtml = renderHomeWithTheme(
     React.createElement(HomeHelpMenu, {
@@ -2532,7 +2537,8 @@ test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service gri
       onAction: () => {},
     })
   );
-  assert.match(gridHtml, /home2-dashboard-action/);
+  assert.match(gridHtml, /home2-service-grid/);
+  assert.doesNotMatch(gridHtml, /home2-dashboard-action/);
 
   const cardHtml = renderHomeWithTheme(
     React.createElement(HelpCard, {
@@ -2541,7 +2547,7 @@ test('Rev15-P4: Home2 HelpChatDialog, mobile nav, footer, help menu, service gri
     })
   );
   assert.match(cardHtml, /data-testid="home2-help-card"/);
-  assert.match(cardHtml, /font-weight:\s*400/i);
+  assert.match(cardHtml, /min-height:\s*44px/i);
 });
 
 // --- Rev18-UI Batch 2: Remaining 40 Home2 Carousel, Brand Assets & Reference Lookup tests (F-003-T01..03 excluded) ---
@@ -3311,7 +3317,7 @@ test('F-031-T03 guest lookup: signed-out evaluateRecordLookup reopens matching w
   );
 });
 
-test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search+Guide, 6-col bento, single HelpCard, and compact desktop AllTax chips', () => {
+test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search+Guide, 6-col bento, single HelpCard, and V1 PaymentStepsTrack', () => {
   for (const lang of ['en', 'bn'] as const) {
     const c = homeCopy[lang];
     const tabletHtml = renderHomeWithTheme(
@@ -3364,13 +3370,13 @@ test('Rev34 Home2 tablet parity (431-959px) removes 430px trap with 2-col Search
       />
     );
     assert.match(desktopHtml, /data-testid="home2-all-payments-copy"/);
-    assert.match(desktopHtml, /data-testid="home2-all-payments-chips"/);
-    assert.doesNotMatch(desktopHtml, /min-h-28/, 'Desktop AllTaxPaymentsCard must not retain bloated min-h-28 gap above chips');
+    assert.match(desktopHtml, new RegExp(`${c.features.all.stepPrefix} ${c.features.all.stepNumbers[0]}`));
   }
 });
 
 test('Rev35-UI Step 2B: HomeFooter regular nav links and MobileQuickLinks labels use >=14px typography, single-row desktop nav layout, and Home2 floating Help clearance anchor', async () => {
-  const { HomeFooter, MobileQuickLinks } = await import('./components/HomeFooter');
+  const { HomeFooter } = await import('./components/HomeFooter');
+  const { MobileQuickLinks } = await import('./components/HomeMobileQuickLinks');
   for (const lang of ['en', 'bn'] as const) {
     const c = homeCopy[lang];
     const desktopHtml = renderHomeWithTheme(
@@ -3395,7 +3401,7 @@ test('Rev35-UI Step 2B: HomeFooter regular nav links and MobileQuickLinks labels
     assert.doesNotMatch(footerHtml, /font-size:\s*13px/);
 
     const quickLinksHtml = renderHomeWithTheme(<MobileQuickLinks c={c} onAction={() => {}} />);
-    assert.equal((quickLinksHtml.match(/text-\[14px\]/g) ?? []).length, 4);
+    assert.equal((quickLinksHtml.match(/text-\[14px\]/g) ?? []).length, 3);
     assert.doesNotMatch(quickLinksHtml, /text-\[13\.5px\]/);
   }
 });
@@ -3955,7 +3961,8 @@ test('Rev43 closure: legacy underscored V1 pathnames normalize cleanly and Recei
   const { normalizeLegacyCitizenLocation } = await import('../../components/shell/citizenShellMode');
   const { ReceiptLookupView } = await import('../support/ReceiptLookupView');
 
-  assert.deepEqual(normalizeLegacyCitizenLocation('/account_settings', '?lang=en'), { pathname: '/account-settings', search: '?lang=en', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/account_settings', '?lang=en'), { pathname: '/profile', search: '?lang=en', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/account-settings', '?lang=en'), { pathname: '/profile', search: '?lang=en', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/head_catalogue', ''), { pathname: '/head-catalogue', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/manage_authorization', ''), { pathname: '/manage-authorization', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/guestwh', ''), { pathname: '/all-taxes', search: '', changed: true });
@@ -3983,6 +3990,33 @@ test('Rev43 closure: legacy underscored V1 pathnames normalize cleanly and Recei
   } finally {
     await i18n.changeLanguage(prevLang);
   }
+});
+
+test('V1 ceb33426: mobileNavScrollState compacts cleanly on scroll-down past 120px and resets on scroll-up or near top', async () => {
+  const {
+    createInitialMobileNavScrollState,
+    stepMobileNavScrollState,
+    resolveCompactHomeAction,
+    resolvePublicCompactHomeAction,
+  } = await import('../../components/shell/mobileNavScrollState');
+
+  let state = createInitialMobileNavScrollState(0);
+  state = stepMobileNavScrollState(state, { scrollY: 90, isDesktop: false, disabled: false });
+  assert.equal(state.compact, false);
+  state = stepMobileNavScrollState(state, { scrollY: 135, isDesktop: false, disabled: false });
+  assert.equal(state.compact, true);
+  state = stepMobileNavScrollState(state, { scrollY: 134, isDesktop: false, disabled: false });
+  assert.equal(state.compact, true, 'deadzone <2px preserves compact state');
+  state = stepMobileNavScrollState(state, { scrollY: 100, isDesktop: false, disabled: false });
+  assert.equal(state.compact, false, 'scroll up >=24px restores expanded nav');
+  state = stepMobileNavScrollState({ compact: true, lastY: 200, accumulated: 0 }, { scrollY: 40, isDesktop: false, disabled: false });
+  assert.equal(state.compact, false, 'near top <64px resets compact state');
+  state = stepMobileNavScrollState({ compact: true, lastY: 200, accumulated: 0 }, { scrollY: 220, isDesktop: true, disabled: false });
+  assert.equal(state.compact, false, 'desktop viewport disables compact nav');
+  assert.equal(resolveCompactHomeAction('dashboard'), 'scroll-top');
+  assert.equal(resolveCompactHomeAction('history'), 'navigate-home');
+  assert.equal(resolvePublicCompactHomeAction('home'), 'scroll-top');
+  assert.equal(resolvePublicCompactHomeAction('guide'), 'navigate-home');
 });
 
 

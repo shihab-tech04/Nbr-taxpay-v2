@@ -42,11 +42,11 @@ async function runVisualAcceptance() {
         };
       });
       assert.equal(metrics.docOverflow, false, `Horizontal overflow at width ${width}`);
-      assert.equal(metrics.payText, 'Pay Income Tax', `Expected EN hero CTA at width ${width}`);
+      assert.equal(metrics.payText, 'Pay income tax', `Expected EN hero CTA at width ${width}`);
       if (width >= 960) {
         assert.equal(metrics.helpHeight, 44, `Expected floating help button height 44px at ${width}`);
       }
-      assert.equal(metrics.guideHeight, 40, `Expected help card button height 40px at ${width}`);
+      assert.equal(metrics.guideHeight, 44, `Expected help card button height 44px at ${width}`);
 
       if (width < 960) {
         const header = await page.getByTestId('home-mobile-lang-switch').evaluate((switcher) => {

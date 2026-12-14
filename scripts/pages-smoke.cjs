@@ -109,7 +109,7 @@ async function assertNoMobileNavbarOverflow(page, routeLabel) {
 
     const heroPrimaryBtn = page.getByTestId('home2-pay');
     await heroPrimaryBtn.waitFor({ state: 'visible' });
-    assert.equal((await heroPrimaryBtn.innerText()).trim(), 'Pay Income Tax');
+    assert.equal((await heroPrimaryBtn.innerText()).trim(), 'Pay income tax');
     await heroPrimaryBtn.click();
     await page.waitForURL('**/#/all-taxes');
     await page.locator('main h1').first().waitFor({ state: 'visible' });

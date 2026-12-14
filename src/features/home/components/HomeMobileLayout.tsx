@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { HomeViewProps } from '../model/home.types';
 import { HomeTile } from './HomeBrand';
 import { HomeHeader } from './HomeHeader';
@@ -6,8 +6,11 @@ import { Slider2 } from './Slider2';
 import { PaymentRecordSearch } from './PaymentRecordSearch';
 import { HelpCard } from './HelpCard';
 import { HomeServiceGrid } from './HomeServiceGrid';
-import { HomeFooter, MobileQuickLinks } from './HomeFooter';
+import { HomeFooter } from './HomeFooter';
+import { MobileQuickLinks } from './HomeMobileQuickLinks';
 import { HomeMobileNavigation } from './HomeMobileNavigation';
+import { usePublicMobileNavCompact } from '../../../components/shell/usePublicMobileNavCompact';
+import { CitizenMenuDialog } from '../../../components/shell/CitizenMenuDialog';
 
 export function HomeMobileLayout({
   c,
@@ -21,14 +24,17 @@ export function HomeMobileLayout({
   isTablet = false,
 }: HomeViewProps) {
   const CenterTag = isBackgroundBackdrop ? 'div' : 'main';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { compact, resetCompact } = usePublicMobileNavCompact({ disabled: menuOpen || isBackgroundBackdrop });
+
   return (
-    <div className={isTablet ? 'min-h-screen w-full bg-[#f4f6fa]' : 'min-h-screen w-full bg-[#e6eaf1]'}>
+    <div className="min-h-screen w-full bg-[#f5f7fb]">
       <div
         data-testid={isTablet ? 'home2-tablet-shell' : 'home2-mobile-shell'}
         className={
           isTablet
-            ? 'mx-auto min-h-screen w-full bg-[#f4f6fa] pb-24'
-            : 'mx-auto min-h-screen w-full max-w-[430px] bg-[#f4f6fa] pb-24 shadow-[0_0_60px_-20px_rgba(15,29,52,0.25)]'
+            ? 'mx-auto min-h-screen w-full bg-[#f5f7fb] pb-24'
+            : 'mx-auto min-h-screen w-full max-w-[430px] bg-[#f5f7fb] pb-24'
         }
       >
         {!isBackgroundBackdrop && (
@@ -51,16 +57,15 @@ export function HomeMobileLayout({
           signedIn={signedIn}
           onToggleLang={onToggleLang}
           onAction={onAction}
+          menuOpen={menuOpen}
+          onOpenMenu={() => setMenuOpen(true)}
+          compact={compact}
         />
 
         <CenterTag
           id={isBackgroundBackdrop ? undefined : 'main-content'}
           tabIndex={isBackgroundBackdrop ? undefined : -1}
-          className={
-            isTablet
-              ? 'space-y-4 px-5 pt-4 focus:outline-none md:px-7'
-              : 'space-y-3 px-4 pt-3 focus:outline-none'
-          }
+          className="mx-auto w-full max-w-[920px] space-y-3.5 px-4 pt-3.5 sm:px-6 sm:pt-4 focus:outline-none"
         >
           <HomeTile>
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
@@ -69,13 +74,13 @@ export function HomeMobileLayout({
           {isTablet ? (
             <div
               data-testid="home2-tablet-search-guide"
-              className="home2-v2-type grid grid-cols-1 items-stretch gap-3 min-[600px]:grid-cols-2"
+              className="home2-v2-type grid grid-cols-1 items-stretch gap-3.5 min-[600px]:grid-cols-2"
             >
               <HomeTile delay={80} className="flex flex-col">
                 <PaymentRecordSearch c={c} variant="mobile" onSearch={onSearch} />
               </HomeTile>
               <HomeTile delay={120} className="flex flex-col">
-                <HelpCard c={c} variant="mobile" onAction={onAction} />
+                <HelpCard c={c} variant="mobile" isTablet onAction={onAction} />
               </HomeTile>
             </div>
           ) : (
@@ -84,7 +89,7 @@ export function HomeMobileLayout({
             </HomeTile>
           )}
 
-          <div className="home2-v2-type space-y-3">
+          <div className="home2-v2-type space-y-3.5">
             <HomeServiceGrid
               c={c}
               variant="mobile"
@@ -97,11 +102,33 @@ export function HomeMobileLayout({
           </div>
         </CenterTag>
 
-        <div className={isTablet ? 'px-5 md:px-7' : 'px-4'}>
+        <div className="mx-auto w-full max-w-[920px] px-4 sm:px-6">
           <HomeFooter c={c} variant="mobile" onAction={onAction} />
         </div>
 
-        <HomeMobileNavigation c={c} onAction={onAction} isTablet={isTablet} />
+        <HomeMobileNavigation
+          c={c}
+          onAction={onAction}
+          isTablet={isTablet}
+          signedIn={signedIn}
+          compact={compact}
+          menuOpen={menuOpen}
+          onOpenMenu={() => setMenuOpen(true)}
+          onResetCompact={resetCompact}
+        />
+
+        {signedIn && !isBackgroundBackdrop && menuOpen && (
+          <CitizenMenuDialog
+            open
+            onClose={() => {
+              setMenuOpen(false);
+              requestAnimationFrame(() => {
+                document.querySelector<HTMLElement>('[data-mobile-dock-more="true"]')?.focus();
+              });
+            }}
+            isTaxpayer
+          />
+        )}
       </div>
     </div>
   );

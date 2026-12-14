@@ -2,6 +2,7 @@ import React, { type CSSProperties } from 'react';
 
 export type LineArtName =
   | 'wallet'
+  | 'paymentCard'
   | 'receipts'
   | 'certificate'
   | 'edit'
@@ -33,6 +34,17 @@ function renderArtShapes(name: LineArtName): React.ReactNode {
           <circle cx="64" cy="57" r="2.5" />
           <circle cx="21" cy="77" r="9" className="la-accent" />
           <circle cx="21" cy="77" r="4.5" />
+        </>
+      );
+    case 'paymentCard':
+      return (
+        <>
+          <path d="M24 27 L64 18 a6 6 0 0 1 7.2 4.5 L75 38" className="la-accent" />
+          <rect x="12" y="32" width="64" height="42" rx="7" className="la-paper" />
+          <path d="M12 44 H76" />
+          <path d="M22 57 H40 M22 64 H34" />
+          <circle cx="72" cy="64" r="13" fill="#162d53" stroke="#162d53" />
+          <path d="M66.5 64 L70.2 67.8 L77.5 60.2" stroke="#ffffff" strokeWidth={2.5} />
         </>
       );
     case 'receipts':
