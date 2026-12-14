@@ -1300,4 +1300,18 @@ test('Rev27 M20 reconciliation helper: enforces set equality, real paths, curate
     () => buildReconciliation813Report(droppedSqlRowInput),
     /Frozen acceptance\.csv denominator mismatch/
   );
+
+  // 14. Rev42 B01: citizen-pages.yml Step 20 must use gh api for #233 artifact redirect, serialize plain 566-entry array to BASELINE_INVENTORY, and never fabricate --external-publisher-verified
+  const workflowText = fs.readFileSync(path.join(process.cwd(), '.github/workflows/citizen-pages.yml'), 'utf8');
+  const gateIdx = workflowText.indexOf('Enforce mandatory exact-head A12 release evidence gate');
+  assert.ok(gateIdx > 0);
+  const gateBlock = workflowText.slice(gateIdx, workflowText.indexOf('Upload GitHub Pages deployment artifact', gateIdx));
+  assert.match(gateBlock, /gh api "repos\/\$\{GITHUB_REPOSITORY\}\/actions\/artifacts\/16000400853\/zip"/);
+  assert.doesNotMatch(gateBlock, /curl[^\n]*actions\/artifacts\/16000400853\/zip/);
+  assert.match(gateBlock, /80611107a337a1d0ee9a12390e261bbf0967b8a17d236c52e807560f82d1865e/);
+  assert.match(gateBlock, /47678061795/);
+  assert.match(gateBlock, /ef11268096b522700f6b161fd0fb106f15db07c3/);
+  assert.match(gateBlock, /historical\.sourceDigestInventory\.length !== 566/);
+  assert.match(gateBlock, /JSON\.stringify\(historical\.sourceDigestInventory,\s*null,\s*2\)/);
+  assert.doesNotMatch(gateBlock, /--external-publisher-verified/);
 });
