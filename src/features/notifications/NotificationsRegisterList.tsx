@@ -13,7 +13,7 @@ interface NotificationsRegisterListProps {
 function classifyRegister(item: AppNotification): 'authorization' | 'correction' | 'payment' {
   const kind = String(item.kind || '').toLowerCase();
   if (kind.includes('auth') || kind.includes('consent') || kind.includes('permission')) return 'authorization';
-  if (kind.includes('correction') || kind.includes('review') || kind.includes('dispute')) return 'correction';
+  if (kind.includes('correction') || kind.includes('review') || kind.includes('dispute') || kind.includes('unsolicited')) return 'correction';
   return 'payment';
 }
 

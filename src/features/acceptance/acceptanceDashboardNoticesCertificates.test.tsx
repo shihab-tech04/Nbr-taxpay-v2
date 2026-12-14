@@ -351,3 +351,36 @@ test('ACC-CORR-REC-01: Corrections readback, unsolicited report tracking, Return
     }
   }
 });
+
+test('Rev43 Q01: NotificationsRegisterList classifies unsolicited payment report notices under Correction notifications', async () => {
+  const { NotificationsRegisterList } = await import('../notifications/NotificationsRegisterList');
+  const { buildUnsolicitedReportNotification } = await import('../../shared/notificationBuilders');
+  const reportNotif = buildUnsolicitedReportNotification('acct_882349102384', {
+    id: 'unsol-1',
+    ticketNumber: 'UNSOL-2026-009',
+    recipientScope: 'acct_882349102384',
+    recipientTin: '882349102384',
+    originalTransactionRef: 'SOHO-THIRD-99',
+    challanNumber: 'NBR-CHL-2026-99001',
+    payerTin: '445566778899',
+    payerName: 'Unknown Depositor',
+    allocatedAmount: 5000,
+    reason: 'unknown_payer',
+    details: 'Unrecognized deposit',
+    status: 'Reported',
+    createdAt: '2026-12-01T10:00:00Z',
+  });
+  const html = renderUi(
+    <NotificationsRegisterList
+      items={[reportNotif]}
+      isBn={false}
+      onMarkRead={() => {}}
+      onToggleRead={() => {}}
+      onOpenTarget={() => {}}
+    />
+  );
+  const corrIdx = html.indexOf('data-testid="notifications-register-correction"');
+  const itemIdx = html.indexOf('UNSOL-2026-009');
+  assert.ok(corrIdx > 0 && itemIdx > corrIdx, 'unsolicited notification renders inside correction register');
+});
+

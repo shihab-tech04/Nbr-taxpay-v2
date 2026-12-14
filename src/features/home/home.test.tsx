@@ -3950,4 +3950,40 @@ test('Rev39 M18 Client Transport Hardening: phx_join access_token, auth fail-clo
   resetCmsPublicationEventsForTest();
 });
 
+test('Rev43 closure: legacy underscored V1 pathnames normalize cleanly and ReceiptLookupView enforces fail-closed guest privacy', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { normalizeLegacyCitizenLocation } = await import('../../components/shell/citizenShellMode');
+  const { ReceiptLookupView } = await import('../support/ReceiptLookupView');
+
+  assert.deepEqual(normalizeLegacyCitizenLocation('/account_settings', '?lang=en'), { pathname: '/account-settings', search: '?lang=en', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/head_catalogue', ''), { pathname: '/head-catalogue', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/manage_authorization', ''), { pathname: '/manage-authorization', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/guestwh', ''), { pathname: '/all-taxes', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/taxpayer_home', ''), { pathname: '/dashboard', search: '', changed: true });
+
+  // Signed-out guest lookup on /verify?ref=SOHO-2026-98124 must NEVER auto-expose signed-in sample records
+  const prevLang = i18n.language;
+  try {
+    await i18n.changeLanguage('en');
+    const html = renderHomeWithTheme(
+      React.createElement(
+        AppProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/verify?ref=SOHO-2026-98124'] },
+          React.createElement(ReceiptLookupView)
+        )
+      )
+    );
+    assert.match(html, /data-testid="receipt-lookup-view"/);
+    assert.match(html, /Receipt mobile number/);
+    assert.doesNotMatch(html, /data-testid="receipt-lookup-match"/);
+    assert.doesNotMatch(html, /Local session preview record/);
+  } finally {
+    await i18n.changeLanguage(prevLang);
+  }
+});
+
+
 

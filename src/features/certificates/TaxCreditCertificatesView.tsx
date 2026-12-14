@@ -45,6 +45,17 @@ export const TaxCreditCertificatesView: React.FC = () => {
     () => effectiveTransactions.map((tx) => buildPaymentCertificateRecord(tx, isAuthenticated)).filter((item): item is PaymentCertificateRecord => Boolean(item && item.ownerScope === effectiveScope)),
     [effectiveTransactions, isAuthenticated, effectiveScope],
   );
+  const summaryCertificates = useMemo(() => {
+    if (selectedSummary === 'ANNUAL_PAYMENT') return certificates;
+    return certificates.filter((cert) => {
+      const tx = txByCertId.get(cert.certificateId);
+      if (!tx) return false;
+      if (selectedSummary === 'TRAVEL_CLEARANCE') return tx.category === 'travel_tax';
+      return tx.items.some((item) => item.headCode.includes('16') || /withholding|source/i.test(item.headNameEn));
+    });
+  }, [certificates, selectedSummary, txByCertId]);
+  const summaryTotalAmount = useMemo(() => summaryCertificates.reduce((sum, item) => sum + item.totalAmount, 0), [summaryCertificates]);
+  const activeSummaryOption = SUMMARY_OPTIONS.find((opt) => opt.id === selectedSummary) ?? SUMMARY_OPTIONS[0];
 
   useEffect(() => {
     if (!exportCert) return;
@@ -90,7 +101,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
   ];
 
   const { sortState, handleSort, pagination, handlePageChange, handleRowsPerPageChange, pagedData, totalRows } =
-    useTableState(certificates, { columns, initialSort: { columnKey: 'certificateId', direction: 'desc' }, initialRowsPerPage: 10 });
+    useTableState(summaryCertificates, { columns, initialSort: { columnKey: 'certificateId', direction: 'desc' }, initialRowsPerPage: 10 });
 
   const handleTabSwitch = (next: string) => {
     if (next === 'mine') navigate('/history');
@@ -108,7 +119,13 @@ export const TaxCreditCertificatesView: React.FC = () => {
           !isAuthenticated ? (
             <AppButton actionType="primary" size="small" onClick={() => navigate('/login?returnTo=/certificates')}>{isBn ? 'লগইন' : 'Log in'}</AppButton>
           ) : (
-            <AppButton actionType="primary" size="small" startIcon={<FileText size={16} aria-hidden="true" />} onClick={() => { if (certificates[0]) setSelectedTx(txByCertId.get(certificates[0].certificateId) ?? null); }}>
+            <AppButton
+              actionType="primary"
+              size="small"
+              startIcon={<FileText size={16} aria-hidden="true" />}
+              disabled={summaryCertificates.length === 0}
+              onClick={() => { if (summaryCertificates[0]) setSelectedTx(txByCertId.get(summaryCertificates[0].certificateId) ?? null); }}
+            >
               {isBn ? 'সারসংক্ষেপ দেখুন' : 'View summary'}
             </AppButton>
           )
@@ -127,13 +144,17 @@ export const TaxCreditCertificatesView: React.FC = () => {
 
       <section data-testid="payment-certificates-section" className="space-y-3">
         <h2 className="text-base font-semibold text-citizen-text">{isBn ? 'রসিদ ও পেমেন্ট রেকর্ড' : 'Receipts & payment records'}</h2>
-        <div className="rounded-xl border border-citizen-border bg-white p-4 sm:p-5">
+        <div className="rounded-xl border border-citizen-border bg-white p-4 sm:p-5 space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label={isBn ? 'সারসংক্ষেপ বাছুন' : 'Choose a summary'}>
             {SUMMARY_OPTIONS.map((option) => (
               <AppButton key={option.id} actionType="secondary" surface={selectedSummary === option.id ? 'soft' : 'outlined'} size="small" aria-pressed={selectedSummary === option.id} onClick={() => setSelectedSummary(option.id)}>
                 {isBn ? option.bn : option.en}
               </AppButton>
             ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-citizen-muted border-t border-citizen-border pt-2.5" data-testid="certificate-summary-readout">
+            <span>{isBn ? `${activeSummaryOption.bn}: ${summaryCertificates.length}টি রেকর্ড` : `${activeSummaryOption.en}: ${summaryCertificates.length} record(s)`}</span>
+            <span className="font-mono text-citizen-text tabular-nums">৳ {summaryTotalAmount.toLocaleString()}</span>
           </div>
         </div>
         {isConnected && connectedRead.connectedState !== 'ready' ? (
@@ -142,7 +163,7 @@ export const TaxCreditCertificatesView: React.FC = () => {
           <AppTable
             title={isBn ? 'রসিদ ও পেমেন্ট রেকর্ড' : 'Receipts & payment records'}
             subtitle={isAuthenticated ? (isBn ? 'লগইন সেশন মোড: সম্পন্ন লেনদেনের প্রিভিউ সনদ দেখুন, প্রিন্ট বা পিডিএফ ডাউনলোড করুন।' : 'Logged-in session mode: view, print, or download combined sample payment certificates.') : (isBn ? 'ওয়াক-ইন সেশন মোড: অ্যাকাউন্ট সংযোগ ছাড়াই তাৎক্ষণিক প্রিন্ট বা ডাউনলোড করুন।' : 'Walk-in session mode: download or print combined session certificates without claiming persistent account binding.')}
-            columns={columns} data={pagedData} keyExtractor={(c) => c.certificateId} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'কোনো সম্পন্ন পেমেন্ট সনদ নেই।' : 'No completed transaction certificates found.'}
+            columns={columns} data={pagedData} keyExtractor={(c) => c.certificateId} sortState={sortState} onSort={handleSort} pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={isBn ? 'নির্বাচিত সারসংক্ষেপের জন্য কোনো পেমেন্ট রেকর্ড নেই।' : 'No matching payment records for this summary.'}
           />
         )}
       </section>

@@ -2360,6 +2360,41 @@ test('F-172-T03: Reloading confirmation or history reference recovers exact orig
   assert.equal(reloadedCert.certificateId, cert.certificateId);
 });
 
+test('Rev43 C03/S21: TaxCreditCertificatesView renders interactive summary filter options and live summary readout', async () => {
+  await i18n.changeLanguage('en');
+  const enHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter initialEntries={['/certificates']}>
+          <AppProvider>
+            <TaxCreditCertificatesView />
+          </AppProvider>
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(enHtml, /Annual payment summary/);
+  assert.match(enHtml, /Withholding deposit summary/);
+  assert.match(enHtml, /Travel tax payment summary/);
+  assert.match(enHtml, /data-testid="certificate-summary-readout"/);
+  assert.match(enHtml, /Annual payment summary: 0 record\(s\)/);
+  await i18n.changeLanguage('bn');
+  const bnHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <MemoryRouter initialEntries={['/certificates']}>
+          <AppProvider>
+            <TaxCreditCertificatesView />
+          </AppProvider>
+        </MemoryRouter>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(bnHtml, /বার্ষিক পেমেন্টের সারসংক্ষেপ: 0টি রেকর্ড/);
+  await i18n.changeLanguage('en');
+});
+
+
 
 
 

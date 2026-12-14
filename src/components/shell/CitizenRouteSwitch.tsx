@@ -85,6 +85,18 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
     <Route path="/terms" element={<PublicLegalView slug="terms" />} />
     <Route path="/security" element={<PublicLegalView slug="security" />} />
+    <Route path="/taxpayer_home" element={previewView(<DashboardView />)} />
+    <Route path="/account_settings" element={<Navigate to="/account-settings" replace />} />
+    <Route path="/head_catalogue" element={<Navigate to="/head-catalogue" replace />} />
+    <Route path="/manage_authorization" element={<Navigate to="/manage-authorization" replace />} />
+    <Route path="/secure_workspace" element={<Navigate to="/dashboard" replace />} />
+    <Route path="/user_guide" element={<Navigate to="/guides" replace />} />
+    <Route path="/guidance" element={<Navigate to="/guides" replace />} />
+    <Route path="/account_notifications" element={<Navigate to="/notifications" replace />} />
+    <Route path="/payment_notifications" element={<Navigate to="/notifications" replace />} />
+    <Route path="/account_profile" element={<Navigate to="/profile" replace />} />
+    <Route path="/guestwh" element={<Navigate to="/all-taxes" replace />} />
+    <Route path="/taxpayer_login" element={<Navigate to="/login" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

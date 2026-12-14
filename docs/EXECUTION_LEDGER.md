@@ -14,6 +14,7 @@
   - `src/features/support/ReceiptLookupView.tsx` (`/verify`)
 - **Mandatory Production Cleanup (`GEMINI.md` Rule 5)**:
   - Removed confirmed dead/unreachable files: `src/components/ContextualGuideLink.tsx` (zero callers after removing unmatched V2 header guide buttons `A11`/`B08`/`C01`/`D01`/`R01`), `src/features/history/HistoryTabsBar.tsx` (promoted to shared `src/components/history/TaxpayerActivityTabsBar.tsx`), and temporary upload directory `public/assets/aistudio/` (archived prompt to `docs/specs/historical/Taxpayer_V2_Rev43_Exact_V1_Parity_Master_Prompt_338d115e.txt`).
+  - Consolidated `recordLookup` validation/service status into `src/shared/recordLookup.ts` (`evaluateRecordLookup`, `sanitizeReferenceQuery`, `getRecordVerificationServiceStatus`) and wired `ReceiptLookupView.tsx` (`/verify`) to fail-closed guest lookup rules, wired `TaxCreditCertificatesView.tsx` summary filter pills/readout, grouped `unsolicited` notifications under `NotificationsRegisterList` Correction register, and normalized direct underscored V1 routes (`/account_settings`, `/head_catalogue`, `/manage_authorization`, `/guestwh`, `/taxpayer_home`).
   - Removed unused icon imports (`FileText`, `BookOpen`, `Users`, `Award`, `Bell`, `HelpCircle`, `ArrowRight`, `UserCheck`, `Trash2`, `History`) across edited views.
 - **External Constraints (Truthful Reporting)**:
   - No Git write tokens/`.git` push access, no live GitHub Pages deployment from this container, no live Supabase SQL/Office publisher credentials, and no independent human reviewer sign-off inside this sandbox.

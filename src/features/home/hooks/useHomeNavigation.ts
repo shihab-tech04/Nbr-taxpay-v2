@@ -2,68 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
-import type { PaymentTransaction } from '../../../types/tax';
+import {
+  evaluateRecordLookup,
+  sanitizeReferenceQuery,
+  type LookupOutcome,
+  type RecordLookupContext,
+} from '../../../shared/recordLookup';
 import type { HomeAction } from '../model/home.types';
 import { resolveHomeActionTarget } from '../model/routeContract';
 import { getRecordVerificationServiceStatus } from '../services/recordVerificationService';
 
+export { evaluateRecordLookup, sanitizeReferenceQuery, type LookupOutcome, type RecordLookupContext };
+
 export type OtherTaxDialogStep = 'access' | 'chooser';
-
-export type LookupOutcome =
-  | { kind: 'too_short'; reference: string }
-  | { kind: 'invalid'; reference: string }
-  | { kind: 'service_unavailable'; reference: string }
-  | { kind: 'unauthorized'; reference: string }
-  | { kind: 'matched_sample'; reference: string; transaction: PaymentTransaction }
-  | { kind: 'not_found'; reference: string };
-
-export interface RecordLookupContext {
-  isPreviewMode: boolean;
-  serviceAvailable: boolean;
-  signedIn: boolean;
-  receiptMobile?: string;
-}
-
-const VALID_REFERENCE_PATTERN = /^[A-Za-z0-9\-/_.]+$/;
-
-export function sanitizeReferenceQuery(value: string): string {
-  return value.trim();
-}
-
-const normalizeBdMobile = (raw?: string): string => (raw ?? '').replace(/\D/g, '').slice(-11);
-
-export function evaluateRecordLookup(
-  rawReference: string,
-  transactions: PaymentTransaction[],
-  context: RecordLookupContext
-): LookupOutcome | null {
-  const reference = sanitizeReferenceQuery(rawReference);
-  if (!reference) return null;
-  if (reference.length < 6) return { kind: 'too_short', reference };
-  if (!VALID_REFERENCE_PATTERN.test(reference)) return { kind: 'invalid', reference };
-  const needle = reference.toUpperCase();
-  const matchesRef = (tx: PaymentTransaction) =>
-    tx.transactionRef.toUpperCase() === needle || tx.challanNumber.toUpperCase() === needle || tx.bankRef.toUpperCase() === needle;
-  if (!context.signedIn && !context.isPreviewMode) {
-    const guestMobile = normalizeBdMobile(context.receiptMobile);
-    if (/^01\d{9}$/.test(guestMobile)) {
-      const guestMatch = transactions.find(
-        (tx) =>
-          !tx.claimedByTin &&
-          !tx.claimedAt &&
-          tx.originMode === 'walk_in' &&
-          (!tx.ownerScope || tx.ownerScope === 'walkin') &&
-          matchesRef(tx) &&
-          normalizeBdMobile(tx.receiptMobile || tx.travelDetails?.contactMobile) === guestMobile
-      );
-      if (guestMatch) return { kind: 'matched_sample', reference, transaction: guestMatch };
-    }
-  }
-  if (context.isPreviewMode || !context.serviceAvailable) return { kind: 'service_unavailable', reference };
-  if (!context.signedIn) return { kind: 'unauthorized', reference };
-  const matched = transactions.find(matchesRef);
-  return matched ? { kind: 'matched_sample', reference, transaction: matched } : { kind: 'not_found', reference };
-}
 
 export function resolveOtherTaxDialogStep(params: {
   contractParam: string | null;

@@ -21,6 +21,21 @@ export const PRIVATE_WORKSPACE_ROUTES = new Set([
   '/secure-workspace',
 ]);
 
+const LEGACY_PATH_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
+  '/taxpayer_home': '/dashboard',
+  '/account_settings': '/account-settings',
+  '/head_catalogue': '/head-catalogue',
+  '/manage_authorization': '/manage-authorization',
+  '/secure_workspace': '/dashboard',
+  '/user_guide': '/guides',
+  '/guidance': '/guides',
+  '/account_notifications': '/notifications',
+  '/payment_notifications': '/notifications',
+  '/account_profile': '/profile',
+  '/guestwh': '/all-taxes',
+  '/taxpayer_login': '/login',
+};
+
 const RETIRED_HOME_PATH_RE = /^\/(?:home-?1|home-?2|home-?3|landing|officer|officer_home|office|office-login|home)\/?$/i;
 
 const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
@@ -110,8 +125,9 @@ export function normalizeLegacyCitizenLocation(
     changed = true;
   }
 
-  if (targetPath === '/taxpayer_home') {
-    targetPath = '/dashboard';
+  const normalizedLegacy = targetPath.toLowerCase();
+  if (normalizedLegacy in LEGACY_PATH_ALIAS_TO_PATH) {
+    targetPath = LEGACY_PATH_ALIAS_TO_PATH[normalizedLegacy];
     changed = true;
   }
 
