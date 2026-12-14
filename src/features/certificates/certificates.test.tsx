@@ -150,7 +150,7 @@ test('PaymentCertificateDialog renders universal certificate paper and TaxCredit
   );
   assert.match(pageHtml, /data-testid="tax-credit-certificates-section"/);
   assert.match(pageHtml, /data-testid="payment-certificates-section"/);
-  assert.match(pageHtml, /Official Tax Credit Certificates Require Live NBR Verification/);
+  assert.match(pageHtml, /No issuer-verified tax credit certificates are available for this account/);
   // When signed out (walkin scope), sample Rafiqul transaction must NOT leak into /certificates!
   assert.doesNotMatch(pageHtml, /CERT-SOHO-2026-98124/);
 });
@@ -1337,7 +1337,7 @@ test('US-129-T01: Dedicated Tax Credit Certificates menu keeps tax-credit eligib
   );
   assert.match(pageHtml, /data-testid="tax-credit-certificates-section"/);
   assert.match(pageHtml, /data-testid="payment-certificates-section"/);
-  assert.match(pageHtml, /Official Tax Credit Certificates Require Live NBR Verification/);
+  assert.match(pageHtml, /No issuer-verified tax credit certificates are available for this account/);
 });
 
 test('US-173-T01: Return, combined, Travel, and Pay Again parents each emit one clean Sohojkor Payment Certificate without internal status labels', () => {
@@ -2311,7 +2311,7 @@ test('F-132-T03: Certificates page renders truthful empty/unavailable Tax Credit
       </ThemeProvider>
     </I18nextProvider>
   );
-  assert.match(html, /Official Tax Credit Certificates Require Live NBR Verification/);
+  assert.match(html, /No issuer-verified tax credit certificates are available for this account/);
 });
 
 test('F-168-T03: Retrying connected certificate snapshot load after failure restores permitted transactions and certificates', async () => {

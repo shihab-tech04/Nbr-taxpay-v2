@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Plus, Users } from 'lucide-react';
-import { ContextualGuideLink } from '../../../components/ContextualGuideLink';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppPageHeader } from '../../../design-system/layout';
 
@@ -11,6 +10,7 @@ interface BeneficiariesHeaderProps {
   onOpenCreate: () => void;
 }
 
+/** Exact V1 plain Beneficiaries heading without decorative Users icon (B08). */
 export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
   canReturnToPayment,
   onReturnToPayment,
@@ -21,7 +21,6 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
 
   return (
     <AppPageHeader
-      icon={<Users size={28} />}
       title={t('beneficiaries')}
       subtitle={
         isBn
@@ -42,7 +41,6 @@ export const BeneficiariesHeader: React.FC<BeneficiariesHeaderProps> = ({
               {isBn ? 'পেমেন্টে ফিরে যান' : 'Return to Payment'}
             </AppButton>
           )}
-          <ContextualGuideLink guide="beneficiaries" />
           <AppButton
             actionType="primary"
             geometry="toolbar"

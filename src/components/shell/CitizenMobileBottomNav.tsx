@@ -1,20 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Activity, BookOpen, CirclePlus, Gift, Home, Plane, Plus } from 'lucide-react';
+import { Activity, CirclePlus, Gift, Home, Menu, Plane, Plus, UsersRound } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import {
   CITIZEN_PAY_MENU_OPTIONS,
-  CITIZEN_SIGNED_IN_PRIMARY_LINKS,
-  isCitizenPrimaryLinkActive,
+  isMobileDockSlotActive,
+  MOBILE_TAXPAYER_DOCK_SLOTS,
 } from './citizenNavConfig';
 import { useAnchoredMenuKeyboard, useMobileInputFocused } from './useShellMediaQuery';
 
 interface CitizenMobileBottomNavProps {
   menuOpen?: boolean;
+  onOpenMenu?: () => void;
 }
 
-export const CitizenMobileBottomNav: React.FC<CitizenMobileBottomNavProps> = ({ menuOpen = false }) => {
+export const CitizenMobileBottomNav: React.FC<CitizenMobileBottomNavProps> = ({
+  menuOpen = false,
+  onOpenMenu,
+}) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const location = useLocation();
@@ -82,49 +86,89 @@ export const CitizenMobileBottomNav: React.FC<CitizenMobileBottomNavProps> = ({ 
         aria-label={isBn ? 'মোবাইল প্রধান নেভিগেশন' : 'Mobile primary navigation'}
         className="citizen-bottom-nav fixed bottom-0 inset-x-0 z-30"
       >
-        {CITIZEN_SIGNED_IN_PRIMARY_LINKS.map((item) => {
-          const active = isCitizenPrimaryLinkActive(item.id, location.pathname, location.search);
-          const Icon = item.id === 'overview' ? Home : item.id === 'activity' ? Activity : BookOpen;
+        {MOBILE_TAXPAYER_DOCK_SLOTS.map((slot) => {
+          const active = isMobileDockSlotActive(slot.id, location.pathname, location.search);
+          const label = isBn ? slot.bn : slot.en;
+
+          if (slot.kind === 'pay') {
+            return (
+              <AppButton
+                key={slot.id}
+                ref={triggerRef}
+                actionType="primary"
+                geometry="compact"
+                size="small"
+                data-testid="mobile-nav-pay-trigger"
+                className="citizen-bottom-nav__pay"
+                aria-haspopup="menu"
+                aria-expanded={payOpen}
+                aria-controls={payOpen ? 'citizen-mobile-pay-popover' : undefined}
+                aria-label={isBn ? 'কর পরিশোধের ধরন নির্বাচন' : 'Pay — select payment type'}
+                onClick={() => setPayOpen((prev) => !prev)}
+                sx={{
+                  minWidth: 0,
+                  minHeight: 52,
+                  px: 0.25,
+                  py: 0.5,
+                  borderRadius: '12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.25,
+                }}
+              >
+                <Plus size={22} aria-hidden="true" className="shrink-0" />
+                <span className="truncate max-w-full">{label}</span>
+              </AppButton>
+            );
+          }
+
+          if (slot.kind === 'more') {
+            return (
+              <AppButton
+                key={slot.id}
+                actionType="secondary"
+                surface="ghost"
+                geometry="compact"
+                size="small"
+                data-testid="mobile-nav-more"
+                aria-current={active ? 'page' : undefined}
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                className="citizen-bottom-nav__item"
+                onClick={() => {
+                  setPayOpen(false);
+                  onOpenMenu?.();
+                }}
+                sx={{
+                  minWidth: 0,
+                  minHeight: 52,
+                  px: 0.25,
+                  py: 0.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.25,
+                }}
+              >
+                <Menu size={22} aria-hidden="true" className="shrink-0" />
+                <span className="truncate max-w-full">{label}</span>
+              </AppButton>
+            );
+          }
+
+          const Icon = slot.id === 'overview' ? Home : slot.id === 'activity' ? Activity : UsersRound;
           return (
             <Link
-              key={item.id}
-              to={item.path}
-              data-testid={`mobile-nav-${item.id}`}
+              key={slot.id}
+              to={slot.path ?? '/dashboard'}
+              data-testid={`mobile-nav-${slot.id}`}
               aria-current={active ? 'page' : undefined}
               className="citizen-bottom-nav__item"
             >
-              <Icon size={20} aria-hidden="true" className="shrink-0" />
-              <span className="truncate max-w-full">{isBn ? item.bn : item.en}</span>
+              <Icon size={22} aria-hidden="true" className="shrink-0" />
+              <span className="truncate max-w-full">{label}</span>
             </Link>
           );
         })}
-
-        <AppButton
-          ref={triggerRef}
-          actionType="primary"
-          geometry="compact"
-          size="small"
-          data-testid="mobile-nav-pay-trigger"
-          className="citizen-bottom-nav__pay"
-          aria-haspopup="menu"
-          aria-expanded={payOpen}
-          aria-controls={payOpen ? 'citizen-mobile-pay-popover' : undefined}
-          aria-label={isBn ? 'কর পরিশোধের ধরন নির্বাচন' : 'Pay — select payment type'}
-          onClick={() => setPayOpen((prev) => !prev)}
-          sx={{
-            minWidth: 0,
-            minHeight: 52,
-            px: 0.75,
-            py: 0.5,
-            borderRadius: '12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.25,
-          }}
-        >
-          <Plus size={20} aria-hidden="true" className="shrink-0" />
-          <span className="truncate max-w-full">{isBn ? 'পরিশোধ' : 'Pay'}</span>
-        </AppButton>
       </nav>
     </div>
   );

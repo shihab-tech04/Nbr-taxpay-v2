@@ -144,14 +144,13 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
     />
   );
   assert.match(authReceivedHtml, /Facilitated by/);
-  assert.match(authReceivedHtml, /Your Allocation/);
-  assert.match(authReceivedHtml, /Date &amp; Time/);
+  assert.match(authReceivedHtml, /Amount \(৳\)/);
+  assert.match(authReceivedHtml, /Date &amp; time \/ AY/);
   assert.match(authReceivedHtml, /445\*{9}/);
   assert.doesNotMatch(authReceivedHtml, /445566778899/);
   assert.doesNotMatch(authReceivedHtml, /Paid By \(Payer\)/);
   assert.match(authReceivedHtml, /data-unread="true"/);
   assert.doesNotMatch(authReceivedHtml, />Unread<|>Read</);
-  assert.match(authReceivedHtml, />Details</);
   assert.doesNotMatch(authReceivedHtml, />Report Payment</);
   const redactedReceiptHtml = renderHistory(
     <ReceiptModal
@@ -748,7 +747,7 @@ test('R11: Event-Based Tax Ledger enforces source-backed Act 2023 law refs, non-
       </MemoryRouter>
     </AppProvider>
   );
-  assert.match(historyTabHtml, /history-tab-ledger/);
+  assert.doesNotMatch(historyTabHtml, /history-tab-ledger/);
   assert.match(historyTabHtml, /event-tax-ledger/);
   assert.match(historyTabHtml, /financial-ledger-table|taxpay-table-state/);
   assert.doesNotMatch(historyTabHtml, /ledger-source-toggle/);
@@ -1289,7 +1288,7 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
   assert.match(dashTableHtml, /dashboard-tab-mine/);
   assert.match(dashTableHtml, /dashboard-tab-received/);
   assert.match(dashTableHtml, /toggle-filters-btn/);
-  for (const colHeader of ['Reference', 'Facilitated by', 'Assessment Year', 'Tax Type', 'Your Allocation', 'Date &amp; Time', 'Status', 'Actions']) {
+  for (const colHeader of ['Payment head', 'Date &amp; time / AY', 'Facilitated by', 'Facilitated for', 'Status', 'Amount \\(৳\\)']) {
     assert.match(dashTableHtml, new RegExp(colHeader));
   }
   assert.match(dashTableHtml, /992\*{9}/);
@@ -1720,8 +1719,9 @@ test('US-109-T03: Switching history tabs and re-filtering preserves persisted la
   const { buildMyPaymentRows } = await import('../../components/payments/unifiedPaymentTableLogic');
   const user1Seed = getSeedForScope('acct_882349102384');
   const rowsBefore = buildMyPaymentRows(user1Seed.transactions, { userTin: '882349102384', corrections: [], isBn: false });
-  const ledgerTabHtml = renderHistory(<AppProvider><MemoryRouter initialEntries={['/history?tab=ledger']}><HistoryView /></MemoryRouter></AppProvider>);
-  assert.match(ledgerTabHtml, /history-tab-ledger/);
+  const ledgerTabHtml = renderHistory(<AppProvider><MemoryRouter initialEntries={['/history?tab=mine']}><HistoryView /></MemoryRouter></AppProvider>);
+  assert.match(ledgerTabHtml, /history-tab-mine/);
+  assert.doesNotMatch(ledgerTabHtml, /history-tab-ledger/);
   const rowsAfter = buildMyPaymentRows(user1Seed.transactions, { userTin: '882349102384', corrections: [], isBn: false });
   assert.deepEqual(rowsAfter.map((r) => r.reference), rowsBefore.map((r) => r.reference));
 });
@@ -1759,7 +1759,7 @@ test('US-012-T01: Signed-in Received Payments filters own incoming allocation by
   assert.equal(filtered[0].allocatedAmount, 8500);
   const html = renderHistory(<ReceivedPaymentsSection isAuthenticated userTin="882349102384" userName="Md. Rafiqul Islam" searchQuery="" dateRange={{ from: '', to: '' }} filteredEntries={filtered} onViewReceipt={() => {}} />);
   assert.match(html, /8,500/);
-  assert.match(html, /Details/);
+  assert.match(html, /Facilitated by/);
 });
 
 test('US-012-T02: Received Payments denies private sibling allocations and unpermitted payer lists', () => {

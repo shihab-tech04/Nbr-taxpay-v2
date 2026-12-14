@@ -99,11 +99,11 @@ export function HomeServiceGrid({
   ];
 
   return (
-    <section className="home2-v2-type mt-7" aria-labelledby="features-title">
-      <HomeTile delay={200} className="mb-3.5 flex items-center justify-between gap-6">
+    <section className="home2-v2-type mt-6" aria-labelledby="features-title">
+      <HomeTile delay={200} className="mb-3 flex items-center justify-between gap-6">
         <h2
           id="features-title"
-          className="min-w-0 text-[28px] leading-tight font-bold tracking-[-0.025em]"
+          className="min-w-0 text-[24px] leading-tight font-bold tracking-[-0.02em]"
         >
           {c.section.title}
         </h2>
@@ -141,26 +141,29 @@ export function HomeServiceGrid({
         </AppButton>
       </HomeTile>
 
-      <div data-testid="home2-service-grid" className="grid grid-cols-12 grid-rows-[repeat(2,minmax(136px,auto))_minmax(108px,auto)] gap-3.5">
-        <HomeTile delay={240} className="col-span-6 row-span-2">
+      <div data-testid="home2-service-grid" className="grid grid-cols-12 gap-3">
+        <HomeTile delay={240} className="col-span-5">
           <AllTaxPaymentsCard c={c} variant="desktop" onAction={onAction} />
         </HomeTile>
-        <HomeTile delay={280} className="col-span-3 row-span-2">
+        <HomeTile delay={280} className="col-span-4">
           <PaymentHistoryCard c={c} variant="desktop" onAction={onAction} />
         </HomeTile>
-        {desktopMiniTiles.map((tile) => (
-          <DesktopMiniTile
-            key={tile.action}
-            delay={tile.delay}
-            art={tile.art}
-            title={tile.title}
-            body={tile.body}
-            onClick={open(tile.action)}
-            tone={tile.tone}
-            bgColor={tile.bgColor}
-            accent={tile.accent}
-          />
-        ))}
+        <div className="col-span-3 flex flex-col gap-3">
+          {desktopMiniTiles.map((tile) => (
+            <DesktopMiniTile
+              key={tile.action}
+              delay={tile.delay}
+              art={tile.art}
+              title={tile.title}
+              body={tile.body}
+              onClick={open(tile.action)}
+              tone={tile.tone}
+              bgColor={tile.bgColor}
+              accent={tile.accent}
+              className="flex-1"
+            />
+          ))}
+        </div>
         {desktopWideTiles.map((tile) => (
           <DesktopWideTile
             key={tile.action}

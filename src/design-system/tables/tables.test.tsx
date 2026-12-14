@@ -724,7 +724,7 @@ test('P3 M17 Rendered T01-T25 & 60 Document Reconciliation Proofs: renders compo
     </I18nextProvider>
   );
   assert.match(t08Html, /Mrs\. Fatema Begum/);
-  assert.match(t08Html, /Timeline Mrs\. Fatema Begum/);
+  assert.match(t08Html, /data-testid="beneficiary-profile-link-/);
 
   const { AppDateLocalizationProvider } = await import('../dates');
   const t09Html = renderToStaticMarkup(

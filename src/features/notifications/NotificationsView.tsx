@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, LogIn, RefreshCw } from 'lucide-react';
+import { CheckCheck, LogIn, RefreshCw } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppSkeleton, AppStateView } from '../../design-system/feedback';
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../design-system/forms';
@@ -11,8 +11,8 @@ import { useApp } from '../../shared/AppContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { useV1DashboardRead } from '../../shared/v1Backend/useV1DashboardRead';
 import type { AppNotification } from '../../types/tax';
-import { NotificationItemCard } from './NotificationItemCard';
 import { NotificationsFiltersBar } from './NotificationsFiltersBar';
+import { NotificationsRegisterList } from './NotificationsRegisterList';
 
 const INITIAL_DATE_RANGE: DateRangeFilterValue = { from: '', to: '' };
 
@@ -61,11 +61,7 @@ export const NotificationsView: React.FC = () => {
         <AppStateView
           variant="empty"
           title={t('notificationsSignInRequired')}
-          description={
-            isBn
-              ? 'লগইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।'
-              : 'Account notifications remain isolated behind TIN authentication.'
-          }
+          description={isBn ? 'লগইন না করলে কোনো ব্যক্তিগত বিজ্ঞপ্তি প্রদর্শিত হয় না।' : 'Account notifications remain isolated behind TIN authentication.'}
           action={
             !PUBLIC_PREVIEW ? (
               <AppButton actionType="primary" startIcon={<LogIn size={16} />} onClick={() => navigate('/login?returnTo=/notifications')}>
@@ -100,8 +96,7 @@ export const NotificationsView: React.FC = () => {
   return (
     <AppPageContainer>
       <AppPageHeader
-        icon={<Bell size={26} />}
-        title={t('notifications')}
+        title={isBn ? 'পেমেন্ট বিজ্ঞপ্তি' : 'Payment notifications'}
         badge={
           !isConnected && unreadNotificationCount > 0 ? (
             <span data-testid="notifications-unread-badge" className="px-2.5 py-0.5 rounded-full bg-citizen-primary text-white text-sm font-normal tabular-nums">
@@ -109,11 +104,7 @@ export const NotificationsView: React.FC = () => {
             </span>
           ) : undefined
         }
-        subtitle={
-          isBn
-            ? 'আপনার অ্যাকাউন্টের পেমেন্ট, প্রাপ্ত পেমেন্ট, খসড়া, সংশোধন ও যাচাইকৃত ঘটনার হালনাগাদ।'
-            : 'Account-isolated payment confirmations, recipient notices, drafts, corrections, and verified events.'
-        }
+        subtitle={isBn ? 'আপনার অ্যাকাউন্টের সংরক্ষিত পেমেন্ট হালনাগাদ ও অবস্থার বিজ্ঞপ্তি দেখুন।' : 'Review recorded payment updates and status notices for your account.'}
         actions={
           !isConnected ? (
             <>
@@ -128,42 +119,44 @@ export const NotificationsView: React.FC = () => {
         }
       />
 
-        {isConnected ? (
-          <ConnectedSourceStateView
-            state={v1Read.connectedState !== 'ready' ? v1Read.connectedState : 'unavailable'}
-            resource="notifications"
-            errorReason={v1Read.errorReason}
-            onRetry={v1Read.retryConnectedRead}
-            onLogin={() => navigate('/login?returnTo=/notifications')}
+      {isConnected ? (
+        <ConnectedSourceStateView
+          state={v1Read.connectedState !== 'ready' ? v1Read.connectedState : 'unavailable'}
+          resource="notifications"
+          errorReason={v1Read.errorReason}
+          onRetry={v1Read.retryConnectedRead}
+          onLogin={() => navigate('/login?returnTo=/notifications')}
+        />
+      ) : (
+        <>
+          <NotificationsFiltersBar
+            readFilter={filter}
+            kindFilter={kindFilter}
+            dateRange={dateRange}
+            totalCount={notifications.length}
+            unreadCount={unreadNotificationCount}
+            onChangeReadFilter={setFilter}
+            onChangeKindFilter={setKindFilter}
+            onChangeDateRange={setDateRange}
+            onReset={resetFilters}
           />
-        ) : (
-          <>
-            <NotificationsFiltersBar
-              readFilter={filter}
-              kindFilter={kindFilter}
-              dateRange={dateRange}
-              totalCount={notifications.length}
-              unreadCount={unreadNotificationCount}
-              onChangeReadFilter={setFilter}
-              onChangeKindFilter={setKindFilter}
-              onChangeDateRange={setDateRange}
-              onReset={resetFilters}
+          {notificationsError ? (
+            <AppStateView variant="error" title={t('notificationsLoadErrorTitle')} description={t('notificationsLoadErrorDesc')} onRetry={() => { retryLoadNotifications(); setIsLoading(true); }} retryLabel={t('retryAction')} />
+          ) : isLoading ? (
+            <div data-testid="notifications-loading"><AppSkeleton variant="card" count={3} /></div>
+          ) : filtered.length === 0 ? (
+            <AppStateView variant="empty" title={emptyTitle} description={emptyDesc} action={hasActiveFilters ? <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetFilters}>{isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}</AppButton> : undefined} />
+          ) : (
+            <NotificationsRegisterList
+              items={filtered}
+              isBn={isBn}
+              onMarkRead={markNotificationRead}
+              onToggleRead={toggleNotificationRead}
+              onOpenTarget={handleOpenTarget}
             />
-            {notificationsError ? (
-              <AppStateView variant="error" title={t('notificationsLoadErrorTitle')} description={t('notificationsLoadErrorDesc')} onRetry={() => { retryLoadNotifications(); setIsLoading(true); }} retryLabel={t('retryAction')} />
-            ) : isLoading ? (
-              <div data-testid="notifications-loading"><AppSkeleton variant="card" count={3} /></div>
-            ) : filtered.length === 0 ? (
-              <AppStateView variant="empty" title={emptyTitle} description={emptyDesc} action={hasActiveFilters ? <AppButton actionType="secondary" surface="outlined" size="small" onClick={resetFilters}>{isBn ? 'ফিল্টার রিসেট' : 'Reset Filters'}</AppButton> : undefined} />
-            ) : (
-              <div className="space-y-3" data-testid="notifications-list">
-                {filtered.map((item) => (
-                  <NotificationItemCard key={item.id} item={item} onMarkRead={markNotificationRead} onToggleRead={toggleNotificationRead} onOpenTarget={handleOpenTarget} />
-                ))}
-              </div>
-            )}
-          </>
-        )}
+          )}
+        </>
+      )}
     </AppPageContainer>
   );
 };

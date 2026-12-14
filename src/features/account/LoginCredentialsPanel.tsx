@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import InputAdornment from '@mui/material/InputAdornment';
-import { ArrowRight, HelpCircle, Lock } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppPasswordField } from '../../design-system/forms';
 import { AppRadioGroup } from '../../design-system/selection';
@@ -53,7 +53,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
           input: {
             startAdornment: (
               <InputAdornment position="start">
-                <Lock size={18} className="text-citizen-muted" aria-hidden="true" />
+                <LockKeyhole size={18} className="text-citizen-muted" aria-hidden="true" />
               </InputAdornment>
             ),
           },
@@ -65,7 +65,7 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
         <span className="text-citizen-muted">{isBn ? 'আপনার তথ্য ভুলে গেছেন?' : 'Forgot your details?'}</span>
         <AppButton
           type="button" actionType="secondary" surface="ghost" size="small"
-          startIcon={<HelpCircle size={14} />} aria-expanded={showRecovery} aria-controls="taxpayer-login-recovery"
+          aria-expanded={showRecovery} aria-controls="taxpayer-login-recovery"
           onClick={onToggleRecovery} sx={{ whiteSpace: 'nowrap', flexShrink: 0, color: 'var(--citizen-primary)', fontSize: '0.875rem', fontWeight: 400 }}
         >
           {isBn ? 'অ্যাকাউন্ট পুনরুদ্ধার' : 'Recover account'}
@@ -98,9 +98,9 @@ export const LoginCredentialsPanel: React.FC<LoginCredentialsPanelProps> = ({
       {!hideSubmitButton && (
         <AppButton
           type="submit" actionType="primary" size="large" fullWidth previewRestricted disabled={isAuthenticated}
-          endIcon={<ArrowRight size={18} />} sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400 }}
+          sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400 }}
         >
-          {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
+          {isBn ? 'লগইন' : 'Login'}
         </AppButton>
       )}
     </form>

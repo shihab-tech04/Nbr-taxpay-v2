@@ -93,10 +93,13 @@ export const TABLE_TOKENS = {
   cellPaddingPx: 4,
   cellRadiusPx: 4,
   cellGapPx: 2,
+  headerHeightPx: 44,
+  rowHeightPx: 52,
   headerFontSize: '0.875rem',
   headerFontWeight: 400,
   bodyFontSize: '1rem',
   bodyFontWeight: 400,
+  bodyLineHeight: 1.45,
 } as const;
 
 export function getCitizenCssVariables(mode: 'light' | 'dark' = 'light'): Record<string, string> {

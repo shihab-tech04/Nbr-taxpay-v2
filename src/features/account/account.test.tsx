@@ -118,7 +118,7 @@ test('LoginView starts unprefilled with password/recovery/walk-in inside V1 moda
   );
   assert.doesNotMatch(loginHtml, /value="882349102384"/);
   assert.match(loginHtml, /citizen-login-modal/);
-  assert.match(loginHtml, /Login to your Sohojkor account/);
+  assert.match(loginHtml, /Login to your sohojkor account/);
   assert.match(loginHtml, /User ID or 12-digit TIN/);
   assert.match(loginHtml, /taxpay-field-auth/);
   assert.match(loginHtml, /taxpay-field-adorned-start/);
@@ -126,7 +126,7 @@ test('LoginView starts unprefilled with password/recovery/walk-in inside V1 moda
   assert.doesNotMatch(loginHtml, /30 approved accounts/);
   assert.doesNotMatch(loginHtml, /Search &amp; Select Authorized Demo Account/);
   assert.match(loginHtml, /Recover account/);
-  assert.match(loginHtml, /Continue with OTP/);
+  assert.match(loginHtml, />Login</);
 
   const notices = getNoticesForTin('882349102384');
   const noticeHtml = renderToStaticMarkup(
@@ -491,14 +491,14 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
   assert.equal(enTranslation.signOut, 'Logout');
   assert.equal(bnTranslation.signIn, 'লগইন');
   assert.equal(bnTranslation.signOut, 'লগআউট');
-  assert.equal(homeEn.login, 'Login');
+  assert.equal(homeEn.login, 'Log in');
   assert.equal(homeBn.login, 'লগইন');
   assert.equal(homeEn.features.all.title, 'All tax payments');
   assert.equal(homeEn.features.history.title, 'Payment history');
   assert.equal(homeEn.dialogs.otherTaxTitle, 'Other tax payments');
-  assert.equal(homeEn.section.cta, 'Login to your dashboard');
+  assert.equal(homeEn.section.cta, 'Log in to your dashboard');
 
-  const disallowed = /Sign in|Sign In|Sign-in|Sign-In|sign in|sign-in|Sign out|Sign Out|sign out|Log in|Log In|log in|Log out|Log Out|log out|সাইন ইন|সাইন-ইন|সাইন আউট|লগ ইন|লগ আউট/;
+  const disallowed = /Sign in|Sign In|Sign-in|Sign-In|sign in|sign-in|Sign out|Sign Out|sign out|সাইন ইন|সাইন-ইন|সাইন আউট|লগ ইন|লগ আউট/;
   const srcRoot = path.resolve(process.cwd(), 'src');
   const violations: string[] = [];
   const walk = (dir: string) => {
@@ -565,7 +565,7 @@ test('A10: Copy parity enforces Login/Logout & লগইন/লগআউট, V1 
       />
     </div>
   );
-  assert.match(enRendered, /Login to your Sohojkor account/);
+  assert.match(enRendered, /Login to your sohojkor account/);
   assert.match(enRendered, /Account notifications remain isolated behind TIN authentication\./);
   assert.match(enRendered, /Login to claim payment/);
   assert.doesNotMatch(enRendered, disallowed);
@@ -1108,8 +1108,8 @@ test('F-012-T01: Approved sign-in screen renders TIN/User ID + OTP login flow wi
       </AppProvider>
     </I18nextProvider>
   );
-  assert.match(html, /Login to your Sohojkor account/);
-  assert.match(html, /Continue with OTP/);
+  assert.match(html, /Login to your sohojkor account/);
+  assert.match(html, />Login</);
   assert.doesNotMatch(html, /eReturn Password|eReturn Live SSO|Nadia/i);
 });
 

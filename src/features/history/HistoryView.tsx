@@ -18,7 +18,7 @@ import { HistoryBanners } from './HistoryBanners';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
 import { HistoryHeaderBar } from './HistoryHeaderBar';
 import { HistoryLedgerSection } from './HistoryLedgerSection';
-import { HistoryTabsBar, type HistoryTabKey } from './HistoryTabsBar';
+import { TaxpayerActivityTabsBar, type HistoryTabKey } from '../../components/history/TaxpayerActivityTabsBar';
 import { LedgerSourceToggle } from './LedgerSourceToggle';
 import { ReceivedPaymentsSection } from './ReceivedPaymentsSection';
 import { ActivityKindFilterField, UnifiedActivitySection } from './UnifiedActivitySection';
@@ -70,8 +70,9 @@ export const HistoryView: React.FC = () => {
   const pendingWalkInTx = useMemo(() => (!isConnected && isAuthenticated && claimRef ? readScopedDomainData('walkin').transactions.find((tx) => tx.transactionRef === claimRef) ?? null : null), [claimRef, isAuthenticated, isConnected]);
   const eligibleWalkInTxs = useMemo(() => (!isConnected && isAuthenticated && user.tin ? listEligibleWalkInTransactions(user.tin, user.phone, undefined, effectiveTransactions).filter((tx) => !dismissedClaimRefs.includes(tx.transactionRef)) : []), [dismissedClaimRefs, effectiveTransactions, isAuthenticated, isConnected, user.phone, user.tin]);
   const isStandaloneLedger = location.pathname === '/ledger';
-  const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (isStandaloneLedger ? 'ledger' : 'mine');
-  const effectiveTab: HistoryTabKey = isStandaloneLedger ? 'ledger' : tabParam === 'received' ? 'received' : tabParam === 'activity' ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
+  const isStandaloneJourney = location.pathname === '/journey';
+  const historyTab = historyTabState.path === location.pathname ? historyTabState.tab : (isStandaloneLedger ? 'ledger' : isStandaloneJourney ? 'activity' : 'mine');
+  const effectiveTab: HistoryTabKey = isStandaloneLedger ? 'ledger' : isStandaloneJourney ? 'activity' : tabParam === 'received' ? 'received' : (tabParam === 'activity' || tabParam === 'journey') ? 'activity' : isLedgerParam ? 'ledger' : historyTab;
   const linkedRefMatch = useMemo(() => {
     if (!linkedRef) return null;
     const recvTx = effectiveReceived.find((e) => e.originalTransactionRef === linkedRef)?.redactedTransaction ?? null;
@@ -96,6 +97,7 @@ export const HistoryView: React.FC = () => {
   const canUseSimulation = !isConnected && isAuthenticated && activeScope === 'acct_882349102384';
   const simulationMode = canUseSimulation && ledgerSourceMode === 'simulation';
   const simulationEvents = useMemo(() => (simulationMode ? buildUser1SimulationLedgerEvents(isBn ? 'bn' : 'en') : []), [isBn, simulationMode]);
+  const activeLedgerEvents = simulationMode ? simulationEvents : ledgerEvents;
   const ledgerLifecycle = useHistoryLedgerLifecycle({ activeScope: effectiveScope, isAuthenticated, simulationMode, notificationsError: isConnected ? v1Read.connectedState === 'error' : notificationsError, retryLoadNotifications: isConnected ? v1Read.retryConnectedRead : retryLoadNotifications, isBn });
   const claimTargetTx = (tx: PaymentTransaction, clearSearch: boolean) => {
     if (!user.tin) return;
@@ -130,18 +132,25 @@ export const HistoryView: React.FC = () => {
     ? effectiveNotifications.find((n) => n.id === scopedReceiptState?.notificationId || (n.kind === 'recipient' && n.targetRef === activeReceiptTx.transactionRef))
     : undefined;
   const switchTab = (next: HistoryTabKey) => {
-    setHistoryTabState({ path: location.pathname, tab: next });
-    if (next === 'received') setFilters((p) => (p.status === 'all' && p.beneficiaryTin !== '__self__' ? p : { ...p, status: 'all', beneficiaryTin: p.beneficiaryTin === '__self__' ? 'all' : p.beneficiaryTin }));
-    if (next === 'ledger') setSearchParams({ tab: 'ledger' });
-    else if (tabParam) setSearchParams({});
+    if (next === 'corrections') { navigate('/corrections'); return; }
+    if (next === 'certificates') { navigate('/certificates'); return; }
+    if (next === 'ledger') { navigate('/ledger'); return; }
+    if (next === 'activity') { navigate('/journey'); return; }
+    setHistoryTabState({ path: '/history', tab: next });
+    if (next === 'received') {
+      setFilters((p) => (p.status === 'all' && p.beneficiaryTin !== '__self__' ? p : { ...p, status: 'all', beneficiaryTin: p.beneficiaryTin === '__self__' ? 'all' : p.beneficiaryTin }));
+      navigate('/history?tab=received');
+      return;
+    }
+    navigate('/history');
   };
   const tabCount = effectiveTab === 'received' ? filteredReceived.length : effectiveTab === 'activity' ? filteredActivity.length : filtered.length;
   const embeddedFiltersBar = effectiveTab !== 'ledger' ? (
     <HistoryFiltersBar
       embedded
       showInlineSearch
-      title={effectiveTab === 'received' ? (isBn ? 'প্রাপ্ত পেমেন্টসমূহ' : 'Received Payments') : effectiveTab === 'activity' ? t('unifiedActivityTab') : (isBn ? 'আমার পেমেন্টসমূহ' : 'My Payments')}
-      subtitle={effectiveTab === 'activity' ? (isBn ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, প্রাপ্ত অংশ, সংশোধন ও অ্যাকাউন্ট ঘটনা।' : 'Chronological self-paid, other-paid, received allocations, corrections, and account events.') : undefined}
+      title={effectiveTab === 'received' ? (isBn ? 'প্রাপ্ত পেমেন্ট' : 'Received payments') : effectiveTab === 'activity' ? (isBn ? 'কর যাত্রা' : 'Tax journey') : (isBn ? 'লেনদেনসমূহ' : 'Transactions')}
+      subtitle={effectiveTab === 'activity' ? (isBn ? 'কালানুক্রমিক নিজস্ব পেমেন্ট, প্রাপ্ত অংশ, সংশোধন ও অ্যাকাউন্ট ঘটনা।' : 'Recorded payment journey across assessment years and lifecycle events.') : undefined}
       extraFilters={effectiveTab === 'activity' ? <ActivityKindFilterField value={activityKindFilter} onChange={setActivityKindFilter} isBn={isBn} /> : undefined}
       hasExtraFiltersActive={effectiveTab === 'activity' && activityKindFilter !== 'all'}
       filters={filters}
@@ -158,35 +167,25 @@ export const HistoryView: React.FC = () => {
   ) : null;
 
   return (
-    <AppPageContainer testId={isStandaloneLedger ? 'standalone-ledger-view' : 'history-activity-view'}>
-      <HistoryHeaderBar isStandaloneLedger={isStandaloneLedger} isBn={isBn} guideName={effectiveTab === 'received' ? 'unsolicited-reports' : 'receipts'} onViewActivity={() => navigate('/history')} />
+    <AppPageContainer testId={isStandaloneLedger ? 'standalone-ledger-view' : isStandaloneJourney ? 'tax-journey-view' : 'history-activity-view'}>
+      <HistoryHeaderBar isStandaloneLedger={isStandaloneLedger} isBn={isBn} canExportLedger={activeLedgerEvents.length > 0} onExportLedger={() => { if (!activeLedgerEvents.length) return; downloadCsvFile('sohojkor-tax-ledger.csv', buildHistoryCsv(filtered, isBn)); setToastMsg(isBn ? 'লেজারের তথ্য CSV হিসেবে ডাউনলোড হয়েছে' : 'Exported ledger data to CSV'); }} />
       {!isStandaloneLedger && (
         <>
           <HistoryBanners linkedRef={linkedRef} linkedRefTx={linkedRefTx} onSelectTx={(tx) => { if (linkedRefRecipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode: linkedRefRecipientMode, scope: effectiveScope }); }} onClearParams={() => { setDismissedRefParam(linkedRef); setSearchParams({}); }} claimRef={claimRef} isAuthenticated={isAuthenticated} pendingWalkInTx={pendingWalkInTx} eligibleWalkInTxs={eligibleWalkInTxs} claimError={claimError} onClearClaimError={() => { setClaimError(null); setSearchParams({}); }} onExplicitClaim={() => pendingWalkInTx && claimTargetTx(pendingWalkInTx, true)} onClaimEligibleTx={(tx) => claimTargetTx(tx, false)} onDismissEligibleTx={(ref) => setDismissedClaimRefs((prev) => [...prev, ref])} />
-          <HistoryTabsBar effectiveTab={effectiveTab} mineCount={effectiveTransactions.length} receivedCount={effectiveReceived.length} activityCount={unifiedItems.length} ledgerCount={ledgerEvents.length} isBn={isBn} onSwitchTab={switchTab} />
+          <TaxpayerActivityTabsBar effectiveTab={effectiveTab} isBn={isBn} onSwitchTab={switchTab} />
         </>
       )}
       {isConnected && (effectiveTab === 'received' ? v1Read.receivedLoadState : v1Read.connectedState) !== 'ready' ? (
-        <ConnectedSourceStateView
-          state={(effectiveTab === 'received' ? v1Read.receivedLoadState : v1Read.connectedState) as 'loading' | 'error' | 'unauthorized' | 'unlinked'}
-          resource={effectiveTab === 'mine' ? 'payments' : effectiveTab}
-          errorReason={v1Read.errorReason}
-          onRetry={v1Read.retryConnectedRead}
-          onLogin={() => navigate(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`)}
-        />
+        <ConnectedSourceStateView state={(effectiveTab === 'received' ? v1Read.receivedLoadState : v1Read.connectedState) as 'loading' | 'error' | 'unauthorized' | 'unlinked'} resource={effectiveTab === 'mine' ? 'payments' : effectiveTab} errorReason={v1Read.errorReason} onRetry={v1Read.retryConnectedRead} onLogin={() => navigate(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`)} />
       ) : effectiveTab === 'mine' ? (
         <UnifiedPaymentTable rows={myPaymentRows} toolbarSlot={embeddedFiltersBar} onOpenDetails={(row) => setReceiptState({ tx: row.sourceTransaction, recipientMode: false, scope: effectiveScope })} />
       ) : effectiveTab === 'received' ? (
         <ReceivedPaymentsSection isAuthenticated={isAuthenticated} userTin={effectiveUserTin} userName={user.name} searchQuery={activeFilters.search} dateRange={filters.dateRange} filteredEntries={filteredReceived} toolbarSlot={embeddedFiltersBar} onViewReceipt={(tx, notificationId) => setReceiptState({ tx, recipientMode: true, notificationId, scope: effectiveScope })} autoReportRef={reportParam ? linkedRef : undefined} />
       ) : effectiveTab === 'ledger' ? (
-        <HistoryLedgerSection key={`${effectiveScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`} events={simulationMode ? simulationEvents : ledgerEvents} transactions={simulationMode ? [] : effectiveTransactions} language={isBn ? 'bn' : 'en'} financialPresentation simulationPresentation={simulationMode} showRecordedScenarioBalance={simulationMode} showExternalSources={!simulationMode} simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined} loadState={ledgerLifecycle.loadState} errorMessage={ledgerLifecycle.errorMessage} externalState={ledgerLifecycle.externalState} onRetry={ledgerLifecycle.handleRetry} onExportToast={setToastMsg} />
+        <HistoryLedgerSection key={`${effectiveScope}-${ledgerSourceMode}-${ledgerLifecycle.retryRevision}`} events={activeLedgerEvents} transactions={simulationMode ? [] : effectiveTransactions} language={isBn ? 'bn' : 'en'} financialPresentation simulationPresentation={simulationMode} showRecordedScenarioBalance={simulationMode} showExternalSources={!simulationMode} simulationToggle={canUseSimulation ? <LedgerSourceToggle mode={ledgerSourceMode} onChange={setLedgerSourceMode} language={isBn ? 'bn' : 'en'} /> : undefined} loadState={ledgerLifecycle.loadState} errorMessage={ledgerLifecycle.errorMessage} externalState={ledgerLifecycle.externalState} onRetry={ledgerLifecycle.handleRetry} onExportToast={setToastMsg} />
       ) : (
         <div className="space-y-4">
-          {isConnected && (
-            <div role="status" data-testid="connected-activity-partial-note" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle px-4 py-3 text-sm text-citizen-muted">
-              {isBn ? 'সংযুক্ত মোডে শুধু পেমেন্ট ও প্রাপ্ত পেমেন্ট প্রদর্শিত হচ্ছে। সংশোধন, বিজ্ঞপ্তি, অযাচিত প্রতিবেদন ও অ্যাকাউন্ট ঘটনা সংযুক্ত অ্যাকাউন্টের জন্য সাময়িকভাবে উপলব্ধ নয়।' : 'Connected mode shows verified payment and received records only. Corrections, notifications, unsolicited reports, and account events are temporarily unavailable for connected accounts.'}
-            </div>
-          )}
+          {isConnected && <div role="status" data-testid="connected-activity-partial-note" className="rounded-xl border border-citizen-border bg-citizen-surface-subtle px-4 py-3 text-sm text-citizen-muted">{isBn ? 'সংযুক্ত মোডে শুধু পেমেন্ট ও প্রাপ্ত পেমেন্ট প্রদর্শিত হচ্ছে। সংশোধন, বিজ্ঞপ্তি, অযাচিত প্রতিবেদন ও অ্যাকাউন্ট ঘটনা সংযুক্ত অ্যাকাউন্টের জন্য সাময়িকভাবে উপলব্ধ নয়।' : 'Connected mode shows verified payment and received records only. Corrections, notifications, unsolicited reports, and account events are temporarily unavailable for connected accounts.'}</div>}
           <UnifiedActivitySection items={filteredActivity} kindFilter={activityKindFilter} onChangeKindFilter={setActivityKindFilter} toolbarSlot={embeddedFiltersBar} unreadReceivedRefs={unreadReceivedRefs} onViewReceipt={(tx, recipientMode) => { if (recipientMode) { const n = effectiveNotifications.find((item) => item.kind === 'recipient' && item.targetRef === tx.transactionRef); if (n && !n.readAt) markNotificationRead(n.id); } setReceiptState({ tx, recipientMode, scope: effectiveScope }); }} />
         </div>
       )}

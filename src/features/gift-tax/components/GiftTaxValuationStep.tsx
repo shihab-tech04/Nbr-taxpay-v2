@@ -69,6 +69,7 @@ export const GiftTaxValuationStep: React.FC<GiftTaxValuationStepProps> = ({
         />
         <AppTextField
           id="gift-tax-amount" type="text" label={isBn ? 'দানের পরিমাণ (৳)' : 'Gift amount (৳)'}
+          placeholder="2500000"
           value={giftAmountInput} fullWidth adornmentOffset="currency"
           onChange={(e) => onChangeAmount(e.target.value)}
           error={Boolean(errors.giftAmount)}

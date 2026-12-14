@@ -46,13 +46,14 @@ export interface AppTableProps<T> {
   hideMobileCards?: boolean;
   getRowClassName?: (row: T, index: number) => string;
   getRowProps?: (row: T, index: number) => Record<string, string | boolean | undefined>;
+  onRowClick?: (row: T, index: number) => void;
 }
 
 export function AppTable<T>({
   columns, data, keyExtractor, sortState, onSort, pagination, onPageChange, onRowsPerPageChange,
   totalRows, title, titleHeadingLevel, subtitle, toolbarActions, toolbarFilters, toolbarSlot, toolbarTestId,
   isLoading = false, isError = false, errorMessage, emptyMessage, onRetry, retryLabel,
-  className = '', tableTestId, paginationTestId, mobileCardsTestId, hideMobileCards = false, getRowClassName, getRowProps,
+  className = '', tableTestId, paginationTestId, mobileCardsTestId, hideMobileCards = false, getRowClassName, getRowProps, onRowClick,
 }: AppTableProps<T>) {
   const { i18n } = useTranslation();
   const isBn = i18n?.language === 'bn';
@@ -127,8 +128,20 @@ export function AppTable<T>({
                 const rowProps = getRowProps?.(row, idx) ?? {};
                 const isUnread = rowProps['data-unread'] === 'true' || rowProps['data-unread'] === true;
                 const rowClass = getRowClassName?.(row, idx) ?? '';
+                const interactiveProps = onRowClick
+                  ? {
+                      tabIndex: 0,
+                      onClick: () => onRowClick(row, idx),
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick(row, idx);
+                        }
+                      },
+                    }
+                  : {};
                 return (
-                  <TableRow key={keyExtractor(row, idx)} {...rowProps} className={`${CITIZEN_TABLE_TOKENS.rowHover} ${rowClass}`}>
+                  <TableRow key={keyExtractor(row, idx)} {...rowProps} {...interactiveProps} className={`${CITIZEN_TABLE_TOKENS.rowHover} ${onRowClick ? 'cursor-pointer' : ''} ${rowClass}`}>
                     {columns.map((col) => {
                       const align = col.align ?? 'left';
                       const cellContent = col.cell

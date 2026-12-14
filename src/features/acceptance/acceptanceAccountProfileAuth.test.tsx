@@ -36,13 +36,13 @@ import { MaskedProfileValue } from '../profile/components/MaskedProfileValue';
 
 type AcceptanceType = 'SUCCESS' | 'NEGATIVE/PERMISSION' | 'RECOVERY' | 'RECOVERY/RETRY';
 
-function renderUi(ui: React.ReactElement, lang: 'en' | 'bn' = 'en', mode: 'light' | 'dark' = 'light'): string {
+function renderUi(ui: React.ReactElement, lang: 'en' | 'bn' = 'en', mode: 'light' | 'dark' = 'light', initialEntry = '/'): string {
   void i18n.changeLanguage(lang);
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={getTheme(mode)}>
         <AppDateLocalizationProvider>
-          <MemoryRouter>{ui}</MemoryRouter>
+          <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
         </AppDateLocalizationProvider>
       </ThemeProvider>
     </I18nextProvider>
@@ -105,8 +105,9 @@ test('ACC-AUTH-01: 30 demo accounts, OTP auth, preview blocks, and single-page 2
         assert.equal(verifySimulationOtp('111111').valid, true, spec.id);
         assert.equal(verifySimulationOtp('123456').valid, true, spec.id);
         const loginHtml = renderUi(<AppProvider><LoginView /></AppProvider>);
-        assert.match(loginHtml, /Login to your Sohojkor account/, spec.id);
-        assert.match(loginHtml, /Continue as Walk-In Taxpayer/, spec.id);
+        assert.match(loginHtml, /Login to your sohojkor account/, spec.id);
+        const paymentLoginHtml = renderUi(<AppProvider><LoginView /></AppProvider>, 'en', 'light', '/login?returnTo=/all-taxes');
+        assert.match(paymentLoginHtml, /Continue as Walk-In Taxpayer/, spec.id);
       } else if (spec.type === 'NEGATIVE/PERMISSION') {
         assert.equal(verifyDemoCredentials('882349102384', 'wrong-pass'), null, spec.id);
         assert.equal(verifySimulationOtp('999999').valid, false, spec.id);

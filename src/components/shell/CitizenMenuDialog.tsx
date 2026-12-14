@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity, Bell, BookOpen, CircleHelp, CreditCard, FileCheck2, Gift,
-  Globe2, Home, LogIn, LogOut, Moon, Plane, RotateCcw, Settings2,
-  ShieldAlert, Sun, UserRound, UsersRound, X,
+  Activity, Bell, BookOpen, CircleHelp, CreditCard, FileCheck2,
+  Globe2, Home, List, LogOut, Receipt, RotateCcw, Route, Settings2,
+  ShieldAlert, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
 import { hasBlockingSubOverlay, useModalFocusRestore } from '../../design-system/modals/useModalHooks';
@@ -34,21 +34,24 @@ function menuIcon(id: string) {
     case 'home': return Home;
     case 'activity': return Activity;
     case 'ledger': return BookOpen;
+    case 'verify': return Receipt;
+    case 'services': return CreditCard;
     case 'certificates': return FileCheck2;
+    case 'corrections': return RotateCcw;
+    case 'journey': return Route;
     case 'notifications': return Bell;
     case 'beneficiaries': return UsersRound;
     case 'profile': return UserRound;
     case 'settings': return Settings2;
-    case 'corrections': return RotateCcw;
+    case 'head-catalogue': return List;
     case 'incident': return ShieldAlert;
-    case 'drafts': return CreditCard;
     default: return CircleHelp;
   }
 }
 
 export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onClose, isTaxpayer }) => {
-  const { language, setLanguage, themeMode, toggleTheme } = usePreferences();
-  const { signOutClean } = useSession();
+  const { language, setLanguage } = usePreferences();
+  const { user, signOutClean } = useSession();
   const { unreadNotificationCount } = useDomainState();
   const location = useLocation();
   const navigate = useNavigate();
@@ -58,6 +61,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
 
   const bn = language === 'bn';
   const currentOrigin = `${location.pathname}${location.search}`;
+  const isSampleWithoutAccount = isTaxpayer && !user.tin;
   const { handleTransitionExited, clearSavedFocus, isTopmost, modalZIndex } = useModalFocusRestore(open, { modalId: 'citizen-menu-dialog' });
   useEffect(() => { if (!open) handleTransitionExited(); }, [open, handleTransitionExited]);
   useModalDialogFocusTrap(open, onClose, dialogRef, {
@@ -82,7 +86,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
       onClose();
       navigate('/');
     } catch {
-      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
+      setSignOutError(bn ? 'লগআউট ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Log out failed. Please retry.');
     } finally {
       setSigningOut(false);
     }
@@ -90,9 +94,12 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
 
   const renderItem = (item: MobileMenuNavOption) => {
     const Icon = menuIcon(item.id);
+    const [itemPath, itemQuery] = item.path.split('?');
     const active = item.id === 'overview' || item.id === 'activity' || item.id === 'ledger'
       ? isCitizenPrimaryLinkActive(item.id, location.pathname, location.search)
-      : location.pathname === item.path.split('?')[0];
+      : itemQuery
+        ? location.pathname === itemPath && location.search.includes(itemQuery)
+        : location.pathname === itemPath;
     return (
       <AppButton
         key={item.id}
@@ -104,7 +111,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
         onClick={() => go(item.path)}
         sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}
       >
-        <Icon size={19} aria-hidden="true" className="shrink-0" />
+        <Icon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
         <span className="flex-1 text-left">{bn ? item.bn : item.en}</span>
         {item.id === 'notifications' && unreadNotificationCount > 0 && (
           <span className="taxpayer-reference-badge">{unreadNotificationCount}</span>
@@ -139,10 +146,10 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
               <p className="citizen-dialog__section-label">{bn ? 'কর পরিশোধ' : 'Pay tax'}</p>
               <div className="citizen-dialog__links">
                 {CITIZEN_PAY_MENU_OPTIONS.map((opt) => {
-                  const OptIcon = opt.id === 'income-tax' ? CreditCard : opt.id === 'travel-tax' ? Plane : Gift;
+                  const OptIcon = opt.id === 'travel-tax' ? Route : CreditCard;
                   return (
                     <AppButton key={opt.id} actionType="secondary" surface="ghost" data-testid={`mobile-menu-pay-${opt.id}`} className="citizen-dialog__link" onClick={() => go(opt.path, true)} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
-                      <OptIcon size={19} aria-hidden="true" className="shrink-0" />
+                      <OptIcon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
                       <span>{bn ? opt.bn : opt.en}</span>
                     </AppButton>
                   );
@@ -151,7 +158,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
             </div>
           )}
 
-          <div className={isTaxpayer ? 'citizen-dialog__desktop-only' : undefined}>
+          <div>
             <p className="citizen-dialog__section-label">{bn ? 'সেবা' : 'Services'}</p>
             <div className="citizen-dialog__links">
               {(isTaxpayer ? MOBILE_TAXPAYER_MENU_SERVICE_LINKS : MOBILE_GUEST_MENU_SERVICE_LINKS).map(renderItem)}
@@ -169,25 +176,18 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
         <section className="citizen-dialog__account" aria-label={bn ? 'ভাষা ও অ্যাকাউন্ট' : 'Language and account'}>
           <div className="citizen-dialog__language-row">
             <p>{bn ? 'ভাষা' : 'Language'}</p>
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-lang-switch" title={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch Language (EN/BN)'} onClick={() => setLanguage(bn ? 'en' : 'bn')} startIcon={<Globe2 size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
+            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-lang-switch" title={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch Language (EN/BN)'} onClick={() => setLanguage(bn ? 'en' : 'bn')} startIcon={<Globe2 size={18} aria-hidden="true" />} sx={{ minHeight: 44 }}>
               {bn ? 'English' : 'বাংলা'}
-            </AppButton>
-          </div>
-
-          <div className="citizen-dialog__language-row">
-            <p>{bn ? 'থিম' : 'Theme'}</p>
-            <AppButton actionType="secondary" surface="outlined" size="small" data-testid="mobile-menu-theme-toggle" aria-label={bn ? 'থিম পরিবর্তন করুন' : 'Toggle Theme'} onClick={toggleTheme} startIcon={themeMode === 'light' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />} sx={{ minHeight: 44 }}>
-              {themeMode === 'light' ? (bn ? 'ডার্ক' : 'Dark') : (bn ? 'লাইট' : 'Light')}
             </AppButton>
           </div>
 
           {isTaxpayer ? (
             <AppButton actionType="primary" fullWidth data-testid="mobile-menu-logout" disabled={signingOut} onClick={handleLogout} startIcon={<LogOut size={18} aria-hidden="true" />} sx={{ minHeight: 44 }}>
-              {bn ? 'লগআউট' : 'Logout'}
+              {isSampleWithoutAccount ? (bn ? 'ওয়ার্কস্পেস থেকে বের হন' : 'Exit workspace') : (bn ? 'লগআউট' : 'Log out')}
             </AppButton>
           ) : (
-            <AppButton actionType="primary" fullWidth data-testid="mobile-menu-login" onClick={() => go(`/login?returnTo=${encodeURIComponent(currentOrigin || '/dashboard')}`)} startIcon={<LogIn size={18} aria-hidden="true" />} sx={{ minHeight: 44 }}>
-              {bn ? 'লগইন' : 'Login'}
+            <AppButton actionType="primary" fullWidth data-testid="mobile-menu-login" onClick={() => go(`/login?returnTo=${encodeURIComponent(currentOrigin || '/dashboard')}`)} sx={{ minHeight: 44 }}>
+              {bn ? 'লগইন' : 'Log in'}
             </AppButton>
           )}
           {signOutError && <p role="alert" className="text-sm text-citizen-status-error">{signOutError}</p>}

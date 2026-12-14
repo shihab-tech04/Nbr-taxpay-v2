@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off, Moon, Sun } from 'lucide-react';
+import { User, Phone, FileCheck, ArrowLeft, LogIn, Link2Off } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { AppStateView, AppToast } from '../../design-system/feedback';
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { useAppNavigation } from '../../design-system/navigation';
-import { usePreferences } from '../../shared/PreferencesContext';
 import { useSession } from '../../shared/SessionContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { PROFILE_24_FIELD_MANIFEST, PROFILE_DISPLAY_SUMMARY_FIELDS, type ProfileGroupKey } from './profileTypes';
@@ -21,7 +20,6 @@ export const ProfileView: React.FC = () => {
   const isBn = i18n.language === 'bn';
   const navigate = useNavigate();
   const { goBack } = useAppNavigation();
-  const { themeMode, toggleTheme } = usePreferences();
   const { user, isAuthenticated } = useSession();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -36,7 +34,7 @@ export const ProfileView: React.FC = () => {
       <AppPageContainer innerClassName="max-w-2xl py-8" testId="profile-auth-gate">
         <AppStateView
           variant="empty"
-          title={isBn ? 'প্রোফাইল দেখতে লগইন করুন।' : 'Login to view your profile.'}
+          title={isBn ? 'প্রোফাইল দেখতে লগইন করুন।' : 'Log in to view your profile.'}
           description={
             isBn
               ? '২৪-ক্ষেত্রের করদাতা প্রোফাইল ও ই-টিআইএন তথ্য লগইন ছাড়া প্রদর্শন করা হয় না।'
@@ -87,18 +85,10 @@ export const ProfileView: React.FC = () => {
           </AppButton>
         }
         title={isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
-        actions={
-          <AppButton
-            actionType="secondary"
-            surface="outlined"
-            size="small"
-            data-testid="profile-theme-toggle"
-            aria-label={isBn ? 'থিম পরিবর্তন করুন' : 'Toggle Theme'}
-            onClick={toggleTheme}
-            startIcon={themeMode === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
-          >
-            {themeMode === 'light' ? (isBn ? 'ডার্ক মোড' : 'Dark mode') : (isBn ? 'লাইট মোড' : 'Light mode')}
-          </AppButton>
+        subtitle={
+          isBn
+            ? 'আপনার করদাতা পরিচয়, নিবন্ধনের তথ্য এবং কর সার্কেল পর্যালোচনা করুন।'
+            : 'Review your taxpayer identity, registration details and tax circle.'
         }
       />
 

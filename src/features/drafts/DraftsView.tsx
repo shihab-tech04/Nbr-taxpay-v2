@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Play, Trash2 } from 'lucide-react';
-import { ContextualGuideLink } from '../../components/ContextualGuideLink';
+import { Play, Trash2 } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -99,10 +98,8 @@ export const DraftsView: React.FC = () => {
   return (
     <AppPageContainer>
       <AppPageHeader
-        icon={<FileText size={28} />}
-        title={t('drafts')}
-        subtitle={isBn ? 'সংরক্ষিত কর প্রদানের খসড়া পুনরায় শুরু করুন এবং সম্পন্ন করুন।' : 'Resume saved tax filing drafts and complete payments.'}
-        actions={<ContextualGuideLink guide="drafts" />}
+        title={isBn ? 'সংরক্ষিত পেমেন্ট খসড়া' : 'Saved payment drafts'}
+        subtitle={isBn ? 'সব করবর্ষের সংরক্ষিত খসড়া।' : 'Saved drafts from all assessment years.'}
       />
 
         {linkedDraftId && !linkedDraft && (

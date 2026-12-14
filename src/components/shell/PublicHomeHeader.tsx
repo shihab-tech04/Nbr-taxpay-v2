@@ -51,7 +51,7 @@ export const PublicHomeHeader: React.FC = () => {
       setProfileOpen(false);
       navigate('/');
     } catch {
-      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
+      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Log out failed. Please retry.');
     } finally {
       setSigningOut(false);
     }
@@ -150,14 +150,14 @@ export const PublicHomeHeader: React.FC = () => {
                       <UserRound size={17} aria-hidden="true" className="shrink-0" />
                       <span>{bn ? 'প্রোফাইল' : 'Profile'}</span>
                     </AppButton>
-                    <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-settings" className="public-home-profile-menu__item" onClick={() => go('/profile?section=settings')} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
+                    <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-settings" className="public-home-profile-menu__item" onClick={() => go('/account-settings')} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
                       <Settings2 size={17} aria-hidden="true" className="shrink-0" />
-                      <span>{bn ? 'সেটিংস' : 'Settings'}</span>
+                      <span>{bn ? 'প্রোফাইল সেটিংস' : 'Profile settings'}</span>
                     </AppButton>
                     <div className="public-home-profile-menu__divider" aria-hidden="true" />
                     <AppButton actionType="secondary" surface="ghost" role="menuitem" data-testid="public-profile-logout" className="public-home-profile-menu__item public-home-profile-menu__item--danger" disabled={signingOut} onClick={handleLogout} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
                       <LogOut size={17} aria-hidden="true" className="shrink-0" />
-                      <span>{bn ? 'লগআউট' : 'Logout'}</span>
+                      <span>{bn ? 'লগআউট' : 'Log out'}</span>
                     </AppButton>
                     {signOutError && <p role="alert" className="px-3 py-1 text-sm text-citizen-status-error">{signOutError}</p>}
                   </nav>
@@ -174,7 +174,7 @@ export const PublicHomeHeader: React.FC = () => {
               onClick={() => navigate(loginHref, { state: { fromPath: returnTo } })}
               sx={{ minHeight: 40, px: 2, whiteSpace: 'nowrap' }}
             >
-              {bn ? 'লগইন' : 'Login'}
+              {bn ? 'লগইন' : 'Log in'}
             </AppButton>
           )}
         </div>

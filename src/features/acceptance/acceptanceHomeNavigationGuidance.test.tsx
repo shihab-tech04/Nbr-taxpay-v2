@@ -103,7 +103,7 @@ test('ACC-HOME-01: Home 2 five-banner palette, fixed left copy & 2 CTAs, logo pu
       const desktopHtml = renderUi(
         <HomeDesktopLayout c={homeCopy.en} language="en" onToggleLang={() => {}} onAction={() => {}} onSearch={() => {}} signedIn={false} sliderPaused />
       );
-      assert.match(desktopHtml, /Pay Income Tax/, spec.id);
+      assert.match(desktopHtml, /Pay income tax/, spec.id);
       assert.match(desktopHtml, /data-testid="home2-other"/, spec.id);
       assert.doesNotMatch(desktopHtml, /Home 3|Original Home/i, spec.id);
     } else if (spec.type === 'NEGATIVE/PERMISSION') {

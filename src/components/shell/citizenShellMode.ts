@@ -12,8 +12,13 @@ export const PRIVATE_WORKSPACE_ROUTES = new Set([
   '/certificates',
   '/notifications',
   '/profile',
+  '/account-settings',
   '/drafts',
   '/corrections',
+  '/services',
+  '/journey',
+  '/manage-authorization',
+  '/secure-workspace',
 ]);
 
 const RETIRED_HOME_PATH_RE = /^\/(?:home-?1|home-?2|home-?3|landing|officer|officer_home|office|office-login|home)\/?$/i;
@@ -33,20 +38,26 @@ const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   certificates: '/certificates',
   account_notifications: '/notifications',
   notifications: '/notifications',
+  payment_notifications: '/notifications',
   account_profile: '/profile',
-  account_settings: '/profile',
-  drafts: '/drafts',
+  account_settings: '/account-settings',
+  drafts: '/dashboard',
   corrections: '/corrections',
   taxpayer_login: '/login',
   payment_details: '/history',
-  verify: '/history',
-  journey: '/dashboard',
+  verify: '/verify',
+  journey: '/journey',
+  services: '/services',
+  head_catalogue: '/head-catalogue',
+  manage_authorization: '/manage-authorization',
+  secure_workspace: '/dashboard',
+  glossary: '/glossary',
   guest: '/all-taxes',
   guestwh: '/all-taxes',
   travel: '/travel-tax',
   user_guide: '/guides',
   guidance: '/guides',
-  incident: '/support',
+  incident: '/report',
 };
 
 export function resolveOriginShellContext(
@@ -99,6 +110,11 @@ export function normalizeLegacyCitizenLocation(
     changed = true;
   }
 
+  if (targetPath === '/taxpayer_home') {
+    targetPath = '/dashboard';
+    changed = true;
+  }
+
   if (params.has('fromHome2') || params.has('fromHome3')) {
     params.delete('fromHome2');
     params.delete('fromHome3');
@@ -109,12 +125,6 @@ export function normalizeLegacyCitizenLocation(
   if (rawAction && rawAction in ACTION_ALIAS_TO_PATH) {
     const mapped = ACTION_ALIAS_TO_PATH[rawAction];
     params.delete('action');
-    if (rawAction === 'incident' && !params.has('contract')) {
-      params.set('contract', 'incident');
-    }
-    if (rawAction === 'account_settings' && !params.has('section')) {
-      params.set('section', 'settings');
-    }
     if (targetPath === '/' || targetPath === mapped) {
       targetPath = mapped;
     }

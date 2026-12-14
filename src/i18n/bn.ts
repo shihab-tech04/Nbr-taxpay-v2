@@ -8,7 +8,7 @@ export const bnTranslation = {
   travelTax: 'ভ্রমণ কর (Travel Tax)',
   giftTax: 'দানকর (Gift Tax)',
   beneficiaries: 'উপকারভোগী',
-  history: 'পরিশোধের ইতিহাস',
+  history: 'পেমেন্ট ও লেনদেন',
   drafts: 'ড্রাফট / খসড়া',
   corrections: 'সংশোধন আবেদন',
   support: 'সহায়তা ও সাহায্য',

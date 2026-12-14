@@ -140,10 +140,11 @@ test('ACC-BEN-02: Beneficiaries CRUD, optional name, mandatory final tag, 5-list
     if (spec.type === 'SUCCESS') {
       assert.match(headerHtml, /Add beneficiary/, spec.id);
       assert.doesNotMatch(headerHtml, /Excel|XLSX|Import/i, `${spec.id}: F-062 Excel import stays hidden`);
-      assert.match(tableHtml, /Mrs\. Fatema Begum · Mother/, `${spec.id}: F-134 first line name · final tag`);
-      assert.match(tableHtml, />992384102938</, `${spec.id}: F-134 second line raw TIN digits`);
+      assert.match(tableHtml, /Mrs\. Fatema Begum/, `${spec.id}: V1 Beneficiary display name`);
+      assert.match(tableHtml, /Mother/, `${spec.id}: V1 Beneficiary tag`);
+      assert.match(tableHtml, /992••••••938/, `${spec.id}: V1 Beneficiary masked TIN`);
       assert.doesNotMatch(tableHtml, /TIN:\s*992384102938/, spec.id);
-      assert.match(tableHtml, /Make Payment/, `${spec.id}: Make Payment stays primary row action`);
+      assert.match(tableHtml, /Make payment/, `${spec.id}: Make payment stays primary row action`);
 
       const benErrs = validateBeneficiaryInput({ name: '', tin: '551122334455', relationship: 'Others', relationshipNote: 'Auditor' }, INITIAL_BENEFICIARIES);
       assert.deepEqual(benErrs, {}, `${spec.id}: optional name + mandatory final tag succeeds`);

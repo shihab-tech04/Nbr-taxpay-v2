@@ -3,21 +3,21 @@ import type { HomeCopy } from '../model/home.types';
 export const en: HomeCopy = {
   meta: { title: 'Sohojkor · Income tax payments' },
   nav: { home: 'Home', guide: 'User guide', guideShort: 'Guide', report: 'Report', help: 'Help' },
-  login: 'Login',
+  login: 'Log in',
   dashboard: 'Dashboard',
   dashboardCta: 'Open dashboard',
   eyebrow: 'Income tax, simplified',
   heroTitle: 'Pay and Manage Your Taxes Digitally',
   heroBody:
     'Choose the payment you need, see what happens next, and keep the payment reference handy when you need it.',
-  payTax: 'Pay Income Tax',
+  payTax: 'Pay income tax',
   otherTax: 'Other Tax',
   langSwitch: 'বাংলা',
   langSwitchLabel: 'বাংলা · Switch to Bangla',
   carousel: {
     regionLabel: 'Tax payment service banners',
     regionDescription:
-      'Swipe or use the arrow keys to change banner images and colors. Pay Income Tax remains available on every slide.',
+      'Swipe or use the arrow keys to change banner images and colors. Pay income tax remains available on every slide.',
     controlsLabel: 'Banner navigation',
     prev: 'Previous slide',
     next: 'Next slide',
@@ -40,8 +40,8 @@ export const en: HomeCopy = {
       'Enter a valid payment reference containing only letters, numbers, hyphens, or slashes.',
     serviceUnavailableTitle: 'Verification service unavailable',
     previewLookupNotice:
-      'Live payment record verification is not connected in this read-only preview, so no missing-record result has been confirmed. Login through an official session to check verified records.',
-    unauthorizedTitle: 'Login or receipt verification required',
+      'Live payment record verification is not connected in this read-only preview, so no missing-record result has been confirmed. Log in through an official session to check verified records.',
+    unauthorizedTitle: 'Log in or receipt verification required',
     unauthorizedHint:
       'Private or third-party payment records cannot be inspected without an authenticated taxpayer session.',
     noRecord: (ref: string) => `No record for “${ref}”.`,
@@ -60,7 +60,7 @@ export const en: HomeCopy = {
     eyebrow: 'Services',
     title: 'Everything in one place',
     body: 'Pay, organise and track your taxes.',
-    cta: 'Login to your dashboard',
+    cta: 'Log in to your dashboard',
   },
   features: {
     all: {
@@ -72,12 +72,12 @@ export const en: HomeCopy = {
     },
     history: {
       title: 'Payment history',
-      body: 'Past payments, tax years and payment certificates.',
+      body: 'Past payments, assessment years and payment certificates.',
       listHeader: 'Each record includes',
       items: [
-        { title: 'Date & amount', body: 'Every payment you have made' },
-        { title: 'Tax year & type', body: 'Grouped for easy reference' },
-        { title: 'Payment certificate', body: 'View available payment certificates' },
+        { title: 'Payment activity', body: 'Every payment by date, amount and status' },
+        { title: 'Tax ledger', body: 'Assessment year debit, credit and balance entries' },
+        { title: 'Payment certificates', body: 'View available payment certificates' },
       ],
     },
     certs: {

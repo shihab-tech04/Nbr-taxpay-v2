@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
-import { ArrowRight, LogOut, UserCheck } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { resolveContextualReturnPath } from '../../components/shell/citizenShellMode';
 import { AppButton } from '../../design-system/buttons';
 import { AppAlert } from '../../design-system/feedback';
@@ -13,13 +13,20 @@ import { LoginOtpStep } from './LoginOtpStep';
 import { useLoginOtpFlow } from './useLoginOtpFlow';
 
 const LOGIN_FORM_ID = 'citizen-login-form';
+const PAYMENT_RETURN_PREFIXES = ['/all-taxes', '/travel-tax', '/gift-tax'];
 
 export const LoginView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const flow = useLoginOtpFlow();
   const closeReturnPath = resolveContextualReturnPath(location.state, '/');
+  const returnToParam = searchParams.get('returnTo') || '';
+  const stateFromPayment = Boolean((location.state as { fromPaymentEntry?: boolean } | null)?.fromPaymentEntry);
+  const isPaymentAccessContext =
+    stateFromPayment ||
+    PAYMENT_RETURN_PREFIXES.some((prefix) => returnToParam.startsWith(prefix));
 
   const activeError = flow.step === 'tin' ? flow.tinError : flow.otpError;
   const mask = flow.lookupResult
@@ -35,10 +42,9 @@ export const LoginView: React.FC = () => {
       fullWidth
       previewRestricted
       disabled={flow.isAuthenticated}
-      endIcon={<ArrowRight size={18} aria-hidden="true" />}
       sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, width: '100%' }}
     >
-      {isBn ? 'ওটিপি দিয়ে এগিয়ে যান' : 'Continue with OTP'}
+      {isBn ? 'লগইন' : 'Login'}
     </AppButton>
   ) : (
     <AppButton
@@ -49,7 +55,6 @@ export const LoginView: React.FC = () => {
       fullWidth
       previewRestricted
       disabled={flow.isSubmitting || !isRestrictedOperationAllowed('sign_in')}
-      endIcon={<UserCheck size={18} aria-hidden="true" />}
       sx={{ minHeight: 48, borderRadius: '9px', fontSize: '0.875rem', fontWeight: 400, width: '100%' }}
     >
       {flow.isSubmitting
@@ -69,7 +74,7 @@ export const LoginView: React.FC = () => {
       dividers
       maxWidth={false}
       modalSize="login"
-      title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your Sohojkor account'}
+      title={isBn ? 'আপনার সহজকর অ্যাকাউন্টে লগইন করুন' : 'Login to your sohojkor account'}
       onBack={flow.step === 'otp' ? flow.handleBackToCredentials : () => flow.navigate(closeReturnPath)}
       backLabel={flow.step === 'otp' ? (isBn ? 'তথ্য পরিবর্তনে ফিরুন' : 'Return to credentials') : closeReturnPath === '/' ? (isBn ? 'মূল পাতায় ফিরুন' : 'Back to Home') : (isBn ? 'আগের পেজে ফিরুন' : 'Back')}
       onClose={() => flow.navigate(closeReturnPath)}
@@ -134,11 +139,13 @@ export const LoginView: React.FC = () => {
           />
         )}
 
-        <div className="pt-3 border-t border-citizen-border text-center text-sm text-citizen-muted">
-          <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>
-            {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
-          </AppButton>
-        </div>
+        {isPaymentAccessContext && (
+          <div className="pt-3 border-t border-citizen-border text-center text-sm text-citizen-muted">
+            <AppButton actionType="secondary" surface="outlined" size="small" fullWidth onClick={() => flow.navigate(flow.walkInTarget)}>
+              {isBn ? 'ওয়াক-ইন হিসেবে পেমেন্ট করুন' : 'Continue as Walk-In Taxpayer'}
+            </AppButton>
+          </div>
+        )}
       </div>
     </AppDialog>
   );

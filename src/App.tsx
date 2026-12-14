@@ -118,7 +118,7 @@ const AppRoutes: React.FC = () => {
       desktopRail={isTaxpayerSession ? <TaxpayerReferenceRail /> : undefined}
       mobileHeader={<CitizenMobileHeader isTaxpayer={isTaxpayerSession} menuOpen={mobileMenuOpen} onMenuOpenChange={setMobileMenuOpen} />}
       footer={<Footer />}
-      mobileBottomNav={isTaxpayerSession ? <CitizenMobileBottomNav menuOpen={mobileMenuOpen} /> : undefined}
+      mobileBottomNav={isTaxpayerSession ? <CitizenMobileBottomNav menuOpen={mobileMenuOpen} onOpenMenu={() => setMobileMenuOpen(true)} /> : undefined}
       previewBanner={previewBanner}
       modalBackdrop={backdropNode}
       firstLoginNotice={

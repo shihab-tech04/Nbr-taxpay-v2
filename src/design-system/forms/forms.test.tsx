@@ -442,7 +442,7 @@ test('IF01-IF13 & W001-W132: Unified MUI Outlined Medium (56px / 8px radius, 12p
   assert.match(mediumControlsHtml, /class="[^"]*MuiOutlinedInput-root/);
 
   // W001, W002, W005, W025, W026, W030, W032, W066, W067, W077, W078, W112: Exact V1 EN/BN dictionary parity
-  assert.equal(homeEn.payTax, 'Pay Income Tax');
+  assert.equal(homeEn.payTax, 'Pay income tax');
   assert.equal(homeBn.payTax, 'আয়কর পরিশোধ করুন');
   assert.match(homeEn.find.noRecordHint, /or log in to see all your payments\./);
   assert.equal(enTranslation.history, 'Payments & activity');

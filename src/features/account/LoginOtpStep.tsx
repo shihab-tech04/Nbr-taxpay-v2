@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { RotateCw, UserCheck } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { isRestrictedOperationAllowed } from '../../shared/previewPolicy';
 import { AppButton } from '../../design-system/buttons';
 import { AppNumberField } from '../../design-system/forms';
@@ -47,12 +47,12 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
       <div className="p-3 bg-citizen-primary-light border border-citizen-border rounded-lg text-sm text-citizen-primary-dark space-y-1">
         <div>
           {isBn
-            ? <>ওটিপি পাঠানো হয়েছে <strong className="uppercase font-normal">{channel}</strong> মাধ্যমে <strong className="font-mono font-normal">{mask}</strong> ঠিকানায়।</>
-            : <>Verification code sent via <strong className="uppercase font-normal">{channel}</strong> to <strong className="font-mono font-normal">{mask}</strong>.</>}
+            ? <>ছয় অঙ্কের যাচাইকরণ কোড পাঠানো হয়েছে <strong className="uppercase font-normal">{channel}</strong> মাধ্যমে <strong className="font-mono font-normal">{mask}</strong> ঠিকানায়।</>
+            : <>Six-digit verification code sent via <strong className="uppercase font-normal">{channel}</strong> to <strong className="font-mono font-normal">{mask}</strong>.</>}
         </div>
         {resendCount > 0 && (
           <div data-testid="otp-resent-status" className="font-normal text-citizen-status-success">
-            {isBn ? `পুনরায় ওটিপি পাঠানো হয়েছে (#${resendCount})` : `OTP resent (#${resendCount})`}
+            {isBn ? `পুনরায় কোড পাঠানো হয়েছে (#${resendCount})` : `OTP resent (#${resendCount})`}
           </div>
         )}
         {verifiedStatus && (
@@ -62,7 +62,7 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
         )}
       </div>
       <AppNumberField
-        label={isBn ? 'একবারের পাসওয়ার্ড (OTP)' : 'One-Time Password (OTP)'}
+        label={isBn ? 'ডেমো এককালীন কোড (OTP)' : 'Demo one-time code'}
         maxLength={6}
         value={otp}
         disabled={isSubmitting}
@@ -101,7 +101,6 @@ export const LoginOtpStep: React.FC<LoginOtpStepProps> = ({
             geometry="toolbar"
             previewRestricted
             disabled={isSubmitting || !isRestrictedOperationAllowed('sign_in')}
-            endIcon={<UserCheck size={16} />}
             sx={{ width: '66.667%', py: 1.5 }}
           >
             {isSubmitting

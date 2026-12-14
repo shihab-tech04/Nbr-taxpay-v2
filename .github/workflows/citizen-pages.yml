@@ -283,11 +283,7 @@ jobs:
           hist_zip="$RUNNER_TEMP/workflow-233-evidence.zip"
           hist_dir="$RUNNER_TEMP/historical-233"
           expected_hist_zip_sha="80611107a337a1d0ee9a12390e261bbf0967b8a17d236c52e807560f82d1865e"
-          curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/16000400853/zip" \
-            -o "$hist_zip"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/16000400853/zip" > "$hist_zip"
           printf '%s  %s\n' "$expected_hist_zip_sha" "$hist_zip" | sha256sum -c -
           rm -rf "$hist_dir"
           mkdir -p "$hist_dir"
@@ -305,17 +301,15 @@ jobs:
           if (historical?.summary?.executedRunMetadata?.ciRun !== '47678061795') {
             throw new Error(`Unexpected historical #233 ciRun: ${historical?.summary?.executedRunMetadata?.ciRun}`);
           }
+          if (historical?.summary?.executedRunMetadata?.sourceSha !== 'ef11268096b522700f6b161fd0fb106f15db07c3') {
+            throw new Error(`Unexpected historical #233 sourceSha: ${historical?.summary?.executedRunMetadata?.sourceSha}`);
+          }
           if (!Array.isArray(historical?.sourceDigestInventory) || historical.sourceDigestInventory.length !== 566) {
             throw new Error(`Unexpected historical #233 sourceDigestInventory length: ${historical?.sourceDigestInventory?.length}`);
           }
           fs.writeFileSync(
             process.env.BASELINE_INVENTORY,
-            JSON.stringify({
-              sourceSha: historical.summary.sourceSha,
-              sourceDigest: historical.summary.sourceDigest,
-              ciRun: historical.summary.executedRunMetadata.ciRun,
-              sourceDigestInventory: historical.sourceDigestInventory,
-            }, null, 2) + '\n',
+            JSON.stringify(historical.sourceDigestInventory, null, 2) + '\n',
             'utf8'
           );
           NODE

@@ -75,6 +75,7 @@ export const UnifiedPaymentTable: React.FC<UnifiedPaymentTableProps> = ({
       paginationTestId={paginationTestId ?? `${tableTestId}-pagination`}
       getRowClassName={(r) => (r.isUnread ? 'bg-citizen-surface-selected' : '')}
       getRowProps={(r) => ({ 'data-unread': r.isUnread ? 'true' : 'false' })}
+      onRowClick={onOpenDetails}
     />
   );
 };

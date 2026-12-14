@@ -185,9 +185,9 @@ export const DashboardCorrectionSummary: React.FC<DashboardCorrectionSummaryProp
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-citizen-border">
-        <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/drafts')}>
-          {isBn ? 'খসড়া দেখুন' : 'View drafts'}
-        </AppButton>
+        <span className="text-xs text-citizen-muted">
+          {isBn ? 'সব করবর্ষের সংরক্ষিত খসড়া।' : 'Saved drafts from all assessment years.'}
+        </span>
         <AppButton actionType="secondary" surface="ghost" size="small" endIcon={<ArrowRight size={14} />} onClick={() => navigate('/corrections')}>
           {isBn ? 'সংশোধন আবেদন দেখুন' : 'View Correction Requests'}
         </AppButton>

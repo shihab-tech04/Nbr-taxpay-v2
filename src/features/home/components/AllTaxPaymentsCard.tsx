@@ -89,15 +89,15 @@ export function AllTaxPaymentsCard({
         className="absolute top-5 right-5 size-24 text-[#162d53]"
       />
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div data-testid="home2-all-payments-copy" className="pr-24">
-          <h3 className="flex items-center gap-2 text-[25px] leading-tight font-bold tracking-[-0.025em]">
+        <div data-testid="home2-all-payments-copy" className="pr-22">
+          <h3 className="flex items-center gap-2 text-[26px] leading-tight font-bold tracking-[-0.02em]">
             {f.title}{' '}
             <ArrowUpRight
               className="size-5 text-[#162d53]/50 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0f1d34]"
               aria-hidden="true"
             />
           </h3>
-          <p className="mt-1.5 max-w-[340px] text-[14px] leading-snug text-[#0f1d34]/75">
+          <p className="mt-1.5 max-w-[340px] text-[14px] leading-snug text-[#0f1d34]/85">
             {f.body}
           </p>
         </div>

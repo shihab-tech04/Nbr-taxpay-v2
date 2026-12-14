@@ -823,17 +823,18 @@ body {
 
 .citizen-bottom-nav {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.7fr);
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
   min-height: 64px;
-  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  padding: 6px 4px max(6px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--citizen-border);
   background-color: var(--citizen-surface);
 }
 
-.citizen-bottom-nav__item {
+.citizen-bottom-nav__item,
+.citizen-bottom-nav__item.MuiButton-root.MuiButton-sizeSmall {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -862,9 +863,11 @@ body {
   font-weight: 400;
 }
 
-.citizen-bottom-nav__pay.MuiButtonBase-root {
+.citizen-bottom-nav__pay.MuiButton-root.MuiButton-sizeSmall {
   background-color: var(--color-taxpay-primary);
   color: #FFFFFF;
+  padding: 4px 2px;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.2;
   font-weight: 400;

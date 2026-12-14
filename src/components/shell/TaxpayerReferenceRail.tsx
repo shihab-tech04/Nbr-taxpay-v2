@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, Bell, BookOpen, ChevronDown, CirclePlus, CircleUserRound,
-  FileCheck2, Gift, Home, LogOut, Plane, UsersRound,
+  FileCheck2, Gift, Home, LogOut, Plane, Settings2, UsersRound,
 } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { usePreferences } from '../../shared/PreferencesContext';
@@ -28,7 +28,7 @@ const RAIL_ICONS: Record<TaxpayerRailLinkId, React.ComponentType<{ size?: number
 
 export const TaxpayerReferenceRail: React.FC = () => {
   const { language, setLanguage } = usePreferences();
-  const { user, signOutClean } = useSession();
+  const { user, isAuthenticated, signOutClean } = useSession();
   const { unreadNotificationCount } = useDomainState();
   const location = useLocation();
   const navigate = useNavigate();
@@ -42,6 +42,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
   const bn = language === 'bn';
   const currentOrigin = `${location.pathname}${location.search}`;
   const closePayMenu = useCallback(() => setPayMenuOpen(false), []);
+  const isSampleWithoutAccount = isAuthenticated && !user.tin;
 
   useEffect(() => {
     setPayMenuOpen(false);
@@ -61,7 +62,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
       signOutClean();
       navigate('/');
     } catch {
-      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Logout failed. Please retry.');
+      setSignOutError(bn ? 'লগআউট ব্যর্থ। আবার চেষ্টা করুন।' : 'Log out failed. Please retry.');
     } finally {
       setSigningOut(false);
     }
@@ -126,6 +127,11 @@ export const TaxpayerReferenceRail: React.FC = () => {
           <span className="truncate">{bn ? 'প্রোফাইল' : 'Profile'}</span>
         </AppButton>
 
+        <AppButton actionType="secondary" surface="outlined" data-testid="rail-link-settings" className="taxpayer-reference-bottom-btn" aria-current={isRailLinkActive('settings', location.pathname, location.search) ? 'page' : undefined} onClick={() => navigate('/account-settings')} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
+          <Settings2 size={17} aria-hidden="true" className="shrink-0" />
+          <span className="truncate">{bn ? 'প্রোফাইল সেটিংস' : 'Profile settings'}</span>
+        </AppButton>
+
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-lang-switch" className="taxpayer-reference-bottom-btn taxpayer-reference-bottom-btn--lang" title={bn ? 'ভাষা পরিবর্তন করুন (EN/BN)' : 'Switch Language (EN/BN)'} aria-label={bn ? 'ভাষা পরিবর্তন করুন — English' : 'Switch Language (EN/BN) — বাংলা'} onClick={() => setLanguage(bn ? 'en' : 'bn')} sx={{ justifyContent: 'space-between', width: '100%', minWidth: 0, minHeight: 44 }}>
           <span className="truncate">{bn ? 'ভাষা' : 'Language'}</span>
           <span className="font-normal">{bn ? 'English' : 'বাংলা'}</span>
@@ -133,7 +139,11 @@ export const TaxpayerReferenceRail: React.FC = () => {
 
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-logout-btn" className="taxpayer-reference-bottom-btn" disabled={signingOut} onClick={handleLogout} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
           <LogOut size={17} aria-hidden="true" className="shrink-0" />
-          <span className="truncate">{bn ? 'লগআউট' : 'Logout'}</span>
+          <span className="truncate">
+            {isSampleWithoutAccount
+              ? (bn ? 'ওয়ার্কস্পেস থেকে বের হন' : 'Exit workspace')
+              : (bn ? 'লগআউট' : 'Log out')}
+          </span>
         </AppButton>
 
         {signOutError && (

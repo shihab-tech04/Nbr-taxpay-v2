@@ -1,11 +1,13 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { usePreferences } from '../../shared/PreferencesContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { HomePage } from '../../features/home';
 import { LoginView } from '../../features/account/LoginView';
+import { ManageAuthorizationView } from '../../features/account/ManageAuthorizationView';
 import { DashboardView } from '../../features/dashboard/DashboardView';
 import { AllTaxPaymentsView } from '../../features/payments/AllTaxPaymentsView';
+import { PaymentServicesView } from '../../features/payments/PaymentServicesView';
 import { TravelTaxView } from '../../features/travel-tax/TravelTaxView';
 import { GiftTaxView } from '../../features/gift-tax/GiftTaxView';
 import { BeneficiariesView } from '../../features/beneficiaries/BeneficiariesView';
@@ -15,10 +17,14 @@ import { CorrectionsView } from '../../features/corrections/CorrectionsView';
 import { SupportView } from '../../features/support/SupportView';
 import { PublicGuidesView } from '../../features/support/PublicGuidesView';
 import { PublicFaqGlossaryView } from '../../features/support/PublicFaqGlossaryView';
+import { PublicGlossaryView } from '../../features/support/PublicGlossaryView';
+import { PaymentHeadCatalogueView } from '../../features/support/PaymentHeadCatalogueView';
+import { PublicReportView } from '../../features/support/PublicReportView';
+import { ReceiptLookupView } from '../../features/support/ReceiptLookupView';
 import { PublicResourcesView } from '../../features/support/PublicResourcesView';
 import { PublicLegalView } from '../../features/support/PublicLegalView';
-import { PublicNotFoundView } from '../../features/support/PublicNotFoundView';
 import { ProfileView } from '../../features/profile';
+import { AccountSettingsView } from '../../features/profile/AccountSettingsView';
 import { TaxCreditCertificatesView } from '../../features/certificates/TaxCreditCertificatesView';
 import { NotificationsView } from '../../features/notifications/NotificationsView';
 
@@ -38,22 +44,39 @@ const PreviewRouteWrapper: React.FC<{ children: React.ReactNode }> = ({ children
 
 const previewView = (view: React.ReactNode) => <PreviewRouteWrapper>{view}</PreviewRouteWrapper>;
 
+const DraftsRouteEntry: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  if (searchParams.get('draftId')?.trim()) {
+    return previewView(<DraftsView />);
+  }
+  return <Navigate to="/dashboard" replace />;
+};
+
 export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }) => (
   <Routes location={routeLoc}>
     <Route path="/" element={<HomePage isBackgroundBackdrop={Boolean(routeLoc)} />} />
     <Route path="/login" element={<LoginView />} />
     <Route path="/dashboard" element={previewView(<DashboardView />)} />
+    <Route path="/secure-workspace" element={previewView(<DashboardView />)} />
     <Route path="/profile" element={previewView(<ProfileView />)} />
+    <Route path="/account-settings" element={previewView(<AccountSettingsView />)} />
+    <Route path="/manage-authorization" element={previewView(<ManageAuthorizationView />)} />
+    <Route path="/services" element={<PaymentServicesView />} />
     <Route path="/all-taxes" element={<AllTaxPaymentsView />} />
     <Route path="/travel-tax" element={<TravelTaxView />} />
     <Route path="/gift-tax" element={<GiftTaxView />} />
     <Route path="/beneficiaries" element={previewView(<BeneficiariesView />)} />
     <Route path="/history" element={previewView(<HistoryView />)} />
+    <Route path="/journey" element={previewView(<HistoryView />)} />
     <Route path="/ledger" element={previewView(<HistoryView />)} />
-    <Route path="/drafts" element={previewView(<DraftsView />)} />
+    <Route path="/drafts" element={<DraftsRouteEntry />} />
     <Route path="/corrections" element={previewView(<CorrectionsView />)} />
     <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
     <Route path="/notifications" element={previewView(<NotificationsView />)} />
+    <Route path="/verify" element={<ReceiptLookupView />} />
+    <Route path="/head-catalogue" element={<PaymentHeadCatalogueView />} />
+    <Route path="/glossary" element={<PublicGlossaryView />} />
+    <Route path="/report" element={<PublicReportView />} />
     <Route path="/support" element={<SupportView />} />
     <Route path="/guides" element={<PublicGuidesView />} />
     <Route path="/faq" element={<PublicFaqGlossaryView />} />
@@ -62,6 +85,6 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/privacy" element={<PublicLegalView slug="privacy" />} />
     <Route path="/terms" element={<PublicLegalView slug="terms" />} />
     <Route path="/security" element={<PublicLegalView slug="security" />} />
-    <Route path="*" element={<PublicNotFoundView />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

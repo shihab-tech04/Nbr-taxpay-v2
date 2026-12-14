@@ -30,9 +30,10 @@ export function DesktopMiniTile({
   bgColor,
   accent,
   delay,
+  className = 'col-span-3',
 }: ServiceTileProps) {
   return (
-    <HomeTile delay={delay} className="col-span-3">
+    <HomeTile delay={delay} className={className}>
       <AppCardButton
         onClick={onClick}
         className={`home2-press group relative flex h-full w-full flex-col overflow-hidden p-4 text-left ${surface} ${tone} ${desktopHover}`}

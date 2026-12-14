@@ -30,13 +30,16 @@ export const CITIZEN_TABLE_TOKENS = {
   tableBase: 'w-full border-separate border-spacing-[2px] text-left',
   bodyDivider: '',
   rowHover: 'group transition-colors',
-  bodyCell: 'text-base font-normal text-citizen-text bg-citizen-surface group-hover:bg-citizen-surface-hover rounded p-1 align-top transition-colors',
+  bodyCell: 'text-base font-normal text-citizen-text bg-citizen-surface group-hover:bg-citizen-surface-hover rounded p-1 align-middle leading-[1.45] transition-colors',
   bodyText: 'text-base font-normal text-citizen-text',
   mutedText: 'text-sm font-normal text-citizen-muted',
 } as const;
 
 export const APP_TABLE_HEAD_CELL_SX = {
   padding: `${TABLE_TOKENS.cellPaddingPx}px`,
+  height: `${TABLE_TOKENS.headerHeightPx}px`,
+  minHeight: `${TABLE_TOKENS.headerHeightPx}px`,
+  verticalAlign: 'middle',
   borderBottom: 'none',
   borderRadius: `${TABLE_TOKENS.cellRadiusPx}px`,
   fontSize: TABLE_TOKENS.headerFontSize,
@@ -60,11 +63,14 @@ export const APP_TABLE_SORT_LABEL_SX = {
 
 export const APP_TABLE_BODY_CELL_SX = {
   padding: `${TABLE_TOKENS.cellPaddingPx}px`,
+  height: `${TABLE_TOKENS.rowHeightPx}px`,
+  minHeight: `${TABLE_TOKENS.rowHeightPx}px`,
+  verticalAlign: 'middle',
   borderBottom: 'none',
   borderRadius: `${TABLE_TOKENS.cellRadiusPx}px`,
   fontSize: TABLE_TOKENS.bodyFontSize,
   fontWeight: TABLE_TOKENS.bodyFontWeight,
+  lineHeight: TABLE_TOKENS.bodyLineHeight,
   overflowWrap: 'anywhere',
   color: 'var(--citizen-text)',
 } as const;
-

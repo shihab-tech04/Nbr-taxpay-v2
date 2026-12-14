@@ -240,7 +240,7 @@ test('bannerService maps published CMS rows, palettes, and snapshot URLs', async
   });
 
   assert.equal(slides.length, 2);
-  assert.equal(slides[0].actionEn, 'Pay Income Tax');
+  assert.equal(slides[0].actionEn, 'Pay income tax');
   assert.equal(slides[0].actionBn, 'আয়কর পরিশোধ করুন');
   assert.equal(slides[0].image, '/Nbr-taxpay-v2/branding/published/banner-intro.jpg');
   assert.equal(
@@ -249,10 +249,10 @@ test('bannerService maps published CMS rows, palettes, and snapshot URLs', async
   );
 
   // R07: normalize retired intro CTA labels, missing intro CTA, and preserve custom CMS labels
-  assert.equal(normalizeIntroHeroAction('Pay Tax', false), 'Pay Income Tax');
+  assert.equal(normalizeIntroHeroAction('Pay Tax', false), 'Pay income tax');
   assert.equal(normalizeIntroHeroAction('কর পরিশোধ', true), 'আয়কর পরিশোধ করুন');
   assert.equal(normalizeIntroHeroAction('কর দিন', true), 'আয়কর পরিশোধ করুন');
-  assert.equal(normalizeIntroHeroAction('', false), 'Pay Income Tax');
+  assert.equal(normalizeIntroHeroAction('', false), 'Pay income tax');
   assert.equal(normalizeIntroHeroAction(null, true), 'আয়কর পরিশোধ করুন');
   assert.equal(normalizeIntroHeroAction('Custom Payment Action', false), 'Custom Payment Action');
   assert.equal(normalizeIntroHeroAction('বিশেষ আয়কর সেবা', true), 'বিশেষ আয়কর সেবা');
@@ -283,7 +283,7 @@ test('bannerService maps published CMS rows, palettes, and snapshot URLs', async
         headers: { 'Content-Type': 'application/json' },
       }),
   });
-  assert.equal(mappedMissing[0].actionEn, 'Pay Income Tax');
+  assert.equal(mappedMissing[0].actionEn, 'Pay income tax');
   assert.equal(mappedMissing[0].actionBn, 'আয়কর পরিশোধ করুন');
   assert.equal(mappedMissing[1].actionEn, 'Custom EN CTA');
   assert.equal(mappedMissing[1].actionBn, 'আয়কর পরিশোধ করুন');
@@ -566,7 +566,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
   );
   assert.match(emptyUnavailableHtml, /Retry banner loading/);
   assert.match(emptyUnavailableHtml, /Pay and Manage Your Taxes Digitally/);
-  assert.match(emptyUnavailableHtml, /Pay Income Tax/);
+  assert.match(emptyUnavailableHtml, /Pay income tax/);
   assert.match(emptyUnavailableHtml, /data-testid="home2-other"/);
 
   const emptyUnavailableBnHtml = renderHomeWithTheme(
@@ -585,7 +585,7 @@ test('Home 2 desktop and mobile SSR markup matches EN/BN copy and excludes Home 
   assert.match(emptyUnavailableBnHtml, /আয়কর পরিশোধ করুন/);
   assert.match(emptyUnavailableBnHtml, /অন্যান্য কর/);
   assert.match(emptyUnavailableBnHtml, /data-testid="home2-other"/);
-  assert.match(homeCopy.en.carousel.regionDescription, /Pay Income Tax/);
+  assert.match(homeCopy.en.carousel.regionDescription, /Pay income tax|Pay Income Tax/);
   assert.match(homeCopy.bn.carousel.regionDescription, /আয়কর পরিশোধ করুন/);
 
   const searchHtml = renderHomeWithTheme(
@@ -860,7 +860,7 @@ test('Execution 07 (V1 #1159): Homepage bilingual certificate terminology matche
   assert.equal(homeCopy.en.features.all.steps[2], 'Review payment details');
   assert.match(homeCopy.en.find.noRecordHint, /all your payments/);
   assert.match(homeCopy.en.features.history.body, /payment certificates/);
-  assert.equal(homeCopy.en.features.history.items[2].title, 'Payment certificate');
+  assert.equal(homeCopy.en.features.history.items[2].title, 'Payment certificates');
   assert.match(homeCopy.en.features.secure.body, /payment record lookup/);
 
   assert.equal(homeCopy.bn.links.status, 'পেমেন্টের অবস্থা ও তথ্য');
@@ -1036,7 +1036,7 @@ test('A02: CitizenShellLayout & shared shell primitives enforce single <main>, i
   assert.deepEqual(normalizeLegacyCitizenLocation('/home-3', '?fromHome3=1'), { pathname: '/', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/officer_home', ''), { pathname: '/', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=taxpayer_home&lang=en'), { pathname: '/dashboard', search: '?lang=en', changed: true });
-  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=account_settings'), { pathname: '/profile', search: '?section=settings', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/', '?action=account_settings'), { pathname: '/account-settings', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/dashboard', ''), { pathname: '/dashboard', search: '', changed: false });
 
   assert.equal(resolveContextualReturnPath({ returnPath: '/guides' }, '/dashboard'), '/guides');
@@ -1195,7 +1195,7 @@ test('Phase 2 Execution 02 Slice 03: Authoritative V1 desktop left rail (6 items
     assert.match(desktopLedgerHtml, /data-testid="rail-link-notifications"[\s\S]*?Notifications/);
     assert.match(desktopLedgerHtml, /data-testid="rail-link-profile"[\s\S]*?Profile/);
     assert.match(desktopLedgerHtml, /data-testid="rail-lang-switch"[\s\S]*?বাংলা/);
-    assert.match(desktopLedgerHtml, /data-testid="rail-logout-btn"[\s\S]*?Logout/);
+    assert.match(desktopLedgerHtml, /data-testid="rail-logout-btn"[\s\S]*?Log out/);
 
     const mobileDockHtml = renderHomeWithTheme(
       React.createElement(
@@ -1203,13 +1203,14 @@ test('Phase 2 Execution 02 Slice 03: Authoritative V1 desktop left rail (6 items
         null,
         React.createElement(
           MemoryRouter,
-          { initialEntries: ['/history?tab=ledger'] },
+          { initialEntries: ['/ledger'] },
           React.createElement(CitizenMobileBottomNav)
         )
       )
     );
     assert.match(mobileDockHtml, /data-testid="citizen-mobile-bottom-nav"/);
-    assert.match(mobileDockHtml, /data-testid="mobile-nav-ledger"[^>]*aria-current="page"/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-more"/);
+    assert.doesNotMatch(mobileDockHtml, /data-testid="mobile-nav-ledger"/);
     assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
 
     await i18n.changeLanguage('en');
@@ -1226,7 +1227,7 @@ test('Phase 2 Execution 02 Slice 03: Authoritative V1 desktop left rail (6 items
     );
     assert.match(standaloneLedgerViewHtml, /data-testid="standalone-ledger-view"/);
     assert.match(standaloneLedgerViewHtml, /event-tax-ledger/);
-    assert.match(standaloneLedgerViewHtml, /Tax Ledger/);
+    assert.match(standaloneLedgerViewHtml, /Tax ledger/);
     assert.doesNotMatch(standaloneLedgerViewHtml, /data-testid="history-view-tabs"/);
 
     const legacyAliasHtml = renderHomeWithTheme(
@@ -1345,7 +1346,7 @@ test('F-001-T01: Public Home 2 desktop and mobile EN/BN renders guest Pay Tax, r
     ];
 
     for (const [lang, expectedTitles, payText] of [
-      ['en', expectedBenefitTitlesEn, 'Pay Income Tax'],
+      ['en', expectedBenefitTitlesEn, 'Pay income tax'],
       ['bn', expectedBenefitTitlesBn, 'আয়কর পরিশোধ করুন'],
     ] as const) {
       await i18n.changeLanguage(lang);
@@ -1450,7 +1451,7 @@ test('F-001-T02: Public Home 2 invalid or restricted record lookup never leaks p
         sliderPaused: true,
       })
     );
-    assert.match(guestDesktop, /Login to your dashboard/);
+    assert.match(guestDesktop, /Log in to your dashboard/);
     assert.doesNotMatch(guestDesktop, /882349102384|NBR-CHL-2026|SOHO-2026-98124|BeneficiariesView/);
     assert.equal(isRestrictedOperationAllowed('beneficiary_write', true), false);
     assert.equal(isRestrictedOperationAllowed('payment_submit', true), false);

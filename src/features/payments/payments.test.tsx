@@ -846,7 +846,7 @@ test('AllTax, Gift Tax, and Travel Tax 3 stages render cleanly with shared chann
     <TravelPassengerStep confirmedPassengers={[]} draft={{ id: 'd1', passportType: 'BD', passportNumber: 'TEST123456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', nationality: '', bdChecked: true, medicalAssessment: false }} entryOpen editingId={null} errors={{}} isAuthenticated={false} onChangeDraft={() => {}} onCheckBdPassport={() => {}} onConfirmPassenger={() => {}} onOpenAddAnother={() => {}} onCancelEntry={() => {}} onSaveDraft={() => {}} onProceed={() => {}} />
   );
   assert.match(stage1Html, /Check Passport/);
-  assert.match(stage1Html, /Stage 1: Passenger information/);
+  assert.match(stage1Html, /Passenger information/);
   assert.match(stage1Html, /travel-taxpayer-context/);
   assert.match(stage1Html, /data-identity-card="canonical"/);
   assert.match(stage1Html, /data-identity-domain="travel-tax"/);
@@ -1318,7 +1318,7 @@ test('US-133 Pay Again AY rules, US-181 multiline EN/BN remarks end-to-end rende
     </AppProvider>
   );
   assert.match(draftsHtml, /Draft Title &amp; Category/);
-  assert.match(draftsHtml, /Resume saved tax filing drafts/);
+  assert.match(draftsHtml, /Saved drafts from all assessment years\./);
 
   // F-079/F-080: Draft optimistic concurrency detects stale revision conflict cleanly & supports force overwrite
   const seed = getSeedForScope('acct_882349102384');

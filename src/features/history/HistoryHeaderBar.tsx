@@ -1,55 +1,52 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, BookOpen, FileText } from 'lucide-react';
-import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { AppButton } from '../../design-system/buttons';
 import { AppPageHeader } from '../../design-system/layout';
 
 interface HistoryHeaderBarProps {
   isStandaloneLedger: boolean;
   isBn: boolean;
-  guideName?: 'receipts' | 'unsolicited-reports';
-  onViewActivity: () => void;
+  onExportLedger?: () => void;
+  canExportLedger?: boolean;
 }
 
+/**
+ * Exact V1 heading composition for Payments & activity and Tax ledger (A08-A11, A20-A22):
+ * Plain V1 headings with no decorative heading icon and no unmatched guide/activity links.
+ */
 export const HistoryHeaderBar: React.FC<HistoryHeaderBarProps> = ({
   isStandaloneLedger,
   isBn,
-  guideName = 'receipts',
-  onViewActivity,
+  onExportLedger,
+  canExportLedger = false,
 }) => {
   const { t } = useTranslation();
 
   return (
     <AppPageHeader
-      icon={isStandaloneLedger ? <BookOpen size={28} /> : <FileText size={28} />}
-      title={isStandaloneLedger ? (isBn ? 'কর লেজার' : 'Tax Ledger') : t('history')}
+      title={isStandaloneLedger ? (isBn ? 'কর লেজার' : 'Tax ledger') : t('history')}
       subtitle={
         isStandaloneLedger
           ? isBn
-            ? 'করবর্ষভিত্তিক কর হিসাব লেজার, নথিভুক্ত পেমেন্ট ও আর্থিক পোস্টিং।'
-            : 'Assessment-year tax account ledger, recorded payments, and financial postings.'
+            ? 'নিশ্চিত আর্থিক পোস্টিং ও নথিভুক্ত পেমেন্টের কার্যক্রম দেখুন।'
+            : 'Track confirmed financial postings and recorded payment activity.'
           : isBn
-            ? 'ইউআই পর্যালোচনার জন্য নমুনা পেমেন্ট ও সমন্বিত কার্যকলাপ রেকর্ড।'
-            : 'Sample payment, recipient, and unified chronological activity register.'
+            ? 'লেনদেন ও কার্যক্রমের সংক্ষিপ্তসার'
+            : 'Activity overview'
       }
       actions={
-        isStandaloneLedger ? (
-          <>
-            <ContextualGuideLink guide="receipts" />
-            <AppButton
-              actionType="secondary"
-              surface="outlined"
-              size="small"
-              endIcon={<ArrowRight size={14} />}
-              onClick={onViewActivity}
-            >
-              {isBn ? 'লেনদেন দেখুন' : 'View Activity'}
-            </AppButton>
-          </>
-        ) : (
-          <ContextualGuideLink guide={guideName} />
-        )
+        isStandaloneLedger && onExportLedger ? (
+          <AppButton
+            actionType="secondary"
+            surface="outlined"
+            size="small"
+            data-testid="ledger-heading-export-btn"
+            disabled={!canExportLedger}
+            onClick={onExportLedger}
+          >
+            {isBn ? 'লেজারের তথ্য রপ্তানি' : 'Export ledger data'}
+          </AppButton>
+        ) : undefined
       }
     />
   );

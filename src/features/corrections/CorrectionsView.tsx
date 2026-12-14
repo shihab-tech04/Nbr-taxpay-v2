@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Eye, FileText, Filter, LogIn, MessageSquarePlus, Plus, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, Filter, LogIn, MessageSquarePlus, Plus, RotateCcw } from 'lucide-react';
 import { useApp } from '../../shared/AppContext';
 import { formatCorrectionChanges } from '../../shared/correctionLogic';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
@@ -12,9 +12,9 @@ import { AppDateRangeFilter, AppSearchField, AppSelectField, isDateWithinInclusi
 import { AppPageContainer, AppPageHeader } from '../../design-system/layout';
 import { AppTable, useTableState, type AppColumn } from '../../design-system/tables';
 import { ConnectedSourceStateView } from '../../components/ConnectedSourceStateView';
-import { ContextualGuideLink } from '../../components/ContextualGuideLink';
 import { CorrectionRequestModal } from '../../components/corrections/CorrectionRequestModal';
 import type { CorrectionRequest } from '../../types/tax';
+import { TaxpayerActivityTabsBar } from '../../components/history/TaxpayerActivityTabsBar';
 import { CorrectionDetailDialog } from './components/CorrectionDetailDialog';
 import { UnverifiedInquiriesSection } from './components/UnverifiedInquiriesSection';
 import { UnverifiedInquiryDialog } from './components/UnverifiedInquiryDialog';
@@ -105,12 +105,10 @@ export const CorrectionsView: React.FC = () => {
   return (
     <AppPageContainer>
       <AppPageHeader
-        icon={<FileText size={28} />}
-        title={t('corrections')}
-        subtitle={isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন এবং অনুমোদনের অবস্থা দেখুন।' : 'Request a change to the assessment year, tax circle or payment head and track review status.'}
+        title={isBn ? 'কর পরিশোধের চালান সংশোধনের আবেদন' : 'Tax payment challan correction requests'}
+        subtitle={isBn ? 'করবর্ষ, সার্কেল বা কর খাত সংশোধনের আবেদন করুন।' : 'Request a change to the assessment year, tax circle or payment head.'}
         actions={
           <>
-            <ContextualGuideLink guide="corrections" />
             <AppButton actionType="secondary" surface="outlined" size="small" startIcon={<MessageSquarePlus size={15} />} onClick={() => setInquiryOpen(true)}>{t('unverifiedInquiryAction')}</AppButton>
             {isAuthenticated && !connectedBlocked && (
               <AppButton actionType="primary" size="small" previewRestricted startIcon={<Plus size={16} />} onClick={() => setApplyOpen(true)}>{t('applyForCorrection')}</AppButton>
@@ -118,6 +116,9 @@ export const CorrectionsView: React.FC = () => {
           </>
         }
       />
+      {isAuthenticated && (
+        <TaxpayerActivityTabsBar effectiveTab="corrections" isBn={isBn} onSwitchTab={(next) => { if (next === 'mine') navigate('/history'); else if (next === 'received') navigate('/history?tab=received'); else if (next === 'activity') navigate('/journey'); else if (next === 'certificates') navigate('/certificates'); }} />
+      )}
 
         {!isAuthenticated ? (
           <AppStateView
@@ -162,15 +163,7 @@ export const CorrectionsView: React.FC = () => {
                       { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' },
                     ]} />
                   </div>
-                  <AppButton
-                    actionType="secondary"
-                    surface="outlined"
-                    size="small"
-                    aria-expanded={filtersExpanded}
-                    startIcon={<Filter size={14} />}
-                    endIcon={filtersExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    onClick={() => setFiltersExpanded((prev) => !prev)}
-                  >
+                  <AppButton actionType="secondary" surface="outlined" size="small" aria-expanded={filtersExpanded} startIcon={<Filter size={14} />} endIcon={filtersExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />} onClick={() => setFiltersExpanded((prev) => !prev)}>
                     {isBn ? 'তারিখ ফিল্টার' : 'Date Filter'}
                   </AppButton>
                   {(search || statusFilter !== 'all' || dateRange.from || dateRange.to) && (

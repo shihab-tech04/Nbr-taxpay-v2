@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import { AppAlert } from '../../../design-system/feedback';
 import { formatBeneficiaryDisplayTag } from '../../../shared/beneficiaryUtils';
@@ -78,10 +78,9 @@ export const AllTaxTaxpayerStep: React.FC<AllTaxTaxpayerStepProps> = ({
   return (
     <div data-testid="alltax-taxpayer-step" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-citizen-border pb-3.5">
-        <div className="flex items-center gap-2">
-          <Users className="text-citizen-primary" size={20} />
+        <div>
           <h3 className="text-base font-semibold text-citizen-text m-0">
-            {isBn ? 'করদাতার তথ্য' : 'Taxpayer Information'}
+            {isBn ? 'করদাতার তথ্য' : 'Taxpayer information'}
           </h3>
         </div>
         <span data-testid="alltax-auto-scope-badge" className="text-sm font-normal text-citizen-primary-dark inline-flex items-center gap-1.5">

@@ -40,12 +40,14 @@ export function PaymentHistoryCard({
         <LineArt
           name="receipts"
           accent="#cfc6b9"
-          className="-mt-1 -ml-1 size-14 text-[#162d53]"
+          className="absolute top-4 right-4 size-12 text-[#162d53]"
         />
-        <h3 className="mt-2.5 text-[15px] leading-tight font-bold tracking-[-0.015em]">
-          {f.title}
-        </h3>
-        <p className="mt-1 text-[11.5px] leading-snug text-[#3e4b62]">{f.body}</p>
+        <div className="relative pr-14">
+          <h3 className="text-[18px] leading-tight font-bold tracking-[-0.015em]">
+            {f.title}
+          </h3>
+          <p className="mt-1 text-[14px] leading-snug text-[#3e4b62]">{f.body}</p>
+        </div>
         <div className="mt-auto w-full space-y-1.5 pt-3">
           <div data-testid="home2-history-list-header" className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5d697e]">
             {f.listHeader}
