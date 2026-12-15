@@ -9,4 +9,6 @@ coverage/
 public/assets/aistudio/
 package-lock.json
 .playwright-cli/
+.aistudio/
+.aistudio-verify/
 reports/browser-failures/

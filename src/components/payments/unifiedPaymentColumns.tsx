@@ -48,7 +48,7 @@ export function buildUnifiedPaymentColumns(params: {
             {r.isUnread && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
             <span>{r.taxTypeLabel}</span>
           </div>
-          <div className="text-sm font-normal text-citizen-muted truncate max-w-[260px]" title={`${r.headDetail} · ${r.reference}`}>
+          <div className="text-sm font-normal text-citizen-muted truncate max-w-[125px] lg:max-w-[165px] xl:max-w-[240px]" title={`${r.headDetail} · ${r.reference}`}>
             {r.headDetail} · <span className="font-mono" data-testid="transaction-reference">{r.reference}</span>
           </div>
         </AppButton>
@@ -61,8 +61,8 @@ export function buildUnifiedPaymentColumns(params: {
       accessor: (r) => r.createdAt,
       cell: (r) => (
         <div className="min-w-0 space-y-0.5">
-          <div className="font-mono text-sm font-semibold text-citizen-text whitespace-nowrap" data-testid="transaction-ay">{r.assessmentYear}</div>
-          <time dateTime={r.createdAt} className="block font-mono text-sm font-normal whitespace-nowrap text-citizen-muted" data-testid="transaction-datetime">
+          <div className="font-mono text-sm font-semibold text-citizen-text lg:whitespace-nowrap" data-testid="transaction-ay">{r.assessmentYear}</div>
+          <time dateTime={r.createdAt} className="block font-mono text-sm font-normal lg:whitespace-nowrap text-citizen-muted" data-testid="transaction-datetime">
             {r.dateTimeLabel}
           </time>
         </div>

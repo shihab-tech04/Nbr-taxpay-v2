@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { usePreferences } from '../../shared/PreferencesContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { HomePage } from '../../features/home';
@@ -43,14 +43,6 @@ const PreviewRouteWrapper: React.FC<{ children: React.ReactNode }> = ({ children
 
 const previewView = (view: React.ReactNode) => <PreviewRouteWrapper>{view}</PreviewRouteWrapper>;
 
-const DraftsRouteEntry: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  if (searchParams.get('draftId')?.trim()) {
-    return previewView(<DraftsView />);
-  }
-  return <Navigate to="/dashboard" replace />;
-};
-
 export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }) => (
   <Routes location={routeLoc}>
     <Route path="/" element={<HomePage isBackgroundBackdrop={Boolean(routeLoc)} />} />
@@ -67,7 +59,7 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/history" element={previewView(<HistoryView />)} />
     <Route path="/journey" element={previewView(<HistoryView />)} />
     <Route path="/ledger" element={previewView(<HistoryView />)} />
-    <Route path="/drafts" element={<DraftsRouteEntry />} />
+    <Route path="/drafts" element={previewView(<DraftsView />)} />
     <Route path="/corrections" element={previewView(<CorrectionsView />)} />
     <Route path="/certificates" element={previewView(<TaxCreditCertificatesView />)} />
     <Route path="/notifications" element={previewView(<NotificationsView />)} />

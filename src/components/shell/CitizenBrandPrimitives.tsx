@@ -144,7 +144,7 @@ export function CitizenDualBrandLockup({
   if (variant === 'home-mobile') {
     return (
       <CitizenBrandHomeLink
-        className="flex min-w-0 max-w-full shrink-0 items-center gap-[9px] max-[350px]:gap-[6px]"
+        className="flex min-w-0 max-w-full shrink-0 items-center gap-[9px] max-[350px]:gap-[4px]"
         testId="home2-dual-logo"
         mobileEmblem
         isBn={isBn}
@@ -157,10 +157,10 @@ export function CitizenDualBrandLockup({
           width={793}
           height={157}
           data-testid="home2-nbr-logo"
-          className="block size-[34px] max-[350px]:size-[29px] shrink-0 object-cover object-left"
+          className="block size-[34px] max-[350px]:size-[26px] shrink-0 object-cover object-left"
         />
         <span data-testid="home2-brand-divider" aria-hidden="true" className="h-[29px] w-px shrink-0 bg-[#dfe5ee]" />
-        <CitizenSohojkorLogo className="block h-9 w-[90px] max-[350px]:w-[79px] shrink-0 object-contain object-left" />
+        <CitizenSohojkorLogo className="block h-9 w-[90px] max-[350px]:w-[68px] shrink-0 object-contain object-left" />
       </CitizenBrandHomeLink>
     );
   }

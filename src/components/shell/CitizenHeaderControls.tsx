@@ -50,8 +50,8 @@ export function CitizenLanguageToggle({
         sx={{
           minHeight: 36,
           height: 36,
-          px: { xs: 1, sm: 1.25 },
-          gap: '5px',
+          px: { xs: 0.75, sm: 1.25 },
+          gap: '4px',
           borderRadius: '8px',
           fontSize: '14px',
           fontWeight: 400,
@@ -117,8 +117,8 @@ export function CitizenHomeAuthButton({
         sx={{
           minHeight: 36,
           height: 36,
-          pl: { xs: 1.25, sm: 1.5 },
-          pr: { xs: 1, sm: 1.25 },
+          pl: { xs: 1, sm: 1.5 },
+          pr: { xs: 0.75, sm: 1.25 },
           gap: '4px',
           fontSize: '14px',
           fontWeight: 400,
