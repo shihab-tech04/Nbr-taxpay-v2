@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   CircleHelp,
-  House,
+  Home,
   LayoutDashboard,
   LogIn,
   Menu,
@@ -106,7 +106,7 @@ export function HomeMobileNavigation({
           className="public-mobile-corner public-mobile-corner--bottom-left public-mobile-corner--accent"
           sx={{ ...CORNER_BASE_SX, border: '1px solid #dce4f0', bgcolor: 'rgba(255, 255, 255, 0.96)', color: '#2c5ead' }}
         >
-          <House size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
+          <Home size={PUBLIC_MOBILE_ICON_SIZE} strokeWidth={PUBLIC_MOBILE_ICON_STROKE} aria-hidden="true" />
         </AppIconButton>
         <AppIconButton
           onClick={() => onAction('pay')}
@@ -122,7 +122,7 @@ export function HomeMobileNavigation({
   }
 
   const tabs: readonly { key: Exclude<PublicBottomNavKey, null>; icon: LucideIcon; label: string; action: HomeAction }[] = [
-    { key: 'home', icon: House, label: c.nav.home, action: 'home' },
+    { key: 'home', icon: Home, label: c.nav.home, action: 'home' },
     { key: 'guide', icon: CircleHelp, label: c.nav.guideShort, action: 'guide' },
     { key: 'report', icon: ShieldAlert, label: c.nav.report, action: 'report' },
   ];

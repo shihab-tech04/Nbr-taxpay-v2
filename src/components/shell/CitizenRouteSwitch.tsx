@@ -4,7 +4,6 @@ import { usePreferences } from '../../shared/PreferencesContext';
 import { PUBLIC_PREVIEW } from '../../shared/previewMode';
 import { HomePage } from '../../features/home';
 import { LoginView } from '../../features/account/LoginView';
-import { ManageAuthorizationView } from '../../features/account/ManageAuthorizationView';
 import { DashboardView } from '../../features/dashboard/DashboardView';
 import { AllTaxPaymentsView } from '../../features/payments/AllTaxPaymentsView';
 import { PaymentServicesView } from '../../features/payments/PaymentServicesView';
@@ -60,7 +59,6 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/secure-workspace" element={previewView(<DashboardView />)} />
     <Route path="/profile" element={previewView(<ProfileView />)} />
     <Route path="/account-settings" element={<Navigate to="/profile" replace />} />
-    <Route path="/manage-authorization" element={previewView(<ManageAuthorizationView />)} />
     <Route path="/services" element={<PaymentServicesView />} />
     <Route path="/all-taxes" element={<AllTaxPaymentsView />} />
     <Route path="/travel-tax" element={<TravelTaxView />} />
@@ -88,7 +86,6 @@ export const CitizenRouteSwitch: React.FC<{ routeLoc?: string }> = ({ routeLoc }
     <Route path="/taxpayer_home" element={previewView(<DashboardView />)} />
     <Route path="/account_settings" element={<Navigate to="/profile" replace />} />
     <Route path="/head_catalogue" element={<Navigate to="/head-catalogue" replace />} />
-    <Route path="/manage_authorization" element={<Navigate to="/manage-authorization" replace />} />
     <Route path="/secure_workspace" element={<Navigate to="/dashboard" replace />} />
     <Route path="/user_guide" element={<Navigate to="/guides" replace />} />
     <Route path="/guidance" element={<Navigate to="/guides" replace />} />

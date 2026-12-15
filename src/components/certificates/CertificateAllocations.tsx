@@ -1,4 +1,5 @@
 import { formatCertificateLineReferences } from '../../shared/certificateProvenance';
+import { groupCertificateItemsByTaxpayer } from '../../shared/certificateTaxpayerGrouping';
 import type { PaymentCertificateRecord } from '../../shared/certificateUtils';
 import { formatTakaAmount } from '../payments/transactionDisplayUtils';
 
@@ -23,12 +24,23 @@ export function CertificateAllocations({ cert, isBn, focusedTin }: { cert: Payme
     return { name: name || '—', tin, passport: undefined, meta: undefined };
   };
   const isTravel = Boolean(cert.travelDetails || cert.category === 'travel_tax');
+  const taxpayerGroups = groupCertificateItemsByTaxpayer(cert.items, { name: cert.beneficiaryName || cert.taxpayerName, tin: cert.beneficiaryTin || cert.taxpayerTin });
   const partyColLabel = isTravel ? (isBn ? 'যাত্রী' : 'Passenger') : (isBn ? 'করদাতা / ই-টিআইএন' : 'Taxpayer / e-TIN');
   const periodColLabel = isTravel ? (isBn ? 'যাত্রার তারিখ' : 'Travel date') : (isBn ? 'করবর্ষ' : 'Assessment year');
   const passportPrefix = isBn ? 'পাসপোর্ট: ' : 'Passport: ';
+  const sectionHeading = isTravel
+    ? (isBn ? 'যাত্রী ও পেমেন্ট বরাদ্দ' : 'Passengers and payment allocations')
+    : (isBn ? 'করদাতা ও পেমেন্ট বরাদ্দ' : 'Taxpayers and payment allocations');
+  const groupCount = isTravel ? (cert.travelDetails?.passengers?.length || taxpayerGroups.length) : taxpayerGroups.length;
+  const metaSummary = isTravel
+    ? (isBn ? `${groupCount} জন যাত্রী` : `${groupCount} ${groupCount === 1 ? 'passenger' : 'passengers'}`)
+    : (isBn ? `${groupCount} জন করদাতা` : `${groupCount} ${groupCount === 1 ? 'taxpayer' : 'taxpayers'}`);
   return (
     <section>
-        <h3 className="mb-2 font-semibold">{isBn ? 'প্রাপক ও পেমেন্ট বরাদ্দ' : 'Recipients and payment allocations'}</h3>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="m-0 font-semibold">{sectionHeading}</h3>
+          <span className="text-sm text-slate-600" data-testid="payment-certificate-group-summary">{metaSummary}</span>
+        </div>
         <div data-pdf-scroll="true" data-testid="payment-certificate-allocation-table-wrap" className="hidden min-[651px]:block print:block border border-slate-200 rounded-lg overflow-x-auto bg-white">
           <table data-testid="payment-certificate-allocation-table" className="w-full table-fixed border-separate border-spacing-[2px] text-left break-words">
             <thead className="bg-[#f3f4f6] text-slate-600 text-sm">

@@ -104,7 +104,6 @@ export const NotificationsView: React.FC = () => {
             </span>
           ) : undefined
         }
-        subtitle={isBn ? 'আপনার অ্যাকাউন্টের সংরক্ষিত পেমেন্ট হালনাগাদ ও অবস্থার বিজ্ঞপ্তি দেখুন।' : 'Review recorded payment updates and status notices for your account.'}
         actions={
           !isConnected ? (
             <>

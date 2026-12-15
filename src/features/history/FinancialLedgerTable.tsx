@@ -95,7 +95,7 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
         <thead>
           <tr>
             <th scope="col" data-column-key="payment">{t('Payment head', 'পেমেন্ট খাত')}</th>
-            <th scope="col" data-column-key="date">{t('Date & time / AY', 'তারিখ ও সময় / করবর্ষ')}</th>
+            <th scope="col" data-column-key="date">{t('AY / Date & time', 'করবর্ষ / তারিখ ও সময়')}</th>
             <th scope="col" data-column-key="paid-by">{t('Facilitated by', 'সহায়তাকারী')}</th>
             <th scope="col" data-column-key="paid-for">{t('Facilitated for', 'যার জন্য পরিশোধ')}</th>
             <th scope="col" data-column-key="status">{t('Status', 'অবস্থা')}</th>
@@ -123,12 +123,11 @@ export const FinancialLedgerTable: React.FC<FinancialLedgerTableProps> = ({
               </AppButton>
               <VerifiedSectionNote taxType={e.taxType} dhara={e.dhara} language={language} />
               <p className="text-sm text-citizen-muted break-words">{e.title}</p>
-              {e.reference && <p className="text-sm text-citizen-muted break-all">{e.reference}</p>}
+              {e.reference && <p className="text-sm text-citizen-muted truncate max-w-[260px]" title={e.reference}>{e.reference}</p>}
             </td>
             <td data-column-key="date" className="whitespace-nowrap">
-              <span className="block text-base font-normal text-citizen-text">{dt.date}</span>
-              {dt.time && <span className="block text-sm text-citizen-muted">{dt.time}</span>}
-              <span className="block font-mono text-sm text-citizen-muted">{e.assessmentYear || unavailable}</span>
+              <span className="block font-mono text-sm font-semibold text-citizen-text">{e.assessmentYear || unavailable}</span>
+              <span className="block text-sm text-citizen-muted">{dt.date}{dt.time ? ` · ${dt.time}` : ''}</span>
             </td>
             <td data-column-key="paid-by"><PartyCell parties={parties.by} language={language} /></td>
             <td data-column-key="paid-for"><PartyCell parties={parties.for} language={language} /></td>

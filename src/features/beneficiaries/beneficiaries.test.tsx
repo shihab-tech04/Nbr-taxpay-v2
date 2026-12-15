@@ -2859,6 +2859,23 @@ test('Rev6 §4.12: BeneficiaryForm, validateBeneficiaryInput, and createListInDo
   assert.doesNotMatch(giftPartiesHtml, /maxlength="80"/i);
 });
 
+test('Rev46.1: buildBeneficiaryTimelineGroups groups beneficiary entries by assessment year and PaymentTimeline renders cleanly', async () => {
+  const { buildBeneficiaryTimelineGroups } = await import('./beneficiaryTimelineGroups');
+  const { PaymentTimeline } = await import('../../components/payments/PaymentTimeline');
+  const entries = getBeneficiaryTimelineEntries(INITIAL_TRANSACTIONS, 'acct_882349102384', INITIAL_BENEFICIARIES[0]);
+  const groups = buildBeneficiaryTimelineGroups(entries, false, () => {});
+  assert.ok(groups.length >= 1);
+  assert.ok(groups[0].entries.length >= 1);
+  assert.ok(groups[0].summary);
+
+  const html = renderWithProviders(
+    <PaymentTimeline groups={groups} listTestId="beneficiary-chronological-timeline" ariaLabel="Beneficiary payment timeline" />
+  );
+  assert.match(html, /data-testid="beneficiary-chronological-timeline"/);
+  assert.match(html, /bg-citizen-surface/);
+});
+
+
 
 
 

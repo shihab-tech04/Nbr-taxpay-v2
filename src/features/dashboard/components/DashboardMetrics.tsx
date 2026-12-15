@@ -57,9 +57,9 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {hasScopedOverview && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <h1 className="taxpay-type-h1 text-citizen-text">
+            <h2 className="taxpay-type-h1 text-citizen-text">
               {isBn ? 'আপনার করের সারসংক্ষেপ' : 'Your tax overview'}
-            </h1>
+            </h2>
             <p className="text-sm text-citizen-muted">
               {isBn ? 'আপনার করবর্ষের পেমেন্ট, প্রাপক ও পরবর্তী করণীয়।' : 'Payments, recipients and follow-ups for your assessment year.'}
             </p>

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity, Bell, BookOpen, ChevronDown, CirclePlus, CircleUserRound,
-  FileCheck2, Gift, Home, LogOut, Plane, UsersRound,
+  Activity, Bell, BookOpen, ChevronDown, CirclePlus,
+  FileCheck2, Gift, Home, LogOut, Plane, UserRound, UsersRound,
 } from 'lucide-react';
 import { AppButton } from '../../design-system/buttons';
 import { usePreferences } from '../../shared/PreferencesContext';
@@ -123,7 +123,7 @@ export const TaxpayerReferenceRail: React.FC = () => {
 
       <div className="taxpayer-reference-rail-bottom">
         <AppButton actionType="secondary" surface="outlined" data-testid="rail-link-profile" className="taxpayer-reference-bottom-btn" aria-current={isRailLinkActive('profile', location.pathname, location.search) ? 'page' : undefined} onClick={() => navigate('/profile')} sx={{ justifyContent: 'flex-start', width: '100%', minWidth: 0, minHeight: 44 }}>
-          <CircleUserRound size={17} aria-hidden="true" className="shrink-0" />
+          <UserRound size={17} aria-hidden="true" className="shrink-0" />
           <span className="truncate">{bn ? 'প্রোফাইল' : 'Profile'}</span>
         </AppButton>
 

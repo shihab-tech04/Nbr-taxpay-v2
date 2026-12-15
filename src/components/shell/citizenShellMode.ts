@@ -16,7 +16,6 @@ export const PRIVATE_WORKSPACE_ROUTES = new Set([
   '/corrections',
   '/services',
   '/journey',
-  '/manage-authorization',
   '/secure-workspace',
 ]);
 
@@ -25,7 +24,6 @@ const LEGACY_PATH_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   '/account-settings': '/profile',
   '/account_settings': '/profile',
   '/head_catalogue': '/head-catalogue',
-  '/manage_authorization': '/manage-authorization',
   '/secure_workspace': '/dashboard',
   '/user_guide': '/guides',
   '/guidance': '/guides',
@@ -64,7 +62,6 @@ const ACTION_ALIAS_TO_PATH: Readonly<Record<string, string>> = {
   journey: '/journey',
   services: '/services',
   head_catalogue: '/head-catalogue',
-  manage_authorization: '/manage-authorization',
   secure_workspace: '/dashboard',
   glossary: '/glossary',
   guest: '/all-taxes',

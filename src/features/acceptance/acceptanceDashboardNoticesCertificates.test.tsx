@@ -382,5 +382,8 @@ test('Rev43 Q01: NotificationsRegisterList classifies unsolicited payment report
   const corrIdx = html.indexOf('data-testid="notifications-register-correction"');
   const itemIdx = html.indexOf('UNSOL-2026-009');
   assert.ok(corrIdx > 0 && itemIdx > corrIdx, 'unsolicited notification renders inside correction register');
+  assert.doesNotMatch(html, /notifications-register-authorization|Authorization updates/);
+  assert.match(html, /notifications-register-payment/);
 });
+
 

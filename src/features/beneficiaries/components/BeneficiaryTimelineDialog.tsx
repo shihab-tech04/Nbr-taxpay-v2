@@ -6,6 +6,7 @@ import { formatIsoToDhakaYmd, formatYmdDisplay } from '../../../design-system/da
 import { isDateWithinInclusiveRange, type DateRangeFilterValue } from '../../../design-system/forms';
 import { AppDialog } from '../../../design-system/modals';
 import { AppTable, useTableState, type AppColumn } from '../../../design-system/tables';
+import { PaymentTimeline } from '../../../components/payments/PaymentTimeline';
 import type { Beneficiary, BeneficiaryList, PaymentTransaction } from '../../../types/tax';
 import {
   formatBeneficiaryDisplayTag,
@@ -13,6 +14,7 @@ import {
   resolveBeneficiaryTagKey,
   type BeneficiaryTimelineEntry,
 } from '../beneficiaryLogic';
+import { buildBeneficiaryTimelineGroups } from '../beneficiaryTimelineGroups';
 import { BeneficiaryTimelineFilters } from './BeneficiaryTimelineFilters';
 import { BeneficiaryTimelineHeader } from './BeneficiaryTimelineHeader';
 
@@ -56,6 +58,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
   const [tagFilter, setTagFilter] = useState('all');
   const [headFilter, setHeadFilter] = useState('all');
   const [ayFilter, setAyFilter] = useState('all');
@@ -66,13 +69,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
     [beneficiary, ownerScope, t, transactions]
   );
 
-  const resetFilters = () => {
-    setTagFilter('all');
-    setHeadFilter('all');
-    setAyFilter('all');
-    setDateRange({ from: '', to: '' });
-  };
-
+  const resetFilters = () => { setTagFilter('all'); setHeadFilter('all'); setAyFilter('all'); setDateRange({ from: '', to: '' }); };
   const hasActiveFilters = tagFilter !== 'all' || headFilter !== 'all' || ayFilter !== 'all' || Boolean(dateRange.from || dateRange.to);
 
   const filtered = useMemo(() => allEntries.filter((entry) => {
@@ -86,21 +83,26 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
   const filteredTotalPaid = filtered.filter((e) => e.transaction.status === 'Completed').reduce((sum, e) => sum + e.allocatedAmount, 0);
   const latestCompleted = allEntries.find((e) => e.transaction.status === 'Completed') ?? null;
 
+  const timelineGroups = useMemo(
+    () => buildBeneficiaryTimelineGroups(filtered, isBn, onViewReceipt),
+    [filtered, isBn, onViewReceipt]
+  );
+
   const columns: AppColumn<BeneficiaryTimelineEntry>[] = [
     {
-      key: 'date', header: isBn ? 'তারিখ ও রেফারেন্স' : 'Date & Ref', sortable: true, accessor: (e) => e.transaction.createdAt,
+      key: 'date', header: isBn ? 'করবর্ষ / তারিখ ও রেফারেন্স' : 'AY / Date & Ref', sortable: true, accessor: (e) => e.transaction.createdAt,
       cell: (e) => {
         const ymd = formatIsoToDhakaYmd(e.transaction.createdAt);
         return (
           <div>
-            <div className="font-mono font-normal text-citizen-text">{e.transaction.transactionRef}</div>
+            <div className="font-mono font-semibold text-citizen-text">{e.assessmentYears.join(', ') || '—'}</div>
             <div className="text-sm text-citizen-muted font-mono">{ymd ? formatYmdDisplay(ymd, isBn ? 'bn' : 'en') : e.transaction.createdAt}</div>
+            <div className="text-sm font-mono text-citizen-muted truncate max-w-[220px]" title={e.transaction.transactionRef}>{e.transaction.transactionRef}</div>
           </div>
         );
       },
     },
     { key: 'headSummary', header: isBn ? 'কর খাত' : 'Tax Head(s)', cell: (e) => <span className="text-base font-normal text-citizen-text">{isBn ? e.headSummaryBn : e.headSummaryEn}</span> },
-    { key: 'ay', header: isBn ? 'কর বর্ষ' : 'AY', cell: (e) => <span className="font-mono text-base font-normal text-citizen-text">{e.assessmentYears.join(', ') || '—'}</span> },
     {
       key: 'allocatedAmount', header: isBn ? 'বরাদ্দকৃত পরিমাণ' : 'Allocated (BDT)', align: 'right', sortable: true, accessor: (e) => e.allocatedAmount,
       cell: (e) => (
@@ -116,11 +118,7 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
     },
     {
       key: 'actions', header: t('actions'), align: 'right',
-      cell: (e) => (
-        <div className="inline-flex gap-1.5">
-          <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>
-        </div>
-      ),
+      cell: (e) => <AppButton actionType="secondary" size="small" startIcon={<Eye size={13} />} onClick={() => onViewReceipt(e.transaction, e)}>{isBn ? 'বিস্তারিত' : 'Details'}</AppButton>,
     },
   ];
 
@@ -135,8 +133,16 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
   const ayOptions = [...new Set(allEntries.flatMap((e) => e.assessmentYears))];
 
   const emptyMessage = allEntries.length === 0
-    ? (isBn ? 'আপনার অ্যাকাউন্টে এই প্রাপকের জন্য কোনো লেনদেন পাওয়া যায়নি।' : 'No payment records found for this beneficiary under your account.')
+    ? (isBn ? 'এই উপকারভোগীর জন্য এখনো কোনো পেমেন্টের ইতিহাস নেই।' : 'No payment history yet for this beneficiary.')
     : (isBn ? 'সক্রিয় ফিল্টারের সাথে কোনো লেনদেন মেলেনি।' : 'No payment records match the active filters.');
+
+  const filtersNode = (
+    <BeneficiaryTimelineFilters
+      tagFilter={tagFilter} headFilter={headFilter} ayFilter={ayFilter} dateRange={dateRange}
+      tagOptions={tagOptions} headOptions={[...headOptionsMap.values()]} ayOptions={ayOptions} hasActiveFilters={hasActiveFilters}
+      onChangeTag={setTagFilter} onChangeHead={setHeadFilter} onChangeAy={setAyFilter} onChangeDateRange={setDateRange} onResetFilters={resetFilters}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -146,19 +152,48 @@ const BeneficiaryTimelineContent: React.FC<ContentProps> = ({
         latestCompletedEntry={latestCompleted} onViewReceipt={(entry) => onViewReceipt(entry.transaction, entry)}
       />
 
-      <AppTable
-        title={isBn ? 'পেমেন্ট সময়রেখা' : 'Payment Timeline'}
-        titleHeadingLevel="h3"
-        toolbarFilters={
-          <BeneficiaryTimelineFilters
-            tagFilter={tagFilter} headFilter={headFilter} ayFilter={ayFilter} dateRange={dateRange}
-            tagOptions={tagOptions} headOptions={[...headOptionsMap.values()]} ayOptions={ayOptions} hasActiveFilters={hasActiveFilters}
-            onChangeTag={setTagFilter} onChangeHead={setHeadFilter} onChangeAy={setAyFilter} onChangeDateRange={setDateRange} onResetFilters={resetFilters}
-          />
-        }
-        columns={columns} data={pagedData} keyExtractor={(e) => e.transaction.id} sortState={sortState} onSort={handleSort}
-        pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={emptyMessage}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-citizen-text m-0">{isBn ? 'পেমেন্ট সময়রেখা' : 'Payment Timeline'}</h3>
+        <div className="inline-flex gap-1.5" role="group" aria-label={isBn ? 'প্রদর্শনের ধরন' : 'Display mode'}>
+          {viewMode === 'timeline' ? (
+            <AppButton actionType="primary" size="small" onClick={() => setViewMode('timeline')}>
+              {isBn ? 'সময়রেখা' : 'Timeline'}
+            </AppButton>
+          ) : (
+            <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => setViewMode('timeline')}>
+              {isBn ? 'সময়রেখা' : 'Timeline'}
+            </AppButton>
+          )}
+          {viewMode === 'table' ? (
+            <AppButton actionType="primary" size="small" onClick={() => setViewMode('table')}>
+              {isBn ? 'সারণি' : 'Table'}
+            </AppButton>
+          ) : (
+            <AppButton actionType="secondary" surface="outlined" size="small" onClick={() => setViewMode('table')}>
+              {isBn ? 'সারণি' : 'Table'}
+            </AppButton>
+          )}
+        </div>
+      </div>
+
+      {viewMode === 'timeline' ? (
+        <div className="space-y-4 rounded-xl border border-citizen-border bg-citizen-surface p-4">
+          {filtersNode}
+          {timelineGroups.length === 0 ? (
+            <p data-testid="beneficiary-profile-empty" className="py-6 text-center text-sm text-citizen-muted m-0">{emptyMessage}</p>
+          ) : (
+            <PaymentTimeline groups={timelineGroups} listTestId="beneficiary-chronological-timeline" ariaLabel={isBn ? 'উপকারভোগীর পেমেন্ট সময়রেখা' : 'Beneficiary payment timeline'} />
+          )}
+        </div>
+      ) : (
+        <AppTable
+          title={isBn ? 'পেমেন্ট সময়রেখা' : 'Payment Timeline'}
+          titleHeadingLevel="h3"
+          toolbarFilters={filtersNode}
+          columns={columns} data={pagedData} keyExtractor={(e) => e.transaction.id} sortState={sortState} onSort={handleSort}
+          pagination={pagination} onPageChange={handlePageChange} onRowsPerPageChange={handleRowsPerPageChange} totalRows={totalRows} emptyMessage={emptyMessage}
+        />
+      )}
     </div>
   );
 };

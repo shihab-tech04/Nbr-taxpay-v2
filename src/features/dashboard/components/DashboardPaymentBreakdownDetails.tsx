@@ -49,9 +49,6 @@ export const DashboardPaymentBreakdownDetails: React.FC<DashboardPaymentBreakdow
             <h3 id="dashboard-service-breakdown-title" className="taxpay-type-h4 text-citizen-text">
               {isBn ? 'পেমেন্টের ধরন অনুযায়ী' : 'By payment service'}
             </h3>
-            <p className="text-sm font-normal text-citizen-muted">
-              {isBn ? 'উপকারভোগীর ব্যয় ফিল্টার করতে ধরন বাছুন' : 'Select a service to filter beneficiary spending'}
-            </p>
           </div>
           <span className="text-base font-normal text-citizen-text taxpay-type-financial">
             {hasData ? money(allProjection.totalMinor) : '—'}
@@ -112,9 +109,6 @@ export const DashboardPaymentBreakdownDetails: React.FC<DashboardPaymentBreakdow
             <h3 id="dashboard-role-breakdown-title" className="taxpay-type-h4 text-citizen-text">
               {isBn ? 'পেমেন্ট সম্পর্ক' : 'Payment relationships'}
             </h3>
-            <p className="text-sm font-normal text-citizen-muted">
-              {isBn ? 'আমার শুরু করা পেমেন্ট কার নামে হয়েছে?' : 'Who received the payments I initiated?'}
-            </p>
           </div>
 
           {hasData ? (

@@ -178,12 +178,16 @@ export const CertificatePaper: React.FC<CertificatePaperProps> = ({
         <p>{isBn ? 'এটি সরকারি কর-ক্রেডিট সনদ বা ব্যাংক/ট্রেজারি নিষ্পত্তির প্রমাণ নয়।' : 'This is not a government tax-credit certificate or proof of bank or Treasury settlement.'}</p>
         {cert.category === 'source_tax' && (
           <p data-testid="certificate-source-tax-notice">
-            {isBn
-              ? 'এই রেকর্ডে কর কর্তনকারীর ব্যক্তিগত কর ক্রেডিট প্রতিষ্ঠিত হয় না।'
-              : 'Withholding-agent tax credit is not established by this record.'}
+            {isBn ? 'এই রেকর্ডে কর কর্তনকারীর ব্যক্তিগত কর ক্রেডিট প্রতিষ্ঠিত হয় না।' : 'Withholding-agent tax credit is not established by this record.'}
           </p>
         )}
         <p>{isBn ? 'এই নমুনার জন্য কোনো সরকারি যাচাইকরণ কিউআর কোড ইস্যু করা হয় না।' : 'No official verification QR is issued for this sample.'}</p>
+        <div data-testid="certificate-verification" className="pt-1 flex flex-wrap items-center justify-between gap-2">
+          <span>{isBn ? 'পেমেন্ট রেকর্ড যাচাইকরণ · অনুমোদিত অ্যাক্সেস প্রয়োজন।' : 'Payment record verification · Authorized access required.'}</span>
+          <a href={`/verify?ref=${encodeURIComponent(cert.transactionRef)}`} className="no-print underline text-citizen-primary" data-testid="certificate-verification-link">
+            {isBn ? 'পেমেন্ট রেকর্ড খুলুন' : 'Open payment record'}
+          </a>
+        </div>
         <p className="font-mono break-all">{cert.certificateId}</p>
       </footer>
     </article>

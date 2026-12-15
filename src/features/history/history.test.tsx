@@ -145,7 +145,7 @@ test('HistoryView, ReceivedPaymentsSection, ReceiptModal recipient mode, and Sav
   );
   assert.match(authReceivedHtml, /Facilitated by/);
   assert.match(authReceivedHtml, /Amount \(৳\)/);
-  assert.match(authReceivedHtml, /Date &amp; time \/ AY/);
+  assert.match(authReceivedHtml, /AY \/ Date &amp; time/);
   assert.match(authReceivedHtml, /445\*{9}/);
   assert.doesNotMatch(authReceivedHtml, /445566778899/);
   assert.doesNotMatch(authReceivedHtml, /Paid By \(Payer\)/);
@@ -1288,7 +1288,7 @@ test('Batch 06: Unified payment table masks TINs, formats +N more, distinguishes
   assert.match(dashTableHtml, /dashboard-tab-mine/);
   assert.match(dashTableHtml, /dashboard-tab-received/);
   assert.match(dashTableHtml, /toggle-filters-btn/);
-  for (const colHeader of ['Payment head', 'Date &amp; time / AY', 'Facilitated by', 'Facilitated for', 'Status', 'Amount \\(৳\\)']) {
+  for (const colHeader of ['Payment head', 'AY / Date &amp; time', 'Facilitated by', 'Facilitated for', 'Status', 'Amount \\(৳\\)']) {
     assert.match(dashTableHtml, new RegExp(colHeader));
   }
   assert.match(dashTableHtml, /992\*{9}/);

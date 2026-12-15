@@ -10,9 +10,8 @@ interface NotificationsRegisterListProps {
   onOpenTarget: (item: AppNotification) => void;
 }
 
-function classifyRegister(item: AppNotification): 'authorization' | 'correction' | 'payment' {
+function classifyRegister(item: AppNotification): 'correction' | 'payment' {
   const kind = String(item.kind || '').toLowerCase();
-  if (kind.includes('auth') || kind.includes('consent') || kind.includes('permission')) return 'authorization';
   if (kind.includes('correction') || kind.includes('review') || kind.includes('dispute') || kind.includes('unsolicited')) return 'correction';
   return 'payment';
 }
@@ -25,23 +24,13 @@ export const NotificationsRegisterList: React.FC<NotificationsRegisterListProps>
   onOpenTarget,
 }) => {
   const groups = useMemo(() => {
-    const authorization: AppNotification[] = [];
     const payment: AppNotification[] = [];
     const correction: AppNotification[] = [];
     for (const item of items) {
-      const bucket = classifyRegister(item);
-      if (bucket === 'authorization') authorization.push(item);
-      else if (bucket === 'correction') correction.push(item);
+      if (classifyRegister(item) === 'correction') correction.push(item);
       else payment.push(item);
     }
     return [
-      {
-        key: 'authorization',
-        title: isBn ? 'অনুমোদনের হালনাগাদ' : 'Authorization updates',
-        desc: isBn ? 'অনুমতির আবেদন এবং সেগুলোর বর্তমান নথিভুক্ত অবস্থা।' : 'Permission requests and their current recorded status.',
-        empty: isBn ? 'এখনো কোনো অনুমোদনের হালনাগাদ নেই।' : 'No authorization updates yet.',
-        items: authorization,
-      },
       {
         key: 'payment',
         title: isBn ? 'পেমেন্ট হালনাগাদ' : 'Payment updates',

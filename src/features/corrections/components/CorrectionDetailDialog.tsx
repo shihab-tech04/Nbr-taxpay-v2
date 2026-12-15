@@ -13,12 +13,50 @@ interface CorrectionDetailDialogProps {
   disablePortal?: boolean;
 }
 
+interface DiffRow {
+  key: string;
+  fieldLabel: string;
+  originalValue: string;
+  requestedValue: string;
+}
+
+function buildDiffRows(correction: CorrectionRequest, isBn: boolean): DiffRow[] {
+  const rows: DiffRow[] = [];
+  if (correction.currentAssessmentYear || correction.proposedAssessmentYear) {
+    rows.push({
+      key: 'ay',
+      fieldLabel: isBn ? 'করবর্ষ' : 'Assessment year',
+      originalValue: correction.currentAssessmentYear || '—',
+      requestedValue: correction.proposedAssessmentYear || '—',
+    });
+  }
+  if (correction.currentCircle || correction.proposedCircle) {
+    rows.push({
+      key: 'circle',
+      fieldLabel: isBn ? 'কর সার্কেল' : 'Tax circle',
+      originalValue: correction.currentCircle || '—',
+      requestedValue: correction.proposedCircle || '—',
+    });
+  }
+  if (correction.currentHeadCode || correction.proposedHeadCode) {
+    rows.push({
+      key: 'head',
+      fieldLabel: isBn ? 'পেমেন্ট খাত' : 'Payment head',
+      originalValue: `[${correction.currentHeadCode || '—'}] ${correction.currentHeadName || ''}`.trim(),
+      requestedValue: `[${correction.proposedHeadCode || '—'}] ${correction.proposedHeadName || ''}`.trim(),
+    });
+  }
+  return rows;
+}
+
 export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ correction, onClose, disablePortal = false }) => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const lang = isBn ? 'bn' : 'en';
   const canonicalStatus = correction ? resolveCaseLifecycleStatus(correction) : 'REQUESTED_FOR_CORRECTION';
   const historyEntries = correction ? buildPaymentStatusHistory({ cases: [correction] }, lang) : [];
+  const diffs = correction ? buildDiffRows(correction, isBn) : [];
+  const isDecided = Boolean(correction && (correction.status === 'Approved' || correction.status === 'Rejected'));
 
   return (
     <AppDialog
@@ -33,41 +71,83 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
       id="correction-detail-dialog"
     >
       {correction && (
-        <div className="space-y-4 text-sm" data-testid="correction-detail-body">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-citizen-surface-subtle">
-            <div><span className="text-citizen-muted block">{t('correctionTicketLabel')}</span><span className="font-mono font-normal text-citizen-text">{correction.ticketNumber || correction.id}</span></div>
-            <div><span className="text-citizen-muted block mb-0.5">{t('status')}</span><PaymentStatusBadge status={canonicalStatus} language={lang} testId="correction-detail-status-badge" /></div>
-            <div><span className="text-citizen-muted block">{t('challanNumberLabel')}</span><span className="font-mono font-normal text-citizen-text">{correction.challanNumber}</span></div>
-            <div><span className="text-citizen-muted block">{isBn ? 'পেমেন্ট রেফারেন্স' : 'Payment Reference'}</span><span className="font-mono font-normal text-citizen-text">{correction.transactionRef || correction.transactionId}</span></div>
-            {correction.taxpayerTin && <div><span className="text-citizen-muted block">{t('taxpayerTin')}</span><span className="font-mono font-normal text-citizen-text">{correction.taxpayerTin}</span></div>}
-            <div><span className="text-citizen-muted block">{t('submissionDateLabel')}</span><span className="font-mono font-normal text-citizen-text">{correction.createdAt}</span></div>
+        <div className="space-y-5 text-sm" data-testid="correction-detail-body">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 rounded-xl border border-citizen-border bg-citizen-surface-subtle px-5 py-4">
+            <div className="min-w-0 space-y-1">
+              <span className="block text-sm font-medium text-citizen-muted">
+                {isBn ? 'জমা দেওয়ার তারিখ' : 'Submitted on'}
+              </span>
+              <p className="font-mono text-[15px] font-medium text-citizen-text m-0">{correction.createdAt}</p>
+              <p className="font-mono text-sm text-citizen-muted m-0 break-all">
+                {correction.ticketNumber || correction.id} · {correction.challanNumber}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+              <span className="text-sm font-medium text-citizen-muted">{t('status')}</span>
+              <PaymentStatusBadge status={canonicalStatus} language={lang} testId="correction-detail-status-badge" />
+            </div>
           </div>
 
-          <div className="p-3 rounded-xl border border-citizen-border space-y-2">
-            <div className="font-normal text-citizen-text">{t('requestedChangesLabel')}</div>
-            <div className="text-citizen-primary font-normal">{formatCorrectionChanges(correction, isBn)}</div>
-            {(correction.currentHeadCode || correction.proposedHeadCode) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-citizen-border text-sm">
-                <div>
-                  <span className="text-citizen-muted block">{isBn ? 'বর্তমান তথ্য' : 'Current Values'}</span>
-                  <div>AY: <span className="font-mono">{correction.currentAssessmentYear || '—'}</span></div>
-                  <div>{correction.currentCircle || '—'}</div>
-                  <div>[{correction.currentHeadCode || '—'}] {correction.currentHeadName || ''}</div>
-                </div>
-                <div>
-                  <span className="text-citizen-muted block">{isBn ? 'প্রস্তাবিত তথ্য' : 'Proposed Values'}</span>
-                  <div>AY: <span className="font-mono">{correction.proposedAssessmentYear || '—'}</span></div>
-                  <div>{correction.proposedCircle || '—'}</div>
-                  <div>[{correction.proposedHeadCode || '—'}] {correction.proposedHeadName || ''}</div>
-                </div>
+          <section className="space-y-2.5" aria-label={isBn ? 'প্রস্তাবিত পরিবর্তন' : 'Requested changes'}>
+            <h3 className="text-base font-bold text-citizen-text m-0">
+              {isBn ? 'প্রস্তাবিত পরিবর্তন' : 'Requested changes'}
+            </h3>
+            {diffs.length > 0 ? (
+              <div className="overflow-x-auto rounded-xl border border-citizen-border bg-citizen-surface">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-citizen-border bg-citizen-surface-subtle text-citizen-text">
+                      <th scope="col" className="px-4 py-3 font-medium">{isBn ? 'ক্ষেত্র' : 'Field'}</th>
+                      <th scope="col" className="px-4 py-3 font-medium">{isBn ? 'মূল তথ্য' : 'Original value'}</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">{isBn ? 'প্রস্তাবিত তথ্য' : 'Requested value'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-citizen-border">
+                    {diffs.map((diff) => (
+                      <tr key={diff.key}>
+                        <td className="px-4 py-3 font-semibold text-citizen-text">{diff.fieldLabel}</td>
+                        <td className="px-4 py-3 text-citizen-muted">{diff.originalValue}</td>
+                        <td className="px-4 py-3 font-semibold text-citizen-text">{diff.requestedValue}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-citizen-border bg-citizen-surface px-4 py-3 text-citizen-primary">
+                {formatCorrectionChanges(correction, isBn)}
               </div>
             )}
-          </div>
+          </section>
 
-          <div>
-            <div className="text-citizen-muted mb-1">{isBn ? 'আবেদনের বিস্তারিত কারণ' : 'Reason & Explanation'}</div>
-            <p className="p-3 rounded-xl bg-citizen-surface-subtle text-citizen-text whitespace-pre-line">{correction.description}</p>
-          </div>
+          {correction.description && (
+            <section className="space-y-2.5 border-t border-citizen-border pt-4" aria-label={isBn ? 'সংশোধনের কারণ' : 'Reason for correction'}>
+              <h3 className="text-base font-bold text-citizen-text m-0">
+                {isBn ? 'সংশোধনের কারণ' : 'Reason for correction'}
+              </h3>
+              <div className="rounded-xl border border-citizen-border bg-citizen-surface px-4 py-3.5 text-[15px] leading-relaxed text-citizen-text">
+                <p className="whitespace-pre-wrap break-words m-0">{correction.description}</p>
+              </div>
+            </section>
+          )}
+
+          {isDecided && (
+            <section className="space-y-2.5 border-t border-citizen-border pt-4" aria-label={isBn ? 'অফিসের সিদ্ধান্ত' : 'Office decision'}>
+              <h3 className="text-base font-bold text-citizen-text m-0">
+                {isBn ? 'অফিসের সিদ্ধান্ত' : 'Office decision'}
+              </h3>
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-citizen-border bg-citizen-surface px-5 py-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <span className="block text-sm font-medium text-citizen-muted">{isBn ? 'সিদ্ধান্তের তারিখ ও সময়' : 'Decision date & time'}</span>
+                  <p className="text-[15px] font-medium text-citizen-text m-0">{correction.createdAt}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="block text-sm font-medium text-citizen-muted">{isBn ? 'পর্যালোচনার মন্তব্য' : 'Review remarks'}</span>
+                  <p className="text-[15px] leading-relaxed text-citizen-text m-0">{isBn ? 'কোনো মন্তব্য লিপিবদ্ধ নেই।' : 'No remarks recorded.'}</p>
+                </div>
+              </div>
+            </section>
+          )}
 
           <StatusHistoryTimeline entries={historyEntries} language={lang} testId="correction-detail-timeline" />
         </div>

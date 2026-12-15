@@ -85,11 +85,6 @@ export const ProfileView: React.FC = () => {
           </AppButton>
         }
         title={isBn ? 'করদাতা প্রোফাইল' : 'Taxpayer profile'}
-        subtitle={
-          isBn
-            ? 'আপনার করদাতা পরিচয়, নিবন্ধনের তথ্য এবং কর সার্কেল পর্যালোচনা করুন।'
-            : 'Review your taxpayer identity, registration details and tax circle.'
-        }
       />
 
         <ProfileSummaryCard

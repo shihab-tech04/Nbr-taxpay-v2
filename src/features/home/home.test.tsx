@@ -3964,7 +3964,7 @@ test('Rev43 closure: legacy underscored V1 pathnames normalize cleanly and Recei
   assert.deepEqual(normalizeLegacyCitizenLocation('/account_settings', '?lang=en'), { pathname: '/profile', search: '?lang=en', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/account-settings', '?lang=en'), { pathname: '/profile', search: '?lang=en', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/head_catalogue', ''), { pathname: '/head-catalogue', search: '', changed: true });
-  assert.deepEqual(normalizeLegacyCitizenLocation('/manage_authorization', ''), { pathname: '/manage-authorization', search: '', changed: true });
+  assert.deepEqual(normalizeLegacyCitizenLocation('/manage_authorization', ''), { pathname: '/manage_authorization', search: '', changed: false });
   assert.deepEqual(normalizeLegacyCitizenLocation('/guestwh', ''), { pathname: '/all-taxes', search: '', changed: true });
   assert.deepEqual(normalizeLegacyCitizenLocation('/taxpayer_home', ''), { pathname: '/dashboard', search: '', changed: true });
 

@@ -9,8 +9,8 @@ import {
 } from './unifiedPaymentTableLogic';
 
 /**
- * Exact V1 6-column universal transaction register (A12-A17):
- * Payment head | Date & time / AY | Facilitated by | Facilitated for | Status | Amount (৳)
+ * Exact V1 6-column universal transaction register (A12-A17, V1 4d6bd5d5):
+ * Payment head | AY / Date & time | Facilitated by | Facilitated for | Status | Amount (৳)
  */
 export function buildUnifiedPaymentColumns(params: {
   isBn: boolean;
@@ -48,23 +48,23 @@ export function buildUnifiedPaymentColumns(params: {
             {r.isUnread && <span className="inline-block w-2 h-2 rounded-full bg-citizen-primary shrink-0" aria-hidden="true" />}
             <span>{r.taxTypeLabel}</span>
           </div>
-          <div className="text-sm font-normal text-citizen-muted break-words">
-            {r.headDetail} · <span className="font-mono break-all">{r.reference}</span>
+          <div className="text-sm font-normal text-citizen-muted truncate max-w-[260px]" title={`${r.headDetail} · ${r.reference}`}>
+            {r.headDetail} · <span className="font-mono" data-testid="transaction-reference">{r.reference}</span>
           </div>
         </AppButton>
       ),
     },
     {
       key: 'createdAt',
-      header: isBn ? 'তারিখ ও সময় / করবর্ষ' : 'Date & time / AY',
+      header: isBn ? 'করবর্ষ / তারিখ ও সময়' : 'AY / Date & time',
       sortable: true,
       accessor: (r) => r.createdAt,
       cell: (r) => (
-        <div className="min-w-0">
-          <time dateTime={r.createdAt} className="block font-mono text-sm font-normal whitespace-normal text-citizen-text">
+        <div className="min-w-0 space-y-0.5">
+          <div className="font-mono text-sm font-semibold text-citizen-text whitespace-nowrap" data-testid="transaction-ay">{r.assessmentYear}</div>
+          <time dateTime={r.createdAt} className="block font-mono text-sm font-normal whitespace-nowrap text-citizen-muted" data-testid="transaction-datetime">
             {r.dateTimeLabel}
           </time>
-          <div className="font-mono text-sm font-normal text-citizen-muted break-words">{r.assessmentYear}</div>
         </div>
       ),
     },

@@ -73,24 +73,18 @@ export const CITIZEN_PAY_MENU_OPTIONS = [
   { id: 'gift-tax', path: '/gift-tax', en: 'Gift tax', bn: 'দানকর' },
 ] as const;
 
-/** Exact V1 Services & menu dialog navigation section for signed-in taxpayers. */
+/** Exact V1 Services & menu dialog navigation section for signed-in taxpayers (V1 4d6bd5d5). */
 export const MOBILE_TAXPAYER_MENU_NAV_LINKS: readonly MobileMenuNavOption[] = [
   { id: 'overview', path: '/dashboard', en: 'Overview', bn: 'সংক্ষিপ্ত বিবরণ' },
+  { id: 'beneficiaries', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
   { id: 'activity', path: '/history', en: 'Activity', bn: 'লেনদেন' },
   { id: 'ledger', path: '/ledger', en: 'Tax ledger', bn: 'কর লেজার' },
   { id: 'certificates', path: '/certificates', en: 'Tax credit certificates', bn: 'কর ক্রেডিট সনদপত্র' },
   { id: 'notifications', path: '/notifications', en: 'Notifications', bn: 'বিজ্ঞপ্তি' },
 ] as const;
 
-/** Exact V1 Services section in signed-in drawer (N17). */
-export const MOBILE_TAXPAYER_MENU_SERVICE_LINKS: readonly MobileMenuNavOption[] = [
-  { id: 'services', path: '/services', en: 'Payment services', bn: 'কর পরিশোধ সেবা' },
-  { id: 'journey', path: '/journey', en: 'Tax journey', bn: 'কর যাত্রা' },
-] as const;
-
-/** Exact V1 Account section in signed-in drawer. */
+/** Exact V1 Account section in signed-in drawer (V1 4d6bd5d5). */
 export const MOBILE_TAXPAYER_MENU_ACCOUNT_LINKS: readonly MobileMenuNavOption[] = [
-  { id: 'beneficiaries', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
   { id: 'profile', path: '/profile', en: 'Profile', bn: 'প্রোফাইল' },
 ] as const;
 
@@ -115,7 +109,6 @@ const MOBILE_MORE_PATHS = new Set([
   '/profile',
   '/notifications',
   '/services',
-  '/manage-authorization',
   '/secure-workspace',
 ]);
 

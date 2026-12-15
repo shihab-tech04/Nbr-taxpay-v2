@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Users } from 'lucide-react';
+import { ArrowRight, UsersRound } from 'lucide-react';
 import { AppButton } from '../../../design-system/buttons';
 import type { DashboardDataLoadState } from '../../../shared/v1Backend/useV1DashboardRead';
 import type { DashboardTopBeneficiary } from '../dashboardOverviewLogic';
@@ -80,7 +80,7 @@ export const DashboardRecipientsSection: React.FC<DashboardRecipientsSectionProp
           <div role="status" className="taxpay-card-flat p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
               <span className="w-11 h-11 rounded-xl bg-citizen-primary-light text-taxpay-primary inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                <Users size={22} />
+                <UsersRound size={22} />
               </span>
               <div className="space-y-1 min-w-0">
                 <h3 className="text-base font-semibold text-citizen-text">{isBn ? 'এখনও কোনো পেমেন্ট সম্পর্ক নেই' : 'No payment relationships yet'}</h3>

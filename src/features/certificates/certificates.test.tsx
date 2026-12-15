@@ -2394,6 +2394,41 @@ test('Rev43 C03/S21: TaxCreditCertificatesView renders interactive summary filte
   await i18n.changeLanguage('en');
 });
 
+test('Rev46.1: groupCertificateItemsByTaxpayer groups line items by taxpayer TIN and renders grouped certificate summary', async () => {
+  const { groupCertificateItemsByTaxpayer } = await import('../../shared/certificateTaxpayerGrouping');
+  const { CertificatePaper } = await import('../../components/certificates/CertificatePaper');
+  const multiTaxpayerTx = {
+    ...INITIAL_TRANSACTIONS[0],
+    id: 'tx-rev461-group',
+    transactionRef: 'SOHO-2026-GRP46',
+    totalAmount: 19500,
+    items: [
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', amount: 12000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '882349102384', taxpayerName: 'Md. Rafiqul Islam', amount: 3000 },
+      { ...INITIAL_TRANSACTIONS[0].items[0], taxpayerTin: '992384102938', taxpayerName: 'Mrs. Fatema Begum', amount: 4500 },
+    ],
+  };
+  const groups = groupCertificateItemsByTaxpayer(multiTaxpayerTx.items);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].recipientTin, '882349102384');
+  assert.equal(groups[0].subtotalAmount, 15000);
+  assert.equal(groups[1].recipientTin, '992384102938');
+  assert.equal(groups[1].subtotalAmount, 4500);
+
+  const cert = buildPaymentCertificateRecord(multiTaxpayerTx, true)!;
+  await i18n.changeLanguage('en');
+  const html = renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={getTheme('light')}>
+        <CertificatePaper cert={cert} />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+  assert.match(html, /Taxpayers and payment allocations/);
+  assert.match(html, /2 taxpayers/);
+});
+
+
 
 
 

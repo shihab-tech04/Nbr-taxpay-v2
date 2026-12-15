@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity, Bell, BookOpen, CircleHelp, CreditCard, FileCheck2,
-  Globe2, Home, List, LogOut, Receipt, RotateCcw, Route,
+  Activity, Bell, BookOpen, CircleHelp, CirclePlus, FileCheck2,
+  Gift, Globe2, Home, List, LogOut, Plane, Receipt, RotateCcw,
   ShieldAlert, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -18,7 +18,6 @@ import {
   MOBILE_GUEST_MENU_SERVICE_LINKS,
   MOBILE_TAXPAYER_MENU_ACCOUNT_LINKS,
   MOBILE_TAXPAYER_MENU_NAV_LINKS,
-  MOBILE_TAXPAYER_MENU_SERVICE_LINKS,
   type MobileMenuNavOption,
 } from './citizenNavConfig';
 
@@ -35,10 +34,8 @@ function menuIcon(id: string) {
     case 'activity': return Activity;
     case 'ledger': return BookOpen;
     case 'verify': return Receipt;
-    case 'services': return CreditCard;
     case 'certificates': return FileCheck2;
     case 'corrections': return RotateCcw;
-    case 'journey': return Route;
     case 'notifications': return Bell;
     case 'beneficiaries': return UsersRound;
     case 'profile': return UserRound;
@@ -145,7 +142,7 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
               <p className="citizen-dialog__section-label">{bn ? 'কর পরিশোধ' : 'Pay tax'}</p>
               <div className="citizen-dialog__links">
                 {CITIZEN_PAY_MENU_OPTIONS.map((opt) => {
-                  const OptIcon = opt.id === 'travel-tax' ? Route : CreditCard;
+                  const OptIcon = opt.id === 'income-tax' ? CirclePlus : opt.id === 'travel-tax' ? Plane : Gift;
                   return (
                     <AppButton key={opt.id} actionType="secondary" surface="ghost" data-testid={`mobile-menu-pay-${opt.id}`} className="citizen-dialog__link" onClick={() => go(opt.path, true)} sx={{ justifyContent: 'flex-start', width: '100%', minHeight: 44 }}>
                       <OptIcon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
@@ -157,12 +154,14 @@ export const CitizenMenuDialog: React.FC<CitizenMenuDialogProps> = ({ open, onCl
             </div>
           )}
 
-          <div>
-            <p className="citizen-dialog__section-label">{bn ? 'সেবা' : 'Services'}</p>
-            <div className="citizen-dialog__links">
-              {(isTaxpayer ? MOBILE_TAXPAYER_MENU_SERVICE_LINKS : MOBILE_GUEST_MENU_SERVICE_LINKS).map(renderItem)}
+          {!isTaxpayer && (
+            <div>
+              <p className="citizen-dialog__section-label">{bn ? 'সেবা' : 'Services'}</p>
+              <div className="citizen-dialog__links">
+                {MOBILE_GUEST_MENU_SERVICE_LINKS.map(renderItem)}
+              </div>
             </div>
-          </div>
+          )}
 
           {isTaxpayer && (
             <div>
