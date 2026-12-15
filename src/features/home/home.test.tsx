@@ -812,8 +812,8 @@ test('Home 2 dual-logo header renders exact NBR artwork, taxpay_site_logo CMS ma
   );
   assert.match(mobileHtml, /data-mobile-emblem="true"/);
   assert.match(mobileHtml, /<img[^>]*width="793"[^>]*height="157"[^>]*data-testid="home2-nbr-logo"[^>]*object-cover object-left/);
-  assert.match(mobileHtml, /size-\[34px\] max-\[350px\]:size-\[29px\]/);
-  assert.match(mobileHtml, /w-\[90px\] max-\[350px\]:w-\[79px\]/);
+  assert.match(mobileHtml, /size-\[34px\] max-\[350px\]:size-\[26px\]/);
+  assert.match(mobileHtml, /w-\[90px\] max-\[350px\]:w-\[68px\]/);
   assert.match(mobileHtml, /data-testid="home2-sohojkor-logo"/);
   assert.match(mobileHtml, /data-testid="home2-footer-logo"/);
 });
