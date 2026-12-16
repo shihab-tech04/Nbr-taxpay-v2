@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "rev48-parity-register-v1",
-  "generatedAt": "2026-12-16T13:32:00Z",
+  "schemaVersion": "rev49.1-parity-register-v1",
+  "generatedAt": "2026-12-16T17:55:00Z",
   "baselineControl": {
     "historicalV1ReferenceSha": "6ae9ac14b47d6010e5ba0edb8dbf4e88541660be",
     "historicalV1BaselineImmutable": true,
@@ -15,12 +15,12 @@
       "totalApplicableStories": 125,
       "coreJourneys": 25
     },
-    "priorV1MainReferenceSha": "971da213abf78e0cebfd5d0582261b2f4b959dde",
-    "intermediateV1MainSha": "01e6d8a7e3118757636f34359b0487c441748ef6",
-    "currentV1ReferenceSha": "faad16e8af05255a0a8efc3eb147a58028a934b9",
+    "priorV1MainReferenceSha": "faad16e8af05255a0a8efc3eb147a58028a934b9",
+    "intermediateV1MainSha": "7cd1fecb54f771ac8140f9fdf8238b35366cbc53",
+    "currentV1ReferenceSha": "f45559c44a8b22a3f07bccdb5116ee4df8dedc67",
     "v1SourceRepository": "https://github.com/shihab-tech04/nbr-taxpay",
-    "startingV2Sha": "untracked-cleanroom-export (no .git metadata in sandbox workspace)",
-    "finalV2Sha": "untracked-cleanroom-export (verified via deterministic sourceDigest in docs/requirements/evidence-manifest.json)",
+    "startingV2Sha": "7ed70cc661a226124ece31e34465b66ab857adb0",
+    "finalV2Sha": "7ed70cc661a226124ece31e34465b66ab857adb0 (verified via deterministic sourceDigest in docs/requirements/evidence-manifest.json)",
     "finalSourceDigestSource": "docs/requirements/evidence-manifest.json",
     "approvedOverridesAndSecurityControls": [
       {
@@ -54,16 +54,16 @@
     {
       "category": "pages_and_routes",
       "item": "Public Home2 (/), Guided Journeys (/all-taxes, /travel-tax, /gift-tax), Signed-In Workspace (/dashboard, /history, /beneficiaries, /drafts, /corrections, /certificates, /notifications, /profile, /services), Support (/guides, /glossary, /head-catalogue, /report, /verify, /faq, /privacy, /terms), Retired (/manage-authorization)",
-      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7) AppRoutes + retired ManageAuthorizationPage",
-      "v2Implementation": "src/components/shell/CitizenRouteSwitch.tsx, src/components/shell/citizenShellMode.ts, src/features/support/PublicNotFoundView.tsx",
+      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7 / 7cd1fecb54) AppRoutes + retired ManageAuthorizationPage (eager V2 routes preserve clean shell mount without Suspense)",
+      "v2Implementation": "src/components/shell/CitizenRouteSwitch.tsx, src/components/shell/CitizenShellLayout.tsx, src/components/shell/citizenShellMode.ts, src/features/support/PublicNotFoundView.tsx",
       "acceptanceTest": "npm test (shell + routes + acceptance suites) & headless Chromium route walk",
       "observedResult": "PARITY_VERIFIED"
     },
     {
       "category": "components_and_sections",
-      "item": "Dashboard single-h1 overview, DashboardPaymentBreakdownDetails concise cards, grouped PaymentTimeline, CorrectionDetailDialog 3-column table & Office decision, Taxpayer/Passenger grouped CertificateAllocations",
-      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7) OverviewSection, PaymentTimeline, CorrectionDetailModal, CertificateModal",
-      "v2Implementation": "src/features/dashboard/components/DashboardMetrics.tsx, src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx, src/components/payments/PaymentTimeline.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/shared/certificateTaxpayerGrouping.ts, src/components/certificates/CertificateAllocations.tsx",
+      "item": "Solid bg-white HomeHeader, Dashboard single-h1 overview & active-service scope readout, DashboardPaymentBreakdownDetails concise cards, grouped PaymentTimeline, CorrectionDetailDialog 3-column table & Case/Original payment references + recipient_event_id linkage, Taxpayer/Passenger grouped CertificateAllocations",
+      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7 / 2685d4ec69 / 7043693db0) HomeHeader, OverviewSection, PaymentTimeline, CorrectionDetailModal, CertificateModal",
+      "v2Implementation": "src/features/home/components/HomeHeader.tsx, src/features/dashboard/components/DashboardMetrics.tsx, src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx, src/components/payments/PaymentTimeline.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/shared/paymentStatusLifecycle.ts, src/shared/certificateTaxpayerGrouping.ts, src/components/certificates/CertificateAllocations.tsx",
       "acceptanceTest": "beneficiaries.test.tsx, certificates.test.tsx, acceptanceDashboardNoticesCertificates.test.tsx",
       "observedResult": "PARITY_VERIFIED"
     },
@@ -141,9 +141,9 @@
     },
     {
       "category": "api_consumers_and_integration_contracts",
-      "item": "Frozen backend boundary, V1 read/fail-closed ConnectedSourceStateView, PUBLIC_PREVIEW isolation, owner-scoped acct_<tin> storage isolation",
-      "v1Source": "nbr-taxpay read/verify/profile/notifications/dashboard API contracts",
-      "v2Implementation": "src/shared/v1Backend/, src/components/ConnectedSourceStateView.tsx, src/shared/previewPolicy.ts",
+      "item": "Frozen backend boundary, Original CMS (eyqhoavnitkrajvyqvxn) vs Business DB (gmuhitmaynfhipcvbvkh) separation, V1 read/fail-closed ConnectedSourceStateView, PUBLIC_PREVIEW isolation, owner-scoped acct_<tin> storage isolation, AUTH-D01 vs V1 f45559c4",
+      "v1Source": "nbr-taxpay (PR #1241 / faad16e8 / f45559c4) CMS authority separation & read/verify/profile/notifications/dashboard API contracts",
+      "v2Implementation": "src/config/publicBackend.ts, src/features/home/hooks/usePublishedBanners.ts, src/shared/v1Backend/, src/components/ConnectedSourceStateView.tsx, src/shared/previewPolicy.ts",
       "acceptanceTest": "npm test & docs/BACKEND_API_INTEGRATION_HANDOFF.md",
       "observedResult": "PARITY_VERIFIED"
     }

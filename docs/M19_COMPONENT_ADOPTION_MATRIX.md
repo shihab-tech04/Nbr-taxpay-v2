@@ -1,6 +1,6 @@
 # M19 Reusable Component Adoption & UC01–UC125 Reconciliation Matrix
 
-- **Canonical `sourceDigest`**: `204796118ed669fbee03b21af4ce0e2e95a97bcb8098c4b051d8588e843a9835`
+- **Canonical `sourceDigest`**: `ab858aa52b11ab3335fb655e650b24bd4f6bfd1ab68544045886f252568f8a8c`
 - **M19 Status**: `PARTIAL_EXTERNAL_CATALOGUE_PENDING`
 - **UC01–UC125 Canonical Catalogue Status**: `EXTERNAL_ARCHIVE_ABSENT` (**0/125 claimed**, `0` synthetic IDs invented — canonical UC01–UC125 definitions are not present in this repository archive).
 - **Verified Local Adoption Coverage**: `DS01–DS25` (25/25), `FI01–FI16` (16/16), `UW01–UW16` (16/16), `T01–T25` (25/25; `T02` preserved as `SSR_RECONCILED` without restoring a duplicate dashboard table).
